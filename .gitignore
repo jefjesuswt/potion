@@ -1,0 +1,33 @@
+# OS / editores
+.DS_Store
+.idea/
+.vscode/
+*.iml
+
+# Node (hub)
+node_modules/
+dist/
+*.tsbuildinfo
+.env
+.env.*
+
+# Gradle / Kotlin / Android (app)
+.gradle/
+.kotlin/
+build/
+local.properties
+captures/
+*.apk
+*.aab
+*.keystore
+*.jks
+
+# Potion: datos locales de ejecución
+.potion/
+*.sqlite
+*.sqlite-*
+*.db
+
+# Claude Code: ajustes locales
+.claude/settings.local.json
+.claude/worktrees/

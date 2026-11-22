@@ -1,0 +1,29 @@
+# Potion
+
+Potion es un hub local con una app (Android + escritorio Linux) para trabajar con un equipo de agentes de Claude Code. Cada agente tiene identidad, memoria y varias sesiones, y el equipo se coordina con un kanban, permisos con botones y verificación con evidencia.
+
+El nombre es un homenaje a poteto (Lauren Tan), cuyo *Loops You Can Trust* y pstack inspiran el flujo.
+
+## Documentos
+
+- [docs/SPEC.md](docs/SPEC.md): especificación (arquitectura, roles, protocolo, fases).
+- [docs/UI-BRIEF.md](docs/UI-BRIEF.md): encargo de UI para el agente de diseño.
+
+## Estructura
+
+| Carpeta | Contenido |
+|---|---|
+| `hub/` | Hub en TypeScript (Node 22, Agent SDK, SQLite, WebSocket) |
+| `app/shared/` | Kotlin Multiplatform: protocolo, cliente WebSocket, estado y UI compartida |
+| `app/androidApp/` | App Android (Compose + Material 3) |
+| `app/desktopApp/` | App de escritorio Linux (Compose Multiplatform) |
+| `protocol/` | Contrato app ↔ hub: JSON Schema (`schema/`) y fixtures (`examples/`) |
+| `roles/` | Roles base: coordinador, worker, verificador y revisor |
+| `personas.example/` | Personas de ejemplo (las reales viven en `~/.potion/personas/`) |
+| `skills/` | control-android, control-glass, verify-feature… |
+| `docs/features/` | Feature map, un archivo por feature |
+| `docs/decisions/` | ADRs y resultados de los spikes |
+
+## Estado
+
+Fase 0 (spikes del Agent SDK). Ver SPEC §19.

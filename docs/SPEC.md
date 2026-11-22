@@ -1,0 +1,300 @@
+# Potion — especificación v0.1
+
+> **Potion**, en honor a poteto (Lauren Tan).
+> Fecha: 2026-11-22. Estado: borrador para revisión.
+
+## 1. Qué es
+
+Potion es un hub local que corre en tu PC y una app (Android + escritorio Linux) que funciona como su control remoto. Sirve para trabajar con un equipo de agentes de Claude Code con identidad propia, desde un solo lugar:
+
+- Un **sidebar de personas** (coordinador, workers, revisores…). Cada persona tiene su `soul.md`, su memoria persistente y **varias sesiones**.
+- **Chat en vivo** con cualquier sesión, con *steer* e *interrupt* en tiempo real.
+- **Permisos con botones** (Aprobar / Denegar), también desde la notificación.
+- Un **kanban** que movéis tú y el coordinador.
+- Un coordinador que **lanza, dirige y detiene** a otros agentes con herramientas propias del hub.
+
+El flujo sigue las lecciones de Lauren Tan (*Loops You Can Trust*, pstack): la verificación es el cuello de botella, cada etapa prueba su trabajo y puede parar la línea, y la autonomía se gana.
+
+### No-objetivos (v1)
+
+- No es un producto para terceros. Es de uso personal, con tu propio login.
+- No reemplaza a Claude Code. Lo conduce a través del Agent SDK oficial.
+- No expone nada a internet. Solo localhost + Tailscale.
+- No hay agentes en la nube. Todo corre en tu PC.
+
+## 2. Principios de diseño
+
+1. **Verificación antes que throughput.** Una tarjeta no pasa a "Verificado" sin el veredicto de un verificador **distinto** del que hizo el trabajo.
+2. **Cada etapa puede parar la línea.** BLOCKED y FAIL son resultados válidos, no errores.
+3. **Evidencia sobre explicación.** Tests, capturas, video, trazas y log de decisiones, nunca un "ya lo arreglé".
+4. **Barato por defecto.** Los workers reciben punteros a archivos, no contexto pegado. Los eventos se empujan, nadie consulta repetidamente. No hay heartbeats si no hay trabajo.
+5. **Guardrails en estructura, no en prompts.** El orden es: arquitectura > tipos/lint > test > reglas escritas.
+6. **Si un script lo hace de forma determinista, no se usa un agente.**
+
+## 3. Arquitectura
+
+```
+┌──────────────────────────┐      WebSocket (JSON)       ┌──────────────────────────────────────┐
+│ App Potion                │◄──── Tailscale / LAN ──────►│ Hub Potion (tu PC, Node 22 + TS)       │
+│ Compose Multiplatform    │                             │                                      │
+│  · Android (principal)   │   push: ntfy/UnifiedPush    │  personas/     soul.md, memory/       │
+│  · Desktop Linux         │◄────────────────────────────│  sesiones      Agent SDK (query)      │
+└──────────────────────────┘                             │  kanban        SQLite                 │
+                                                         │  MCP "potion"   herramientas coordinador│
+                                                         │  evaluador     `opencode run`          │
+                                                         │  event log     SQLite (replay)         │
+                                                         └──────────────┬───────────────────────┘
+                                                                        │ spawns
+                                                         procesos oficiales de Claude Code (SDK)
+                                                         + `opencode run` para el evaluador
+```
+
+### Por qué el hub va en TypeScript y la app en Kotlin
+
+- El **Agent SDK oficial** (TS) trae, documentadas, las piezas que necesitamos: `canUseTool` (permisos), `interrupt()`, modo de streaming input (steer), `setModel()`, `setPermissionMode()`, `reinitialize()` (para reconectar con permisos pendientes), `createSdkMcpServer()` (herramientas del coordinador) y `systemPrompt: { type: 'preset', preset: 'claude_code', append }`.
+- Conducir `claude -p` a mano desde Kotlin obligaría a reimplementar el protocolo de control (interrupt, permisos), que no está documentado como contrato público.
+- La app en **Compose Multiplatform** te da el móvil y el escritorio con la misma UI.
+- El contrato entre ambos vive en `protocol/` (JSON Schema). Es la única fuente de verdad, y los tests de contrato corren en los dos lados.
+
+## 4. Conceptos
+
+| Concepto | Definición |
+|---|---|
+| **Persona** | Identidad persistente: rol, modelo, permisos, `soul.md`, memoria. Vive en `~/.potion/personas/<id>/` |
+| **Rol** | Plantilla de capacidades y reglas (coordinador, worker, verificador…). Los roles son datos y se pueden añadir |
+| **Sesión** | Una conversación de una persona en un proyecto. Es una `query()` del SDK con su `session_id`. Una persona tiene N sesiones; una nueva empieza sin el contexto de las anteriores, pero con la misma memoria |
+| **Proyecto** | Un repo local. Cada sesión corre en el repo o en un worktree del repo |
+| **Tarjeta** | Unidad de trabajo del kanban, ligada a un proyecto y, opcionalmente, a una feature del feature map |
+| **Evidencia** | Archivos que prueban un resultado: test, captura, video, traza, `decisions.tsv` |
+| **Veredicto** | `PASS`, `FAIL` o `BLOCKED`, más un motivo y punteros a la evidencia |
+
+## 5. Personas
+
+### 5.1 Estructura en disco
+
+```
+~/.potion/personas/<id>/
+  persona.yaml      # configuración (abajo)
+  soul.md           # cómo habla y cómo trabaja (tú lo escribes; /automate-me puede proponer cambios)
+  memory/
+    MEMORY.md       # índice: una línea por recuerdo
+    *.md            # un hecho por archivo (mismo formato que la memoria de Claude Code)
+  skills/           # opcional: skills propias de esta persona
+```
+
+### 5.2 `persona.yaml`
+
+```yaml
+id: kai
+name: Kai
+role: worker               # ver §6
+model: sonnet              # alias o ID completo (claude-sonnet-5-5); para el evaluador: opencode:<provider/model>
+effort: high
+permissionMode: default    # default | acceptEdits | auto | dontAsk | plan
+tools:
+  allow: [Read, Grep, Glob, Edit, Write, Bash]
+  deny: ["Bash(git push *)", "Bash(rm -rf *)"]
+maxTurns: 80
+color: teal
+avatar: kai.png            # opcional
+```
+
+### 5.3 Cómo arranca una sesión
+
+El hub construye las opciones de `query()`:
+
+- `systemPrompt`: el preset `claude_code` con `append` = contrato del rol + `soul.md` + `memory/MEMORY.md` (solo el índice; los recuerdos se leen bajo demanda).
+- `model`, `effort`, `permissionMode`, `allowedTools`/`disallowedTools` y `maxTurns`, sacados de `persona.yaml`.
+- `cwd`: el proyecto o su worktree.
+- `additionalDirectories`: el directorio `memory/` de la persona, para que pueda escribir recuerdos.
+- `mcpServers`: `potion` (solo si el rol lo permite, ver §8) y los MCP del proyecto.
+- `canUseTool`: el puente de permisos (§9).
+
+### 5.4 Memoria
+
+- La persona escribe recuerdos en su `memory/` con las mismas reglas que la memoria de Claude Code: un hecho por archivo, índice en `MEMORY.md`, sin duplicados.
+- Al cerrar una sesión, el hub puede lanzar (opcional y configurable) un paso **reflect** con un modelo barato. Propone recuerdos nuevos y tú los apruebas desde la app. Así se evita que la memoria se llene de ruido.
+
+## 6. Roles
+
+Los roles viven en `~/.potion/roles/<id>.yaml`: contrato (texto), herramientas permitidas y reglas del kanban. Se pueden añadir más, pero **el equipo base son 4 roles**, pensados para que la suscripción de Claude aguante:
+
+| Rol | Hace (absorbe) | Modelo por defecto | Reglas clave |
+|---|---|---|---|
+| **coordinador** | Divide el trabajo, lanza y dirige sesiones, mueve tarjetas (absorbe *triage* y el diseño ligero del *arquitecto*) | **opus** · effort medium | **No edita código**: sin Edit/Write fuera de `docs/`. Es el único rol con el MCP `potion` completo. Contexto corto: trabaja con resúmenes y punteros, nunca con transcripts |
+| **worker** | Implementa una tarjeta de punta a punta (absorbe *owner* y *mecánico*) | sonnet; haiku si la tarjeta es mecánica | Worktree propio. Termina con evidencia, no con "listo". **Nunca marca su propio trabajo como Verificado** |
+| **verificador** | Reproduce y verifica contra la app real con control-android o control-glass | haiku | La mayor parte la hacen **scripts deterministas** (capturas, tests, dumps). El modelo solo interpreta la evidencia y emite PASS/FAIL/BLOCKED |
+| **revisor** | Revisa el diff y el diseño, intenta romper el cambio, puntúa evals a ciegas y audita `decisions.tsv` (absorbe *adversario*, *juez* y *auditor*) | **opencode (DeepSeek)**: no gasta cuota de Claude | Solo cuentan los hallazgos demostrados. En evals usa etiquetas neutras |
+
+**Bajo demanda, no como agentes fijos:**
+- *arquitecto* y *corrector* (`/correct`) son **skills** que el coordinador o tú invocáis cuando hace falta, no personas que estén siempre corriendo.
+- **Escalera de modelos**: haiku → sonnet → opus. **Fable** es el techo: solo entra cuando lo pides para una tarea concreta, o cuando dos intentos con opus fallan el mismo check. La dificultad sola no basta, igual que en la regla de Lauren. El hub lo deja anotado en la tarjeta.
+
+### 6.1 Presupuesto de cuota
+
+Las cifras de partida son configurables en `~/.potion/config.yaml`:
+
+| Palanca | Valor por defecto | Por qué |
+|---|---|---|
+| Sesiones de Claude concurrentes | **2** (máximo 4) | La cuota de 5 horas se gasta en paralelo. Cuantas menos a la vez, más dura |
+| `maxTurns` por sesión | worker 60 · verificador 25 · coordinador 40 | Corta los loops antes de que coman cuota |
+| Effort | medium (high solo bajo demanda) | El razonamiento extendido multiplica tokens. El coordinador va en opus, pero con contexto corto (resúmenes y punteros), así que su coste por turno se mantiene bajo |
+| Revisión, juez y auditoría | opencode | Cuota separada de la de Claude |
+| Paso *reflect* de memoria | **apagado** | Lo activas por persona si lo quieres |
+| Briefs | punteros a archivos, máximo ~1–2k tokens | Cada worker arranca con contexto mínimo |
+| Prompt caching | `excludeDynamicSections: true` en el preset | Reutiliza la caché del system prompt entre sesiones |
+
+El hub lleva un **medidor de uso** por sesión y por ventana de 5 horas, con los datos `usage` del SDK. Cuando se pasa de un umbral (por defecto, 70 %), la app avisa y la cola deja de arrancar sesiones nuevas hasta que confirmes.
+
+## 7. Sesiones, steer e interrupt
+
+- Cada sesión corre en **modo de streaming input** (un async iterable alimentado por el hub).
+- **Enviar**: si la sesión está libre, el mensaje abre un turno nuevo.
+- **Steer**: si hay un turno en curso, el mensaje se empuja al stream de entrada para que Claude lo incorpore. ⚠️ *Spike de la fase 1*: confirmar el comportamiento exacto (si se inyecta entre llamadas a herramientas o se encola al final del turno) y documentarlo.
+- **Interrupt**: `interrupt()`, y luego el mensaje opcional.
+- **Reanudar**: las sesiones se guardan en SQLite (metadatos) y el transcript queda en el jsonl de Claude Code. Al reiniciar el hub, una sesión se reanuda con `resume: <session_id>`.
+- **Concurrencia**: 2 sesiones de Claude activas por defecto, configurable hasta 4 (§6.1). Las sesiones de opencode no cuentan para ese límite. Las demás esperan en cola. Antes de arrancar una, el hub mira la RAM libre: si baja de 2 GB, no arranca y avisa en la app.
+
+## 8. MCP del hub (herramientas del coordinador)
+
+Es un servidor in-process (`createSdkMcpServer`) que solo se monta en las sesiones cuyo rol lo permite:
+
+| Herramienta | Uso |
+|---|---|
+| `personas_list` | Ver quién hay y qué rol tiene |
+| `session_start(persona, project, card?, brief, worktree?)` | Lanzar una sesión. `brief` lleva **punteros a archivos**, no contexto pegado |
+| `session_send(session, text, mode: send\|steer\|interrupt)` | Hablarle a una sesión ("dile al worker 2 que haga otra cosa") |
+| `session_status(session)` | Estado y último resumen (no el transcript) |
+| `session_stop(session)` | Detener una sesión |
+| `card_create / card_move / card_assign / card_comment` | Kanban |
+| `evidence_attach(card, path, kind)` | Ligar evidencia a una tarjeta |
+| `verdict_submit(card, verdict, reason, evidence[])` | Solo para los roles verificador y revisor |
+
+**Sin consultas repetidas.** Cuando una sesión hija termina o se bloquea, el hub **empuja** al coordinador un mensaje corto con el estado, el veredicto y la ruta del informe. El coordinador nunca recibe el transcript completo de un hijo.
+
+## 9. Permisos
+
+- `canUseTool` → el hub emite `permission.requested` a la app con: `requestId`, sesión, persona, herramienta, resumen del input, `blockedPath`, `decisionReason`, `defaultToNo` y `suggestions`.
+- La app responde `permission.respond { requestId, decision: allow|deny, message?, remember?: bool }`. `remember` aplica la `suggestion` del SDK para que no vuelva a preguntar.
+- **Idempotencia**: una respuesta por `requestId`. Al reconectar, el hub llama `reinitialize()`, y los permisos pendientes reaparecen.
+- Los permisos **no caducan** en Claude Code. El hub recuerda los pendientes en la app cada N minutos (configurable), pero nunca aprueba solo.
+- Si `defaultToNo` es true, la UI no ofrece aprobar con un toque (ver UI-BRIEF).
+- Las reglas por rol (§5.2) resuelven la mayoría de las peticiones antes de que lleguen a ti.
+
+## 10. Revisor con opencode (no Claude)
+
+- Se ejecuta como `opencode run --format json -m <provider/model> --dir <worktree> -f <rúbrica> --title <card> "<brief>"`.
+- **Nunca con `--auto`.** El agente de opencode que se use debe ser de solo lectura. Hay que definirlo en la config de opencode; ⚠️ *verificar en la fase 4*.
+- El hub parsea los eventos JSON y guarda el veredicto con `verdict_submit`.
+- **Por defecto hay un solo asiento**, opencode. El **panel diverso** (opencode + Claude opus) es opcional y solo se activa a petición, para cambios grandes o de riesgo. Si los dos asientos no coinciden, la discrepancia se marca en la tarjeta.
+- ⚠️ *Por definir*: el ID exacto del modelo de OpenCode Go (`opencode models` no listó nada en la prueba).
+
+## 11. Kanban
+
+- Columnas: **Backlog → Listo → En curso → Revisión → Verificado → Hecho**, más **Bloqueado**.
+- Tarjeta: `id, project, title, body, feature?, owner_session?, assignees[], status, verdicts[], evidence[], created_at, updated_at`.
+- **Reglas de transición (son guardrails):**
+  - `→ Verificado` requiere un veredicto PASS de una sesión **distinta** del owner, con al menos una evidencia.
+  - `→ Hecho` requiere que estés tú (o una regla explícita por proyecto).
+  - Un `FAIL` devuelve la tarjeta a *En curso*. Un `BLOCKED`, a *Bloqueado*, con el motivo visible.
+
+## 12. Verificación, feature map y log de decisiones
+
+- **Feature map**: `docs/features/<feature>.md` en cada proyecto, con propósito, archivos, selectores o test tags, estados esperados y la cuenta o datos de prueba.
+- **Skills de verificación** (en `skills/`):
+  - `control-android`: pide turno con `kvm-turn take <sesión>` y lo suelta con `release` al terminar. Usa `emulator-5556` (el único compartido). Captura con `adb exec-out screencap`, `screenrecord`, `uiautomator dump`, `logcat` filtrado y `dumpsys gfxinfo/meminfo`.
+  - `control-glass`: la versión web, con chrome-devtools-mcp.
+  - `verify-<feature>`: lee el feature map y devuelve PASS/FAIL/BLOCKED. Para tras 2 reproducciones fallidas.
+- **Log de decisiones**: `.potion/runs/<card>/decisions.tsv` (hora, fase, decisión, motivo, evidencia, resultado), al estilo de `show-me-your-work`. El revisor lo audita.
+- **Base de skills**: el upstream de pstack (`cursor/plugins/pstack`), adaptado donde nombre herramientas de Cursor.
+
+## 13. Guardrails (capas)
+
+| Capa | Dónde | Ejemplos |
+|---|---|---|
+| 1. Arquitectura | Proyecto | Módulos separados, dependencias prohibidas por estructura |
+| 2. Tipos / lint / CI | Proyecto | Reglas propias de detekt o Android Lint **cuyo error diga cómo arreglarlo**; tests de arquitectura con Konsist |
+| 3. Tests | Proyecto | El test que falla primero |
+| 4. Runtime del agente | Hub + hooks | Reglas de permisos por rol; un hook `Stop` que bloquea (exit 2) si no hay evidencia; reglas del kanban |
+| 5. Límites | Hub | `maxTurns`, máximo de sesiones concurrentes, control de RAM, medidor de tokens por sesión |
+| 6. Reglas escritas | CLAUDE.md / rol | Lo que todavía no se pudo subir de capa |
+
+**Proceso `/correct`**: cuando un error se repite dos veces, se sube a la capa más alta posible, se prueba que el check falla con el error real y se anota en una tabla *regla → qué la hace cumplir*.
+
+## 14. Protocolo app ↔ hub
+
+- **Transporte**: WebSocket, `wss` vía Tailscale (o `ws` en localhost). Cada mensaje es un sobre `{ type, id, ts, payload }`.
+- **Cliente → hub**:
+  - `hello { token, lastSeq? }`
+  - `personas.list`, `persona.get`
+  - `session.start`, `session.send { mode }`, `session.interrupt`, `session.stop`, `session.history { cursor }`
+  - `permission.respond`
+  - `board.get`, `card.create`, `card.move`, `card.comment`
+  - `memory.proposals.respond`
+- **Hub → cliente**:
+  - `session.event` con `kind`: `text_delta`, `tool_use` (resumen), `tool_result` (resumen), `status`, `usage`
+  - `session.status`
+  - `permission.requested`, `permission.resolved`
+  - `board.changed`
+  - `verdict.added`
+  - `memory.proposal`
+  - `notice` (RAM, errores, cola)
+- **Replay**: cada evento lleva un `seq` monotónico por sesión, guardado en SQLite. Al reconectar, la app manda `lastSeq` y recibe lo que le faltó.
+- **Push**: cuando la app está en segundo plano, el hub publica en **ntfy** (self-hosted o un tema privado) solo lo importante: un permiso pendiente, un veredicto, BLOCKED o fin de sesión. La notificación trae acciones Aprobar/Denegar. ⚠️ *Decidir*: ntfy/UnifiedPush o FCM.
+
+## 15. Seguridad
+
+- El hub escucha solo en `127.0.0.1` y en la IP de Tailscale. Nada público.
+- El emparejamiento se hace con un QR que muestra el hub (token aleatorio de 256 bits). La app guarda el token en el Keystore de Android.
+- Cada decisión de permiso queda registrada (quién, cuándo, qué).
+- El hub nunca lee, copia ni guarda los tokens OAuth de Claude. La autenticación sigue siendo la del CLI oficial.
+
+## 16. Legal (términos de Anthropic)
+
+- Es de uso personal, con **tu** suscripción, y el SDK conduce el Claude Code oficial sin modificar. Anthropic tiene un artículo de soporte sobre usar el Agent SDK con tu plan.
+- **Prohibido en este proyecto**: ofrecer Potion a otros con login de claude.ai, usar varias cuentas para esquivar límites, compartir credenciales o interceptar tokens.
+- La política cambió varias veces en 2026. Antes de cada fase, se revisan `code.claude.com/docs/en/legal-and-compliance` y el artículo de soporte.
+
+## 17. Recursos (16 GB compartidos)
+
+- Hub: ~100–200 MB. Cada sesión de Claude: un proceso aparte de ~300–500 MB. Por defecto, 2 sesiones concurrentes (§6.1).
+- Builds de la app: seguir `~/.claude/rules/ram.md` (`./gradlew --stop` al terminar si no hay otros builds; nada de `--no-daemon`).
+- Emulador: solo `emulator-5556`, por turnos con `kvm-turn`.
+
+## 18. Estructura del repo
+
+```
+potion/
+  hub/                 # TypeScript, Node 22, Agent SDK, SQLite, ws
+  app/
+    shared/            # KMP: modelos del protocolo, cliente WS, estado
+    androidApp/
+    desktopApp/
+  protocol/            # JSON Schema + ejemplos (fixtures compartidos)
+  roles/               # roles iniciales (§6)
+  personas.example/    # personas de ejemplo (las reales viven en ~/.potion)
+  skills/              # control-android, control-glass, verify-feature, …
+  docs/
+    SPEC.md
+    UI-BRIEF.md
+    features/
+    decisions/         # ADRs
+```
+
+## 19. Fases y criterio de "hecho"
+
+| Fase | Entrega | Hecho cuando |
+|---|---|---|
+| **0. Spikes** | Probar el SDK: streaming input, steer, interrupt, `canUseTool`, `reinitialize()` | Un script que demuestre cada punto, con su resultado anotado en `docs/decisions/` |
+| **1. Chat + permisos** | Hub con 1 persona y N sesiones; app con drawer, chat y tarjetas de permiso | Desde el móvil abres una sesión nueva, escribes, haces steer e interrupt, y apruebas un `Bash` con un botón |
+| **2. Personas + kanban** | `soul.md`, memoria, varias personas, tablero, push | Dos personas con memoria propia; una tarjeta recorre el tablero; llega una notificación con acciones |
+| **3. Coordinador** | MCP `potion`, roles y reglas de transición | El coordinador lanza 2 workers en worktrees, le cambias la tarea a uno a través del coordinador, y nada llega a "Verificado" sin un PASS ajeno |
+| **4. Verificación + evals** | `control-android`, feature map, revisor con opencode, eval a ciegas, `decisions.tsv` | Una tarjeta real de la app pasa con video y capturas; el revisor puntúa dos variantes de un `soul.md` a ciegas |
+
+## 20. Preguntas abiertas
+
+1. ~~Nombre~~: decidido, **Potion**.
+2. Push: ¿ntfy/UnifiedPush o FCM?
+3. ¿El ID exacto del modelo de OpenCode Go para el revisor?
+4. Hub: ¿Node 22 o Bun? (Por defecto, Node, por compatibilidad con el SDK.)
+5. ¿Importar pstack entero o solo un subconjunto (show-me-your-work, create-verification-skill, interrogate, correct, reflect)?
