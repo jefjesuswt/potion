@@ -1,3 +1,4 @@
+import { dirname } from "node:path";
 import { createHubBus } from "./hub-events.ts";
 import { Router } from "./api/router.ts";
 import { boardHandlers, personaHandlers, permissionHandlers, sessionHandlers } from "./api/handlers.ts";
@@ -32,9 +33,14 @@ export type HubOptions = {
   port: number;
   maxConcurrentSessions: number;
   minFreeMemoryMb: number;
+  /** Carpeta de datos de Potion (~/.potion). Por defecto, la que contiene personasDir. */
+  home?: string;
   runtime: AgentRuntime;
   tokens: TokenStore;
   memoryProbe?: MemoryProbe;
+  /** Plazos ajustables; solo los tests los cambian. */
+  helloTimeoutMs?: number;
+  interruptTurnEndTimeoutMs?: number;
   /** Sin esto no hay notificaciones push. */
   push?: PushOptions;
 };
@@ -64,11 +70,14 @@ export function createHub(o: HubOptions) {
     recorder: new SessionEventRecorder(events, bus),
     capacity: new CapacityGuard(o.maxConcurrentSessions, o.minFreeMemoryMb, o.memoryProbe),
     bus,
+    interruptTurnEndTimeoutMs: o.interruptTurnEndTimeoutMs,
   });
 
   const board = new BoardService({
     cards: new CardRepository(db),
     sessions: { exists: (id) => sessionsRepo.get(id) !== null },
+    personas: { exists: (id) => personas.get(id) !== null },
+    evidenceRoots: [o.home ?? dirname(o.personasDir)],
     bus,
   });
 
@@ -95,7 +104,7 @@ export function createHub(o: HubOptions) {
     }).start();
   }
 
-  const server = startWsServer({ router, tokens: o.tokens, bus, events, permissions, quota, presence, routes }, o.host, o.port);
+  const server = startWsServer({ router, tokens: o.tokens, bus, events, permissions, quota, presence, routes, helloTimeoutMs: o.helloTimeoutMs }, o.host, o.port);
 
   return {
     server,

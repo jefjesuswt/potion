@@ -13,7 +13,7 @@ import type { HttpRoute } from "./http-route.ts";
 import type { Presence } from "./presence.ts";
 
 const TOPIC = "clients";
-const HELLO_TIMEOUT_MS = 5_000;
+const DEFAULT_HELLO_TIMEOUT_MS = 5_000;
 const REPLAY_LIMIT = 2_000;
 
 type ConnData = { authed: boolean; helloTimer?: ReturnType<typeof setTimeout> };
@@ -28,6 +28,8 @@ export type WsServerDeps = {
   presence: Presence;
   /** Rutas HTTP extra (p. ej. los botones de las notificaciones push). */
   routes?: HttpRoute[];
+  /** Plazo para recibir hello antes de cerrar con 4001. */
+  helloTimeoutMs?: number;
 };
 
 /**
@@ -47,7 +49,7 @@ export function startWsServer(deps: WsServerDeps, host: string, port: number): S
     },
     websocket: {
       open(ws) {
-        ws.data.helloTimer = setTimeout(() => ws.close(4001, "hello requerido"), HELLO_TIMEOUT_MS);
+        ws.data.helloTimer = setTimeout(() => ws.close(4001, "hello requerido"), deps.helloTimeoutMs ?? DEFAULT_HELLO_TIMEOUT_MS);
       },
       async message(ws, raw) {
         await handleMessage(deps, ws, typeof raw === "string" ? raw : raw.toString());
@@ -78,6 +80,10 @@ async function handleMessage(deps: WsServerDeps, ws: ServerWebSocket<ConnData>, 
 }
 
 function hello(deps: WsServerDeps, ws: ServerWebSocket<ConnData>, id: string, payload: unknown): void {
+  if (ws.data.authed) {
+    ws.send(envelope("error", { replyTo: id, code: "already_authenticated", message: "Esta conexión ya hizo hello." }));
+    return;
+  }
   const p = ClientMessages.hello.safeParse(payload);
   if (!p.success || !deps.tokens.verify(p.data.token)) {
     ws.send(envelope("error", { replyTo: id, code: "unauthorized", message: "Token inválido." }));

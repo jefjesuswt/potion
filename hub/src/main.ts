@@ -1,12 +1,20 @@
 import { mkdirSync } from "node:fs";
-import { loadConfig } from "./config/config.ts";
+import { ConfigError, loadConfig } from "./config/config.ts";
 import { TokenStore } from "./api/token-store.ts";
 import { ClaudeRuntime } from "./runtime/claude/claude-runtime.ts";
 import { createHub } from "./app.ts";
 import { findExecutable } from "./shared/find-executable.ts";
 import { NtfyNotifier } from "./push/ntfy-notifier.ts";
 
-const config = loadConfig();
+const config = (() => {
+  try {
+    return loadConfig();
+  } catch (err) {
+    if (!(err instanceof ConfigError)) throw err;
+    console.error(`Configuración inválida: ${err.message}`);
+    process.exit(1);
+  }
+})();
 mkdirSync(config.personasDir, { recursive: true });
 
 const executable = config.claudeExecutable ?? findExecutable("claude");

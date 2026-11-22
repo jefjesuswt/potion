@@ -15,14 +15,18 @@ export type MappedItem =
 export class SdkEventMapper {
   private streamingMessageId = "";
   private interrupted = false;
+  /** Hay un turno en curso: desde el primer mensaje tras un result hasta el siguiente result. */
+  private turnActive = false;
 
   constructor(private readonly now: () => number = Date.now) {}
 
+  /** Solo cuenta si hay un turno en curso; si no, el siguiente turno saldría marcado como interrumpido. */
   markInterrupted(): void {
-    this.interrupted = true;
+    if (this.turnActive) this.interrupted = true;
   }
 
   map(m: SDKMessage): MappedItem[] {
+    this.turnActive = m.type !== "result" && (this.turnActive || TURN_ACTIVITY.has(m.type));
     switch (m.type) {
       case "system":
         return m.subtype === "init" ? [{ type: "runtime_session_id", id: m.session_id }] : [];
@@ -116,6 +120,9 @@ export class SdkEventMapper {
     };
   }
 }
+
+/** Mensajes que indican que el agente está trabajando en un turno. */
+const TURN_ACTIVITY = new Set<string>(["stream_event", "assistant", "user"]);
 
 function toolResultText(b: ToolResultBlock): string {
   if (typeof b.content === "string") return b.content;

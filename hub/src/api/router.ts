@@ -1,4 +1,5 @@
 import { DomainError } from "../shared/domain-error.ts";
+import { formatIssues } from "../shared/format-issues.ts";
 import { ClientMessages, type ClientMessageType, type ClientPayload } from "../protocol/index.ts";
 
 export type Handler<T extends ClientMessageType> = (payload: ClientPayload<T>) => unknown | Promise<unknown>;
@@ -21,7 +22,7 @@ export class Router {
     const handler = this.handlers[t] as Handler<typeof t> | undefined;
     if (!handler) throw new ApiError("unhandled", `Sin handler para ${type}`);
     const parsed = ClientMessages[t].safeParse(payload ?? {});
-    if (!parsed.success) throw new ApiError("invalid_payload", parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; "));
+    if (!parsed.success) throw new ApiError("invalid_payload", formatIssues(parsed.error));
     return handler(parsed.data as never);
   }
 }
