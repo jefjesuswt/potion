@@ -7,7 +7,7 @@ import type { EventRepository } from "../store/event-repository.ts";
 import { DomainError } from "../shared/domain-error.ts";
 import { broadcastBus } from "./bus-broadcaster.ts";
 import { envelope } from "./envelope.ts";
-import { ApiError, type Router } from "./router.ts";
+import { ApiError, HUMAN_CONTEXT, type Router } from "./router.ts";
 import type { TokenStore } from "./token-store.ts";
 import type { HttpRoute } from "./http-route.ts";
 import type { Presence } from "./presence.ts";
@@ -72,7 +72,7 @@ async function handleMessage(deps: WsServerDeps, ws: ServerWebSocket<ConnData>, 
     if (env.type === "hello") return hello(deps, ws, env.id, env.payload);
     if (!ws.data.authed) throw new ApiError("unauthorized", "Envía hello con el token primero.");
     if (env.type === "client.presence") return presence(deps, ws, env.id, env.payload);
-    const result = await deps.router.dispatch(env.type, env.payload);
+    const result = await deps.router.dispatch(env.type, env.payload, HUMAN_CONTEXT);
     ws.send(envelope("ack", { replyTo: env.id, result }));
   } catch (err) {
     ws.send(envelope("error", { replyTo: id, ...toError(err) }));

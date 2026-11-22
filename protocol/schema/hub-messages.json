@@ -108,6 +108,7 @@
             "capacity",
             "not_live",
             "not_pending",
+            "forbidden",
             "transition",
             "needs_pass",
             "needs_human",

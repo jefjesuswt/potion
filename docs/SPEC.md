@@ -158,7 +158,7 @@ El hub lleva un **medidor de uso** por sesión (con `usage`/`modelUsage` del res
 
 ## 8. MCP del hub (herramientas del coordinador)
 
-Es un servidor in-process (`createSdkMcpServer`) que solo se monta en las sesiones cuyo rol lo permite:
+*Implementado en la fase 3 (docs/decisions/0008)*. Es un servidor in-process (`createSdkMcpServer`), y cada rol recibe solo las herramientas de su `hubTools` (`roles/*.yaml`). Una sesión solo controla a las que lanzó (`forbidden` en otro caso). Nombres reales: `personas_list`, `sessions_list`, `session_start` (con `worktree`), `session_send` (`steer|queue|interrupt`), `session_status`, `session_stop`, `board_get`, `card_create`, `card_move`, `card_assign`, `card_comment`, `evidence_attach`, `verdict_submit`. Tabla original:
 
 | Herramienta | Uso |
 |---|---|
@@ -296,7 +296,7 @@ potion/
 | **1b. UI** | Pantallas del UI-BRIEF con fixtures (agente de diseño) | Previews de todas las pantallas y estados |
 | **1c. App conectada** | Capa de datos KMP (modelos, cliente WS, estado) unida a la UI | Desde el móvil abres una sesión nueva, escribes, haces steer e interrupt, y apruebas un `Bash` con un botón |
 | **2. Personas + kanban** ✅ (hub) | `soul.md`, memoria, varias personas, tablero, push | Dos personas con memoria propia; una tarjeta recorre el tablero; llega una notificación con acciones |
-| **3. Coordinador** | MCP `potion`, roles y reglas de transición | El coordinador lanza 2 workers en worktrees, le cambias la tarea a uno a través del coordinador, y nada llega a "Verificado" sin un PASS ajeno |
+| **3. Coordinador** ✅ (docs/decisions/0008) | MCP `potion`, roles y reglas de transición | El coordinador lanza 2 workers en worktrees, le cambias la tarea a uno a través del coordinador, y nada llega a "Verificado" sin un PASS ajeno |
 | **4. Verificación + evals** | `control-android`, feature map, revisor con opencode, eval a ciegas, `decisions.tsv` | Una tarjeta real de la app pasa con video y capturas; el revisor puntúa dos variantes de un `soul.md` a ciegas |
 
 ## 20. Preguntas abiertas

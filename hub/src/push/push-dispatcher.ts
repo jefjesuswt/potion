@@ -1,10 +1,13 @@
-import type { Card, PermissionRequest } from "../protocol/index.ts";
+import type { Card, PermissionRequest, Verdict } from "../protocol/index.ts";
 import type { HubBus } from "../hub-events.ts";
 import type { ActionSigner } from "./action-signer.ts";
 import type { PushMessage, PushNotifier } from "./push-notifier.ts";
 import { PERMISSION_ACTION_PATH } from "./permission-action-route.ts";
 
 export type PushDetail = "minimal" | "full";
+
+/** El push tiene efectos (HTTP): se entrega después de la transición que lo originó. */
+const DEFERRED = { deferred: true };
 
 export type PushDispatcherDeps = {
   bus: HubBus;
@@ -19,30 +22,26 @@ export type PushDispatcherDeps = {
   detail: PushDetail;
 };
 
-/** Margen para distinguir un veredicto recién dado de uno antiguo que viaja en otra actualización. */
-const FRESH_VERDICT_MS = 2_000;
-
 /**
  * Decide qué eventos del hub merecen una notificación push y la compone.
  * Notifica: permisos pendientes, sesiones con error, veredictos nuevos y avisos.
  */
 export class PushDispatcher {
   private readonly notifiedPermissions = new Set<string>();
-  private readonly lastVerdictByCard = new Map<string, string>();
 
   constructor(private readonly d: PushDispatcherDeps) {}
 
   start(): () => void {
     const offs = [
-      this.d.bus.on("permission.requested", (r) => this.onPermission(r)),
-      this.d.bus.on("permission.resolved", ({ requestId }) => this.onPermissionResolved(requestId)),
+      this.d.bus.on("permission.requested", (r) => this.onPermission(r), DEFERRED),
+      this.d.bus.on("permission.resolved", ({ requestId }) => this.onPermissionResolved(requestId), DEFERRED),
       this.d.bus.on("session.status", ({ sessionId, state }) => {
         if (state === "error") this.push({ title: "Sesión con error", message: this.d.sessionTitle(sessionId), priority: 4, tags: ["warning"], actions: [], click: deepLink("session", sessionId) });
-      }),
-      this.d.bus.on("board.changed", (card) => this.onCard(card)),
+      }, DEFERRED),
+      this.d.bus.on("verdict.submitted", ({ card, verdict }) => this.onVerdict(card, verdict), DEFERRED),
       this.d.bus.on("notice", (n) => {
         if (n.level !== "info") this.push({ title: "Potion", message: n.message, priority: 3, tags: [n.level === "error" ? "rotating_light" : "warning"], actions: [] });
-      }),
+      }, DEFERRED),
     ];
     return () => offs.forEach((off) => off());
   }
@@ -73,11 +72,7 @@ export class PushDispatcher {
     this.d.notifier.retract(requestId).catch((err) => console.warn("[push] no pude retirar la notificación", err));
   }
 
-  private onCard(card: Card): void {
-    const last = card.verdicts.at(-1);
-    if (!last || this.lastVerdictByCard.get(card.id) === last.id) return;
-    this.lastVerdictByCard.set(card.id, last.id);
-    if (Math.abs(card.updatedAt - last.createdAt) > FRESH_VERDICT_MS) return;
+  private onVerdict(card: Card, last: Verdict): void {
     const icon = { PASS: "white_check_mark", FAIL: "x", BLOCKED: "no_entry" }[last.verdict];
     this.push({
       title: `${last.verdict} · ${card.title}`,

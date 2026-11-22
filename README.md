@@ -29,4 +29,5 @@ El nombre es un homenaje a poteto (Lauren Tan), cuyo *Loops You Can Trust* y pst
 - Fase 0 (spikes del SDK) ✅ — `docs/decisions/0001`.
 - Fase 1a (hub) ✅ — `docs/decisions/0003`. Ver [hub/README.md](hub/README.md).
 - Fase 2, parte del hub ✅: kanban con guardrails y cola de sesiones (`docs/decisions/0004`), y push con ntfy (`docs/decisions/0005`).
-- En paralelo: 1b (UI, agente de diseño) y 1c (app conectada). Ver SPEC §19.
+- Fase 3 (coordinador, roles, herramientas MCP, worktrees) ✅ — `docs/decisions/0008`.
+- En paralelo: 1b (UI, agente de diseño) y 1c (app conectada). Siguiente en el hub: fase 4 (verificación, evals y revisor con opencode). Ver SPEC §19.

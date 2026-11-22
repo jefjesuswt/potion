@@ -41,7 +41,7 @@ La auditoría dejó 16 hallazgos. Esta decisión recoge los arreglos de los caso
 ## Pendiente de la auditoría
 
 - ✅ **B** hecho en docs/decisions/0007. **B, antes del cliente Kotlin**: respuestas tipadas en el protocolo (`ack.result` hoy es `unknown`) y un `ErrorCode` enum.
-- **C, al empezar la fase 3**:
+- ✅ **C** hecho en docs/decisions/0008. **C, al empezar la fase 3**:
   - un único despacho de comandos con `ctx.actor` sacado de la conexión;
   - eventos de dominio en el bus (`verdict.submitted`, `session.turn_ended`), que eliminan la heurística de 2 s del push;
   - consumidores con efectos despachados de forma asíncrona.

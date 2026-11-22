@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { Router } from "../src/api/router.ts";
+import { HUMAN_CONTEXT, Router } from "../src/api/router.ts";
 import { ClientMessages, ClientResponses } from "../src/protocol/index.ts";
 
 describe("contrato de respuestas", () => {
@@ -12,7 +12,7 @@ describe("contrato de respuestas", () => {
     const silence = console.error;
     console.error = () => {};
     try {
-      await expect(router.dispatch("personas.list", {})).rejects.toMatchObject({ code: "internal" });
+      await expect(router.dispatch("personas.list", {}, HUMAN_CONTEXT)).rejects.toMatchObject({ code: "internal" });
     } finally {
       console.error = silence;
     }
@@ -22,11 +22,11 @@ describe("contrato de respuestas", () => {
     const router = new Router().register({
       "personas.list": () => [{ id: "kai", name: "Kai", role: "worker", model: "sonnet", soul: "secreto", dir: "/home/x" }] as never,
     });
-    expect(await router.dispatch("personas.list", {})).toEqual([{ id: "kai", name: "Kai", role: "worker", model: "sonnet" }]);
+    expect(await router.dispatch("personas.list", {}, HUMAN_CONTEXT)).toEqual([{ id: "kai", name: "Kai", role: "worker", model: "sonnet" }]);
   });
 
   test("las respuestas vacías salen como null", async () => {
     const router = new Router().register({ "session.stop": () => undefined });
-    expect(await router.dispatch("session.stop", { sessionId: "s" })).toBeNull();
+    expect(await router.dispatch("session.stop", { sessionId: "s" }, HUMAN_CONTEXT)).toBeNull();
   });
 });

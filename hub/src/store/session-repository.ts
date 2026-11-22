@@ -10,6 +10,7 @@ type Row = {
   title: string;
   state: SessionState;
   runtime_session_id: string | null;
+  parent_session_id: string | null;
   created_at: number;
   updated_at: number;
 };
@@ -21,8 +22,8 @@ export class SessionRepository {
   insert(s: SessionRecord): void {
     this.db
       .query(
-        `INSERT INTO sessions (id, persona_id, project_dir, title, state, runtime_session_id, created_at, updated_at)
-         VALUES ($id, $personaId, $projectDir, $title, $state, $runtimeSessionId, $createdAt, $updatedAt)`,
+        `INSERT INTO sessions (id, persona_id, project_dir, title, state, runtime_session_id, parent_session_id, created_at, updated_at)
+         VALUES ($id, $personaId, $projectDir, $title, $state, $runtimeSessionId, $parentSessionId, $createdAt, $updatedAt)`,
       )
       .run({ ...s });
   }
@@ -65,6 +66,7 @@ function toRecord(r: Row): SessionRecord {
     title: r.title,
     state: r.state,
     runtimeSessionId: r.runtime_session_id,
+    parentSessionId: r.parent_session_id,
     createdAt: r.created_at,
     updatedAt: r.updated_at,
   };

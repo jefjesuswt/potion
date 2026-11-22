@@ -109,7 +109,9 @@ export class BoardService {
     const verdict: Verdict = { id: this.newId(), ...input, by, createdAt: this.now() };
     const withVerdict = { ...card, verdicts: [...card.verdicts, verdict] };
     const next = statusAfterVerdict(withVerdict);
-    return this.commit(next ? withStatus(withVerdict, next, input.verdict === "BLOCKED" ? input.reason : undefined) : withVerdict);
+    const saved = this.commit(next ? withStatus(withVerdict, next, input.verdict === "BLOCKED" ? input.reason : undefined) : withVerdict);
+    this.d.bus.emit("verdict.submitted", { card: saved, verdict });
+    return saved;
   }
 
   private require(cardId: string): Card {

@@ -1,4 +1,4 @@
-import { dirname } from "node:path";
+import { dirname, join } from "node:path";
 import { createHubBus } from "./hub-events.ts";
 import { Router } from "./api/router.ts";
 import { boardHandlers, personaHandlers, permissionHandlers, sessionHandlers } from "./api/handlers.ts";
@@ -17,6 +17,11 @@ import { SessionQueries } from "./sessions/session-queries.ts";
 import { SessionScheduler } from "./sessions/session-scheduler.ts";
 import { SessionStatus } from "./sessions/session-status.ts";
 import { RuntimeEventBridge } from "./sessions/runtime-event-bridge.ts";
+import { LaunchSpecBuilder } from "./sessions/launch-spec.ts";
+import { RoleRepository } from "./roles/role-repository.ts";
+import { HubToolset } from "./coordinator/hub-toolset.ts";
+import { CoordinatorNotifier } from "./coordinator/coordinator-notifier.ts";
+import { WorktreeManager } from "./workspace/worktree-manager.ts";
 import { openDatabase } from "./store/database.ts";
 import { EventRepository } from "./store/event-repository.ts";
 import { PermissionRepository } from "./store/permission-repository.ts";
@@ -47,7 +52,12 @@ export type HubOptions = {
   interruptTurnEndTimeoutMs?: number;
   /** Sin esto no hay notificaciones push. */
   push?: PushOptions;
+  /** Dónde buscar roles, en orden. Por defecto: `<home>/roles` y luego los `roles/` del repo. */
+  rolesDirs?: string[];
 };
+
+/** Roles que trae el repo (roles/*.yaml), relativos a este archivo. */
+const BUNDLED_ROLES_DIR = join(import.meta.dir, "../../roles");
 
 /** Raíz de composición: crea y conecta todas las piezas. La usan main.ts, los tests y el smoke test. */
 export function createHub(o: HubOptions) {
@@ -64,7 +74,16 @@ export function createHub(o: HubOptions) {
   const personas = new PersonaRepository(o.personasDir);
   const permissions = new PermissionBroker(permissionsRepo, bus);
   const quota = new QuotaMeter(bus);
+  const home = o.home ?? dirname(o.personasDir);
   const recorder = new SessionEventRecorder(events, bus);
+  const sessionQueries = new SessionQueries(sessionsRepo, events);
+  // Las herramientas del hub son adaptadores sobre el Router, que se crea más abajo (depende de SessionService).
+  let router: Router | undefined;
+  const toolset = new HubToolset({
+    dispatch: (type, payload, ctx) => router!.dispatch(type, payload, ctx),
+    queries: sessionQueries,
+    worktrees: new WorktreeManager(join(home, "worktrees")),
+  });
   const status = new SessionStatus(sessionsRepo, bus);
   const sessions = new SessionService({
     sessions: sessionsRepo,
@@ -74,20 +93,21 @@ export function createHub(o: HubOptions) {
     recorder,
     status,
     scheduler: new SessionScheduler(new CapacityGuard(o.maxConcurrentSessions, o.minFreeMemoryMb, o.memoryProbe), bus),
-    bridge: new RuntimeEventBridge({ status, recorder, sessions: sessionsRepo, quota, permissions }),
+    bridge: new RuntimeEventBridge({ status, recorder, sessions: sessionsRepo, quota, permissions, bus }),
+    specs: new LaunchSpecBuilder(new RoleRepository(o.rolesDirs ?? [join(home, "roles"), BUNDLED_ROLES_DIR]), toolset),
     interruptTurnEndTimeoutMs: o.interruptTurnEndTimeoutMs,
   });
-  const sessionQueries = new SessionQueries(sessionsRepo, events);
+  new CoordinatorNotifier(bus, sessionsRepo, sessions).start();
 
   const board = new BoardService({
     cards: new CardRepository(db),
     sessions: { exists: (id) => sessionsRepo.get(id) !== null },
     personas: { exists: (id) => personas.get(id) !== null },
-    evidenceRoots: [o.home ?? dirname(o.personasDir)],
+    evidenceRoots: [home],
     bus,
   });
 
-  const router = new Router()
+  router = new Router()
     .register(personaHandlers(personas))
     .register(sessionHandlers(sessions, sessionQueries))
     .register(permissionHandlers(permissions))
