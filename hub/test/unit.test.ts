@@ -123,7 +123,7 @@ describe("Personas", () => {
   test("carga la persona de ejemplo y compone el prompt con soul e índice de memoria", () => {
     const { personasDir } = tempHome();
     const repo = new PersonaRepository(personasDir);
-    expect(repo.list().map((p) => p.id)).toEqual(["kai"]);
+    expect(repo.list().map((p) => p.id)).toEqual(["kai", "rex"]);
     const kai = repo.get("kai")!;
     expect(kai.model).toBe("sonnet");
     const prompt = composePersonaPrompt(kai);

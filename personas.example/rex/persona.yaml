@@ -1,0 +1,8 @@
+id: rex
+name: Rex
+role: revisor
+# Corre en opencode (cuota de OpenCode Go, no la de Claude) con el agente "plan", de solo lectura.
+runtime: opencode
+model: opencode-go/deepseek-v4.1-flash
+agent: plan
+color: red

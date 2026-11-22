@@ -7,7 +7,11 @@ import type { AgentSession } from "../runtime/agent-runtime.ts";
 export class LiveSession {
   private readonly turnWaiters = new Set<() => void>();
 
-  constructor(readonly agent: AgentSession) {}
+  constructor(
+    readonly agent: AgentSession,
+    /** Si ocupa un hueco del límite de concurrencia (las de opencode no). */
+    readonly countsTowardLimit = true,
+  ) {}
 
   /** Se resuelve con el próximo fin de turno, o al vencer el plazo. */
   whenTurnEnds(timeoutMs: number): Promise<void> {

@@ -185,6 +185,8 @@ El hub lleva un **medidor de uso** por sesión (con `usage`/`modelUsage` del res
 
 ## 10. Revisor con opencode (no Claude)
 
+*Implementado en la fase 4 (docs/decisions/0009)*: `runtime: opencode` en la persona, `OpencodeRuntime` sobre `opencode run --format json` (2.x), sin steer ni herramientas del hub, y sin contar para el límite. Evals a ciegas con `hub/scripts/eval-souls.ts`. Lo de abajo es el diseño original.
+
 - Se ejecuta como `opencode run --format json -m <provider/model> --dir <worktree> -f <rúbrica> --title <card> "<brief>"`.
 - **Nunca con `--auto`.** El agente de opencode que se use debe ser de solo lectura. Hay que definirlo en la config de opencode; ⚠️ *verificar en la fase 4*.
 - El hub parsea los eventos JSON y guarda el veredicto con `verdict_submit`.
@@ -297,7 +299,7 @@ potion/
 | **1c. App conectada** | Capa de datos KMP (modelos, cliente WS, estado) unida a la UI | Desde el móvil abres una sesión nueva, escribes, haces steer e interrupt, y apruebas un `Bash` con un botón |
 | **2. Personas + kanban** ✅ (hub) | `soul.md`, memoria, varias personas, tablero, push | Dos personas con memoria propia; una tarjeta recorre el tablero; llega una notificación con acciones |
 | **3. Coordinador** ✅ (docs/decisions/0008) | MCP `potion`, roles y reglas de transición | El coordinador lanza 2 workers en worktrees, le cambias la tarea a uno a través del coordinador, y nada llega a "Verificado" sin un PASS ajeno |
-| **4. Verificación + evals** | `control-android`, feature map, revisor con opencode, eval a ciegas, `decisions.tsv` | Una tarjeta real de la app pasa con video y capturas; el revisor puntúa dos variantes de un `soul.md` a ciegas |
+| **4. Verificación + evals** 🟡 eval a ciegas y skills hechos; falta la tarjeta real de la app (1c), docs/decisions/0009 | `control-android`, feature map, revisor con opencode, eval a ciegas, `decisions.tsv` | Una tarjeta real de la app pasa con video y capturas; el revisor puntúa dos variantes de un `soul.md` a ciegas |
 
 ## 20. Preguntas abiertas
 

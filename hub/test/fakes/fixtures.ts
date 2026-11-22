@@ -28,6 +28,7 @@ export async function startTestHub(
     /** Para reabrir el hub sobre la misma base y las mismas carpetas (tests de reinicio). */
     reuse?: { dbPath: string; dirs: ReturnType<typeof tempHome> };
     runtime?: FakeRuntime;
+    extraRuntimes?: Record<string, FakeRuntime>;
     helloTimeoutMs?: number;
     interruptTurnEndTimeoutMs?: number;
     /** Si es false no hace hello: devuelve el cliente sin autenticar. */
@@ -44,6 +45,7 @@ export async function startTestHub(
     maxConcurrentSessions: opts.maxConcurrentSessions ?? 2,
     minFreeMemoryMb: 1024,
     runtime,
+    extraRuntimes: opts.extraRuntimes,
     tokens: TokenStore.fixed(TOKEN),
     memoryProbe: () => opts.freeMemoryMb ?? 8192,
     push: opts.push,

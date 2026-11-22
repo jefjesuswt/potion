@@ -57,7 +57,7 @@ describe("sad paths: personas", () => {
     for (const [folder, yaml] of Object.entries(BROKEN)) writePersonaYaml(personasDir, folder, yaml);
     const skipped: PersonaError[] = [];
     const list = new PersonaRepository(personasDir, (e) => skipped.push(e)).list();
-    expect(list.map((p) => p.id)).toEqual(["kai"]);
+    expect(list.map((p) => p.id)).toEqual(["kai", "rex"]);
     expect(skipped.map((e) => e.code)).toEqual(["invalid_persona", "invalid_persona", "invalid_persona"]);
     const messages = skipped.map((e) => e.message).join("\n");
     expect(messages).toMatch(/"yaml-roto" no es YAML válido/);
@@ -70,7 +70,7 @@ describe("sad paths: personas", () => {
     const warn = spyOn(console, "warn").mockImplementation(() => {});
     for (const [folder, yaml] of Object.entries(BROKEN)) writePersonaYaml(t.personasDir, folder, yaml);
     const list = (await t.client.request("personas.list")) as { id: string }[];
-    expect(list.map((p) => p.id)).toEqual(["kai"]);
+    expect(list.map((p) => p.id)).toEqual(["kai", "rex"]);
     expect(warn).toHaveBeenCalledTimes(3);
     warn.mockRestore();
     for (const folder of Object.keys(BROKEN)) {

@@ -1,4 +1,11 @@
-import type { AgentRuntime, AgentSession, PermissionAnswer, RuntimeCallbacks, RuntimeStartSpec } from "../../src/runtime/agent-runtime.ts";
+import type {
+  AgentRuntime,
+  AgentSession,
+  PermissionAnswer,
+  RuntimeCallbacks,
+  RuntimeCapabilities,
+  RuntimeStartSpec,
+} from "../../src/runtime/agent-runtime.ts";
 
 export type FakeSession = {
   spec: RuntimeStartSpec;
@@ -19,8 +26,12 @@ export class FakeRuntime implements AgentRuntime {
   readonly sessions: FakeSession[] = [];
   private seq = 0;
 
+  readonly capabilities: RuntimeCapabilities;
+
   /** `interruptClosesTurn: false` simula un runtime que nunca emite el turn_end tras interrumpir. */
-  constructor(private readonly opts: { interruptClosesTurn?: boolean } = {}) {}
+  constructor(private readonly opts: { interruptClosesTurn?: boolean; capabilities?: Partial<RuntimeCapabilities> } = {}) {
+    this.capabilities = { steer: true, hubTools: true, countsTowardLimit: true, ...opts.capabilities };
+  }
 
   start(spec: RuntimeStartSpec, cb: RuntimeCallbacks): AgentSession {
     const n = ++this.seq;

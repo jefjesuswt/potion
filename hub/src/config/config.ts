@@ -23,6 +23,8 @@ const ConfigFile = z.object({
   maxConcurrentSessions: z.number().int().min(1).max(8).default(2),
   minFreeMemoryMb: z.number().int().default(2048),
   claudeExecutable: z.string().optional(),
+  /** opencode (para personas con runtime: opencode). Por defecto, el del PATH si existe. */
+  opencodeExecutable: z.string().optional(),
   push: PushConfig.optional(),
 });
 

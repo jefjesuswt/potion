@@ -114,6 +114,7 @@ describe("reanudar", () => {
     const fake = new FakeRuntime();
     let calls = 0;
     const flaky: AgentRuntime = {
+      capabilities: fake.capabilities,
       start: (spec, cb) => {
         if (++calls === 2) throw new Error("claude no arranca");
         return fake.start(spec, cb);
