@@ -1,0 +1,48 @@
+import { Database } from "bun:sqlite";
+
+/** Migraciones en orden. Solo se añaden al final; nunca se editan las existentes. */
+const MIGRATIONS: string[] = [
+  `CREATE TABLE sessions (
+     id TEXT PRIMARY KEY,
+     persona_id TEXT NOT NULL,
+     project_dir TEXT NOT NULL,
+     title TEXT NOT NULL,
+     state TEXT NOT NULL,
+     runtime_session_id TEXT,
+     created_at INTEGER NOT NULL,
+     updated_at INTEGER NOT NULL
+   );
+   CREATE INDEX sessions_persona ON sessions(persona_id);
+
+   CREATE TABLE events (
+     seq INTEGER PRIMARY KEY AUTOINCREMENT,
+     session_id TEXT NOT NULL,
+     ts INTEGER NOT NULL,
+     event TEXT NOT NULL
+   );
+   CREATE INDEX events_session ON events(session_id, seq);
+
+   CREATE TABLE permissions (
+     request_id TEXT PRIMARY KEY,
+     session_id TEXT NOT NULL,
+     request TEXT NOT NULL,
+     status TEXT NOT NULL,
+     created_at INTEGER NOT NULL,
+     resolved_at INTEGER
+   );`,
+];
+
+/** Abre la base (o `:memory:` en tests) y aplica las migraciones pendientes. */
+export function openDatabase(path: string): Database {
+  const db = new Database(path, { create: true, strict: true });
+  db.run("PRAGMA journal_mode = WAL");
+  db.run("PRAGMA foreign_keys = ON");
+  const version = (db.query("PRAGMA user_version").get() as { user_version: number }).user_version;
+  for (let i = version; i < MIGRATIONS.length; i++) {
+    db.transaction(() => {
+      db.run(MIGRATIONS[i]!);
+      db.run(`PRAGMA user_version = ${i + 1}`);
+    })();
+  }
+  return db;
+}

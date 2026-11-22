@@ -26,4 +26,6 @@ El nombre es un homenaje a poteto (Lauren Tan), cuyo *Loops You Can Trust* y pst
 
 ## Estado
 
-Fase 0 (spikes del Agent SDK). Ver SPEC §19.
+- Fase 0 (spikes del SDK) ✅ — `docs/decisions/0001`.
+- Fase 1a (hub) ✅ — `docs/decisions/0003`. Ver [hub/README.md](hub/README.md).
+- Siguiente: 1b (UI, agente de diseño) y 1c (app conectada). Ver SPEC §19.

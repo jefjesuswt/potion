@@ -225,23 +225,24 @@ Es un servidor in-process (`createSdkMcpServer`) que solo se monta en las sesion
 
 ## 14. Protocolo app ↔ hub
 
-- **Transporte**: WebSocket, `wss` vía Tailscale (o `ws` en localhost). Cada mensaje es un sobre `{ type, id, ts, payload }`.
-- **Cliente → hub**:
+> **Fuente de verdad**: los esquemas zod de `hub/src/protocol/`. `bun run schema` genera `protocol/schema/*.json` para la app, y `protocol/examples/` tiene fixtures validados por un test de contrato. Esta sección es un resumen.
+
+- **Transporte**: WebSocket en `/ws`, `wss` vía Tailscale (o `ws` en localhost).
+  - Cliente → hub: `{ type, id, payload }`, respondido con `ack { replyTo, result }` o `error { replyTo, code, message }`.
+  - Hub → cliente: `{ type, ts, payload }`.
+- **Cliente → hub (implementado en la fase 1a)**:
   - `hello { token, lastSeq? }`
-  - `personas.list`, `persona.get`
-  - `session.start`, `session.send { mode }`, `session.interrupt`, `session.stop`, `session.history { cursor }`
-  - `permission.respond`
-  - `board.get`, `card.create`, `card.move`, `card.comment`
-  - `memory.proposals.respond`
-- **Hub → cliente**:
-  - `session.event` con `kind`: `text_delta`, `tool_use` (resumen), `tool_result` (resumen), `status`, `usage`
-  - `session.status`
-  - `permission.requested`, `permission.resolved`
-  - `board.changed`
-  - `verdict.added`
-  - `memory.proposal`
-  - `notice` (RAM, errores, cola)
-- **Replay**: cada evento lleva un `seq` monotónico por sesión, guardado en SQLite. Al reconectar, la app manda `lastSeq` y recibe lo que le faltó.
+  - `personas.list`, `sessions.list { personaId? }`
+  - `session.start { personaId, projectDir, title?, text? }`, `session.send { sessionId, text, mode: steer|queue }`, `session.interrupt { sessionId, text? }`, `session.stop`, `session.history { sessionId, afterSeq?, limit? }`
+  - `permissions.list`, `permission.respond { requestId, decision, message?, remember? }`
+- **Hub → cliente (implementado)**:
+  - `welcome { hubVersion, lastSeq, quota }`
+  - `session.event { seq, sessionId, ts, event }`, con `event.kind`: `user_message`, `text_delta` (efímero, `seq: null`), `text`, `tool_use`, `tool_result`, `turn_end` (`success|error|interrupted`, coste, uso) y `runtime_error`
+  - `session.status { sessionId, state }`
+  - `permission.requested`, `permission.resolved { decision: allow|deny|expired }`
+  - `quota`, `notice`
+- **Pendiente (fases 2–4)**: `board.*`, `card.*`, `verdict.added`, `memory.proposal(s)`.
+- **Replay**: cada evento persistente lleva un `seq` **global** y monotónico (docs/decisions/0003). Al reconectar, la app manda `hello { lastSeq }` y recibe los eventos posteriores, más los permisos que siguen pendientes.
 - **Push**: cuando la app está en segundo plano, el hub publica en **ntfy** (self-hosted o un tema privado) solo lo importante: un permiso pendiente, un veredicto, BLOCKED o fin de sesión. La notificación trae acciones Aprobar/Denegar. ⚠️ *Decidir*: ntfy/UnifiedPush o FCM.
 
 ## 15. Seguridad
@@ -288,7 +289,9 @@ potion/
 | Fase | Entrega | Hecho cuando |
 |---|---|---|
 | **0. Spikes** | Probar el SDK: streaming input, steer, interrupt, `canUseTool`, `reinitialize()` | Un script que demuestre cada punto, con su resultado anotado en `docs/decisions/` |
-| **1. Chat + permisos** | Hub con 1 persona y N sesiones; app con drawer, chat y tarjetas de permiso | Desde el móvil abres una sesión nueva, escribes, haces steer e interrupt, y apruebas un `Bash` con un botón |
+| **1a. Hub** ✅ | Hub con personas, N sesiones, chat, permisos, steer, interrupt, cuota y replay (docs/decisions/0003) | Un cliente abre una sesión, aprueba un Bash, hace steer e interrupt contra Claude real (`hub/scripts/smoke.ts`) |
+| **1b. UI** | Pantallas del UI-BRIEF con fixtures (agente de diseño) | Previews de todas las pantallas y estados |
+| **1c. App conectada** | Capa de datos KMP (modelos, cliente WS, estado) unida a la UI | Desde el móvil abres una sesión nueva, escribes, haces steer e interrupt, y apruebas un `Bash` con un botón |
 | **2. Personas + kanban** | `soul.md`, memoria, varias personas, tablero, push | Dos personas con memoria propia; una tarjeta recorre el tablero; llega una notificación con acciones |
 | **3. Coordinador** | MCP `potion`, roles y reglas de transición | El coordinador lanza 2 workers en worktrees, le cambias la tarea a uno a través del coordinador, y nada llega a "Verificado" sin un PASS ajeno |
 | **4. Verificación + evals** | `control-android`, feature map, revisor con opencode, eval a ciegas, `decisions.tsv` | Una tarjeta real de la app pasa con video y capturas; el revisor puntúa dos variantes de un `soul.md` a ciegas |

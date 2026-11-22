@@ -3,7 +3,10 @@
   "version": "1.0.0",
   "description": "Potion hub",
   "scripts": {
-    "typecheck": "tsc -p ."
+    "typecheck": "tsc -p .",
+    "test": "bun test",
+    "start": "bun src/main.ts",
+    "schema": "bun scripts/export-schema.ts"
   },
   "type": "module",
   "private": true,
