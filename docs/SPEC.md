@@ -230,7 +230,7 @@ Es un servidor in-process (`createSdkMcpServer`) que solo se monta en las sesion
 > **Fuente de verdad**: los esquemas zod de `hub/src/protocol/`. `bun run schema` genera `protocol/schema/*.json` para la app, y `protocol/examples/` tiene fixtures validados por un test de contrato. Esta sección es un resumen.
 
 - **Transporte**: WebSocket en `/ws`, `wss` vía Tailscale (o `ws` en localhost).
-  - Cliente → hub: `{ type, id, payload }`, respondido con `ack { replyTo, result }` o `error { replyTo, code, message }`.
+  - Cliente → hub: `{ type, id, payload }`, respondido con `ack { replyTo, result }` o `error { replyTo, code, message }`. El tipo de `result` para cada mensaje está en `ClientResponses` (`protocol/schema/client-responses.json`), y `code` es uno de los de `ErrorCode` (`protocol/schema/error-codes.json`). El hub valida cada respuesta antes de enviarla (docs/decisions/0007).
   - Hub → cliente: `{ type, ts, payload }`.
 - **Cliente → hub (implementado en la fase 1a)**:
   - `hello { token, lastSeq? }`

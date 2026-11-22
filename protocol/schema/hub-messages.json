@@ -1,5 +1,5 @@
 {
-  "protocolVersion": "0.2.0",
+  "protocolVersion": "0.3.0",
   "messages": {
     "welcome": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -78,7 +78,8 @@
         "result": {}
       },
       "required": [
-        "replyTo"
+        "replyTo",
+        "result"
       ]
     },
     "error": {
@@ -89,7 +90,29 @@
           "type": "string"
         },
         "code": {
-          "type": "string"
+          "type": "string",
+          "enum": [
+            "unauthorized",
+            "already_authenticated",
+            "bad_json",
+            "bad_envelope",
+            "unknown_type",
+            "unhandled",
+            "invalid_payload",
+            "internal",
+            "not_found",
+            "invalid",
+            "invalid_path",
+            "invalid_persona",
+            "invalid_config",
+            "capacity",
+            "not_live",
+            "not_pending",
+            "transition",
+            "needs_pass",
+            "needs_human",
+            "needs_reason"
+          ]
         },
         "message": {
           "type": "string"

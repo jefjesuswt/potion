@@ -19,7 +19,7 @@ afterEach(async () => {
   await current?.hub.close();
   current = null;
 });
-const stateOf = (t: TestHub, id: string) => t.hub.sessions.list().find((s) => s.id === id)?.state;
+const stateOf = (t: TestHub, id: string) => t.hub.queries.list().find((s) => s.id === id)?.state;
 
 describe("apagado", () => {
   test("stopAll no arranca las sesiones de la cola: las deja detenidas", async () => {
@@ -30,6 +30,13 @@ describe("apagado", () => {
     expect(t.runtime.sessions.length).toBe(1);
     expect(stateOf(t, live.id)).toBe("stopped");
     expect(stateOf(t, queued.id)).toBe("stopped");
+  });
+
+  test("mientras el hub se apaga no se admiten sesiones nuevas", async () => {
+    const t = await start();
+    t.hub.sessions.stopAll();
+    await expect(t.client.request("session.start", { personaId: "kai", projectDir: t.projectDir })).rejects.toMatchObject({ code: "capacity" });
+    expect(t.runtime.sessions.length).toBe(0);
   });
 });
 

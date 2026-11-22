@@ -40,12 +40,12 @@ La auditoría dejó 16 hallazgos. Esta decisión recoge los arreglos de los caso
 
 ## Pendiente de la auditoría
 
-- **B, antes del cliente Kotlin**: respuestas tipadas en el protocolo (`ack.result` hoy es `unknown`) y un `ErrorCode` enum.
+- ✅ **B** hecho en docs/decisions/0007. **B, antes del cliente Kotlin**: respuestas tipadas en el protocolo (`ack.result` hoy es `unknown`) y un `ErrorCode` enum.
 - **C, al empezar la fase 3**:
   - un único despacho de comandos con `ctx.actor` sacado de la conexión;
   - eventos de dominio en el bus (`verdict.submitted`, `session.turn_ended`), que eliminan la heurística de 2 s del push;
   - consumidores con efectos despachados de forma asíncrona.
-- **D, en las fases 3 y 4**:
+- 🟡 **D**: la división de `SessionService` está hecha (docs/decisions/0007); faltan `AgentSpec` y `RuntimeRegistry`. **D, en las fases 3 y 4**:
   - partir `SessionService` en máquina de estados, `LiveSession`, `SessionScheduler` y `RuntimeEventBridge`;
   - un `AgentSpec` neutral y un `RuntimeRegistry` para opencode.
 - **Otros menores**:

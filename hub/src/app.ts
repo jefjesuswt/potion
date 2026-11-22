@@ -13,6 +13,10 @@ import type { AgentRuntime } from "./runtime/agent-runtime.ts";
 import { CapacityGuard, type MemoryProbe } from "./sessions/capacity-guard.ts";
 import { SessionEventRecorder } from "./sessions/session-event-recorder.ts";
 import { SessionService } from "./sessions/session-service.ts";
+import { SessionQueries } from "./sessions/session-queries.ts";
+import { SessionScheduler } from "./sessions/session-scheduler.ts";
+import { SessionStatus } from "./sessions/session-status.ts";
+import { RuntimeEventBridge } from "./sessions/runtime-event-bridge.ts";
 import { openDatabase } from "./store/database.ts";
 import { EventRepository } from "./store/event-repository.ts";
 import { PermissionRepository } from "./store/permission-repository.ts";
@@ -60,18 +64,20 @@ export function createHub(o: HubOptions) {
   const personas = new PersonaRepository(o.personasDir);
   const permissions = new PermissionBroker(permissionsRepo, bus);
   const quota = new QuotaMeter(bus);
+  const recorder = new SessionEventRecorder(events, bus);
+  const status = new SessionStatus(sessionsRepo, bus);
   const sessions = new SessionService({
     sessions: sessionsRepo,
-    events,
     personas,
     runtime: o.runtime,
     permissions,
-    quota,
-    recorder: new SessionEventRecorder(events, bus),
-    capacity: new CapacityGuard(o.maxConcurrentSessions, o.minFreeMemoryMb, o.memoryProbe),
-    bus,
+    recorder,
+    status,
+    scheduler: new SessionScheduler(new CapacityGuard(o.maxConcurrentSessions, o.minFreeMemoryMb, o.memoryProbe), bus),
+    bridge: new RuntimeEventBridge({ status, recorder, sessions: sessionsRepo, quota, permissions }),
     interruptTurnEndTimeoutMs: o.interruptTurnEndTimeoutMs,
   });
+  const sessionQueries = new SessionQueries(sessionsRepo, events);
 
   const board = new BoardService({
     cards: new CardRepository(db),
@@ -83,7 +89,7 @@ export function createHub(o: HubOptions) {
 
   const router = new Router()
     .register(personaHandlers(personas))
-    .register(sessionHandlers(sessions))
+    .register(sessionHandlers(sessions, sessionQueries))
     .register(permissionHandlers(permissions))
     .register(boardHandlers(board));
 
@@ -109,6 +115,7 @@ export function createHub(o: HubOptions) {
   return {
     server,
     sessions,
+    queries: sessionQueries,
     board,
     bus,
     url: `ws://${server.hostname}:${server.port}/ws`,

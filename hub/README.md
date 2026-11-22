@@ -45,9 +45,9 @@ Detalles y seguridad: [docs/decisions/0005](../docs/decisions/0005-push-con-ntfy
 
 | Carpeta | Responsabilidad |
 |---|---|
-| `src/protocol/` | Esquemas zod del protocolo (fuente de verdad) |
+| `src/protocol/` | Esquemas zod del protocolo (fuente de verdad): mensajes, respuestas (`ClientResponses`) y códigos de error (`ErrorCode`) |
 | `src/api/` | WebSocket: auth (`token-store`), sobre, router, handlers por dominio, broadcaster del bus |
-| `src/sessions/` | Casos de uso de sesión, máquina de estados, cola, control de capacidad, registro de eventos |
+| `src/sessions/` | `SessionService` (casos de uso), `SessionQueries` (lecturas), `SessionStatus` (estado), `SessionScheduler` (admisión y cola), `RuntimeEventBridge` (eventos del runtime), `LiveSession`; ver docs/decisions/0007 |
 | `src/board/` | Kanban: reglas de movimiento puras (`card-rules`) y casos de uso (`BoardService`) |
 | `src/permissions/` | Broker de permisos pendientes |
 | `src/push/` | Push: puerto `PushNotifier`, adaptador ntfy, firma de botones, ruta `/push/permission` y `PushDispatcher` |

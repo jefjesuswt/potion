@@ -3,6 +3,7 @@ import type { BoardService } from "../board/board-service.ts";
 import type { PersonaRepository } from "../personas/persona-repository.ts";
 import type { PermissionBroker } from "../permissions/permission-broker.ts";
 import type { SessionService } from "../sessions/session-service.ts";
+import type { SessionQueries } from "../sessions/session-queries.ts";
 import { ApiError, type HandlerMap } from "./router.ts";
 
 /** Handlers de personas. */
@@ -12,13 +13,13 @@ export const personaHandlers = (personas: PersonaRepository): HandlerMap => ({
 });
 
 /** Handlers de sesiones. */
-export const sessionHandlers = (sessions: SessionService): HandlerMap => ({
-  "sessions.list": ({ personaId }) => sessions.list(personaId),
+export const sessionHandlers = (sessions: SessionService, queries: SessionQueries): HandlerMap => ({
+  "sessions.list": ({ personaId }) => queries.list(personaId),
   "session.start": (p) => sessions.start(p),
   "session.send": ({ sessionId, text, mode }) => sessions.send(sessionId, text, mode),
   "session.interrupt": ({ sessionId, text }) => sessions.interrupt(sessionId, text),
   "session.stop": ({ sessionId }) => sessions.stop(sessionId),
-  "session.history": ({ sessionId, afterSeq, limit }) => sessions.history(sessionId, afterSeq, limit),
+  "session.history": ({ sessionId, afterSeq, limit }) => queries.history(sessionId, afterSeq, limit),
 });
 
 /** Handlers de permisos. */

@@ -1,0 +1,38 @@
+import { z } from "zod";
+import { Card } from "./board.ts";
+import type { ClientMessageType } from "./client-messages.ts";
+import { HubMessages, PermissionRequest, PersonaSummary, SessionSummary } from "./hub-messages.ts";
+
+/** Respuesta sin contenido: `ack.result` es null. */
+const Empty = z.null();
+
+/** Un evento del historial: igual que `session.event`, pero siempre con `seq` (es persistente). */
+export const StoredSessionEvent = HubMessages["session.event"].extend({ seq: z.number() });
+
+/**
+ * Qué devuelve `ack.result` para cada mensaje del cliente. Es la otra mitad del contrato:
+ * el Router valida cada respuesta contra esto, y la app Kotlin genera sus tipos a partir de aquí.
+ */
+export const ClientResponses = {
+  hello: Empty,
+  "client.presence": Empty,
+  "personas.list": z.array(PersonaSummary),
+  "sessions.list": z.array(SessionSummary),
+  "session.start": SessionSummary,
+  "session.send": Empty,
+  "session.interrupt": Empty,
+  "session.stop": Empty,
+  "session.history": z.array(StoredSessionEvent),
+  "permissions.list": z.array(PermissionRequest),
+  "permission.respond": Empty,
+  "board.get": z.array(Card),
+  "card.create": Card,
+  "card.update": Card,
+  "card.move": Card,
+  "card.assign": Card,
+  "card.comment": Card,
+  "evidence.attach": Card,
+  "verdict.submit": Card,
+} as const satisfies Record<ClientMessageType, z.ZodType>;
+
+export type ClientResponse<T extends ClientMessageType> = z.infer<(typeof ClientResponses)[T]>;

@@ -1,5 +1,5 @@
 import type { Server, ServerWebSocket } from "bun";
-import { ClientEnvelope, ClientMessages, PROTOCOL_VERSION } from "../protocol/index.ts";
+import { ClientEnvelope, ClientMessages, PROTOCOL_VERSION, type ErrorCode } from "../protocol/index.ts";
 import type { HubBus } from "../hub-events.ts";
 import type { PermissionBroker } from "../permissions/permission-broker.ts";
 import type { QuotaMeter } from "../quota/quota-meter.ts";
@@ -100,17 +100,17 @@ function hello(deps: WsServerDeps, ws: ServerWebSocket<ConnData>, id: string, pa
   }
   for (const req of deps.permissions.list()) ws.send(envelope("permission.requested", req));
   ws.subscribe(TOPIC);
-  ws.send(envelope("ack", { replyTo: id }));
+  ws.send(envelope("ack", { replyTo: id, result: null }));
 }
 
 /** La app avisa si pasa a segundo plano: entonces el hub manda push. Es estado de la conexión, no del router. */
 function presence(deps: WsServerDeps, ws: ServerWebSocket<ConnData>, id: string, payload: unknown): void {
   const p = ClientMessages["client.presence"].parse(payload);
   deps.presence.set(ws, p.foreground);
-  ws.send(envelope("ack", { replyTo: id }));
+  ws.send(envelope("ack", { replyTo: id, result: null }));
 }
 
-function toError(err: unknown): { code: string; message: string } {
+function toError(err: unknown): { code: ErrorCode; message: string } {
   if (err instanceof DomainError) return { code: err.code, message: err.message };
   if (err instanceof SyntaxError) return { code: "bad_json", message: "JSON inválido." };
   if (err && typeof err === "object" && "issues" in err) return { code: "bad_envelope", message: "Sobre inválido: { type, id, payload }." };
