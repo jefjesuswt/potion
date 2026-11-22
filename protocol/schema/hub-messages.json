@@ -1,0 +1,477 @@
+{
+  "protocolVersion": "0.1.0",
+  "messages": {
+    "welcome": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "hubVersion": {
+          "type": "string"
+        },
+        "lastSeq": {
+          "type": "number"
+        },
+        "quota": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "type": "string"
+                },
+                "fiveHour": {
+                  "type": "object",
+                  "properties": {
+                    "utilization": {
+                      "type": "number"
+                    },
+                    "resetsAt": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "utilization"
+                  ]
+                },
+                "sevenDay": {
+                  "type": "object",
+                  "properties": {
+                    "utilization": {
+                      "type": "number"
+                    },
+                    "resetsAt": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "utilization"
+                  ]
+                },
+                "updatedAt": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "status",
+                "updatedAt"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "hubVersion",
+        "lastSeq",
+        "quota"
+      ]
+    },
+    "ack": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "replyTo": {
+          "type": "string"
+        },
+        "result": {}
+      },
+      "required": [
+        "replyTo"
+      ]
+    },
+    "error": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "replyTo": {
+          "type": "string"
+        },
+        "code": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "message"
+      ]
+    },
+    "session.event": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "seq": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "ts": {
+          "type": "number"
+        },
+        "event": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "user_message"
+                },
+                "text": {
+                  "type": "string"
+                },
+                "mode": {
+                  "type": "string",
+                  "enum": [
+                    "steer",
+                    "queue",
+                    "interrupt"
+                  ]
+                }
+              },
+              "required": [
+                "kind",
+                "text",
+                "mode"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "text_delta"
+                },
+                "messageId": {
+                  "type": "string"
+                },
+                "delta": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "kind",
+                "messageId",
+                "delta"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "text"
+                },
+                "messageId": {
+                  "type": "string"
+                },
+                "text": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "kind",
+                "messageId",
+                "text"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "tool_use"
+                },
+                "toolUseId": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "summary": {
+                  "type": "string"
+                },
+                "input": {}
+              },
+              "required": [
+                "kind",
+                "toolUseId",
+                "name",
+                "summary",
+                "input"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "tool_result"
+                },
+                "toolUseId": {
+                  "type": "string"
+                },
+                "isError": {
+                  "type": "boolean"
+                },
+                "summary": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "kind",
+                "toolUseId",
+                "isError",
+                "summary"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "turn_end"
+                },
+                "outcome": {
+                  "type": "string",
+                  "enum": [
+                    "success",
+                    "error",
+                    "interrupted"
+                  ]
+                },
+                "numTurns": {
+                  "type": "number"
+                },
+                "costUsd": {
+                  "type": "number"
+                },
+                "usage": {
+                  "type": "object",
+                  "properties": {
+                    "inputTokens": {
+                      "type": "number"
+                    },
+                    "outputTokens": {
+                      "type": "number"
+                    },
+                    "cacheReadTokens": {
+                      "type": "number"
+                    },
+                    "cacheCreationTokens": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "inputTokens",
+                    "outputTokens",
+                    "cacheReadTokens",
+                    "cacheCreationTokens"
+                  ]
+                }
+              },
+              "required": [
+                "kind",
+                "outcome",
+                "numTurns",
+                "costUsd",
+                "usage"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "runtime_error"
+                },
+                "message": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "kind",
+                "message"
+              ]
+            }
+          ]
+        }
+      },
+      "required": [
+        "seq",
+        "sessionId",
+        "ts",
+        "event"
+      ]
+    },
+    "session.status": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "sessionId": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "starting",
+            "idle",
+            "running",
+            "waiting_permission",
+            "stopped",
+            "error"
+          ]
+        }
+      },
+      "required": [
+        "sessionId",
+        "state"
+      ]
+    },
+    "permission.requested": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "requestId": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "personaId": {
+          "type": "string"
+        },
+        "toolName": {
+          "type": "string"
+        },
+        "displayName": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "inputSummary": {
+          "type": "string"
+        },
+        "blockedPath": {
+          "type": "string"
+        },
+        "decisionReason": {
+          "type": "string"
+        },
+        "defaultToNo": {
+          "type": "boolean"
+        },
+        "canRemember": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "requestId",
+        "sessionId",
+        "personaId",
+        "toolName",
+        "inputSummary",
+        "canRemember",
+        "createdAt"
+      ]
+    },
+    "permission.resolved": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "requestId": {
+          "type": "string"
+        },
+        "decision": {
+          "type": "string",
+          "enum": [
+            "allow",
+            "deny",
+            "expired"
+          ]
+        }
+      },
+      "required": [
+        "requestId",
+        "decision"
+      ]
+    },
+    "quota": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string"
+        },
+        "fiveHour": {
+          "type": "object",
+          "properties": {
+            "utilization": {
+              "type": "number"
+            },
+            "resetsAt": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "utilization"
+          ]
+        },
+        "sevenDay": {
+          "type": "object",
+          "properties": {
+            "utilization": {
+              "type": "number"
+            },
+            "resetsAt": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "utilization"
+          ]
+        },
+        "updatedAt": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "status",
+        "updatedAt"
+      ]
+    },
+    "notice": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "level": {
+          "type": "string",
+          "enum": [
+            "info",
+            "warning",
+            "error"
+          ]
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "level",
+        "message"
+      ]
+    }
+  }
+}

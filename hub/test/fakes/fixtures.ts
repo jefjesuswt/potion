@@ -1,0 +1,39 @@
+import { cpSync, mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { TokenStore } from "../../src/api/token-store.ts";
+import { createHub } from "../../src/app.ts";
+import { HubClient } from "../../src/client/hub-client.ts";
+import { FakeRuntime } from "./fake-runtime.ts";
+
+export const TOKEN = "test-token";
+const EXAMPLE_PERSONAS = join(import.meta.dir, "../../../personas.example");
+
+/** Directorio temporal con las personas de ejemplo copiadas. */
+export function tempHome(): { home: string; personasDir: string; projectDir: string } {
+  const home = mkdtempSync(join(tmpdir(), "potion-test-"));
+  const personasDir = join(home, "personas");
+  cpSync(EXAMPLE_PERSONAS, personasDir, { recursive: true });
+  const projectDir = mkdtempSync(join(tmpdir(), "potion-project-"));
+  return { home, personasDir, projectDir };
+}
+
+/** Hub completo en un puerto libre, con runtime falso y base en memoria. */
+export async function startTestHub(opts: { maxConcurrentSessions?: number; freeMemoryMb?: number } = {}) {
+  const dirs = tempHome();
+  const runtime = new FakeRuntime();
+  const hub = createHub({
+    dbPath: ":memory:",
+    personasDir: dirs.personasDir,
+    host: "127.0.0.1",
+    port: 0,
+    maxConcurrentSessions: opts.maxConcurrentSessions ?? 2,
+    minFreeMemoryMb: 1024,
+    runtime,
+    tokens: TokenStore.fixed(TOKEN),
+    memoryProbe: () => opts.freeMemoryMb ?? 8192,
+  });
+  const client = await HubClient.connect(hub.url);
+  await client.request("hello", { token: TOKEN });
+  return { hub, runtime, client, ...dirs };
+}

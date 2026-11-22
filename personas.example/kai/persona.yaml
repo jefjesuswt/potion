@@ -1,0 +1,11 @@
+id: kai
+name: Kai
+role: worker
+model: sonnet
+effort: medium
+permissionMode: default
+tools:
+  allow: [Read, Grep, Glob]
+  deny: ["Bash(git push *)", "Bash(rm -rf *)"]
+maxTurns: 60
+color: teal

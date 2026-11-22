@@ -2,8 +2,9 @@
 import { mkdirSync, appendFileSync, writeFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { execSync } from "node:child_process";
 import type { Options, SDKMessage, SDKUserMessage } from "@anthropic-ai/claude-agent-sdk";
+import { InputQueue } from "../src/shared/input-queue.ts";
+import { findExecutable } from "../src/shared/find-executable.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const SANDBOX = join(here, ".sandbox");
@@ -12,7 +13,7 @@ mkdirSync(SANDBOX, { recursive: true });
 mkdirSync(OUT, { recursive: true });
 
 // Binario oficial ya instalado y logueado: no usamos el que trae el SDK.
-const CLAUDE = execSync("command -v claude", { shell: "/bin/sh" }).toString().trim();
+const CLAUDE = findExecutable("claude");
 
 export function baseOptions(extra: Partial<Options> = {}): Options {
   return {
@@ -25,35 +26,16 @@ export function baseOptions(extra: Partial<Options> = {}): Options {
   };
 }
 
-/** Cola de entrada para streaming input: push() desde fuera, el SDK la consume. */
+/** Cola de entrada para streaming input (reutiliza InputQueue del hub). */
 export function inputQueue() {
-  const buffer: SDKUserMessage[] = [];
-  let wake: (() => void) | null = null;
-  let closed = false;
-  const iterable: AsyncIterable<SDKUserMessage> = {
-    async *[Symbol.asyncIterator]() {
-      while (true) {
-        while (buffer.length) yield buffer.shift()!;
-        if (closed) return;
-        await new Promise<void>((r) => (wake = r));
-        wake = null;
-      }
-    },
-  };
+  const queue = new InputQueue<SDKUserMessage>();
   return {
-    iterable,
+    iterable: queue as AsyncIterable<SDKUserMessage>,
     push(text: string, extra: Partial<SDKUserMessage> = {}) {
-      buffer.push({
-        type: "user",
-        message: { role: "user", content: text },
-        parent_tool_use_id: null,
-        ...extra,
-      } as SDKUserMessage);
-      wake?.();
+      queue.push({ type: "user", message: { role: "user", content: text }, parent_tool_use_id: null, ...extra } as SDKUserMessage);
     },
     end() {
-      closed = true;
-      wake?.();
+      if (!queue.isClosed) queue.close();
     },
   };
 }

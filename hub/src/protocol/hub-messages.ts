@@ -1,0 +1,63 @@
+import { z } from "zod";
+import { SessionEvent, SessionState } from "./session-event.ts";
+
+export const PersonaSummary = z.object({
+  id: z.string(),
+  name: z.string(),
+  role: z.string(),
+  model: z.string(),
+  color: z.string().optional(),
+});
+
+export const SessionSummary = z.object({
+  id: z.string(),
+  personaId: z.string(),
+  projectDir: z.string(),
+  title: z.string(),
+  state: SessionState,
+  createdAt: z.number(),
+  updatedAt: z.number(),
+});
+export type SessionSummary = z.infer<typeof SessionSummary>;
+
+export const PermissionRequest = z.object({
+  requestId: z.string(),
+  sessionId: z.string(),
+  personaId: z.string(),
+  toolName: z.string(),
+  displayName: z.string().optional(),
+  description: z.string().optional(),
+  inputSummary: z.string(),
+  blockedPath: z.string().optional(),
+  decisionReason: z.string().optional(),
+  defaultToNo: z.boolean().optional(),
+  canRemember: z.boolean(),
+  createdAt: z.number(),
+});
+export type PermissionRequest = z.infer<typeof PermissionRequest>;
+
+export const QuotaWindow = z.object({ utilization: z.number(), resetsAt: z.number().optional() });
+export const Quota = z.object({
+  status: z.string(),
+  fiveHour: QuotaWindow.optional(),
+  sevenDay: QuotaWindow.optional(),
+  updatedAt: z.number(),
+});
+export type Quota = z.infer<typeof Quota>;
+
+/** Mensajes hub → app. */
+export const HubMessages = {
+  welcome: z.object({ hubVersion: z.string(), lastSeq: z.number(), quota: Quota.nullable() }),
+  ack: z.object({ replyTo: z.string(), result: z.unknown().optional() }),
+  error: z.object({ replyTo: z.string().optional(), code: z.string(), message: z.string() }),
+  "session.event": z.object({ seq: z.number().nullable(), sessionId: z.string(), ts: z.number(), event: SessionEvent }),
+  "session.status": z.object({ sessionId: z.string(), state: SessionState }),
+  "permission.requested": PermissionRequest,
+  "permission.resolved": z.object({ requestId: z.string(), decision: z.enum(["allow", "deny", "expired"]) }),
+  quota: Quota,
+  notice: z.object({ level: z.enum(["info", "warning", "error"]), message: z.string() }),
+} as const;
+
+export type HubMessageType = keyof typeof HubMessages;
+export type HubPayload<T extends HubMessageType> = z.infer<(typeof HubMessages)[T]>;
+export type HubEnvelope<T extends HubMessageType = HubMessageType> = { type: T; ts: number; payload: HubPayload<T> };

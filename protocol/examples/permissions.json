@@ -1,0 +1,4 @@
+[
+  { "requestId": "req-1", "sessionId": "s-kai-1", "personaId": "kai", "toolName": "Bash", "displayName": "Bash", "description": "Ejecuta los tests de la app", "inputSummary": "Bash · ./gradlew :app:testDebugUnitTest", "canRemember": true, "createdAt": 1795351100000 },
+  { "requestId": "req-2", "sessionId": "s-kai-1", "personaId": "kai", "toolName": "Bash", "inputSummary": "Bash · git reset --hard origin/main", "decisionReason": "Comando destructivo", "defaultToNo": true, "canRemember": false, "createdAt": 1795351150000 }
+]
