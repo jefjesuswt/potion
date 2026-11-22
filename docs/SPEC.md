@@ -144,14 +144,15 @@ Las cifras de partida son configurables en `~/.potion/config.yaml`:
 | Briefs | punteros a archivos, máximo ~1–2k tokens | Cada worker arranca con contexto mínimo |
 | Prompt caching | `excludeDynamicSections: true` en el preset | Reutiliza la caché del system prompt entre sesiones |
 
-El hub lleva un **medidor de uso** por sesión y por ventana de 5 horas, con los datos `usage` del SDK. Cuando se pasa de un umbral (por defecto, 70 %), la app avisa y la cola deja de arrancar sesiones nuevas hasta que confirmes.
+El hub lleva un **medidor de uso** por sesión (con `usage`/`modelUsage` del resultado) y por ventana. La ventana sale de los eventos `rate_limit_event`: `unifiedWindows.five_hour.utilization` y `seven_day.utilization`, con su `resetsAt` (verificado en el spike 01, ver `docs/decisions/0001-fase-0-spikes.md`). La utilización es de **toda la cuenta**, no solo de Potion. Cuando se pasa de un umbral (por defecto, 70 %), la app avisa y la cola deja de arrancar sesiones nuevas hasta que confirmes.
 
 ## 7. Sesiones, steer e interrupt
 
 - Cada sesión corre en **modo de streaming input** (un async iterable alimentado por el hub).
 - **Enviar**: si la sesión está libre, el mensaje abre un turno nuevo.
-- **Steer**: si hay un turno en curso, el mensaje se empuja al stream de entrada para que Claude lo incorpore. ⚠️ *Spike de la fase 1*: confirmar el comportamiento exacto (si se inyecta entre llamadas a herramientas o se encola al final del turno) y documentarlo.
-- **Interrupt**: `interrupt()`, y luego el mensaje opcional.
+- **Steer**: si hay un turno en curso, el mensaje se empuja al stream con `priority: "next"` (el valor por defecto). Claude lo lee **en el mismo turno, en cuanto termina la herramienta en curso**. *Verificado (spike 01)*.
+- **Encolar**: con `priority: "later"`, el mensaje espera al final del turno y abre uno nuevo. *Verificado (spike 01)*.
+- **Interrupt**: `interrupt()` (corta la herramienta en ~30 ms; el turno termina como `error_during_execution`, y la sesión sigue viva con el mismo `session_id`), y luego el mensaje opcional. **No usar `priority: "now"`** para interrumpir: en las pruebas no cortó la herramienta. *Verificado (spike 02)*.
 - **Reanudar**: las sesiones se guardan en SQLite (metadatos) y el transcript queda en el jsonl de Claude Code. Al reiniciar el hub, una sesión se reanuda con `resume: <session_id>`.
 - **Concurrencia**: 2 sesiones de Claude activas por defecto, configurable hasta 4 (§6.1). Las sesiones de opencode no cuentan para ese límite. Las demás esperan en cola. Antes de arrancar una, el hub mira la RAM libre: si baja de 2 GB, no arranca y avisa en la app.
 
@@ -176,7 +177,8 @@ Es un servidor in-process (`createSdkMcpServer`) que solo se monta en las sesion
 
 - `canUseTool` → el hub emite `permission.requested` a la app con: `requestId`, sesión, persona, herramienta, resumen del input, `blockedPath`, `decisionReason`, `defaultToNo` y `suggestions`.
 - La app responde `permission.respond { requestId, decision: allow|deny, message?, remember?: bool }`. `remember` aplica la `suggestion` del SDK para que no vuelva a preguntar.
-- **Idempotencia**: una respuesta por `requestId`. Al reconectar, el hub llama `reinitialize()`, y los permisos pendientes reaparecen.
+- **Idempotencia**: una respuesta por `requestId`. Lo que se corta y se reconecta es la **app**, no el proceso de Claude. El hub guarda los permisos pendientes y se los vuelve a mandar a la app al reconectar; con la conexión hub↔CLI viva, `reinitialize()` no re-despacha nada (*spike 03*). `reinitialize()` solo se usará si algún día el hub se reengancha a un proceso existente.
+- **Si el hub se reinicia**, los procesos hijos mueren y sus permisos pendientes se pierden: se marcan como expirados y la sesión se reanuda con `resume`.
 - Los permisos **no caducan** en Claude Code. El hub recuerda los pendientes en la app cada N minutos (configurable), pero nunca aprueba solo.
 - Si `defaultToNo` es true, la UI no ofrece aprobar con un toque (ver UI-BRIEF).
 - Las reglas por rol (§5.2) resuelven la mayoría de las peticiones antes de que lleguen a ti.
@@ -257,7 +259,7 @@ Es un servidor in-process (`createSdkMcpServer`) que solo se monta en las sesion
 
 ## 17. Recursos (16 GB compartidos)
 
-- Hub: ~100–200 MB. Cada sesión de Claude: un proceso aparte de ~300–500 MB. Por defecto, 2 sesiones concurrentes (§6.1).
+- Hub: ~100–200 MB (por medir). Cada sesión de Claude: un proceso aparte de **~230 MB** recién arrancado (medido en el spike 04, con haiku y sin herramientas); crece con el contexto. Por defecto, 2 sesiones concurrentes (§6.1).
 - Builds de la app: seguir `~/.claude/rules/ram.md` (`./gradlew --stop` al terminar si no hay otros builds; nada de `--no-daemon`).
 - Emulador: solo `emulator-5556`, por turnos con `kvm-turn`.
 
