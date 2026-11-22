@@ -2,6 +2,8 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { existsSync, readFileSync } from "node:fs";
 import { z } from "zod";
+import { DomainError } from "../shared/domain-error.ts";
+import { formatIssues } from "../shared/format-issues.ts";
 
 const PushConfig = z.object({
   /** Servidor ntfy: tu instancia propia (recomendado) o https://ntfy.sh. */
@@ -32,12 +34,17 @@ export type HubConfig = z.infer<typeof ConfigFile> & {
   pushSecretPath: string;
 };
 
+export class ConfigError extends DomainError {
+  constructor(message: string) {
+    super("invalid_config", message);
+  }
+}
+
 /** Carga la configuración de `$POTION_HOME/config.yaml` (por defecto ~/.potion). Todo es opcional. */
 export function loadConfig(env: Record<string, string | undefined> = process.env): HubConfig {
   const home = env.POTION_HOME ?? join(homedir(), ".potion");
   const file = join(home, "config.yaml");
-  const raw = existsSync(file) ? Bun.YAML.parse(readFileSync(file, "utf8")) : {};
-  const parsed = ConfigFile.parse(raw ?? {});
+  const parsed = parseConfigFile(file);
   return {
     ...parsed,
     home,
@@ -46,4 +53,17 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     tokenPath: join(home, "token"),
     pushSecretPath: join(home, "push-secret"),
   };
+}
+
+function parseConfigFile(file: string) {
+  if (!existsSync(file)) return ConfigFile.parse({});
+  let raw: unknown;
+  try {
+    raw = Bun.YAML.parse(readFileSync(file, "utf8"));
+  } catch (err) {
+    throw new ConfigError(`${file} no es YAML válido: ${(err as Error).message}`);
+  }
+  const result = ConfigFile.safeParse(raw ?? {});
+  if (!result.success) throw new ConfigError(`${file} inválido: ${formatIssues(result.error)}`);
+  return result.data;
 }

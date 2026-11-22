@@ -9,7 +9,7 @@ export type FakeSession = {
   /** Simula un turno completo con una respuesta de texto. */
   reply(text: string): void;
   /** Simula que el agente pide permiso para una herramienta. */
-  ask(toolName: string, input: Record<string, unknown>): Promise<PermissionAnswer>;
+  ask(toolName: string, input: Record<string, unknown>, requestId?: string): Promise<PermissionAnswer>;
 };
 
 const ZERO_USAGE = { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheCreationTokens: 0 };
@@ -19,8 +19,12 @@ export class FakeRuntime implements AgentRuntime {
   readonly sessions: FakeSession[] = [];
   private seq = 0;
 
+  /** `interruptClosesTurn: false` simula un runtime que nunca emite el turn_end tras interrumpir. */
+  constructor(private readonly opts: { interruptClosesTurn?: boolean } = {}) {}
+
   start(spec: RuntimeStartSpec, cb: RuntimeCallbacks): AgentSession {
     const n = ++this.seq;
+    let turnActive = false;
     const s: FakeSession = {
       spec,
       cb,
@@ -28,20 +32,27 @@ export class FakeRuntime implements AgentRuntime {
       interrupted: 0,
       stopped: false,
       reply(text) {
+        turnActive = false;
         cb.onEvent({ kind: "text", messageId: `m${n}`, text });
         cb.onEvent({ kind: "turn_end", outcome: "success", numTurns: 1, costUsd: 0, usage: ZERO_USAGE });
       },
-      ask(toolName, input) {
-        return cb.askPermission({ requestId: `req-${n}-${toolName}`, toolName, input, canRemember: true }, new AbortController().signal);
+      ask(toolName, input, requestId = `req-${n}-${toolName}`) {
+        return cb.askPermission({ requestId, toolName, input, canRemember: true }, new AbortController().signal);
       },
     };
     this.sessions.push(s);
     cb.onRuntimeSessionId(`runtime-${n}`);
     return {
-      send: (text, mode) => void s.sent.push({ text, mode }),
+      send: (text, mode) => {
+        s.sent.push({ text, mode });
+        turnActive = true;
+      },
       // Como el real: el turno cortado termina con un turn_end "interrupted", algo después.
+      // Sin turno en curso no hay nada que cerrar, así que no emite nada.
       interrupt: async () => {
         s.interrupted++;
+        if (!turnActive || this.opts.interruptClosesTurn === false) return;
+        turnActive = false;
         setTimeout(() => cb.onEvent({ kind: "turn_end", outcome: "interrupted", numTurns: 1, costUsd: 0, usage: ZERO_USAGE }), 20);
       },
       stop: () => void (s.stopped = true),

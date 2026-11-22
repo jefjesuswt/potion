@@ -1,5 +1,5 @@
-import { existsSync } from "node:fs";
-import { isAbsolute, resolve } from "node:path";
+import { existsSync, realpathSync } from "node:fs";
+import { isAbsolute, relative, resolve, sep } from "node:path";
 import type { Actor, Card, CardStatus, Evidence, Verdict } from "../protocol/index.ts";
 import type { HubBus } from "../hub-events.ts";
 import type { CardRepository } from "../store/card-repository.ts";
@@ -10,10 +10,14 @@ export class BoardError extends DomainError {}
 
 /** Lo único que el tablero necesita saber de las sesiones. */
 export type SessionLookup = { exists(sessionId: string): boolean };
+export type PersonaLookup = { exists(personaId: string): boolean };
 
 export type BoardServiceDeps = {
   cards: CardRepository;
   sessions: SessionLookup;
+  personas: PersonaLookup;
+  /** Carpetas donde puede vivir la evidencia además del projectDir de la tarjeta (p. ej. ~/.potion). */
+  evidenceRoots: string[];
   bus: HubBus;
   newId?: () => string;
   now?: () => number;
@@ -41,7 +45,7 @@ export class BoardService {
     return this.commit({
       id: this.newId(),
       projectDir: input.projectDir,
-      title: input.title.trim(),
+      title: requireTitle(input.title),
       body: input.body,
       feature: input.feature,
       status: "backlog",
@@ -56,7 +60,8 @@ export class BoardService {
 
   update(cardId: string, patch: { title?: string; body?: string; feature?: string }): Card {
     const card = this.require(cardId);
-    return this.commit({ ...card, ...definedOnly(patch) });
+    const title = patch.title === undefined ? undefined : requireTitle(patch.title);
+    return this.commit({ ...card, ...definedOnly({ ...patch, title }) });
   }
 
   move(cardId: string, to: CardStatus, actor: Actor, reason?: string): Card {
@@ -71,6 +76,8 @@ export class BoardService {
     if (input.ownerSessionId && !this.d.sessions.exists(input.ownerSessionId)) {
       throw new BoardError("not_found", `No existe la sesión "${input.ownerSessionId}".`);
     }
+    const unknown = (input.assignees ?? []).filter((id) => !this.d.personas.exists(id));
+    if (unknown.length) throw new BoardError("not_found", `No existe la persona: ${unknown.join(", ")}.`);
     return this.commit({ ...card, ...definedOnly(input) });
   }
 
@@ -81,8 +88,14 @@ export class BoardService {
 
   attachEvidence(cardId: string, input: { path: string; kind: Evidence["kind"] }, by: Actor): Card {
     const card = this.require(cardId);
-    const path = isAbsolute(input.path) ? input.path : resolve(card.projectDir, input.path);
+    const path = resolve(card.projectDir, input.path); // normaliza ".." y respeta las rutas absolutas
+    const roots = [card.projectDir, ...this.d.evidenceRoots];
+    const outside = () => new BoardError("invalid_path", `La evidencia debe estar dentro del proyecto de la tarjeta o de la carpeta de Potion: ${path}`);
+    if (!roots.some((root) => isInside(root, path))) throw outside();
     if (!existsSync(path)) throw new BoardError("not_found", `No existe el archivo de evidencia: ${path}`);
+    // Un enlace simbólico dentro del proyecto no puede sacar el archivo de las carpetas permitidas.
+    const real = realpathSync(path);
+    if (!roots.some((root) => isInside(realOrSelf(root), real))) throw outside();
     const evidence: Evidence = { id: this.newId(), path, kind: input.kind, addedBy: by, addedAt: this.now() };
     return this.commit({ ...card, evidence: [...card.evidence, evidence] });
   }
@@ -119,4 +132,24 @@ function withStatus(card: Card, status: CardStatus, reason?: string): Card {
 
 function definedOnly<T extends object>(o: T): Partial<T> {
   return Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as Partial<T>;
+}
+
+function requireTitle(title: string): string {
+  const trimmed = title.trim();
+  if (!trimmed) throw new BoardError("invalid", "El título no puede estar vacío.");
+  return trimmed;
+}
+
+/** `path` ya viene resuelto (absoluto y sin "..") por attachEvidence. */
+function isInside(root: string, path: string): boolean {
+  const rel = relative(resolve(root), path);
+  return !isAbsolute(rel) && rel.split(sep)[0] !== "..";
+}
+
+function realOrSelf(path: string): string {
+  try {
+    return realpathSync(path);
+  } catch {
+    return path;
+  }
 }

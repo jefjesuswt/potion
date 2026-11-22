@@ -26,6 +26,7 @@ export class ClaudeRuntime implements AgentRuntime {
     const q = query({ prompt: input, options: this.buildOptions(spec, this.permissionBridge(cb)) });
 
     void (async () => {
+      let exitError: string | undefined;
       try {
         for await (const message of q) {
           for (const item of mapper.map(message)) {
@@ -34,10 +35,11 @@ export class ClaudeRuntime implements AgentRuntime {
             else cb.onQuota(item.quota);
           }
         }
-        cb.onExit();
       } catch (err) {
-        cb.onExit(err instanceof Error ? err.message : String(err));
+        exitError = err instanceof Error ? err.message : String(err);
       }
+      // Fuera del try: si onExit falla, no se confunde con un error del runtime ni se llama dos veces.
+      cb.onExit(exitError);
     })();
 
     return {

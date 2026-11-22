@@ -4,7 +4,7 @@ import type { PermissionAnswer, PermissionAsk } from "../runtime/agent-runtime.t
 import type { PermissionRepository } from "../store/permission-repository.ts";
 import { summarizeToolInput } from "../shared/tool-summary.ts";
 
-type Pending = { request: PermissionRequest; resolve: (a: PermissionAnswer) => void };
+type Pending = { request: PermissionRequest; resolve: (a: PermissionAnswer) => void; detach: () => void };
 
 export type RespondInput = { requestId: string; decision: "allow" | "deny"; message?: string; remember?: boolean };
 
@@ -38,8 +38,12 @@ export class PermissionBroker {
     };
     this.repo.insert(request);
     return new Promise((resolve) => {
-      this.pending.set(request.requestId, { request, resolve });
-      signal.addEventListener("abort", () => this.expire(request.requestId), { once: true });
+      const onAbort = () => this.expire(request.requestId);
+      const detach = () => signal.removeEventListener("abort", onAbort);
+      this.pending.set(request.requestId, { request, resolve, detach });
+      // Si la señal ya venía abortada, el evento "abort" no se dispararía nunca.
+      if (signal.aborted) return this.expire(request.requestId);
+      signal.addEventListener("abort", onAbort, { once: true });
       this.bus.emit("permission.requested", request);
     });
   }
@@ -49,6 +53,7 @@ export class PermissionBroker {
     const p = this.pending.get(input.requestId);
     if (!p) return false;
     this.pending.delete(input.requestId);
+    p.detach();
     this.repo.resolve(input.requestId, input.decision, this.now());
     p.resolve(
       input.decision === "allow"
@@ -63,8 +68,9 @@ export class PermissionBroker {
     return [...this.pending.values()].map((p) => p.request);
   }
 
-  sessionOf(requestId: string): string | undefined {
-    return this.pending.get(requestId)?.request.sessionId;
+  hasPendingFor(sessionId: string): boolean {
+    for (const p of this.pending.values()) if (p.request.sessionId === sessionId) return true;
+    return false;
   }
 
   /** Al detener una sesión, sus permisos pendientes caducan. */
@@ -76,6 +82,7 @@ export class PermissionBroker {
     const p = this.pending.get(requestId);
     if (!p) return;
     this.pending.delete(requestId);
+    p.detach();
     this.repo.resolve(requestId, "expired", this.now());
     p.resolve({ behavior: "deny", message: "La petición de permiso caducó." });
     this.bus.emit("permission.resolved", { requestId, decision: "expired" });

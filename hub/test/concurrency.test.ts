@@ -1,0 +1,132 @@
+import { afterEach, describe, expect, test } from "bun:test";
+import { SdkEventMapper } from "../src/runtime/claude/sdk-event-mapper.ts";
+import { nextState } from "../src/sessions/session-state.ts";
+import { PermissionBroker } from "../src/permissions/permission-broker.ts";
+import { PermissionRepository } from "../src/store/permission-repository.ts";
+import { openDatabase } from "../src/store/database.ts";
+import { createHubBus } from "../src/hub-events.ts";
+import type { AgentRuntime } from "../src/runtime/agent-runtime.ts";
+import { FakeRuntime } from "./fakes/fake-runtime.ts";
+import { startTestHub } from "./fakes/fixtures.ts";
+
+// Regresiones de la auditoría de arquitectura (bloque A).
+
+type TestHub = Awaited<ReturnType<typeof startTestHub>>;
+let current: TestHub | null = null;
+const start = async (opts?: Parameters<typeof startTestHub>[0]) => (current = await startTestHub(opts));
+afterEach(async () => {
+  current?.client.close();
+  await current?.hub.close();
+  current = null;
+});
+const stateOf = (t: TestHub, id: string) => t.hub.sessions.list().find((s) => s.id === id)?.state;
+
+describe("apagado", () => {
+  test("stopAll no arranca las sesiones de la cola: las deja detenidas", async () => {
+    const t = await start({ maxConcurrentSessions: 1 });
+    const live = (await t.client.request("session.start", { personaId: "kai", projectDir: t.projectDir })) as { id: string };
+    const queued = (await t.client.request("session.start", { personaId: "kai", projectDir: t.projectDir })) as { id: string };
+    t.hub.sessions.stopAll();
+    expect(t.runtime.sessions.length).toBe(1);
+    expect(stateOf(t, live.id)).toBe("stopped");
+    expect(stateOf(t, queued.id)).toBe("stopped");
+  });
+});
+
+describe("interrupt sin turno en curso", () => {
+  test("en una sesión idle no llama al runtime, y el turno siguiente no sale marcado como interrumpido", async () => {
+    const t = await start();
+    const s = (await t.client.request("session.start", { personaId: "kai", projectDir: t.projectDir })) as { id: string };
+    await t.client.request("session.interrupt", { sessionId: s.id });
+    expect(t.runtime.last.interrupted).toBe(0);
+    await t.client.request("session.send", { sessionId: s.id, text: "hola" });
+    t.runtime.last.reply("hola");
+    const end = await t.client.waitFor("session.event", (e) => e.event.kind === "turn_end");
+    expect(end.event).toMatchObject({ outcome: "success" });
+  });
+
+  test("mapper: markInterrupted sin turno activo no contamina el siguiente result", () => {
+    const m = new SdkEventMapper();
+    const result = { type: "result", subtype: "success", num_turns: 1, total_cost_usd: 0, usage: {} } as never;
+    m.markInterrupted(); // idle: no hay turno
+    m.map({ type: "assistant", message: { id: "a", content: [] } } as never);
+    expect((m.map(result)[0] as any).event.outcome).toBe("success");
+
+    m.map({ type: "assistant", message: { id: "b", content: [] } } as never);
+    m.markInterrupted(); // ahora sí hay turno
+    expect((m.map({ ...(result as object), subtype: "error_during_execution" } as never)[0] as any).event.outcome).toBe("interrupted");
+    m.markInterrupted(); // justo después del result: ya no hay turno
+    m.map({ type: "assistant", message: { id: "c", content: [] } } as never);
+    expect((m.map(result)[0] as any).event.outcome).toBe("success");
+  });
+});
+
+describe("permisos", () => {
+  test("una señal ya abortada caduca la petición al momento y no la anuncia", async () => {
+    const bus = createHubBus();
+    const requested: string[] = [];
+    bus.on("permission.requested", (r) => requested.push(r.requestId));
+    const broker = new PermissionBroker(new PermissionRepository(openDatabase(":memory:")), bus);
+    const ctrl = new AbortController();
+    ctrl.abort();
+    const answer = await broker.request("s1", "kai", { requestId: "r1", toolName: "Bash", input: {}, canRemember: false }, ctrl.signal);
+    expect(answer.behavior).toBe("deny");
+    expect(broker.list()).toEqual([]);
+    expect(requested).toEqual([]);
+  });
+
+  test("con dos permisos a la vez, la sesión sigue esperando hasta que se responden los dos", async () => {
+    const t = await start();
+    const s = (await t.client.request("session.start", { personaId: "kai", projectDir: t.projectDir, text: "x" })) as { id: string };
+    const a = t.runtime.last.ask("Bash", { command: "a" }, "ra");
+    const b = t.runtime.last.ask("Bash", { command: "b" }, "rb");
+    await t.client.request("permission.respond", { requestId: "ra", decision: "allow" });
+    await a;
+    expect(stateOf(t, s.id)).toBe("waiting_permission");
+    await t.client.request("permission.respond", { requestId: "rb", decision: "allow" });
+    await b;
+    expect(stateOf(t, s.id)).toBe("running");
+  });
+});
+
+describe("orden de estado y eventos", () => {
+  test("quien recibe el turn_end ya ve la sesión en idle", async () => {
+    const t = await start();
+    const s = (await t.client.request("session.start", { personaId: "kai", projectDir: t.projectDir, text: "x" })) as { id: string };
+    let stateSeen: string | undefined;
+    t.hub.bus.on("session.event", (e) => {
+      if (e.event.kind === "turn_end") stateSeen = stateOf(t, s.id);
+    });
+    t.runtime.last.reply("listo");
+    expect(stateSeen).toBe("idle");
+  });
+});
+
+describe("reanudar", () => {
+  test("si el runtime falla al reanudar, la sesión queda en error con su motivo (no colgada en starting)", async () => {
+    const fake = new FakeRuntime();
+    let calls = 0;
+    const flaky: AgentRuntime = {
+      start: (spec, cb) => {
+        if (++calls === 2) throw new Error("claude no arranca");
+        return fake.start(spec, cb);
+      },
+    };
+    const t = await start({ runtime: flaky as FakeRuntime });
+    const s = (await t.client.request("session.start", { personaId: "kai", projectDir: t.projectDir })) as { id: string };
+    await t.client.request("session.stop", { sessionId: s.id });
+    await expect(t.client.request("session.send", { sessionId: s.id, text: "¿sigues?" })).rejects.toMatchObject({ code: "not_live" });
+    expect(stateOf(t, s.id)).toBe("error");
+    const history = (await t.client.request("session.history", { sessionId: s.id })) as { event: { kind: string; message?: string } }[];
+    expect(history.at(-1)!.event).toMatchObject({ kind: "runtime_error", message: "No pude reanudar la sesión: claude no arranca" });
+  });
+});
+
+describe("máquina de estados", () => {
+  test("ready y resumed son transiciones explícitas", () => {
+    expect(nextState("starting", "ready")).toBe("idle");
+    expect(nextState("stopped", "resumed")).toBe("starting");
+    expect(nextState("error", "resumed")).toBe("starting");
+    expect(nextState("idle", "resumed")).toBe("idle");
+  });
+});

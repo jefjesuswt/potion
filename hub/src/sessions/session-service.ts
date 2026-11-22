@@ -16,7 +16,7 @@ import { nextState, type SessionSignal } from "./session-state.ts";
 import { SessionQueue } from "./session-queue.ts";
 import { DomainError } from "../shared/domain-error.ts";
 
-const INTERRUPT_TURN_END_TIMEOUT_MS = 5_000;
+const DEFAULT_INTERRUPT_TURN_END_TIMEOUT_MS = 5_000;
 
 export class SessionError extends DomainError {
   constructor(code: "not_found" | "capacity" | "invalid" | "not_live", message: string) {
@@ -36,6 +36,8 @@ export type SessionServiceDeps = {
   bus: HubBus;
   newId?: () => string;
   now?: () => number;
+  /** Cuánto espera interrupt() al turn_end del turno cortado antes de seguir. */
+  interruptTurnEndTimeoutMs?: number;
 };
 
 /**
@@ -46,6 +48,7 @@ export class SessionService {
   private readonly live = new Map<string, AgentSession>();
   private readonly turnEndWaiters = new Map<string, Array<() => void>>();
   private readonly queue = new SessionQueue();
+  private shuttingDown = false;
   private readonly newId: () => string;
   private readonly now: () => number;
 
@@ -97,12 +100,14 @@ export class SessionService {
   async interrupt(sessionId: string, text?: string): Promise<void> {
     const session = this.live.get(sessionId);
     if (!session) throw new SessionError("not_live", "La sesión no está activa.");
-    const wasWorking = this.requireRecord(sessionId).state !== "idle";
-    // Registrar la espera antes de interrumpir: el turn_end del turno cortado puede llegar enseguida.
-    const turnClosed = wasWorking ? this.waitForTurnEnd(sessionId, INTERRUPT_TURN_END_TIMEOUT_MS) : Promise.resolve();
-    this.d.permissions.expireForSession(sessionId);
-    await session.interrupt();
-    await turnClosed;
+    // Sin turno en curso no hay nada que cortar: interrumpir marcaría como "interrupted" el turno siguiente.
+    if (this.requireRecord(sessionId).state !== "idle") {
+      // Registrar la espera antes de interrumpir: el turn_end del turno cortado puede llegar enseguida.
+      const turnClosed = this.waitForTurnEnd(sessionId, this.d.interruptTurnEndTimeoutMs ?? DEFAULT_INTERRUPT_TURN_END_TIMEOUT_MS);
+      this.d.permissions.expireForSession(sessionId);
+      await session.interrupt();
+      await turnClosed;
+    }
     if (text) {
       this.d.recorder.record(sessionId, { kind: "user_message", text, mode: "interrupt" });
       session.send(text, "steer");
@@ -110,7 +115,7 @@ export class SessionService {
     }
   }
 
-  stop(sessionId: string): void {
+  stop(sessionId: string, opts: { drain?: boolean } = {}): void {
     this.requireRecord(sessionId);
     this.queue.remove(sessionId);
     const session = this.live.get(sessionId);
@@ -118,11 +123,14 @@ export class SessionService {
     this.d.permissions.expireForSession(sessionId);
     session?.stop();
     this.signal(sessionId, "stopped");
-    if (session) this.drainQueue();
+    if (session && opts.drain !== false) this.drainQueue();
   }
 
+  /** Apagado del hub: primero se vacía la cola (sin arrancar nada) y luego se detienen las vivas. */
   stopAll(): void {
-    for (const id of [...this.live.keys()]) this.stop(id);
+    this.shuttingDown = true;
+    for (let next = this.queue.shift(); next; next = this.queue.shift()) this.signal(next.sessionId, "stopped");
+    for (const id of [...this.live.keys()]) this.stop(id, { drain: false });
   }
 
   list(personaId?: string): SessionSummary[] {
@@ -139,18 +147,32 @@ export class SessionService {
   private begin(record: SessionRecord, persona: Persona, text?: string): void {
     this.launch(record, persona);
     if (text) this.send(record.id, text, "steer");
-    else this.setState(record.id, "idle");
+    else this.signal(record.id, "ready");
   }
 
   /** Arranca sesiones encoladas mientras haya capacidad. */
   private drainQueue(): void {
-    while (this.queue.size && this.d.capacity.check(this.live.size).ok) {
+    while (!this.shuttingDown && this.queue.size && this.d.capacity.check(this.live.size).ok) {
       const next = this.queue.shift()!;
       const record = this.d.sessions.get(next.sessionId);
       if (!record || record.state !== "queued") continue;
-      this.signal(record.id, "dequeued");
-      this.begin({ ...record, state: "starting" }, this.requirePersona(record.personaId), next.text);
+      try {
+        const persona = this.requirePersona(record.personaId);
+        this.signal(record.id, "dequeued");
+        this.begin({ ...record, state: "starting" }, persona, next.text);
+      } catch (err) {
+        this.failToStart(record.id, "No pude arrancar la sesión encolada", err);
+      }
     }
+  }
+
+  /** Una sesión no pudo arrancar (desde la cola o al reanudar): termina en error con su motivo. */
+  private failToStart(sessionId: string, what: string, err: unknown): void {
+    this.live.get(sessionId)?.stop();
+    this.live.delete(sessionId);
+    this.d.permissions.expireForSession(sessionId);
+    this.d.recorder.record(sessionId, { kind: "runtime_error", message: `${what}: ${(err as Error).message}` });
+    this.signal(sessionId, "failed");
   }
 
   private launch(record: SessionRecord, persona: Persona): AgentSession {
@@ -170,11 +192,10 @@ export class SessionService {
   private callbacksFor(sessionId: string, personaId: string): RuntimeCallbacks {
     return {
       onEvent: (event) => {
+        // El estado cambia antes de publicar: quien reciba el turn_end ya ve la sesión en idle.
+        if (event.kind === "turn_end") this.signal(sessionId, "turn_end");
         this.d.recorder.record(sessionId, event);
-        if (event.kind === "turn_end") {
-          this.signal(sessionId, "turn_end");
-          this.turnEndWaiters.get(sessionId)?.splice(0).forEach((resolve) => resolve());
-        }
+        if (event.kind === "turn_end") this.turnEndWaiters.get(sessionId)?.splice(0).forEach((resolve) => resolve());
       },
       onRuntimeSessionId: (id) => this.d.sessions.setRuntimeSessionId(sessionId, id),
       onQuota: (q) => this.d.quota.update(q),
@@ -191,7 +212,8 @@ export class SessionService {
         try {
           return await this.d.permissions.request(sessionId, personaId, ask, signal);
         } finally {
-          this.signal(sessionId, "permission_done");
+          // Con varias herramientas pidiendo permiso a la vez, se vuelve a running cuando no queda ninguno.
+          if (!this.d.permissions.hasPendingFor(sessionId)) this.signal(sessionId, "permission_done");
         }
       },
     };
@@ -216,8 +238,13 @@ export class SessionService {
     const record = this.requireRecord(sessionId);
     const persona = this.requirePersona(record.personaId);
     this.ensureCapacity();
-    this.setState(sessionId, "starting");
-    return this.launch(record, persona);
+    this.signal(sessionId, "resumed");
+    try {
+      return this.launch(record, persona);
+    } catch (err) {
+      this.failToStart(sessionId, "No pude reanudar la sesión", err);
+      throw new SessionError("not_live", `No pude reanudar la sesión: ${(err as Error).message}`);
+    }
   }
 
   private signal(sessionId: string, signal: SessionSignal): void {

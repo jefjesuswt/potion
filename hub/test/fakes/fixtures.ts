@@ -20,11 +20,24 @@ export function tempHome(): { home: string; personasDir: string; projectDir: str
 }
 
 /** Hub completo en un puerto libre, con runtime falso y base en memoria. */
-export async function startTestHub(opts: { maxConcurrentSessions?: number; freeMemoryMb?: number; push?: PushOptions } = {}) {
-  const dirs = tempHome();
-  const runtime = new FakeRuntime();
+export async function startTestHub(
+  opts: {
+    maxConcurrentSessions?: number;
+    freeMemoryMb?: number;
+    push?: PushOptions;
+    /** Para reabrir el hub sobre la misma base y las mismas carpetas (tests de reinicio). */
+    reuse?: { dbPath: string; dirs: ReturnType<typeof tempHome> };
+    runtime?: FakeRuntime;
+    helloTimeoutMs?: number;
+    interruptTurnEndTimeoutMs?: number;
+    /** Si es false no hace hello: devuelve el cliente sin autenticar. */
+    authenticate?: boolean;
+  } = {},
+) {
+  const dirs = opts.reuse?.dirs ?? tempHome();
+  const runtime = opts.runtime ?? new FakeRuntime();
   const hub = createHub({
-    dbPath: ":memory:",
+    dbPath: opts.reuse?.dbPath ?? ":memory:",
     personasDir: dirs.personasDir,
     host: "127.0.0.1",
     port: 0,
@@ -34,8 +47,10 @@ export async function startTestHub(opts: { maxConcurrentSessions?: number; freeM
     tokens: TokenStore.fixed(TOKEN),
     memoryProbe: () => opts.freeMemoryMb ?? 8192,
     push: opts.push,
+    helloTimeoutMs: opts.helloTimeoutMs,
+    interruptTurnEndTimeoutMs: opts.interruptTurnEndTimeoutMs,
   });
   const client = await HubClient.connect(hub.url);
-  await client.request("hello", { token: TOKEN });
+  if (opts.authenticate !== false) await client.request("hello", { token: TOKEN });
   return { hub, runtime, client, ...dirs };
 }
