@@ -1,5 +1,5 @@
 {
-  "protocolVersion": "0.1.0",
+  "protocolVersion": "0.2.0",
   "messages": {
     "hello": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -17,6 +17,18 @@
       },
       "required": [
         "token"
+      ]
+    },
+    "client.presence": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "foreground": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "foreground"
       ]
     },
     "personas.list": {
@@ -158,6 +170,188 @@
       "required": [
         "requestId",
         "decision"
+      ]
+    },
+    "board.get": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "projectDir": {
+          "type": "string"
+        }
+      }
+    },
+    "card.create": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "projectDir": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "body": {
+          "default": "",
+          "type": "string"
+        },
+        "feature": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "projectDir",
+        "title"
+      ]
+    },
+    "card.update": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "cardId": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "body": {
+          "type": "string"
+        },
+        "feature": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "cardId"
+      ]
+    },
+    "card.move": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "cardId": {
+          "type": "string"
+        },
+        "to": {
+          "type": "string",
+          "enum": [
+            "backlog",
+            "ready",
+            "in_progress",
+            "review",
+            "verified",
+            "done",
+            "blocked"
+          ]
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "cardId",
+        "to"
+      ]
+    },
+    "card.assign": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "cardId": {
+          "type": "string"
+        },
+        "ownerSessionId": {
+          "type": "string"
+        },
+        "assignees": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "cardId"
+      ]
+    },
+    "card.comment": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "cardId": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "cardId",
+        "text"
+      ]
+    },
+    "evidence.attach": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "cardId": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "test",
+            "screenshot",
+            "video",
+            "log",
+            "trace",
+            "other"
+          ]
+        }
+      },
+      "required": [
+        "cardId",
+        "path",
+        "kind"
+      ]
+    },
+    "verdict.submit": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "cardId": {
+          "type": "string"
+        },
+        "verdict": {
+          "type": "string",
+          "enum": [
+            "PASS",
+            "FAIL",
+            "BLOCKED"
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        },
+        "evidenceIds": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "cardId",
+        "verdict",
+        "reason"
       ]
     }
   }

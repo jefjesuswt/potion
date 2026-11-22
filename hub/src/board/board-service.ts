@@ -1,0 +1,122 @@
+import { existsSync } from "node:fs";
+import { isAbsolute, resolve } from "node:path";
+import type { Actor, Card, CardStatus, Evidence, Verdict } from "../protocol/index.ts";
+import type { HubBus } from "../hub-events.ts";
+import type { CardRepository } from "../store/card-repository.ts";
+import { canMove, statusAfterVerdict } from "./card-rules.ts";
+import { DomainError } from "../shared/domain-error.ts";
+
+export class BoardError extends DomainError {}
+
+/** Lo único que el tablero necesita saber de las sesiones. */
+export type SessionLookup = { exists(sessionId: string): boolean };
+
+export type BoardServiceDeps = {
+  cards: CardRepository;
+  sessions: SessionLookup;
+  bus: HubBus;
+  newId?: () => string;
+  now?: () => number;
+};
+
+/**
+ * Casos de uso del kanban. Las reglas de movimiento viven en card-rules.ts; aquí solo se
+ * aplican, se persiste y se avisa con "board.changed".
+ */
+export class BoardService {
+  private readonly newId: () => string;
+  private readonly now: () => number;
+
+  constructor(private readonly d: BoardServiceDeps) {
+    this.newId = d.newId ?? (() => crypto.randomUUID());
+    this.now = d.now ?? Date.now;
+  }
+
+  list(projectDir?: string): Card[] {
+    return this.d.cards.list(projectDir);
+  }
+
+  create(input: { projectDir: string; title: string; body: string; feature?: string }): Card {
+    const now = this.now();
+    return this.commit({
+      id: this.newId(),
+      projectDir: input.projectDir,
+      title: input.title.trim(),
+      body: input.body,
+      feature: input.feature,
+      status: "backlog",
+      assignees: [],
+      evidence: [],
+      verdicts: [],
+      comments: [],
+      createdAt: now,
+      updatedAt: now,
+    });
+  }
+
+  update(cardId: string, patch: { title?: string; body?: string; feature?: string }): Card {
+    const card = this.require(cardId);
+    return this.commit({ ...card, ...definedOnly(patch) });
+  }
+
+  move(cardId: string, to: CardStatus, actor: Actor, reason?: string): Card {
+    const card = this.require(cardId);
+    const rule = canMove(card, to, actor, reason);
+    if (!rule.ok) throw new BoardError(rule.code, rule.reason);
+    return this.commit(withStatus(card, to, reason));
+  }
+
+  assign(cardId: string, input: { ownerSessionId?: string; assignees?: string[] }): Card {
+    const card = this.require(cardId);
+    if (input.ownerSessionId && !this.d.sessions.exists(input.ownerSessionId)) {
+      throw new BoardError("not_found", `No existe la sesión "${input.ownerSessionId}".`);
+    }
+    return this.commit({ ...card, ...definedOnly(input) });
+  }
+
+  comment(cardId: string, text: string, by: Actor): Card {
+    const card = this.require(cardId);
+    return this.commit({ ...card, comments: [...card.comments, { id: this.newId(), text, by, createdAt: this.now() }] });
+  }
+
+  attachEvidence(cardId: string, input: { path: string; kind: Evidence["kind"] }, by: Actor): Card {
+    const card = this.require(cardId);
+    const path = isAbsolute(input.path) ? input.path : resolve(card.projectDir, input.path);
+    if (!existsSync(path)) throw new BoardError("not_found", `No existe el archivo de evidencia: ${path}`);
+    const evidence: Evidence = { id: this.newId(), path, kind: input.kind, addedBy: by, addedAt: this.now() };
+    return this.commit({ ...card, evidence: [...card.evidence, evidence] });
+  }
+
+  /** Registra un veredicto y, si toca, mueve la tarjeta (FAIL → en curso, BLOCKED → bloqueada, PASS → verificada). */
+  submitVerdict(cardId: string, input: { verdict: Verdict["verdict"]; reason: string; evidenceIds: string[] }, by: Actor): Card {
+    const card = this.require(cardId);
+    const known = new Set(card.evidence.map((e) => e.id));
+    const unknown = input.evidenceIds.filter((id) => !known.has(id));
+    if (unknown.length) throw new BoardError("not_found", `Evidencia desconocida en la tarjeta: ${unknown.join(", ")}`);
+    const verdict: Verdict = { id: this.newId(), ...input, by, createdAt: this.now() };
+    const withVerdict = { ...card, verdicts: [...card.verdicts, verdict] };
+    const next = statusAfterVerdict(withVerdict);
+    return this.commit(next ? withStatus(withVerdict, next, input.verdict === "BLOCKED" ? input.reason : undefined) : withVerdict);
+  }
+
+  private require(cardId: string): Card {
+    const card = this.d.cards.get(cardId);
+    if (!card) throw new BoardError("not_found", `No existe la tarjeta "${cardId}".`);
+    return card;
+  }
+
+  private commit(card: Card): Card {
+    const saved = { ...card, updatedAt: this.now() };
+    this.d.cards.save(saved);
+    this.d.bus.emit("board.changed", saved);
+    return saved;
+  }
+}
+
+function withStatus(card: Card, status: CardStatus, reason?: string): Card {
+  return { ...card, status, blockedReason: status === "blocked" ? reason?.trim() : undefined };
+}
+
+function definedOnly<T extends object>(o: T): Partial<T> {
+  return Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as Partial<T>;
+}

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { SessionEvent, SessionState } from "./session-event.ts";
+import { Card } from "./board.ts";
 
 export const PersonaSummary = z.object({
   id: z.string(),
@@ -55,6 +56,7 @@ export const HubMessages = {
   "permission.requested": PermissionRequest,
   "permission.resolved": z.object({ requestId: z.string(), decision: z.enum(["allow", "deny", "expired"]) }),
   quota: Quota,
+  "board.changed": Card,
   notice: z.object({ level: z.enum(["info", "warning", "error"]), message: z.string() }),
 } as const;
 

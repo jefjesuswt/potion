@@ -61,7 +61,8 @@ Hay un solo usuario, que es desarrollador. Prefiere densidad de información a d
 - Acciones: **Aprobar**, **Denegar** (con un motivo opcional) y **"Aprobar y no volver a preguntar"**.
 - Si el permiso viene marcado `defaultToNo`, la acción por defecto es Denegar, **no hay aprobación de un solo toque** (pide confirmar) y no se ofrece "no volver a preguntar".
 - **Bandeja de pendientes** con todos los permisos de todas las sesiones, ordenados por antigüedad.
-- **Notificación de Android** con acciones Aprobar y Denegar, sin abrir la app. Diseña cómo se ve y su texto.
+- **Notificación de Android** con acciones Aprobar y Denegar, sin abrir la app. En la v1 la muestra la app de **ntfy** (docs/decisions/0005); más adelante la mostrará Potion vía UnifiedPush. Diseña su texto y cómo se ve dentro de Potion. Al tocarla se abre `potion://session/<id>` o `potion://card/<id>`.
+- La app debe enviar `client.presence { foreground }` al pasar a primer o segundo plano: el hub solo manda push cuando no la estás mirando.
 
 ### 5. Evidencia y veredictos
 
@@ -92,7 +93,8 @@ Hay un solo usuario, que es desarrollador. Prefiere densidad de información a d
 - **Hub desconectado o reconectando**: banner no intrusivo. Lo pendiente se conserva y se recupera al reconectar.
 - **Sin personas** (primer uso) y **sin sesiones**.
 - **Sesión bloqueada** (BLOCKED) con su motivo bien visible.
-- **Aviso del hub**: poca RAM o la cola de sesiones llena ("tu sesión está en cola, hay 4 activas").
+- **Sesión en cola** (estado `queued`): se ve en el drawer y en el chat, con su posición. No se puede escribir hasta que arranque.
+- **Aviso del hub** (`notice`): poca RAM, cuota al 70 % o "en cola (posición N)".
 
 ## Datos de ejemplo
 
@@ -104,7 +106,7 @@ Usa fixtures JSON con la forma del protocolo (SPEC §14) en `protocol/examples/`
   - **Vera** (verificador, haiku): una sesión con veredicto FAIL.
   - **Rex** (revisor, opencode / DeepSeek): sin sesiones.
 - Un permiso de `Bash` normal y otro con `defaultToNo: true`.
-- Un tablero con al menos una tarjeta en cada columna y una tarjeta bloqueada.
+- Un tablero con al menos una tarjeta en cada columna y una tarjeta bloqueada. **Ya existe**: `protocol/examples/board.json`. Para mostrar por qué un movimiento no se permite, usa los códigos de error de SPEC §11.
 
 ## Entregables
 

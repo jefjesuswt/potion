@@ -30,6 +30,14 @@ const MIGRATIONS: string[] = [
      created_at INTEGER NOT NULL,
      resolved_at INTEGER
    );`,
+  `CREATE TABLE cards (
+     id TEXT PRIMARY KEY,
+     project_dir TEXT NOT NULL,
+     status TEXT NOT NULL,
+     data TEXT NOT NULL,
+     updated_at INTEGER NOT NULL
+   );
+   CREATE INDEX cards_project ON cards(project_dir, updated_at);`,
 ];
 
 /** Abre la base (o `:memory:` en tests) y aplica las migraciones pendientes. */

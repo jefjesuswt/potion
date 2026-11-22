@@ -1,8 +1,11 @@
 import { z } from "zod";
+import { CardStatus, EvidenceKind, VerdictValue } from "./board.ts";
 
 /** Mensajes app → hub. Cada uno va en un sobre `{ type, id, payload }` y se responde con `ack` o `error`. */
 export const ClientMessages = {
   hello: z.object({ token: z.string().min(1), lastSeq: z.number().int().nonnegative().optional() }),
+  /** La app avisa si está en primer plano (sin push) o en segundo plano (con push). */
+  "client.presence": z.object({ foreground: z.boolean() }),
   "personas.list": z.object({}),
   "sessions.list": z.object({ personaId: z.string().optional() }),
   "session.start": z.object({
@@ -30,6 +33,29 @@ export const ClientMessages = {
     decision: z.enum(["allow", "deny"]),
     message: z.string().optional(),
     remember: z.boolean().optional(),
+  }),
+  "board.get": z.object({ projectDir: z.string().optional() }),
+  "card.create": z.object({
+    projectDir: z.string(),
+    title: z.string().min(1),
+    body: z.string().default(""),
+    feature: z.string().optional(),
+  }),
+  "card.update": z.object({
+    cardId: z.string(),
+    title: z.string().min(1).optional(),
+    body: z.string().optional(),
+    feature: z.string().optional(),
+  }),
+  "card.move": z.object({ cardId: z.string(), to: CardStatus, reason: z.string().optional() }),
+  "card.assign": z.object({ cardId: z.string(), ownerSessionId: z.string().optional(), assignees: z.array(z.string()).optional() }),
+  "card.comment": z.object({ cardId: z.string(), text: z.string().min(1) }),
+  "evidence.attach": z.object({ cardId: z.string(), path: z.string(), kind: EvidenceKind }),
+  "verdict.submit": z.object({
+    cardId: z.string(),
+    verdict: VerdictValue,
+    reason: z.string().min(1),
+    evidenceIds: z.array(z.string()).default([]),
   }),
 } as const;
 

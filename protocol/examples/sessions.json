@@ -1,6 +1,47 @@
 [
-  { "id": "s-ada-1", "personaId": "ada", "projectDir": "/home/user/coding/potion", "title": "Ada · plan fase 2", "state": "running", "createdAt": 1795350000000, "updatedAt": 1795351200000 },
-  { "id": "s-kai-1", "personaId": "kai", "projectDir": "/home/user/coding/potion", "title": "Kai · pantalla de login", "state": "waiting_permission", "createdAt": 1795350300000, "updatedAt": 1795351100000 },
-  { "id": "s-kai-2", "personaId": "kai", "projectDir": "/home/user/coding/kitto", "title": "Kai · bug del carrito", "state": "idle", "createdAt": 1795300000000, "updatedAt": 1795310000000 },
-  { "id": "s-vera-1", "personaId": "vera", "projectDir": "/home/user/coding/potion", "title": "Vera · verificar login", "state": "stopped", "createdAt": 1795340000000, "updatedAt": 1795345000000 }
+  {
+    "id": "s-ada-1",
+    "personaId": "ada",
+    "projectDir": "/home/user/coding/potion",
+    "title": "Ada · plan fase 2",
+    "state": "running",
+    "createdAt": 1795350000000,
+    "updatedAt": 1795351200000
+  },
+  {
+    "id": "s-kai-1",
+    "personaId": "kai",
+    "projectDir": "/home/user/coding/potion",
+    "title": "Kai · pantalla de login",
+    "state": "waiting_permission",
+    "createdAt": 1795350300000,
+    "updatedAt": 1795351100000
+  },
+  {
+    "id": "s-kai-2",
+    "personaId": "kai",
+    "projectDir": "/home/user/coding/kitto",
+    "title": "Kai · bug del carrito",
+    "state": "idle",
+    "createdAt": 1795300000000,
+    "updatedAt": 1795310000000
+  },
+  {
+    "id": "s-vera-1",
+    "personaId": "vera",
+    "projectDir": "/home/user/coding/potion",
+    "title": "Vera · verificar login",
+    "state": "stopped",
+    "createdAt": 1795340000000,
+    "updatedAt": 1795345000000
+  },
+  {
+    "id": "s-kai-3",
+    "personaId": "kai",
+    "projectDir": "/home/user/coding/potion",
+    "title": "Kai · esperando hueco",
+    "state": "queued",
+    "createdAt": 1795351300000,
+    "updatedAt": 1795351300000
+  }
 ]

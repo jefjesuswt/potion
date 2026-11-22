@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /** Estados de una sesión (máquina de estados en sessions/session-state.ts). */
-export const SessionState = z.enum(["starting", "idle", "running", "waiting_permission", "stopped", "error"]);
+export const SessionState = z.enum(["queued", "starting", "idle", "running", "waiting_permission", "stopped", "error"]);
 export type SessionState = z.infer<typeof SessionState>;
 
 export const Usage = z.object({

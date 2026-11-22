@@ -84,10 +84,11 @@ describe("sesiones", () => {
     expect(list.length).toBe(2);
   });
 
-  test("límite de concurrencia y RAM", async () => {
+  test("límite de concurrencia: la segunda sesión queda en cola en vez de fallar (ver board.test.ts)", async () => {
     const { client, projectDir } = await start({ maxConcurrentSessions: 1 });
     await client.request("session.start", { personaId: "kai", projectDir });
-    await expect(client.request("session.start", { personaId: "kai", projectDir })).rejects.toMatchObject({ code: "capacity" });
+    const second = (await client.request("session.start", { personaId: "kai", projectDir })) as { state: string };
+    expect(second.state).toBe("queued");
   });
 
   test("con poca RAM no arranca", async () => {

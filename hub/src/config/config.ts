@@ -3,12 +3,25 @@ import { join } from "node:path";
 import { existsSync, readFileSync } from "node:fs";
 import { z } from "zod";
 
+const PushConfig = z.object({
+  /** Servidor ntfy: tu instancia propia (recomendado) o https://ntfy.sh. */
+  ntfyUrl: z.string().url(),
+  /** Tema secreto: quien lo conozca puede leer tus notificaciones en un servidor público. */
+  topic: z.string().regex(/^[A-Za-z0-9_-]{16,64}$/, "topic de 16 a 64 caracteres [A-Za-z0-9_-]; que sea difícil de adivinar"),
+  accessToken: z.string().optional(),
+  /** URL del hub que el teléfono puede alcanzar (p. ej. http://100.x.y.z:7317 por Tailscale). */
+  hubUrl: z.string().url(),
+  detail: z.enum(["minimal", "full"]).default("minimal"),
+});
+export type PushConfig = z.infer<typeof PushConfig>;
+
 const ConfigFile = z.object({
   host: z.string().default("127.0.0.1"),
   port: z.number().int().default(7317),
   maxConcurrentSessions: z.number().int().min(1).max(8).default(2),
   minFreeMemoryMb: z.number().int().default(2048),
   claudeExecutable: z.string().optional(),
+  push: PushConfig.optional(),
 });
 
 export type HubConfig = z.infer<typeof ConfigFile> & {
@@ -16,6 +29,7 @@ export type HubConfig = z.infer<typeof ConfigFile> & {
   personasDir: string;
   dbPath: string;
   tokenPath: string;
+  pushSecretPath: string;
 };
 
 /** Carga la configuración de `$POTION_HOME/config.yaml` (por defecto ~/.potion). Todo es opcional. */
@@ -30,5 +44,6 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     personasDir: join(home, "personas"),
     dbPath: join(home, "hub.sqlite"),
     tokenPath: join(home, "token"),
+    pushSecretPath: join(home, "push-secret"),
   };
 }

@@ -26,7 +26,20 @@ port: 7317
 maxConcurrentSessions: 2
 minFreeMemoryMb: 2048
 claudeExecutable: /ruta/a/claude   # por defecto, el del PATH
+push:                    # opcional; sin esto no hay notificaciones
+  ntfyUrl: https://ntfy.sh          # mejor tu propia instancia
+  topic: potion-cambia-esto-por-algo-largo
+  hubUrl: http://100.x.y.z:7317     # cómo llega el teléfono al hub (Tailscale)
+  detail: minimal                   # full = con comando y botón Aprobar
 ```
+
+### Probar las notificaciones
+
+1. Instala la app **ntfy** en el teléfono y suscríbete a tu `topic` (en tu servidor o en ntfy.sh).
+2. Pon `host` y `hubUrl` con la IP de Tailscale del PC, para que el teléfono llegue al hub.
+3. Arranca el hub (`bun run start`) y abre una sesión que pida un permiso, sin la app de Potion en primer plano. Te llega la notificación, y **Denegar** (o **Aprobar** con `detail: full`) responde al agente.
+
+Detalles y seguridad: [docs/decisions/0005](../docs/decisions/0005-push-con-ntfy.md).
 
 ## Mapa del código
 
@@ -34,13 +47,15 @@ claudeExecutable: /ruta/a/claude   # por defecto, el del PATH
 |---|---|
 | `src/protocol/` | Esquemas zod del protocolo (fuente de verdad) |
 | `src/api/` | WebSocket: auth (`token-store`), sobre, router, handlers por dominio, broadcaster del bus |
-| `src/sessions/` | Casos de uso de sesión, máquina de estados, control de capacidad, registro de eventos |
+| `src/sessions/` | Casos de uso de sesión, máquina de estados, cola, control de capacidad, registro de eventos |
+| `src/board/` | Kanban: reglas de movimiento puras (`card-rules`) y casos de uso (`BoardService`) |
 | `src/permissions/` | Broker de permisos pendientes |
+| `src/push/` | Push: puerto `PushNotifier`, adaptador ntfy, firma de botones, ruta `/push/permission` y `PushDispatcher` |
 | `src/quota/` | Medidor de cuota (`rate_limit_event`) |
 | `src/personas/` | Carga de personas y composición del prompt (soul + memoria) |
 | `src/runtime/` | Puerto `AgentRuntime` y adaptador de Claude (`claude/`) |
 | `src/store/` | SQLite: migraciones y repositorios |
-| `src/shared/` | Piezas reutilizables: `InputQueue`, `EventBus`, `summarizeToolInput`, `findExecutable` |
+| `src/shared/` | Piezas reutilizables: `InputQueue`, `EventBus`, `DomainError`, `summarizeToolInput`, `findExecutable` |
 | `src/client/` | `HubClient`: cliente del protocolo (tests, smoke, CLI) |
 | `src/app.ts` | Raíz de composición (inyección de dependencias) |
 | `test/` | Tests unitarios, de integración (hub completo con `FakeRuntime`) y de contrato de fixtures |

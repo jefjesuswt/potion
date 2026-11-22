@@ -1,3 +1,5 @@
+import type { Actor } from "../protocol/index.ts";
+import type { BoardService } from "../board/board-service.ts";
 import type { PersonaRepository } from "../personas/persona-repository.ts";
 import type { PermissionBroker } from "../permissions/permission-broker.ts";
 import type { SessionService } from "../sessions/session-service.ts";
@@ -25,4 +27,19 @@ export const permissionHandlers = (permissions: PermissionBroker): HandlerMap =>
   "permission.respond": (p) => {
     if (!permissions.respond(p)) throw new ApiError("not_pending", "Esa petición de permiso ya no está pendiente.");
   },
+});
+
+/** Lo que llega por la app siempre lo hace el humano. Las sesiones actuarán vía MCP (fase 3). */
+const HUMAN: Actor = { kind: "human" };
+
+/** Handlers del kanban. */
+export const boardHandlers = (board: BoardService): HandlerMap => ({
+  "board.get": ({ projectDir }) => board.list(projectDir),
+  "card.create": (p) => board.create(p),
+  "card.update": ({ cardId, ...patch }) => board.update(cardId, patch),
+  "card.move": ({ cardId, to, reason }) => board.move(cardId, to, HUMAN, reason),
+  "card.assign": ({ cardId, ...input }) => board.assign(cardId, input),
+  "card.comment": ({ cardId, text }) => board.comment(cardId, text, HUMAN),
+  "evidence.attach": ({ cardId, path, kind }) => board.attachEvidence(cardId, { path, kind }, HUMAN),
+  "verdict.submit": ({ cardId, ...input }) => board.submitVerdict(cardId, input, HUMAN),
 });
