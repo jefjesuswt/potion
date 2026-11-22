@@ -1,5 +1,17 @@
+import type { ZodRawShape } from "zod";
 import type { Quota, SessionEvent } from "../protocol/index.ts";
 import type { Persona } from "../personas/persona.ts";
+
+/**
+ * Herramienta que el hub ofrece al agente (p. ej. session_start para el coordinador).
+ * Es neutral: cada runtime la expone a su manera (Claude, como servidor MCP "potion").
+ */
+export type HubTool = {
+  name: string;
+  description: string;
+  input: ZodRawShape;
+  run(args: Record<string, unknown>): Promise<{ text: string; isError?: boolean }>;
+};
 
 /** Lo que el runtime necesita para arrancar una sesión de agente. */
 export type RuntimeStartSpec = {
@@ -8,6 +20,10 @@ export type RuntimeStartSpec = {
   systemPromptAppend: string;
   /** Id de sesión del propio runtime, para reanudar (`resume`). */
   resumeId?: string;
+  /** Herramientas del runtime prohibidas además de las de la persona (p. ej. las del rol). */
+  extraDeniedTools?: string[];
+  /** Herramientas del hub que el agente puede usar. */
+  hubTools?: HubTool[];
 };
 
 export type PermissionAsk = {

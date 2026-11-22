@@ -4,6 +4,10 @@ import type { RuntimeCallbacks } from "../runtime/agent-runtime.ts";
 import type { SessionRepository } from "../store/session-repository.ts";
 import type { SessionEventRecorder } from "./session-event-recorder.ts";
 import type { SessionStatus } from "./session-status.ts";
+import type { HubBus } from "../hub-events.ts";
+import { truncate } from "../shared/tool-summary.ts";
+
+const LAST_TEXT_MAX = 600;
 
 /** Lo que la sesión decide por su cuenta: qué pasa al cerrar un turno o al morir el proceso. */
 export type LifecycleHooks = {
@@ -17,6 +21,7 @@ export type RuntimeEventBridgeDeps = {
   sessions: Pick<SessionRepository, "setRuntimeSessionId">;
   quota: QuotaMeter;
   permissions: PermissionBroker;
+  bus: HubBus;
 };
 
 /**
@@ -27,12 +32,18 @@ export class RuntimeEventBridge {
   constructor(private readonly d: RuntimeEventBridgeDeps) {}
 
   callbacks(sessionId: string, personaId: string, hooks: LifecycleHooks): RuntimeCallbacks {
+    let lastText = "";
     return {
       onEvent: (event) => {
+        if (event.kind === "text") lastText = event.text;
         // El estado cambia antes de publicar: quien reciba el turn_end ya ve la sesión en idle.
         if (event.kind === "turn_end") this.d.status.signal(sessionId, "turn_end");
         this.d.recorder.record(sessionId, event);
-        if (event.kind === "turn_end") hooks.onTurnEnd();
+        if (event.kind === "turn_end") {
+          hooks.onTurnEnd();
+          this.d.bus.emit("session.turn_ended", { sessionId, outcome: event.outcome, lastText: truncate(lastText, LAST_TEXT_MAX) });
+          lastText = "";
+        }
       },
       onRuntimeSessionId: (id) => this.d.sessions.setRuntimeSessionId(sessionId, id),
       onQuota: (q) => this.d.quota.update(q),

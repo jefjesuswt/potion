@@ -6,7 +6,8 @@
     "title": "Ada · plan fase 2",
     "state": "running",
     "createdAt": 1795350000000,
-    "updatedAt": 1795351200000
+    "updatedAt": 1795351200000,
+    "parentSessionId": null
   },
   {
     "id": "s-kai-1",
@@ -15,7 +16,8 @@
     "title": "Kai · pantalla de login",
     "state": "waiting_permission",
     "createdAt": 1795350300000,
-    "updatedAt": 1795351100000
+    "updatedAt": 1795351100000,
+    "parentSessionId": "s-ada-1"
   },
   {
     "id": "s-kai-2",
@@ -24,7 +26,8 @@
     "title": "Kai · bug del carrito",
     "state": "idle",
     "createdAt": 1795300000000,
-    "updatedAt": 1795310000000
+    "updatedAt": 1795310000000,
+    "parentSessionId": null
   },
   {
     "id": "s-vera-1",
@@ -33,7 +36,8 @@
     "title": "Vera · verificar login",
     "state": "stopped",
     "createdAt": 1795340000000,
-    "updatedAt": 1795345000000
+    "updatedAt": 1795345000000,
+    "parentSessionId": "s-ada-1"
   },
   {
     "id": "s-kai-3",
@@ -42,6 +46,7 @@
     "title": "Kai · esperando hueco",
     "state": "queued",
     "createdAt": 1795351300000,
-    "updatedAt": 1795351300000
+    "updatedAt": 1795351300000,
+    "parentSessionId": "s-ada-1"
   }
 ]

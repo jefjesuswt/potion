@@ -1,5 +1,7 @@
 import {
+  createSdkMcpServer,
   query,
+  tool,
   type CanUseTool,
   type Options,
   type PermissionUpdate,
@@ -7,7 +9,10 @@ import {
   type SettingSource,
 } from "@anthropic-ai/claude-agent-sdk";
 import { InputQueue } from "../../shared/input-queue.ts";
-import type { AgentRuntime, AgentSession, RuntimeCallbacks, RuntimeStartSpec } from "../agent-runtime.ts";
+import type { AgentRuntime, AgentSession, HubTool, RuntimeCallbacks, RuntimeStartSpec } from "../agent-runtime.ts";
+
+/** Nombre del servidor MCP con las herramientas del hub: Claude las ve como `mcp__potion__<nombre>`. */
+const HUB_MCP = "potion";
 import { SdkEventMapper } from "./sdk-event-mapper.ts";
 
 export type ClaudeRuntimeOptions = {
@@ -64,13 +69,16 @@ export class ClaudeRuntime implements AgentRuntime {
 
   private buildOptions(spec: RuntimeStartSpec, canUseTool: CanUseTool): Options {
     const { persona } = spec;
+    const hubTools = spec.hubTools ?? [];
     return {
       model: persona.model,
       effort: persona.effort,
       permissionMode: persona.permissionMode,
       maxTurns: persona.maxTurns,
-      allowedTools: persona.tools.allow,
-      disallowedTools: persona.tools.deny,
+      // Las herramientas del hub son nuestras: no piden permiso.
+      allowedTools: [...persona.tools.allow, ...hubTools.map((t) => `mcp__${HUB_MCP}__${t.name}`)],
+      disallowedTools: [...persona.tools.deny, ...(spec.extraDeniedTools ?? [])],
+      mcpServers: hubTools.length ? { [HUB_MCP]: hubMcpServer(hubTools) } : undefined,
       cwd: spec.projectDir,
       additionalDirectories: [persona.memoryDir],
       systemPrompt: { type: "preset", preset: "claude_code", append: spec.systemPromptAppend, excludeDynamicSections: true },
@@ -104,4 +112,24 @@ export class ClaudeRuntime implements AgentRuntime {
       return answer.remember && suggestions.length ? { behavior: "allow", updatedPermissions: suggestions } : { behavior: "allow" };
     };
   }
+}
+
+/** Expone las HubTool como servidor MCP en proceso. Siempre cargadas: no se esconden tras la búsqueda de herramientas. */
+function hubMcpServer(tools: HubTool[]) {
+  return createSdkMcpServer({
+    name: HUB_MCP,
+    version: "1.0.0",
+    tools: tools.map((t) =>
+      tool(
+        t.name,
+        t.description,
+        t.input,
+        async (args) => {
+          const r = await t.run(args as Record<string, unknown>);
+          return { content: [{ type: "text" as const, text: r.text }], isError: r.isError };
+        },
+        { alwaysLoad: true },
+      ),
+    ),
+  });
 }

@@ -70,6 +70,12 @@
               "error"
             ]
           },
+          "parentSessionId": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "createdAt": {
             "type": "number"
           },
@@ -83,6 +89,7 @@
           "projectDir",
           "title",
           "state",
+          "parentSessionId",
           "createdAt",
           "updatedAt"
         ],
@@ -117,6 +124,12 @@
             "error"
           ]
         },
+        "parentSessionId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "createdAt": {
           "type": "number"
         },
@@ -130,6 +143,7 @@
         "projectDir",
         "title",
         "state",
+        "parentSessionId",
         "createdAt",
         "updatedAt"
       ],

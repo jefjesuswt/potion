@@ -10,7 +10,8 @@ bun run start          # escucha en ws://127.0.0.1:7317/ws
 bun test               # tests con runtime falso: no gastan cuota
 bun run typecheck
 bun run schema         # regenera ../protocol/schema/*.json desde los esquemas zod
-bun scripts/smoke.ts   # prueba real con haiku: permisos, steer, interrupt (gasta un poco de cuota)
+bun scripts/smoke.ts          # prueba real con haiku: permisos, steer, interrupt (gasta un poco de cuota)
+bun scripts/smoke-phase3.ts   # prueba real del coordinador: 2 workers en worktrees, cambio de tarea vía coordinador
 ```
 
 En el primer arranque se crea `~/.potion/` (o `$POTION_HOME`) con:
@@ -50,6 +51,9 @@ Detalles y seguridad: [docs/decisions/0005](../docs/decisions/0005-push-con-ntfy
 | `src/sessions/` | `SessionService` (casos de uso), `SessionQueries` (lecturas), `SessionStatus` (estado), `SessionScheduler` (admisión y cola), `RuntimeEventBridge` (eventos del runtime), `LiveSession`; ver docs/decisions/0007 |
 | `src/board/` | Kanban: reglas de movimiento puras (`card-rules`) y casos de uso (`BoardService`) |
 | `src/permissions/` | Broker de permisos pendientes |
+| `src/coordinator/` | `HubToolset` (herramientas MCP "potion" sobre el Router) y `CoordinatorNotifier` (aviso a la sesión madre) |
+| `src/roles/` | Roles (`roles/*.yaml` del repo, override en `~/.potion/roles/`) |
+| `src/workspace/` | `WorktreeManager`: un git worktree por worker |
 | `src/push/` | Push: puerto `PushNotifier`, adaptador ntfy, firma de botones, ruta `/push/permission` y `PushDispatcher` |
 | `src/quota/` | Medidor de cuota (`rate_limit_event`) |
 | `src/personas/` | Carga de personas y composición del prompt (soul + memoria) |

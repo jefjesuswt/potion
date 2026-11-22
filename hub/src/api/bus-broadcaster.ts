@@ -1,7 +1,9 @@
 import type { HubBus, HubEvents } from "../hub-events.ts";
+import type { HubMessageType } from "../protocol/index.ts";
 import { envelope } from "./envelope.ts";
 
-const FORWARDED: (keyof HubEvents)[] = [
+/** Solo los eventos del protocolo salen hacia la app; los de dominio se quedan dentro del hub. */
+const FORWARDED: (keyof HubEvents & HubMessageType)[] = [
   "session.event",
   "session.status",
   "permission.requested",

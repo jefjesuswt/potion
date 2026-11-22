@@ -1,9 +1,8 @@
 import { basename } from "node:path";
 import { existsSync, statSync } from "node:fs";
-import type { SessionSummary } from "../protocol/index.ts";
+import type { Actor, SessionSummary } from "../protocol/index.ts";
 import type { PersonaRepository } from "../personas/persona-repository.ts";
 import type { Persona } from "../personas/persona.ts";
-import { composePersonaPrompt } from "../personas/prompt-composer.ts";
 import type { PermissionBroker } from "../permissions/permission-broker.ts";
 import type { AgentRuntime } from "../runtime/agent-runtime.ts";
 import type { SessionRecord, SessionRepository } from "../store/session-repository.ts";
@@ -14,10 +13,12 @@ import type { SessionEventRecorder } from "./session-event-recorder.ts";
 import { toSummary } from "./session-queries.ts";
 import type { SessionScheduler } from "./session-scheduler.ts";
 import type { SessionStatus } from "./session-status.ts";
+import type { LaunchSpecBuilder } from "./launch-spec.ts";
 
 export { SessionError } from "./session-error.ts";
 
 const DEFAULT_INTERRUPT_TURN_END_TIMEOUT_MS = 5_000;
+const HUMAN: Actor = { kind: "human" };
 
 export type SessionServiceDeps = {
   sessions: SessionRepository;
@@ -28,6 +29,7 @@ export type SessionServiceDeps = {
   status: SessionStatus;
   scheduler: SessionScheduler;
   bridge: RuntimeEventBridge;
+  specs: LaunchSpecBuilder;
   newId?: () => string;
   now?: () => number;
   /** Cuánto espera interrupt() al turn_end del turno cortado antes de seguir. */
@@ -49,7 +51,8 @@ export class SessionService {
     this.now = d.now ?? Date.now;
   }
 
-  start(input: { personaId: string; projectDir: string; title?: string; text?: string }): SessionSummary {
+  /** Si la lanza una sesión (el coordinador), queda como su hija. */
+  start(input: { personaId: string; projectDir: string; title?: string; text?: string }, actor: Actor = HUMAN): SessionSummary {
     const persona = this.requirePersona(input.personaId);
     if (!existsSync(input.projectDir) || !statSync(input.projectDir).isDirectory()) {
       throw new SessionError("invalid", `El proyecto no existe: ${input.projectDir}`);
@@ -64,6 +67,7 @@ export class SessionService {
       title: input.title?.trim() || `${persona.name} · ${basename(input.projectDir)}`,
       state: admission.ok ? "starting" : "queued",
       runtimeSessionId: null,
+      parentSessionId: actor.kind === "session" ? actor.sessionId : null,
       createdAt: now,
       updatedAt: now,
     };
@@ -74,8 +78,9 @@ export class SessionService {
   }
 
   /** Si la sesión no está viva (p. ej. tras reiniciar el hub), se reanuda con el runtime. */
-  send(sessionId: string, text: string, mode: "steer" | "queue"): void {
-    if (this.requireRecord(sessionId).state === "queued") {
+  send(sessionId: string, text: string, mode: "steer" | "queue", actor: Actor = HUMAN): void {
+    const record = this.requireControllable(sessionId, actor);
+    if (record.state === "queued") {
       throw new SessionError("not_live", "La sesión está en cola; arrancará cuando haya hueco.");
     }
     const session = this.liveOrResume(sessionId);
@@ -84,7 +89,8 @@ export class SessionService {
     this.d.status.signal(sessionId, "message_sent");
   }
 
-  async interrupt(sessionId: string, text?: string): Promise<void> {
+  async interrupt(sessionId: string, text?: string, actor: Actor = HUMAN): Promise<void> {
+    this.requireControllable(sessionId, actor);
     const session = this.live.get(sessionId);
     if (!session) throw new SessionError("not_live", "La sesión no está activa.");
     // Sin turno en curso no hay nada que cortar: interrumpir marcaría como "interrupted" el turno siguiente.
@@ -102,8 +108,8 @@ export class SessionService {
     }
   }
 
-  stop(sessionId: string, opts: { drain?: boolean } = {}): void {
-    this.requireRecord(sessionId);
+  stop(sessionId: string, opts: { drain?: boolean; actor?: Actor } = {}): void {
+    this.requireControllable(sessionId, opts.actor ?? HUMAN);
     this.d.scheduler.remove(sessionId);
     const session = this.live.get(sessionId);
     this.live.delete(sessionId);
@@ -121,6 +127,10 @@ export class SessionService {
 
   get liveCount(): number {
     return this.live.size;
+  }
+
+  isLive(sessionId: string): boolean {
+    return this.live.has(sessionId);
   }
 
   // ---- internos ----
@@ -148,12 +158,7 @@ export class SessionService {
 
   private launch(record: SessionRecord, persona: Persona): LiveSession {
     const agent = this.d.runtime.start(
-      {
-        persona,
-        projectDir: record.projectDir,
-        systemPromptAppend: composePersonaPrompt(persona),
-        resumeId: record.runtimeSessionId ?? undefined,
-      },
+      this.d.specs.build(record, persona),
       this.d.bridge.callbacks(record.id, persona.id, {
         onTurnEnd: () => this.live.get(record.id)?.turnEnded(),
         onExit: (error) => this.onProcessExit(record.id, error),
@@ -204,6 +209,18 @@ export class SessionService {
     const persona = this.d.personas.get(id);
     if (!persona) throw new SessionError("not_found", `No existe la persona "${id}".`);
     return persona;
+  }
+
+  /**
+   * Tú puedes controlar cualquier sesión. Una sesión (el coordinador) solo controla a sus hijas:
+   * así un agente nunca puede dirigir tus sesiones ni las de otro coordinador.
+   */
+  private requireControllable(sessionId: string, actor: Actor): SessionRecord {
+    const record = this.requireRecord(sessionId);
+    if (actor.kind === "session" && record.parentSessionId !== actor.sessionId) {
+      throw new SessionError("forbidden", "Una sesión solo puede controlar a las sesiones que lanzó.");
+    }
+    return record;
   }
 
   private requireRecord(id: string): SessionRecord {

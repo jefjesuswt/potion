@@ -17,6 +17,8 @@ export const SessionSummary = z.object({
   projectDir: z.string(),
   title: z.string(),
   state: SessionState,
+  /** Sesión que la lanzó (el coordinador), si no la abriste tú. */
+  parentSessionId: z.string().nullable(),
   createdAt: z.number(),
   updatedAt: z.number(),
 });

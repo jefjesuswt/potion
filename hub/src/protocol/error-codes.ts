@@ -23,6 +23,7 @@ export const ErrorCode = z.enum([
   "capacity",
   "not_live",
   "not_pending",
+  "forbidden",
   // Guardrails del tablero
   "transition",
   "needs_pass",

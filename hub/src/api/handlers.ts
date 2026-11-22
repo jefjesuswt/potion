@@ -1,4 +1,3 @@
-import type { Actor } from "../protocol/index.ts";
 import type { BoardService } from "../board/board-service.ts";
 import type { PersonaRepository } from "../personas/persona-repository.ts";
 import type { PermissionBroker } from "../permissions/permission-broker.ts";
@@ -15,10 +14,10 @@ export const personaHandlers = (personas: PersonaRepository): HandlerMap => ({
 /** Handlers de sesiones. */
 export const sessionHandlers = (sessions: SessionService, queries: SessionQueries): HandlerMap => ({
   "sessions.list": ({ personaId }) => queries.list(personaId),
-  "session.start": (p) => sessions.start(p),
-  "session.send": ({ sessionId, text, mode }) => sessions.send(sessionId, text, mode),
-  "session.interrupt": ({ sessionId, text }) => sessions.interrupt(sessionId, text),
-  "session.stop": ({ sessionId }) => sessions.stop(sessionId),
+  "session.start": (p, { actor }) => sessions.start(p, actor),
+  "session.send": ({ sessionId, text, mode }, { actor }) => sessions.send(sessionId, text, mode, actor),
+  "session.interrupt": ({ sessionId, text }, { actor }) => sessions.interrupt(sessionId, text, actor),
+  "session.stop": ({ sessionId }, { actor }) => sessions.stop(sessionId, { actor }),
   "session.history": ({ sessionId, afterSeq, limit }) => queries.history(sessionId, afterSeq, limit),
 });
 
@@ -30,17 +29,14 @@ export const permissionHandlers = (permissions: PermissionBroker): HandlerMap =>
   },
 });
 
-/** Lo que llega por la app siempre lo hace el humano. Las sesiones actuarán vía MCP (fase 3). */
-const HUMAN: Actor = { kind: "human" };
-
 /** Handlers del kanban. */
 export const boardHandlers = (board: BoardService): HandlerMap => ({
   "board.get": ({ projectDir }) => board.list(projectDir),
   "card.create": (p) => board.create(p),
   "card.update": ({ cardId, ...patch }) => board.update(cardId, patch),
-  "card.move": ({ cardId, to, reason }) => board.move(cardId, to, HUMAN, reason),
+  "card.move": ({ cardId, to, reason }, { actor }) => board.move(cardId, to, actor, reason),
   "card.assign": ({ cardId, ...input }) => board.assign(cardId, input),
-  "card.comment": ({ cardId, text }) => board.comment(cardId, text, HUMAN),
-  "evidence.attach": ({ cardId, path, kind }) => board.attachEvidence(cardId, { path, kind }, HUMAN),
-  "verdict.submit": ({ cardId, ...input }) => board.submitVerdict(cardId, input, HUMAN),
+  "card.comment": ({ cardId, text }, { actor }) => board.comment(cardId, text, actor),
+  "evidence.attach": ({ cardId, path, kind }, { actor }) => board.attachEvidence(cardId, { path, kind }, actor),
+  "verdict.submit": ({ cardId, ...input }, { actor }) => board.submitVerdict(cardId, input, actor),
 });

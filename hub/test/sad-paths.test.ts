@@ -292,7 +292,7 @@ describe("sad paths: sesiones", () => {
     await expect(t.client.request("session.stop", { sessionId: "nada" })).rejects.toMatchObject({ code: "not_found" });
     // try/catch en vez de .rejects: con este rechazo síncrono dentro de una función async, Bun lo marca como no gestionado.
     const interruptCode = await t.client.request("session.interrupt", { sessionId: "nada" }).catch((e: { code: string }) => e.code);
-    expect(interruptCode).toBe("not_live");
+    expect(interruptCode).toBe("not_found"); // igual que send y stop: la sesión no existe
     await startSession(t);
     const queued = await startSession(t);
     await expect(t.client.request("session.send", { sessionId: queued.id, text: "x" })).rejects.toMatchObject({ code: "not_live" });

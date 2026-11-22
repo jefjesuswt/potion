@@ -1,9 +1,9 @@
-import type { HubPayload } from "./protocol/index.ts";
+import type { Card, HubPayload, Verdict } from "./protocol/index.ts";
 import { EventBus } from "./shared/event-bus.ts";
 
 /**
- * Eventos internos del hub. La API los reenvía tal cual a los clientes,
- * por eso reutilizan los tipos de payload del protocolo.
+ * Eventos internos del hub. Los del protocolo los reenvía la API tal cual a la app (bus-broadcaster);
+ * los de dominio (más abajo) solo los consumen piezas internas: push y aviso al coordinador.
  */
 export type HubEvents = {
   "session.event": HubPayload<"session.event">;
@@ -13,6 +13,10 @@ export type HubEvents = {
   quota: HubPayload<"quota">;
   "board.changed": HubPayload<"board.changed">;
   notice: HubPayload<"notice">;
+  // ---- eventos de dominio (no salen hacia la app) ----
+  /** Un turno terminó. `lastText` es el último texto del agente en ese turno, recortado. */
+  "session.turn_ended": { sessionId: string; outcome: "success" | "error" | "interrupted"; lastText: string };
+  "verdict.submitted": { card: Card; verdict: Verdict };
 };
 
 export type HubBus = EventBus<HubEvents>;

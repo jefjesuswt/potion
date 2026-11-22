@@ -38,6 +38,8 @@ const MIGRATIONS: string[] = [
      updated_at INTEGER NOT NULL
    );
    CREATE INDEX cards_project ON cards(project_dir, updated_at);`,
+  `ALTER TABLE sessions ADD COLUMN parent_session_id TEXT;
+   CREATE INDEX sessions_parent ON sessions(parent_session_id);`,
 ];
 
 /** Abre la base (o `:memory:` en tests) y aplica las migraciones pendientes. */
