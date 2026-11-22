@@ -154,7 +154,7 @@ El hub lleva un **medidor de uso** por sesión (con `usage`/`modelUsage` del res
 - **Encolar**: con `priority: "later"`, el mensaje espera al final del turno y abre uno nuevo. *Verificado (spike 01)*.
 - **Interrupt**: `interrupt()` (corta la herramienta en ~30 ms; el turno termina como `error_during_execution`, y la sesión sigue viva con el mismo `session_id`), y luego el mensaje opcional. **No usar `priority: "now"`** para interrumpir: en las pruebas no cortó la herramienta. *Verificado (spike 02)*.
 - **Reanudar**: las sesiones se guardan en SQLite (metadatos) y el transcript queda en el jsonl de Claude Code. Al reiniciar el hub, una sesión se reanuda con `resume: <session_id>`.
-- **Concurrencia**: 2 sesiones de Claude activas por defecto, configurable hasta 4 (§6.1). Las sesiones de opencode no cuentan para ese límite. Las demás esperan en cola. Antes de arrancar una, el hub mira la RAM libre: si baja de 2 GB, no arranca y avisa en la app.
+- **Concurrencia**: 2 sesiones de Claude activas por defecto, configurable hasta 4 (§6.1). Las sesiones de opencode no cuentan para ese límite. **Sin hueco, la sesión nueva queda `queued`** y arranca sola cuando otra se detiene; si no hay ninguna viva que pueda liberar hueco (p. ej. por poca RAM), se rechaza (`code: capacity`). Antes de arrancar, el hub mira la RAM libre (mínimo 2 GB por defecto). *Implementado en la fase 2 (docs/decisions/0004)*.
 
 ## 8. MCP del hub (herramientas del coordinador)
 
@@ -198,7 +198,9 @@ Es un servidor in-process (`createSdkMcpServer`) que solo se monta en las sesion
 - **Reglas de transición (son guardrails):**
   - `→ Verificado` requiere un veredicto PASS de una sesión **distinta** del owner, con al menos una evidencia.
   - `→ Hecho` requiere que estés tú (o una regla explícita por proyecto).
-  - Un `FAIL` devuelve la tarjeta a *En curso*. Un `BLOCKED`, a *Bloqueado*, con el motivo visible.
+  - Un `FAIL` devuelve la tarjeta a *En curso*. Un `BLOCKED`, a *Bloqueado*, con el motivo visible. Un PASS que cumple la regla de arriba lleva la tarjeta de *Revisión* a *Verificado*.
+  - `→ Bloqueado` requiere motivo, y se entra desde cualquier columna salvo *Hecho*. Los saltos fuera del flujo (p. ej. *Backlog → Hecho*) se rechazan con una explicación.
+- *Implementado en la fase 2*: las reglas son funciones puras en `hub/src/board/card-rules.ts`, y cada rechazo trae un `code` (`transition`, `needs_pass`, `needs_human`, `needs_reason`) y un motivo legible para la UI.
 
 ## 12. Verificación, feature map y log de decisiones
 
@@ -241,9 +243,10 @@ Es un servidor in-process (`createSdkMcpServer`) que solo se monta en las sesion
   - `session.status { sessionId, state }`
   - `permission.requested`, `permission.resolved { decision: allow|deny|expired }`
   - `quota`, `notice`
-- **Pendiente (fases 2–4)**: `board.*`, `card.*`, `verdict.added`, `memory.proposal(s)`.
+- **Kanban (implementado en la fase 2)**: `board.get`, `card.create`, `card.update`, `card.move { to, reason? }`, `card.assign`, `card.comment`, `evidence.attach`, `verdict.submit`. Cada cambio emite `board.changed` con la tarjeta completa. Desde la app, el actor siempre es el humano.
+- **Pendiente (fases 3–4)**: herramientas MCP del coordinador sobre el tablero y `memory.proposal(s)`.
 - **Replay**: cada evento persistente lleva un `seq` **global** y monotónico (docs/decisions/0003). Al reconectar, la app manda `hello { lastSeq }` y recibe los eventos posteriores, más los permisos que siguen pendientes.
-- **Push**: cuando la app está en segundo plano, el hub publica en **ntfy** (self-hosted o un tema privado) solo lo importante: un permiso pendiente, un veredicto, BLOCKED o fin de sesión. La notificación trae acciones Aprobar/Denegar. ⚠️ *Decidir*: ntfy/UnifiedPush o FCM.
+- **Push** (*implementado, docs/decisions/0005*): con **ntfy** (autoalojado o ntfy.sh). Solo se notifica cuando ninguna app está en primer plano (`client.presence`): permisos pendientes, sesiones con error, veredictos nuevos y avisos. Los botones Aprobar/Denegar llaman a `POST /push/permission` con una firma HMAC de un solo uso, así que el token del hub nunca pasa por ntfy. En `detail: minimal` (por defecto), la notificación no lleva el comando y solo ofrece Denegar.
 
 ## 15. Seguridad
 
@@ -292,14 +295,14 @@ potion/
 | **1a. Hub** ✅ | Hub con personas, N sesiones, chat, permisos, steer, interrupt, cuota y replay (docs/decisions/0003) | Un cliente abre una sesión, aprueba un Bash, hace steer e interrupt contra Claude real (`hub/scripts/smoke.ts`) |
 | **1b. UI** | Pantallas del UI-BRIEF con fixtures (agente de diseño) | Previews de todas las pantallas y estados |
 | **1c. App conectada** | Capa de datos KMP (modelos, cliente WS, estado) unida a la UI | Desde el móvil abres una sesión nueva, escribes, haces steer e interrupt, y apruebas un `Bash` con un botón |
-| **2. Personas + kanban** | `soul.md`, memoria, varias personas, tablero, push | Dos personas con memoria propia; una tarjeta recorre el tablero; llega una notificación con acciones |
+| **2. Personas + kanban** ✅ (hub) | `soul.md`, memoria, varias personas, tablero, push | Dos personas con memoria propia; una tarjeta recorre el tablero; llega una notificación con acciones |
 | **3. Coordinador** | MCP `potion`, roles y reglas de transición | El coordinador lanza 2 workers en worktrees, le cambias la tarea a uno a través del coordinador, y nada llega a "Verificado" sin un PASS ajeno |
 | **4. Verificación + evals** | `control-android`, feature map, revisor con opencode, eval a ciegas, `decisions.tsv` | Una tarjeta real de la app pasa con video y capturas; el revisor puntúa dos variantes de un `soul.md` a ciegas |
 
 ## 20. Preguntas abiertas
 
 1. ~~Nombre~~: decidido, **Potion**.
-2. Push: ¿ntfy/UnifiedPush o FCM?
+2. ~~Push~~: decidido, **ntfy** (docs/decisions/0005).
 3. ¿El ID exacto del modelo de OpenCode Go para el revisor?
 4. ~~Runtime del hub~~: decidido, **Bun** (ver `docs/decisions/0002-stack-hub.md`).
 5. ¿Importar pstack entero o solo un subconjunto (show-me-your-work, create-verification-skill, interrogate, correct, reflect)?

@@ -11,6 +11,7 @@ export type HubEvents = {
   "permission.requested": HubPayload<"permission.requested">;
   "permission.resolved": HubPayload<"permission.resolved">;
   quota: HubPayload<"quota">;
+  "board.changed": HubPayload<"board.changed">;
   notice: HubPayload<"notice">;
 };
 

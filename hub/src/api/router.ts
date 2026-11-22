@@ -1,16 +1,10 @@
+import { DomainError } from "../shared/domain-error.ts";
 import { ClientMessages, type ClientMessageType, type ClientPayload } from "../protocol/index.ts";
 
 export type Handler<T extends ClientMessageType> = (payload: ClientPayload<T>) => unknown | Promise<unknown>;
 export type HandlerMap = { [T in ClientMessageType]?: Handler<T> };
 
-export class ApiError extends Error {
-  constructor(
-    readonly code: string,
-    message: string,
-  ) {
-    super(message);
-  }
-}
+export class ApiError extends DomainError {}
 
 /** Valida el payload con el esquema del protocolo y despacha al handler registrado para ese tipo. */
 export class Router {

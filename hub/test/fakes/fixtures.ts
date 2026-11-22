@@ -5,6 +5,7 @@ import { TokenStore } from "../../src/api/token-store.ts";
 import { createHub } from "../../src/app.ts";
 import { HubClient } from "../../src/client/hub-client.ts";
 import { FakeRuntime } from "./fake-runtime.ts";
+import type { PushOptions } from "../../src/app.ts";
 
 export const TOKEN = "test-token";
 const EXAMPLE_PERSONAS = join(import.meta.dir, "../../../personas.example");
@@ -19,7 +20,7 @@ export function tempHome(): { home: string; personasDir: string; projectDir: str
 }
 
 /** Hub completo en un puerto libre, con runtime falso y base en memoria. */
-export async function startTestHub(opts: { maxConcurrentSessions?: number; freeMemoryMb?: number } = {}) {
+export async function startTestHub(opts: { maxConcurrentSessions?: number; freeMemoryMb?: number; push?: PushOptions } = {}) {
   const dirs = tempHome();
   const runtime = new FakeRuntime();
   const hub = createHub({
@@ -32,6 +33,7 @@ export async function startTestHub(opts: { maxConcurrentSessions?: number; freeM
     runtime,
     tokens: TokenStore.fixed(TOKEN),
     memoryProbe: () => opts.freeMemoryMb ?? 8192,
+    push: opts.push,
   });
   const client = await HubClient.connect(hub.url);
   await client.request("hello", { token: TOKEN });

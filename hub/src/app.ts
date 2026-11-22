@@ -1,6 +1,8 @@
 import { createHubBus } from "./hub-events.ts";
 import { Router } from "./api/router.ts";
-import { personaHandlers, permissionHandlers, sessionHandlers } from "./api/handlers.ts";
+import { boardHandlers, personaHandlers, permissionHandlers, sessionHandlers } from "./api/handlers.ts";
+import { BoardService } from "./board/board-service.ts";
+import { CardRepository } from "./store/card-repository.ts";
 import { startWsServer } from "./api/ws-server.ts";
 import type { TokenStore } from "./api/token-store.ts";
 import { PersonaRepository } from "./personas/persona-repository.ts";
@@ -14,6 +16,14 @@ import { openDatabase } from "./store/database.ts";
 import { EventRepository } from "./store/event-repository.ts";
 import { PermissionRepository } from "./store/permission-repository.ts";
 import { SessionRepository } from "./store/session-repository.ts";
+import { Presence } from "./api/presence.ts";
+import type { HttpRoute } from "./api/http-route.ts";
+import { ActionSigner } from "./push/action-signer.ts";
+import { permissionActionRoute } from "./push/permission-action-route.ts";
+import { PushDispatcher, type PushDetail } from "./push/push-dispatcher.ts";
+import type { PushNotifier } from "./push/push-notifier.ts";
+
+export type PushOptions = { notifier: PushNotifier; secret: string; hubUrl: string; detail: PushDetail };
 
 export type HubOptions = {
   dbPath: string;
@@ -25,6 +35,8 @@ export type HubOptions = {
   runtime: AgentRuntime;
   tokens: TokenStore;
   memoryProbe?: MemoryProbe;
+  /** Sin esto no hay notificaciones push. */
+  push?: PushOptions;
 };
 
 /** Raíz de composición: crea y conecta todas las piezas. La usan main.ts, los tests y el smoke test. */
@@ -54,16 +66,41 @@ export function createHub(o: HubOptions) {
     bus,
   });
 
+  const board = new BoardService({
+    cards: new CardRepository(db),
+    sessions: { exists: (id) => sessionsRepo.get(id) !== null },
+    bus,
+  });
+
   const router = new Router()
     .register(personaHandlers(personas))
     .register(sessionHandlers(sessions))
-    .register(permissionHandlers(permissions));
+    .register(permissionHandlers(permissions))
+    .register(boardHandlers(board));
 
-  const server = startWsServer({ router, tokens: o.tokens, bus, events, permissions, quota }, o.host, o.port);
+  const presence = new Presence();
+  const routes: HttpRoute[] = [];
+  if (o.push) {
+    const signer = new ActionSigner(o.push.secret);
+    routes.push(permissionActionRoute(permissions, signer));
+    new PushDispatcher({
+      bus,
+      notifier: o.push.notifier,
+      signer,
+      isAppInForeground: () => presence.hasForegroundClient(),
+      personaName: (id) => personas.get(id)?.name ?? id,
+      sessionTitle: (id) => sessionsRepo.get(id)?.title ?? id,
+      hubUrl: o.push.hubUrl,
+      detail: o.push.detail,
+    }).start();
+  }
+
+  const server = startWsServer({ router, tokens: o.tokens, bus, events, permissions, quota, presence, routes }, o.host, o.port);
 
   return {
     server,
     sessions,
+    board,
     bus,
     url: `ws://${server.hostname}:${server.port}/ws`,
     async close() {

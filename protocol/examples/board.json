@@ -1,0 +1,223 @@
+[
+  {
+    "id": "card-1",
+    "projectDir": "/home/user/coding/potion",
+    "title": "Notificaciones push con acciones",
+    "body": "Decidir ntfy o FCM (SPEC §14).",
+    "status": "backlog",
+    "assignees": [],
+    "evidence": [],
+    "verdicts": [],
+    "comments": [],
+    "createdAt": 1795350001000,
+    "updatedAt": 1795350060000
+  },
+  {
+    "id": "card-2",
+    "projectDir": "/home/user/coding/potion",
+    "title": "Pantalla de ajustes",
+    "body": "",
+    "status": "ready",
+    "assignees": [
+      "kai"
+    ],
+    "evidence": [],
+    "verdicts": [],
+    "comments": [],
+    "createdAt": 1795350002000,
+    "updatedAt": 1795350120000,
+    "feature": "settings"
+  },
+  {
+    "id": "card-3",
+    "projectDir": "/home/user/coding/potion",
+    "title": "Pantalla de login",
+    "body": "",
+    "status": "in_progress",
+    "assignees": [
+      "kai"
+    ],
+    "evidence": [],
+    "verdicts": [],
+    "comments": [
+      {
+        "id": "cm-1",
+        "text": "Usa el TextField compartido, no crees otro",
+        "by": {
+          "kind": "human"
+        },
+        "createdAt": 1795350200000
+      }
+    ],
+    "createdAt": 1795350003000,
+    "updatedAt": 1795350180000,
+    "feature": "login",
+    "ownerSessionId": "s-kai-1"
+  },
+  {
+    "id": "card-4",
+    "projectDir": "/home/user/coding/potion",
+    "title": "Drawer de personas",
+    "body": "",
+    "status": "review",
+    "assignees": [
+      "kai",
+      "vera"
+    ],
+    "evidence": [
+      {
+        "id": "ev-1",
+        "path": "/home/user/coding/potion/.potion/runs/card-4/login-after.png",
+        "kind": "screenshot",
+        "addedBy": {
+          "kind": "session",
+          "sessionId": "s-vera-1",
+          "personaId": "vera"
+        },
+        "addedAt": 1795350300000
+      },
+      {
+        "id": "ev-2",
+        "path": "/home/user/coding/potion/.potion/runs/card-4/login-flow.mp4",
+        "kind": "video",
+        "addedBy": {
+          "kind": "session",
+          "sessionId": "s-vera-1",
+          "personaId": "vera"
+        },
+        "addedAt": 1795350310000
+      }
+    ],
+    "verdicts": [
+      {
+        "id": "vd-1",
+        "verdict": "FAIL",
+        "reason": "El estado 'esperando permiso' no se distingue en modo oscuro",
+        "evidenceIds": [
+          "ev-1"
+        ],
+        "by": {
+          "kind": "session",
+          "sessionId": "s-vera-1",
+          "personaId": "vera"
+        },
+        "createdAt": 1795350330000
+      }
+    ],
+    "comments": [],
+    "createdAt": 1795350004000,
+    "updatedAt": 1795350240000,
+    "feature": "drawer",
+    "ownerSessionId": "s-kai-2"
+  },
+  {
+    "id": "card-5",
+    "projectDir": "/home/user/coding/potion",
+    "title": "ViewModel del login",
+    "body": "",
+    "status": "verified",
+    "assignees": [],
+    "evidence": [
+      {
+        "id": "ev-3",
+        "path": "/home/user/coding/potion/.potion/runs/card-5/LoginViewModelTest.txt",
+        "kind": "test",
+        "addedBy": {
+          "kind": "session",
+          "sessionId": "s-kai-1",
+          "personaId": "kai"
+        },
+        "addedAt": 1795350320000
+      }
+    ],
+    "verdicts": [
+      {
+        "id": "vd-2",
+        "verdict": "PASS",
+        "reason": "Tests en verde antes y después del cambio",
+        "evidenceIds": [
+          "ev-3"
+        ],
+        "by": {
+          "kind": "session",
+          "sessionId": "s-rex-1",
+          "personaId": "rex"
+        },
+        "createdAt": 1795350340000
+      }
+    ],
+    "comments": [],
+    "createdAt": 1795350005000,
+    "updatedAt": 1795350300000,
+    "feature": "login",
+    "ownerSessionId": "s-kai-1"
+  },
+  {
+    "id": "card-6",
+    "projectDir": "/home/user/coding/potion",
+    "title": "Emparejamiento por QR",
+    "body": "",
+    "status": "done",
+    "assignees": [],
+    "evidence": [
+      {
+        "id": "ev-4",
+        "path": "/home/user/coding/potion/.potion/runs/card-6/pairing-qr.mp4",
+        "kind": "video",
+        "addedBy": {
+          "kind": "human"
+        },
+        "addedAt": 1795350090000
+      }
+    ],
+    "verdicts": [
+      {
+        "id": "vd-3",
+        "verdict": "PASS",
+        "reason": "Verificado en el emulador",
+        "evidenceIds": [
+          "ev-4"
+        ],
+        "by": {
+          "kind": "human"
+        },
+        "createdAt": 1795350100000
+      }
+    ],
+    "comments": [],
+    "createdAt": 1795350006000,
+    "updatedAt": 1795350360000,
+    "feature": "pairing",
+    "ownerSessionId": "s-kai-2"
+  },
+  {
+    "id": "card-7",
+    "projectDir": "/home/user/coding/potion",
+    "title": "Verificar chat en el emulador",
+    "body": "",
+    "status": "blocked",
+    "assignees": [
+      "vera"
+    ],
+    "evidence": [],
+    "verdicts": [
+      {
+        "id": "vd-4",
+        "verdict": "BLOCKED",
+        "reason": "kvm-turn: el emulador está ocupado por otra sesión",
+        "evidenceIds": [],
+        "by": {
+          "kind": "session",
+          "sessionId": "s-vera-1",
+          "personaId": "vera"
+        },
+        "createdAt": 1795350350000
+      }
+    ],
+    "comments": [],
+    "createdAt": 1795350007000,
+    "updatedAt": 1795350420000,
+    "feature": "chat",
+    "blockedReason": "kvm-turn: el emulador está ocupado por otra sesión"
+  }
+]

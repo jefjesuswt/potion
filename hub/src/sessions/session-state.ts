@@ -1,6 +1,7 @@
 import type { SessionState } from "../protocol/index.ts";
 
 export type SessionSignal =
+  | "dequeued"
   | "message_sent"
   | "permission_wait"
   | "permission_done"
@@ -10,6 +11,7 @@ export type SessionSignal =
 
 /** Transiciones válidas. Una señal que no aparece para un estado deja el estado igual. */
 const TRANSITIONS: Record<SessionState, Partial<Record<SessionSignal, SessionState>>> = {
+  queued: { dequeued: "starting", stopped: "stopped", failed: "error" },
   starting: { message_sent: "running", turn_end: "idle", stopped: "stopped", failed: "error" },
   idle: { message_sent: "running", stopped: "stopped", failed: "error" },
   running: { permission_wait: "waiting_permission", turn_end: "idle", stopped: "stopped", failed: "error" },

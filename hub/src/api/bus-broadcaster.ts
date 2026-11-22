@@ -7,6 +7,7 @@ const FORWARDED: (keyof HubEvents)[] = [
   "permission.requested",
   "permission.resolved",
   "quota",
+  "board.changed",
   "notice",
 ];
 
