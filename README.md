@@ -13,7 +13,7 @@ El nombre es un homenaje a poteto (Lauren Tan), cuyo *Loops You Can Trust* y pst
 
 | Carpeta | Contenido |
 |---|---|
-| `hub/` | Hub en TypeScript (Node 22, Agent SDK, SQLite, WebSocket) |
+| `hub/` | Hub en TypeScript sobre Bun (Agent SDK, bun:sqlite, WebSocket) |
 | `app/shared/` | Kotlin Multiplatform: protocolo, cliente WebSocket, estado y UI compartida |
 | `app/androidApp/` | App Android (Compose + Material 3) |
 | `app/desktopApp/` | App de escritorio Linux (Compose Multiplatform) |

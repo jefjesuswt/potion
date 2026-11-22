@@ -2,7 +2,7 @@
 
 - **Fecha**: 2026-11-22
 - **Estado**: aceptado
-- **Entorno**: Agent SDK `@anthropic-ai/claude-agent-sdk` 0.3.330 · Claude Code 2.1.330 (binario instalado, vía `pathToClaudeCodeExecutable`) · Node 26 · modelo `haiku` (claude-haiku-5-5) · `settingSources: []`
+- **Entorno**: Agent SDK `@anthropic-ai/claude-agent-sdk` 0.3.330 · Claude Code 2.1.330 (binario instalado, vía `pathToClaudeCodeExecutable`) · Node 26 (repetido en Bun 1.4.4 con los mismos resultados, ver 0002) · modelo `haiku` (claude-haiku-5-5) · `settingSources: []`
 - **Scripts**: `hub/spikes/01-steer.ts` … `04-sessions.ts`. Los logs completos se generan en `hub/spikes/out/*.jsonl` (no versionados).
 
 ## Pregunta
@@ -44,4 +44,4 @@ Costo total de los spikes: menos de US$0.05 de equivalente API, con haiku.
 - Medir la RAM con herramientas reales, contexto largo y 2 sesiones concurrentes durante un rato.
 - Probar `priority: "now"` con `origin: { kind: "human" }` (la doc dice que se comporta distinto).
 - Ver cómo se comportan `settingSources` y los hooks del usuario cuando no aislamos la sesión (`settingSources` por defecto).
-- El paquete `esbuild` (dependencia de `tsx`) tiene su postinstall bloqueado por la política de `npm install-scripts`. Los spikes funcionaron igual, pero hay que revisarlo antes de montar el build del hub.
+- ~~Postinstall bloqueado de `esbuild`~~: resuelto al pasar a Bun, porque ya no se usa `tsx` (0002).

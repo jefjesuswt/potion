@@ -5,10 +5,10 @@ Son experimentos con el Agent SDK. Los resultados y las decisiones están en [do
 Gastan cuota de tu suscripción (poca: usan `haiku`). Ejecútalos desde `hub/`:
 
 ```bash
-npx tsx spikes/01-steer.ts next     # o: later
-npx tsx spikes/02-interrupt.ts call # o: now
-npx tsx spikes/03-permissions.ts
-npx tsx spikes/04-sessions.ts
+bun spikes/01-steer.ts next     # o: later
+bun spikes/02-interrupt.ts call # o: now
+bun spikes/03-permissions.ts
+bun spikes/04-sessions.ts
 ```
 
 Los logs completos quedan en `spikes/out/*.jsonl` y los archivos de prueba en `spikes/.sandbox/`. Ninguno de los dos se versiona.

@@ -35,7 +35,7 @@ El flujo sigue las lecciones de Lauren Tan (*Loops You Can Trust*, pstack): la v
 
 ```
 ┌──────────────────────────┐      WebSocket (JSON)       ┌──────────────────────────────────────┐
-│ App Potion                │◄──── Tailscale / LAN ──────►│ Hub Potion (tu PC, Node 22 + TS)       │
+│ App Potion                │◄──── Tailscale / LAN ──────►│ Hub Potion (tu PC, Bun + TS)           │
 │ Compose Multiplatform    │                             │                                      │
 │  · Android (principal)   │   push: ntfy/UnifiedPush    │  personas/     soul.md, memory/       │
 │  · Desktop Linux         │◄────────────────────────────│  sesiones      Agent SDK (query)      │
@@ -267,7 +267,7 @@ Es un servidor in-process (`createSdkMcpServer`) que solo se monta en las sesion
 
 ```
 potion/
-  hub/                 # TypeScript, Node 22, Agent SDK, SQLite, ws
+  hub/                 # TypeScript sobre Bun: Agent SDK, bun:sqlite, Bun.serve (WebSocket)
   app/
     shared/            # KMP: modelos del protocolo, cliente WS, estado
     androidApp/
@@ -298,5 +298,5 @@ potion/
 1. ~~Nombre~~: decidido, **Potion**.
 2. Push: ¿ntfy/UnifiedPush o FCM?
 3. ¿El ID exacto del modelo de OpenCode Go para el revisor?
-4. Hub: ¿Node 22 o Bun? (Por defecto, Node, por compatibilidad con el SDK.)
+4. ~~Runtime del hub~~: decidido, **Bun** (ver `docs/decisions/0002-stack-hub.md`).
 5. ¿Importar pstack entero o solo un subconjunto (show-me-your-work, create-verification-skill, interrogate, correct, reflect)?
