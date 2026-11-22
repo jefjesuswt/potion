@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { SessionEvent, SessionState } from "./session-event.ts";
 import { Card } from "./board.ts";
+import { ErrorCode } from "./error-codes.ts";
 
 export const PersonaSummary = z.object({
   id: z.string(),
@@ -49,8 +50,9 @@ export type Quota = z.infer<typeof Quota>;
 /** Mensajes hub → app. */
 export const HubMessages = {
   welcome: z.object({ hubVersion: z.string(), lastSeq: z.number(), quota: Quota.nullable() }),
-  ack: z.object({ replyTo: z.string(), result: z.unknown().optional() }),
-  error: z.object({ replyTo: z.string().optional(), code: z.string(), message: z.string() }),
+  /** `result` depende del mensaje respondido: ver ClientResponses (client-responses.ts). */
+  ack: z.object({ replyTo: z.string(), result: z.unknown() }),
+  error: z.object({ replyTo: z.string().optional(), code: ErrorCode, message: z.string() }),
   "session.event": z.object({ seq: z.number().nullable(), sessionId: z.string(), ts: z.number(), event: SessionEvent }),
   "session.status": z.object({ sessionId: z.string(), state: SessionState }),
   "permission.requested": PermissionRequest,

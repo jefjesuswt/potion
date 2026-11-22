@@ -1,0 +1,32 @@
+import { describe, expect, test } from "bun:test";
+import { Router } from "../src/api/router.ts";
+import { ClientMessages, ClientResponses } from "../src/protocol/index.ts";
+
+describe("contrato de respuestas", () => {
+  test("cada mensaje del cliente tiene su esquema de respuesta", () => {
+    expect(Object.keys(ClientResponses).sort()).toEqual(Object.keys(ClientMessages).sort());
+  });
+
+  test("una respuesta fuera de contrato no llega a la app: se corta como internal", async () => {
+    const router = new Router().register({ "personas.list": () => [{ id: "kai" }] as never });
+    const silence = console.error;
+    console.error = () => {};
+    try {
+      await expect(router.dispatch("personas.list", {})).rejects.toMatchObject({ code: "internal" });
+    } finally {
+      console.error = silence;
+    }
+  });
+
+  test("los campos de más se eliminan antes de responder (no se filtra estado interno)", async () => {
+    const router = new Router().register({
+      "personas.list": () => [{ id: "kai", name: "Kai", role: "worker", model: "sonnet", soul: "secreto", dir: "/home/x" }] as never,
+    });
+    expect(await router.dispatch("personas.list", {})).toEqual([{ id: "kai", name: "Kai", role: "worker", model: "sonnet" }]);
+  });
+
+  test("las respuestas vacías salen como null", async () => {
+    const router = new Router().register({ "session.stop": () => undefined });
+    expect(await router.dispatch("session.stop", { sessionId: "s" })).toBeNull();
+  });
+});
