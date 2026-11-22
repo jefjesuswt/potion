@@ -30,4 +30,13 @@ El nombre es un homenaje a poteto (Lauren Tan), cuyo *Loops You Can Trust* y pst
 - Fase 1a (hub) ✅ — `docs/decisions/0003`. Ver [hub/README.md](hub/README.md).
 - Fase 2, parte del hub ✅: kanban con guardrails y cola de sesiones (`docs/decisions/0004`), y push con ntfy (`docs/decisions/0005`).
 - Fase 3 (coordinador, roles, herramientas MCP, worktrees) ✅ — `docs/decisions/0008`.
-- En paralelo: 1b (UI, agente de diseño) y 1c (app conectada). Siguiente en el hub: fase 4 (verificación, evals y revisor con opencode). Ver SPEC §19.
+- Fase 4, parte del hub (runtime opencode, evals a ciegas, skills `control-android` y `verify-feature`) ✅ — `docs/decisions/0009`. Falta verificar una tarjeta real de la app (necesita la 1c).
+- En paralelo: 1b (UI, agente de diseño) y 1c (app conectada). Ver SPEC §19.
+
+## Skills para los agentes
+
+`skills/` trae `control-android` y `verify-feature`. Para que las use Claude Code, enlázalas, por ejemplo:
+
+```bash
+ln -s "$PWD/skills/control-android" ~/.claude/skills/control-android
+```

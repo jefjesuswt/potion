@@ -4,7 +4,7 @@ import type { Actor, SessionSummary } from "../protocol/index.ts";
 import type { PersonaRepository } from "../personas/persona-repository.ts";
 import type { Persona } from "../personas/persona.ts";
 import type { PermissionBroker } from "../permissions/permission-broker.ts";
-import type { AgentRuntime } from "../runtime/agent-runtime.ts";
+import type { RuntimeRegistry } from "../runtime/runtime-registry.ts";
 import type { SessionRecord, SessionRepository } from "../store/session-repository.ts";
 import { LiveSession } from "./live-session.ts";
 import type { RuntimeEventBridge } from "./runtime-event-bridge.ts";
@@ -23,7 +23,7 @@ const HUMAN: Actor = { kind: "human" };
 export type SessionServiceDeps = {
   sessions: SessionRepository;
   personas: PersonaRepository;
-  runtime: AgentRuntime;
+  runtimes: RuntimeRegistry;
   permissions: PermissionBroker;
   recorder: SessionEventRecorder;
   status: SessionStatus;
@@ -57,7 +57,7 @@ export class SessionService {
     if (!existsSync(input.projectDir) || !statSync(input.projectDir).isDirectory()) {
       throw new SessionError("invalid", `El proyecto no existe: ${input.projectDir}`);
     }
-    const admission = this.d.scheduler.admit(this.live.size);
+    const admission = this.d.scheduler.admit(this.slotsFor(persona));
     if (!admission.ok && !admission.queueable) throw new SessionError("capacity", admission.reason);
     const now = this.now();
     const record: SessionRecord = {
@@ -129,6 +129,21 @@ export class SessionService {
     return this.live.size;
   }
 
+  /**
+   * Huecos ocupados que cuentan para admitir a esta persona. Si su runtime no cuenta para el límite
+   * (opencode), no compite por hueco: solo se le mira la RAM.
+   */
+  private slotsFor(persona: Persona): number {
+    return this.d.runtimes.get(persona.runtime).capabilities.countsTowardLimit ? this.slotsInUse() : 0;
+  }
+
+  /** Sesiones vivas que ocupan hueco en el límite (las de opencode no cuentan, SPEC §6.1). */
+  private slotsInUse(): number {
+    let n = 0;
+    for (const s of this.live.values()) if (s.countsTowardLimit) n++;
+    return n;
+  }
+
   isLive(sessionId: string): boolean {
     return this.live.has(sessionId);
   }
@@ -143,7 +158,7 @@ export class SessionService {
 
   /** Arranca sesiones encoladas mientras haya hueco. Una que falla no detiene a las demás. */
   private drainQueue(): void {
-    for (let next = this.d.scheduler.next(this.live.size); next; next = this.d.scheduler.next(this.live.size)) {
+    for (let next = this.d.scheduler.next(this.slotsInUse()); next; next = this.d.scheduler.next(this.slotsInUse())) {
       const record = this.d.sessions.get(next.sessionId);
       if (!record || record.state !== "queued") continue;
       try {
@@ -157,14 +172,15 @@ export class SessionService {
   }
 
   private launch(record: SessionRecord, persona: Persona): LiveSession {
-    const agent = this.d.runtime.start(
-      this.d.specs.build(record, persona),
+    const runtime = this.d.runtimes.get(persona.runtime);
+    const agent = runtime.start(
+      this.d.specs.build(record, persona, runtime.capabilities),
       this.d.bridge.callbacks(record.id, persona.id, {
         onTurnEnd: () => this.live.get(record.id)?.turnEnded(),
         onExit: (error) => this.onProcessExit(record.id, error),
       }),
     );
-    const session = new LiveSession(agent);
+    const session = new LiveSession(agent, runtime.capabilities.countsTowardLimit);
     this.live.set(record.id, session);
     return session;
   }
@@ -174,7 +190,7 @@ export class SessionService {
     if (existing) return existing;
     const record = this.requireRecord(sessionId);
     const persona = this.requirePersona(record.personaId);
-    this.d.scheduler.requireSlot(this.live.size);
+    this.d.scheduler.requireSlot(this.slotsFor(persona));
     this.d.status.signal(sessionId, "resumed");
     try {
       return this.launch(record, persona);

@@ -5,6 +5,7 @@ import { ClaudeRuntime } from "./runtime/claude/claude-runtime.ts";
 import { createHub } from "./app.ts";
 import { findExecutable } from "./shared/find-executable.ts";
 import { NtfyNotifier } from "./push/ntfy-notifier.ts";
+import { OpencodeRuntime } from "./runtime/opencode/opencode-runtime.ts";
 
 const config = (() => {
   try {
@@ -18,9 +19,11 @@ const config = (() => {
 mkdirSync(config.personasDir, { recursive: true });
 
 const executable = config.claudeExecutable ?? findExecutable("claude");
+const opencode = config.opencodeExecutable ?? Bun.which("opencode");
 const hub = createHub({
   ...config,
   runtime: new ClaudeRuntime({ executable, settingSources: ["user", "project", "local"] }),
+  extraRuntimes: opencode ? { opencode: new OpencodeRuntime({ executable: opencode }) } : {},
   tokens: TokenStore.loadOrCreate(config.tokenPath),
   push: config.push && {
     notifier: new NtfyNotifier({ serverUrl: config.push.ntfyUrl, topic: config.push.topic, accessToken: config.push.accessToken }),
@@ -32,6 +35,7 @@ const hub = createHub({
 
 console.log(`Potion hub escuchando en ${hub.url}`);
 console.log(`Personas: ${config.personasDir} · token: ${config.tokenPath}`);
+console.log(`Runtimes: claude${opencode ? ` · opencode (${opencode})` : " (opencode no encontrado)"}`);
 console.log(config.push ? `Push: ntfy ${config.push.ntfyUrl} (detalle: ${config.push.detail})` : "Push: desactivado (añade push: a config.yaml)");
 
 const shutdown = async () => {

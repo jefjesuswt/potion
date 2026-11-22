@@ -22,6 +22,7 @@ import { RoleRepository } from "./roles/role-repository.ts";
 import { HubToolset } from "./coordinator/hub-toolset.ts";
 import { CoordinatorNotifier } from "./coordinator/coordinator-notifier.ts";
 import { WorktreeManager } from "./workspace/worktree-manager.ts";
+import { RuntimeRegistry } from "./runtime/runtime-registry.ts";
 import { openDatabase } from "./store/database.ts";
 import { EventRepository } from "./store/event-repository.ts";
 import { PermissionRepository } from "./store/permission-repository.ts";
@@ -44,7 +45,10 @@ export type HubOptions = {
   minFreeMemoryMb: number;
   /** Carpeta de datos de Potion (~/.potion). Por defecto, la que contiene personasDir. */
   home?: string;
+  /** Runtime por defecto ("claude"). */
   runtime: AgentRuntime;
+  /** Otros runtimes por nombre, p. ej. { opencode }. */
+  extraRuntimes?: Record<string, AgentRuntime>;
   tokens: TokenStore;
   memoryProbe?: MemoryProbe;
   /** Plazos ajustables; solo los tests los cambian. */
@@ -88,7 +92,7 @@ export function createHub(o: HubOptions) {
   const sessions = new SessionService({
     sessions: sessionsRepo,
     personas,
-    runtime: o.runtime,
+    runtimes: new RuntimeRegistry({ claude: o.runtime, ...o.extraRuntimes }),
     permissions,
     recorder,
     status,

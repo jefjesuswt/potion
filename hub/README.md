@@ -12,6 +12,7 @@ bun run typecheck
 bun run schema         # regenera ../protocol/schema/*.json desde los esquemas zod
 bun scripts/smoke.ts          # prueba real con haiku: permisos, steer, interrupt (gasta un poco de cuota)
 bun scripts/smoke-phase3.ts   # prueba real del coordinador: 2 workers en worktrees, cambio de tarea vía coordinador
+bun scripts/eval-souls.ts --base kai --judge rex --task t.md --a a.md --b b.md   # eval a ciegas de dos soul.md
 ```
 
 En el primer arranque se crea `~/.potion/` (o `$POTION_HOME`) con:
@@ -57,7 +58,8 @@ Detalles y seguridad: [docs/decisions/0005](../docs/decisions/0005-push-con-ntfy
 | `src/push/` | Push: puerto `PushNotifier`, adaptador ntfy, firma de botones, ruta `/push/permission` y `PushDispatcher` |
 | `src/quota/` | Medidor de cuota (`rate_limit_event`) |
 | `src/personas/` | Carga de personas y composición del prompt (soul + memoria) |
-| `src/runtime/` | Puerto `AgentRuntime` y adaptador de Claude (`claude/`) |
+| `src/runtime/` | Puerto `AgentRuntime` (con `capabilities`), `RuntimeRegistry`, adaptadores `claude/` y `opencode/`, y `runOnce` |
+| `src/evals/` | `EvalRunner`: dos variantes de un soul.md, juez a ciegas, resultado en `~/.potion/evals/` |
 | `src/store/` | SQLite: migraciones y repositorios |
 | `src/shared/` | Piezas reutilizables: `InputQueue`, `EventBus`, `DomainError`, `summarizeToolInput`, `findExecutable` |
 | `src/client/` | `HubClient`: cliente del protocolo (tests, smoke, CLI) |

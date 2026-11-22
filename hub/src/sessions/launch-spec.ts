@@ -2,7 +2,7 @@ import type { HubToolset } from "../coordinator/hub-toolset.ts";
 import type { Persona } from "../personas/persona.ts";
 import { composePersonaPrompt } from "../personas/prompt-composer.ts";
 import type { RoleRepository } from "../roles/role-repository.ts";
-import type { RuntimeStartSpec } from "../runtime/agent-runtime.ts";
+import type { RuntimeCapabilities, RuntimeStartSpec } from "../runtime/agent-runtime.ts";
 import type { SessionRecord } from "../store/session-repository.ts";
 
 /**
@@ -15,9 +15,12 @@ export class LaunchSpecBuilder {
     private readonly tools: HubToolset,
   ) {}
 
-  build(record: SessionRecord, persona: Persona): RuntimeStartSpec {
+  build(record: SessionRecord, persona: Persona, caps: RuntimeCapabilities): RuntimeStartSpec {
     const role = this.roles.get(persona.role);
-    const hubTools = this.tools.forSession({ sessionId: record.id, personaId: persona.id, projectDir: record.projectDir }, role.hubTools);
+    // Un runtime sin herramientas del hub no las recibe ni se le prometen en el prompt.
+    const hubTools = caps.hubTools
+      ? this.tools.forSession({ sessionId: record.id, personaId: persona.id, projectDir: record.projectDir }, role.hubTools)
+      : [];
     return {
       persona,
       projectDir: record.projectDir,

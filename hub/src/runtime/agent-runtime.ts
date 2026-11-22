@@ -60,7 +60,18 @@ export interface AgentSession {
   stop(): void;
 }
 
+/** Lo que un runtime sabe hacer. El hub degrada lo que no esté (p. ej. steer → cola). */
+export type RuntimeCapabilities = {
+  /** Un mensaje puede entrar en el turno en curso. Si no, se encola para el siguiente. */
+  steer: boolean;
+  /** Puede usar las herramientas del hub (MCP "potion"). */
+  hubTools: boolean;
+  /** Cuenta para el límite de sesiones concurrentes (la cuota de Claude). */
+  countsTowardLimit: boolean;
+};
+
 /** Puerto hacia un runtime de agente (Claude Code vía SDK, opencode…). */
 export interface AgentRuntime {
+  readonly capabilities: RuntimeCapabilities;
   start(spec: RuntimeStartSpec, callbacks: RuntimeCallbacks): AgentSession;
 }

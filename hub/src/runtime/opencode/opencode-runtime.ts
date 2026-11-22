@@ -1,0 +1,139 @@
+import type { AgentRuntime, AgentSession, RuntimeCallbacks, RuntimeStartSpec } from "../agent-runtime.ts";
+import { OpencodeEventMapper, type OpencodeLine } from "./opencode-event-mapper.ts";
+
+/** Un proceso `opencode run`: sus líneas de salida, su fin y cómo matarlo. Inyectable para tests. */
+export type OpencodeProcess = { lines: AsyncIterable<string>; exited: Promise<number>; stderr: Promise<string>; kill(): void };
+export type SpawnOpencode = (args: string[], cwd: string) => OpencodeProcess;
+
+export type OpencodeRuntimeOptions = { executable: string; spawn?: SpawnOpencode };
+
+/**
+ * Adaptador de AgentRuntime sobre `opencode run --format json` (opencode 2.x).
+ * Cada mensaje es un proceso; la conversación sigue con `-s <sessionID>`.
+ * Capacidades: sin steer (los mensajes durante un turno se encolan), sin herramientas del hub
+ * y sin contar para el límite de sesiones de Claude. Interrumpir mata el proceso del turno.
+ * Permisos: los decide opencode según el agente (p. ej. "plan", de solo lectura); el hub no los recibe.
+ */
+export class OpencodeRuntime implements AgentRuntime {
+  readonly capabilities = { steer: false, hubTools: false, countsTowardLimit: false } as const;
+  private readonly spawn: SpawnOpencode;
+
+  constructor(private readonly opts: OpencodeRuntimeOptions) {
+    this.spawn = opts.spawn ?? bunSpawn(opts.executable);
+  }
+
+  start(spec: RuntimeStartSpec, cb: RuntimeCallbacks): AgentSession {
+    let runtimeSessionId = spec.resumeId;
+    let firstTurn = !spec.resumeId;
+    let current: { proc: OpencodeProcess; interrupted: boolean } | null = null;
+    const pending: string[] = [];
+    let stopped = false;
+
+    const args = (message: string) => [
+      "run",
+      "--format",
+      "json",
+      "--archived",
+      "-m",
+      spec.persona.model,
+      ...(spec.persona.agent ? ["--agent", spec.persona.agent] : []),
+      ...(runtimeSessionId ? ["-s", runtimeSessionId] : ["--title", `potion · ${spec.persona.name}`]),
+      message,
+    ];
+
+    const runTurn = async (text: string) => {
+      // opencode no tiene system prompt por CLI: las instrucciones de la persona van al inicio del primer mensaje.
+      const message = firstTurn ? `${spec.systemPromptAppend}\n\n---\n\n${text}` : text;
+      firstTurn = false;
+      const turn = { proc: this.spawn(args(message), spec.projectDir), interrupted: false };
+      current = turn;
+      const mapper = new OpencodeEventMapper(runtimeSessionId);
+      try {
+        for await (const raw of turn.proc.lines) {
+          const line = parseLine(raw);
+          if (!line) continue;
+          for (const item of mapper.map(line)) {
+            if (item.type === "runtime_session_id") {
+              runtimeSessionId = item.id;
+              cb.onRuntimeSessionId(item.id);
+            } else cb.onEvent(item.event);
+          }
+        }
+      } catch {
+        // la lectura se corta al matar el proceso; el cierre se decide abajo
+      }
+      const code = await turn.proc.exited;
+      if (!mapper.finished) {
+        if (!turn.interrupted && code !== 0) {
+          const err = (await turn.proc.stderr).trim().split("\n").slice(-3).join(" ");
+          cb.onEvent({ kind: "runtime_error", message: `opencode terminó con código ${code}${err ? `: ${err}` : ""}` });
+        }
+        const end = mapper.turnEnd(turn.interrupted ? "interrupted" : code === 0 ? "success" : "error");
+        if (end.type === "event") cb.onEvent(end.event);
+      }
+      current = null;
+      const next = pending.shift();
+      if (next !== undefined && !stopped) void runTurn(next);
+    };
+
+    return {
+      // Sin steer: si hay un turno en curso, el mensaje espera al siguiente.
+      send(text) {
+        if (stopped) return;
+        if (current) pending.push(text);
+        else void runTurn(text);
+      },
+      async interrupt() {
+        if (!current) return;
+        current.interrupted = true;
+        current.proc.kill();
+        await current.proc.exited;
+      },
+      stop() {
+        stopped = true;
+        pending.length = 0;
+        if (current) {
+          current.interrupted = true;
+          current.proc.kill();
+        }
+      },
+    };
+  }
+}
+
+function parseLine(raw: string): OpencodeLine | null {
+  const s = raw.trim();
+  if (!s.startsWith("{")) return null;
+  try {
+    return JSON.parse(s) as OpencodeLine;
+  } catch {
+    return null;
+  }
+}
+
+/** Lanzador real con Bun.spawn: lee stdout línea a línea. */
+function bunSpawn(executable: string): SpawnOpencode {
+  return (args, cwd) => {
+    const proc = Bun.spawn([executable, ...args], { cwd, stdout: "pipe", stderr: "pipe", stdin: "ignore" });
+    return {
+      lines: readLines(proc.stdout),
+      exited: proc.exited,
+      stderr: new Response(proc.stderr).text(),
+      kill: () => proc.kill(),
+    };
+  };
+}
+
+async function* readLines(stream: ReadableStream<Uint8Array>): AsyncIterable<string> {
+  const decoder = new TextDecoder();
+  let buffer = "";
+  for await (const chunk of stream) {
+    buffer += decoder.decode(chunk, { stream: true });
+    let nl: number;
+    while ((nl = buffer.indexOf("\n")) >= 0) {
+      yield buffer.slice(0, nl);
+      buffer = buffer.slice(nl + 1);
+    }
+  }
+  if (buffer) yield buffer;
+}

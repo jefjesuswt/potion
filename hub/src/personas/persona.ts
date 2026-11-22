@@ -5,7 +5,11 @@ export const PersonaConfig = z.object({
   id: z.string().regex(/^[a-z0-9-]+$/, "id en kebab-case"),
   name: z.string(),
   role: z.string(),
+  /** Runtime que la ejecuta: "claude" (Agent SDK) u "opencode". */
+  runtime: z.string().regex(/^[a-z0-9-]+$/).default("claude"),
   model: z.string(),
+  /** Solo opencode: agente con el que corre (p. ej. "plan", de solo lectura). */
+  agent: z.string().optional(),
   effort: z.enum(["low", "medium", "high", "xhigh", "max"]).optional(),
   permissionMode: z.enum(["default", "acceptEdits", "plan", "dontAsk", "auto"]).default("default"),
   tools: z
