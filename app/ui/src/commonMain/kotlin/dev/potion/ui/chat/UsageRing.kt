@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,6 +34,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.potion.shared.protocol.Quota
 import dev.potion.shared.protocol.QuotaWindow
+import dev.potion.shared.protocol.RuntimeUsage
 import dev.potion.ui.theme.Potion
 import dev.potion.ui.theme.PotionShapes
 import kotlin.time.Clock
@@ -90,6 +92,65 @@ fun UsageRing(quota: Quota?, contextTokens: Long) {
         }
     }
 }
+
+/**
+ * El anillo para opencode: no publica los límites de su plan, así que no hay porcentaje. Al pulsarlo se
+ * pide al hub lo usado en las últimas 5 h y 7 días (de la base de opencode: todo su uso en este equipo).
+ */
+@Composable
+fun RuntimeUsageRing(usage: (suspend () -> RuntimeUsage?)?, contextTokens: Long) {
+    val c = Potion.colors
+    var open by remember { mutableStateOf(false) }
+    var loaded by remember { mutableStateOf<RuntimeUsage?>(null) }
+    var failed by remember { mutableStateOf(false) }
+    LaunchedEffect(open) {
+        if (open && usage != null) {
+            failed = false
+            loaded = runCatching { usage() }.onFailure { failed = true }.getOrNull()
+        }
+    }
+    Box {
+        Box(
+            Modifier.size(28.dp).clip(PotionShapes.pill)
+                .clickable(role = Role.Button, onClickLabel = "Show OpenCode usage") { open = true }
+                .semantics { contentDescription = "OpenCode usage" },
+            contentAlignment = Alignment.Center,
+        ) {
+            Ring(contextFraction(contextTokens), c.fg, c.surface3)
+        }
+        ComposerMenu(open, { open = false }, width = 300.dp) {
+            Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Text("OpenCode usage", style = MaterialTheme.typography.titleSmall)
+                Text(
+                    "OpenCode doesn't share its plan limits, so this is what it has used on this computer, not a share of your plan.",
+                    style = MaterialTheme.typography.bodySmall, color = c.muted,
+                )
+                val u = loaded
+                when {
+                    u != null -> {
+                        MeterHeader("Last 5 hours", money(u.fiveHour.costUsd), tokens(u.fiveHour.tokens))
+                        MeterHeader("Last 7 days", money(u.sevenDay.costUsd), tokens(u.sevenDay.tokens))
+                    }
+                    failed || usage == null -> Text("The hub couldn't read OpenCode's usage.", style = MaterialTheme.typography.bodySmall, color = c.muted)
+                    else -> Text("Loading…", style = MaterialTheme.typography.bodySmall, color = c.muted)
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    val ctx = contextFraction(contextTokens)
+                    MeterHeader("Context", "${contextTokens / 1000}k of ${CONTEXT_WINDOW_TOKENS / 1000}k tokens", pct(ctx.toDouble()))
+                    Bar(ctx, if (ctx > 0.8f) c.warnFill else c.fg)
+                }
+            }
+        }
+    }
+}
+
+private fun tokens(n: Long) = when {
+    n >= 1_000_000 -> "${n / 100_000 / 10.0}M tokens"
+    n >= 1_000 -> "${n / 1000}k tokens"
+    else -> "$n tokens"
+}
+
+private fun money(usd: Double) = if (usd == 0.0) "No cost reported" else formatUsd(usd)
 
 @Composable
 private fun UsageRow(title: String, window: QuotaWindow?, now: Long) {

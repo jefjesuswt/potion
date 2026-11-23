@@ -26,6 +26,7 @@ import dev.potion.shared.data.QuotaRepository
 import dev.potion.shared.data.PermissionRepository
 import dev.potion.shared.data.SessionRepository
 import dev.potion.shared.data.TranscriptRepository
+import dev.potion.shared.protocol.CLAUDE
 import dev.potion.shared.protocol.PersonaSummary
 import dev.potion.shared.protocol.SessionState
 import dev.potion.shared.protocol.SessionSummary
@@ -105,6 +106,8 @@ fun ChatScreen(
                 quota = quota,
                 onChange = { s -> actions.run { deps.sessions.configure(session.id, s) } },
                 enabled = connected,
+                runtime = persona?.runtime ?: CLAUDE,
+                usage = { deps.quota.runtimeUsage(persona?.runtime ?: CLAUDE) },
                 modifier = Modifier.widthIn(max = 720.dp),
             )
         }

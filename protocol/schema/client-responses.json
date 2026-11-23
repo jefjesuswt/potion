@@ -1,5 +1,5 @@
 {
-  "protocolVersion": "0.7.0",
+  "protocolVersion": "0.8.0",
   "responses": {
     "hello": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -27,6 +27,9 @@
           "model": {
             "type": "string"
           },
+          "runtime": {
+            "type": "string"
+          },
           "color": {
             "type": "string"
           },
@@ -35,6 +38,8 @@
               {
                 "type": "string",
                 "enum": [
+                  "none",
+                  "minimal",
                   "low",
                   "medium",
                   "high",
@@ -62,7 +67,8 @@
           "id",
           "name",
           "role",
-          "model"
+          "model",
+          "runtime"
         ],
         "additionalProperties": false
       }
@@ -82,6 +88,8 @@
               {
                 "type": "string",
                 "enum": [
+                  "none",
+                  "minimal",
                   "low",
                   "medium",
                   "high",
@@ -170,6 +178,8 @@
             {
               "type": "string",
               "enum": [
+                "none",
+                "minimal",
                 "low",
                 "medium",
                 "high",
@@ -257,6 +267,8 @@
             {
               "type": "string",
               "enum": [
+                "none",
+                "minimal",
                 "low",
                 "medium",
                 "high",
@@ -348,6 +360,8 @@
             "items": {
               "type": "string",
               "enum": [
+                "none",
+                "minimal",
                 "low",
                 "medium",
                 "high",
@@ -355,6 +369,9 @@
                 "max"
               ]
             }
+          },
+          "runtime": {
+            "type": "string"
           }
         },
         "required": [
@@ -364,6 +381,56 @@
         ],
         "additionalProperties": false
       }
+    },
+    "runtime.usage": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "fiveHour": {
+              "type": "object",
+              "properties": {
+                "tokens": {
+                  "type": "number"
+                },
+                "costUsd": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "tokens",
+                "costUsd"
+              ],
+              "additionalProperties": false
+            },
+            "sevenDay": {
+              "type": "object",
+              "properties": {
+                "tokens": {
+                  "type": "number"
+                },
+                "costUsd": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "tokens",
+                "costUsd"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "fiveHour",
+            "sevenDay"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
     },
     "session.send": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",

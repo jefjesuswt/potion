@@ -1,6 +1,6 @@
 [
-  { "id": "ada", "name": "Ada", "role": "coordinador", "model": "opus", "color": "purple" },
-  { "id": "kai", "name": "Kai", "role": "worker", "model": "sonnet", "color": "teal" },
-  { "id": "vera", "name": "Vera", "role": "verificador", "model": "haiku", "color": "amber" },
-  { "id": "rex", "name": "Rex", "role": "revisor", "model": "opencode:deepseek", "color": "red" }
+  { "id": "ada", "name": "Ada", "role": "coordinador", "model": "opus", "runtime": "claude", "color": "purple" },
+  { "id": "kai", "name": "Kai", "role": "worker", "model": "sonnet", "runtime": "claude", "color": "teal" },
+  { "id": "vera", "name": "Vera", "role": "verificador", "model": "haiku", "runtime": "claude", "color": "amber" },
+  { "id": "rex", "name": "Rex", "role": "revisor", "model": "opencode-go/deepseek-v4.1-flash", "runtime": "opencode", "color": "red" }
 ]

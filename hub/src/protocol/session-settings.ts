@@ -1,7 +1,8 @@
 import { z } from "zod";
 
 /** Esfuerzo de razonamiento (Agent SDK `effort`). */
-export const EffortLevel = z.enum(["low", "medium", "high", "xhigh", "max"]);
+/** "none" y "minimal" solo los tienen modelos de opencode (sus variantes); los de Claude van de low a max. */
+export const EffortLevel = z.enum(["none", "minimal", "low", "medium", "high", "xhigh", "max"]);
 export type EffortLevel = z.infer<typeof EffortLevel>;
 
 /**
@@ -25,5 +26,14 @@ export const ModelOption = z.object({
   value: z.string(),
   displayName: z.string(),
   efforts: z.array(EffortLevel),
+  /** Runtime que lo ejecuta; sin él, "claude". La app solo ofrece los del runtime de la persona. */
+  runtime: z.string().optional(),
 });
 export type ModelOption = z.infer<typeof ModelOption>;
+
+/** Uso de un runtime en una ventana: tokens (entrada + salida) y coste en dólares. */
+export const UsageWindow = z.object({ tokens: z.number(), costUsd: z.number() });
+
+/** Lo usado con un runtime que no informa de su cuota (opencode): sin límites, solo consumo. */
+export const RuntimeUsage = z.object({ fiveHour: UsageWindow, sevenDay: UsageWindow });
+export type RuntimeUsage = z.infer<typeof RuntimeUsage>;

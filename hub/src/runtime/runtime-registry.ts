@@ -5,6 +5,11 @@ import type { AgentRuntime } from "./agent-runtime.ts";
 export class RuntimeRegistry {
   constructor(private readonly runtimes: Record<string, AgentRuntime>) {}
 
+  /** Sin lanzar: para consultas opcionales como el uso. */
+  find(name: string): AgentRuntime | undefined {
+    return this.runtimes[name];
+  }
+
   get(name: string): AgentRuntime {
     const runtime = this.runtimes[name];
     if (!runtime) {

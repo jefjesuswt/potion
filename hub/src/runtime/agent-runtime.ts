@@ -1,5 +1,5 @@
 import type { ZodRawShape } from "zod";
-import type { ModelOption, Quota, SessionEvent, SessionSettings } from "../protocol/index.ts";
+import type { ModelOption, Quota, RuntimeUsage, SessionEvent, SessionSettings } from "../protocol/index.ts";
 import type { Persona } from "../personas/persona.ts";
 
 /**
@@ -82,4 +82,8 @@ export type RuntimeCapabilities = {
 export interface AgentRuntime {
   readonly capabilities: RuntimeCapabilities;
   start(spec: RuntimeStartSpec, callbacks: RuntimeCallbacks): AgentSession;
+  /** Modelos que ofrece, si sabe consultarlos sin abrir una sesión (opencode). */
+  listModels?(): Promise<ModelOption[]>;
+  /** Lo usado últimamente, si no lo informa como cuota durante las sesiones (opencode). */
+  usage?(): Promise<RuntimeUsage>;
 }

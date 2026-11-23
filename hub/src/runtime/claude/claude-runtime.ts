@@ -9,6 +9,7 @@ import {
   type SettingSource,
 } from "@anthropic-ai/claude-agent-sdk";
 import { InputQueue } from "../../shared/input-queue.ts";
+import type { SessionSettings } from "../../protocol/index.ts";
 import type { AgentRuntime, AgentSession, HubTool, RuntimeCallbacks, RuntimeStartSpec } from "../agent-runtime.ts";
 
 /** Nombre del servidor MCP con las herramientas del hub: Claude las ve como `mcp__potion__<nombre>`. */
@@ -77,7 +78,7 @@ export class ClaudeRuntime implements AgentRuntime {
       async configure(settings) {
         await q.setModel(settings.model);
         // null vuelve al esfuerzo por defecto del modelo.
-        await q.applyFlagSettings({ effortLevel: settings.effort });
+        await q.applyFlagSettings({ effortLevel: claudeEffort(settings.effort) ?? null });
         await q.setPermissionMode(settings.permissionMode);
       },
     };
@@ -88,7 +89,7 @@ export class ClaudeRuntime implements AgentRuntime {
     const hubTools = spec.hubTools ?? [];
     return {
       model: settings.model,
-      effort: settings.effort ?? undefined,
+      effort: claudeEffort(settings.effort),
       permissionMode: settings.permissionMode,
       maxTurns: persona.maxTurns,
       // Las herramientas del hub son nuestras: no piden permiso.
@@ -148,4 +149,9 @@ function hubMcpServer(tools: HubTool[]) {
       ),
     ),
   });
+}
+
+/** "none" y "minimal" son variantes de opencode: Claude no las tiene y usa el esfuerzo por defecto del modelo. */
+function claudeEffort(e: SessionSettings["effort"]) {
+  return e === "none" || e === "minimal" || e === null ? undefined : e;
 }

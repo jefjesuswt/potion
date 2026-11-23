@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
@@ -27,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import dev.potion.shared.protocol.PersonaSummary
 import dev.potion.shared.protocol.SessionState
 import dev.potion.shared.protocol.SessionSummary
+import dev.potion.ui.chat.modelLabel
 import dev.potion.ui.chat.sessionLabel
 import dev.potion.ui.components.PotionIcons
 import dev.potion.ui.mascot.Mascot
@@ -119,7 +121,7 @@ private fun PersonaRow(g: PersonaGroup, open: Boolean, drafting: Boolean, pendin
     val turn by animateFloatAsState(if (open) 0f else -90f)
     val latest = g.sessions.firstOrNull()
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 8.dp)
+        Modifier.fillMaxWidth().padding(horizontal = 8.dp).clip(PotionShapes.sm)
             .background(if (drafting) c.surface3 else Color.Transparent, PotionShapes.sm)
             .clickable(role = Role.Button, onClickLabel = if (open) "New session with ${g.persona.name}" else "Show ${g.persona.name}'s sessions", onClick = onClick)
             .padding(horizontal = 8.dp, vertical = 8.dp),
@@ -131,7 +133,7 @@ private fun PersonaRow(g: PersonaGroup, open: Boolean, drafting: Boolean, pendin
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(g.persona.name, style = MaterialTheme.typography.titleSmall, maxLines = 1)
                 Text(
-                    "${roleLabel(g.persona.role)} · ${g.persona.model}", style = MaterialTheme.typography.bodySmall, color = c.muted,
+                    "${roleLabel(g.persona.role)} · ${modelLabel(g.persona.model)}", style = MaterialTheme.typography.bodySmall, color = c.muted,
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -157,7 +159,7 @@ private fun SessionRow(s: SessionSummary, persona: PersonaSummary, selected: Boo
     val c = Potion.colors
     val look = PersonaLooks.of(persona)
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 8.dp)
+        Modifier.fillMaxWidth().padding(horizontal = 8.dp).clip(PotionShapes.sm)
             .background(if (selected) c.surface3 else Color.Transparent, PotionShapes.sm)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(start = 30.dp, end = 10.dp, top = 7.dp, bottom = 7.dp),

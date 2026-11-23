@@ -1,0 +1,5 @@
+personas: ada:claude kai:claude nova:opencode vera:claude
+modelos opencode: 42 · claude: opus,sonnet,haiku
+start: running opencode/deepseek-v4.1-flash-free
+turno 1: success ["hola"]
+turno 2: error ["hola","ERR opencode: Invalid credential"] · modelo: opencode-go/glm-5.3-flash

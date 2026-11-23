@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { EffortLevel } from "../protocol/session-settings.ts";
 
 /** Contenido de `persona.yaml`. */
 export const PersonaConfig = z.object({
@@ -10,7 +11,7 @@ export const PersonaConfig = z.object({
   model: z.string(),
   /** Solo opencode: agente con el que corre (p. ej. "plan", de solo lectura). */
   agent: z.string().optional(),
-  effort: z.enum(["low", "medium", "high", "xhigh", "max"]).optional(),
+  effort: EffortLevel.optional(),
   permissionMode: z.enum(["default", "acceptEdits", "plan", "dontAsk", "auto"]).default("default"),
   tools: z
     .object({ allow: z.array(z.string()).default([]), deny: z.array(z.string()).default([]) })

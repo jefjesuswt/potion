@@ -3,6 +3,7 @@ package dev.potion.shared.protocol
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.nullable
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -53,6 +54,7 @@ private object EmptySerializer : KSerializer<Empty> {
 @Serializable data class SessionIdPayload(val sessionId: String)
 @Serializable data class SessionDiffPayload(val sessionId: String, val path: String)
 @Serializable data class PersonaIdPayload(val personaId: String)
+@Serializable data class RuntimeUsagePayload(val runtime: String)
 @Serializable data class FsListPayload(val path: String? = null, val showHidden: Boolean? = null)
 @Serializable data class GithubClonePayload(val repo: String, val parentDir: String)
 @Serializable data class PermissionRespondPayload(val requestId: String, val decision: PermissionDecision, val message: String? = null, val remember: Boolean? = null)
@@ -78,6 +80,7 @@ object Requests {
      */
     val SessionConfigure = Request("session.configure", JsonObject.serializer(), SessionSummary.serializer())
     val ModelsList = Request("models.list", none, ListSerializer(ModelOption.serializer()))
+    val RuntimeUsageGet = Request("runtime.usage", RuntimeUsagePayload.serializer(), RuntimeUsage.serializer().nullable)
     val SessionChanges = Request("session.changes", SessionIdPayload.serializer(), WorkspaceChanges.serializer())
     val SessionDiff = Request("session.diff", SessionDiffPayload.serializer(), FileDiff.serializer())
     val PersonaMemory = Request("persona.memory", PersonaIdPayload.serializer(), ListSerializer(MemoryNote.serializer()))

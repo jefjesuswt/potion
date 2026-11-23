@@ -9,6 +9,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.potion.shared.client.ConnectionState
+import dev.potion.shared.protocol.CLAUDE
+import dev.potion.shared.protocol.OPENCODE
 import dev.potion.shared.protocol.ModelOption
 import dev.potion.shared.protocol.PersonaSummary
 import dev.potion.ui.chat.effortLabel
@@ -35,8 +37,8 @@ data class HubInfo(val url: String?, val connection: ConnectionState)
 fun SettingsSectionContent(section: SettingsSection, personas: List<PersonaSummary>, models: List<ModelOption>, hub: HubInfo) {
     when (section) {
         SettingsSection.General -> GeneralSection()
-        SettingsSection.Providers -> ProvidersSection()
-        SettingsSection.Models -> ModelsSection(models)
+        SettingsSection.Providers -> ProvidersSection(models.count { it.runtime == OPENCODE })
+        SettingsSection.Models -> ModelsSection(models.filter { it.runtime == CLAUDE })
         SettingsSection.Personas -> PersonaSettings(personas, models)
         SettingsSection.Sessions -> SessionsSection()
         SettingsSection.Skills -> SkillsSection()
@@ -69,14 +71,19 @@ private fun GeneralSection() {
 }
 
 @Composable
-private fun ProvidersSection() {
+private fun ProvidersSection(opencodeModels: Int) {
     ReadOnlyNote("each persona.yaml (runtime)")
     PageSection("Agent runtimes", "Who runs the agents. Each persona picks one.") {
         SettingRow("Claude", "Agent SDK · default runtime · uses your Claude subscription and its 5-hour quota", first = true) {
             StatusTag("Default", ok = true)
         }
-        SettingRow("OpenCode", "For the reviewer (DeepSeek) · separate quota · doesn't count toward the session limit") {
-            StatusTag("Available", ok = false)
+        // El hub solo lista modelos de opencode si lo encontró al arrancar (en el PATH o en config.yaml).
+        SettingRow(
+            "OpenCode",
+            "Separate quota · doesn't count toward the Claude session limit · set runtime: opencode in a persona" +
+                if (opencodeModels > 0) " · $opencodeModels models" else "",
+        ) {
+            StatusTag(if (opencodeModels > 0) "Available" else "Not found", ok = opencodeModels > 0)
         }
         SettingRow("Add a provider") { SoonTag() }
     }
@@ -84,7 +91,7 @@ private fun ProvidersSection() {
 
 @Composable
 private fun ModelsSection(models: List<ModelOption>) {
-    PageSection("Models", "What new sessions can use. Change a session's model and effort from the chat.") {
+    PageSection("Models", "What new Claude sessions can use (OpenCode's are in its personas' chat). Change a session's model and effort from the chat.") {
         if (models.isEmpty()) SettingRow("The hub hasn't sent its model list yet.", first = true)
         models.forEachIndexed { i, m ->
             SettingRow(m.displayName, if (m.efforts.isEmpty()) "No effort levels" else m.efforts.joinToString(" · ") { effortLabel(it) }, first = i == 0) {

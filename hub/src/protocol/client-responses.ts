@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { Card } from "./board.ts";
-import { ModelOption } from "./session-settings.ts";
+import { ModelOption, RuntimeUsage } from "./session-settings.ts";
 import type { ClientMessageType } from "./client-messages.ts";
 import { FolderListing, GithubRepo, HubMessages, MemoryNote, WorkspaceChanges, PermissionRequest, PersonaSummary, SessionSummary } from "./hub-messages.ts";
 
@@ -22,6 +22,8 @@ export const ClientResponses = {
   "session.start": SessionSummary,
   "session.configure": SessionSummary,
   "models.list": z.array(ModelOption),
+  /** null: el runtime no existe o no sabe dar su uso. */
+  "runtime.usage": RuntimeUsage.nullable(),
   "session.send": Empty,
   "session.interrupt": Empty,
   "session.stop": Empty,

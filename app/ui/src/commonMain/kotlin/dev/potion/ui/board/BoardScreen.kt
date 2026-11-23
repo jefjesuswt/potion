@@ -36,6 +36,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -224,7 +225,7 @@ private fun BoardColumn(
 private fun CardTile(card: Card, personas: List<PersonaSummary>, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val c = Potion.colors
     Column(
-        modifier.fillMaxWidth()
+        modifier.fillMaxWidth().clip(PotionShapes.md)
             .background(c.surface, PotionShapes.md)
             .border(if (selected) 2.dp else 1.dp, if (selected) c.fg else c.border, PotionShapes.md)
             .clickable(role = Role.Button, onClickLabel = "Open ${card.title}", onClick = onClick)
