@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Potion · Móvil · Chat con permiso</title>
+<link rel="stylesheet" href="assets/potion.css">
+<link rel="stylesheet" href="assets/potion-mobile.css">
+<style>
+  .confirm { display: grid; gap: 10px; }
+  .confirm p { margin: 0; font-size: 14px; }
+  .steered { align-self: flex-end; font-size: 12px; color: var(--muted); display: flex; gap: 6px; align-items: center; margin-top: -6px; }
+</style>
+</head>
+<body class="canvas">
+<header class="canvas-head">
+  <div><h1>Móvil · Chat de sesión</h1><p>Sesión de Kai con un permiso <code>defaultToNo</code>: la acción por defecto es Denegar, aprobar pide confirmación y no se ofrece «no volver a preguntar». Toca la barra inferior para abrir la pantalla del agente.</p></div>
+  <nav aria-label="Tema"><a href="index.html">← Índice</a><a href="?tema=claro" data-theme-link="claro" data-default-theme="claro">Claro</a><a href="?tema=oscuro" data-theme-link="oscuro">Oscuro</a></nav>
+</header>
+
+<div class="phones">
+  <div class="phone-wrap"><div class="cap">Chat con tarjeta de permiso</div><div class="frame-mobile" data-theme="light" data-themeable data-phone="closed" data-od-id="frame-mobile-chat"></div></div>
+  <div class="phone-wrap"><div class="cap">Hoja inferior · Pantalla del agente</div><div class="frame-mobile" data-theme="light" data-themeable data-phone="open" data-od-id="frame-mobile-sheet"></div></div>
+</div>
+
+<template id="tpl">
+  <div class="statusbar"></div>
+  <header class="m-chathead">
+    <a class="icon-btn" href="mobile-inicio.html" aria-label="Volver"><svg class="i"><use href="#i-back"/></svg></a>
+    <span class="mascot" data-mascot="circle" data-color="teal" data-state="waiting_permission" data-size="36" data-label="Kai" style="--badge-ring:var(--bg)"></span>
+    <div class="who" style="margin-left:4px"><b>Kai · pantalla de login</b><span>potion · <code>kai/login</code> · sonnet</span></div>
+    <button class="icon-btn" aria-label="Más: detener sesión, cambiar modelo, ver memoria"><svg class="i"><use href="#i-more"/></svg></button>
+  </header>
+  <main class="chat m-scroll">
+    <div class="m-col">
+      <div class="time-sep">Hoy · 13:20</div>
+      <div class="sys">Sesión hija de Ada · card-3</div>
+      <div class="me">Implementa la pantalla de login según <code>docs/features/login.md</code></div>
+      <div class="agent"><p>Voy a revisar si ya existe un formulario reutilizable.</p>
+        <details class="tool"><summary><svg class="i i-sm"><use href="#i-search"/></svg><b>Grep</b> · <code>TextField</code><svg class="i i-sm chev"><use href="#i-chev-r"/></svg></summary><div class="out">app/shared/ui/form/PotionTextField.kt</div></details></div>
+      <div class="me">Usa el TextField compartido, no crees otro</div>
+      <div class="steered"><svg class="i i-sm"><use href="#i-steer"/></svg>Redirigido · entró en el turno</div>
+      <article class="card perm resolved"><span class="chip ok"><svg class="i"><use href="#i-check"/></svg>Aprobado</span><code style="font-size:12px">./gradlew :app:testDebugUnitTest</code></article>
+      <div class="agent"><p>Tests en verde. Antes de seguir quiero dejar la rama igual que <code>origin/main</code>.</p></div>
+
+      <article class="card perm" data-perm data-od-id="permission-card-destructive" aria-label="Permiso pendiente: comando destructivo">
+        <div class="perm-head"><span class="chip err"><svg class="i"><use href="#i-alert"/></svg>Comando destructivo</span><span class="muted" style="font-size:12px;margin-left:auto">hace 30 s</span></div>
+        <b style="font-weight:600">Kai quiere ejecutar</b>
+        <div class="perm-cmd"><span class="muted">Bash ·</span> git reset --hard origin/main</div>
+        <dl><dt>Efecto</dt><dd>Descarta los cambios sin commit del worktree</dd><dt>Por defecto</dt><dd><b style="font-weight:600">Denegar</b></dd></dl>
+        <div class="acts" data-acts>
+          <button class="btn btn-primary" data-deny data-od-id="perm-deny-default">Denegar</button>
+          <button class="btn" data-ask data-od-id="perm-approve-confirm">Aprobar…</button>
+        </div>
+        <p class="help" style="margin:10px 0 0"><svg class="i i-sm"><use href="#i-lock"/></svg>«No volver a preguntar» no está disponible para este comando.</p>
+      </article>
+    </div>
+  </main>
+  <div class="peek-dock"><button class="peek" data-peek aria-expanded="false" data-od-id="agent-screen-peek">
+    <span class="handle"></span>
+    <span class="row"><span class="mascot" data-mascot="circle" data-color="teal" data-state="waiting_permission" data-size="24"></span><b>Pantalla de Kai</b><span class="grow">Esperando permiso · Bash</span><svg class="i"><use href="#i-chev-r"/></svg></span>
+  </button></div>
+  <div class="m-composer">
+    <div class="composer" data-od-id="mobile-composer">
+      <textarea rows="1" placeholder="Escribe para redirigir a Kai…" aria-label="Mensaje para Kai"></textarea>
+      <div class="bar2"><span class="mode"><svg class="i i-sm"><use href="#i-steer"/></svg><b>Redirige</b>&nbsp;el turno</span><span class="grow"></span>
+        <button class="icon-btn" aria-label="Interrumpir turno" style="background:var(--surface-2)"><svg class="i i-sm"><use href="#i-stop"/></svg></button>
+        <button class="btn btn-primary" style="height:44px"><svg class="i i-sm"><use href="#i-steer"/></svg>Redirigir</button></div>
+    </div>
+  </div>
+  <div class="gesture" style="background:var(--surface)"></div>
+
+  <div class="sheet-scrim" data-scrim hidden></div>
+  <section class="sheet" data-sheet hidden role="dialog" aria-label="Pantalla del agente" data-od-id="agent-sheet">
+    <span class="handle"></span>
+    <header><span class="mascot" data-mascot="circle" data-color="teal" data-state="waiting_permission" data-size="32"></span><b>Pantalla de Kai</b><button class="icon-btn" data-close aria-label="Cerrar"><svg class="i"><use href="#i-x"/></svg></button></header>
+    <div class="chips" role="tablist" aria-label="Pestañas del panel">
+      <button role="tab" aria-selected="true" data-t="screen">Pantalla</button><button role="tab" aria-selected="false" data-t="diff">Diff</button><button role="tab" aria-selected="false" data-t="term">Terminal</button><button role="tab" aria-selected="false" data-t="board">Tablero</button><button role="tab" aria-selected="false" data-t="quota">Cuota</button>
+    </div>
+    <div class="body" data-p="screen">
+      <div class="now"><span class="mascot" data-mascot="circle" data-color="teal" data-state="waiting_permission" data-size="36"></span><div style="min-width:0"><b>Esperando tu permiso</b><code>Bash · git reset --hard origin/main</code><div class="t">Desde 13:42 · la sesión está en pausa</div></div></div>
+      <div class="rp-sec"><span>Última captura · control-android</span><span>13:39</span></div>
+      <div class="shot-row">
+        <div class="mini-phone" role="img" aria-label="Captura del emulador: pantalla de login con error en la contraseña"><div class="scr"><b>Inicia sesión</b><span>Conecta con tu hub</span><div class="fld">usuario@hub.local</div><div class="fld err">••••••</div><span style="color:oklch(0.5 0.19 27)">Mínimo 8 caracteres</span><div class="pb">Entrar</div></div></div>
+        <div class="shot-meta"><b style="font-weight:600">LoginScreen</b><span>emulator-5556<br>1080×2400</span><button class="btn btn-sm" style="justify-self:start"><svg class="i i-sm"><use href="#i-expand"/></svg>Ampliar</button></div>
+      </div>
+      <div class="rp-sec"><span>Terminal</span><span>últimas líneas</span></div>
+<div class="term"><span class="d">$</span> ./gradlew :app:testDebugUnitTest
+<span class="g">BUILD SUCCESSFUL</span> · 24 tests
+<span class="d">$</span> git reset --hard origin/main
+<span class="y">⏸ esperando permiso…</span></div>
+    </div>
+    <div class="body" data-p="diff" hidden>
+      <div class="rp-sec"><span>potion/kai/login</span><span>6 archivos · <span class="plus">+142</span> <span class="minus">−18</span></span></div>
+      <div class="files"><div class="f"><svg class="i i-sm"><use href="#i-doc"/></svg><code>LoginScreen.kt</code><span class="plus">+88</span><span class="minus">−4</span></div><div class="f"><svg class="i i-sm"><use href="#i-doc"/></svg><code>LoginViewModel.kt</code><span class="plus">+41</span></div><div class="f"><svg class="i i-sm"><use href="#i-doc"/></svg><code>PotionTextField.kt</code><span class="plus">+6</span><span class="minus">−9</span></div></div>
+    </div>
+    <div class="body" data-p="term" hidden><div class="term"><span class="d">$</span> git status --short
+ M LoginScreen.kt
+ A LoginViewModel.kt
+<span class="d">$</span> ./gradlew :app:testDebugUnitTest
+<span class="g">BUILD SUCCESSFUL</span> · 24 tests</div></div>
+    <div class="body" data-p="board" hidden><div class="now"><div><b>Pantalla de login</b><div class="t">card-3 · En curso · 1 comentario</div></div></div></div>
+    <div class="body" data-p="quota" hidden>
+      <div class="now" style="display:grid;gap:8px"><div style="display:flex;justify-content:space-between;font-size:14px"><b>Cuota de 5 h</b><span class="muted">72 %</span></div><div class="bar warn"><i style="width:72%"></i></div></div>
+      <div class="now" style="display:grid;gap:8px"><div style="display:flex;justify-content:space-between;font-size:14px"><b>Último turno</b><span class="muted">$0,0123 · 4 turnos</span></div></div>
+    </div>
+  </section>
+</template>
+
+<script src="assets/potion-mascots.js"></script>
+<script src="assets/potion.js"></script>
+<script>
+// Clona el chat en ambos teléfonos antes de que potion.js pinte iconos y mascotas
+document.querySelectorAll('[data-phone]').forEach(ph => ph.append(document.getElementById('tpl').content.cloneNode(true)));
+addEventListener('DOMContentLoaded', () => {
+  document.querySelectorAll('[data-phone]').forEach(ph => {
+    const sheet = ph.querySelector('[data-sheet]'), scrim = ph.querySelector('[data-scrim]'), peek = ph.querySelector('[data-peek]');
+    const set = open => { sheet.hidden = scrim.hidden = !open; peek.setAttribute('aria-expanded', open); };
+    peek.onclick = () => set(true); scrim.onclick = () => set(false); ph.querySelector('[data-close]').onclick = () => set(false);
+    if (ph.dataset.phone === 'open') set(true);
+    ph.querySelector('.sheet .chips').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
+      ph.querySelectorAll('.sheet .chips button').forEach(x => x.setAttribute('aria-selected', x === b)); ph.querySelectorAll('.sheet [data-p]').forEach(p => p.hidden = p.dataset.p !== b.dataset.t); });
+    const sc = ph.querySelector('.m-scroll'); sc.scrollTop = sc.scrollHeight;
+    // permiso defaultToNo: Denegar directo; Aprobar exige confirmar
+    const card = ph.querySelector('[data-perm]'), acts = card.querySelector('[data-acts]');
+    const done = (ok) => { card.className = 'card perm resolved'; card.innerHTML = `<span class="chip ${ok ? 'ok' : 'err'}"><svg class="i"><use href="#i-${ok ? 'check' : 'x'}"/></svg>${ok ? 'Aprobado' : 'Denegado'}</span><code style="font-size:12px">git reset --hard origin/main</code>`; };
+    acts.addEventListener('click', e => {
+      if (e.target.closest('[data-deny]')) return done(false);
+      if (e.target.closest('[data-ask]')) { acts.outerHTML = `<div class="confirm" data-acts><p><b style="font-weight:600">¿Aprobar de verdad?</b> Kai perderá los cambios sin commit de <code>kai/login</code>.</p><div class="acts"><button class="btn btn-primary" data-cancel>No, denegar</button><button class="btn btn-danger" data-yes>Sí, aprobar</button></div></div>`;
+        const c = card.querySelector('[data-acts]'); c.querySelector('[data-cancel]').onclick = () => done(false); c.querySelector('[data-yes]').onclick = () => done(true); }
+    });
+  });
+});
+</script>
+</body>
+</html>

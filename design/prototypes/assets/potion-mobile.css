@@ -1,0 +1,78 @@
+/* Potion — componentes móviles (compacto < 600 px). Requiere potion.css */
+.frame-mobile { --badge-ring: var(--bg); }
+.m-scroll { flex: 1; overflow: auto; min-height: 0; }
+.m-top { padding: 4px 12px 8px 20px; display: flex; align-items: center; gap: 4px; }
+.m-top h1 { font-size: 24px; line-height: 32px; font-weight: 650; letter-spacing: -0.015em; margin: 0; margin-right: auto; }
+.m-search { display: flex; gap: 8px; padding: 0 16px 8px; }
+.m-search .search { flex: 1; height: 44px; }
+.m-search .plus-btn { width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--primary); color: var(--on-primary); display: grid; place-items: center; flex: none; }
+.m-search .plus-btn:hover { background: var(--primary-hover); }
+.featured { display: flex; gap: 14px; overflow-x: auto; padding: 10px 20px 14px; scrollbar-width: none; }
+.featured a, .featured button { display: grid; justify-items: center; gap: 6px; text-decoration: none; font-size: 13px; font-weight: 500; flex: none; width: 64px; border: 0; background: transparent; padding: 0; }
+.featured small { font-size: 11px; color: var(--muted); font-weight: 400; margin-top: -6px; line-height: 14px; text-align: center; }
+.featured .add { width: 60px; height: 60px; border-radius: 50%; border: 1.5px dashed var(--muted); display: grid; place-items: center; color: var(--muted); }
+.m-section { display: flex; justify-content: space-between; align-items: center; padding: 10px 20px 6px; font-size: 13px; font-weight: 600; }
+.m-section span { font-weight: 400; color: var(--muted); }
+.conv { display: flex; gap: 12px; align-items: center; padding: 10px 20px; text-decoration: none; min-height: 72px; }
+.conv:hover { background: var(--surface-2); }
+.conv .txt { flex: 1; min-width: 0; }
+.conv .l1 { display: flex; gap: 6px; align-items: baseline; }
+.conv .l1 b { font-weight: 600; white-space: nowrap; }
+.conv .l1 .s { color: var(--muted); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.conv .l1 time { margin-left: auto; font-size: 12px; color: var(--muted); flex: none; padding-left: 6px; }
+.conv .l2 { font-size: 14px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; display: flex; gap: 6px; align-items: center; }
+.alert-card { margin: 4px 16px 6px; padding: 12px 14px; border-radius: var(--r-lg); background: var(--warn-bg); display: flex; gap: 12px; align-items: center; text-decoration: none; }
+.alert-card .t { flex: 1; font-size: 14px; line-height: 19px; }
+.alert-card .t b { font-weight: 600; display: block; }
+.bnav { height: 80px; flex: none; display: grid; grid-template-columns: repeat(4, 1fr); background: var(--surface); border-top: 1px solid var(--border); padding-top: 10px; }
+.bnav a { display: grid; justify-items: center; align-content: start; gap: 4px; font-size: 12px; font-weight: 500; text-decoration: none; color: var(--muted); position: relative; }
+.bnav a .pill { width: 60px; height: 32px; border-radius: 16px; display: grid; place-items: center; position: relative; }
+.bnav a[aria-current] { color: var(--fg); }
+.bnav a[aria-current] .pill { background: var(--surface-3); }
+.bnav .count { top: -2px; right: 6px; }
+/* chat móvil */
+.m-chathead { height: 60px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 4px 0 4px; border-bottom: 1px solid var(--border); }
+.m-chathead .who { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.m-chathead .who b { font-weight: 600; font-size: 16px; line-height: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.m-chathead .who span { font-size: 12px; line-height: 16px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.frame-mobile .chat { background: var(--surface); --badge-ring: var(--surface); }
+.m-col { padding: 16px 16px 12px; display: flex; flex-direction: column; gap: 12px; }
+.m-col .me { max-width: 85%; }
+.sys { align-self: center; font-size: 12px; color: var(--muted); text-align: center; }
+.frame-mobile .card { padding: 14px; }
+.frame-mobile .perm .acts .btn { height: 44px; flex: 1; }
+.m-composer { padding: 8px 12px 6px; background: var(--surface); }
+.m-composer .composer { padding: 8px 8px 8px 14px; border-radius: 24px; }
+.m-composer .bar2 .btn { height: 44px; }
+.peek-dock { flex: none; background: var(--surface); padding: 6px 0 0; }
+/* barra de la hoja: una sola superficie opaca, radio superior único (= hoja abierta), un solo filo */
+.peek { appearance: none; display: flex; flex-direction: column; gap: 6px; width: 100%; margin: 0; padding: 8px 16px 10px; text-align: left; cursor: pointer; font: inherit; color: var(--fg);
+  background: var(--surface-2); border: 0; border-radius: 24px 24px 0 0; background-clip: padding-box; box-shadow: inset 0 1px 0 var(--border); --badge-ring: var(--surface-2); }
+.peek:hover { background: var(--surface-3); --badge-ring: var(--surface-3); }
+.peek:focus-visible { outline-offset: -3px; }
+.peek .handle, .sheet .handle { width: 36px; height: 4px; border-radius: 2px; background: var(--muted); opacity: .5; align-self: center; flex: none; }
+.peek .row { display: flex; gap: 10px; align-items: center; font-size: 14px; }
+.peek .row b { font-weight: 600; }
+.peek .row .grow { flex: 1; min-width: 0; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sheet-scrim { position: absolute; inset: 0; background: var(--scrim); z-index: 20; }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; height: 78%; background: var(--surface-2); border-radius: 24px 24px 0 0; box-shadow: inset 0 1px 0 var(--border), 0 -18px 40px -24px oklch(0 0 0 / .5); z-index: 21; display: flex; flex-direction: column; padding-top: 8px; overflow: hidden; --badge-ring: var(--surface-2); }
+.sheet header { display: flex; align-items: center; gap: 10px; padding: 8px 16px 4px; }
+.sheet header b { font-weight: 600; font-size: 16px; flex: 1; }
+.sheet .chips { display: flex; gap: 6px; overflow-x: auto; padding: 8px 16px 10px; scrollbar-width: none; flex: none; }
+.sheet .chips button { height: 36px; padding: 0 14px; border-radius: 18px; border: 0; background: var(--surface); font-size: 14px; font-weight: 500; flex: none; color: var(--muted); }
+.sheet .chips button[aria-selected="true"] { background: var(--primary); color: var(--on-primary); }
+.sheet .body { flex: 1; overflow: auto; padding: 4px 16px 16px; display: flex; flex-direction: column; gap: 12px; }
+.now { display: flex; gap: 12px; align-items: flex-start; padding: 14px; border-radius: var(--r-md); background: var(--surface); --badge-ring: var(--surface); }
+.now b { font-weight: 600; display: block; }
+.now code { display: block; margin-top: 2px; font-size: 12px; overflow-wrap: anywhere; }
+.now .t { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.shot-row { display: flex; gap: 12px; align-items: flex-start; }
+.mini-phone { width: 120px; flex: none; border-radius: 18px; padding: 5px; background: oklch(0.14 0.004 264); }
+.mini-phone .scr { border-radius: 14px; background: oklch(0.99 0 0); color: oklch(0.2 0.006 264); height: 236px; padding: 22px 10px 10px; display: flex; flex-direction: column; gap: 6px; font-size: 8px; line-height: 11px; }
+.mini-phone .scr b { font-size: 12px; line-height: 15px; font-weight: 650; }
+.mini-phone .fld { height: 20px; border-radius: 6px; background: oklch(0.95 0.004 264); padding: 0 6px; display: flex; align-items: center; color: oklch(0.45 0.01 264); }
+.mini-phone .fld.err { box-shadow: inset 0 0 0 1px oklch(0.55 0.19 27); }
+.mini-phone .pb { height: 22px; border-radius: 11px; background: oklch(0.17 0.005 264); color: #fff; display: grid; place-items: center; font-weight: 600; margin-top: 4px; }
+.shot-meta { font-size: 13px; display: grid; gap: 6px; }
+.shot-meta span { color: var(--muted); font-size: 12px; }
+.frame-mobile .term { font-size: 11px; line-height: 16px; }

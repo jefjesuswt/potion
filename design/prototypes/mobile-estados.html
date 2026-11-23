@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Potion · Móvil · Estados</title>
+<link rel="stylesheet" href="assets/potion.css">
+<link rel="stylesheet" href="assets/potion-mobile.css">
+<style>
+  .m-empty { flex: 1; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px; padding: 36px 24px 16px; overflow: auto; }
+  .m-empty h2 { margin: 6px 0 0; font-size: 22px; line-height: 28px; font-weight: 600; }
+  .m-empty p { margin: 0; color: var(--muted); text-wrap: pretty; }
+  .m-empty .btn { width: 100%; }
+  .tmini { width: 100%; display: grid; gap: 8px; margin-top: 6px; }
+  .tmini a { display: flex; gap: 12px; align-items: center; padding: 10px 14px; border-radius: var(--r-md); background: var(--surface); text-decoration: none; text-align: left; min-height: 56px; --badge-ring: var(--surface); }
+  .tmini a span { flex: 1; } .tmini a small { color: var(--muted); font-family: var(--mono); font-size: 11px; }
+  .stale { opacity: .62; }
+  .m-banner { margin: 0 16px 8px; }
+  .qwrap { flex: 1; display: grid; place-items: center; padding: 20px; background: var(--surface); }
+  .qwrap .in { text-align: center; display: grid; gap: 10px; justify-items: center; }
+  .qwrap h2 { margin: 6px 0 0; font-size: 20px; line-height: 26px; font-weight: 600; }
+  .qwrap p { margin: 0; color: var(--muted); font-size: 14px; }
+  .qpos { display: flex; gap: 8px; margin-top: 4px; }
+  .qpos span { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); font-size: 13px; font-weight: 600; color: var(--muted); }
+  .qpos span.me { background: var(--fg); color: var(--surface); }
+</style>
+</head>
+<body class="canvas">
+<header class="canvas-head">
+  <div><h1>Móvil · Estados</h1><p>Sin personas, hub desconectado, sesión en cola y aviso de cuota al 70 % con la hoja inferior en «Cuota».</p></div>
+  <nav aria-label="Tema"><a href="index.html">← Índice</a><a href="?tema=claro" data-theme-link="claro" data-default-theme="claro">Claro</a><a href="?tema=oscuro" data-theme-link="oscuro">Oscuro</a></nav>
+</header>
+
+<div class="phones">
+  <!-- A -->
+  <div class="phone-wrap"><div class="cap">6A · Sin personas</div>
+  <div class="frame-mobile" data-theme="light" data-themeable data-od-id="m-frame-empty">
+    <div class="statusbar"></div>
+    <div class="m-top"><h1>Potion</h1><span class="hub" role="status"><i aria-hidden="true"></i>Conectado</span></div>
+    <div class="m-empty" data-od-id="m-empty-state">
+      <span class="mascot" data-mascot="flask" data-color="violet" data-state="idle" data-size="104" data-label="Tu primera persona"></span>
+      <h2>Tu equipo está vacío</h2>
+      <p>Una persona es un agente con nombre, mascota, rol y memoria. Empieza por un coordinador: es a quien le hablarás.</p>
+      <a class="btn btn-primary btn-lg" href="mobile-crear-persona.html">Crear coordinador</a>
+      <div class="tmini">
+        <a href="mobile-crear-persona.html"><span class="mascot" data-mascot="circle" data-color="teal" data-state="idle" data-size="32"></span><span>Worker</span><small>sonnet</small></a>
+        <a href="mobile-crear-persona.html"><span class="mascot" data-mascot="triangle" data-color="honey" data-state="idle" data-size="32"></span><span>Verificador</span><small>haiku</small></a>
+        <a href="mobile-crear-persona.html"><span class="mascot" data-mascot="hexagon" data-color="berry" data-state="idle" data-size="32"></span><span>Revisor</span><small>deepseek</small></a>
+      </div>
+    </div>
+    <nav class="bnav" aria-label="Navegación principal"><a href="#" aria-current="page"><span class="pill"><svg class="i"><use href="#i-chat"/></svg></span>Chats</a><a href="#"><span class="pill"><svg class="i"><use href="#i-board"/></svg></span>Tablero</a><a href="#"><span class="pill"><svg class="i"><use href="#i-shield"/></svg></span>Permisos</a><a href="#"><span class="pill"><svg class="i"><use href="#i-settings"/></svg></span>Ajustes</a></nav>
+    <div class="gesture" style="background:var(--surface)"></div>
+  </div></div>
+
+  <!-- B -->
+  <div class="phone-wrap"><div class="cap">6B · Hub desconectado</div>
+  <div class="frame-mobile" data-theme="light" data-themeable data-od-id="m-frame-offline">
+    <div class="statusbar"></div>
+    <div class="m-top"><h1>Potion</h1><span class="hub off" role="status"><i aria-hidden="true"></i>Desconectado</span><button class="icon-btn" aria-label="Permisos pendientes: 2"><svg class="i"><use href="#i-shield"/></svg><span class="count">2</span></button></div>
+    <div class="notice err m-banner" role="status" data-od-id="m-offline-banner"><svg class="i"><use href="#i-wifi-off"/></svg><span class="grow">Sin conexión. Reintento en 8 s. Tus decisiones se guardan.</span><button class="btn btn-sm" style="height:36px">Reintentar</button></div>
+    <div class="m-scroll">
+      <div class="m-section">Conversaciones <span>último estado · hace 2 min</span></div>
+      <a class="conv" href="#"><span class="mascot" data-mascot="flask" data-color="violet" data-state="idle" data-size="44" data-primary></span><span class="txt"><span class="l1"><b>Ada</b><span class="s">plan fase 2</span><time>13:44</time></span><span class="l2"><svg class="i i-sm"><use href="#i-clock"/></svg>2 mensajes pendientes de envío</span></span></a>
+      <a class="conv" href="#"><span class="mascot" data-mascot="circle" data-color="teal" data-state="waiting_permission" data-size="44"></span><span class="txt"><span class="l1"><b>Kai</b><span class="s">pantalla de login</span><time>13:41</time></span><span class="l2"><span class="chip"><svg class="i"><use href="#i-clock"/></svg>Aprobación guardada</span></span></span></a>
+      <a class="conv stale" href="#"><span class="mascot" data-mascot="triangle" data-color="honey" data-state="error" data-size="44"></span><span class="txt"><span class="l1"><b>Vera</b><span class="s">verificar login</span><time>12:10</time></span><span class="l2">El emulador no respondió</span></span></a>
+      <a class="conv stale" href="#"><span class="mascot" data-mascot="circle" data-color="teal" data-state="queued" data-size="44"></span><span class="txt"><span class="l1"><b>Kai</b><span class="s">esperando hueco</span><time>13:45</time></span><span class="l2">En cola · 2.º</span></span></a>
+    </div>
+    <nav class="bnav" aria-label="Navegación principal"><a href="#" aria-current="page"><span class="pill"><svg class="i"><use href="#i-chat"/></svg></span>Chats</a><a href="#"><span class="pill"><svg class="i"><use href="#i-board"/></svg></span>Tablero</a><a href="#"><span class="pill"><svg class="i"><use href="#i-shield"/></svg><span class="count">2</span></span>Permisos</a><a href="#"><span class="pill"><svg class="i"><use href="#i-settings"/></svg></span>Ajustes</a></nav>
+    <div class="gesture" style="background:var(--surface)"></div>
+  </div></div>
+
+  <!-- C -->
+  <div class="phone-wrap"><div class="cap">6C · Sesión en cola</div>
+  <div class="frame-mobile" data-theme="light" data-themeable data-od-id="m-frame-queued">
+    <div class="statusbar"></div>
+    <header class="m-chathead"><a class="icon-btn" href="mobile-inicio.html" aria-label="Volver"><svg class="i"><use href="#i-back"/></svg></a><span class="mascot" data-mascot="circle" data-color="teal" data-state="queued" data-size="36"></span><div class="who" style="margin-left:4px"><b>Kai · esperando hueco</b><span>En cola · posición 2 · sonnet</span></div><button class="icon-btn" aria-label="Más opciones"><svg class="i"><use href="#i-more"/></svg></button></header>
+    <div class="qwrap" data-od-id="m-queued-state"><div class="in">
+      <span class="mascot" data-mascot="circle" data-color="teal" data-state="queued" data-size="88" style="--badge-ring:var(--surface)"></span>
+      <h2>Kai espera su turno</h2>
+      <p>Arrancará sola cuando haya hueco en el hub. Tu primer mensaje ya está guardado.</p>
+      <div class="qpos" aria-label="Posición 2 de 3"><span>1</span><span class="me">2</span><span>3</span></div>
+      <button class="btn btn-ghost" style="margin-top:6px;height:44px">Cancelar sesión</button>
+    </div></div>
+    <div class="m-composer"><div class="composer" style="opacity:.6" aria-disabled="true"><textarea rows="1" disabled placeholder="Podrás escribir cuando arranque" aria-label="Mensaje (desactivado)"></textarea><div class="bar2"><span class="mode"><svg class="i i-sm"><use href="#i-lock"/></svg>En cola</span><span class="grow"></span><button class="btn btn-primary btn-sm" disabled style="height:36px">Enviar</button></div></div></div>
+    <div class="gesture" style="background:var(--surface)"></div>
+  </div></div>
+
+  <!-- D -->
+  <div class="phone-wrap"><div class="cap">6D · Cuota al 70 %</div>
+  <div class="frame-mobile" data-theme="light" data-themeable data-od-id="m-frame-quota">
+    <div class="statusbar"></div>
+    <header class="m-chathead"><a class="icon-btn" href="#" aria-label="Volver"><svg class="i"><use href="#i-back"/></svg></a><span class="mascot" data-mascot="flask" data-color="violet" data-state="running" data-size="36" data-primary></span><div class="who" style="margin-left:4px"><b>Ada · plan fase 2</b><span>Trabajando · opus</span></div><button class="icon-btn" aria-label="Más opciones"><svg class="i"><use href="#i-more"/></svg></button></header>
+    <main class="chat m-scroll"><div class="m-col">
+      <div class="notice warn" role="status" data-od-id="m-quota-notice"><svg class="i"><use href="#i-gauge"/></svg><span class="grow"><b style="font-weight:600">72 % de la cuota de 5 h.</b> Se reinicia a las 19:00.</span></div>
+      <div class="agent"><p>Rex empieza la revisión de código de card-4.</p></div>
+    </div></main>
+    <div class="sheet-scrim"></div>
+    <section class="sheet" style="height:64%" role="dialog" aria-label="Uso y cuota" data-od-id="m-quota-sheet">
+      <span class="handle"></span>
+      <header><b>Uso y cuota</b><button class="icon-btn" aria-label="Cerrar"><svg class="i"><use href="#i-x"/></svg></button></header>
+      <div class="chips" role="tablist"><button role="tab" aria-selected="false">Pantalla</button><button role="tab" aria-selected="false">Diff</button><button role="tab" aria-selected="false">Terminal</button><button role="tab" aria-selected="true">Cuota</button></div>
+      <div class="body">
+        <div class="now" style="display:grid;gap:8px"><div style="display:flex;justify-content:space-between;font-size:14px"><b>5 horas</b><span class="muted">72 % · 19:00</span></div><div class="bar warn" role="meter" aria-valuenow="72" aria-valuemin="0" aria-valuemax="100" aria-label="Cuota de 5 horas"><i style="width:72%"></i></div><span class="chip warn" style="justify-self:start"><svg class="i"><use href="#i-alert"/></svg>Aviso al 70 %</span></div>
+        <div class="now" style="display:grid;gap:8px"><div style="display:flex;justify-content:space-between;font-size:14px"><b>7 días</b><span class="muted">18 % · jueves</span></div><div class="bar"><i style="width:18%"></i></div></div>
+        <div class="now" style="display:grid;gap:8px"><div style="display:flex;justify-content:space-between;font-size:14px"><b>Contexto de la sesión</b><span class="muted">38 %</span></div><div class="bar"><i style="width:38%"></i></div></div>
+      </div>
+    </section>
+    <div class="gesture" style="position:absolute;bottom:0;left:0;right:0;z-index:22"></div>
+  </div></div>
+</div>
+<script src="assets/potion-mascots.js"></script>
+<script src="assets/potion.js"></script>
+</body>
+</html>

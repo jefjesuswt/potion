@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Potion Mascots</title>
+<link rel="icon" href="data:,">
+<meta name="description" content="Living spec for Potion's persona mascots: shapes, palette, idle life, session states, sizes and porting notes.">
+<style>
+/* ───────────────────────── Page tokens ───────────────────────── */
+:root{
+  --bg:#F4F3EF; --surface:#FFFFFF; --surface-2:#F8F7F4; --text:#1C1D1F; --muted:#6A6C72; --line:rgba(20,20,25,.09);
+  --accent:#1C1D1F; --accent-text:#FFFFFF; --focus:#1F7FE0;
+  --pm-ring:var(--surface);     /* ring around mascot badges = the surface behind the avatar */
+  color-scheme: light;
+}
+:root[data-theme="dark"]{
+  --bg:#111214; --surface:#1A1B1E; --surface-2:#202125; --text:#ECEBE7; --muted:#9A9CA2; --line:rgba(255,255,255,.08);
+  --accent:#ECEBE7; --accent-text:#111214; --focus:#5AA7FF;
+  color-scheme: dark;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);
+  font:15px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  transition:background-color .25s,color .25s}
+code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px}
+.wrap{max-width:1100px;margin:0 auto;padding:24px 16px 80px}
+header.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;margin-bottom:24px}
+.brand{display:flex;align-items:center;gap:12px}
+.brand h1{font-size:20px;margin:0;letter-spacing:-.01em}
+.brand p{margin:0;color:var(--muted);font-size:13px}
+.toggles{display:flex;gap:8px;flex-wrap:wrap}
+button{font:inherit;color:inherit}
+.pill{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 14px;cursor:pointer;font-size:13px;min-height:34px}
+.pill[aria-pressed="true"]{background:var(--accent);color:var(--accent-text);border-color:transparent}
+.pill:focus-visible,.pick:focus-visible,.sw:focus-visible,.cell:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+section{margin-top:40px}
+section>h2{font-size:16px;margin:0 0 4px;letter-spacing:-.005em}
+section>.lede{margin:0 0 16px;color:var(--muted);font-size:13.5px;max-width:70ch}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:20px}
+
+/* ── Create persona ── */
+.creator{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:20px}
+@media (max-width:760px){.creator{grid-template-columns:minmax(0,1fr)}}
+.stage{border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:28px 12px 18px;
+  background:color-mix(in oklab,var(--sel) 9%,var(--surface-2));transition:background-color .3s;min-height:300px}
+.stage .name{font-weight:600;font-size:15px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px 14px;width:min(240px,100%);text-align:center}
+.stage .cue{color:var(--muted);font-size:12.5px;text-align:center;min-height:2.6em;max-width:260px}
+.controls h3{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0 0 10px;font-weight:600}
+.controls .group+.group{margin-top:20px}
+.shapes{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;max-width:480px}
+@media (max-width:520px){.shapes{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.pick{aspect-ratio:1;border-radius:14px;border:1px solid transparent;background:var(--surface-2);display:grid;place-items:center;cursor:pointer;padding:0}
+.pick[aria-checked="true"]{border-color:var(--text);background:var(--surface)}
+.swatches{display:flex;flex-wrap:wrap;gap:10px}
+.sw{width:30px;height:30px;border-radius:50%;border:0;cursor:pointer;background:var(--c);box-shadow:0 0 0 2px var(--surface),0 0 0 3px transparent;padding:0}
+.sw[aria-checked="true"]{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--text)}
+.states{display:flex;flex-wrap:wrap;gap:6px}
+.chk{display:inline-flex;align-items:center;gap:8px;font-size:13.5px;cursor:pointer}
+
+/* ── grids ── */
+.statesgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+@media (max-width:860px){.statesgrid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media (max-width:480px){.statesgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.stcell{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px 8px 10px;display:flex;flex-direction:column;align-items:center;gap:10px}
+.stcell .big{height:124px;display:grid;place-items:center;width:100%}
+.stcell .row{display:flex;gap:14px;align-items:center;justify-content:center;min-height:44px}
+.stcell .lbl{font-size:12px;font-weight:600;text-align:center}
+.stcell .lbl small{display:block;font-weight:400;color:var(--muted);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11px}
+.sizes{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+.szcell{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px 10px 12px;display:flex;flex-direction:column;align-items:center;gap:10px}
+.szcell .row{display:flex;gap:18px;align-items:end;justify-content:center}
+.szcell .row span{display:block;text-align:center;font-size:10.5px;color:var(--muted);margin-top:4px}
+.szcell .lbl{font-size:12.5px;font-weight:600}
+
+.gallery{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px 2px}
+.gallery .grp,.sizes .grp{grid-column:1/-1;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600;padding:10px 0 2px}
+.matrix{display:grid;grid-template-columns:90px repeat(7,minmax(86px,1fr));min-width:700px}
+.matrix>div{display:flex;align-items:center;justify-content:center;gap:10px;padding:8px 4px;border-top:1px solid var(--line)}
+.matrix .mh{font-size:11.5px;color:var(--muted);font-weight:600;border-top:0;text-align:center}
+.matrix .rh{justify-content:flex-start;font-size:12.5px;font-weight:600}
+.api .decl{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+.cell{display:grid;place-items:center;padding:6px 0;border-radius:12px;border:0;background:none;cursor:pointer}
+.cell:hover{background:var(--surface-2)}
+.cell svg{width:min(40px,100%);height:auto}
+.gallery .colhead{font-size:10.5px;color:var(--muted);text-align:center;padding-bottom:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ── in context ── */
+.ctx{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media (max-width:760px){.ctx{grid-template-columns:minmax(0,1fr)}}
+.team{display:flex;gap:18px;flex-wrap:wrap;justify-content:center;padding:6px 0 14px}
+.team .mem{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;color:var(--muted);width:84px;text-align:center;white-space:nowrap}
+.list{display:flex;flex-direction:column}
+.li{display:flex;align-items:center;gap:12px;padding:9px 10px;border-radius:12px}
+.li:hover{background:var(--surface-2)}
+.li .t{flex:1;min-width:0}
+.li .t b{display:block;font-size:13.5px;font-weight:600}
+.li .t span{display:block;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.li .st{font-size:11px;color:var(--muted);font-family:ui-monospace,Menlo,Consolas,monospace;flex:none}
+.chat{display:flex;flex-direction:column;gap:10px}
+.msg{display:flex;gap:10px;align-items:flex-end}
+.bubble{background:var(--surface-2);border:1px solid var(--line);border-radius:16px 16px 16px 6px;padding:9px 13px;font-size:13.5px;max-width:34ch}
+.bubble.ask{border-color:color-mix(in oklab,var(--pm-alert) 60%,transparent);background:color-mix(in oklab,var(--pm-alert) 12%,var(--surface))}
+
+/* ── spec ── */
+details{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 16px}
+details+details{margin-top:8px}
+summary{cursor:pointer;font-weight:600;font-size:14px}
+.tbl{overflow-x:auto;margin-top:10px}
+table{border-collapse:collapse;width:100%;min-width:760px;font-size:12.5px}
+th,td{text-align:left;vertical-align:top;padding:6px 8px;border-top:1px solid var(--line)}
+th{color:var(--muted);font-weight:600;white-space:nowrap}
+td code{word-break:break-all}
+td.sw2 i{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:6px;border:1px solid var(--line)}
+pre{white-space:pre-wrap;word-break:break-word;margin:8px 0 0;padding:10px;background:var(--surface-2);border-radius:10px}
+.note{color:var(--muted);font-size:13px}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <div id="logo"></div>
+      <div>
+        <h1>Potion mascots</h1>
+        <p>Living spec · persona avatars · v0.2</p>
+      </div>
+    </div>
+    <div class="toggles">
+      <button class="pill" id="themeBtn" aria-pressed="false">Dark background</button>
+      <button class="pill" id="motionBtn" aria-pressed="false">Reduced motion</button>
+    </div>
+  </header>
+
+  <section style="margin-top:0">
+    <h2>Create persona</h2>
+    <p class="lede">Pick a shape and a colour, like the “new persona” sheet will. The preview is driven by the same state API the app will use.</p>
+    <div class="card creator">
+      <div class="stage" id="stage">
+        <div id="preview"></div>
+        <div class="name" id="pname">Coordinator</div>
+        <div class="cue" id="pcue"></div>
+      </div>
+      <div class="controls">
+        <div class="group">
+          <h3>Pociones</h3>
+          <div class="shapes" id="shapePickPotion" role="radiogroup" aria-label="Potion shapes"></div>
+          <h3 style="margin-top:14px">Clásicas</h3>
+          <div class="shapes" id="shapePickClassic" role="radiogroup" aria-label="Classic shapes"></div>
+        </div>
+        <div class="group">
+          <h3>Colour</h3>
+          <div class="swatches" id="colorPick" role="radiogroup" aria-label="Colour"></div>
+        </div>
+        <div class="group">
+          <h3>Session state</h3>
+          <div class="states" id="statePick" role="radiogroup" aria-label="State"></div>
+        </div>
+        <div class="group">
+          <label class="chk"><input type="checkbox" id="primaryChk" checked> Primary (coordinator) badge</label>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>States</h2>
+    <p class="lede">Every session state side by side, at 120, 40 and 24&nbsp;px. Each one has a distinct eye shape <em>and</em> a distinct silhouette cue, so it still reads when motion is reduced or the avatar is tiny.</p>
+    <div class="statesgrid" id="statesGrid"></div>
+  </section>
+
+  <section>
+    <h2>Shapes &amp; sizes</h2>
+    <p class="lede">Eight potion creatures and eight classic shapes, all with the same eyes, states and motion. Motion amplitude shrinks with size (×1 at 120, ×0.65 at 40, ×0.4 at 24); the glass shine is dropped at 24&nbsp;px and the eyes grow 18% so they stay legible.</p>
+    <div class="sizes" id="sizesGrid"></div>
+  </section>
+
+  <section>
+    <h2>State matrix</h2>
+    <p class="lede">All 16 shapes × 7 states, at 40 and 24&nbsp;px, in the selected colour. This is the legibility check.</p>
+    <div class="card"><div class="tbl"><div class="matrix" id="matrix"></div></div></div>
+  </section>
+
+  <section>
+    <h2>Gallery</h2>
+    <p class="lede">16 shapes × 10 colours. Every instance blinks and glances on its own random clock. Click one to load it into the preview.</p>
+    <div class="card"><div class="gallery" id="gallery"></div></div>
+  </section>
+
+  <section>
+    <h2>In context</h2>
+    <p class="lede">How they read in a session list (24&nbsp;px), a team strip (40&nbsp;px) and a thread.</p>
+    <div class="ctx">
+      <div class="card">
+        <div class="team" id="team"></div>
+        <div class="list" id="list"></div>
+      </div>
+      <div class="card chat" id="chat"></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Module</h2>
+    <p class="lede">Everything above is rendered by <code>potion-mascots.js</code>: one script tag, no dependencies. It injects its own CSS (generated from <code>SPEC</code>) once.</p>
+    <div class="card api">
+      <div class="decl" id="decl">
+        <span data-mascot="flask" data-color="teal" data-state="running" data-size="40" data-primary data-label="Coordinator"></span>
+        <span data-mascot="star" data-color="honey" data-state="waiting_permission" data-size="40"></span>
+        <span data-mascot="cloud" data-color="azure" data-state="idle" data-size="40"></span>
+        <span data-mascot="hexagon" data-color="orchid" data-state="done" data-size="40"></span>
+        <button class="pill" id="declBtn" type="button">Cycle data-state</button>
+      </div>
+<pre>&lt;script src="potion-mascots.js"&gt;&lt;/script&gt;
+
+&lt;!-- declarative: auto-mounted on DOMContentLoaded; editing data-* updates it live --&gt;
+&lt;span data-mascot="flask" data-color="teal" data-state="running" data-size="40" data-primary&gt;&lt;/span&gt;
+
+// imperative
+const m = PotionMascots.mount(el, { shape: "gem", color: "berry", state: "idle", size: 40, primary: false, theme: "auto" });
+m.setState("waiting_permission");   // idle | starting (queued) | running | waiting_permission | error | stopped | done (success)
+m.setShape("cloud"); m.setColor("moss"); m.setPrimary(true); m.setSize(24); m.setTheme("dark"); m.destroy();
+
+PotionMascots.scan(root);              // mount [data-mascot] hosts added later
+PotionMascots.setReducedMotion(true);  // true | false | null (follow the OS)
+PotionMascots.SHAPES / PALETTE / STATES / SPEC</pre>
+    </div>
+  </section>
+
+  <section>
+    <h2>Porting spec</h2>
+    <p class="lede">Generated from the same <code>SPEC</code> object that drives this page, so it cannot drift. Coordinates are in a 100×100 viewBox; y grows downward. The same content lives in <code>PORTING.md</code>.</p>
+    <div id="spec"></div>
+  </section>
+</div>
+
+<script src="potion-mascots.js"></script>
+<script>
+/* Page only: everything mascot-related comes from potion-mascots.js */
+(() => {
+const PM = window.PotionMascots, S = PM.SPEC, root = document.documentElement;
+const $ = id => document.getElementById(id);
+const STATES = PM.STATES.map(s => s.id);
+const GROUPS = [["potion", "Pociones"], ["classic", "Clásicas"]];
+const shapesOf = g => PM.SHAPES.filter(s => s.group === g);
+const sel = { shape: "flask", color: "ink", state: "idle", primary: true };
+const mount = (host, o) => PM.mount(host, o);
+
+/* header logo */
+mount($("logo"), { shape: "flask", color: "ink", size: 40, label: "Potion" });
+
+/* preview: one long-lived handle driven through the API */
+const preview = mount($("preview"), { ...sel, size: 168, label: "Preview" });
+preview.el.style.setProperty("--pm-ring", "color-mix(in oklab,var(--sel) 9%,var(--surface-2))");
+function syncPreview() {
+  preview.setShape(sel.shape).setColor(sel.color).setState(sel.state).setPrimary(sel.primary);
+  preview.el.style.setProperty("--pm-ring", "color-mix(in oklab,var(--sel) 9%,var(--surface-2))");
+  $("stage").style.setProperty("--sel", `var(--pm-c-${sel.color})`);
+  $("pcue").textContent = S.states[sel.state].cue;
+}
+function radio(container, items, current, onPick, build) {
+  container.innerHTML = "";
+  items.forEach(it => {
+    const b = document.createElement("button");
+    b.type = "button"; b.setAttribute("role", "radio"); b.setAttribute("aria-checked", it.id === current);
+    build(b, it); b.onclick = () => onPick(it.id); container.appendChild(b);
+  });
+}
+function renderPickers() {
+  for (const [g, id] of [["potion", "shapePickPotion"], ["classic", "shapePickClassic"]])
+    radio($(id), shapesOf(g), sel.shape, v => { sel.shape = v; refresh(); }, (b, it) => {
+      b.className = "pick"; b.setAttribute("aria-label", it.name); b.title = it.name;
+      mount(b, { shape: it.id, color: sel.color, size: 36 });
+    });
+  radio($("colorPick"), PM.PALETTE, sel.color, v => { sel.color = v; refresh(); }, (b, it) => {
+    b.className = "sw"; b.style.setProperty("--c", `var(--pm-c-${it.id})`); b.setAttribute("aria-label", it.name); b.title = it.name;
+  });
+  radio($("statePick"), PM.STATES, sel.state, v => { sel.state = v; syncPreview(); renderStatePick(); }, (b, it) => {
+    b.className = "pill"; b.textContent = it.label;
+  });
+  renderStatePick();
+}
+function renderStatePick() {
+  [...$("statePick").children].forEach((b, i) => { b.setAttribute("aria-checked", STATES[i] === sel.state); b.setAttribute("aria-pressed", STATES[i] === sel.state); });
+}
+function renderStates() {
+  const grid = $("statesGrid"); grid.innerHTML = "";
+  PM.STATES.forEach(({ id, label }) => {
+    const c = document.createElement("div"); c.className = "stcell";
+    c.innerHTML = `<div class="big"></div><div class="row"></div><div class="lbl">${label}<small>${id}</small></div>`;
+    const o = { shape: sel.shape, color: sel.color, state: id, primary: sel.primary };
+    mount(c.querySelector(".big"), { ...o, size: 120 });
+    mount(c.querySelector(".row"), { ...o, size: 40 });
+    mount(c.querySelector(".row"), { ...o, size: 24 });
+    grid.appendChild(c);
+  });
+}
+function renderSizes() {
+  const grid = $("sizesGrid"); grid.innerHTML = "";
+  GROUPS.forEach(([g, title]) => {
+    grid.insertAdjacentHTML("beforeend", `<div class="grp">${title}</div>`);
+    shapesOf(g).forEach(({ id, name }) => {
+      const c = document.createElement("div"); c.className = "szcell";
+      c.innerHTML = `<div class="row"><div class="s120"></div></div><div class="row"><div class="s40"></div><div class="s24"></div></div><div class="lbl">${name}</div>`;
+      mount(c.querySelector(".s120"), { shape: id, color: sel.color, size: 120 });
+      const a = c.querySelector(".s40"), b = c.querySelector(".s24");
+      mount(a, { shape: id, color: sel.color, size: 40 }); a.insertAdjacentHTML("beforeend", "<span>40</span>");
+      mount(b, { shape: id, color: sel.color, size: 24 }); b.insertAdjacentHTML("beforeend", "<span>24</span>");
+      grid.appendChild(c);
+    });
+  });
+}
+function renderMatrix() {
+  const m = $("matrix"); m.innerHTML = `<div class="mh"></div>` + PM.STATES.map(s => `<div class="mh">${s.label}</div>`).join("");
+  PM.SHAPES.forEach(({ id, name }) => {
+    m.insertAdjacentHTML("beforeend", `<div class="rh">${name}</div>`);
+    STATES.forEach(st => {
+      const c = document.createElement("div");
+      mount(c, { shape: id, color: sel.color, state: st, size: 40 });
+      mount(c, { shape: id, color: sel.color, state: st, size: 24 });
+      m.appendChild(c);
+    });
+  });
+}
+function renderGallery() {
+  const g = $("gallery"); g.innerHTML = "";
+  PM.PALETTE.forEach(p => g.insertAdjacentHTML("beforeend", `<div class="colhead">${p.name}</div>`));
+  GROUPS.forEach(([grp, title]) => {
+    g.insertAdjacentHTML("beforeend", `<div class="grp">${title}</div>`);
+    shapesOf(grp).forEach(({ id: shape, name }) => PM.PALETTE.forEach(p => {
+      const b = document.createElement("button"); b.className = "cell"; b.type = "button";
+      b.setAttribute("aria-label", `${name}, ${p.name}`);
+      mount(b, { shape, color: p.id, size: 40 });
+      b.onclick = () => { sel.shape = shape; sel.color = p.id; refresh(); $("stage").scrollIntoView({ behavior: "smooth", block: "center" }); };
+      g.appendChild(b);
+    }));
+  });
+}
+function renderContext() {
+  const team = [["Coordinator", "flask", "ink", "running", true], ["Worker · api", "square", "azure", "running"],
+    ["Verifier", "gem", "moss", "waiting_permission"], ["Reviewer", "star", "violet", "idle"]];
+  $("team").innerHTML = "";
+  team.forEach(([n, shape, color, state, primary]) => {
+    const m = document.createElement("div"); m.className = "mem";
+    mount(m, { shape, color, state, size: 40, primary, label: n });
+    m.insertAdjacentHTML("beforeend", `<span>${n}</span>`); $("team").appendChild(m);
+  });
+  const rows = [
+    ["Coordinator", "flask", "ink", "running", "Splitting the migration into 4 tasks…", true],
+    ["Worker · api", "square", "azure", "running", "Editing src/session/store.kt"],
+    ["Verifier", "gem", "moss", "waiting_permission", "Wants to run ./gradlew test"],
+    ["Reviewer", "star", "violet", "idle", "Reviewed PR #42 — 2 nits"],
+    ["Worker · ui", "drop", "ember", "error", "Build failed: unresolved reference"],
+    ["Docs", "cauldron", "honey", "done", "Updated CHANGELOG.md"],
+    ["Migrator", "hexagon", "slate", "stopped", "Stopped by you"],
+    ["Worker · db", "cloud", "teal", "starting", "Queued · waiting for a slot"],
+  ];
+  $("list").innerHTML = "";
+  rows.forEach(([n, shape, color, state, text, primary]) => {
+    const li = document.createElement("div"); li.className = "li";
+    mount(li, { shape, color, state, size: 24, primary, label: n });
+    li.insertAdjacentHTML("beforeend", `<div class="t"><b>${n}</b><span>${text}</span></div><div class="st">${state}</div>`);
+    $("list").appendChild(li);
+  });
+  const chat = [["idle", "Running the test suite for the store refactor."], ["running", "2 of 3 modules pass. Checking the last one…"],
+    ["waiting_permission", "I need permission to run <code>./gradlew :desktop:test</code>.", "ask"], ["done", "All 214 tests pass."]];
+  $("chat").innerHTML = "";
+  chat.forEach(([state, text, cls]) => {
+    const m = document.createElement("div"); m.className = "msg";
+    mount(m, { shape: "gem", color: "moss", state, size: 32, label: "Verifier" });
+    m.insertAdjacentHTML("beforeend", `<div class="bubble ${cls || ""}">${text}</div>`); $("chat").appendChild(m);
+  });
+}
+function refresh() { syncPreview(); renderPickers(); renderStates(); renderSizes(); renderMatrix(); }
+
+/* declarative demo: cycle data-state on the [data-mascot] spans */
+let k = 0;
+$("declBtn").onclick = () => { k++; document.querySelectorAll("#decl [data-mascot]").forEach((h, i) => h.dataset.state = STATES[(k + i) % STATES.length]); };
+
+/* theme + motion */
+const mqDark = matchMedia("(prefers-color-scheme: dark)");
+function setTheme(dark) { root.dataset.theme = dark ? "dark" : "light"; $("themeBtn").setAttribute("aria-pressed", dark); }
+function setRM(on) { PM.setReducedMotion(on); $("motionBtn").setAttribute("aria-pressed", on); }
+setTheme(mqDark.matches);
+$("motionBtn").setAttribute("aria-pressed", PM.isReducedMotion());
+$("themeBtn").onclick = () => setTheme(root.dataset.theme !== "dark");
+$("motionBtn").onclick = () => setRM(!PM.isReducedMotion());
+$("primaryChk").onchange = e => { sel.primary = e.target.checked; syncPreview(); renderStates(); };
+
+refresh(); renderGallery(); renderContext();
+
+/* ── spec tables (generated from PM.SPEC) ── */
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+const T = (head, rows) => `<div class="tbl"><table><tr>${head.map(h => `<th>${h}</th>`).join("")}</tr>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")}</table></div>`;
+const pt = p => `${p.x}, ${p.y}`;
+let html = "";
+html += `<details open><summary>Shapes (viewBox ${S.viewBox.join(" ")})</summary>` + T(
+  ["id", "group", "path d", "origin y", "eyes x, y · gap · s", "emit", "cue", "halo", "sweat", "shine"],
+  Object.keys(S.shapes).map(id => { const s = S.shapes[id]; return [`<b>${id}</b>`, s.group, `<code>${esc(s.d)}</code>${s.sat ? `<br><i>sat</i> <code>${esc(s.sat)}</code>` : ""}`, s.origin,
+    `${s.eyes.x}, ${s.eyes.y} · ${s.eyes.gap} · ${s.eyes.s}`, pt(s.emit), pt(s.cue), `${s.halo.x}, ${s.halo.y} r${s.halo.r}`, pt(s.sweat),
+    `${s.shine.kind}${s.shine.w ? " w" + s.shine.w : ""}<br><code>${esc(s.shine.d)}</code>`]; })) + `</details>`;
+html += `<details><summary>Eyes</summary><pre>${esc(JSON.stringify(S.eye, null, 2))}</pre><p class="note">Each eye pair is drawn at translate(eyes.x, eyes.y) · scale(eyes.s × eyeBoost). Left eye at −gap/2, right eye at +gap/2. Open eyes are filled ellipses; closed/happy/error are round-capped strokes of width <code>stroke × strokeBoost</code> in eye units. Blink scales the open-eye pair on Y about its own centre. Glance translates all eye variants by ±glanceX (viewBox units) with a 220 ms cubic-bezier(.3,.7,.4,1) transition.</p></details>`;
+html += `<details><summary>Palette</summary>` + T(["id", "fill (light)", "fill (dark)", "eye", "eye (dark)"],
+  S.palette.map(p => [p.id, `<span class="sw2"><i style="background:${p.hex}"></i></span><code>${p.hex}</code>`, `<code>${p.dark || p.hex}</code>`, `<code>${p.eye}</code>`, `<code>${p.eyeDark || p.eye}</code>`]))
+  + `<pre>${esc(JSON.stringify(S.ui, null, 2))}</pre></details>`;
+html += `<details><summary>Sizes → amplitude</summary>` + T(["≤ px", "amp", "ampA", "eyeBoost", "strokeBoost", "cueScale (overlays, bubbles)", "badgeScale", "shine"],
+  S.sizes.map(t => [t.maxPx > 1e6 ? "∞" : t.maxPx, t.amp, t.ampA, t.eyeBoost, t.strokeBoost, t.cueScale, t.badgeScale, t.shine])) + `</details>`;
+html += `<details><summary>Animations</summary>` + T(["name", "dur ms", "easing", "iter", "amp", "keyframes"],
+  Object.entries(S.anims).map(([n, a]) => [`<b>${n}</b>`, a.dur, `${a.ease}<br><code>${S.ease[a.ease].join(", ")}</code>`, a.iter, a.amp || "—",
+    `<code>${esc(a.frames.map(([t, p, e]) => `${t}: ${JSON.stringify(p).replace(/"/g, "")}${e ? " →" + e : ""}`).join("  ·  "))}</code>`]))
+  + `<p class="note">Easing applies per segment (between consecutive keyframes); a third element on a frame overrides it for the segment that starts there. Transform order is translate → rotate → scale about the layer's pivot.</p></details>`;
+html += `<details><summary>States</summary>` + T(["state", "hop", "bob", "breathe", "eyes", "eye pose", "blink", "glance", "overlays"],
+  STATES.map(id => { const s = S.states[id]; return [`<b>${id}</b><br><span class="note">${s.cue}</span>`, (s.layers.hop || []).join(", ") || "—", (s.layers.bob || []).join(", ") || "—",
+    (s.layers.breathe || []).join(", ") || "—", s.eyes, s.pose ? JSON.stringify(s.pose).replace(/"/g, "") : "—",
+    s.blink ? `${s.blink.anim} ${s.blink.min}–${s.blink.max} ms, ×2 ${s.blink.double * 100}%` : "—",
+    s.glance ? `${s.glance.min}–${s.glance.max} ms, hold ${s.glance.hold.join("–")}` : "—",
+    (s.overlays.join(", ") || "—") + (s.desat ? `<br>desat ${s.desat}` : "")]; })) + `</details>`;
+$("spec").innerHTML = html;
+})();
+</script>
+
+</body>
+</html>

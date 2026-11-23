@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Potion · Móvil · Inicio</title>
+<link rel="stylesheet" href="assets/potion.css">
+<link rel="stylesheet" href="assets/potion-mobile.css">
+</head>
+<body class="canvas">
+<header class="canvas-head">
+  <div><h1>Móvil · Inicio</h1><p>Personas destacadas arriba (coordinador con estrella), aviso de permisos pendientes y la lista de conversaciones: una fila por sesión. 390×844.</p></div>
+  <nav aria-label="Tema"><a href="index.html">← Índice</a><a href="?tema=claro" data-theme-link="claro" data-default-theme="claro">Claro</a><a href="?tema=oscuro" data-theme-link="oscuro">Oscuro</a></nav>
+</header>
+
+<div class="phones">
+  <div class="phone-wrap"><div class="cap">Pantalla 2 · Inicio <span>Mascotas con el estado de cada sesión</span></div>
+  <div class="frame-mobile" data-theme="light" data-themeable data-od-id="frame-mobile-home">
+    <div class="statusbar"></div>
+    <div class="m-top">
+      <h1>Potion</h1>
+      <span class="hub" role="status" style="margin-right:4px"><i aria-hidden="true"></i>Conectado</span>
+      <button class="icon-btn" aria-label="Permisos pendientes: 2" data-od-id="perm-inbox"><svg class="i"><use href="#i-shield"/></svg><span class="count">2</span></button>
+    </div>
+    <div class="m-search"><label class="search">
+      <svg class="i i-sm"><use href="#i-search"/></svg><input placeholder="Buscar personas y sesiones" aria-label="Buscar"></label>
+      <a class="plus-btn" href="mobile-crear-persona.html" aria-label="Nueva persona" data-od-id="new-persona"><svg class="i"><use href="#i-plus"/></svg></a></div>
+
+    <div class="m-scroll">
+      <div class="featured" role="list" aria-label="Personas" data-od-id="featured-personas">
+        <a role="listitem" href="mobile-chat.html"><span class="mascot" data-mascot="flask" data-color="violet" data-state="running" data-size="60" data-primary data-label="Ada"></span>Ada<small>Trabajando</small></a>
+        <a role="listitem" href="mobile-chat.html"><span class="mascot" data-mascot="circle" data-color="teal" data-state="waiting_permission" data-size="60" data-label="Kai"></span>Kai<small>Permiso</small></a>
+        <a role="listitem" href="#"><span class="mascot" data-mascot="triangle" data-color="honey" data-state="error" data-size="60" data-label="Vera"></span>Vera<small>Error</small></a>
+        <a role="listitem" href="#"><span class="mascot" data-mascot="hexagon" data-color="berry" data-state="idle" data-size="60" data-label="Rex"></span>Rex<small>Libre</small></a>
+        <a role="listitem" href="mobile-crear-persona.html"><span class="add"><svg class="i"><use href="#i-plus"/></svg></span>Nueva<small>&nbsp;</small></a>
+      </div>
+
+      <a class="alert-card" href="mobile-chat.html" data-od-id="pending-alert">
+        <span class="mascot" data-mascot="circle" data-color="teal" data-state="waiting_permission" data-size="32"></span>
+        <span class="t"><b>Kai espera 2 permisos</b><code style="font-size:12px">git reset --hard origin/main</code> y 1 más</span>
+        <svg class="i"><use href="#i-chev-r"/></svg>
+      </a>
+
+      <div class="m-section">Conversaciones <span>5 sesiones</span></div>
+      <nav aria-label="Conversaciones" data-od-id="conversation-list">
+        <a class="conv" href="#" data-od-id="conv-s-ada-1"><span class="mascot" data-mascot="flask" data-color="violet" data-state="running" data-size="44" data-primary></span>
+          <span class="txt"><span class="l1"><b>Ada</b><span class="s">plan fase 2</span><time>13:44</time></span><span class="l2">Rex empieza la revisión de código de card-4…</span></span></a>
+        <a class="conv" href="mobile-chat.html" data-od-id="conv-s-kai-1"><span class="mascot" data-mascot="circle" data-color="teal" data-state="waiting_permission" data-size="44"></span>
+          <span class="txt"><span class="l1"><b>Kai</b><span class="s">pantalla de login</span><time>13:41</time></span><span class="l2"><span class="chip warn"><svg class="i"><use href="#i-alert"/></svg>Esperando permiso</span></span></span></a>
+        <a class="conv" href="#" data-od-id="conv-s-vera-1"><span class="mascot" data-mascot="triangle" data-color="honey" data-state="error" data-size="44"></span>
+          <span class="txt"><span class="l1"><b>Vera</b><span class="s">verificar login</span><time>12:10</time></span><span class="l2"><span class="chip err"><svg class="i"><use href="#i-x"/></svg>Error</span>El emulador no respondió</span></span><span class="unread" aria-label="Sin leer"></span></a>
+        <a class="conv" href="mobile-estados.html" data-od-id="conv-s-kai-3"><span class="mascot" data-mascot="circle" data-color="teal" data-state="queued" data-size="44"></span>
+          <span class="txt"><span class="l1"><b>Kai</b><span class="s">esperando hueco</span><time>13:45</time></span><span class="l2"><span class="chip"><svg class="i"><use href="#i-clock"/></svg>En cola · 2.º</span></span></span></a>
+        <a class="conv" href="#" data-od-id="conv-s-kai-2"><span class="mascot" data-mascot="circle" data-color="teal" data-state="idle" data-size="44"></span>
+          <span class="txt"><span class="l1"><b>Kai</b><span class="s">bug del carrito</span><time>Ayer</time></span><span class="l2">kitto · Inactiva</span></span></a>
+      </nav>
+      <div class="m-section" style="padding-top:14px">Sin sesiones</div>
+      <a class="conv" href="#"><span class="mascot" data-mascot="hexagon" data-color="berry" data-state="idle" data-size="44"></span><span class="txt"><span class="l1"><b>Rex</b><span class="s">Revisor · deepseek</span></span><span class="l2">Nueva sesión: contexto limpio, misma memoria</span></span><svg class="i muted"><use href="#i-plus"/></svg></a>
+    </div>
+
+    <nav class="bnav" aria-label="Navegación principal" data-od-id="bottom-nav">
+      <a href="#" aria-current="page"><span class="pill"><svg class="i"><use href="#i-chat"/></svg></span>Chats</a>
+      <a href="desktop-tablero.html"><span class="pill"><svg class="i"><use href="#i-board"/></svg></span>Tablero</a>
+      <a href="#"><span class="pill"><svg class="i"><use href="#i-shield"/></svg><span class="count">2</span></span>Permisos</a>
+      <a href="#"><span class="pill"><svg class="i"><use href="#i-settings"/></svg></span>Ajustes</a>
+    </nav>
+    <div class="gesture" style="background:var(--surface)"></div>
+  </div></div>
+</div>
+
+<script src="assets/potion-mascots.js"></script>
+<script src="assets/potion.js"></script>
+</body>
+</html>
