@@ -29,7 +29,8 @@ Además, se pidió quitar de la cabecera del sidebar «Hub connected» y el nomb
   - Las filas (`SettingRow`) ya no van en tarjetas: etiqueta en negrita, explicación gris y un control a la derecha (`SettingSwitch`, `SettingChoices`, `SettingSelect`).
   - Lo que hoy vive en `config.yaml` o en `persona.yaml` sale desactivado, con una nota arriba (`ReadOnlyNote`).
   - **Personas**, como la ficha de Grok: chips para elegir la persona; la mascota grande; los campos nombre, rol, modelo, esfuerzo y modo; y los avisos.
-- **Pie del sidebar**:
+- **Móvil**: el pie del sidebar pasa a una barra inferior (`BottomNav`, prototipo `.bnav`) con Chats, Board, Permissions y Settings. Las insignias son las tarjetas por confirmar y los permisos pendientes. Settings abre a pantalla completa empezando por la lista de secciones, así que Evals y Skills & MCP están a un toque.
+- **Pie del sidebar** (escritorio):
   - Evals, Skills & MCP y Settings abren el panel en su sección, sin cambiar lo que estás viendo.
   - Board y Permissions siguen siendo pantallas propias: Permissions tiene acciones reales.
 

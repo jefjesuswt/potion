@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.WindowInsets
@@ -137,7 +139,10 @@ private fun Workspace(graph: PotionGraph, connection: ConnectionState) {
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth >= 840.dp
-        val list = @Composable { mod: Modifier ->
+        val badges = NavBadges(toConfirm = cards.count { it.status == CardStatus.Verified }, permissions = pending.size)
+        fun pick(item: NavItem) { item.settingsSection()?.let { settingsAt = it } ?: run { selection = Selection.Nav(item) } }
+        // En el móvil el pie del sidebar es la barra inferior ([BottomNav]); en escritorio va bajo la lista.
+        val list = @Composable { mod: Modifier, footer: Boolean ->
             Column(mod.screenInsets(Potion.colors.bg)) {
                 SidebarHeader(search, { search = it }, onNewPersona = { actions.notify("Creating personas from the app is coming soon.") })
                 SessionList(
@@ -149,10 +154,7 @@ private fun Workspace(graph: PotionGraph, connection: ConnectionState) {
                     onSelect = { openSession(it.id) },
                     modifier = Modifier.weight(1f),
                 )
-                SidebarNav(
-                    (selection as? Selection.Nav)?.item,
-                    NavBadges(toConfirm = cards.count { it.status == CardStatus.Verified }, permissions = pending.size),
-                ) { item -> item.settingsSection()?.let { settingsAt = it } ?: run { selection = Selection.Nav(item) } }
+                if (footer) SidebarNav((selection as? Selection.Nav)?.item, badges, ::pick)
             }
         }
         val main = @Composable { onBack: (() -> Unit)? ->
@@ -201,15 +203,27 @@ private fun Workspace(graph: PotionGraph, connection: ConnectionState) {
         settingsAt?.let { SettingsRoute(graph, personas, models, connection, it) { settingsAt = null } }
         if (wide) {
             Row(Modifier.fillMaxSize()) {
-                list(Modifier.width(300.dp).fillMaxHeight())
+                list(Modifier.width(300.dp).fillMaxHeight(), true)
                 VerticalDivider(color = Potion.colors.border)
                 Box(Modifier.weight(1f)) { main(null) }
             }
-        } else if (selection is Selection.Nav || selectedSession != null || draftPersona != null) {
+        } else if (selectedSession != null || draftPersona != null) {
             BackHandlerCompat { selection = null }
             main { selection = null }
         } else {
-            list(Modifier.fillMaxSize())
+            // Pantallas de primer nivel del móvil: Chats (la lista), Board o Permissions, con la barra abajo.
+            val nav = (selection as? Selection.Nav)?.item
+            Column(Modifier.fillMaxSize().background(Potion.colors.bg)) {
+                Box(Modifier.weight(1f).consumeWindowInsets(WindowInsets.navigationBars)) {
+                    if (nav != null) {
+                        BackHandlerCompat { selection = null }
+                        main(null)
+                    } else {
+                        list(Modifier.fillMaxSize(), false)
+                    }
+                }
+                BottomNav(nav, badges, onChats = { selection = null }, onSelect = ::pick)
+            }
         }
     }
 }

@@ -51,6 +51,14 @@ class UiLogicTest {
         assertEquals(SessionState.WaitingPermission, groups.first().headline)
     }
 
+    @Test fun personasConYSinSesionesSeOrdenanSinRomper() {
+        // Regresión: con `?: 0` (Int) frente a `updatedAt` (Long) la comparación lanzaba ClassCastException
+        // en cuanto una persona tenía sesiones y otra no (la app de Android se cerraba al crear la primera).
+        val vera = PersonaSummary("vera", "Vera", "verificador", "haiku", "amber")
+        val groups = PersonaGroup.build(listOf(vera, kai), listOf(session("k", "kai", SessionState.Running, updated = 5)))
+        assertEquals(listOf("kai", "vera"), groups.map { it.persona.id })
+    }
+
     @Test fun losColoresAntiguosDePersonaSeTraducenALaPaleta() {
         assertEquals("violet", PersonaLooks.of(ada).color)
         assertEquals("flask", PersonaLooks.of(ada).shape)

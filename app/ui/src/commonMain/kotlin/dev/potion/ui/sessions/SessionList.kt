@@ -51,7 +51,7 @@ data class PersonaGroup(val persona: PersonaSummary, val sessions: List<SessionS
         /** Coordinador primero; luego el resto por actividad reciente. */
         fun build(personas: List<PersonaSummary>, sessions: List<SessionSummary>): List<PersonaGroup> =
             personas.map { p -> PersonaGroup(p, sessions.filter { it.personaId == p.id }) }
-                .sortedWith(compareBy<PersonaGroup> { it.persona.role != "coordinador" }.thenByDescending { g -> g.sessions.maxOfOrNull { it.updatedAt } ?: 0 })
+                .sortedWith(compareBy<PersonaGroup> { it.persona.role != "coordinador" }.thenByDescending { g -> g.sessions.maxOfOrNull { it.updatedAt } ?: 0L })
     }
 }
 
