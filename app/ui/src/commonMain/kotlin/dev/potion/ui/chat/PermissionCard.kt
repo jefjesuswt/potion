@@ -53,7 +53,7 @@ fun PermissionCard(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
-            "${personaName ?: "El agente"} pide permiso · ${request.displayName ?: request.toolName}",
+            "${personaName ?: "The agent"} asks for permission · ${request.displayName ?: request.toolName}",
             style = MaterialTheme.typography.labelLarge, color = c.warn,
         )
         request.description?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
@@ -62,19 +62,19 @@ fun PermissionCard(
             style = MaterialTheme.typography.bodyMedium.copy(fontFamily = monoFamily()),
             modifier = Modifier.fillMaxWidth().background(c.surface, PotionShapes.sm).padding(10.dp),
         )
-        request.decisionReason?.let { Text("Motivo: $it", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium) }
-        request.blockedPath?.let { Text("Ruta: $it", style = MaterialTheme.typography.bodySmall) }
+        request.decisionReason?.let { Text("Reason: $it", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium) }
+        request.blockedPath?.let { Text("Path: $it", style = MaterialTheme.typography.bodySmall) }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (request.defaultToNo) {
-                PrimaryPill("Denegar", { onRespond(PermissionDecision.Deny, false) })
-                SecondaryPill(if (confirming) "Confirmar: aprobar" else "Aprobar", {
+                PrimaryPill("Deny", { onRespond(PermissionDecision.Deny, false) })
+                SecondaryPill(if (confirming) "Confirm: allow" else "Allow", {
                     if (confirming) onRespond(PermissionDecision.Allow, false) else confirming = true
                 })
             } else {
-                PrimaryPill("Aprobar", { onRespond(PermissionDecision.Allow, false) })
-                SecondaryPill("Denegar", { onRespond(PermissionDecision.Deny, false) })
+                PrimaryPill("Allow", { onRespond(PermissionDecision.Allow, false) })
+                SecondaryPill("Deny", { onRespond(PermissionDecision.Deny, false) })
                 if (request.canRemember) {
-                    TextButton({ onRespond(PermissionDecision.Allow, true) }) { Text("Aprobar y no volver a preguntar", color = c.fg) }
+                    TextButton({ onRespond(PermissionDecision.Allow, true) }) { Text("Allow and don't ask again", color = c.fg) }
                 }
             }
         }

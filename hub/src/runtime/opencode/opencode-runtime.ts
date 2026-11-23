@@ -15,7 +15,7 @@ export type OpencodeRuntimeOptions = { executable: string; spawn?: SpawnOpencode
  * Permisos: los decide opencode según el agente (p. ej. "plan", de solo lectura); el hub no los recibe.
  */
 export class OpencodeRuntime implements AgentRuntime {
-  readonly capabilities = { steer: false, hubTools: false, countsTowardLimit: false } as const;
+  readonly capabilities = { steer: false, hubTools: false, countsTowardLimit: false, liveSettings: false } as const;
   private readonly spawn: SpawnOpencode;
 
   constructor(private readonly opts: OpencodeRuntimeOptions) {
@@ -35,7 +35,7 @@ export class OpencodeRuntime implements AgentRuntime {
       "json",
       "--archived",
       "-m",
-      spec.persona.model,
+      spec.settings.model,
       ...(spec.persona.agent ? ["--agent", spec.persona.agent] : []),
       ...(runtimeSessionId ? ["-s", runtimeSessionId] : ["--title", `potion · ${spec.persona.name}`]),
       message,

@@ -16,20 +16,20 @@ export class GithubRepos {
 
   list(limit = 100): GithubRepo[] {
     const r = this.run(["gh", "repo", "list", "--limit", String(limit), "--json", "nameWithOwner,description,isPrivate,updatedAt"]);
-    if (!r.ok) throw new DomainError("unavailable", `No pude listar tus repos con gh: ${firstLine(r.err)}`);
+    if (!r.ok) throw new DomainError("unavailable", `Couldn't list your repos with gh: ${firstLine(r.err)}`);
     const repos = JSON.parse(r.out) as GithubRepo[];
     return repos.map((x) => ({ ...x, description: x.description ?? "" })).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
   }
 
   /** Clona en `<parentDir>/<nombre>`. Si ya está clonado ahí, lo reutiliza. */
   clone(repo: string, parentDir: string): { path: string } {
-    if (!REPO.test(repo)) throw new DomainError("invalid", `Repo no válido: ${repo} (usa dueño/nombre)`);
-    if (!existsSync(parentDir) || !statSync(parentDir).isDirectory()) throw new DomainError("invalid_path", `No es una carpeta: ${parentDir}`);
+    if (!REPO.test(repo)) throw new DomainError("invalid", `Invalid repo: ${repo} (use owner/name)`);
+    if (!existsSync(parentDir) || !statSync(parentDir).isDirectory()) throw new DomainError("invalid_path", `Not a folder: ${parentDir}`);
     const path = join(parentDir, repo.split("/")[1]!);
     if (existsSync(join(path, ".git"))) return { path };
-    if (existsSync(path)) throw new DomainError("invalid_path", `Ya existe ${path} y no es un repo git`);
+    if (existsSync(path)) throw new DomainError("invalid_path", `${path} already exists and isn't a git repo`);
     const r = this.run(["gh", "repo", "clone", repo, path]);
-    if (!r.ok) throw new DomainError("unavailable", `No pude clonar ${repo}: ${firstLine(r.err)}`);
+    if (!r.ok) throw new DomainError("unavailable", `Couldn't clone ${repo}: ${firstLine(r.err)}`);
     return { path };
   }
 }

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { SessionEvent, SessionState } from "./session-event.ts";
 import { Card } from "./board.ts";
 import { ErrorCode } from "./error-codes.ts";
+import { EffortLevel, PermissionMode, SessionSettings } from "./session-settings.ts";
 
 export const PersonaSummary = z.object({
   id: z.string(),
@@ -9,9 +10,12 @@ export const PersonaSummary = z.object({
   role: z.string(),
   model: z.string(),
   color: z.string().optional(),
+  /** Ajustes por defecto de sus sesiones nuevas (el modelo es `model`). */
+  effort: EffortLevel.nullable().optional(),
+  permissionMode: PermissionMode.optional(),
 });
 
-export const SessionSummary = z.object({
+export const SessionSummary = SessionSettings.extend({
   id: z.string(),
   personaId: z.string(),
   projectDir: z.string(),

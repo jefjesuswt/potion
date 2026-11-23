@@ -28,7 +28,7 @@ import dev.potion.ui.theme.PotionShapes
 /** Con conexión no se muestra nada: solo hace falta avisar cuando se pierde. */
 val ConnectionState.isOffline: Boolean get() = this is ConnectionState.Disconnected || (this is ConnectionState.Connecting && attempt > 1)
 
-/** Cabecera del sidebar: marca, y solo si hace falta, "Hub desconectado" y los permisos pendientes. */
+/** Cabecera del sidebar: marca, y solo si hace falta, "Hub offline" y los permisos pendientes. */
 @Composable
 fun SidebarHeader(state: ConnectionState, pendingPermissions: Int) {
     val c = Potion.colors
@@ -44,12 +44,12 @@ fun SidebarHeader(state: ConnectionState, pendingPermissions: Int) {
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 StatusDot(c.err)
-                Text("Hub desconectado", style = MaterialTheme.typography.labelMedium, color = c.err)
+                Text("Hub offline", style = MaterialTheme.typography.labelMedium, color = c.err)
             }
         }
         if (pendingPermissions > 0) {
             Text(
-                "$pendingPermissions permiso" + if (pendingPermissions > 1) "s" else "",
+                "$pendingPermissions permission" + if (pendingPermissions > 1) "s" else "",
                 style = MaterialTheme.typography.labelMedium, color = c.warn,
                 modifier = Modifier.background(c.warnBg, PotionShapes.pill).padding(horizontal = 8.dp, vertical = 2.dp),
             )
@@ -62,7 +62,7 @@ fun SidebarHeader(state: ConnectionState, pendingPermissions: Int) {
 fun OfflineBanner(state: ConnectionState, onRetry: () -> Unit, modifier: Modifier = Modifier) {
     if (!state.isOffline) return
     val c = Potion.colors
-    val retry = (state as? ConnectionState.Disconnected)?.let { " Reintento en ${(it.retryInMs + 999) / 1000} s." } ?: " Reconectando…"
+    val retry = (state as? ConnectionState.Disconnected)?.let { " Retrying in ${(it.retryInMs + 999) / 1000} s." } ?: " Reconnecting…"
     Row(
         modifier.widthIn(max = 720.dp).fillMaxWidth().background(c.errBg, PotionShapes.md).padding(start = 14.dp, end = 8.dp, top = 8.dp, bottom = 8.dp)
             .semantics { liveRegion = LiveRegionMode.Polite },
@@ -72,11 +72,11 @@ fun OfflineBanner(state: ConnectionState, onRetry: () -> Unit, modifier: Modifie
         Icon(PotionIcons.WifiOff, null, Modifier.size(18.dp), tint = c.err)
         Text(
             androidx.compose.ui.text.buildAnnotatedString {
-                pushStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.SemiBold)); append("Sin conexión con el hub."); pop()
+                pushStyle(androidx.compose.ui.text.SpanStyle(fontWeight = FontWeight.SemiBold)); append("Can't reach the hub."); pop()
                 append(retry)
             },
             style = MaterialTheme.typography.bodyMedium, color = c.err, modifier = Modifier.weight(1f),
         )
-        SecondaryPill("Reintentar ahora", onRetry)
+        SecondaryPill("Retry now", onRetry)
     }
 }

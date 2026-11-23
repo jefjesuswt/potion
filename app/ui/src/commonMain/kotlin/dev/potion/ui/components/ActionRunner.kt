@@ -19,7 +19,7 @@ class ActionRunner(private val scope: CoroutineScope, private val snackbar: Snac
             } catch (e: HubError) {
                 snackbar.showSnackbar(errorText(e))
             } catch (e: HubUnavailable) {
-                snackbar.showSnackbar(e.message ?: "Sin conexión con el hub.")
+                snackbar.showSnackbar(e.message ?: "Can't reach the hub.")
             }
         }
     }
@@ -29,10 +29,10 @@ class ActionRunner(private val scope: CoroutineScope, private val snackbar: Snac
     }
 
     private fun errorText(e: HubError) = when (e.code) {
-        "capacity" -> "No hay hueco: la sesión queda en cola. ${e.message}"
-        "not_live" -> "La sesión ya no está activa."
-        "not_pending" -> "Ese permiso ya se resolvió."
-        "invalid_path" -> "Carpeta no válida: ${e.message}"
+        "capacity" -> "No free slot: the session is queued."
+        "not_live" -> "The session is no longer active."
+        "not_pending" -> "That permission was already answered."
+        "invalid_path" -> "Invalid folder: ${e.message}"
         else -> e.message
     }
 }

@@ -1,5 +1,5 @@
 {
-  "protocolVersion": "0.4.0",
+  "protocolVersion": "0.5.0",
   "responses": {
     "hello": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -29,6 +29,33 @@
           },
           "color": {
             "type": "string"
+          },
+          "effort": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "low",
+                  "medium",
+                  "high",
+                  "xhigh",
+                  "max"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "permissionMode": {
+            "type": "string",
+            "enum": [
+              "default",
+              "acceptEdits",
+              "plan",
+              "dontAsk",
+              "auto"
+            ]
           }
         },
         "required": [
@@ -46,6 +73,37 @@
       "items": {
         "type": "object",
         "properties": {
+          "model": {
+            "type": "string",
+            "minLength": 1
+          },
+          "effort": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "low",
+                  "medium",
+                  "high",
+                  "xhigh",
+                  "max"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "permissionMode": {
+            "type": "string",
+            "enum": [
+              "default",
+              "acceptEdits",
+              "plan",
+              "dontAsk",
+              "auto"
+            ]
+          },
           "id": {
             "type": "string"
           },
@@ -84,6 +142,9 @@
           }
         },
         "required": [
+          "model",
+          "effort",
+          "permissionMode",
           "id",
           "personaId",
           "projectDir",
@@ -100,6 +161,37 @@
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
       "properties": {
+        "model": {
+          "type": "string",
+          "minLength": 1
+        },
+        "effort": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "permissionMode": {
+          "type": "string",
+          "enum": [
+            "default",
+            "acceptEdits",
+            "plan",
+            "dontAsk",
+            "auto"
+          ]
+        },
         "id": {
           "type": "string"
         },
@@ -138,6 +230,9 @@
         }
       },
       "required": [
+        "model",
+        "effort",
+        "permissionMode",
         "id",
         "personaId",
         "projectDir",
@@ -148,6 +243,127 @@
         "updatedAt"
       ],
       "additionalProperties": false
+    },
+    "session.configure": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "model": {
+          "type": "string",
+          "minLength": 1
+        },
+        "effort": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "permissionMode": {
+          "type": "string",
+          "enum": [
+            "default",
+            "acceptEdits",
+            "plan",
+            "dontAsk",
+            "auto"
+          ]
+        },
+        "id": {
+          "type": "string"
+        },
+        "personaId": {
+          "type": "string"
+        },
+        "projectDir": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "queued",
+            "starting",
+            "idle",
+            "running",
+            "waiting_permission",
+            "stopped",
+            "error"
+          ]
+        },
+        "parentSessionId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "createdAt": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "model",
+        "effort",
+        "permissionMode",
+        "id",
+        "personaId",
+        "projectDir",
+        "title",
+        "state",
+        "parentSessionId",
+        "createdAt",
+        "updatedAt"
+      ],
+      "additionalProperties": false
+    },
+    "models.list": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "efforts": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max"
+              ]
+            }
+          }
+        },
+        "required": [
+          "value",
+          "displayName",
+          "efforts"
+        ],
+        "additionalProperties": false
+      }
     },
     "session.send": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",

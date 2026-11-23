@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { CardStatus, EvidenceKind, VerdictValue } from "./board.ts";
+import { SessionSettings } from "./session-settings.ts";
 
 /** Mensajes app → hub. Cada uno va en un sobre `{ type, id, payload }` y se responde con `ack` o `error`. */
 export const ClientMessages = {
@@ -14,7 +15,13 @@ export const ClientMessages = {
     projectDir: z.string().optional(),
     title: z.string().optional(),
     text: z.string().optional(),
+    /** Lo que no se indique sale de la persona. */
+    ...SessionSettings.partial().shape,
   }),
+  /** Cambia modelo, esfuerzo o modo de una sesión; si está viva, se aplica en el acto. */
+  "session.configure": SessionSettings.partial().extend({ sessionId: z.string() }),
+  /** Modelos que se pueden elegir y sus niveles de esfuerzo. */
+  "models.list": z.object({}),
   "session.send": z.object({
     sessionId: z.string(),
     text: z.string().min(1),

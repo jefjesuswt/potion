@@ -84,9 +84,10 @@ private fun Workspace(graph: PotionGraph, connection: ConnectionState) {
     val personas by graph.personas.personas.collectAsState()
     val sessions by graph.sessions.sessions.collectAsState()
     val pending by graph.permissions.pending.collectAsState()
+    val models by graph.models.models.collectAsState()
     var selection by remember { mutableStateOf<Selection?>(null) }
     var expanded by remember { mutableStateOf(setOf<String>()) }
-    val deps = remember(graph) { ChatDeps(graph.sessions, graph.transcripts, graph.permissions) }
+    val deps = remember(graph) { ChatDeps(graph.sessions, graph.transcripts, graph.permissions, graph.models) }
 
     val groups = PersonaGroup.build(personas, sessions)
     val pendingBySession = pending.groupingBy { it.sessionId }.eachCount()
@@ -133,10 +134,11 @@ private fun Workspace(graph: PotionGraph, connection: ConnectionState) {
                             persona = draftPersona,
                             recentFolders = recent,
                             environments = graph.environments,
+                            models = models,
                             connected = connected,
-                            onStart = { env, text ->
+                            onStart = { env, text, settings ->
                                 actions.run {
-                                    val s = graph.sessions.start(draftPersona.id, (env as? Environment.Folder)?.path, text)
+                                    val s = graph.sessions.start(draftPersona.id, (env as? Environment.Folder)?.path, text, settings = settings)
                                     openSession(s.id, s.personaId)
                                 }
                             },
@@ -153,7 +155,7 @@ private fun Workspace(graph: PotionGraph, connection: ConnectionState) {
                             onBack = onBack,
                         )
                         else -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Text("Toca una persona para ver sus sesiones o empezar un chat.", style = MaterialTheme.typography.bodyMedium, color = Potion.colors.muted)
+                            Text("Tap a persona to see their sessions or start a chat.", style = MaterialTheme.typography.bodyMedium, color = Potion.colors.muted)
                         }
                     }
                 }

@@ -23,13 +23,13 @@ export function canMove(card: Card, to: CardStatus, actor: Actor, reason?: strin
   if (to === card.status) return OK;
   if (to === "blocked") {
     if (card.status === "done") return fail("transition", "Una tarjeta terminada no se puede bloquear.");
-    return reason?.trim() ? OK : fail("needs_reason", "Para bloquear una tarjeta hay que decir por qué.");
+    return reason?.trim() ? OK : fail("needs_reason", "Blocking a card needs a reason.");
   }
   if (!FLOW[card.status].includes(to)) {
-    return fail("transition", `No se puede pasar de "${card.status}" a "${to}". Desde aquí: ${FLOW[card.status].join(", ") || "ninguna"}.`);
+    return fail("transition", `Can't move from "${card.status}" to "${to}". Allowed from here: ${FLOW[card.status].join(", ") || "none"}.`);
   }
   if (to === "verified") return hasIndependentPass(card);
-  if (to === "done" && actor.kind !== "human") return fail("needs_human", "Solo tú puedes marcar una tarjeta como hecha.");
+  if (to === "done" && actor.kind !== "human") return fail("needs_human", "Only you can mark a card as done.");
   return OK;
 }
 
@@ -39,11 +39,11 @@ export function canMove(card: Card, to: CardStatus, actor: Actor, reason?: strin
  */
 export function hasIndependentPass(card: Card): RuleResult {
   const last = card.verdicts.at(-1);
-  if (!last || last.verdict !== "PASS") return fail("needs_pass", "Falta un veredicto PASS: el último veredicto no es PASS.");
+  if (!last || last.verdict !== "PASS") return fail("needs_pass", "Needs a PASS verdict: the latest verdict isn't PASS.");
   if (last.by.kind === "session" && last.by.sessionId === card.ownerSessionId) {
-    return fail("needs_pass", "El PASS lo dio la misma sesión que hizo el trabajo. Tiene que verificarlo otra.");
+    return fail("needs_pass", "The PASS came from the session that did the work. Another session has to verify it.");
   }
-  if (last.evidenceIds.length === 0) return fail("needs_pass", "El PASS no tiene evidencia (test, captura, video o log).");
+  if (last.evidenceIds.length === 0) return fail("needs_pass", "The PASS has no evidence (test, screenshot, video or log).");
   return OK;
 }
 

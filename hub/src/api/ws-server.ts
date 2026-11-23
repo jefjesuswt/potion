@@ -70,7 +70,7 @@ async function handleMessage(deps: WsServerDeps, ws: ServerWebSocket<ConnData>, 
     const env = ClientEnvelope.parse(JSON.parse(raw));
     id = env.id;
     if (env.type === "hello") return hello(deps, ws, env.id, env.payload);
-    if (!ws.data.authed) throw new ApiError("unauthorized", "Envía hello con el token primero.");
+    if (!ws.data.authed) throw new ApiError("unauthorized", "Send hello with the token first.");
     if (env.type === "client.presence") return presence(deps, ws, env.id, env.payload);
     const result = await deps.router.dispatch(env.type, env.payload, HUMAN_CONTEXT);
     ws.send(envelope("ack", { replyTo: env.id, result }));
@@ -81,13 +81,13 @@ async function handleMessage(deps: WsServerDeps, ws: ServerWebSocket<ConnData>, 
 
 function hello(deps: WsServerDeps, ws: ServerWebSocket<ConnData>, id: string, payload: unknown): void {
   if (ws.data.authed) {
-    ws.send(envelope("error", { replyTo: id, code: "already_authenticated", message: "Esta conexión ya hizo hello." }));
+    ws.send(envelope("error", { replyTo: id, code: "already_authenticated", message: "This connection already sent hello." }));
     return;
   }
   const p = ClientMessages.hello.safeParse(payload);
   if (!p.success || !deps.tokens.verify(p.data.token)) {
-    ws.send(envelope("error", { replyTo: id, code: "unauthorized", message: "Token inválido." }));
-    ws.close(4003, "token inválido");
+    ws.send(envelope("error", { replyTo: id, code: "unauthorized", message: "Invalid token." }));
+    ws.close(4003, "invalid token");
     return;
   }
   clearTimeout(ws.data.helloTimer);
@@ -112,8 +112,8 @@ function presence(deps: WsServerDeps, ws: ServerWebSocket<ConnData>, id: string,
 
 function toError(err: unknown): { code: ErrorCode; message: string } {
   if (err instanceof DomainError) return { code: err.code, message: err.message };
-  if (err instanceof SyntaxError) return { code: "bad_json", message: "JSON inválido." };
-  if (err && typeof err === "object" && "issues" in err) return { code: "bad_envelope", message: "Sobre inválido: { type, id, payload }." };
+  if (err instanceof SyntaxError) return { code: "bad_json", message: "Invalid JSON." };
+  if (err && typeof err === "object" && "issues" in err) return { code: "bad_envelope", message: "Invalid envelope: { type, id, payload }." };
   console.error("[ws] error inesperado", err);
   return { code: "internal", message: "Error interno del hub." };
 }

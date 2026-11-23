@@ -15,12 +15,12 @@ export class FolderBrowser {
 
   list(path?: string, showHidden = false): FolderListing {
     const dir = resolve(path?.trim() || this.home);
-    if (!existsSync(dir) || !statSync(dir).isDirectory()) throw new DomainError("invalid_path", `No es una carpeta: ${dir}`);
+    if (!existsSync(dir) || !statSync(dir).isDirectory()) throw new DomainError("invalid_path", `Not a folder: ${dir}`);
     let names: string[];
     try {
       names = readdirSync(dir);
     } catch {
-      throw new DomainError("invalid_path", `No tengo permiso para leer ${dir}`);
+      throw new DomainError("invalid_path", `No permission to read ${dir}`);
     }
     const entries = names
       .filter((n) => showHidden || !n.startsWith("."))

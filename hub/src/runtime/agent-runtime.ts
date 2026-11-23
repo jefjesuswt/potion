@@ -1,5 +1,5 @@
 import type { ZodRawShape } from "zod";
-import type { Quota, SessionEvent } from "../protocol/index.ts";
+import type { ModelOption, Quota, SessionEvent, SessionSettings } from "../protocol/index.ts";
 import type { Persona } from "../personas/persona.ts";
 
 /**
@@ -17,6 +17,8 @@ export type HubTool = {
 export type RuntimeStartSpec = {
   persona: Persona;
   projectDir: string;
+  /** Modelo, esfuerzo y modo de permisos de la sesión (los de la persona, salvo que se cambiaran). */
+  settings: SessionSettings;
   systemPromptAppend: string;
   /** Id de sesión del propio runtime, para reanudar (`resume`). */
   resumeId?: string;
@@ -50,6 +52,8 @@ export interface RuntimeCallbacks {
   onQuota(quota: Quota): void;
   onExit(error?: string): void;
   askPermission(ask: PermissionAsk, signal: AbortSignal): Promise<PermissionAnswer>;
+  /** Modelos que el runtime sabe usar (opcional: solo si puede consultarlos). */
+  onModels?(models: ModelOption[]): void;
 }
 
 /** Una sesión viva de agente. */
@@ -58,6 +62,8 @@ export interface AgentSession {
   send(text: string, mode: "steer" | "queue"): void;
   interrupt(): Promise<void>;
   stop(): void;
+  /** Cambia los ajustes en vivo. Solo existe si el runtime tiene la capacidad `liveSettings`. */
+  configure?(settings: SessionSettings): Promise<void>;
 }
 
 /** Lo que un runtime sabe hacer. El hub degrada lo que no esté (p. ej. steer → cola). */
@@ -68,6 +74,8 @@ export type RuntimeCapabilities = {
   hubTools: boolean;
   /** Cuenta para el límite de sesiones concurrentes (la cuota de Claude). */
   countsTowardLimit: boolean;
+  /** Puede cambiar modelo, esfuerzo y modo de permisos sin reiniciar la sesión. */
+  liveSettings: boolean;
 };
 
 /** Puerto hacia un runtime de agente (Claude Code vía SDK, opencode…). */

@@ -49,7 +49,7 @@ private fun UserBubble(item: TranscriptItem.User) {
     val c = Potion.colors
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
         if (item.mode != Mode.Steer) {
-            Text(if (item.mode == Mode.Queue) "En cola" else "Interrupción", style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(end = 6.dp, bottom = 2.dp))
+            Text(if (item.mode == Mode.Queue) "Queued" else "Interrupt", style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(end = 6.dp, bottom = 2.dp))
         }
         SelectionContainer {
             Text(
@@ -81,7 +81,7 @@ private fun ToolRow(item: TranscriptItem.Tool) {
     Column(
         Modifier.fillMaxWidth().animateContentSize()
             .background(c.surface2, PotionShapes.sm)
-            .clickable(role = Role.Button, onClickLabel = if (open) "Plegar" else "Ver resultado") { open = !open }
+            .clickable(role = Role.Button, onClickLabel = if (open) "Collapse" else "Show result") { open = !open }
             .padding(horizontal = 12.dp, vertical = 8.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -100,7 +100,7 @@ private fun ToolRow(item: TranscriptItem.Tool) {
             )
             Text(
                 when {
-                    item.running -> "en curso"
+                    item.running -> "running"
                     item.isError -> "error"
                     else -> if (open) "‹" else "›"
                 },
@@ -122,9 +122,9 @@ private fun ToolRow(item: TranscriptItem.Tool) {
 @Composable
 private fun TurnEndRow(item: TranscriptItem.TurnEnded) {
     val text = when (item.outcome) {
-        Outcome.Success -> "Turno terminado"
-        Outcome.Interrupted -> "Interrumpido"
-        Outcome.Error -> "El turno terminó con error"
+        Outcome.Success -> "Turn finished"
+        Outcome.Interrupted -> "Interrupted"
+        Outcome.Error -> "Turn ended with an error"
     }
     val cost = if (item.costUsd > 0) " · " + formatUsd(item.costUsd) else ""
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {

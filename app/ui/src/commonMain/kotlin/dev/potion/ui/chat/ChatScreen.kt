@@ -21,6 +21,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import dev.potion.shared.data.ModelRepository
 import dev.potion.shared.data.PermissionRepository
 import dev.potion.shared.data.SessionRepository
 import dev.potion.shared.data.TranscriptRepository
@@ -34,7 +35,7 @@ import dev.potion.ui.persona.PersonaLooks
 import dev.potion.ui.persona.toMascot
 
 /** Lo que el chat necesita del hub. */
-class ChatDeps(val sessions: SessionRepository, val transcripts: TranscriptRepository, val permissions: PermissionRepository)
+class ChatDeps(val sessions: SessionRepository, val transcripts: TranscriptRepository, val permissions: PermissionRepository, val models: ModelRepository)
 
 @Composable
 fun ChatScreen(
@@ -53,6 +54,7 @@ fun ChatScreen(
         deps.transcripts.open(session.id).collect { value = it }
     }
     val pending by deps.permissions.pending.collectAsState()
+    val models by deps.models.models.collectAsState()
     val mine = pending.filter { it.sessionId == session.id }
     val look = PersonaLooks.of(persona)
     val list = rememberLazyListState()
@@ -69,7 +71,7 @@ fun ChatScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 if (transcript.items.isEmpty() && mine.isEmpty()) {
-                    item { Text("Todavía no hay mensajes en esta sesión.", style = MaterialTheme.typography.bodySmall) }
+                    item { Text("No messages in this session yet.", style = MaterialTheme.typography.bodySmall) }
                 }
                 items(transcript.items, key = { it.key }) { TranscriptRow(it) }
                 items(mine, key = { "p:" + it.requestId }) { req ->
@@ -84,22 +86,29 @@ fun ChatScreen(
         }
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Composer(
-                agentName = persona?.name ?: "El agente",
+                agentName = persona?.name ?: "The agent",
                 busy = session.state.isBusy,
                 // Una sesión detenida (o con error) se reanuda al escribirle: el hub la retoma con su runtime.
                 enabled = connected && session.state != SessionState.Queued,
                 placeholder = when {
-                    !connected -> "Sin conexión con el hub"
-                    session.state == SessionState.Queued -> "En cola: arrancará cuando haya hueco"
-                    !session.state.isLive -> "Escribe para retomar la sesión…"
-                    session.state.isBusy -> "Escribe para redirigir a ${persona?.name ?: "la persona"}…"
-                    else -> "Escribe a ${persona?.name ?: "la persona"}…"
+                    !connected -> "Can't reach the hub"
+                    session.state == SessionState.Queued -> "Queued: it starts when there's a free slot"
+                    !session.state.isLive -> "Message to resume the session…"
+                    session.state.isBusy -> "Message ${persona?.name ?: "the agent"} to steer…"
+                    else -> "Message ${persona?.name ?: "the agent"}…"
                 },
                 onSend = { text, mode -> actions.run { deps.sessions.send(session.id, text, mode) } },
                 onInterrupt = { actions.run { deps.sessions.interrupt(session.id) } },
                 modifier = Modifier.widthIn(max = 720.dp),
             )
-            ComposerFooter(persona?.model ?: "", transcript.contextTokens, Modifier.widthIn(max = 720.dp))
+            ComposerFooter(
+                settings = session.settings.let { if (it.model.isEmpty()) it.copy(model = persona?.model ?: "") else it },
+                models = models,
+                contextTokens = transcript.contextTokens,
+                onChange = { s -> actions.run { deps.sessions.configure(session.id, s) } },
+                enabled = connected,
+                modifier = Modifier.widthIn(max = 720.dp),
+            )
         }
     }
 }

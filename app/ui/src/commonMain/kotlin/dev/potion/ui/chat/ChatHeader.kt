@@ -54,27 +54,27 @@ fun ChatHeader(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            if (onBack != null) IconButton(onBack) { Icon(PotionIcons.Back, "Volver", Modifier.size(20.dp)) }
+            if (onBack != null) IconButton(onBack) { Icon(PotionIcons.Back, "Back", Modifier.size(20.dp)) }
             Mascot(look.shape, look.color, session.state.toMascot(), 28.dp, primary = look.primary, modifier = Modifier.padding(start = if (onBack == null) 8.dp else 0.dp))
             Text(persona?.name ?: session.personaId, style = MaterialTheme.typography.titleSmall)
             Text("/", color = c.muted)
             Box {
                 TextButton({ menu = true }, modifier = Modifier.widthIn(max = 320.dp)) {
                     Text(sessionLabel(session), color = c.fg, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                    Icon(PotionIcons.ChevronDown, "Cambiar sesión", Modifier.padding(start = 4.dp).size(14.dp), tint = c.muted)
+                    Icon(PotionIcons.ChevronDown, "Switch session", Modifier.padding(start = 4.dp).size(14.dp), tint = c.muted)
                 }
                 DropdownMenu(menu, { menu = false }) {
-                    Text("Sesiones de ${persona?.name ?: "esta persona"}", style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
+                    Text("${persona?.name ?: "This persona"}'s sessions", style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
                     siblings.forEach { s ->
                         DropdownMenuItem(
-                            text = { Text(sessionLabel(s) + if (s.id == session.id) " · actual" else "", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                            text = { Text(sessionLabel(s) + if (s.id == session.id) " · current" else "", maxLines = 1, overflow = TextOverflow.Ellipsis) },
                             leadingIcon = { Mascot(look.shape, look.color, s.state.toMascot(), 18.dp) },
                             onClick = { menu = false; onSelectSession(s.id) },
                         )
                     }
                     HorizontalDivider()
                     DropdownMenuItem(
-                        text = { Text("Nueva sesión · contexto limpio") },
+                        text = { Text("New session · fresh context") },
                         leadingIcon = { Icon(PotionIcons.Plus, null, Modifier.size(16.dp)) },
                         onClick = { menu = false; onNewSession() },
                     )
@@ -88,4 +88,4 @@ fun ChatHeader(
 }
 
 /** El hub titula las sesiones "Ada · plan fase 2": la persona ya está al lado, así que sobra. */
-fun sessionLabel(s: SessionSummary): String = s.title.substringAfter(" · ", s.title).ifBlank { "Sesión" }
+fun sessionLabel(s: SessionSummary): String = s.title.substringAfter(" · ", s.title).ifBlank { "Session" }

@@ -35,11 +35,20 @@ fun SessionState?.toMascot(): MascotState = when (this) {
 
 /** Texto del estado (los colores nunca van solos). */
 fun SessionState.label(): String = when (this) {
-    SessionState.Queued -> "En cola"
-    SessionState.Starting -> "Arrancando"
-    SessionState.Idle -> "Lista"
-    SessionState.Running -> "Trabajando"
-    SessionState.WaitingPermission -> "Esperando permiso"
-    SessionState.Stopped -> "Detenida"
+    SessionState.Queued -> "Queued"
+    SessionState.Starting -> "Starting"
+    SessionState.Idle -> "Ready"
+    SessionState.Running -> "Working"
+    SessionState.WaitingPermission -> "Waiting for permission"
+    SessionState.Stopped -> "Stopped"
     SessionState.Error -> "Error"
+}
+
+/** Nombre visible del rol. El id de persona.yaml no cambia: es el nombre del archivo del rol en roles/. */
+fun roleLabel(role: String): String = when (role) {
+    "coordinador" -> "Coordinator"
+    "worker" -> "Worker"
+    "verificador" -> "Verifier"
+    "revisor" -> "Reviewer"
+    else -> role.replaceFirstChar { it.uppercase() }
 }

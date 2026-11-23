@@ -103,7 +103,7 @@ describe("coordinador", () => {
 
     const noGit = await call(ada, "session_start", { personaId: "kai", brief: "x", worktree: true, projectDir: t.projectDir });
     expect(noGit).toMatchObject({ isError: true });
-    expect(noGit.text).toContain("No es un repositorio git");
+    expect(noGit.text).toContain("Not a git repository");
   });
 
   test("le cambia la tarea a un worker (steer, queue, interrupt); no puede tocar sesiones que no lanzó", async () => {

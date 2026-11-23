@@ -5,12 +5,13 @@ import type { SessionService } from "../sessions/session-service.ts";
 import type { SessionQueries } from "../sessions/session-queries.ts";
 import type { FolderBrowser } from "../workspace/folder-browser.ts";
 import type { GithubRepos } from "../workspace/github-repos.ts";
+import type { ModelCatalog } from "../models/model-catalog.ts";
 import { ApiError, type HandlerMap } from "./router.ts";
 
 /** Handlers de personas. */
 export const personaHandlers = (personas: PersonaRepository): HandlerMap => ({
   "personas.list": () =>
-    personas.list().map((p) => ({ id: p.id, name: p.name, role: p.role, model: p.model, color: p.color })),
+    personas.list().map((p) => ({ id: p.id, name: p.name, role: p.role, model: p.model, color: p.color, effort: p.effort ?? null, permissionMode: p.permissionMode })),
 });
 
 /** Handlers de sesiones. */
@@ -20,14 +21,20 @@ export const sessionHandlers = (sessions: SessionService, queries: SessionQuerie
   "session.send": ({ sessionId, text, mode }, { actor }) => sessions.send(sessionId, text, mode, actor),
   "session.interrupt": ({ sessionId, text }, { actor }) => sessions.interrupt(sessionId, text, actor),
   "session.stop": ({ sessionId }, { actor }) => sessions.stop(sessionId, { actor }),
+  "session.configure": ({ sessionId, ...patch }, { actor }) => sessions.configure(sessionId, patch, actor),
   "session.history": ({ sessionId, afterSeq, limit }) => queries.history(sessionId, afterSeq, limit),
+});
+
+/** Modelos que se pueden elegir (catálogo de la cuenta, o el de reserva). */
+export const modelHandlers = (models: ModelCatalog): HandlerMap => ({
+  "models.list": () => models.list(),
 });
 
 /** Handlers de permisos. */
 export const permissionHandlers = (permissions: PermissionBroker): HandlerMap => ({
   "permissions.list": () => permissions.list(),
   "permission.respond": (p) => {
-    if (!permissions.respond(p)) throw new ApiError("not_pending", "Esa petición de permiso ya no está pendiente.");
+    if (!permissions.respond(p)) throw new ApiError("not_pending", "That permission request is no longer pending.");
   },
 });
 

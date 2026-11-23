@@ -4,6 +4,7 @@ import dev.potion.shared.client.HubClient
 import dev.potion.shared.client.HubEndpoint
 import dev.potion.shared.client.SeqStore
 import dev.potion.shared.data.EnvironmentRepository
+import dev.potion.shared.data.ModelRepository
 import dev.potion.shared.data.PermissionRepository
 import dev.potion.shared.data.PersonaRepository
 import dev.potion.shared.data.QuotaRepository
@@ -45,6 +46,7 @@ class PotionGraph(
     val permissions = PermissionRepository(hub, scope)
     val quota = QuotaRepository(hub, scope)
     val environments = EnvironmentRepository(hub)
+    val models = ModelRepository(hub, scope)
 
     init {
         hub.start()

@@ -1,3 +1,4 @@
+import { settingsFor } from "../src/sessions/session-service.ts";
 import { afterEach, describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -71,7 +72,7 @@ function opencodeHarness(script: Array<() => ReturnType<typeof fakeProcess>>) {
   };
   const { personasDir } = tempHome();
   const persona = { ...new PersonaRepository(personasDir).get("kai")!, runtime: "opencode", model: "opencode-go/deepseek-v4.1-flash", agent: "plan" };
-  const session = runtime.start({ persona, projectDir: "/tmp", systemPromptAppend: "ERES REX" }, cb);
+  const session = runtime.start({ persona, projectDir: "/tmp", settings: settingsFor(persona), systemPromptAppend: "ERES REX" }, cb);
   return { calls, procs, events, ids, session };
 }
 
@@ -145,7 +146,7 @@ describe("registro de runtimes en el hub", () => {
 
 /** Runtime que responde con un texto fijo por persona y guarda lo que recibió. */
 class ScriptedRuntime implements AgentRuntime {
-  readonly capabilities = { steer: true, hubTools: false, countsTowardLimit: true };
+  readonly capabilities = { steer: true, hubTools: false, countsTowardLimit: true, liveSettings: false };
   readonly prompts: { soul: string; system: string; prompt: string; dir: string }[] = [];
   constructor(private readonly answer: (spec: RuntimeStartSpec, prompt: string) => string) {}
   start(spec: RuntimeStartSpec, cb: RuntimeCallbacks): AgentSession {

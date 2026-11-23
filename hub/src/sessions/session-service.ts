@@ -1,6 +1,6 @@
 import { basename } from "node:path";
 import { existsSync, mkdirSync, statSync } from "node:fs";
-import type { Actor, SessionSummary } from "../protocol/index.ts";
+import type { Actor, SessionSettings, SessionSummary } from "../protocol/index.ts";
 import type { PersonaRepository } from "../personas/persona-repository.ts";
 import type { Persona } from "../personas/persona.ts";
 import type { PermissionBroker } from "../permissions/permission-broker.ts";
@@ -54,11 +54,11 @@ export class SessionService {
   }
 
   /** Si la lanza una sesión (el coordinador), queda como su hija. */
-  start(input: { personaId: string; projectDir?: string; title?: string; text?: string }, actor: Actor = HUMAN): SessionSummary {
+  start(input: { personaId: string; projectDir?: string; title?: string; text?: string } & Partial<SessionSettings>, actor: Actor = HUMAN): SessionSummary {
     const persona = this.requirePersona(input.personaId);
     const projectDir = input.projectDir ?? this.chatsDir();
     if (!existsSync(projectDir) || !statSync(projectDir).isDirectory()) {
-      throw new SessionError("invalid", `El proyecto no existe: ${projectDir}`);
+      throw new SessionError("invalid", `Project folder not found: ${projectDir}`);
     }
     const admission = this.d.scheduler.admit(this.slotsFor(persona));
     if (!admission.ok && !admission.queueable) throw new SessionError("capacity", admission.reason);
@@ -71,6 +71,7 @@ export class SessionService {
       state: admission.ok ? "starting" : "queued",
       runtimeSessionId: null,
       parentSessionId: actor.kind === "session" ? actor.sessionId : null,
+      ...settingsFor(persona, input),
       createdAt: now,
       updatedAt: now,
     };
@@ -85,11 +86,33 @@ export class SessionService {
     return this.d.chatsDir;
   }
 
+  /**
+   * Cambia modelo, esfuerzo o modo. Se guarda siempre; si la sesión está viva, se aplica en el acto
+   * (si el runtime no sabe hacerlo en vivo, se pide detenerla antes). Una sesión detenida lo usa al reanudarse.
+   */
+  async configure(sessionId: string, patch: Partial<SessionSettings>, actor: Actor = HUMAN): Promise<SessionSummary> {
+    const record = this.requireControllable(sessionId, actor);
+    const next: SessionSettings = {
+      model: patch.model ?? record.model,
+      effort: patch.effort !== undefined ? patch.effort : record.effort,
+      permissionMode: patch.permissionMode ?? record.permissionMode,
+    };
+    const live = this.live.get(sessionId);
+    if (live) {
+      if (!live.agent.configure) {
+        throw new SessionError("invalid", "This runtime can't change model or mode in a live session: stop it and try again.");
+      }
+      await live.agent.configure(next);
+    }
+    this.d.sessions.updateSettings(sessionId, next, this.now());
+    return toSummary(this.requireRecord(sessionId));
+  }
+
   /** Si la sesión no está viva (p. ej. tras reiniciar el hub), se reanuda con el runtime. */
   send(sessionId: string, text: string, mode: "steer" | "queue", actor: Actor = HUMAN): void {
     const record = this.requireControllable(sessionId, actor);
     if (record.state === "queued") {
-      throw new SessionError("not_live", "La sesión está en cola; arrancará cuando haya hueco.");
+      throw new SessionError("not_live", "The session is queued; it starts when there's a free slot.");
     }
     const session = this.liveOrResume(sessionId);
     this.d.recorder.record(sessionId, { kind: "user_message", text, mode });
@@ -100,7 +123,7 @@ export class SessionService {
   async interrupt(sessionId: string, text?: string, actor: Actor = HUMAN): Promise<void> {
     this.requireControllable(sessionId, actor);
     const session = this.live.get(sessionId);
-    if (!session) throw new SessionError("not_live", "La sesión no está activa.");
+    if (!session) throw new SessionError("not_live", "The session isn't active.");
     // Sin turno en curso no hay nada que cortar: interrumpir marcaría como "interrupted" el turno siguiente.
     if (this.requireRecord(sessionId).state !== "idle") {
       // Registrar la espera antes de interrumpir: el turn_end del turno cortado puede llegar enseguida.
@@ -204,7 +227,7 @@ export class SessionService {
       return this.launch(record, persona);
     } catch (err) {
       this.failToStart(sessionId, "No pude reanudar la sesión", err);
-      throw new SessionError("not_live", `No pude reanudar la sesión: ${(err as Error).message}`);
+      throw new SessionError("not_live", `Couldn't resume the session: ${(err as Error).message}`);
     }
   }
 
@@ -231,7 +254,7 @@ export class SessionService {
 
   private requirePersona(id: string): Persona {
     const persona = this.d.personas.get(id);
-    if (!persona) throw new SessionError("not_found", `No existe la persona "${id}".`);
+    if (!persona) throw new SessionError("not_found", `Persona "${id}" not found.`);
     return persona;
   }
 
@@ -242,14 +265,14 @@ export class SessionService {
   private requireControllable(sessionId: string, actor: Actor): SessionRecord {
     const record = this.requireRecord(sessionId);
     if (actor.kind === "session" && record.parentSessionId !== actor.sessionId) {
-      throw new SessionError("forbidden", "Una sesión solo puede controlar a las sesiones que lanzó.");
+      throw new SessionError("forbidden", "A session can only control the sessions it started.");
     }
     return record;
   }
 
   private requireRecord(id: string): SessionRecord {
     const record = this.d.sessions.get(id);
-    if (!record) throw new SessionError("not_found", `No existe la sesión "${id}".`);
+    if (!record) throw new SessionError("not_found", `Session "${id}" not found.`);
     return record;
   }
 }
@@ -259,4 +282,13 @@ export function titleFrom(text?: string): string | undefined {
   const line = text?.trim().split("\n")[0]?.trim();
   if (!line) return undefined;
   return line.length <= 48 ? line : line.slice(0, 47).trimEnd() + "…";
+}
+
+/** Ajustes de una sesión nueva: los indicados al crearla y, para el resto, los de la persona. */
+export function settingsFor(persona: Persona, input: Partial<SessionSettings> = {}): SessionSettings {
+  return {
+    model: input.model ?? persona.model,
+    effort: input.effort !== undefined ? input.effort : (persona.effort ?? null),
+    permissionMode: input.permissionMode ?? persona.permissionMode,
+  };
 }

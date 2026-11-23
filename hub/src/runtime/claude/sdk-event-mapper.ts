@@ -20,6 +20,14 @@ export class SdkEventMapper {
 
   constructor(private readonly now: () => number = Date.now) {}
 
+  /**
+   * El hub acaba de enviar un mensaje: hay turno aunque el SDK aún no haya emitido nada.
+   * Sin esto, interrumpir antes del primer token cerraba el turno como "error" en vez de "interrupted".
+   */
+  markTurnStarted(): void {
+    this.turnActive = true;
+  }
+
   /** Solo cuenta si hay un turno en curso; si no, el siguiente turno saldría marcado como interrumpido. */
   markInterrupted(): void {
     if (this.turnActive) this.interrupted = true;

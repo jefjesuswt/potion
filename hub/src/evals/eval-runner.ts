@@ -1,3 +1,4 @@
+import { settingsFor } from "../sessions/session-service.ts";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -105,7 +106,7 @@ export class EvalRunner {
   }
 
   private spec(persona: Persona, dir: string) {
-    return { persona, projectDir: dir, systemPromptAppend: composePersonaPrompt(persona, this.d.roles.get(persona.role)), hubTools: [] };
+    return { persona, settings: settingsFor(persona), projectDir: dir, systemPromptAppend: composePersonaPrompt(persona, this.d.roles.get(persona.role)), hubTools: [] };
   }
 
   private judgePrompt(req: EvalRequest, blindOutputs: string[]): string {
@@ -132,7 +133,7 @@ export class EvalRunner {
 
   private requirePersona(id: string): Persona {
     const p = this.d.personas.get(id);
-    if (!p) throw new DomainError("not_found", `No existe la persona "${id}".`);
+    if (!p) throw new DomainError("not_found", `Persona "${id}" not found.`);
     return p;
   }
 }

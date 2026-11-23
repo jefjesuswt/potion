@@ -15,7 +15,7 @@ export class SessionQueries {
   }
 
   history(sessionId: string, afterSeq?: number, limit?: number): StoredEvent[] {
-    if (!this.sessions.get(sessionId)) throw new SessionError("not_found", `No existe la sesión "${sessionId}".`);
+    if (!this.sessions.get(sessionId)) throw new SessionError("not_found", `Session "${sessionId}" not found.`);
     return this.events.forSession(sessionId, afterSeq, limit);
   }
 }

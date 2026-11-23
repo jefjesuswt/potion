@@ -74,10 +74,10 @@ export class BoardService {
   assign(cardId: string, input: { ownerSessionId?: string; assignees?: string[] }): Card {
     const card = this.require(cardId);
     if (input.ownerSessionId && !this.d.sessions.exists(input.ownerSessionId)) {
-      throw new BoardError("not_found", `No existe la sesión "${input.ownerSessionId}".`);
+      throw new BoardError("not_found", `Session "${input.ownerSessionId}" not found.`);
     }
     const unknown = (input.assignees ?? []).filter((id) => !this.d.personas.exists(id));
-    if (unknown.length) throw new BoardError("not_found", `No existe la persona: ${unknown.join(", ")}.`);
+    if (unknown.length) throw new BoardError("not_found", `Unknown persona: ${unknown.join(", ")}.`);
     return this.commit({ ...card, ...definedOnly(input) });
   }
 
@@ -138,7 +138,7 @@ function definedOnly<T extends object>(o: T): Partial<T> {
 
 function requireTitle(title: string): string {
   const trimmed = title.trim();
-  if (!trimmed) throw new BoardError("invalid", "El título no puede estar vacío.");
+  if (!trimmed) throw new BoardError("invalid", "The title can't be empty.");
   return trimmed;
 }
 

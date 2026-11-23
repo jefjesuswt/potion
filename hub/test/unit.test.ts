@@ -104,6 +104,17 @@ describe("SdkEventMapper", () => {
     expect((m.map(result as never)[0] as any).event.outcome).toBe("error");
   });
 
+  test("interrumpir justo después de enviar, antes de que el SDK emita nada, cierra el turno como interrumpido", () => {
+    const m = mapper();
+    m.markTurnStarted(); // el hub acaba de enviar el mensaje
+    m.markInterrupted();
+    const result = { type: "result", subtype: "error_during_execution", num_turns: 0, total_cost_usd: 0, usage: {} };
+    expect((m.map(result as never)[0] as any).event.outcome).toBe("interrupted");
+    // Sin turno en curso, interrumpir no marca el siguiente.
+    m.markInterrupted();
+    expect((m.map({ ...result, subtype: "success" } as never)[0] as any).event.outcome).toBe("success");
+  });
+
   test("rate_limit_event → cuota con ventanas de 5 h y 7 días", () => {
     const [item] = mapper().map({
       type: "rate_limit_event",
@@ -199,7 +210,7 @@ describe("QuotaMeter", () => {
     meter.update(q(0.5));
     meter.update(q(0.72));
     meter.update(q(0.8));
-    expect(notices).toEqual(["Cuota de 5 h al 72 %."]);
+    expect(notices).toEqual(["5-hour quota at 72%."]);
     expect(meter.current()?.fiveHour?.utilization).toBe(0.8);
   });
 });

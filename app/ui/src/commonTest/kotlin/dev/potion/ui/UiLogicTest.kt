@@ -5,6 +5,8 @@ import dev.potion.shared.protocol.SessionState
 import dev.potion.shared.protocol.SessionSummary
 import dev.potion.ui.chat.contextFraction
 import dev.potion.ui.chat.formatUsd
+import dev.potion.ui.chat.effortLabel
+import dev.potion.ui.chat.modeLabel
 import dev.potion.ui.chat.modelLabel
 import dev.potion.ui.environment.breadcrumb
 import dev.potion.ui.environment.recentFolders
@@ -19,7 +21,7 @@ import kotlin.test.assertEquals
 
 class UiLogicTest {
     private fun session(id: String, persona: String, state: SessionState, updated: Long = 1) =
-        SessionSummary(id, persona, "/p", "Ada · $id", state, null, 1, updated)
+        SessionSummary(id, persona, "/p", "Ada · $id", state, parentSessionId = null, createdAt = 1, updatedAt = updated)
 
     private val ada = PersonaSummary("ada", "Ada", "coordinador", "opus", "purple")
     private val kai = PersonaSummary("kai", "Kai", "worker", "sonnet", "teal")
@@ -77,5 +79,11 @@ class UiLogicTest {
         assertEquals("claude-x", modelLabel("claude-x"))
         assertEquals(0.25f, contextFraction(50_000))
         assertEquals(1f, contextFraction(999_000))
+    }
+
+    @Test fun etiquetasDelPie() {
+        assertEquals("Opus 5.5 (1M)", modelLabel("claude-opus-5-5[1m]", listOf(dev.potion.shared.protocol.ModelOption("claude-opus-5-5[1m]", "Opus 5.5 (1M)"))))
+        assertEquals("Default", effortLabel(null))
+        assertEquals("Manual", modeLabel(dev.potion.shared.protocol.PermissionMode.Default))
     }
 }

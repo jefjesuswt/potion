@@ -6,6 +6,8 @@ import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 
 /**
  * Un mensaje app → hub con el tipo de su payload (P) y de su `ack.result` (R).
@@ -35,7 +37,15 @@ private object EmptySerializer : KSerializer<Empty> {
 @Serializable data class Presence(val foreground: Boolean)
 @Serializable data class SessionsListPayload(val personaId: String? = null)
 /** Sin [projectDir], la sesión es de solo chatear (el hub la pone en ~/.potion/chats). */
-@Serializable data class SessionStartPayload(val personaId: String, val projectDir: String? = null, val title: String? = null, val text: String? = null)
+@Serializable data class SessionStartPayload(
+    val personaId: String,
+    val projectDir: String? = null,
+    val title: String? = null,
+    val text: String? = null,
+    val model: String? = null,
+    val effort: EffortLevel? = null,
+    val permissionMode: PermissionMode? = null,
+)
 @Serializable data class SessionSendPayload(val sessionId: String, val text: String, val mode: SendMode)
 @Serializable data class SessionInterruptPayload(val sessionId: String, val text: String? = null)
 @Serializable data class SessionStopPayload(val sessionId: String)
@@ -59,9 +69,23 @@ object Requests {
     val PermissionsList = Request("permissions.list", none, ListSerializer(PermissionRequest.serializer()))
     val PermissionRespond = Request("permission.respond", PermissionRespondPayload.serializer(), EmptySerializer)
 
+    /**
+     * El payload se arma a mano (ver [sessionConfigurePayload]): `effort: null` significa "el del modelo"
+     * y tiene que viajar, mientras que ProtocolJson omite los nulos.
+     */
+    val SessionConfigure = Request("session.configure", JsonObject.serializer(), SessionSummary.serializer())
+    val ModelsList = Request("models.list", none, ListSerializer(ModelOption.serializer()))
     val FsList = Request("fs.list", FsListPayload.serializer(), FolderListing.serializer())
     val GithubRepos = Request("github.repos", none, ListSerializer(GithubRepo.serializer()))
     val GithubClone = Request("github.clone", GithubClonePayload.serializer(), ClonedRepo.serializer())
 
     val NoPayload: JsonObject = JsonObject(emptyMap())
+}
+
+/** Payload de `session.configure` con todos los ajustes, incluido `effort: null` explícito. */
+fun sessionConfigurePayload(sessionId: String, s: SessionSettings): JsonObject = buildJsonObject {
+    put("sessionId", sessionId)
+    put("model", s.model)
+    put("effort", s.effort?.let { ProtocolJson.encodeToJsonElement(EffortLevel.serializer(), it) } ?: JsonNull)
+    put("permissionMode", ProtocolJson.encodeToJsonElement(PermissionMode.serializer(), s.permissionMode))
 }

@@ -31,7 +31,33 @@ data class PersonaSummary(
     val role: String,
     val model: String,
     val color: String? = null,
-)
+    /** Ajustes por defecto de sus sesiones nuevas. */
+    val effort: EffortLevel? = null,
+    val permissionMode: PermissionMode = PermissionMode.Default,
+) {
+    val defaultSettings: SessionSettings get() = SessionSettings(model, effort, permissionMode)
+}
+
+/** Esfuerzo de razonamiento (Agent SDK). */
+@Serializable
+enum class EffortLevel {
+    @SerialName("low") Low, @SerialName("medium") Medium, @SerialName("high") High,
+    @SerialName("xhigh") XHigh, @SerialName("max") Max,
+}
+
+/** Modo de permisos. La app ofrece Auto, Plan y Manual (= default). */
+@Serializable
+enum class PermissionMode {
+    @SerialName("default") Default, @SerialName("acceptEdits") AcceptEdits, @SerialName("plan") Plan,
+    @SerialName("dontAsk") DontAsk, @SerialName("auto") Auto,
+}
+
+/** Cómo trabaja una sesión: modelo, esfuerzo (null = el del modelo) y modo de permisos. */
+data class SessionSettings(val model: String, val effort: EffortLevel?, val permissionMode: PermissionMode)
+
+/** Un modelo elegible y los niveles de esfuerzo que admite (vacío: no admite esfuerzo). */
+@Serializable
+data class ModelOption(val value: String, val displayName: String, val efforts: List<EffortLevel> = emptyList())
 
 @Serializable
 data class SessionSummary(
@@ -41,9 +67,14 @@ data class SessionSummary(
     val title: String,
     val state: SessionState,
     val parentSessionId: String? = null,
+    val model: String = "",
+    val effort: EffortLevel? = null,
+    val permissionMode: PermissionMode = PermissionMode.Default,
     val createdAt: Long,
     val updatedAt: Long,
-)
+) {
+    val settings: SessionSettings get() = SessionSettings(model, effort, permissionMode)
+}
 
 @Serializable
 data class PermissionRequest(

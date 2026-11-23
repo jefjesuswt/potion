@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { Card } from "./board.ts";
+import { ModelOption } from "./session-settings.ts";
 import type { ClientMessageType } from "./client-messages.ts";
 import { FolderListing, GithubRepo, HubMessages, PermissionRequest, PersonaSummary, SessionSummary } from "./hub-messages.ts";
 
@@ -19,6 +20,8 @@ export const ClientResponses = {
   "personas.list": z.array(PersonaSummary),
   "sessions.list": z.array(SessionSummary),
   "session.start": SessionSummary,
+  "session.configure": SessionSummary,
+  "models.list": z.array(ModelOption),
   "session.send": Empty,
   "session.interrupt": Empty,
   "session.stop": Empty,
