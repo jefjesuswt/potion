@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, writeFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, basename } from "node:path";
 import { FolderBrowser } from "../src/workspace/folder-browser.ts";
 import { GithubRepos } from "../src/workspace/github-repos.ts";
 import type { CommandResult } from "../src/shared/run-command.ts";
@@ -22,7 +22,7 @@ describe("sesiones sin entorno", () => {
     current = await startTestHub();
     const { client, runtime } = current;
     const s = (await client.request("session.start", { personaId: "kai", text: "¿Qué opinas de los monorepos?\nDetalles…" })) as { projectDir: string; title: string };
-    expect(s.projectDir.endsWith("/chats")).toBe(true);
+    expect(basename(s.projectDir)).toBe("chats");
     expect(existsSync(s.projectDir)).toBe(true);
     expect(runtime.last.spec.projectDir).toBe(s.projectDir);
     expect(s.title).toBe("Kai · ¿Qué opinas de los monorepos?");

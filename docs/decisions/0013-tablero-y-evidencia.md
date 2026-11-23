@@ -54,5 +54,9 @@ La evidencia es una ruta en el disco del hub. La app no puede leerla, y el repro
 - **Gradle** necesita `JAVA_TOOL_OPTIONS=-Djdk.net.unixdomain.tmpdir=<una carpeta sin nombres 8.3>`. Si no, falla con `Unable to establish loopback connection`.
 - **Bun 1.3.14 para Windows**:
   - `expect(promesa).rejects` se cuelga cuando el rechazo depende de E/S (WebSocket, fetch). Los tests del hub usan ahora `rejectionOf(p)` (`hub/test/fakes/rejection.ts`), que devuelve el error y falla si la promesa se resuelve.
-  - `server.stop(true)` no termina si el servidor cerró antes una conexión (p. ej. el 4003 de un token malo). Por eso algunos tests de `hub.test.ts` y `sad-paths.test.ts` aún se cuelgan en Windows, en el `hub.close()` del final.
+  - `server.stop(true)` no resuelve nunca si el servidor cerró antes una conexión con código (el 4001 o el 4003), aunque el puerto queda libre al momento. `hub.close()` lo espera con un tope de 1 s.
+  - Dos tests dependían de Linux:
+    - una ruta con `/`: ahora compara con `basename`;
+    - un enlace simbólico: en Windows pide modo desarrollador; sin permiso, ese caso se salta.
+  - Con esto la suite del hub pasa en Windows salvo `control-android.test.ts`: sus scripts son bash para Linux (adb, kvm-turn).
 - **`LocalHubTest`**: la comprobación de permisos POSIX no aplica en Windows.

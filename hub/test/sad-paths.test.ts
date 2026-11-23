@@ -337,8 +337,9 @@ describe("sad paths: tablero", () => {
     const card = await newCard(t);
     const outside = mkdtempSync(join(tmpdir(), "potion-fuera-"));
     writeFileSync(join(outside, "secreto.txt"), "x");
-    symlinkSync(join(outside, "secreto.txt"), join(t.projectDir, "enlace.txt"));
-    const attempts = [join(outside, "secreto.txt"), "../../../../etc/passwd", join(t.projectDir, "..", "..", "etc", "passwd"), "/etc/passwd", "/etc/no-existe-potion", "enlace.txt"];
+    const attempts = [join(outside, "secreto.txt"), "../../../../etc/passwd", join(t.projectDir, "..", "..", "etc", "passwd"), "/etc/passwd", "/etc/no-existe-potion"];
+    // En Windows crear enlaces simbólicos pide modo desarrollador o administrador: sin permiso, ese caso se salta.
+    if (trySymlink(join(outside, "secreto.txt"), join(t.projectDir, "enlace.txt"))) attempts.push("enlace.txt");
     for (const path of attempts) {
       expect(await rejectionOf(attach(t, card.id, path))).toMatchObject({ code: "invalid_path" });
     }
@@ -435,3 +436,13 @@ describe("sad paths: configuración", () => {
     expect(loadConfig(homeWith("")).maxConcurrentSessions).toBe(2);
   });
 });
+
+function trySymlink(target: string, path: string): boolean {
+  try {
+    symlinkSync(target, path);
+    return true;
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === "EPERM") return false;
+    throw err;
+  }
+}
