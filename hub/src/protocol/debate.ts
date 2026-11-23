@@ -1,0 +1,44 @@
+import { z } from "zod";
+
+/** Tope de turnos que se puede pedir a un debate (cada intervención o pase cuenta uno). */
+export const DEBATE_MAX_TURNS = 100;
+
+/** Un turno: lo que dijo una persona, o que pasó. */
+export const DebateTurn = z.object({
+  personaId: z.string(),
+  round: z.number().int().nonnegative(),
+  text: z.string(),
+  passed: z.boolean(),
+  at: z.number(),
+});
+export type DebateTurn = z.infer<typeof DebateTurn>;
+
+/**
+ * Por qué se cerró: others_passed = todos pasaron menos quien abrió la ronda (la regla que manda);
+ * all_passed = pasaron todos; coordinator = el coordinador dio el debate por cerrado; max_turns = se
+ * agotaron los turnos; user = lo cerraste tú; error = una sesión no pudo seguir.
+ */
+export const DebateEnd = z.enum(["others_passed", "all_passed", "coordinator", "max_turns", "user", "error"]);
+export type DebateEnd = z.infer<typeof DebateEnd>;
+
+/**
+ * Un debate en grupo (docs/decisions/0021): las personas hablan por rondas, una cada vez, y cada una puede
+ * pasar. La ronda r la abre `personaIds[r % n]`.
+ */
+export const Debate = z.object({
+  id: z.string(),
+  topic: z.string(),
+  personaIds: z.array(z.string()).min(2),
+  maxTurns: z.number().int().positive(),
+  /** La sesión de cada persona (su lado del debate), por id de persona. */
+  sessionIds: z.record(z.string(), z.string()),
+  turns: z.array(DebateTurn),
+  round: z.number().int().nonnegative(),
+  /** A quién le toca; null si está cerrado. */
+  speaking: z.string().nullable(),
+  status: z.enum(["running", "closed"]),
+  endedBy: DebateEnd.nullable(),
+  createdAt: z.number(),
+  updatedAt: z.number(),
+});
+export type Debate = z.infer<typeof Debate>;

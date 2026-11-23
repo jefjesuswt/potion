@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { CardStatus, EvidenceKind, VerdictValue } from "./board.ts";
+import { DEBATE_MAX_TURNS } from "./debate.ts";
 import { PersonaProfile, UserProfile } from "./persona-config.ts";
 import { SessionSettings } from "./session-settings.ts";
 
@@ -91,6 +92,18 @@ export const ClientMessages = {
     reason: z.string().min(1),
     evidenceIds: z.array(z.string()).default([]),
   }),
+  "debates.list": z.object({}),
+  /** Abre un debate en grupo: las personas hablan por rondas en el orden dado (docs/decisions/0021). */
+  "debate.start": z.object({
+    topic: z.string().min(1),
+    personaIds: z.array(z.string()).min(2),
+    /** Turnos entre todos (cada intervención o pase cuenta uno). */
+    maxTurns: z.number().int().min(1).max(DEBATE_MAX_TURNS).default(20),
+    /** Carpeta de las sesiones; sin ella, `~/.potion/chats`. */
+    projectDir: z.string().optional(),
+  }),
+  /** Lo cierras tú: nadie más habla. */
+  "debate.close": z.object({ debateId: z.string() }),
 } as const;
 
 export type ClientMessageType = keyof typeof ClientMessages;

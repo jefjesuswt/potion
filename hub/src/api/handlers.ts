@@ -1,4 +1,5 @@
 import type { CardReview } from "../board/card-review.ts";
+import type { DebateService } from "../debates/debate-service.ts";
 import type { BoardService } from "../board/board-service.ts";
 import type { EvidenceLinks } from "../board/evidence-links.ts";
 import type { PersonaRepository } from "../personas/persona-repository.ts";
@@ -88,4 +89,11 @@ export const boardHandlers = (board: BoardService, links: EvidenceLinks, review:
   "evidence.link": ({ cardId, evidenceId }) => links.link(cardId, evidenceId),
   "verdict.submit": ({ cardId, ...input }, { actor }) => board.submitVerdict(cardId, input, actor),
   "card.review": ({ cardId, personaId }, { actor }) => review.request(cardId, personaId, actor),
+});
+
+/** Debates en grupo. */
+export const debateHandlers = (debates: DebateService): HandlerMap => ({
+  "debates.list": () => debates.list(),
+  "debate.start": (p, { actor }) => debates.open(p, actor),
+  "debate.close": ({ debateId }) => debates.close(debateId),
 });

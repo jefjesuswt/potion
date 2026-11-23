@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { dirname, join } from "node:path";
 import { createHubBus } from "./hub-events.ts";
 import { Router } from "./api/router.ts";
-import { boardHandlers, changesHandlers, modelHandlers, personaHandlers, permissionHandlers, sessionHandlers, workspaceHandlers } from "./api/handlers.ts";
+import { boardHandlers, changesHandlers, debateHandlers, modelHandlers, personaHandlers, permissionHandlers, sessionHandlers, workspaceHandlers } from "./api/handlers.ts";
 import { FolderBrowser } from "./workspace/folder-browser.ts";
 import { FALLBACK_MODELS, ModelCatalog } from "./models/model-catalog.ts";
 import { GithubRepos } from "./workspace/github-repos.ts";
@@ -10,6 +10,7 @@ import { GitChanges } from "./workspace/git-changes.ts";
 import { BoardService } from "./board/board-service.ts";
 import { EvidenceLinks } from "./board/evidence-links.ts";
 import { CardReview } from "./board/card-review.ts";
+import { DebateService } from "./debates/debate-service.ts";
 import { CardRepository } from "./store/card-repository.ts";
 import { startWsServer } from "./api/ws-server.ts";
 import type { TokenStore } from "./api/token-store.ts";
@@ -142,6 +143,12 @@ export function createHub(o: HubOptions) {
   const git = o.git ?? new GitChanges();
   const review = new CardReview({ board, sessions: { start: (i, a) => sessions.start(i, a), projectDir: (id) => sessionQueries.projectDir(id) }, git, bus });
   review.start();
+  const debates = new DebateService({
+    sessions: { start: (i, a) => sessions.start(i, a), send: (id, text, mode, a) => sessions.send(id, text, mode, a) },
+    members: (ids) => ids.flatMap((id) => personas.get(id) ?? []).map((p) => ({ id: p.id, name: p.name, role: p.role })),
+    bus,
+  });
+  debates.start();
   const evidenceLinks = new EvidenceLinks({ board, secret: randomBytes(32).toString("hex") });
 
   router = new Router()
@@ -151,6 +158,7 @@ export function createHub(o: HubOptions) {
     .register(changesHandlers(sessionQueries, git))
     .register(permissionHandlers(permissions))
     .register(boardHandlers(board, evidenceLinks, review))
+    .register(debateHandlers(debates))
     .register(workspaceHandlers(o.folders ?? new FolderBrowser(), o.github ?? new GithubRepos()));
 
   const presence = new Presence();
@@ -177,6 +185,7 @@ export function createHub(o: HubOptions) {
     sessions,
     queries: sessionQueries,
     board,
+    debates,
     bus,
     url: `ws://${server.hostname}:${server.port}/ws`,
     async close() {

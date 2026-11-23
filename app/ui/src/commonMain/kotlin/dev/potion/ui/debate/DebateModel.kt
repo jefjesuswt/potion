@@ -1,0 +1,26 @@
+package dev.potion.ui.debate
+
+import dev.potion.shared.protocol.Debate
+import dev.potion.shared.protocol.DebateEnd
+import dev.potion.shared.protocol.DebateStatus
+import dev.potion.shared.protocol.PersonaSummary
+
+/** Por qué se cerró, en una línea. */
+fun DebateEnd.label(): String = when (this) {
+    DebateEnd.OthersPassed -> "Everyone else passed"
+    DebateEnd.AllPassed -> "Everyone passed"
+    DebateEnd.Coordinator -> "The coordinator closed it"
+    DebateEnd.MaxTurns -> "Out of turns"
+    DebateEnd.User -> "You closed it"
+    DebateEnd.Error -> "A session couldn't go on"
+}
+
+/** El estado del debate para la lista: a quién le toca, o por qué se cerró. */
+fun debateLine(d: Debate, personas: List<PersonaSummary>): String {
+    val name = { id: String -> personas.firstOrNull { it.id == id }?.name ?: id }
+    return if (d.status == DebateStatus.Running) "Round ${d.round + 1} · ${d.speaking?.let(name) ?: "…"} is speaking · ${d.turns.size}/${d.maxTurns} turns"
+    else "Closed · ${d.endedBy?.label() ?: "done"} · ${d.turns.size} turns"
+}
+
+/** Elegir personas para el grupo: el orden en que las tocas es el orden en que hablan. */
+fun toggleMember(picked: List<String>, id: String): List<String> = if (id in picked) picked - id else picked + id
