@@ -61,19 +61,20 @@ fun EnvironmentPicker(
             }
             Icon(PotionIcons.ChevronDown, null, Modifier.size(14.dp), tint = c.muted)
         }
-        DropdownMenu(menu, { menu = false }) {
-            Item(PotionIcons.Chat, "Sin entorno", "Solo chatear; la sesión se guarda igual") { menu = false; onChange(Environment.None) }
-            if (recent.isNotEmpty()) {
-                HorizontalDivider()
-                Text("Recientes", style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
-                recent.forEach { dir ->
-                    val f = Environment.Folder(dir)
-                    Item(PotionIcons.Folder, f.name, dir) { menu = false; onChange(f) }
-                }
+        val pick: (EnvironmentOption) -> Unit = { option ->
+            menu = false
+            when (option) {
+                EnvironmentOption.None -> onChange(Environment.None)
+                is EnvironmentOption.Recent -> onChange(Environment.Folder(option.path))
+                EnvironmentOption.Browse -> browsing = true
+                EnvironmentOption.Clone -> cloning = true
             }
-            HorizontalDivider()
-            Item(PotionIcons.Folder, "Explorar carpetas…", "Navega por las carpetas del equipo del hub") { menu = false; browsing = true }
-            Item(PotionIcons.Repo, "Clonar de GitHub…", "Uno de los repos de tu cuenta") { menu = false; cloning = true }
+        }
+        // En el móvil, una hoja inferior con opciones grandes; en escritorio, un menú.
+        if (isCompactWindow()) {
+            if (menu) EnvironmentSheet(recent, onPick = pick, onDismiss = { menu = false })
+        } else {
+            DropdownMenu(menu, { menu = false }) { EnvironmentMenuItems(recent, pick) }
         }
     }
 
@@ -97,11 +98,24 @@ private fun RowScope.ChipContent(icon: ImageVector, label: String) {
 }
 
 @Composable
+private fun EnvironmentMenuItems(recent: List<String>, onPick: (EnvironmentOption) -> Unit) {
+    Item(PotionIcons.Chat, "Sin entorno", "Solo chatear; la sesión se guarda igual") { onPick(EnvironmentOption.None) }
+    if (recent.isNotEmpty()) {
+        HorizontalDivider()
+        Text("Recientes", style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
+        recent.forEach { dir -> Item(PotionIcons.Folder, Environment.Folder(dir).name, dir) { onPick(EnvironmentOption.Recent(dir)) } }
+    }
+    HorizontalDivider()
+    Item(PotionIcons.Folder, "Explorar carpetas…", "Navega por las carpetas del equipo del hub") { onPick(EnvironmentOption.Browse) }
+    Item(PotionIcons.Repo, "Clonar de GitHub…", "Uno de los repos de tu cuenta") { onPick(EnvironmentOption.Clone) }
+}
+
+@Composable
 private fun Item(icon: ImageVector, title: String, subtitle: String, onClick: () -> Unit) {
     DropdownMenuItem(
         leadingIcon = { Icon(icon, null, Modifier.size(18.dp)) },
         text = {
-            androidx.compose.foundation.layout.Column {
+            androidx.compose.foundation.layout.Column(Modifier.padding(vertical = 6.dp)) {
                 Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(subtitle, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }

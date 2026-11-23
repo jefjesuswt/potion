@@ -24,6 +24,7 @@ compose.desktop {
             targetFormats(TargetFormat.Deb, TargetFormat.AppImage)
             packageName = "potion"
             packageVersion = "1.0.0"
+            linux { iconFile.set(project.file("src/main/resources/potion-icon.png")) }
         }
     }
 }

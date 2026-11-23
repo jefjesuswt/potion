@@ -57,11 +57,14 @@ fun PotionApp(graph: PotionGraph, defaultHubUrl: String = "ws://127.0.0.1:7317/w
             Scaffold(
                 snackbarHost = { SnackbarHost(snackbar) },
                 containerColor = Potion.colors.bg,
-                modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing),
+                // Cada pantalla pinta su fondo detrás de las barras del sistema y se aparta de ellas
+                // ella misma (screenInsets): si lo hiciera el Scaffold, asomaría el fondo de la ventana.
+                contentWindowInsets = WindowInsets(0),
             ) { _ ->
                 when (connection) {
-                    ConnectionState.NotPaired, ConnectionState.Unauthorized ->
+                    ConnectionState.NotPaired, ConnectionState.Unauthorized -> Box(Modifier.screenInsets(Potion.colors.bg)) {
                         PairingScreen(graph.endpoint.value?.url ?: defaultHubUrl, rejected = connection == ConnectionState.Unauthorized, onPair = graph::pair)
+                    }
                     else -> Workspace(graph, connection)
                 }
             }
@@ -108,7 +111,7 @@ private fun Workspace(graph: PotionGraph, connection: ConnectionState) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth >= 840.dp
         val list = @Composable { mod: Modifier ->
-            Column(mod) {
+            Column(mod.screenInsets(Potion.colors.bg)) {
                 SidebarHeader(connection, pending.size)
                 SessionList(
                     groups, expanded,
@@ -122,7 +125,7 @@ private fun Workspace(graph: PotionGraph, connection: ConnectionState) {
             }
         }
         val main = @Composable { onBack: (() -> Unit)? ->
-            Column(Modifier.fillMaxSize().background(Potion.colors.surface)) {
+            Column(Modifier.screenInsets(Potion.colors.surface)) {
                 OfflineBanner(connection, graph.hub::retryNow, Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp).align(Alignment.CenterHorizontally))
                 Box(Modifier.weight(1f)) {
                     when {
@@ -170,3 +173,8 @@ private fun Workspace(graph: PotionGraph, connection: ConnectionState) {
         }
     }
 }
+
+/** Fondo de pantalla completa (también detrás de las barras del sistema) y contenido apartado de ellas y del teclado. */
+@Composable
+private fun Modifier.screenInsets(color: androidx.compose.ui.graphics.Color): Modifier =
+    fillMaxSize().background(color).windowInsetsPadding(WindowInsets.safeDrawing)

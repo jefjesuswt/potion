@@ -30,6 +30,7 @@ fun PotionDialog(
     title: String,
     onDismiss: () -> Unit,
     actions: @Composable RowScope.() -> Unit,
+    titleAction: (@Composable () -> Unit)? = null,
     content: @Composable (Modifier) -> Unit,
 ) {
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
@@ -40,7 +41,10 @@ fun PotionDialog(
                 Modifier.width(w).height(h).background(Potion.colors.surface, PotionShapes.xl).padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Text(title, style = MaterialTheme.typography.titleLarge)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
+                    titleAction?.invoke()
+                }
                 content(Modifier.weight(1f).fillMaxWidth())
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
                     actions()

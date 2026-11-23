@@ -72,11 +72,16 @@ fun FolderBrowserDialog(
     PotionDialog(
         title = title,
         onDismiss = onDismiss,
-        actions = {
-            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(showHidden, { showHidden = it })
-                Text("Ocultas", style = MaterialTheme.typography.bodyMedium)
+        titleAction = {
+            Row(
+                Modifier.clickable(role = Role.Checkbox) { showHidden = !showHidden }.padding(end = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Checkbox(showHidden, null)
+                Text("Ocultas", style = MaterialTheme.typography.bodyMedium, maxLines = 1)
             }
+        },
+        actions = {
             TextButton(onDismiss) { Text("Cancelar", color = Potion.colors.fg) }
             PrimaryPill(confirmLabel, { current?.let { onPick(it.path) } }, enabled = current != null)
         },
@@ -96,7 +101,11 @@ fun FolderBrowserDialog(
 
 @Composable
 private fun Breadcrumb(path: String, onGo: (String) -> Unit) {
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
+    // La carpeta actual (el final de la ruta) siempre a la vista. Con reverseScrolling, la posición 0 es el
+    // final: al entrar en otra carpeta se vuelve a 0 y la ruta queda anclada a la derecha sin esperar al layout.
+    val scroll = rememberScrollState()
+    LaunchedEffect(path) { scroll.scrollTo(0) }
+    Row(Modifier.fillMaxWidth().horizontalScroll(scroll, reverseScrolling = true), verticalAlignment = Alignment.CenterVertically) {
         breadcrumb(path).forEachIndexed { i, (label, target) ->
             if (i > 1) Text("/", color = Potion.colors.muted)
             Text(

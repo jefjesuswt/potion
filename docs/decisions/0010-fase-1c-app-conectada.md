@@ -90,8 +90,13 @@ Detalles:
   - el pie va fuera, a la derecha: modelo y anillo de contexto. El contexto es una estimación: `usage` del último turno ÷ número de llamadas, sobre 200k.
   - El selector de esfuerzo y el de modo (auto/plan/manual) llegan cuando el hub sepa cambiarlos en una sesión viva.
 - Una sesión detenida se puede seguir escribiendo: el hub la reanuda.
+- **Móvil**:
+  - el selector de entorno es una hoja inferior con filas grandes (en escritorio, un menú);
+  - cada pantalla pinta su fondo detrás de las barras del sistema, para que no asome el de la ventana;
+  - en el explorador, "Ocultas" va junto al título y la ruta se desplaza hasta la carpeta actual.
 
 ## Pendiente
+- Ajustes: tema dinámico de Material You en Android (opcional; el acento por defecto sigue neutro, DIRECTION §4) y el estado del hub, que ya no se muestra en la interfaz.
 - QR de emparejamiento (el hub lo muestra y la app lo escanea).
 - Panel derecho (pantalla del agente, diff, terminal, Entorno), tablero, crear persona, evidencia y estados de los prototipos. La capa de datos ya está preparada para eso.
 - `avatar { shape, color }` en `persona.yaml` y en el protocolo (DIRECTION §7).

@@ -1,6 +1,10 @@
 package dev.potion.desktop
 
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.painter.BitmapPainter
+import androidx.compose.ui.res.loadImageBitmap
+import androidx.compose.ui.res.useResource
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
@@ -21,6 +25,7 @@ fun main() {
         Window(
             onCloseRequest = { graph.close(); exitApplication() },
             title = "Potion",
+            icon = remember { BitmapPainter(useResource("potion-icon.png", ::loadImageBitmap)) },
             state = rememberWindowState(width = 1280.dp, height = 820.dp),
         ) {
             // Sin foco, el hub manda push (ntfy) en vez de contar con que miras la ventana.
