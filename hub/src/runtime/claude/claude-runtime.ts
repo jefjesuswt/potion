@@ -23,7 +23,7 @@ export type ClaudeRuntimeOptions = {
 
 /** Adaptador de AgentRuntime sobre el Agent SDK oficial (ver docs/decisions/0001). */
 export class ClaudeRuntime implements AgentRuntime {
-  readonly capabilities = { steer: true, hubTools: true, countsTowardLimit: true } as const;
+  readonly capabilities = { steer: true, hubTools: true, countsTowardLimit: true, liveSettings: true } as const;
 
   constructor(private readonly opts: ClaudeRuntimeOptions) {}
 
@@ -31,6 +31,13 @@ export class ClaudeRuntime implements AgentRuntime {
     const input = new InputQueue<SDKUserMessage>();
     const mapper = new SdkEventMapper();
     const q = query({ prompt: input, options: this.buildOptions(spec, this.permissionBridge(cb)) });
+    // El catálogo de modelos de la cuenta (con sus niveles de esfuerzo) para el selector de la app.
+    if (cb.onModels) {
+      q.supportedModels().then(
+        (models) => cb.onModels?.(models.map((m) => ({ value: m.value, displayName: m.displayName, efforts: m.supportsEffort ? (m.supportedEffortLevels ?? []) : [] }))),
+        () => {},
+      );
+    }
 
     void (async () => {
       let exitError: string | undefined;
@@ -51,6 +58,7 @@ export class ClaudeRuntime implements AgentRuntime {
 
     return {
       send(text, mode) {
+        mapper.markTurnStarted();
         input.push({
           type: "user",
           message: { role: "user", content: text },
@@ -66,16 +74,22 @@ export class ClaudeRuntime implements AgentRuntime {
         if (!input.isClosed) input.close();
         q.close();
       },
+      async configure(settings) {
+        await q.setModel(settings.model);
+        // null vuelve al esfuerzo por defecto del modelo.
+        await q.applyFlagSettings({ effortLevel: settings.effort });
+        await q.setPermissionMode(settings.permissionMode);
+      },
     };
   }
 
   private buildOptions(spec: RuntimeStartSpec, canUseTool: CanUseTool): Options {
-    const { persona } = spec;
+    const { persona, settings } = spec;
     const hubTools = spec.hubTools ?? [];
     return {
-      model: persona.model,
-      effort: persona.effort,
-      permissionMode: persona.permissionMode,
+      model: settings.model,
+      effort: settings.effort ?? undefined,
+      permissionMode: settings.permissionMode,
       maxTurns: persona.maxTurns,
       // Las herramientas del hub son nuestras: no piden permiso.
       allowedTools: [...persona.tools.allow, ...hubTools.map((t) => `mcp__${HUB_MCP}__${t.name}`)],

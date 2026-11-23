@@ -78,11 +78,11 @@ fun FolderBrowserDialog(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Checkbox(showHidden, null)
-                Text("Ocultas", style = MaterialTheme.typography.bodyMedium, maxLines = 1)
+                Text("Hidden", style = MaterialTheme.typography.bodyMedium, maxLines = 1)
             }
         },
         actions = {
-            TextButton(onDismiss) { Text("Cancelar", color = Potion.colors.fg) }
+            TextButton(onDismiss) { Text("Cancel", color = Potion.colors.fg) }
             PrimaryPill(confirmLabel, { current?.let { onPick(it.path) } }, enabled = current != null)
         },
     ) { mod ->
@@ -122,10 +122,10 @@ private fun Breadcrumb(path: String, onGo: (String) -> Unit) {
 private fun FolderList(listing: FolderListing, onOpen: (String) -> Unit) {
     LazyColumn(Modifier.fillMaxWidth().testTag("folder-list")) {
         listing.parent?.let { parent ->
-            item(key = "..") { FolderRow("..", "Subir un nivel", isGit = false) { onOpen(parent) } }
+            item(key = "..") { FolderRow("..", "Up one level", isGit = false) { onOpen(parent) } }
         }
         if (listing.entries.isEmpty()) {
-            item { Text("No hay carpetas aquí.", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(16.dp)) }
+            item { Text("No folders here.", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(16.dp)) }
         }
         items(listing.entries, key = { it.path }) { e -> FolderRow(e.name, null, e.isGit) { onOpen(e.path) } }
     }
@@ -134,7 +134,7 @@ private fun FolderList(listing: FolderListing, onOpen: (String) -> Unit) {
 @Composable
 private fun FolderRow(name: String, hint: String?, isGit: Boolean, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = "Abrir $name", onClick = onClick).padding(horizontal = 14.dp, vertical = 10.dp),
+        Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = "Open $name", onClick = onClick).padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {

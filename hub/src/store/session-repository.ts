@@ -1,5 +1,5 @@
 import type { Database } from "bun:sqlite";
-import type { SessionState, SessionSummary } from "../protocol/index.ts";
+import type { EffortLevel, PermissionMode, SessionSettings, SessionState, SessionSummary } from "../protocol/index.ts";
 
 export type SessionRecord = SessionSummary & { runtimeSessionId: string | null };
 
@@ -11,6 +11,9 @@ type Row = {
   state: SessionState;
   runtime_session_id: string | null;
   parent_session_id: string | null;
+  model: string | null;
+  effort: EffortLevel | null;
+  permission_mode: PermissionMode | null;
   created_at: number;
   updated_at: number;
 };
@@ -22,8 +25,8 @@ export class SessionRepository {
   insert(s: SessionRecord): void {
     this.db
       .query(
-        `INSERT INTO sessions (id, persona_id, project_dir, title, state, runtime_session_id, parent_session_id, created_at, updated_at)
-         VALUES ($id, $personaId, $projectDir, $title, $state, $runtimeSessionId, $parentSessionId, $createdAt, $updatedAt)`,
+        `INSERT INTO sessions (id, persona_id, project_dir, title, state, runtime_session_id, parent_session_id, model, effort, permission_mode, created_at, updated_at)
+         VALUES ($id, $personaId, $projectDir, $title, $state, $runtimeSessionId, $parentSessionId, $model, $effort, $permissionMode, $createdAt, $updatedAt)`,
       )
       .run({ ...s });
   }
@@ -50,6 +53,25 @@ export class SessionRepository {
       .run({ id, runtimeSessionId });
   }
 
+  updateSettings(id: string, settings: SessionSettings, now: number): void {
+    this.db
+      .query("UPDATE sessions SET model = $model, effort = $effort, permission_mode = $permissionMode, updated_at = $now WHERE id = $id")
+      .run({ id, ...settings, now });
+  }
+
+  /**
+   * Al arrancar el hub: las sesiones de antes de la migración no tienen ajustes guardados.
+   * Se rellenan con los de su persona (o con los de reserva si la persona ya no existe).
+   */
+  backfillSettings(defaultsFor: (personaId: string) => SessionSettings): number {
+    const rows = this.db.query("SELECT id, persona_id FROM sessions WHERE model IS NULL").all() as { id: string; persona_id: string }[];
+    for (const r of rows) {
+      const d = defaultsFor(r.persona_id);
+      this.db.query("UPDATE sessions SET model = $model, effort = $effort, permission_mode = $permissionMode WHERE id = $id").run({ id: r.id, ...d });
+    }
+    return rows.length;
+  }
+
   /** Al arrancar el hub: las sesiones que quedaron vivas ya no tienen proceso. */
   markOrphansStopped(now: number): number {
     return this.db
@@ -67,6 +89,9 @@ function toRecord(r: Row): SessionRecord {
     state: r.state,
     runtimeSessionId: r.runtime_session_id,
     parentSessionId: r.parent_session_id,
+    model: r.model ?? "",
+    effort: r.effort,
+    permissionMode: r.permission_mode ?? "default",
     createdAt: r.created_at,
     updatedAt: r.updated_at,
   };

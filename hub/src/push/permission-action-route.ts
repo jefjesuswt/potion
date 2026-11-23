@@ -14,11 +14,11 @@ export function permissionActionRoute(broker: PermissionBroker, signer: ActionSi
     path: PERMISSION_ACTION_PATH,
     async handle(req) {
       const parsed = Body.safeParse(await req.json().catch(() => null));
-      if (!parsed.success) return text(400, "Petición inválida.");
+      if (!parsed.success) return text(400, "Invalid request.");
       const { requestId, decision, sig } = parsed.data;
-      if (!signer.verify({ requestId, decision }, sig)) return text(403, "Firma inválida.");
+      if (!signer.verify({ requestId, decision }, sig)) return text(403, "Invalid signature.");
       const message = decision === "deny" ? "Denegado desde la notificación." : undefined;
-      return broker.respond({ requestId, decision, message }) ? text(200, "ok") : text(409, "Esa petición ya no está pendiente.");
+      return broker.respond({ requestId, decision, message }) ? text(200, "ok") : text(409, "That request is no longer pending.");
     },
   };
 }

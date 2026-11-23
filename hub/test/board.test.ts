@@ -110,7 +110,7 @@ describe("cola de sesiones", () => {
     const second = (await client.request("session.start", { personaId: "kai", projectDir, text: "cuando puedas" })) as { id: string; state: string };
     expect(second.state).toBe("queued");
     expect(runtime.sessions.length).toBe(1);
-    expect((await client.waitFor("notice")).message).toContain("en cola (posición 1)");
+    expect((await client.waitFor("notice")).message).toContain("queued (position 1)");
     await expect(client.request("session.send", { sessionId: second.id, text: "x" })).rejects.toMatchObject({ code: "not_live" });
 
     await client.request("session.stop", { sessionId: first.id });

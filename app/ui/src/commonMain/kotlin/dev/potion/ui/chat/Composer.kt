@@ -43,7 +43,7 @@ import dev.potion.ui.theme.PotionShapes
 /**
  * Compositor (prototipo: `.composer`). El texto y el botón van en la misma fila.
  * - Sesión libre: enviar abre un turno.
- * - Agente trabajando: enviar hace steer (lo explica la pista de abajo), "Encolar" espera al final
+ * - Agente trabajando: enviar hace steer (lo explica la pista de abajo), "Queue" espera al final
  *   del turno, y sin texto el botón pasa a detener (interrupt), como en Claude Code.
  * El pie con el modelo y el contexto va fuera, en [ComposerFooter].
  */
@@ -90,26 +90,26 @@ fun Composer(
                 )
             }
             if (busy && !canSend) {
-                RoundIconButton(PotionIcons.Stop, "Detener", onInterrupt, enabled = enabled)
+                RoundIconButton(PotionIcons.Stop, "Stop", onInterrupt, enabled = enabled)
             } else {
-                RoundIconButton(PotionIcons.Send, if (busy) "Enviar ahora (steer)" else "Enviar", { send(SendMode.Steer) }, enabled = canSend)
+                RoundIconButton(PotionIcons.Send, if (busy) "Send now (steer)" else "Send", { send(SendMode.Steer) }, enabled = canSend)
             }
         }
         if (busy && enabled) {
             Row(Modifier.fillMaxWidth().padding(top = 2.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     buildAnnotatedString {
-                        append("↱ $agentName trabaja: tu mensaje ")
-                        withStyle(SpanStyle(color = c.fg, fontWeight = FontWeight.SemiBold)) { append("entra en el turno en curso") }
+                        append("↱ $agentName is working: your message ")
+                        withStyle(SpanStyle(color = c.fg, fontWeight = FontWeight.SemiBold)) { append("joins the current turn") }
                     },
                     style = MaterialTheme.typography.labelSmall,
                     modifier = Modifier.weight(1f),
                 )
                 if (canSend) {
                     Text(
-                        "Encolar",
+                        "Queue",
                         style = MaterialTheme.typography.labelMedium,
-                        modifier = Modifier.clickable(role = Role.Button, onClickLabel = "Enviar al terminar el turno") { send(SendMode.Queue) }
+                        modifier = Modifier.clickable(role = Role.Button, onClickLabel = "Send when the turn ends") { send(SendMode.Queue) }
                             .padding(horizontal = 6.dp, vertical = 2.dp),
                     )
                 }

@@ -19,7 +19,7 @@ export class QuotaMeter {
     this.bus.emit("quota", quota);
     if (crossed) {
       const pct = Math.round((quota.fiveHour?.utilization ?? 0) * 100);
-      this.bus.emit("notice", { level: "warning", message: `Cuota de 5 h al ${pct} %.` });
+      this.bus.emit("notice", { level: "warning", message: `5-hour quota at ${pct}%.` });
     }
   }
 

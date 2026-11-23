@@ -95,6 +95,9 @@ Detalles:
   - cada pantalla pinta su fondo detrás de las barras del sistema, para que no asome el de la ventana;
   - en el explorador, "Ocultas" va junto al título y la ruta se desplaza hasta la carpeta actual.
 
+## Idioma
+La interfaz va en inglés, porque es el idioma de los aparatos del dueño: las pantallas de la app y los textos del hub que llegan a ella (errores, avisos, push). El código, los comentarios y la documentación siguen en español. Los prompts que leen los agentes no cambian.
+
 ## Pendiente
 - Ajustes: tema dinámico de Material You en Android (opcional; el acento por defecto sigue neutro, DIRECTION §4) y el estado del hub, que ya no se muestra en la interfaz.
 - QR de emparejamiento (el hub lo muestra y la app lo escanea).

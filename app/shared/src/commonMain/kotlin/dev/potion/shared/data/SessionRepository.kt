@@ -5,6 +5,8 @@ import dev.potion.shared.protocol.HubMessage
 import dev.potion.shared.protocol.Requests
 import dev.potion.shared.protocol.SendMode
 import dev.potion.shared.protocol.SessionInterruptPayload
+import dev.potion.shared.protocol.SessionSettings
+import dev.potion.shared.protocol.sessionConfigurePayload
 import dev.potion.shared.protocol.SessionSendPayload
 import dev.potion.shared.protocol.SessionStartPayload
 import dev.potion.shared.protocol.SessionStopPayload
@@ -41,11 +43,20 @@ class SessionRepository(private val api: HubApi, scope: CoroutineScope) {
         _sessions.value = api.call(Requests.SessionsList, SessionsListPayload()).sortedByRecent()
     }
 
-    /** [projectDir] null = sesión sin entorno (solo chatear). */
-    suspend fun start(personaId: String, projectDir: String?, text: String?, title: String? = null): SessionSummary {
-        val s = api.call(Requests.SessionStart, SessionStartPayload(personaId, projectDir, title, text?.takeIf { it.isNotBlank() }))
+    /** [projectDir] null = sesión sin entorno (solo chatear). [settings] null = los de la persona. */
+    suspend fun start(personaId: String, projectDir: String?, text: String?, title: String? = null, settings: SessionSettings? = null): SessionSummary {
+        val s = api.call(
+            Requests.SessionStart,
+            SessionStartPayload(personaId, projectDir, title, text?.takeIf { it.isNotBlank() }, settings?.model, settings?.effort, settings?.permissionMode),
+        )
         _sessions.update { list -> (listOf(s) + list.filter { it.id != s.id }).sortedByRecent() }
         return s
+    }
+
+    /** Cambia modelo, esfuerzo o modo; si la sesión está viva, el hub lo aplica en el acto. */
+    suspend fun configure(sessionId: String, settings: SessionSettings) {
+        val s = api.call(Requests.SessionConfigure, sessionConfigurePayload(sessionId, settings))
+        _sessions.update { list -> list.map { if (it.id == s.id) s else it } }
     }
 
     suspend fun send(sessionId: String, text: String, mode: SendMode) {

@@ -6,6 +6,7 @@ import type { SessionRepository } from "../store/session-repository.ts";
 import type { SessionEventRecorder } from "./session-event-recorder.ts";
 import type { SessionStatus } from "./session-status.ts";
 import type { HubBus } from "../hub-events.ts";
+import type { ModelCatalog } from "../models/model-catalog.ts";
 import { truncate } from "../shared/tool-summary.ts";
 
 const LAST_TEXT_MAX = 600;
@@ -23,6 +24,7 @@ export type RuntimeEventBridgeDeps = {
   quota: QuotaMeter;
   permissions: PermissionBroker;
   bus: HubBus;
+  models: Pick<ModelCatalog, "update">;
 };
 
 const ACTIVITY_KINDS: ReadonlySet<SessionEvent["kind"]> = new Set(["text_delta", "text", "tool_use"]);
@@ -53,6 +55,7 @@ export class RuntimeEventBridge {
       },
       onRuntimeSessionId: (id) => this.d.sessions.setRuntimeSessionId(sessionId, id),
       onQuota: (q) => this.d.quota.update(q),
+      onModels: (m) => this.d.models.update(m),
       onExit: (error) => hooks.onExit(error),
       askPermission: async (ask, signal) => {
         this.d.status.signal(sessionId, "permission_wait");

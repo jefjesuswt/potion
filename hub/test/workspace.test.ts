@@ -97,7 +97,7 @@ describe("repos de GitHub", () => {
 
   test("un repo mal escrito o sin gh da errores claros", async () => {
     const { gh } = fakeGh({ list: { ok: false, out: "", err: "gh: not logged in\nmás" } });
-    expect(() => gh.clone("../../etc", tmpdir())).toThrow(/Repo no válido/);
+    expect(() => gh.clone("../../etc", tmpdir())).toThrow(/Invalid repo/);
     current = await startTestHub({ github: gh });
     await expect(current.client.request("github.repos", {})).rejects.toMatchObject({ code: "unavailable", message: expect.stringContaining("not logged in") });
   });

@@ -68,7 +68,7 @@ fun GithubCloneDialog(environments: EnvironmentRepository, onCloned: (String) ->
     val repo = selected
     if (askingFolder && repo != null) {
         FolderBrowserDialog(
-            environments, "¿Dónde clono ${repo.name}?", "Clonar aquí", startPath = null,
+            environments, "Where should ${repo.name} go?", "Clone here", startPath = null,
             onPick = { parent ->
                 askingFolder = false
                 cloningInto = parent
@@ -82,21 +82,21 @@ fun GithubCloneDialog(environments: EnvironmentRepository, onCloned: (String) ->
     }
 
     PotionDialog(
-        title = "Clonar de GitHub",
+        title = "Clone from GitHub",
         onDismiss = onDismiss,
         actions = {
-            TextButton(onDismiss) { Text("Cancelar", color = Potion.colors.fg) }
+            TextButton(onDismiss) { Text("Cancel", color = Potion.colors.fg) }
             PrimaryPill(
-                if (cloningInto != null) "Clonando…" else "Elegir carpeta…",
+                if (cloningInto != null) "Cloning…" else "Choose folder…",
                 { askingFolder = true },
                 enabled = repo != null && cloningInto == null,
             )
         },
     ) { mod ->
         Column(mod, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            OutlinedTextField(query, { query = it }, placeholder = { Text("Buscar repo") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(query, { query = it }, placeholder = { Text("Search repos") }, singleLine = true, modifier = Modifier.fillMaxWidth())
             error?.let { Text(it, color = Potion.colors.err, style = MaterialTheme.typography.bodyMedium) }
-            cloningInto?.let { Text("Clonando ${repo?.nameWithOwner} en $it…", style = MaterialTheme.typography.bodySmall) }
+            cloningInto?.let { Text("Cloning ${repo?.nameWithOwner} into $it…", style = MaterialTheme.typography.bodySmall) }
             Box(Modifier.weight(1f).fillMaxWidth().background(Potion.colors.surface2, PotionShapes.md)) {
                 val list = repos
                 if (list == null && error == null) CircularProgressIndicator(Modifier.align(Alignment.Center))
@@ -123,7 +123,7 @@ private fun RepoRow(r: GithubRepo, selected: Boolean, onClick: () -> Unit) {
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(r.nameWithOwner, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-            if (r.isPrivate) Text("privado", style = MaterialTheme.typography.labelSmall)
+            if (r.isPrivate) Text("private", style = MaterialTheme.typography.labelSmall)
         }
         if (r.description.isNotBlank()) Text(r.description, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }

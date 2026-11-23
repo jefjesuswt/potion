@@ -7,7 +7,10 @@
     "state": "running",
     "createdAt": 1795350000000,
     "updatedAt": 1795351200000,
-    "parentSessionId": null
+    "parentSessionId": null,
+    "model": "opus",
+    "effort": "medium",
+    "permissionMode": "auto"
   },
   {
     "id": "s-kai-1",
@@ -17,7 +20,10 @@
     "state": "waiting_permission",
     "createdAt": 1795350300000,
     "updatedAt": 1795351100000,
-    "parentSessionId": "s-ada-1"
+    "parentSessionId": "s-ada-1",
+    "model": "sonnet",
+    "effort": "high",
+    "permissionMode": "default"
   },
   {
     "id": "s-kai-2",
@@ -27,7 +33,10 @@
     "state": "idle",
     "createdAt": 1795300000000,
     "updatedAt": 1795310000000,
-    "parentSessionId": null
+    "parentSessionId": null,
+    "model": "sonnet",
+    "effort": "high",
+    "permissionMode": "default"
   },
   {
     "id": "s-vera-1",
@@ -37,7 +46,10 @@
     "state": "stopped",
     "createdAt": 1795340000000,
     "updatedAt": 1795345000000,
-    "parentSessionId": "s-ada-1"
+    "parentSessionId": "s-ada-1",
+    "model": "haiku",
+    "effort": null,
+    "permissionMode": "default"
   },
   {
     "id": "s-kai-3",
@@ -47,6 +59,9 @@
     "state": "queued",
     "createdAt": 1795351300000,
     "updatedAt": 1795351300000,
-    "parentSessionId": "s-ada-1"
+    "parentSessionId": "s-ada-1",
+    "model": "sonnet",
+    "effort": "high",
+    "permissionMode": "default"
   }
 ]

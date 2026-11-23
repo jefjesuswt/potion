@@ -47,16 +47,16 @@ fun isCompactWindow(): Boolean {
 fun EnvironmentSheet(recent: List<String>, onPick: (EnvironmentOption) -> Unit, onDismiss: () -> Unit) {
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Potion.colors.surface) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 12.dp)) {
-            Text("¿Dónde trabajamos?", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
-            SheetRow(PotionIcons.Chat, "Sin entorno", "Solo chatear; la sesión se guarda igual") { onPick(EnvironmentOption.None) }
+            Text("Where do we work?", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
+            SheetRow(PotionIcons.Chat, "No environment", "Just chat; the session is still saved") { onPick(EnvironmentOption.None) }
             if (recent.isNotEmpty()) {
                 HorizontalDivider(Modifier.padding(vertical = 4.dp), color = Potion.colors.border)
-                Text("Recientes", style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
+                Text("Recent", style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp))
                 recent.forEach { dir -> SheetRow(PotionIcons.Folder, Environment.Folder(dir).name, dir) { onPick(EnvironmentOption.Recent(dir)) } }
             }
             HorizontalDivider(Modifier.padding(vertical = 4.dp), color = Potion.colors.border)
-            SheetRow(PotionIcons.Folder, "Explorar carpetas…", "Navega por las carpetas del equipo del hub") { onPick(EnvironmentOption.Browse) }
-            SheetRow(PotionIcons.Repo, "Clonar de GitHub…", "Uno de los repos de tu cuenta") { onPick(EnvironmentOption.Clone) }
+            SheetRow(PotionIcons.Folder, "Browse folders…", "Browse the folders on the hub's machine") { onPick(EnvironmentOption.Browse) }
+            SheetRow(PotionIcons.Repo, "Clone from GitHub…", "One of your account's repos") { onPick(EnvironmentOption.Clone) }
         }
     }
 }

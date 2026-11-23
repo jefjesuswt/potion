@@ -46,7 +46,7 @@ export class Router {
     const checked = ClientResponses[t].safeParse(result);
     if (!checked.success) {
       console.error(`[router] respuesta de ${type} fuera de contrato: ${formatIssues(checked.error)}`);
-      throw new ApiError("internal", "El hub generó una respuesta inválida.");
+      throw new ApiError("internal", "The hub produced an invalid response.");
     }
     return checked.data;
   }

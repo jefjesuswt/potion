@@ -76,4 +76,12 @@ class RepositoriesTest {
         runCurrent()
         assertEquals(emptyList(), repo.pending.value)
     }
+
+    @Test fun configurarEnviaTodosLosAjustesConElEsfuerzoNuloExplicito() {
+        val p = dev.potion.shared.protocol.sessionConfigurePayload(
+            "s1",
+            dev.potion.shared.protocol.SessionSettings("opus", null, dev.potion.shared.protocol.PermissionMode.Auto),
+        )
+        assertEquals("""{"sessionId":"s1","model":"opus","effort":null,"permissionMode":"auto"}""", p.toString())
+    }
 }

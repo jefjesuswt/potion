@@ -26,22 +26,22 @@ describe("NtfyNotifier", () => {
     }) as unknown as typeof fetch;
     const n = new NtfyNotifier({ serverUrl: "https://ntfy.example.com/", topic: "potion-abc123def456", accessToken: "tk_x", fetch: fakeFetch });
     await n.send({
-      title: "Kai pide permiso",
+      title: "Kai asks for permission",
       message: "Bash · ls",
       priority: 4,
       tags: ["lock"],
       sequenceId: "req-1",
-      actions: [{ kind: "http", label: "Aprobar", url: "http://100.1.2.3:7317/push/permission", body: '{"a":1}', clear: true }],
+      actions: [{ kind: "http", label: "Allow", url: "http://100.1.2.3:7317/push/permission", body: '{"a":1}', clear: true }],
     });
     await n.retract("req-1");
 
     expect(calls[0]!.url).toBe("https://ntfy.example.com/");
     expect((calls[0]!.init.headers as Record<string, string>).Authorization).toBe("Bearer tk_x");
     const body = JSON.parse(String(calls[0]!.init.body));
-    expect(body).toMatchObject({ topic: "potion-abc123def456", title: "Kai pide permiso", priority: 4, sequence_id: "req-1" });
+    expect(body).toMatchObject({ topic: "potion-abc123def456", title: "Kai asks for permission", priority: 4, sequence_id: "req-1" });
     expect(body.actions[0]).toEqual({
       action: "http",
-      label: "Aprobar",
+      label: "Allow",
       url: "http://100.1.2.3:7317/push/permission",
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -95,9 +95,9 @@ describe("push: qué se notifica", () => {
       void runtime.last.ask("Bash", { command: "rm -rf build" });
       await client.waitFor("permission.requested");
       const [msg] = notifier.sent;
-      expect(msg!.title).toBe("Kai pide permiso");
+      expect(msg!.title).toBe("Kai asks for permission");
       expect(msg!.message.includes("rm -rf build")).toBe(detail === "full");
-      expect(msg!.actions.map((a) => a.label)).toEqual(detail === "full" ? ["Aprobar", "Denegar"] : ["Denegar"]);
+      expect(msg!.actions.map((a) => a.label)).toEqual(detail === "full" ? ["Allow", "Deny"] : ["Deny"]);
       expect(JSON.stringify(msg)).not.toContain("test-token");
       client.close();
       await hub.close();
@@ -114,7 +114,7 @@ describe("push: qué se notifica", () => {
       new AbortController().signal,
     );
     await client.waitFor("permission.requested");
-    expect(notifier.sent[0]!.actions.map((a) => a.label)).toEqual(["Denegar"]);
+    expect(notifier.sent[0]!.actions.map((a) => a.label)).toEqual(["Deny"]);
     expect(notifier.sent[0]!.priority).toBe(5);
   });
 
@@ -136,7 +136,7 @@ describe("push: botones de la notificación", () => {
     await client.request("session.start", { personaId: "kai", projectDir, text: "x" });
     const answer = runtime.last.ask("Bash", { command: "./gradlew test" });
     await client.waitFor("permission.requested");
-    const approve = notifier.sent[0]!.actions.find((a) => a.label === "Aprobar")!;
+    const approve = notifier.sent[0]!.actions.find((a) => a.label === "Allow")!;
 
     expect((await press(hub, approve)).status).toBe(200);
     expect((await answer).behavior).toBe("allow");
@@ -149,7 +149,7 @@ describe("push: botones de la notificación", () => {
     await client.request("session.start", { personaId: "kai", projectDir, text: "x" });
     void runtime.last.ask("Bash", { command: "ls" });
     await client.waitFor("permission.requested");
-    const deny = notifier.sent[0]!.actions.find((a) => a.label === "Denegar")! as Extract<PushAction, { kind: "http" }>;
+    const deny = notifier.sent[0]!.actions.find((a) => a.label === "Deny")! as Extract<PushAction, { kind: "http" }>;
     const forged = { ...deny, body: deny.body.replace('"deny"', '"allow"') };
     expect((await press(hub, forged)).status).toBe(403);
     expect((await client.request("permissions.list")) as unknown[]).toHaveLength(1);

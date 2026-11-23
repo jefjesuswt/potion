@@ -14,15 +14,15 @@ export class WorktreeManager {
 
   create(repoDir: string, sessionId: string): Worktree {
     const top = git(repoDir, ["rev-parse", "--show-toplevel"]);
-    if (!top.ok) throw new DomainError("invalid", `No es un repositorio git: ${repoDir}`);
+    if (!top.ok) throw new DomainError("invalid", `Not a git repository: ${repoDir}`);
     const short = sessionId.replace(/[^a-zA-Z0-9]/g, "").slice(0, 8);
     const repo = top.out.trim();
     const dir = join(this.root, `${basename(repo)}-${short}`);
     const branch = `potion/${short}`;
-    if (existsSync(dir)) throw new DomainError("invalid", `Ya existe el worktree ${dir}`);
+    if (existsSync(dir)) throw new DomainError("invalid", `Worktree ${dir} already exists`);
     mkdirSync(this.root, { recursive: true });
     const add = git(repo, ["worktree", "add", "-b", branch, dir, "HEAD"]);
-    if (!add.ok) throw new DomainError("invalid", `No pude crear el worktree: ${add.err.trim()}`);
+    if (!add.ok) throw new DomainError("invalid", `Couldn't create the worktree: ${add.err.trim()}`);
     return { dir, branch };
   }
 }

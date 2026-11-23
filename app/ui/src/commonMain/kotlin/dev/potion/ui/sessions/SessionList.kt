@@ -32,6 +32,7 @@ import dev.potion.ui.components.PotionIcons
 import dev.potion.ui.mascot.Mascot
 import dev.potion.ui.persona.PersonaLooks
 import dev.potion.ui.persona.label
+import dev.potion.ui.persona.roleLabel
 import dev.potion.ui.persona.toMascot
 import dev.potion.ui.theme.Potion
 import dev.potion.ui.theme.PotionShapes
@@ -72,7 +73,7 @@ fun SessionList(
 ) {
     LazyColumn(modifier, contentPadding = PaddingValues(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         if (groups.isEmpty()) {
-            item { Text("Sin personas todavía. Crea una en ~/.potion/personas.", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(16.dp)) }
+            item { Text("No personas yet. Create one in ~/.potion/personas.", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(16.dp)) }
         }
         groups.forEach { g ->
             val open = g.persona.id in expanded
@@ -97,7 +98,7 @@ private fun PersonaRow(g: PersonaGroup, open: Boolean, drafting: Boolean, pendin
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 8.dp)
             .background(if (drafting) c.surface3 else Color.Transparent, PotionShapes.sm)
-            .clickable(role = Role.Button, onClickLabel = if (open) "Nueva sesión con ${g.persona.name}" else "Ver las sesiones de ${g.persona.name}", onClick = onClick)
+            .clickable(role = Role.Button, onClickLabel = if (open) "New session with ${g.persona.name}" else "Show ${g.persona.name}'s sessions", onClick = onClick)
             .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -107,9 +108,9 @@ private fun PersonaRow(g: PersonaGroup, open: Boolean, drafting: Boolean, pendin
             Text(g.persona.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
                 when {
-                    pending > 0 -> "Esperando permiso"
+                    pending > 0 -> "Waiting for permission"
                     latest != null -> sessionLabel(latest)
-                    else -> "${g.persona.role} · ${g.persona.model}"
+                    else -> "${roleLabel(g.persona.role)} · ${g.persona.model}"
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = if (pending > 0) c.warn else c.muted,
@@ -138,7 +139,7 @@ private fun SessionRow(s: SessionSummary, persona: PersonaSummary, selected: Boo
         Column(Modifier.weight(1f)) {
             Text(sessionLabel(s), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
-                if (pending > 0) "Esperando permiso ($pending)" else s.state.label() + if (s.parentSessionId != null) " · la lanzó el coordinador" else "",
+                if (pending > 0) "Waiting for permission ($pending)" else s.state.label() + if (s.parentSessionId != null) " · started by the coordinator" else "",
                 style = MaterialTheme.typography.bodySmall,
                 color = if (pending > 0) c.warn else c.muted,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,

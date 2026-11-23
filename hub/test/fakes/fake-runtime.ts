@@ -6,6 +6,7 @@ import type {
   RuntimeCapabilities,
   RuntimeStartSpec,
 } from "../../src/runtime/agent-runtime.ts";
+import type { SessionSettings } from "../../src/protocol/index.ts";
 
 export type FakeSession = {
   spec: RuntimeStartSpec;
@@ -13,6 +14,8 @@ export type FakeSession = {
   sent: { text: string; mode: "steer" | "queue" }[];
   interrupted: number;
   stopped: boolean;
+  /** Ajustes aplicados en vivo con configure(). */
+  configured: SessionSettings[];
   /** Simula un turno completo con una respuesta de texto. */
   reply(text: string): void;
   /** Simula que el agente pide permiso para una herramienta. */
@@ -30,7 +33,7 @@ export class FakeRuntime implements AgentRuntime {
 
   /** `interruptClosesTurn: false` simula un runtime que nunca emite el turn_end tras interrumpir. */
   constructor(private readonly opts: { interruptClosesTurn?: boolean; capabilities?: Partial<RuntimeCapabilities> } = {}) {
-    this.capabilities = { steer: true, hubTools: true, countsTowardLimit: true, ...opts.capabilities };
+    this.capabilities = { steer: true, hubTools: true, countsTowardLimit: true, liveSettings: true, ...opts.capabilities };
   }
 
   start(spec: RuntimeStartSpec, cb: RuntimeCallbacks): AgentSession {
@@ -42,6 +45,7 @@ export class FakeRuntime implements AgentRuntime {
       sent: [],
       interrupted: 0,
       stopped: false,
+      configured: [],
       reply(text) {
         turnActive = false;
         cb.onEvent({ kind: "text", messageId: `m${n}`, text });
@@ -67,6 +71,7 @@ export class FakeRuntime implements AgentRuntime {
         setTimeout(() => cb.onEvent({ kind: "turn_end", outcome: "interrupted", numTurns: 1, costUsd: 0, usage: ZERO_USAGE }), 20);
       },
       stop: () => void (s.stopped = true),
+      configure: async (settings) => void s.configured.push(settings),
     };
   }
 

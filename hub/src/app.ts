@@ -1,8 +1,9 @@
 import { dirname, join } from "node:path";
 import { createHubBus } from "./hub-events.ts";
 import { Router } from "./api/router.ts";
-import { boardHandlers, personaHandlers, permissionHandlers, sessionHandlers, workspaceHandlers } from "./api/handlers.ts";
+import { boardHandlers, modelHandlers, personaHandlers, permissionHandlers, sessionHandlers, workspaceHandlers } from "./api/handlers.ts";
 import { FolderBrowser } from "./workspace/folder-browser.ts";
+import { FALLBACK_MODELS, ModelCatalog } from "./models/model-catalog.ts";
 import { GithubRepos } from "./workspace/github-repos.ts";
 import { BoardService } from "./board/board-service.ts";
 import { CardRepository } from "./store/card-repository.ts";
@@ -14,7 +15,7 @@ import { QuotaMeter } from "./quota/quota-meter.ts";
 import type { AgentRuntime } from "./runtime/agent-runtime.ts";
 import { CapacityGuard, type MemoryProbe } from "./sessions/capacity-guard.ts";
 import { SessionEventRecorder } from "./sessions/session-event-recorder.ts";
-import { SessionService } from "./sessions/session-service.ts";
+import { SessionService, settingsFor } from "./sessions/session-service.ts";
 import { SessionQueries } from "./sessions/session-queries.ts";
 import { SessionScheduler } from "./sessions/session-scheduler.ts";
 import { SessionStatus } from "./sessions/session-status.ts";
@@ -81,6 +82,12 @@ export function createHub(o: HubOptions) {
 
   const bus = createHubBus();
   const personas = new PersonaRepository(o.personasDir);
+  const models = new ModelCatalog();
+  // Sesiones de antes de que existieran los ajustes por sesión: heredan los de su persona.
+  sessionsRepo.backfillSettings((personaId) => {
+    const p = personas.get(personaId);
+    return p ? settingsFor(p) : { model: FALLBACK_MODELS[1]!.value, effort: null, permissionMode: "default" };
+  });
   const permissions = new PermissionBroker(permissionsRepo, bus);
   const quota = new QuotaMeter(bus);
   const home = o.home ?? dirname(o.personasDir);
@@ -102,7 +109,7 @@ export function createHub(o: HubOptions) {
     recorder,
     status,
     scheduler: new SessionScheduler(new CapacityGuard(o.maxConcurrentSessions, o.minFreeMemoryMb, o.memoryProbe), bus),
-    bridge: new RuntimeEventBridge({ status, recorder, sessions: sessionsRepo, quota, permissions, bus }),
+    bridge: new RuntimeEventBridge({ status, recorder, sessions: sessionsRepo, quota, permissions, bus, models }),
     specs: new LaunchSpecBuilder(new RoleRepository(o.rolesDirs ?? [join(home, "roles"), BUNDLED_ROLES_DIR]), toolset),
     interruptTurnEndTimeoutMs: o.interruptTurnEndTimeoutMs,
     chatsDir: join(home, "chats"),
@@ -120,6 +127,7 @@ export function createHub(o: HubOptions) {
   router = new Router()
     .register(personaHandlers(personas))
     .register(sessionHandlers(sessions, sessionQueries))
+    .register(modelHandlers(models))
     .register(permissionHandlers(permissions))
     .register(boardHandlers(board))
     .register(workspaceHandlers(o.folders ?? new FolderBrowser(), o.github ?? new GithubRepos()));

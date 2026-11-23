@@ -24,6 +24,7 @@ export class LaunchSpecBuilder {
     return {
       persona,
       projectDir: record.projectDir,
+      settings: { model: record.model || persona.model, effort: record.effort, permissionMode: record.permissionMode },
       systemPromptAppend: composePersonaPrompt(persona, role, hubTools.map((t) => t.name)),
       resumeId: record.runtimeSessionId ?? undefined,
       extraDeniedTools: role.denyTools,

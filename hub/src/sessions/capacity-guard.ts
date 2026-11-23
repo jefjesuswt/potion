@@ -24,11 +24,11 @@ export class CapacityGuard {
 
   check(liveSessions: number): CapacityDecision {
     if (liveSessions >= this.maxConcurrent) {
-      return { ok: false, reason: `Ya hay ${liveSessions} sesiones activas (máximo ${this.maxConcurrent}). Detén una o súbelo en config.yaml.` };
+      return { ok: false, reason: `${liveSessions} sessions are already active (max ${this.maxConcurrent}). Stop one or raise the limit in config.yaml.` };
     }
     const free = this.probe();
     if (free !== null && free < this.minFreeMemoryMb) {
-      return { ok: false, reason: `RAM libre insuficiente: ${free} MB (mínimo ${this.minFreeMemoryMb} MB).` };
+      return { ok: false, reason: `Not enough free RAM: ${free} MB (needs ${this.minFreeMemoryMb} MB).` };
     }
     return { ok: true };
   }

@@ -36,15 +36,15 @@ fun PairingScreen(initialUrl: String, rejected: Boolean, onPair: (HubEndpoint) -
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(Modifier.widthIn(max = 420.dp).padding(24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Mascot("flask", "violet", if (rejected) MascotState.Error else MascotState.Idle, 64.dp, primary = true)
-            Text("Conecta con tu hub", style = MaterialTheme.typography.headlineSmall)
+            Text("Connect to your hub", style = MaterialTheme.typography.headlineSmall)
             Text(
-                "La URL es la del hub por Tailscale (o localhost) y el token está en ~/.potion/token del equipo del hub.",
+                "Use the hub's Tailscale (or localhost) URL. The token is in ~/.potion/token on the hub's machine.",
                 style = MaterialTheme.typography.bodyMedium, color = Potion.colors.muted,
             )
-            if (rejected) Text("El hub rechazó el token. Vuelve a copiarlo.", color = Potion.colors.err, style = MaterialTheme.typography.bodyMedium)
-            OutlinedTextField(url, { url = it }, label = { Text("URL del hub") }, placeholder = { Text("ws://100.x.y.z:7317/ws") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            if (rejected) Text("The hub rejected the token. Copy it again.", color = Potion.colors.err, style = MaterialTheme.typography.bodyMedium)
+            OutlinedTextField(url, { url = it }, label = { Text("Hub URL") }, placeholder = { Text("ws://100.x.y.z:7317/ws") }, singleLine = true, modifier = Modifier.fillMaxWidth())
             OutlinedTextField(token, { token = it.trim() }, label = { Text("Token") }, singleLine = true, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
-            PrimaryPill("Conectar", { onPair(HubEndpoint(normalizeHubUrl(url), token)) }, enabled = url.isNotBlank() && token.length >= 16)
+            PrimaryPill("Connect", { onPair(HubEndpoint(normalizeHubUrl(url), token)) }, enabled = url.isNotBlank() && token.length >= 16)
         }
     }
 }

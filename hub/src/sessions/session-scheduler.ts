@@ -20,7 +20,7 @@ export class SessionScheduler {
 
   /** Sin hueco, solo se puede encolar si hay alguna sesión viva que lo vaya a liberar. Apagándose, nada entra. */
   admit(liveSessions: number): Admission {
-    if (this.closed) return { ok: false, reason: "El hub se está apagando.", queueable: false };
+    if (this.closed) return { ok: false, reason: "The hub is shutting down.", queueable: false };
     const c = this.capacity.check(liveSessions);
     return c.ok ? c : { ok: false, reason: c.reason, queueable: liveSessions > 0 };
   }
@@ -33,7 +33,7 @@ export class SessionScheduler {
 
   enqueue(item: QueuedStart, title: string, reason: string): void {
     const position = this.queue.enqueue(item);
-    this.bus.emit("notice", { level: "info", message: `${title}: en cola (posición ${position}). ${reason}` });
+    this.bus.emit("notice", { level: "info", message: `${title}: queued (position ${position}). ${reason}` });
   }
 
   remove(sessionId: string): void {
