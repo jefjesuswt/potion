@@ -1,10 +1,11 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { BoardError } from "../src/board/board-service.ts";
 import { canMove, statusAfterVerdict } from "../src/board/card-rules.ts";
 import { EvidenceLinks } from "../src/board/evidence-links.ts";
 import type { Actor, Card } from "../src/protocol/index.ts";
+import { FakeRuntime } from "./fakes/fake-runtime.ts";
 import { startTestHub } from "./fakes/fixtures.ts";
 import { rejectionOf } from "./fakes/rejection.ts";
 
@@ -121,6 +122,64 @@ describe("tablero por WebSocket", () => {
     expect((await fetch(base + path.replace(/sig=[0-9a-f]/, "sig=x"))).status).toBe(403);
     expect((await fetch(base + path.replace(/ev=[^&]+/, "ev=otra"))).status).toBe(403);
     expect(await rejectionOf(client.request("evidence.link", { cardId: c.id, evidenceId: "no-existe" }))).toMatchObject({ code: "not_found" });
+  });
+});
+
+describe("card.review: revisor sin herramientas del hub (opencode)", () => {
+  const reviewHub = async () => {
+    const opencode = new FakeRuntime({ capabilities: { hubTools: false, steer: false, countsTowardLimit: false } });
+    current = await startTestHub({ extraRuntimes: { opencode } });
+    const { client, projectDir } = current;
+    const c = (await client.request("card.create", { projectDir, title: "Menú al elegido", body: "Baja al modelo elegido" })) as Card;
+    for (const to of ["ready", "in_progress", "review"] as const) await client.request("card.move", { cardId: c.id, to });
+    writeFileSync(join(projectDir, "menu.log"), "ok");
+    const ev = ((await client.request("evidence.attach", { cardId: c.id, path: "menu.log", kind: "log" })) as Card).evidence[0]!;
+    return { client, opencode, card: c, ev };
+  };
+
+  test("lanza la sesión de Rex sin herramientas del hub y con punteros a la evidencia", async () => {
+    const { client, opencode, card: c, ev } = await reviewHub();
+    const session = (await client.request("card.review", { cardId: c.id, personaId: "rex" })) as { id: string; personaId: string };
+    expect(session.personaId).toBe("rex");
+    const rex = opencode.last;
+    expect(rex.sent[0]!.text).toContain(`${ev.id} [log]`);
+    // El revisor no necesita herramientas: el contenido de la evidencia de texto va en el prompt.
+    expect(rex.sent[0]!.text).toContain("```\nok\n```");
+    expect(rex.spec.hubTools).toEqual([]);
+    expect(rex.spec.projectDir).toBe(current!.projectDir);
+  });
+
+  test("revisa en la carpeta del autor (su worktree), donde están el cambio y la evidencia", async () => {
+    const { client, opencode, card: c } = await reviewHub();
+    const worktree = join(current!.projectDir, "wt");
+    mkdirSync(worktree);
+    const author = (await client.request("session.start", { personaId: "kai", projectDir: worktree })) as { id: string };
+    await client.request("card.assign", { cardId: c.id, ownerSessionId: author.id });
+    await client.request("card.review", { cardId: c.id, personaId: "rex" });
+    expect(opencode.last.spec.projectDir).toBe(worktree);
+  });
+
+  test("tras el formato pedido, el PASS verifica la tarjeta", async () => {
+    const { client, opencode, card: c, ev } = await reviewHub();
+    const session = (await client.request("card.review", { cardId: c.id, personaId: "rex" })) as { id: string; personaId: string };
+    const rex = opencode.last;
+
+    // Primero no da el formato: no hay veredicto y queda un comentario; al insistir, sí.
+    rex.reply("Lo miré y parece bien.");
+    const nudged = await client.waitFor("board.changed", (b) => b.id === c.id && b.comments.length === 1);
+    expect(nudged.verdicts).toEqual([]);
+    rex.reply(`Revisado.\n{"verdict":"PASS","reason":"El log muestra el menú en el elegido.","evidenceIds":["${ev.id}","inventada"]}`);
+    const verified = await client.waitFor("board.changed", (b) => b.id === c.id && b.status === "verified");
+    expect(verified.verdicts.at(-1)).toMatchObject({ verdict: "PASS", evidenceIds: [ev.id], by: { kind: "session", sessionId: session.id, personaId: "rex" } });
+  });
+
+  test("solo tarjetas en review; un FAIL la devuelve a en curso", async () => {
+    const { client, opencode, card: c } = await reviewHub();
+    const other = (await client.request("card.create", { projectDir: current!.projectDir, title: "En backlog" })) as Card;
+    expect(await rejectionOf(client.request("card.review", { cardId: other.id, personaId: "rex" }))).toMatchObject({ code: "transition" });
+    await client.request("card.review", { cardId: c.id, personaId: "rex" });
+    opencode.last.reply('{"verdict":"FAIL","reason":"No se ve el modelo elegido."}');
+    expect((await client.waitFor("board.changed", (b) => b.id === c.id && b.verdicts.length > 0)).status).toBe("in_progress"); expect(current!.hub.board.get(c.id).verdicts.at(-1)?.verdict).toBe("FAIL");
   });
 });
 

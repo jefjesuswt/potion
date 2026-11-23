@@ -13,11 +13,11 @@ import dev.potion.ui.components.StatusTag
 @Composable
 internal fun EvalsSection() {
     PageSection("Blind soul evals", "The reviewer scores two variants of a soul.md under neutral labels, so it can't tell which is which.") {
-        SettingRow("No eval runs in this hub yet", "Today they run from hub/scripts/eval-souls.ts", first = true)
+        SettingRow("No eval runs in this hub yet", "Today they run from hub/scripts/eval-souls.ts")
         SettingRow("New eval from the app") { SoonTag() }
     }
     PageSection("Decision logs", "Each card keeps .potion/runs/<card>/decisions.tsv; the reviewer audits it.") {
-        SettingRow("Open them from a card's evidence on the Board", first = true)
+        SettingRow("Open them from a card's evidence on the Board")
     }
 }
 
@@ -25,13 +25,13 @@ internal fun EvalsSection() {
 @Composable
 internal fun SkillsSection() {
     PageSection("MCP servers") {
-        SettingRow("potion", "Built into the hub: sessions, board, evidence and verdicts. Each role gets only its tools.", first = true) {
+        SettingRow("potion", "Built into the hub: sessions, board, evidence and verdicts. Each role gets only its tools.") {
             StatusTag("Built in", ok = true)
         }
         SettingRow("Add an MCP server") { SoonTag() }
     }
     PageSection("Skills", "Reusable instructions a persona can load.") {
-        SettingRow("show-me-your-work", "Keep a decisions.tsv while working", first = true) { SettingValue("Suggested") }
+        SettingRow("show-me-your-work", "Keep a decisions.tsv while working") { SettingValue("Suggested") }
         SettingRow("create-verification-skill", "Turn a manual check into a script") { SettingValue("Suggested") }
         SettingRow("Install and manage skills") { SoonTag() }
     }

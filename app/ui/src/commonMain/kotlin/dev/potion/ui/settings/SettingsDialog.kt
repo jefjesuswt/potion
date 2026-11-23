@@ -36,15 +36,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import dev.potion.ui.components.PotionIcons
+import dev.potion.ui.components.ScreenHeader
 import dev.potion.ui.components.SearchBox
 import dev.potion.ui.theme.Potion
 import dev.potion.ui.theme.PotionShapes
 
 /** Las secciones del panel de ajustes. [keywords] amplía la búsqueda de la navegación. */
 enum class SettingsSection(val label: String, val icon: ImageVector, val keywords: String) {
+    You("You", PotionIcons.User, "user profile preferences habits USER.md"),
     General("General", PotionIcons.Settings, "theme appearance language dark light"),
     Providers("Providers", PotionIcons.Layers, "claude opencode runtime deepseek"),
-    Models("Models & effort", PotionIcons.Terminal, "opus sonnet haiku fable effort"),
     Personas("Personas", PotionIcons.Chat, "worker verifier coordinator reviewer mascot"),
     Sessions("Sessions", PotionIcons.Queue, "limits queue turns memory quota"),
     Skills("Skills & MCP", PotionIcons.Plug, "tools mcp server"),
@@ -79,7 +80,7 @@ fun SettingsDialog(start: SettingsSection, onDismiss: () -> Unit, section: @Comp
             val h = if (narrow) maxHeight else (maxHeight - 64.dp).coerceAtMost(680.dp)
             Row(Modifier.width(w).height(h).clip(if (narrow) PotionShapes.xs else PotionShapes.xl).background(c.surface)) {
                 val nav = @Composable { m: Modifier ->
-                    Column(m.background(c.bg).padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Column(m.background(c.surface).padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text("Settings", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f).padding(start = 6.dp))
                             if (narrow) CloseButton(onDismiss)
@@ -92,9 +93,9 @@ fun SettingsDialog(start: SettingsSection, onDismiss: () -> Unit, section: @Comp
                 }
                 if (!narrow) nav(Modifier.width(232.dp).fillMaxHeight())
                 if (narrow && showNav) {
-                    nav(Modifier.fillMaxSize())
+                    AllSettings(onDismiss, section)
                 } else {
-                    Column(Modifier.weight(1f).fillMaxHeight()) {
+                    Column(Modifier.weight(1f).fillMaxHeight().background(c.bg)) {
                         Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                             if (narrow) IconButton({ showNav = true }) { Icon(PotionIcons.Back, "All settings", Modifier.size(20.dp)) }
                             Text(
@@ -115,6 +116,23 @@ fun SettingsDialog(start: SettingsSection, onDismiss: () -> Unit, section: @Comp
     }
 }
 
+/**
+ * Ajustes del móvil: una sola página con todas las secciones, una tras otra, en vez de una lista que
+ * manda a otra pantalla. Las personas no salen: se editan manteniendo pulsada su mascota.
+ */
+@Composable
+private fun AllSettings(onDismiss: () -> Unit, section: @Composable ColumnScope.(SettingsSection) -> Unit) {
+    Column(Modifier.fillMaxSize().background(Potion.colors.bg)) {
+        ScreenHeader("Settings", onDismiss)
+        Column(
+            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp),
+        ) {
+            SettingsSection.entries.filter { it != SettingsSection.Personas }.forEach { section(it) }
+        }
+    }
+}
+
 @Composable
 private fun CloseButton(onClick: () -> Unit) =
     IconButton(onClick) { Icon(PotionIcons.Close, "Close settings", Modifier.size(18.dp), tint = Potion.colors.muted) }
@@ -124,7 +142,7 @@ private fun NavRow(s: SettingsSection, selected: Boolean, onClick: () -> Unit) {
     val c = Potion.colors
     Row(
         Modifier.fillMaxWidth().clip(PotionShapes.sm)
-            .background(if (selected) c.surface3 else c.bg)
+            .background(if (selected) c.surface3 else c.surface)
             .clickable(role = Role.Tab, onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),

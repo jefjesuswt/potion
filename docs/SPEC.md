@@ -245,7 +245,7 @@ El hub lleva un **medidor de uso** por sesión (con `usage`/`modelUsage` del res
   - `session.status { sessionId, state }`
   - `permission.requested`, `permission.resolved { decision: allow|deny|expired }`
   - `quota`, `notice`
-- **Kanban (implementado en la fase 2)**: `board.get`, `card.create`, `card.update`, `card.move { to, reason? }`, `card.assign`, `card.comment`, `evidence.attach`, `verdict.submit`. Cada cambio emite `board.changed` con la tarjeta completa. Desde la app, el actor siempre es el humano.
+- **Kanban (implementado en la fase 2)**: `board.get`, `card.create`, `card.update`, `card.move { to, reason? }`, `card.assign`, `card.comment`, `evidence.attach`, `verdict.submit` y `card.review` (el hub lanza al revisor y registra su veredicto, docs/decisions/0019). Cada cambio emite `board.changed` con la tarjeta completa. Desde la app, el actor siempre es el humano.
 - **Pendiente (fases 3–4)**: herramientas MCP del coordinador sobre el tablero y `memory.proposal(s)`.
 - **Replay**: cada evento persistente lleva un `seq` **global** y monotónico (docs/decisions/0003). Al reconectar, la app manda `hello { lastSeq }` y recibe los eventos posteriores, más los permisos que siguen pendientes.
 - **Push** (*implementado, docs/decisions/0005*): con **ntfy** (autoalojado o ntfy.sh). Solo se notifica cuando ninguna app está en primer plano (`client.presence`): permisos pendientes, sesiones con error, veredictos nuevos y avisos. Los botones Aprobar/Denegar llaman a `POST /push/permission` con una firma HMAC de un solo uso, así que el token del hub nunca pasa por ntfy. En `detail: minimal` (por defecto), la notificación no lleva el comando y solo ofrece Denegar.
@@ -299,7 +299,7 @@ potion/
 | **1c. App conectada** ✅ escritorio de punta a punta y móvil en un Pixel 9 (docs/decisions/0010) | Capa de datos KMP (modelos, cliente WS, estado) unida a la UI | Desde el móvil abres una sesión nueva, escribes, haces steer e interrupt, y apruebas un `Bash` con un botón |
 | **2. Personas + kanban** ✅ (hub; tablero y evidencia en la app: docs/decisions/0013, 0014, 0015 y 0016) | `soul.md`, memoria, varias personas, tablero, push | Dos personas con memoria propia; una tarjeta recorre el tablero; llega una notificación con acciones |
 | **3. Coordinador** ✅ (docs/decisions/0008) | MCP `potion`, roles y reglas de transición | El coordinador lanza 2 workers en worktrees, le cambias la tarea a uno a través del coordinador, y nada llega a "Verificado" sin un PASS ajeno |
-| **4. Verificación + evals** 🟡 eval a ciegas y skills hechos; falta la tarjeta real de la app (1c), docs/decisions/0009 | `control-android`, feature map, revisor con opencode, eval a ciegas, `decisions.tsv` | Una tarjeta real de la app pasa con video y capturas; el revisor puntúa dos variantes de un `soul.md` a ciegas |
+| **4. Verificación + evals** ✅ (docs/decisions/0009 y 0019: la tarjeta real la hicieron Ada, Kai y Rex) | `control-android`, feature map, revisor con opencode, eval a ciegas, `decisions.tsv` | Una tarjeta real de la app pasa con video y capturas; el revisor puntúa dos variantes de un `soul.md` a ciegas |
 
 ## 20. Preguntas abiertas
 

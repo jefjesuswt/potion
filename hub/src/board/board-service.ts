@@ -36,6 +36,10 @@ export class BoardService {
     this.now = d.now ?? Date.now;
   }
 
+  get(cardId: string): Card {
+    return this.require(cardId);
+  }
+
   list(projectDir?: string): Card[] {
     return this.d.cards.list(projectDir);
   }

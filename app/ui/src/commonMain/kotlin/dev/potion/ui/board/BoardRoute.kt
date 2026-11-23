@@ -83,6 +83,12 @@ fun BoardRoute(deps: BoardDeps, personas: List<PersonaSummary>, extraProjects: L
             onMove = { move(card, it) },
             onComment = { text -> actions.run { deps.board.comment(card.id, text) } },
             onOpenEvidence = { evidenceId = it.id },
+            onReview = { p ->
+                actions.run {
+                    deps.board.review(card.id, p.id)
+                    actions.notify("${p.name} is reviewing «${card.title}». The verdict lands on the card.")
+                }
+            },
             modifier = mod,
         )
     }

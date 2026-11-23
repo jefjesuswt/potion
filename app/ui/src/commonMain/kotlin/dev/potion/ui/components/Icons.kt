@@ -19,6 +19,8 @@ object PotionIcons {
     val Check = stroke("check", "M5 12l5 5 9-10")
     val Bell = stroke("bell", "M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z M10 20a2 2 0 0 0 4 0")
     val Queue = stroke("queue", "M4 7h16 M4 12h16 M4 17h10")
+    val User = stroke("user", "M8 8a4 4 0 1 0 8 0a4 4 0 1 0 -8 0 M4 20a8 8 0 0 1 16 0")
+    val Map = stroke("map", "M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z M9 3v15 M15 6v15")
     val Close = stroke("close", "M6 6l12 12 M18 6L6 18")
     val Folder = stroke("folder", "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z")
     val Chat = stroke("chat", "M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z")

@@ -19,6 +19,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import dev.potion.ui.components.StatusPill
+import dev.potion.ui.components.Tone
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.draw.clip
 import dev.potion.ui.components.PotionIcons
 import dev.potion.ui.theme.Potion
 import dev.potion.ui.theme.PotionShapes
@@ -72,5 +79,30 @@ private fun NavRow(item: NavItem, selected: Boolean, badge: Pair<String, Boolean
                 modifier = Modifier.background(if (ok) c.okBg else c.warnBg, PotionShapes.pill).padding(horizontal = 8.dp, vertical = 2.dp),
             )
         }
+    }
+}
+
+/**
+ * Portada del móvil: lo que te espera, en píldoras bajo las mascotas. Board siempre (con lo que hay
+ * por confirmar); Permissions solo si alguien espera. Evals, Skills y el resto viven en Settings.
+ */
+@Composable
+fun AttentionStrip(badges: NavBadges, onSelect: (NavItem) -> Unit, modifier: Modifier = Modifier) {
+    Row(modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        AttentionPill(NavItem.Board, badges.toConfirm.takeIf { it > 0 }?.let { "$it to confirm" }, Tone.Ok, onSelect)
+        if (badges.permissions > 0) AttentionPill(NavItem.Permissions, "${badges.permissions} waiting", Tone.Warn, onSelect)
+    }
+}
+
+@Composable
+private fun AttentionPill(item: NavItem, detail: String?, tone: Tone, onSelect: (NavItem) -> Unit) {
+    val c = Potion.colors
+    Row(
+        Modifier.clip(PotionShapes.pill).background(c.surface2).clickable(role = Role.Button) { onSelect(item) }.padding(start = 12.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Icon(item.icon, null, Modifier.size(16.dp), tint = c.fg)
+        Text(item.label, style = MaterialTheme.typography.labelLarge, color = c.fg)
+        if (detail != null) StatusPill(detail, tone) else Box(Modifier.width(6.dp))
     }
 }

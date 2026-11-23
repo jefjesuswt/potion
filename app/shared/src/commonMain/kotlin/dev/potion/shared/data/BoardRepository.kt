@@ -6,6 +6,8 @@ import dev.potion.shared.protocol.Card
 import dev.potion.shared.protocol.CardCommentPayload
 import dev.potion.shared.protocol.CardCreatePayload
 import dev.potion.shared.protocol.CardMovePayload
+import dev.potion.shared.protocol.CardReviewPayload
+import dev.potion.shared.protocol.SessionSummary
 import dev.potion.shared.protocol.CardStatus
 import dev.potion.shared.protocol.HubMessage
 import dev.potion.shared.protocol.Requests
@@ -47,6 +49,9 @@ class BoardRepository(private val api: HubApi, scope: CoroutineScope) {
     /** Desde la app el veredicto es tuyo: un PASS cuenta como "de otra sesión" y la tarjeta pasa a Verified. */
     suspend fun verdict(cardId: String, verdict: VerdictValue, reason: String, evidenceIds: List<String>): Card =
         api.call(Requests.VerdictSubmit, VerdictSubmitPayload(cardId, verdict, reason, evidenceIds)).also(::upsert)
+
+    /** Pide a [personaId] que revise una tarjeta en Review: el hub lanza su sesión y registra su veredicto. */
+    suspend fun review(cardId: String, personaId: String): SessionSummary = api.call(Requests.CardReview, CardReviewPayload(cardId, personaId))
 
     private fun upsert(card: Card) = _cards.update { list ->
         if (list.any { it.id == card.id }) list.map { if (it.id == card.id) card else it } else list + card

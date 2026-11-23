@@ -1,0 +1,80 @@
+Picked up JAVA_TOOL_OPTIONS: -Djdk.net.unixdomain.tmpdir=C:\Users\iGemas_D03\.gradle\tmp
+Reusing configuration cache.
+> Task :desktopApp:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :desktopApp:generateComposeResClass SKIPPED
+> Task :desktopApp:convertXmlValueResourcesForMain NO-SOURCE
+> Task :desktopApp:copyNonXmlValueResourcesForMain NO-SOURCE
+> Task :shared:kmpPartiallyResolvedDependenciesChecker
+> Task :shared:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :desktopApp:prepareComposeResourcesTaskForMain NO-SOURCE
+> Task :desktopApp:generateResourceAccessorsForMain SKIPPED
+> Task :desktopApp:generateActualResourceCollectorsForMain SKIPPED
+> Task :shared:desktopProcessResources NO-SOURCE
+> Task :shared:processDesktopMainResources SKIPPED
+> Task :ui:checkDesktopMainComposeLibrariesCompatibility
+> Task :ui:kmpPartiallyResolvedDependenciesChecker
+> Task :ui:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :ui:convertXmlValueResourcesForCommonMain NO-SOURCE
+> Task :ui:copyNonXmlValueResourcesForCommonMain
+> Task :ui:prepareComposeResourcesTaskForCommonMain
+> Task :ui:generateResourceAccessorsForCommonMain
+> Task :ui:convertXmlValueResourcesForDesktopMain NO-SOURCE
+> Task :ui:copyNonXmlValueResourcesForDesktopMain NO-SOURCE
+> Task :ui:prepareComposeResourcesTaskForDesktopMain NO-SOURCE
+> Task :ui:generateResourceAccessorsForDesktopMain NO-SOURCE
+> Task :ui:generateActualResourceCollectorsForDesktopMain
+> Task :ui:generateComposeResClass
+> Task :ui:generateExpectResourceCollectorsForCommonMain
+> Task :ui:assembleDesktopMainResources
+> Task :ui:desktopProcessResources
+> Task :ui:processDesktopMainResources SKIPPED
+> Task :desktopApp:assembleMainResources
+> Task :desktopApp:processResources
+> Task :desktopApp:convertXmlValueResourcesForTest NO-SOURCE
+> Task :desktopApp:copyNonXmlValueResourcesForTest NO-SOURCE
+> Task :desktopApp:prepareComposeResourcesTaskForTest NO-SOURCE
+> Task :desktopApp:generateResourceAccessorsForTest SKIPPED
+> Task :desktopApp:assembleTestResources
+> Task :desktopApp:processTestResources
+> Task :shared:compileKotlinDesktop
+> Task :shared:compileDesktopMainJava NO-SOURCE
+> Task :shared:desktopMainClasses
+> Task :shared:desktopJar
+
+> Task :ui:compileKotlinDesktop
+w: file:///C:/Users/iGemas_D03/AppData/Local/Temp/claude/be3e6d39fffe0b67/012f9626-8e8c-48d9-b6f7-2d43e5d3eb9d/scratchpad/demo/home/worktrees/potion-cec4b8ab/app/ui/src/commonMain/kotlin/dev/potion/ui/mascot/MascotAnimator.kt:86:51 Unnecessary safe call on a non-null receiver of type 'MascotInput'.
+w: file:///C:/Users/iGemas_D03/AppData/Local/Temp/claude/be3e6d39fffe0b67/012f9626-8e8c-48d9-b6f7-2d43e5d3eb9d/scratchpad/demo/home/worktrees/potion-cec4b8ab/app/ui/src/commonMain/kotlin/dev/potion/ui/panel/PanelContent.kt:85:65 'fun rememberModalBottomSheetState(skipPartiallyExpanded: Boolean = ..., confirmValueChange: (SheetValue) -> Boolean = ...): SheetState' is deprecated. Use rememberBottomSheetState with Hidden initial value.
+w: file:///C:/Users/iGemas_D03/AppData/Local/Temp/claude/be3e6d39fffe0b67/012f9626-8e8c-48d9-b6f7-2d43e5d3eb9d/scratchpad/demo/home/worktrees/potion-cec4b8ab/app/ui/src/commonMain/kotlin/dev/potion/ui/panel/PanelContent.kt:119:40 'fun rememberTooltipPositionProvider(spacingBetweenTooltipAndAnchor: Dp = ...): PopupPositionProvider' is deprecated. Deprecated in favor of rememberTooltipPositionProvider API that takes a preferred positioning. Please use rememberTooltipPositionProvider with TooltipAnchorPosition.Above if this same behavior is desired.
+
+> Task :ui:compileDesktopMainJava NO-SOURCE
+> Task :ui:desktopMainClasses
+> Task :ui:desktopJar
+
+> Task :desktopApp:compileKotlin
+w: file:///C:/Users/iGemas_D03/AppData/Local/Temp/claude/be3e6d39fffe0b67/012f9626-8e8c-48d9-b6f7-2d43e5d3eb9d/scratchpad/demo/home/worktrees/potion-cec4b8ab/app/desktopApp/src/main/kotlin/dev/potion/desktop/Main.kt:28:45 'fun <T> useResource(resourcePath: String, block: (InputStream) -> T): T' is deprecated. Migrate to the Compose resources library. See https://www.jetbrains.com/help/kotlin-multiplatform-dev/compose-images-resources.html.
+w: file:///C:/Users/iGemas_D03/AppData/Local/Temp/claude/be3e6d39fffe0b67/012f9626-8e8c-48d9-b6f7-2d43e5d3eb9d/scratchpad/demo/home/worktrees/potion-cec4b8ab/app/desktopApp/src/main/kotlin/dev/potion/desktop/Main.kt:28:78 'fun loadImageBitmap(inputStream: InputStream): ImageBitmap' is deprecated. Migrate to the Compose resources library. See https://www.jetbrains.com/help/kotlin-multiplatform-dev/compose-images-resources.html.
+
+> Task :desktopApp:compileJava NO-SOURCE
+> Task :desktopApp:classes
+> Task :desktopApp:jar
+
+> Task :desktopApp:compileTestKotlin
+w: file:///C:/Users/iGemas_D03/AppData/Local/Temp/claude/be3e6d39fffe0b67/012f9626-8e8c-48d9-b6f7-2d43e5d3eb9d/scratchpad/demo/home/worktrees/potion-cec4b8ab/app/desktopApp/src/test/kotlin/dev/potion/desktop/BoardDragTest.kt:24:57 'fun runComposeUiTest(effectContext: CoroutineContext = ..., runTestContext: CoroutineContext = ..., testTimeout: Duration = ..., block: suspend ComposeUiTest.() -> Unit): Unit' is deprecated. Use `androidx.compose.ui.test.v2.runComposeUiTest` instead. The v2 APIs use `StandardTestDispatcher` by default to better simulate production behavior where coroutines are queued rather than executed immediately.
+w: file:///C:/Users/iGemas_D03/AppData/Local/Temp/claude/be3e6d39fffe0b67/012f9626-8e8c-48d9-b6f7-2d43e5d3eb9d/scratchpad/demo/home/worktrees/potion-cec4b8ab/app/desktopApp/src/test/kotlin/dev/potion/desktop/BoardE2ETest.kt:55:13 'fun runComposeUiTest(effectContext: CoroutineContext = ..., runTestContext: CoroutineContext = ..., testTimeout: Duration = ..., block: suspend ComposeUiTest.() -> Unit): Unit' is deprecated. Use `androidx.compose.ui.test.v2.runComposeUiTest` instead. The v2 APIs use `StandardTestDispatcher` by default to better simulate production behavior where coroutines are queued rather than executed immediately.
+w: file:///C:/Users/iGemas_D03/AppData/Local/Temp/claude/be3e6d39fffe0b67/012f9626-8e8c-48d9-b6f7-2d43e5d3eb9d/scratchpad/demo/home/worktrees/potion-cec4b8ab/app/desktopApp/src/test/kotlin/dev/potion/desktop/ComposerTest.kt:55:37 'fun runComposeUiTest(effectContext: CoroutineContext = ..., runTestContext: CoroutineContext = ..., testTimeout: Duration = ..., block: suspend ComposeUiTest.() -> Unit): Unit' is deprecated. Use `androidx.compose.ui.test.v2.runComposeUiTest` instead. The v2 APIs use `StandardTestDispatcher` by default to better simulate production behavior where coroutines are queued rather than executed immediately.
+w: file:///C:/Users/iGemas_D03/AppData/Local/Temp/claude/be3e6d39fffe0b67/012f9626-8e8c-48d9-b6f7-2d43e5d3eb9d/scratchpad/demo/home/worktrees/potion-cec4b8ab/app/desktopApp/src/test/kotlin/dev/potion/desktop/ComposerTest.kt:101:33 'fun runComposeUiTest(effectContext: CoroutineContext = ..., runTestContext: CoroutineContext = ..., testTimeout: Duration = ..., block: suspend ComposeUiTest.() -> Unit): Unit' is deprecated. Use `androidx.compose.ui.test.v2.runComposeUiTest` instead. The v2 APIs use `StandardTestDispatcher` by default to better simulate production behavior where coroutines are queued rather than executed immediately.
+w: file:///C:/Users/iGemas_D03/AppData/Local/Temp/claude/be3e6d39fffe0b67/012f9626-8e8c-48d9-b6f7-2d43e5d3eb9d/scratchpad/demo/home/worktrees/potion-cec4b8ab/app/desktopApp/src/test/kotlin/dev/potion/desktop/ComposerTest.kt:142:45 'fun runComposeUiTest(effectContext: CoroutineContext = ..., runTestContext: CoroutineContext = ..., testTimeout: Duration = ..., block: suspend ComposeUiTest.() -> Unit): Unit' is deprecated. Use `androidx.compose.ui.test.v2.runComposeUiTest` instead. The v2 APIs use `StandardTestDispatcher` by default to better simulate production behavior where coroutines are queued rather than executed immediately.
+w: file:///C:/Users/iGemas_D03/AppData/Local/Temp/claude/be3e6d39fffe0b67/012f9626-8e8c-48d9-b6f7-2d43e5d3eb9d/scratchpad/demo/home/worktrees/potion-cec4b8ab/app/desktopApp/src/test/kotlin/dev/potion/desktop/DesktopE2ETest.kt:41:13 'fun runComposeUiTest(effectContext: CoroutineContext = ..., runTestContext: CoroutineContext = ..., testTimeout: Duration = ..., block: suspend ComposeUiTest.() -> Unit): Unit' is deprecated. Use `androidx.compose.ui.test.v2.runComposeUiTest` instead. The v2 APIs use `StandardTestDispatcher` by default to better simulate production behavior where coroutines are queued rather than executed immediately.
+w: file:///C:/Users/iGemas_D03/AppData/Local/Temp/claude/be3e6d39fffe0b67/012f9626-8e8c-48d9-b6f7-2d43e5d3eb9d/scratchpad/demo/home/worktrees/potion-cec4b8ab/app/desktopApp/src/test/kotlin/dev/potion/desktop/EnvironmentPickerTest.kt:45:44 'fun runComposeUiTest(effectContext: CoroutineContext = ..., runTestContext: CoroutineContext = ..., testTimeout: Duration = ..., block: suspend ComposeUiTest.() -> Unit): Unit' is deprecated. Use `androidx.compose.ui.test.v2.runComposeUiTest` instead. The v2 APIs use `StandardTestDispatcher` by default to better simulate production behavior where coroutines are queued rather than executed immediately.
+
+> Task :desktopApp:compileTestJava NO-SOURCE
+> Task :desktopApp:testClasses
+
+> Task :desktopApp:test
+Picked up JAVA_TOOL_OPTIONS: -Djdk.net.unixdomain.tmpdir=C:\Users\iGemas_D03\.gradle\tmp
+
+[Incubating] Problems report is available at: file:///C:/Users/iGemas_D03/AppData/Local/Temp/claude/be3e6d39fffe0b67/012f9626-8e8c-48d9-b6f7-2d43e5d3eb9d/scratchpad/demo/home/worktrees/potion-cec4b8ab/app/build/reports/problems/problems-report.html
+
+BUILD SUCCESSFUL in 22s
+23 actionable tasks: 23 executed
+Configuration cache entry reused.

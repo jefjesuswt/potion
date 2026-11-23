@@ -73,10 +73,6 @@ fun filterGroups(groups: List<PersonaGroup>, query: String): List<PersonaGroup> 
 }
 
 /** Qué hace un toque en una persona: plegada → muestra sus sesiones; desplegada → chat nuevo. */
-enum class PersonaTap { Expand, NewChat }
-
-fun personaTap(expanded: Boolean): PersonaTap = if (expanded) PersonaTap.NewChat else PersonaTap.Expand
-
 @Composable
 fun SessionList(
     groups: List<PersonaGroup>,
@@ -84,7 +80,10 @@ fun SessionList(
     selectedSessionId: String?,
     draftPersonaId: String?,
     pendingBySession: Map<String, Int>,
+    /** Pliega o despliega las sesiones de la persona. */
     onPersonaTap: (PersonaSummary) -> Unit,
+    /** La fila "New session", primera al desplegar: un chat nuevo y vacío con la persona. */
+    onNewSession: (PersonaSummary) -> Unit,
     onSelect: (SessionSummary) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -103,9 +102,15 @@ fun SessionList(
             }
             val open = g.persona.id in expanded
             item(key = "p:" + g.persona.id) {
-                PersonaRow(g, open, drafting = g.persona.id == draftPersonaId, pending = g.sessions.sumOf { pendingBySession[it.id] ?: 0 }) { onPersonaTap(g.persona) }
+                PersonaRow(g, open, pending = g.sessions.sumOf { pendingBySession[it.id] ?: 0 }) { onPersonaTap(g.persona) }
             }
             if (open) {
+                item(key = "new:" + g.persona.id) {
+                    SubRow(
+                        { Icon(PotionIcons.Plus, null, Modifier.size(18.dp), tint = Potion.colors.muted) },
+                        "New session", null, selected = g.persona.id == draftPersonaId, warn = false,
+                    ) { onNewSession(g.persona) }
+                }
                 items(g.sessions, key = { "s:" + it.id }) { s ->
                     SessionRow(s, g.persona, selected = s.id == selectedSessionId, pending = pendingBySession[s.id] ?: 0, onClick = { onSelect(s) })
                 }
@@ -115,15 +120,14 @@ fun SessionList(
 }
 
 @Composable
-private fun PersonaRow(g: PersonaGroup, open: Boolean, drafting: Boolean, pending: Int, onClick: () -> Unit) {
+private fun PersonaRow(g: PersonaGroup, open: Boolean, pending: Int, onClick: () -> Unit) {
     val c = Potion.colors
     val look = PersonaLooks.of(g.persona)
     val turn by animateFloatAsState(if (open) 0f else -90f)
     val latest = g.sessions.firstOrNull()
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 8.dp).clip(PotionShapes.sm)
-            .background(if (drafting) c.surface3 else Color.Transparent, PotionShapes.sm)
-            .clickable(role = Role.Button, onClickLabel = if (open) "New session with ${g.persona.name}" else "Show ${g.persona.name}'s sessions", onClick = onClick)
+            .clickable(role = Role.Button, onClickLabel = if (open) "Hide ${g.persona.name}'s sessions" else "Show ${g.persona.name}'s sessions", onClick = onClick)
             .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -148,16 +152,25 @@ private fun PersonaRow(g: PersonaGroup, open: Boolean, drafting: Boolean, pendin
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         }
-        if (g.sessions.isNotEmpty()) {
-            Icon(PotionIcons.ChevronDown, null, Modifier.size(14.dp).rotate(turn), tint = c.muted)
-        }
+        Icon(PotionIcons.ChevronDown, null, Modifier.size(14.dp).rotate(turn), tint = c.muted)
     }
 }
 
 @Composable
 private fun SessionRow(s: SessionSummary, persona: PersonaSummary, selected: Boolean, pending: Int, onClick: () -> Unit) {
-    val c = Potion.colors
     val look = PersonaLooks.of(persona)
+    SubRow(
+        { Mascot(look.shape, look.color, s.state.toMascot(), 18.dp) },
+        sessionLabel(s),
+        if (pending > 0) "Waiting for permission ($pending)" else s.state.label() + if (s.parentSessionId != null) " · started by the coordinator" else "",
+        selected, warn = pending > 0, onClick,
+    )
+}
+
+/** Fila bajo una persona: una sesión o "New session". */
+@Composable
+private fun SubRow(leading: @Composable () -> Unit, title: String, subtitle: String?, selected: Boolean, warn: Boolean, onClick: () -> Unit) {
+    val c = Potion.colors
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 8.dp).clip(PotionShapes.sm)
             .background(if (selected) c.surface3 else Color.Transparent, PotionShapes.sm)
@@ -166,15 +179,12 @@ private fun SessionRow(s: SessionSummary, persona: PersonaSummary, selected: Boo
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Mascot(look.shape, look.color, s.state.toMascot(), 18.dp)
+        leading()
         Column(Modifier.weight(1f)) {
-            Text(sessionLabel(s), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(
-                if (pending > 0) "Waiting for permission ($pending)" else s.state.label() + if (s.parentSessionId != null) " · started by the coordinator" else "",
-                style = MaterialTheme.typography.bodySmall,
-                color = if (pending > 0) c.warn else c.muted,
-                maxLines = 1, overflow = TextOverflow.Ellipsis,
-            )
+            Text(title, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            subtitle?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = if (warn) c.warn else c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
         }
     }
 }

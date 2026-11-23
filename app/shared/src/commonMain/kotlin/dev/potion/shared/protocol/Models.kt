@@ -31,6 +31,8 @@ data class PersonaSummary(
     val role: String,
     val model: String,
     val color: String? = null,
+    /** Forma de su mascota; null = la de su rol. */
+    val shape: String? = null,
     /** Ajustes por defecto de sus sesiones nuevas. */
     val effort: EffortLevel? = null,
     val permissionMode: PermissionMode = PermissionMode.Default,
@@ -48,6 +50,37 @@ enum class EffortLevel {
     @SerialName("low") Low, @SerialName("medium") Medium, @SerialName("high") High,
     @SerialName("xhigh") XHigh, @SerialName("max") Max,
 }
+
+/** Tope de MEMORY.md de cada persona y de USER.md (el perfil del usuario que comparten todas). */
+const val MEMORY_MAX = 2200
+const val USER_MAX = 1375
+
+/** USER.md: quién es el usuario, sus preferencias y hábitos. */
+@Serializable
+data class UserProfile(val text: String)
+
+/** Herramientas que una persona tiene permitidas o negadas (patrones de Claude Code). */
+@Serializable
+data class PersonaTools(val allow: List<String> = emptyList(), val deny: List<String> = emptyList())
+
+/** Todo lo editable de una persona: su persona.yaml, su soul.md y su memoria (MEMORY.md). */
+@Serializable
+data class PersonaProfile(
+    val id: String,
+    val name: String,
+    val role: String,
+    val runtime: String = CLAUDE,
+    val model: String,
+    val agent: String? = null,
+    val effort: EffortLevel? = null,
+    val permissionMode: PermissionMode = PermissionMode.Default,
+    val tools: PersonaTools = PersonaTools(),
+    val maxTurns: Int = 60,
+    val color: String? = null,
+    val shape: String? = null,
+    val soul: String = "",
+    val memory: String = "",
+)
 
 /** Modo de permisos. La app ofrece Auto, Plan y Manual (= default). */
 @Serializable

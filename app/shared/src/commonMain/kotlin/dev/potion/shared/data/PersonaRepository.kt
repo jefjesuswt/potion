@@ -1,8 +1,12 @@
 package dev.potion.shared.data
 
 import dev.potion.shared.client.HubApi
+import dev.potion.shared.protocol.PersonaIdPayload
+import dev.potion.shared.protocol.PersonaProfile
+import dev.potion.shared.protocol.PersonaSavePayload
 import dev.potion.shared.protocol.PersonaSummary
 import dev.potion.shared.protocol.Requests
+import dev.potion.shared.protocol.UserProfile
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -14,6 +18,19 @@ class PersonaRepository(private val api: HubApi, scope: CoroutineScope) {
 
     init {
         scope.onEachConnect(api) { refresh() }
+    }
+
+    suspend fun profile(id: String): PersonaProfile = api.call(Requests.PersonaGet, PersonaIdPayload(id))
+
+    /** Crea o reescribe la persona y recarga la lista. */
+    suspend fun save(profile: PersonaProfile, create: Boolean): PersonaSummary =
+        api.call(Requests.PersonaSave, PersonaSavePayload(profile, create)).also { refresh() }
+
+    /** USER.md, compartido por todas las personas. */
+    suspend fun userProfile(): String = api.call(Requests.UserGet, Requests.NoPayload).text
+
+    suspend fun saveUserProfile(text: String) {
+        api.call(Requests.UserSave, UserProfile(text))
     }
 
     suspend fun refresh() {

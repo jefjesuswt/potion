@@ -1,6 +1,7 @@
 package dev.potion.desktop
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performMouseInput
@@ -31,7 +32,8 @@ class BoardDragTest {
         }
         val tile = onNodeWithText("Ajustes")
         val from = tile.fetchSemanticsNode().boundsInRoot.center
-        val target = onNodeWithText("In progress").fetchSemanticsNode().boundsInRoot.center + Offset(0f, 40f)
+        // El primero es la cabecera de la columna; la tarjeta también lleva su estado en una píldora.
+        val target = onAllNodesWithText("In progress")[0].fetchSemanticsNode().boundsInRoot.center + Offset(0f, 40f)
 
         tile.performMouseInput {
             moveTo(center)

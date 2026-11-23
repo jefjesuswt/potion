@@ -1,6 +1,9 @@
+import type { CardReview } from "../board/card-review.ts";
 import type { BoardService } from "../board/board-service.ts";
 import type { EvidenceLinks } from "../board/evidence-links.ts";
 import type { PersonaRepository } from "../personas/persona-repository.ts";
+import type { Persona } from "../personas/persona.ts";
+import type { UserProfileFile } from "../personas/user-profile.ts";
 import type { PermissionBroker } from "../permissions/permission-broker.ts";
 import type { SessionService } from "../sessions/session-service.ts";
 import type { SessionQueries } from "../sessions/session-queries.ts";
@@ -13,14 +16,26 @@ import type { GitChanges } from "../workspace/git-changes.ts";
 import { ApiError, type HandlerMap } from "./router.ts";
 
 /** Handlers de personas. */
-export const personaHandlers = (personas: PersonaRepository): HandlerMap => ({
+export const personaHandlers = (personas: PersonaRepository, user: UserProfileFile): HandlerMap => ({
   "persona.memory": ({ personaId }) => {
     const p = personas.get(personaId);
     if (!p) throw new ApiError("not_found", `Persona "${personaId}" not found.`);
     return parseMemoryIndex(p.memoryIndex);
   },
-  "personas.list": () =>
-    personas.list().map((p) => ({ id: p.id, name: p.name, role: p.role, model: p.model, runtime: p.runtime, color: p.color, effort: p.effort ?? null, permissionMode: p.permissionMode })),
+  "personas.list": () => personas.list().map(summary),
+  "persona.get": ({ personaId }) => personas.profile(personaId) ?? notFound(personaId),
+  "persona.save": ({ profile, create }) => summary(personas.save(profile, create)),
+  "user.get": () => ({ text: user.read() }),
+  "user.save": ({ text }) => void user.write(text),
+});
+
+function notFound(personaId: string): never {
+  throw new ApiError("not_found", `Persona "${personaId}" not found.`);
+}
+
+const summary = (p: Persona) => ({
+  id: p.id, name: p.name, role: p.role, model: p.model, runtime: p.runtime, color: p.color, shape: p.shape,
+  effort: p.effort ?? null, permissionMode: p.permissionMode,
 });
 
 /** Handlers de sesiones. */
@@ -62,7 +77,7 @@ export const workspaceHandlers = (folders: FolderBrowser, github: GithubRepos): 
 });
 
 /** Handlers del kanban. */
-export const boardHandlers = (board: BoardService, links: EvidenceLinks): HandlerMap => ({
+export const boardHandlers = (board: BoardService, links: EvidenceLinks, review: CardReview): HandlerMap => ({
   "board.get": ({ projectDir }) => board.list(projectDir),
   "card.create": (p) => board.create(p),
   "card.update": ({ cardId, ...patch }) => board.update(cardId, patch),
@@ -72,4 +87,5 @@ export const boardHandlers = (board: BoardService, links: EvidenceLinks): Handle
   "evidence.attach": ({ cardId, path, kind }, { actor }) => board.attachEvidence(cardId, { path, kind }, actor),
   "evidence.link": ({ cardId, evidenceId }) => links.link(cardId, evidenceId),
   "verdict.submit": ({ cardId, ...input }, { actor }) => board.submitVerdict(cardId, input, actor),
+  "card.review": ({ cardId, personaId }, { actor }) => review.request(cardId, personaId, actor),
 });

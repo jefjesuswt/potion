@@ -13,6 +13,7 @@ export class LaunchSpecBuilder {
   constructor(
     private readonly roles: RoleRepository,
     private readonly tools: HubToolset,
+    private readonly user: { read(): string },
   ) {}
 
   build(record: SessionRecord, persona: Persona, caps: RuntimeCapabilities): RuntimeStartSpec {
@@ -25,7 +26,7 @@ export class LaunchSpecBuilder {
       persona,
       projectDir: record.projectDir,
       settings: { model: record.model || persona.model, effort: record.effort, permissionMode: record.permissionMode },
-      systemPromptAppend: composePersonaPrompt(persona, role, hubTools.map((t) => t.name)),
+      systemPromptAppend: composePersonaPrompt(persona, role, hubTools.map((t) => t.name), this.user.read()),
       resumeId: record.runtimeSessionId ?? undefined,
       extraDeniedTools: role.denyTools,
       hubTools,

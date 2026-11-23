@@ -15,9 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
@@ -33,46 +31,37 @@ import dev.potion.ui.theme.Potion
 import dev.potion.ui.theme.PotionShapes
 
 /**
- * Página de una sección del pie del sidebar (Permissions, Evals, Skills & MCP, Settings): cabecera con
- * título y, en el móvil, "atrás"; el contenido va en una columna centrada y con scroll.
+ * Página de una sección (Permissions, Evals, Skills & MCP, Settings): cabecera con atrás redondo y título
+ * grande; el contenido va en una columna centrada y con scroll, sobre el fondo.
  */
 @Composable
 fun Page(title: String, subtitle: String, onBack: (() -> Unit)?, content: @Composable ColumnScope.() -> Unit) {
     val c = Potion.colors
-    Column(Modifier.fillMaxSize().background(c.surface)) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            onBack?.let { IconButton(it) { Icon(PotionIcons.Back, "Back", Modifier.size(20.dp)) } }
-            Column(Modifier.padding(start = if (onBack == null) 8.dp else 0.dp)) {
-                Text(title, style = MaterialTheme.typography.titleMedium)
-                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = c.muted)
-            }
-        }
-        HorizontalDivider(color = c.border)
+    Column(Modifier.fillMaxSize().background(c.bg)) {
+        ScreenHeader(title, onBack)
         Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
-            Column(Modifier.widthIn(max = 760.dp).fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(24.dp), content = content)
+            Column(Modifier.widthIn(max = 760.dp).fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                Text(subtitle, Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.bodyMedium, color = c.muted)
+                content()
+            }
         }
     }
 }
 
-/**
- * Un bloque de ajustes, como en el panel de configuración de Claude: título, explicación opcional y
- * filas separadas por una línea, sin caja alrededor.
- */
+/** Un bloque de ajustes: etiqueta en mayúsculas, explicación opcional y las filas en una tarjeta. */
 @Composable
 fun PageSection(title: String, description: String? = null, content: @Composable ColumnScope.() -> Unit) {
-    val c = Potion.colors
-    Column {
-        Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-        description?.let { Text(it, Modifier.padding(top = 2.dp), style = MaterialTheme.typography.bodySmall, color = c.muted) }
-        Column(Modifier.fillMaxWidth().padding(top = 4.dp), content = content)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        SectionLabel(title, Modifier.padding(start = 4.dp))
+        description?.let { Text(it, Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.bodySmall, color = Potion.colors.muted) }
+        GroupCard(padding = false) { Column(Modifier.padding(horizontal = 16.dp, vertical = 2.dp), content = content) }
     }
 }
 
 /** Una fila de ajuste: etiqueta en negrita y explicación a la izquierda, el valor o control a la derecha. */
 @Composable
-fun SettingRow(label: String, detail: String? = null, first: Boolean = false, trailing: @Composable RowScope.() -> Unit = {}) {
+fun SettingRow(label: String, detail: String? = null, trailing: @Composable RowScope.() -> Unit = {}) {
     val c = Potion.colors
-    if (!first) HorizontalDivider(color = c.border)
     Row(Modifier.fillMaxWidth().padding(vertical = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(label, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
@@ -131,20 +120,8 @@ fun SettingChoices(options: List<String>, selected: String) {
 
 /** Etiqueta "Soon" para lo que ya tiene sitio en la UI pero aún no funciona. */
 @Composable
-fun SoonTag() {
-    val c = Potion.colors
-    Text(
-        "Soon", style = MaterialTheme.typography.labelSmall, color = c.info,
-        modifier = Modifier.background(c.infoBg, PotionShapes.pill).padding(horizontal = 8.dp, vertical = 2.dp),
-    )
-}
+fun SoonTag() = StatusPill("Soon", Tone.Info)
 
-/** Un chip de estado pequeño (ok/aviso/neutro). */
+/** Un chip de estado pequeño (ok/neutro). */
 @Composable
-fun StatusTag(text: String, ok: Boolean) {
-    val c = Potion.colors
-    Text(
-        text, style = MaterialTheme.typography.labelSmall, color = if (ok) c.ok else c.muted,
-        modifier = Modifier.background(if (ok) c.okBg else c.surface3, PotionShapes.pill).padding(horizontal = 8.dp, vertical = 2.dp),
-    )
-}
+fun StatusTag(text: String, ok: Boolean) = StatusPill(text, if (ok) Tone.Ok else Tone.Neutral)

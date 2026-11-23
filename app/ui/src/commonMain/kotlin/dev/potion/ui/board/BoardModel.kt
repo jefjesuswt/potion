@@ -80,6 +80,10 @@ fun parseTsv(text: String): List<List<String>> {
 /** Dar un veredicto tiene sentido mientras la tarjeta está en marcha (no en Backlog, Ready ni Done). */
 fun CardStatus.takesVerdict(): Boolean = this !in setOf(CardStatus.Backlog, CardStatus.Ready, CardStatus.Done)
 
+/** A quién pedir una revisión: revisores y verificadores; si no hay ninguno, cualquiera salvo el coordinador. */
+fun reviewers(personas: List<PersonaSummary>): List<PersonaSummary> =
+    personas.filter { it.role in setOf("revisor", "verificador") }.ifEmpty { personas.filter { it.role != "coordinador" } }
+
 /** La sesión a la que pedir otra verificación: la que dio el último veredicto, si fue FAIL o BLOCKED. */
 fun reverifyTarget(card: Card): Actor.Session? =
     card.verdicts.lastOrNull()?.takeIf { it.verdict != VerdictValue.PASS }?.by as? Actor.Session

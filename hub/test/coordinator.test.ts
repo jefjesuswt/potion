@@ -6,6 +6,7 @@ import { RoleRepository } from "../src/roles/role-repository.ts";
 import type { HubTool } from "../src/runtime/agent-runtime.ts";
 import type { FakeSession } from "./fakes/fake-runtime.ts";
 import { startTestHub } from "./fakes/fixtures.ts";
+import { rejectionOf } from "./fakes/rejection.ts";
 
 type TestHub = Awaited<ReturnType<typeof startTestHub>>;
 let current: TestHub | null = null;
@@ -48,6 +49,43 @@ function gitRepo(): string {
   return dir;
 }
 
+describe("memoria, USER.md y personas desde el coordinador", () => {
+  test("memory_write respeta el tope de 2200 y la memoria entra entera en el prompt", async () => {
+    const t = await team();
+    await t.client.request("session.start", { personaId: "kai", projectDir: t.projectDir });
+    const kai = t.runtime.last;
+    expect(await call(kai, "memory_write", { content: "- usa el TextField de shared" })).toMatchObject({ json: { ok: true, max: 2200 } });
+    const tooLong = await call(kai, "memory_write", { content: "x".repeat(2201) });
+    expect(tooLong.isError).toBe(true);
+    expect(tooLong.text).toContain("2200");
+    await t.client.request("session.start", { personaId: "kai", projectDir: t.projectDir });
+    expect(t.runtime.last.spec.systemPromptAppend).toContain("MEMORY.md: 28/2200 caracteres)");
+    expect(t.runtime.last.spec.systemPromptAppend).toContain("\n- usa el TextField de shared");
+  });
+
+  test("USER.md lo comparten todos, tiene tope de 1375 y se edita desde la app o con user_profile_write", async () => {
+    const t = await team();
+    await t.client.request("user.save", { text: "Se llama Jeff. Prefiere respuestas cortas." });
+    expect(await t.client.request("user.get", {})).toEqual({ text: "Se llama Jeff. Prefiere respuestas cortas." });
+    expect(await rejectionOf(t.client.request("user.save", { text: "x".repeat(1376) }))).toMatchObject({ code: "invalid_payload" });
+    await t.client.request("session.start", { personaId: "vera", projectDir: t.projectDir });
+    expect(await call(t.runtime.last, "user_profile_write", { content: "Se llama Jeff. Trabaja de noche." })).toMatchObject({ json: { ok: true } });
+    await t.client.request("session.start", { personaId: "ada", projectDir: t.projectDir });
+    expect(t.runtime.last.spec.systemPromptAppend).toContain("Se llama Jeff. Trabaja de noche.");
+  });
+
+  test("el coordinador crea una persona y edita la suya propia", async () => {
+    const t = await team();
+    await t.client.request("session.start", { personaId: "ada", projectDir: t.projectDir });
+    const ada = t.runtime.last;
+    const nueva = { id: "lia", name: "Lía", role: "worker", model: "haiku", soul: "Curiosa.", memory: "" };
+    expect(await call(ada, "persona_save", { profile: nueva, create: true })).toMatchObject({ json: { id: "lia" } });
+    const yo = (await call(ada, "persona_get", { personaId: "ada" })).json;
+    await call(ada, "persona_save", { profile: { ...yo, soul: "Breve y directa.", tools: { allow: ["Read"], deny: [] } } });
+    expect(await t.client.request("persona.get", { personaId: "ada" })).toMatchObject({ soul: "Breve y directa.", tools: { allow: ["Read"] } });
+  });
+});
+
 describe("roles", () => {
   test("cada rol recibe solo sus herramientas, su contrato y sus prohibiciones", async () => {
     const t = await team();
@@ -59,7 +97,7 @@ describe("roles", () => {
 
     await t.client.request("session.start", { personaId: "kai", projectDir: t.projectDir });
     const kai = t.runtime.last.spec;
-    expect(kai.hubTools!.map((h) => h.name).sort()).toEqual(["board_get", "card_comment", "card_move", "evidence_attach"]);
+    expect(kai.hubTools!.map((h) => h.name).sort()).toEqual(["board_get", "card_comment", "card_move", "evidence_attach", "memory_write", "user_profile_write"]);
     expect(kai.systemPromptAppend).toContain("Nunca das tu propio trabajo por verificado");
   });
 

@@ -1,5 +1,14 @@
 package dev.potion.ui.settings
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import dev.potion.shared.protocol.USER_MAX
+import dev.potion.ui.components.LabeledField
+import dev.potion.ui.components.LocalActions
+import dev.potion.ui.components.PrimaryPill
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -34,17 +43,35 @@ data class HubInfo(val url: String?, val connection: ConnectionState)
  * salen desactivados con una nota arriba.
  */
 @Composable
-fun SettingsSectionContent(section: SettingsSection, personas: List<PersonaSummary>, models: List<ModelOption>, hub: HubInfo) {
+fun SettingsSectionContent(section: SettingsSection, personas: List<PersonaSummary>, models: List<ModelOption>, hub: HubInfo, user: UserProfileAccess) {
     when (section) {
+        SettingsSection.You -> UserProfileSection(user)
         SettingsSection.General -> GeneralSection()
         SettingsSection.Providers -> ProvidersSection(models.count { it.runtime == OPENCODE })
-        SettingsSection.Models -> ModelsSection(models.filter { it.runtime == CLAUDE })
         SettingsSection.Personas -> PersonaSettings(personas, models)
         SettingsSection.Sessions -> SessionsSection()
         SettingsSection.Skills -> SkillsSection()
         SettingsSection.Evals -> EvalsSection()
         SettingsSection.Notifications -> NotificationsSection()
         SettingsSection.Hub -> HubSection(hub)
+    }
+}
+
+/** Leer y guardar USER.md en el hub. */
+class UserProfileAccess(val load: suspend () -> String, val save: suspend (String) -> Unit)
+
+/** USER.md: lo que todas las personas saben de ti. Lo editas tú aquí, o ellas con user_profile_write. */
+@Composable
+private fun UserProfileSection(user: UserProfileAccess) {
+    val actions = LocalActions.current
+    val loaded by produceState<String?>(null, user) { value = runCatching { user.load() }.getOrDefault("") }
+    var text by remember(loaded) { mutableStateOf(loaded.orEmpty()) }
+    PageSection("About you (USER.md)", "Every persona reads this: who you are, your preferences and habits. They add to it as they learn; the limit makes them keep only what matters.") {
+        if (loaded == null) Text("Loading…", color = Potion.colors.muted)
+        else {
+            LabeledField("Profile", text, "I'm…, I prefer…, I usually…", lines = 6, max = USER_MAX) { text = it }
+            PrimaryPill("Save", { actions.run { user.save(text) } }, enabled = text != loaded)
+        }
     }
 }
 
@@ -62,11 +89,11 @@ fun ReadOnlyNote(where: String) {
 @Composable
 private fun GeneralSection() {
     PageSection("Appearance") {
-        SettingRow("Theme", "Light, dark or the same as your system", first = true) { SettingChoices(listOf("System", "Light", "Dark"), "System") }
+        SettingRow("Theme", "Light, dark or the same as your system") { SettingChoices(listOf("System", "Light", "Dark"), "System") }
         SettingRow("Language", "The app is in English for now") { SettingSelect("English") }
     }
     PageSection("Coming soon") {
-        SettingRow("Keyboard shortcuts", first = true) { SoonTag() }
+        SettingRow("Keyboard shortcuts") { SoonTag() }
     }
 }
 
@@ -74,7 +101,7 @@ private fun GeneralSection() {
 private fun ProvidersSection(opencodeModels: Int) {
     ReadOnlyNote("each persona.yaml (runtime)")
     PageSection("Agent runtimes", "Who runs the agents. Each persona picks one.") {
-        SettingRow("Claude", "Agent SDK · default runtime · uses your Claude subscription and its 5-hour quota", first = true) {
+        SettingRow("Claude", "Agent SDK · default runtime · uses your Claude subscription and its 5-hour quota") {
             StatusTag("Default", ok = true)
         }
         // El hub solo lista modelos de opencode si lo encontró al arrancar (en el PATH o en config.yaml).
@@ -90,22 +117,10 @@ private fun ProvidersSection(opencodeModels: Int) {
 }
 
 @Composable
-private fun ModelsSection(models: List<ModelOption>) {
-    PageSection("Models", "What new Claude sessions can use (OpenCode's are in its personas' chat). Change a session's model and effort from the chat.") {
-        if (models.isEmpty()) SettingRow("The hub hasn't sent its model list yet.", first = true)
-        models.forEachIndexed { i, m ->
-            SettingRow(m.displayName, if (m.efforts.isEmpty()) "No effort levels" else m.efforts.joinToString(" · ") { effortLabel(it) }, first = i == 0) {
-                SettingValue(m.value)
-            }
-        }
-    }
-}
-
-@Composable
 private fun SessionsSection() {
     ReadOnlyNote("~/.potion/config.yaml")
     PageSection("Limits", "They protect your quota and this machine.") {
-        SettingRow("Claude sessions at once", "Extra sessions wait in a queue", first = true) { SettingSelect("2 · max 4") }
+        SettingRow("Claude sessions at once", "Extra sessions wait in a queue") { SettingSelect("2 · max 4") }
         SettingRow("Max turns per session", "Worker 60 · Verifier 25 · Coordinator 40. Stops loops before they eat quota.") { SettingSelect("By role") }
         SettingRow("Pause the queue at", "Share of the 5-hour window; asks you before starting more") { SettingSelect("70 %") }
         SettingRow("Free memory needed to start", "Checked before each session") { SettingSelect("2 GB") }
@@ -116,7 +131,7 @@ private fun SessionsSection() {
 private fun NotificationsSection() {
     ReadOnlyNote("~/.potion/config.yaml (push)")
     PageSection("Push") {
-        SettingRow("Push with ntfy", "Approve or deny permissions from the notification", first = true) { SettingSwitch(false) }
+        SettingRow("Push with ntfy", "Approve or deny permissions from the notification") { SettingSwitch(false) }
         SettingRow("When a card needs your verdict") { SettingSwitch(false) }
         SettingRow("When the quota passes 70 %") { SettingSwitch(false) }
     }
@@ -125,7 +140,7 @@ private fun NotificationsSection() {
 @Composable
 private fun HubSection(hub: HubInfo) {
     PageSection("This hub") {
-        SettingRow("Address", hub.url ?: "Not paired", first = true) {
+        SettingRow("Address", hub.url ?: "Not paired") {
             StatusTag(if (hub.connection is ConnectionState.Connected) "Connected" else "Offline", ok = hub.connection is ConnectionState.Connected)
         }
         SettingRow("Pair another device", "QR from the hub") { SoonTag() }

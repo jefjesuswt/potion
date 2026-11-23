@@ -23,7 +23,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -54,7 +53,8 @@ import dev.potion.shared.protocol.Card
 import dev.potion.shared.protocol.CardStatus
 import dev.potion.shared.protocol.PersonaSummary
 import dev.potion.ui.components.PotionIcons
-import dev.potion.ui.components.PrimaryPill
+import dev.potion.ui.components.CircleButton
+import dev.potion.ui.components.ScreenHeader
 import dev.potion.ui.components.SegmentChip
 import dev.potion.ui.theme.Potion
 import dev.potion.ui.theme.PotionShapes
@@ -87,9 +87,9 @@ fun BoardScreen(
     modifier: Modifier = Modifier,
 ) {
     val drag = rememberCardDrag()
-    Column(modifier.fillMaxSize().background(Potion.colors.surface)) {
-        BoardHeader(projectsOf(cards), query, onQuery, onNewCard, onBack)
-        HorizontalDivider(color = Potion.colors.border)
+    var status by remember { mutableStateOf<CardStatus?>(null) }
+    Column(modifier.fillMaxSize().background(Potion.colors.bg)) {
+        BoardHeader(projectsOf(cards), query, onQuery, onNewCard, onBack, filters = wide)
         rejection?.let { RejectionBanner(it, onDismissRejection) }
         if (cards.isEmpty()) {
             Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
@@ -98,6 +98,10 @@ fun BoardScreen(
                     style = MaterialTheme.typography.bodyMedium, color = Potion.colors.muted,
                 )
             }
+            return@Column
+        }
+        if (!wide) {
+            BoardList(boardColumns(cards, query.projectDir, query.filter), status, { status = it }, personas, onOpenCard, Modifier.weight(1f))
             return@Column
         }
         var boardOrigin by remember { mutableStateOf(Offset.Zero) }
@@ -130,7 +134,7 @@ fun BoardScreen(
                 val width = with(LocalDensity.current) { drag.tileSize.width.toDp() }
                 CardTile(
                     card, personas, selected = true,
-                    Modifier.offset { IntOffset(at.x.roundToInt(), at.y.roundToInt()) }.width(width).shadow(12.dp, PotionShapes.md).clearAndSetSemantics {},
+                    Modifier.offset { IntOffset(at.x.roundToInt(), at.y.roundToInt()) }.width(width).shadow(12.dp, PotionShapes.lg).clearAndSetSemantics {},
                 ) {}
             }
         }
@@ -138,25 +142,20 @@ fun BoardScreen(
 }
 
 @Composable
-private fun BoardHeader(projects: List<String>, query: BoardQuery, onQuery: (BoardQuery) -> Unit, onNewCard: () -> Unit, onBack: (() -> Unit)?) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            onBack?.let { IconButton(it) { Icon(PotionIcons.Back, "Back", Modifier.size(20.dp)) } }
-            Text("Board", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = if (onBack == null) 8.dp else 0.dp))
-            ProjectPicker(projects, query.projectDir) { onQuery(query.copy(projectDir = it)) }
-            Box(Modifier.weight(1f))
-            PrimaryPill("New card", onNewCard)
-        }
-        Row(
-            Modifier.horizontalScroll(rememberScrollState()).padding(start = 8.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            BoardFilter.entries.forEach { f -> SegmentChip(f.label, selected = f == query.filter) { onQuery(query.copy(filter = f)) } }
-            Text(
-                "Drag cards between columns · the hub enforces the moves", style = MaterialTheme.typography.bodySmall, color = Potion.colors.muted,
-                modifier = Modifier.padding(start = 12.dp),
-            )
-        }
+private fun BoardHeader(projects: List<String>, query: BoardQuery, onQuery: (BoardQuery) -> Unit, onNewCard: () -> Unit, onBack: (() -> Unit)?, filters: Boolean) {
+    ScreenHeader("Board", onBack) {
+        if (projects.size > 1) ProjectPicker(projects, query.projectDir) { onQuery(query.copy(projectDir = it)) }
+        CircleButton(PotionIcons.Plus, "New card", onNewCard)
+    }
+    if (filters) Row(
+        Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        BoardFilter.entries.forEach { f -> SegmentChip(f.label, selected = f == query.filter) { onQuery(query.copy(filter = f)) } }
+        Text(
+            "Drag cards between columns · the hub enforces the moves", style = MaterialTheme.typography.bodySmall, color = Potion.colors.muted,
+            modifier = Modifier.padding(start = 8.dp),
+        )
     }
 }
 
@@ -205,7 +204,6 @@ private fun BoardColumn(
     val dropHere = drag.target == status
     Column(
         Modifier.width(width).fillMaxHeight().heightIn(min = 120.dp).dropColumn(drag, status)
-            .background(c.bg, PotionShapes.lg)
             .border(2.dp, if (dropHere) c.fg else Color.Transparent, PotionShapes.lg)
             .padding(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -217,34 +215,6 @@ private fun BoardColumn(
         }
         Column(if (scrollCards) Modifier.verticalScroll(rememberScrollState()) else Modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             cards.forEach { card -> tile(card, card.id == openCardId) }
-        }
-    }
-}
-
-@Composable
-private fun CardTile(card: Card, personas: List<PersonaSummary>, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    val c = Potion.colors
-    Column(
-        modifier.fillMaxWidth().clip(PotionShapes.md)
-            .background(c.surface, PotionShapes.md)
-            .border(if (selected) 2.dp else 1.dp, if (selected) c.fg else c.border, PotionShapes.md)
-            .clickable(role = Role.Button, onClickLabel = "Open ${card.title}", onClick = onClick)
-            .padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Text(card.title, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), maxLines = 3, overflow = TextOverflow.Ellipsis)
-        card.blockedReason?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = c.err, maxLines = 3, overflow = TextOverflow.Ellipsis) }
-        val last = card.verdicts.lastOrNull()
-        if (last != null || card.evidence.isNotEmpty() || card.feature != null) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                last?.let { VerdictChip(it.verdict) }
-                if (card.evidence.isNotEmpty()) Tag("${card.evidence.size} evidence")
-                card.feature?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = c.muted, maxLines = 1) }
-            }
-        }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) { Assignees(card.assignees, personas) }
-            Text(card.id.take(8), style = MaterialTheme.typography.labelSmall, color = c.muted, maxLines = 1)
         }
     }
 }

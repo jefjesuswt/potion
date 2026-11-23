@@ -1,7 +1,8 @@
-import { existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { DomainError } from "../shared/domain-error.ts";
 import { formatIssues } from "../shared/format-issues.ts";
+import type { PersonaProfile } from "../protocol/persona-config.ts";
 import { PersonaConfig, type Persona } from "./persona.ts";
 
 /** persona.yaml ilegible, con esquema inválido o con un id que no coincide con su carpeta. */
@@ -41,6 +42,33 @@ export class PersonaRepository {
   get(id: string): Persona | null {
     if (!/^[a-z0-9-]+$/.test(id)) return null;
     return existsSync(join(this.personasDir, id, "persona.yaml")) ? this.load(id) : null;
+  }
+
+  /** Perfil editable: persona.yaml más soul.md y MEMORY.md. */
+  profile(id: string): PersonaProfile | null {
+    const p = this.get(id);
+    if (!p) return null;
+    const { dir: _d, memoryDir: _m, soul, memoryIndex, ...config } = p;
+    return { ...config, soul, memory: memoryIndex };
+  }
+
+  /**
+   * Escribe la persona. `create` exige que no exista; si no, que exista. persona.yaml se reescribe
+   * entero: los comentarios a mano se pierden (ponytail: aceptable mientras se edite desde la app).
+   */
+  save(profile: PersonaProfile, create: boolean): Persona {
+    const { soul, memory, ...raw } = profile;
+    const config = PersonaConfig.parse(raw);
+    const dir = join(this.personasDir, config.id);
+    const exists = existsSync(join(dir, "persona.yaml"));
+    if (create && exists) throw new PersonaError(`Ya hay una persona "${config.id}".`);
+    if (!create && !exists) throw new PersonaError(`No hay ninguna persona "${config.id}".`);
+    mkdirSync(join(dir, "memory"), { recursive: true });
+    const clean = Object.fromEntries(Object.entries(config).filter(([, v]) => v !== undefined));
+    writeFileSync(join(dir, "persona.yaml"), Bun.YAML.stringify(clean, null, 2));
+    writeFileSync(join(dir, "soul.md"), `${soul.trim()}\n`);
+    writeFileSync(join(dir, "memory", "MEMORY.md"), `${memory.trim()}\n`);
+    return this.load(config.id);
   }
 
   private load(dirName: string): Persona {
