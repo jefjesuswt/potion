@@ -100,7 +100,7 @@ describe("sesiones", () => {
 
   test("límite de concurrencia: la segunda sesión queda en cola en vez de fallar (ver board.test.ts)", async () => {
     const { client, projectDir } = await start({ maxConcurrentSessions: 1 });
-    await client.request("session.start", { personaId: "kai", projectDir });
+    await client.request("session.start", { personaId: "kai", projectDir, text: "trabaja" });
     const second = (await client.request("session.start", { personaId: "kai", projectDir })) as { state: string };
     expect(second.state).toBe("queued");
   });
