@@ -18,6 +18,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import dev.potion.shared.protocol.EffortLevel
@@ -25,6 +26,8 @@ import dev.potion.shared.protocol.ModelOption
 import dev.potion.shared.protocol.PermissionMode
 import dev.potion.shared.protocol.Quota
 import dev.potion.shared.protocol.QuotaWindow
+import dev.potion.shared.protocol.RuntimeUsage
+import dev.potion.shared.protocol.UsageWindow
 import dev.potion.shared.protocol.SessionSettings
 import dev.potion.ui.chat.Composer
 import dev.potion.ui.chat.ComposerFooter
@@ -44,6 +47,8 @@ class ComposerTest {
         ModelOption("opus", "Opus 5.5", EffortLevel.entries),
         ModelOption("sonnet", "Sonnet 5.5", EffortLevel.entries),
         ModelOption("haiku", "Haiku 5.5"),
+        ModelOption("opencode-go/deepseek-v4.1-flash", "deepseek-v4.1-flash", runtime = "opencode"),
+        ModelOption("opencode-go/glm-5.3", "glm-5.3", runtime = "opencode"),
     )
 
     @Test fun pieComoClaudeCode() = runComposeUiTest {
@@ -90,4 +95,52 @@ class ComposerTest {
         onNodeWithText("Resets in 3 d").assertExists()
         shotPopup(dir, "c4-uso")
     }
+
+    /** Una persona de opencode: sus modelos por proveedor (con su esfuerzo), sus modos (agentes) y su uso, sin porcentaje. */
+    @Test fun pieDeOpencode() = runComposeUiTest {
+        var settings = SessionSettings("opencode-go/deepseek-v4.1-flash", null, PermissionMode.Default)
+        val usage = RuntimeUsage(UsageWindow(274_583, 0.0), UsageWindow(1_250_000, 1.5))
+        setContent {
+            PotionTheme(dark = true) {
+                var s by remember { mutableStateOf(settings) }
+                Column(Modifier.fillMaxSize().background(Potion.colors.surface).padding(24.dp)) {
+                    ComposerFooter(s, ocModels, contextTokens = 30_000, quota = null, onChange = { s = it; settings = it }, runtime = "opencode", usage = { usage })
+                }
+            }
+        }
+        shot(dir, "c6-opencode-pie")
+        onNodeWithContentDescription("Plan usage").assertDoesNotExist()
+        onNodeWithContentDescription("Model and effort").performClick()
+        onNodeWithText("Opus 5.5").assertDoesNotExist()
+        onNodeWithText("OpenCode Go").assertExists()
+        onNodeWithText("OpenCode Zen").assertExists()
+        shotPopup(dir, "c7-opencode-modelos")
+        onNodeWithText("GLM 5.3").performScrollTo().performClick()
+        assertEquals("opencode-go/glm-5.3", settings.model)
+
+        onNodeWithContentDescription("Model and effort").performClick()
+        onNodeWithText("Effort").performClick()
+        onNodeWithText("High").performClick()
+        assertEquals(EffortLevel.High, settings.effort)
+
+        onNodeWithContentDescription("Permission mode").performClick()
+        onNodeWithText("Plan agent: reads and proposes, changes nothing").assertExists()
+        shotPopup(dir, "c8-opencode-modo")
+        onNodeWithText("Plan").performClick()
+        assertEquals(PermissionMode.Plan, settings.permissionMode)
+
+        onNodeWithContentDescription("OpenCode usage").performClick()
+        waitUntil { onAllNodes(hasText("274k tokens")).fetchSemanticsNodes().isNotEmpty() }
+        onNodeWithText("1.2M tokens").assertExists()
+        onNodeWithText("$1.50").assertExists()
+        shotPopup(dir, "c9-opencode-uso")
+    }
+
+    // Muchos modelos, como los de opencode: el menú no debe pasar de su alto máximo.
+    private val ocModels = listOf(ModelOption("opus", "Opus 5.5", EffortLevel.entries)) +
+        (1..14).map { ModelOption("opencode/free-$it", "Free model $it", runtime = "opencode") } +
+        listOf(
+            ModelOption("opencode-go/deepseek-v4.1-flash", "DeepSeek V4.1 Flash", EffortLevel.entries, runtime = "opencode"),
+            ModelOption("opencode-go/glm-5.3", "GLM 5.3", EffortLevel.entries, runtime = "opencode"),
+        )
 }

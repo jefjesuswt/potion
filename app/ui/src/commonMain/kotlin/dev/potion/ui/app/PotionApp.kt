@@ -172,6 +172,7 @@ private fun Workspace(graph: PotionGraph, connection: ConnectionState) {
                             environments = graph.environments,
                             models = models,
                             quota = quota,
+                            runtimeUsage = graph.quota::runtimeUsage,
                             connected = connected,
                             onStart = { env, text, settings ->
                                 actions.run {

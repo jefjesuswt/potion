@@ -23,7 +23,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import dev.potion.shared.protocol.CLAUDE
 import dev.potion.shared.protocol.ModelOption
+import dev.potion.shared.protocol.OPENCODE
 import dev.potion.shared.protocol.PersonaSummary
 import dev.potion.ui.chat.effortLabel
 import dev.potion.ui.chat.modeLabel
@@ -63,7 +65,10 @@ internal fun PersonaSettings(personas: List<PersonaSummary>, models: List<ModelO
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Field("Name", p.name)
         Field("Role", roleLabel(p.role))
-        Field("Model", modelLabel(p.model, models))
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Field("Runtime", if (p.runtime == CLAUDE) "Claude" else if (p.runtime == OPENCODE) "OpenCode" else p.runtime, Modifier.weight(1f))
+            Field("Model", modelLabel(p.model, models), Modifier.weight(1f))
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Field("Effort", effortLabel(p.effort), Modifier.weight(1f))
             Field("Permission mode", modeLabel(p.permissionMode), Modifier.weight(1f))

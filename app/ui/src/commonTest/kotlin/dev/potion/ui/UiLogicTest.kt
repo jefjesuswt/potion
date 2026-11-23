@@ -84,6 +84,10 @@ class UiLogicTest {
 
     @Test fun lasCarpetasRecientesNoRepitenNiIncluyenLaDeChats() {
         assertEquals(listOf("/a", "/b"), recentFolders(listOf("/a", "/home/yo/.potion/chats", "/a", "/b")))
+        // Hub en Windows: la carpeta de chats también se quita y el nombre es el último tramo.
+        assertEquals(listOf("C:\\code\\potion"), recentFolders(listOf("C:\\Users\\yo\\.potion\\chats", "C:\\code\\potion")))
+        assertEquals("potion", dev.potion.ui.environment.Environment.Folder("C:\\code\\potion\\").name)
+        assertEquals("/", dev.potion.ui.environment.Environment.Folder("/").name)
     }
 
     @Test fun laRutaSePartePorTramosNavegables() {

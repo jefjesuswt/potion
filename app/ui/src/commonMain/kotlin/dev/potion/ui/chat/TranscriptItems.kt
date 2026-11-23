@@ -22,6 +22,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -79,7 +80,7 @@ private fun ToolRow(item: TranscriptItem.Tool) {
     val c = Potion.colors
     var open by rememberSaveable(item.toolUseId) { mutableStateOf(false) }
     Column(
-        Modifier.fillMaxWidth().animateContentSize()
+        Modifier.fillMaxWidth().animateContentSize().clip(PotionShapes.sm)
             .background(c.surface2, PotionShapes.sm)
             .clickable(role = Role.Button, onClickLabel = if (open) "Collapse" else "Show result") { open = !open }
             .padding(horizontal = 12.dp, vertical = 8.dp),

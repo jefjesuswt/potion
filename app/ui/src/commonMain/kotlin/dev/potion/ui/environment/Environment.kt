@@ -5,13 +5,14 @@ sealed interface Environment {
     /** Solo chatear: el hub la pone en su carpeta de chats (persiste). */
     data object None : Environment
     data class Folder(val path: String) : Environment {
-        val name: String get() = path.trimEnd('/').substringAfterLast('/').ifEmpty { "/" }
+        /** El último tramo; con `/` o `\` (el hub puede estar en Windows). */
+        val name: String get() = path.trimEnd('/', '\\').substringAfterLast('/').substringAfterLast('\\').ifEmpty { path }
     }
 }
 
 /** Carpetas usadas por sesiones anteriores, sin repetir y sin la carpeta de chats del hub. */
 fun recentFolders(projectDirs: List<String>): List<String> =
-    projectDirs.filterNot { it.trimEnd('/').endsWith("/.potion/chats") }.distinct().take(5)
+    projectDirs.filterNot { it.replace('\\', '/').trimEnd('/').endsWith("/.potion/chats") }.distinct().take(5)
 
 /** "/home/yo/coding/potion" → ["/", "home", "yo", "coding", "potion"] con la ruta de cada tramo. */
 fun breadcrumb(path: String): List<Pair<String, String>> {

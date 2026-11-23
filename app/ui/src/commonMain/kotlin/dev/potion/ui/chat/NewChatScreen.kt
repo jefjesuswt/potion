@@ -1,5 +1,7 @@
 package dev.potion.ui.chat
 
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,6 +30,7 @@ import dev.potion.shared.data.EnvironmentRepository
 import dev.potion.shared.protocol.ModelOption
 import dev.potion.shared.protocol.PersonaSummary
 import dev.potion.shared.protocol.Quota
+import dev.potion.shared.protocol.RuntimeUsage
 import dev.potion.shared.protocol.SessionSettings
 import dev.potion.ui.components.PotionIcons
 import dev.potion.ui.environment.Environment
@@ -49,6 +52,8 @@ fun NewChatScreen(
     environments: EnvironmentRepository,
     models: List<ModelOption>,
     quota: Quota?,
+    /** Uso de un runtime sin cuota propia (opencode), para el anillo del pie. */
+    runtimeUsage: suspend (String) -> RuntimeUsage?,
     connected: Boolean,
     onStart: (environment: Environment, text: String, settings: SessionSettings) -> Unit,
     onBack: (() -> Unit)?,
@@ -71,7 +76,8 @@ fun NewChatScreen(
         }
         HorizontalDivider(color = Potion.colors.border)
         Box(Modifier.weight(1f).fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            // Con el teclado abierto en el móvil no cabe todo: se desplaza.
+            Column(Modifier.verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Mascot(look.shape, look.color, MascotState.Idle, 72.dp, primary = look.primary)
                 Text("What are we working on?", style = MaterialTheme.typography.headlineSmall)
                 Text("${persona.name} · ${roleLabel(persona.role)}. Same memory as always, fresh context.", style = MaterialTheme.typography.bodyMedium, color = Potion.colors.muted)
@@ -88,7 +94,8 @@ fun NewChatScreen(
                 onInterrupt = {},
                 modifier = Modifier.widthIn(max = 720.dp),
             )
-            ComposerFooter(settings, models, contextTokens = 0, quota = quota, onChange = { settings = it }, modifier = Modifier.widthIn(max = 720.dp))
+            ComposerFooter(settings, models, contextTokens = 0, quota = quota, onChange = { settings = it }, runtime = persona.runtime,
+                usage = { runtimeUsage(persona.runtime) }, modifier = Modifier.widthIn(max = 720.dp))
         }
     }
 }

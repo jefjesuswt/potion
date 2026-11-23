@@ -34,6 +34,8 @@ data class PersonaSummary(
     /** Ajustes por defecto de sus sesiones nuevas. */
     val effort: EffortLevel? = null,
     val permissionMode: PermissionMode = PermissionMode.Default,
+    /** Qué runtime la ejecuta: decide modelos, modos y cuota de sus sesiones. */
+    val runtime: String = CLAUDE,
 ) {
     val defaultSettings: SessionSettings get() = SessionSettings(model, effort, permissionMode)
 }
@@ -41,6 +43,8 @@ data class PersonaSummary(
 /** Esfuerzo de razonamiento (Agent SDK). */
 @Serializable
 enum class EffortLevel {
+    // None y Minimal solo los tienen modelos de opencode (sus variantes); los de Claude van de Low a Max.
+    @SerialName("none") None, @SerialName("minimal") Minimal,
     @SerialName("low") Low, @SerialName("medium") Medium, @SerialName("high") High,
     @SerialName("xhigh") XHigh, @SerialName("max") Max,
 }
@@ -55,9 +59,21 @@ enum class PermissionMode {
 /** Cómo trabaja una sesión: modelo, esfuerzo (null = el del modelo) y modo de permisos. */
 data class SessionSettings(val model: String, val effort: EffortLevel?, val permissionMode: PermissionMode)
 
-/** Un modelo elegible y los niveles de esfuerzo que admite (vacío: no admite esfuerzo). */
+/** Un modelo elegible, los niveles de esfuerzo que admite (vacío: no admite esfuerzo) y su runtime. */
 @Serializable
-data class ModelOption(val value: String, val displayName: String, val efforts: List<EffortLevel> = emptyList())
+data class ModelOption(val value: String, val displayName: String, val efforts: List<EffortLevel> = emptyList(), val runtime: String = CLAUDE)
+
+/** El runtime por defecto. Las personas de otro runtime (opencode) no gastan la cuota de Claude ni ocupan su hueco. */
+const val CLAUDE = "claude"
+const val OPENCODE = "opencode"
+
+/** Uso de un runtime en una ventana: tokens (entrada + salida) y coste. */
+@Serializable
+data class UsageWindow(val tokens: Long = 0, val costUsd: Double = 0.0)
+
+/** Lo usado con un runtime sin cuota propia (opencode) en las últimas 5 h y 7 días: sin límites, solo consumo. */
+@Serializable
+data class RuntimeUsage(val fiveHour: UsageWindow, val sevenDay: UsageWindow)
 
 @Serializable
 data class SessionSummary(
