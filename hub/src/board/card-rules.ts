@@ -22,7 +22,7 @@ const FLOW: Record<CardStatus, CardStatus[]> = {
 export function canMove(card: Card, to: CardStatus, actor: Actor, reason?: string): RuleResult {
   if (to === card.status) return OK;
   if (to === "blocked") {
-    if (card.status === "done") return fail("transition", "Una tarjeta terminada no se puede bloquear.");
+    if (card.status === "done") return fail("transition", "A card that's done can't be blocked.");
     return reason?.trim() ? OK : fail("needs_reason", "Blocking a card needs a reason.");
   }
   if (!FLOW[card.status].includes(to)) {

@@ -71,6 +71,8 @@ export const ClientMessages = {
   "card.assign": z.object({ cardId: z.string(), ownerSessionId: z.string().optional(), assignees: z.array(z.string()).optional() }),
   "card.comment": z.object({ cardId: z.string(), text: z.string().min(1) }),
   "evidence.attach": z.object({ cardId: z.string(), path: z.string(), kind: EvidenceKind }),
+  /** Enlace firmado y con caducidad para ver el archivo de una evidencia (GET en el mismo host que el WebSocket). */
+  "evidence.link": z.object({ cardId: z.string(), evidenceId: z.string() }),
   "verdict.submit": z.object({
     cardId: z.string(),
     verdict: VerdictValue,

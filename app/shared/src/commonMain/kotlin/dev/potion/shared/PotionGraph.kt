@@ -3,7 +3,9 @@ package dev.potion.shared
 import dev.potion.shared.client.HubClient
 import dev.potion.shared.client.HubEndpoint
 import dev.potion.shared.client.SeqStore
+import dev.potion.shared.data.BoardRepository
 import dev.potion.shared.data.EnvironmentRepository
+import dev.potion.shared.data.EvidenceRepository
 import dev.potion.shared.data.ModelRepository
 import dev.potion.shared.data.PermissionRepository
 import dev.potion.shared.data.PersonaRepository
@@ -11,7 +13,9 @@ import dev.potion.shared.data.QuotaRepository
 import dev.potion.shared.data.SessionRepository
 import dev.potion.shared.data.TranscriptRepository
 import dev.potion.shared.data.WorkspaceRepository
+import dev.potion.shared.transport.HubFiles
 import dev.potion.shared.transport.HubSocket
+import dev.potion.shared.transport.KtorHubFiles
 import dev.potion.shared.transport.KtorHubSocket
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -35,6 +39,7 @@ class PotionGraph(
     private val endpoints: EndpointStore,
     seqStore: SeqStore,
     socket: HubSocket = KtorHubSocket(),
+    files: HubFiles = KtorHubFiles(),
     val scope: CoroutineScope = CoroutineScope(SupervisorJob()),
 ) {
     private val _endpoint = MutableStateFlow(endpoints.load())
@@ -49,6 +54,8 @@ class PotionGraph(
     val environments = EnvironmentRepository(hub)
     val models = ModelRepository(hub, scope)
     val workspace = WorkspaceRepository(hub)
+    val board = BoardRepository(hub, scope)
+    val evidence = EvidenceRepository(hub, files) { endpoint.value?.url }
 
     init {
         hub.start()

@@ -25,7 +25,13 @@ object PotionIcons {
     val Diff = stroke("diff", "M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z M10 11h5 M12.5 8.5v5 M10 17h5")
     val Layers = stroke("layers", "M12 3l9 5-9 5-9-5 9-5z M3 13l9 5 9-5")
     val Panel = stroke("panel", "M4 4h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z M15 4v16")
-    val WifiOff = stroke("wifi-off", "M2 8.5a15 15 0 0 1 20 0 M5 12a10 10 0 0 1 14 0 M8.5 15.5a5 5 0 0 1 7 0 M12 19h.01 M3 3l18 18")
+    val Board = stroke("board", "M4 4h4v16H4z M10 4h4v10h-4z M16 4h4v13h-4z")
+    val Lock = stroke("lock", "M6 11h12v9H6z M8.5 11V8a3.5 3.5 0 0 1 7 0v3")
+    val Image = stroke("image", "M4 5h16v14H4z M4 16l5-5 4 4 2-2 5 5 M15.5 9.5h.01")
+    val Video = stroke("video", "M4 6h11v12H4z M15 10l5-3v10l-5-3")
+    val File = stroke("file", "M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z M14 3v5h5")
+    val External = stroke("external", "M14 4h6v6 M20 4l-9 9 M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5")
+    val WifiOff =stroke("wifi-off", "M2 8.5a15 15 0 0 1 20 0 M5 12a10 10 0 0 1 14 0 M8.5 15.5a5 5 0 0 1 7 0 M12 19h.01 M3 3l18 18")
 
     private fun stroke(name: String, d: String) = ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).apply {
         addPath(

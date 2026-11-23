@@ -1,10 +1,8 @@
 package dev.potion.desktop
 
-import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onAllNodesWithTag
-import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performScrollToNode
@@ -14,18 +12,13 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.isRoot
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.runComposeUiTest
-import dev.potion.shared.EndpointStore
 import dev.potion.shared.PotionGraph
-import dev.potion.shared.client.HubEndpoint
 import dev.potion.shared.client.InMemorySeqStore
 import dev.potion.ui.app.PotionApp
 import java.io.File
-import javax.imageio.ImageIO
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.minutes
 
@@ -48,7 +41,7 @@ class DesktopE2ETest {
             runComposeUiTest(testTimeout = 10.minutes) {
                 setContent { PotionApp(graph) }
                 waitText("Kai", 20)
-                shot("1-inicio")
+                shot(evidence, "1-inicio")
 
                 // 1. Tocar a Kai (sin sesiones) abre un chat nuevo; el entorno se elige con el explorador de carpetas.
                 onNodeWithText("Kai").performClick()
@@ -60,18 +53,18 @@ class DesktopE2ETest {
                 waitUntil(timeoutMillis = 10_000) { onAllNodesWithTag("crumb:/").fetchSemanticsNodes().size == 1 && onAllNodesWithTag("crumb:/home").fetchSemanticsNodes().isEmpty() }
                 var at = ""
                 for (part in File(project).absolutePath.trim('/').split('/')) { at += "/$part"; openFolder(part, at) }
-                shotDialog("2-explorador")
+                shotDialog(evidence, "2-explorador")
                 onNodeWithText("Use this folder").performClick()
                 waitText(File(project).name, 10)
-                shot("3-chat-nuevo")
+                shot(evidence, "3-chat-nuevo")
                 send("Ejecuta con la herramienta Bash exactamente: touch potion-e2e-ok.txt && ls. Luego responde solo con lo que listó.")
 
                 // 2. Llega la tarjeta de permiso y se aprueba con el botón.
                 waitText("Allow", 120)
-                shot("4-permiso")
+                shot(evidence, "4-permiso")
                 approveUntilTurnEnds()
                 waitUntil(timeoutMillis = 5_000) { onAllNodesWithText("potion-e2e-ok", substring = true).fetchSemanticsNodes().size >= 2 }
-                shot("5-bash-aprobado")
+                shot(evidence, "5-bash-aprobado")
 
                 // Panel derecho: la terminal muestra el Bash, "Changes" el archivo nuevo y el entorno la rama.
                 onNodeWithContentDescription("Terminal").performClick()
@@ -79,12 +72,12 @@ class DesktopE2ETest {
                 onNodeWithContentDescription("Changes").performClick()
                 waitText("potion-e2e-ok.txt", 20)
                 waitText("Branch · main", 10)
-                shot("5b-panel-cambios")
+                shot(evidence, "5b-panel-cambios")
                 onNodeWithContentDescription("Environment").performClick()
                 waitText("Background tasks", 10)
                 onNodeWithContentDescription("Agent screen").performClick()
                 waitText("Last:", 10)
-                shot("5c-panel-agente")
+                shot(evidence, "5c-panel-agente")
                 onNodeWithContentDescription("Close panel").performClick()
 
                 // 3. Steer: con el agente trabajando, un mensaje nuevo cambia el rumbo del turno en curso.
@@ -93,7 +86,7 @@ class DesktopE2ETest {
                 send("Cambio de planes: deja el poema y responde solo con la palabra RUMBO-NUEVO.")
                 waitUntil(timeoutMillis = 120_000) { onAllNodesWithText("RUMBO-NUEVO").fetchSemanticsNodes().isNotEmpty() }
                 waitIdleSession()
-                shot("6-steer")
+                shot(evidence, "6-steer")
 
                 // 4. Interrupt: detener a mitad de turno.
                 send("Cuenta del 1 al 300 en palabras, un número por línea, sin usar herramientas.")
@@ -101,7 +94,7 @@ class DesktopE2ETest {
                 waitUntil(timeoutMillis = 60_000) { onAllNodesWithText("uno\ndos", substring = true, ignoreCase = true).fetchSemanticsNodes().isNotEmpty() }
                 onNodeWithContentDescription("Stop").performClick()
                 waitText("Interrupted", 60)
-                shot("7-interrumpido")
+                shot(evidence, "7-interrumpido")
 
                 // 5. Ajustes en vivo desde el pie: modo Plan y otro modelo; la sesión sigue respondiendo.
                 onNodeWithContentDescription("Permission mode").performClick()
@@ -113,7 +106,7 @@ class DesktopE2ETest {
                 send("Responde solo con la palabra AJUSTES-OK.")
                 waitUntil(timeoutMillis = 120_000) { onAllNodesWithText("AJUSTES-OK").fetchSemanticsNodes().isNotEmpty() }
                 waitIdleSession()
-                shot("8-ajustes")
+                shot(evidence, "8-ajustes")
             }
         } finally {
             graph.close()
@@ -145,32 +138,7 @@ class DesktopE2ETest {
         }
     }
 
-    private fun ComposeUiTest.waitText(text: String, seconds: Long) =
-        waitUntil(timeoutMillis = seconds * 1000) { onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
-
-    private fun ComposeUiTest.waitDescription(desc: String, seconds: Long) =
-        waitUntil(timeoutMillis = seconds * 1000) { onAllNodesWithContentDescription(desc).fetchSemanticsNodes().isNotEmpty() }
-
     /** El turno terminó cuando el botón de detener desaparece. */
     private fun ComposeUiTest.waitIdleSession() =
         waitUntil(timeoutMillis = 120_000) { onAllNodesWithContentDescription("Stop").fetchSemanticsNodes().isEmpty() }
-
-    private fun ComposeUiTest.shot(name: String) {
-        val f = File(evidence, "$name.png")
-        // La primera raíz es la ventana; las demás, popups (tooltips, menús).
-        ImageIO.write(onAllNodes(isRoot())[0].captureToImage().toAwtImage(), "png", f)
-        println("evidencia: ${f.absolutePath}")
-    }
-
-    /** Los diálogos son otra raíz: se capturan aparte. */
-    private fun ComposeUiTest.shotDialog(name: String) {
-        val f = File(evidence, "$name.png")
-        ImageIO.write(onNode(isDialog()).captureToImage().toAwtImage(), "png", f)
-    }
-
-    private class MemoryEndpoints(private var ep: HubEndpoint?) : EndpointStore {
-        override fun load() = ep
-        override fun save(endpoint: HubEndpoint) { ep = endpoint }
-        override fun clear() { ep = null }
-    }
 }

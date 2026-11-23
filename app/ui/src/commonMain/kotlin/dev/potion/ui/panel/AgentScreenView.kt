@@ -32,6 +32,7 @@ import dev.potion.ui.mascot.Mascot
 import dev.potion.ui.persona.PersonaLooks
 import dev.potion.ui.persona.label
 import dev.potion.ui.persona.toMascot
+import dev.potion.ui.components.SegmentChip
 import dev.potion.ui.theme.Potion
 import dev.potion.ui.theme.PotionShapes
 import dev.potion.ui.theme.monoFamily
@@ -59,7 +60,7 @@ fun AgentScreenView(
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     (listOf(session) + children).forEach { s ->
                         val name = personas.firstOrNull { it.id == s.personaId }?.name ?: s.personaId
-                        Chip(name, selected = s.id == target.id) { watching = s.id }
+                        SegmentChip(name, selected = s.id == target.id) { watching = s.id }
                     }
                 }
             }
@@ -93,18 +94,4 @@ private fun StatusCard(s: SessionSummary, persona: PersonaSummary?, transcript: 
             Text(line, style = MaterialTheme.typography.bodySmall.copy(fontFamily = monoFamily()), maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
-}
-
-@Composable
-private fun Chip(text: String, selected: Boolean, onClick: () -> Unit) {
-    val c = Potion.colors
-    Text(
-        text,
-        style = MaterialTheme.typography.labelMedium,
-        color = if (selected) c.onPrimary else c.fg,
-        modifier = Modifier
-            .background(if (selected) c.primary else Color.Transparent, PotionShapes.pill)
-            .clickable(role = Role.Tab, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 5.dp),
-    )
 }

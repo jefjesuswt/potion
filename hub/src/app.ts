@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { dirname, join } from "node:path";
 import { createHubBus } from "./hub-events.ts";
 import { Router } from "./api/router.ts";
@@ -7,6 +8,7 @@ import { FALLBACK_MODELS, ModelCatalog } from "./models/model-catalog.ts";
 import { GithubRepos } from "./workspace/github-repos.ts";
 import { GitChanges } from "./workspace/git-changes.ts";
 import { BoardService } from "./board/board-service.ts";
+import { EvidenceLinks } from "./board/evidence-links.ts";
 import { CardRepository } from "./store/card-repository.ts";
 import { startWsServer } from "./api/ws-server.ts";
 import type { TokenStore } from "./api/token-store.ts";
@@ -125,6 +127,8 @@ export function createHub(o: HubOptions) {
     evidenceRoots: [home],
     bus,
   });
+  // ponytail: secreto por proceso; al reiniciar el hub caducan los enlaces (duran 15 min de todos modos).
+  const evidenceLinks = new EvidenceLinks({ board, secret: randomBytes(32).toString("hex") });
 
   router = new Router()
     .register(personaHandlers(personas))
@@ -132,11 +136,11 @@ export function createHub(o: HubOptions) {
     .register(modelHandlers(models))
     .register(changesHandlers(sessionQueries, o.git ?? new GitChanges()))
     .register(permissionHandlers(permissions))
-    .register(boardHandlers(board))
+    .register(boardHandlers(board, evidenceLinks))
     .register(workspaceHandlers(o.folders ?? new FolderBrowser(), o.github ?? new GithubRepos()));
 
   const presence = new Presence();
-  const routes: HttpRoute[] = [];
+  const routes: HttpRoute[] = [evidenceLinks.route()];
   if (o.push) {
     const signer = new ActionSigner(o.push.secret);
     routes.push(permissionActionRoute(permissions, signer));

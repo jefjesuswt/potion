@@ -22,7 +22,7 @@ fun PrimaryPill(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
         onClick, modifier, enabled = enabled, shape = PotionShapes.pill,
         colors = ButtonDefaults.buttonColors(containerColor = Potion.colors.primary, contentColor = Potion.colors.onPrimary),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-    ) { Text(text) }
+    ) { Text(text, maxLines = 1, softWrap = false) }
 }
 
 /** Botón secundario: gris suave. */

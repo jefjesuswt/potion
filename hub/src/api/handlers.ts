@@ -1,4 +1,5 @@
 import type { BoardService } from "../board/board-service.ts";
+import type { EvidenceLinks } from "../board/evidence-links.ts";
 import type { PersonaRepository } from "../personas/persona-repository.ts";
 import type { PermissionBroker } from "../permissions/permission-broker.ts";
 import type { SessionService } from "../sessions/session-service.ts";
@@ -59,7 +60,7 @@ export const workspaceHandlers = (folders: FolderBrowser, github: GithubRepos): 
 });
 
 /** Handlers del kanban. */
-export const boardHandlers = (board: BoardService): HandlerMap => ({
+export const boardHandlers = (board: BoardService, links: EvidenceLinks): HandlerMap => ({
   "board.get": ({ projectDir }) => board.list(projectDir),
   "card.create": (p) => board.create(p),
   "card.update": ({ cardId, ...patch }) => board.update(cardId, patch),
@@ -67,5 +68,6 @@ export const boardHandlers = (board: BoardService): HandlerMap => ({
   "card.assign": ({ cardId, ...input }) => board.assign(cardId, input),
   "card.comment": ({ cardId, text }, { actor }) => board.comment(cardId, text, actor),
   "evidence.attach": ({ cardId, path, kind }, { actor }) => board.attachEvidence(cardId, { path, kind }, actor),
+  "evidence.link": ({ cardId, evidenceId }) => links.link(cardId, evidenceId),
   "verdict.submit": ({ cardId, ...input }, { actor }) => board.submitVerdict(cardId, input, actor),
 });

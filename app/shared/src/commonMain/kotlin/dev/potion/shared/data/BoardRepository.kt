@@ -1,0 +1,48 @@
+package dev.potion.shared.data
+
+import dev.potion.shared.client.HubApi
+import dev.potion.shared.protocol.BoardGetPayload
+import dev.potion.shared.protocol.Card
+import dev.potion.shared.protocol.CardCommentPayload
+import dev.potion.shared.protocol.CardCreatePayload
+import dev.potion.shared.protocol.CardMovePayload
+import dev.potion.shared.protocol.CardStatus
+import dev.potion.shared.protocol.HubMessage
+import dev.potion.shared.protocol.Requests
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+
+/**
+ * Las tarjetas de todos los proyectos. Se recargan al conectar y se actualizan con `board.changed`
+ * (lo que cambia un agente aparece solo). Las reglas de movimiento las aplica el hub: un rechazo
+ * llega como HubError con su código (`needs_pass`, `transition`…).
+ */
+class BoardRepository(private val api: HubApi, scope: CoroutineScope) {
+    private val _cards = MutableStateFlow<List<Card>>(emptyList())
+    val cards: StateFlow<List<Card>> = _cards.asStateFlow()
+
+    init {
+        scope.onMessage(api) { msg -> if (msg is HubMessage.BoardChanged) upsert(msg.card) }
+        scope.onEachConnect(api) { refresh() }
+    }
+
+    suspend fun refresh() {
+        _cards.value = api.call(Requests.BoardGet, BoardGetPayload())
+    }
+
+    suspend fun create(projectDir: String, title: String, body: String, feature: String?): Card =
+        api.call(Requests.CardCreate, CardCreatePayload(projectDir, title, body, feature?.takeIf { it.isNotBlank() })).also(::upsert)
+
+    suspend fun move(cardId: String, to: CardStatus, reason: String? = null): Card =
+        api.call(Requests.CardMove, CardMovePayload(cardId, to, reason?.takeIf { it.isNotBlank() })).also(::upsert)
+
+    suspend fun comment(cardId: String, text: String): Card =
+        api.call(Requests.CardComment, CardCommentPayload(cardId, text)).also(::upsert)
+
+    private fun upsert(card: Card) = _cards.update { list ->
+        if (list.any { it.id == card.id }) list.map { if (it.id == card.id) card else it } else list + card
+    }
+}

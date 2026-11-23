@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { BoardError } from "../src/board/board-service.ts";
 import { canMove, statusAfterVerdict } from "../src/board/card-rules.ts";
+import { EvidenceLinks } from "../src/board/evidence-links.ts";
 import type { Actor, Card } from "../src/protocol/index.ts";
 import { startTestHub } from "./fakes/fixtures.ts";
 
@@ -99,6 +101,48 @@ describe("tablero por WebSocket", () => {
     expect(blocked).toMatchObject({ status: "blocked", blockedReason: "kvm-turn ocupado" });
     await expect(client.request("card.assign", { cardId: c.id, ownerSessionId: "no-existe" })).rejects.toMatchObject({ code: "not_found" });
     await expect(client.request("evidence.attach", { cardId: c.id, path: "nada.png", kind: "screenshot" })).rejects.toMatchObject({ code: "not_found" });
+  });
+
+  test("evidence.link da un enlace firmado que sirve el archivo (con Range, para el video); alterado, no", async () => {
+    current = await startTestHub();
+    const { client, projectDir, hub } = current;
+    const c = (await client.request("card.create", { projectDir, title: "Video" })) as Card;
+    writeFileSync(join(projectDir, "flow.mp4"), "0123456789abcdef");
+    const ev = ((await client.request("evidence.attach", { cardId: c.id, path: "flow.mp4", kind: "video" })) as Card).evidence[0]!;
+
+    const { path } = (await client.request("evidence.link", { cardId: c.id, evidenceId: ev.id })) as { path: string };
+    const base = `http://${hub.server.hostname}:${hub.server.port}`;
+    const res = await fetch(base + path, { headers: { Range: "bytes=2-5" } });
+    expect(res.status).toBe(206);
+    expect(res.headers.get("content-type")).toBe("video/mp4");
+    expect(await res.text()).toBe("2345");
+
+    expect((await fetch(base + path.replace(/sig=[0-9a-f]/, "sig=x"))).status).toBe(403);
+    expect((await fetch(base + path.replace(/ev=[^&]+/, "ev=otra"))).status).toBe(403);
+    // .catch y no expect().rejects: en Bun para Windows, .rejects sobre una promesa del WebSocket se cuelga.
+    expect(await client.request("evidence.link", { cardId: c.id, evidenceId: "no-existe" }).catch((e) => e)).toMatchObject({ code: "not_found" });
+  });
+});
+
+describe("EvidenceLinks", () => {
+  test("el enlace caduca; si el archivo desaparece, 404", async () => {
+    let now = 1_000;
+    let file: string | null = join(import.meta.dir, "board.test.ts");
+    const board = {
+      evidenceFile: () => {
+        if (!file) throw new BoardError("not_found", "gone");
+        return file;
+      },
+    };
+    const links = new EvidenceLinks({ board, secret: "s", ttlMs: 60_000, now: () => now });
+    const { path, expiresAt } = links.link("c1", "e1");
+    expect(expiresAt).toBe(61_000);
+    const get = () => links.route().handle(new Request("http://hub" + path));
+    expect((await get()).status).toBe(200);
+    file = null;
+    expect((await get()).status).toBe(404);
+    now = 61_001;
+    expect((await get()).status).toBe(410);
   });
 });
 

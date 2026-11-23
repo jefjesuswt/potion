@@ -12,12 +12,13 @@ import kotlinx.coroutines.flow.consumeAsFlow
 import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.map
 
-/** WebSocket con Ktor (motor CIO, igual en Android y escritorio). */
-class KtorHubSocket(
-    private val client: HttpClient = HttpClient(CIO) {
-        install(WebSockets) { pingIntervalMillis = 20_000 }
-    },
-) : HubSocket {
+/** Un solo cliente HTTP (motor CIO, igual en Android y escritorio) para el WebSocket y los archivos. */
+internal val potionHttp: HttpClient by lazy {
+    HttpClient(CIO) { install(WebSockets) { pingIntervalMillis = 20_000 } }
+}
+
+/** WebSocket con Ktor. */
+class KtorHubSocket(private val client: HttpClient = potionHttp) : HubSocket {
     override suspend fun connect(url: String): HubSocket.Connection {
         val session = client.webSocketSession(url)
         return object : HubSocket.Connection {
