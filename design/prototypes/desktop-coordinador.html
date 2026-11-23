@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Potion · Escritorio · Chat del coordinador</title>
+<link rel="stylesheet" href="assets/potion.css">
+<style>
+  .phone-shot { width: 188px; margin: 0 auto; border-radius: 26px; padding: 7px; background: oklch(0.14 0.004 264); }
+  .phone-shot .scr { border-radius: 20px; background: oklch(0.99 0 0); color: oklch(0.2 0.006 264); height: 370px; padding: 34px 16px 16px; display: flex; flex-direction: column; gap: 10px; font-size: 11px; line-height: 15px; }
+  .phone-shot .scr b { font-size: 17px; line-height: 22px; font-weight: 650; }
+  .phone-shot .fld { height: 30px; border-radius: 8px; background: oklch(0.95 0.004 264); padding: 0 10px; display: flex; align-items: center; color: oklch(0.45 0.01 264); }
+  .phone-shot .fld.err { box-shadow: inset 0 0 0 1.5px oklch(0.55 0.19 27); }
+  .phone-shot .pb { height: 32px; border-radius: 16px; background: oklch(0.17 0.005 264); color: #fff; display: grid; place-items: center; font-weight: 600; margin-top: 6px; }
+  .shot-cap { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: 8px; }
+  .now { display: flex; gap: 12px; align-items: flex-start; padding: 14px; border-radius: var(--r-md); background: var(--surface); --badge-ring: var(--surface); }
+  .now b { font-weight: 600; display: block; }
+  .now code { display: block; margin-top: 4px; font-size: 12px; overflow-wrap: anywhere; }
+  .now .t { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .hunk { font-family: var(--mono); font-size: 12px; line-height: 18px; border-radius: var(--r-md); overflow: hidden; background: var(--surface); }
+  .hunk div { padding: 0 12px; white-space: pre; }
+  .hunk .a { background: var(--ok-bg); } .hunk .d { background: var(--err-bg); } .hunk .h { color: var(--muted); padding: 6px 12px; }
+  .meter { display: grid; gap: 8px; padding: 14px; background: var(--surface); border-radius: var(--r-md); }
+  .meter .row { display: flex; justify-content: space-between; font-size: 13px; }
+  .meter .row span { color: var(--muted); }
+  .mini-card { padding: 12px 14px; background: var(--surface); border-radius: var(--r-md); display: grid; gap: 6px; }
+  .mini-card b { font-weight: 600; }
+  .mini-card .r { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; font-size: 12px; color: var(--muted); }
+  .empty-panel { text-align: center; color: var(--muted); padding: 40px 20px; display: grid; gap: 10px; justify-items: center; }
+  .empty-panel b { color: var(--fg); font-weight: 600; }
+  .chosen { box-shadow: inset 0 0 0 1.5px var(--fg); }
+  .rpanel[hidden] { display: none; }
+</style>
+</head>
+<body class="canvas">
+<header class="canvas-head">
+  <div><h1>Escritorio · Chat del coordinador</h1><p>Sidebar con personas y sesiones, chat de Ada con tarjetas de trabajo de Kai y Vera, permiso y resumen; panel derecho en «Pantalla del agente». Barra superior sobre chat y panel; las vistas del panel se abren desde sus iconos. 1440×900.</p></div>
+  <nav aria-label="Tema"><a href="index.html">← Índice</a><a href="?tema=oscuro" data-theme-link="oscuro" data-default-theme="oscuro">Oscuro</a><a href="?tema=claro" data-theme-link="claro">Claro</a></nav>
+</header>
+<p class="frame-label">Pantalla 1 <span>Prueba <a href="?panel=env">la vista Entorno</a> o <a href="?panel=plan">el plan</a>; los iconos de la barra superior abren y cierran cada vista</span></p>
+
+<div class="frame-desktop" data-theme="dark" data-themeable data-od-id="frame-coordinador" data-default-panel="screen">
+  <aside class="sidebar" data-od-id="sidebar" data-sidebar='{"current":"s-ada-1","expanded":["ada","kai"],"route":"chat"}'></aside>
+  <div class="workspace">
+    <header class="titlebar" data-od-id="titlebar"><div class="tb-who">
+      <span class="mascot" data-live data-mascot="flask" data-color="violet" data-state="running" data-size="24" data-primary data-label="Ada"></span>
+      <span class="name">Ada</span><span class="slash" aria-hidden="true">/</span>
+      <div class="menu-anchor"><button class="tb-session" aria-haspopup="menu" aria-expanded="false" aria-label="Sesión: plan fase 2. Cambiar sesión" data-od-id="session-selector"><span data-out>plan fase 2</span><svg class="i i-sm"><use href="#i-chev-d"/></svg></button>
+        <div class="menu down start" role="menu" hidden><div class="mh">Sesiones de Ada</div><button role="menuitemradio" aria-checked="true">plan fase 2<small>ahora</small></button><hr><button role="menuitem"><svg class="i i-sm"><use href="#i-plus"/></svg>Nueva sesión<small>contexto limpio</small></button></div></div>
+    </div><div class="tb-icons" role="toolbar" aria-label="Vistas del panel derecho"><button class="tb-btn" data-view="plan" data-tip="Plan y tareas" aria-label="Plan y tareas" aria-pressed="false" data-od-id="tb-plan"><svg class="i "><use href="#i-list"/></svg></button><button class="tb-btn" data-view="term" data-tip="Terminal" aria-label="Terminal" aria-pressed="false" data-od-id="tb-term"><svg class="i "><use href="#i-term"/></svg></button><button class="tb-btn" data-view="diff" data-tip="Diff" aria-label="Diff" aria-pressed="false" data-od-id="tb-diff"><svg class="i "><use href="#i-diff"/></svg></button><button class="tb-btn" data-view="screen" data-tip="Pantalla del agente" aria-label="Pantalla del agente" aria-pressed="false" data-od-id="tb-screen"><svg class="i "><use href="#i-monitor"/></svg></button><button class="tb-btn" data-view="files" data-tip="Archivos" aria-label="Archivos" aria-pressed="false" data-od-id="tb-files"><svg class="i "><use href="#i-folder"/></svg></button><button class="tb-btn" data-view="board" data-tip="Tablero" aria-label="Tablero" aria-pressed="false" data-od-id="tb-board"><svg class="i "><use href="#i-board"/></svg></button><span class="tb-sep" aria-hidden="true"></span><button class="tb-btn" data-view="env" data-title="Entorno de la sesión" data-tip="Entorno" aria-label="Entorno" aria-pressed="false" data-od-id="tb-env" data-tip-pos="end"><svg class="i "><use href="#i-layers"/></svg></button><div class="menu-anchor"><button class="tb-btn" aria-haspopup="menu" aria-expanded="false" aria-label="Más vistas" data-tip="Más" data-tip-pos="end" data-views="quota routines" data-od-id="tb-more"><svg class="i "><use href="#i-more"/></svg></button>
+        <div class="menu down end" role="menu" hidden><button role="menuitem" data-view="quota" data-title="Cuota"><svg class="i i-sm"><use href="#i-gauge"/></svg>Cuota<small>72 %</small></button><button role="menuitem" data-view="routines" data-title="Rutinas"><svg class="i i-sm"><use href="#i-routine"/></svg>Rutinas<small>pronto</small></button><hr><a role="menuitem" href="desktop-tablero.html"><svg class="i i-sm"><use href="#i-ext"/></svg>Abrir el tablero completo</a><a role="menuitem" href="desktop-evidencia.html"><svg class="i i-sm"><use href="#i-image"/></svg>Visor de evidencia</a></div></div></div></header>
+    <div class="ws-body">
+  <main class="chat" data-od-id="chat">
+    <div class="chat-scroll" id="scroll">
+      <div class="col">
+        <div class="time-sep">Hoy · 13:20</div>
+        <div class="me" data-od-id="msg-user-1">Arranca la fase 2: pantalla de login con el TextField compartido, y que Vera la verifique en el emulador.</div>
+        <div class="agent" data-od-id="msg-ada-1">
+          <div class="agent-name"><span class="mascot" data-mascot="flask" data-color="violet" data-state="running" data-size="20"></span>Ada <span>13:21</span></div>
+          <p>Lo divido en dos sesiones hijas, cada una en su worktree. Kai implementa; Vera verifica cuando Kai deje evidencia.</p>
+          <details class="tool"><summary><svg class="i i-sm"><use href="#i-plus"/></svg><b>Task</b> · nueva sesión de Kai · <code>pantalla de login</code><svg class="i i-sm chev"><use href="#i-chev-r"/></svg></summary><div class="out">persona: kai · worktree: potion/kai/login · card-3 → En curso</div></details>
+          <details class="tool"><summary><svg class="i i-sm"><use href="#i-plus"/></svg><b>Task</b> · nueva sesión de Vera · <code>verificar login</code><svg class="i i-sm chev"><use href="#i-chev-r"/></svg></summary><div class="out">persona: vera · depende de: card-3 · card-7</div></details>
+        </div>
+
+        <article class="card work" data-od-id="work-card-kai">
+          <span class="mascot" data-mascot="circle" data-color="teal" data-state="waiting_permission" data-size="32" data-label="Kai" style="--badge-ring:var(--bg)"></span>
+          <div><div class="title">Kai · Pantalla de login</div></div>
+          <span class="chip warn"><svg class="i"><use href="#i-alert"/></svg>Esperando permiso</span>
+          <div class="sub"><span><svg class="i i-sm" style="vertical-align:-2px"><use href="#i-branch"/></svg> <code>potion/kai/login</code></span><span><span class="plus">+142</span> <span class="minus">−18</span></span><span>6 archivos</span><span>card-3 · En curso</span></div>
+          <div class="acts"><button class="btn btn-sm" data-od-id="kai-view-diff"><svg class="i i-sm"><use href="#i-diff"/></svg>Ver diff</button><button class="btn btn-sm" disabled title="Aún no hay evidencia"><svg class="i i-sm"><use href="#i-image"/></svg>Evidencia · 0</button><a class="btn btn-sm btn-ghost" href="mobile-chat.html">Abrir sesión<svg class="i i-sm"><use href="#i-chev-r"/></svg></a></div>
+        </article>
+
+        <article class="card work" data-od-id="work-card-vera">
+          <span class="mascot" data-mascot="triangle" data-color="honey" data-state="error" data-size="32" data-label="Vera" style="--badge-ring:var(--bg)"></span>
+          <div><div class="title">Vera · Verificar login</div></div>
+          <span class="chip err"><svg class="i"><use href="#i-ban"/></svg>Bloqueada</span>
+          <div class="sub"><span>kvm-turn: el emulador está ocupado por otra sesión</span><span><code>potion/vera/verify</code></span><span>sin cambios</span><span>card-7</span></div>
+          <div class="acts"><a class="btn btn-sm" href="desktop-evidencia.html"><svg class="i i-sm"><use href="#i-image"/></svg>Ver evidencia</a><button class="btn btn-sm"><svg class="i i-sm"><use href="#i-refresh"/></svg>Reintentar</button><button class="btn btn-sm btn-ghost">Abrir sesión<svg class="i i-sm"><use href="#i-chev-r"/></svg></button></div>
+        </article>
+
+        <article class="card summary" data-od-id="summary-card">
+          <h4><span class="mascot" data-mascot="flask" data-color="violet" data-state="running" data-size="18"></span>Resumen de Ada · turno 2 · 13:31</h4>
+          <ul><li><b>Cambió:</b> Kai implementa el login en su worktree (6 archivos).</li><li><b>Falta:</b> la verificación en emulador, bloqueada por kvm-turn.</li></ul>
+          <div class="q">¿Paso la revisión de código a Rex mientras el emulador está ocupado?</div>
+          <div class="acts"><button class="btn btn-sm chosen" disabled aria-pressed="true"><svg class="i i-sm"><use href="#i-check"/></svg>Sí, a Rex</button><button class="btn btn-sm" disabled>Esperar al emulador</button></div>
+        </article>
+        <div class="me" data-od-id="msg-user-2">Sí, a Rex</div>
+
+        <article class="card perm" id="perm" data-od-id="permission-card" aria-labelledby="perm-t">
+          <div class="perm-head"><span class="mascot" data-mascot="circle" data-color="teal" data-state="waiting_permission" data-size="24"></span><b id="perm-t">Kai pide permiso</b><span class="muted" style="font-size:13px">pantalla de login · hace 1 min</span><span class="chip warn" style="margin-left:auto"><svg class="i"><use href="#i-alert"/></svg>Pendiente</span></div>
+          <div class="perm-cmd"><span class="muted">Bash ·</span> ./gradlew :app:testDebugUnitTest</div>
+          <dl><dt>Qué hace</dt><dd>Ejecuta los tests de la app</dd><dt>Dónde</dt><dd><code>potion/.worktrees/kai-login</code></dd></dl>
+          <div class="acts"><button class="btn btn-primary" id="approve" data-od-id="perm-approve"><svg class="i i-sm"><use href="#i-check"/></svg>Aprobar</button><button class="btn" id="deny" data-od-id="perm-deny">Denegar</button><button class="btn btn-ghost" id="always" data-od-id="perm-always">Aprobar y no volver a preguntar</button></div>
+        </article>
+
+        <div class="typing" data-od-id="typing-mascot"><span class="mascot" data-live data-mascot="flask" data-color="violet" data-state="running" data-size="28"></span><span data-live-text="Detuviste a Ada · la sesión queda en pausa"><b style="color:var(--fg);font-weight:500">Ada está trabajando</b> · Board · asigna la revisión a Rex · 0:42</span></div>
+      </div>
+    </div>
+
+    
+    <div class="composer-wrap">
+      <div class="composer" data-agent="Ada" data-working="true" data-od-id="composer">
+        <div class="c-row">
+          <button class="icon-btn c-attach" aria-label="Adjuntar" data-tip="Adjuntar" data-tip-pos="up"><svg class="i "><use href="#i-plus"/></svg></button>
+          <textarea rows="1" placeholder="Escribe para redirigir a Ada…" aria-label="Mensaje para Ada"></textarea>
+          <button class="send-btn" data-tip-pos="up-end" data-od-id="composer-send-stop"></button>
+        </div>
+        <div class="hint"></div>
+      </div>
+      <div class="cfoot" data-od-id="composer-footer">
+        <div class="menu-anchor"><button class="c-pill" aria-haspopup="menu" aria-expanded="false" aria-label="Modelo y esfuerzo" data-od-id="model-picker"><b data-out="model">Opus 5.5</b>·<span data-out="effort">Medium</span><svg class="i "><use href="#i-chev-d"/></svg></button>
+          <div class="menu up end" role="menu" hidden><div class="mh">Modelo</div><button role="menuitemradio" data-group="model" aria-checked="true">Opus 5.5</button><button role="menuitemradio" data-group="model" aria-checked="false">Sonnet 5.5</button><button role="menuitemradio" data-group="model" aria-checked="false">Haiku 5.5</button><hr><div class="mh">Esfuerzo</div><button role="menuitemradio" data-group="effort" aria-checked="false">Low</button><button role="menuitemradio" data-group="effort" aria-checked="true">Medium</button><button role="menuitemradio" data-group="effort" aria-checked="false">High</button></div></div>
+        <div class="menu-anchor"><button class="c-pill" aria-haspopup="menu" aria-expanded="false" aria-label="Modo de permisos" data-od-id="mode-picker"><b data-out>Auto</b><svg class="i "><use href="#i-chev-d"/></svg></button>
+          <div class="menu up end" role="menu" hidden style="min-width:330px"><div class="mh">Modo</div><button role="menuitemradio" aria-checked="true" data-label="Auto">Auto<small>Decide y pide permiso para lo arriesgado</small></button><button role="menuitemradio" aria-checked="false" data-label="Plan">Plan<small>Propone un plan antes de tocar nada</small></button><button role="menuitemradio" aria-checked="false" data-label="Manual">Manual<small>Pide permiso para cada acción</small></button></div></div>
+        <button class="c-pill ring" data-view="env" data-tip="Contexto 38 % · 76 k / 200 k tokens" data-tip-pos="up-end" aria-label="Contexto usado: 38 %. Abrir Entorno" data-od-id="context-ring"><svg viewBox="0 0 16 16" aria-hidden="true"><circle class="trk" cx="8" cy="8" r="6.5" fill="none" stroke-width="2.5"/><circle class="val" cx="8" cy="8" r="6.5" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="40.84" stroke-dashoffset="25.32"/></svg></button>
+      </div>
+    </div>
+  </main>
+
+  <aside class="rpanel" id="rpanel" data-od-id="right-panel" hidden>
+    <div class="rp-title"><span data-rp-title>Pantalla del agente</span><button class="icon-btn" data-rp-close aria-label="Cerrar panel"><svg class="i i-sm"><use href="#i-x"/></svg></button></div>
+    <div class="rp-body" data-view-panel="plan" hidden data-od-id="rp-plan">
+      <div class="rp-sec"><span>Plan de Ada · fase 2</span><span>1 de 4 hecho</span></div>
+      <ol class="steps">
+        <li class="done"><span data-glyph="done"></span><span>Dividir la fase 2 en dos sesiones hijas</span><small>Task × 2 · 13:21</small></li>
+        <li><span data-glyph="waiting"></span><span>Kai implementa la pantalla de login</span><small>card-3 · esperando tu permiso</small></li>
+        <li><span data-glyph="error"></span><span>Vera verifica el login en el emulador</span><small>card-7 · bloqueada por kvm-turn</small></li>
+        <li><span data-glyph="working"></span><span>Pasar la revisión de card-4 a Rex</span><small>Board · en curso · 0:42</small></li>
+      </ol>
+      <div class="rp-sec"><span>Tareas de las sesiones hijas</span></div>
+      <div class="mini-card"><b>Pantalla de login</b><div class="r"><span class="chip warn"><svg class="i "><use href="#i-alert"/></svg>Esperando permiso</span>Kai · <code>./gradlew :app:testDebugUnitTest</code></div></div>
+      <div class="mini-card"><b>Verificar login</b><div class="r"><span class="chip err"><svg class="i "><use href="#i-ban"/></svg>Bloqueada</span>Vera · kvm-turn ocupado</div></div>
+    </div>
+    <div class="rp-body" data-view-panel="screen" data-od-id="agent-screen">
+      <div class="rp-sec"><span>Ver la pantalla de</span>
+        <div class="seg" id="who"><button aria-pressed="false" data-w="ada">Ada</button><button aria-pressed="true" data-w="kai">Kai</button><button aria-pressed="false" data-w="vera">Vera</button></div></div>
+
+      <div data-w-panel="kai" style="display:grid;gap:14px">
+        <div class="now"><span class="mascot" data-mascot="circle" data-color="teal" data-state="waiting_permission" data-size="40"></span><div style="min-width:0"><b>Esperando tu permiso</b><code>Bash · ./gradlew :app:testDebugUnitTest</code><div class="t">Desde 13:41 · la sesión está en pausa</div></div></div>
+        <div><div class="rp-sec" style="margin-bottom:8px"><span>Última captura · control-android</span><span>13:39</span></div>
+          <div class="phone-shot" role="img" aria-label="Captura del emulador: pantalla de login con el campo de contraseña marcado en rojo">
+            <div class="scr"><b>Inicia sesión</b><span style="color:oklch(0.45 0.01 264)">Conecta con tu hub</span><div class="fld">usuario@hub.local</div><div class="fld err">••••••</div><span style="color:oklch(0.5 0.19 27)">Mínimo 8 caracteres</span><div class="pb">Entrar</div></div>
+          </div>
+          <div class="shot-cap"><span>emulator-5556 · 1080×2400</span><a href="desktop-evidencia.html">Abrir en el visor</a></div>
+        </div>
+        <div><div class="rp-sec" style="margin-bottom:8px"><span>Terminal</span><span>últimas líneas</span></div>
+<div class="term"><span class="d">$</span> ./gradlew :shared:compileKotlinDesktop
+<span class="g">BUILD SUCCESSFUL</span> in 41s
+<span class="d">$</span> ./gradlew :app:testDebugUnitTest
+<span class="y">⏸ esperando permiso…</span></div></div>
+        <div><div class="rp-sec" style="margin-bottom:8px"><span>Worktree · potion/kai/login</span><span>6 archivos</span></div>
+          <div class="files">
+            <div class="f"><svg class="i i-sm"><use href="#i-doc"/></svg><code>LoginScreen.kt</code><span class="plus">+88</span><span class="minus">−4</span></div>
+            <div class="f"><svg class="i i-sm"><use href="#i-doc"/></svg><code>LoginViewModel.kt</code><span class="plus">+41</span><span class="minus">−0</span></div>
+            <div class="f"><svg class="i i-sm"><use href="#i-doc"/></svg><code>PotionTextField.kt</code><span class="plus">+6</span><span class="minus">−9</span></div>
+            <div class="f"><svg class="i i-sm"><use href="#i-doc"/></svg><code>+3 archivos más</code></div>
+          </div></div>
+      </div>
+      <div data-w-panel="ada" hidden style="display:grid;gap:14px">
+        <div class="now"><span class="mascot" data-mascot="flask" data-color="violet" data-state="running" data-size="40" data-primary></span><div><b>Coordinando</b><code>Board · card-7 → asignar a rex</code><div class="t">Turno 3 · 0:42</div></div></div>
+        <div class="empty-panel"><b>Ada no usa pantalla</b>Su trabajo está en el chat y en el tablero.</div>
+      </div>
+      <div data-w-panel="vera" hidden style="display:grid;gap:14px">
+        <div class="now"><span class="mascot" data-mascot="triangle" data-color="honey" data-state="error" data-size="40"></span><div><b>Detenida por error</b><code>El emulador no respondió (kvm-turn ocupado)</code><div class="t">12:10 · sin capturas en esta sesión</div></div></div>
+        <button class="btn" style="justify-self:start"><svg class="i i-sm"><use href="#i-refresh"/></svg>Reintentar cuando haya turno</button>
+      </div>
+    </div>
+
+    <div class="rp-body" data-view-panel="diff" hidden data-od-id="rp-diff">
+      <div class="rp-sec"><span>LoginScreen.kt</span><span><span class="plus">+88</span> <span class="minus">−4</span></span></div>
+      <div class="hunk"><div class="h">@@ -12,7 +12,11 @@ fun LoginScreen(</div><div class="d">-    OutlinedTextField(value = user,</div><div class="a">+    PotionTextField(</div><div class="a">+        value = state.user,</div><div class="a">+        label = "Usuario",</div><div class="a">+        error = state.userError,</div><div>         onValueChange = onUser,</div><div>     )</div></div>
+      <div class="files"><div class="f"><svg class="i i-sm"><use href="#i-doc"/></svg><code>LoginViewModel.kt</code><span class="plus">+41</span></div><div class="f"><svg class="i i-sm"><use href="#i-doc"/></svg><code>PotionTextField.kt</code><span class="plus">+6</span><span class="minus">−9</span></div></div>
+    </div>
+    <div class="rp-body" data-view-panel="term" hidden data-od-id="rp-term">
+<div class="term"><span class="d">kai@potion/kai/login $</span> git status --short
+ M app/shared/ui/login/LoginScreen.kt
+ A app/shared/ui/login/LoginViewModel.kt
+<span class="d">$</span> ./gradlew :shared:compileKotlinDesktop
+&gt; Task :shared:compileKotlinDesktop
+<span class="g">BUILD SUCCESSFUL</span> in 41s
+<span class="d">$</span> ./gradlew :app:testDebugUnitTest
+<span class="y">⏸ esperando permiso (req-1)</span></div>
+    </div>
+    <div class="rp-body" data-view-panel="board" hidden data-od-id="rp-board">
+      <div class="rp-sec"><span>Tarjetas de la sesión</span><a href="desktop-tablero.html">Abrir tablero</a></div>
+      <div class="mini-card"><b>Pantalla de login</b><div class="r"><span class="chip info">En curso</span>card-3 · Kai</div></div>
+      <div class="mini-card"><b>Drawer de personas</b><div class="r"><span class="chip">Revisión</span><span class="chip err verdict">✕ FAIL</span>2 evidencias</div></div>
+      <div class="mini-card"><b>Verificar chat en el emulador</b><div class="r"><span class="chip warn">Bloqueado</span>kvm-turn ocupado</div></div>
+    </div>
+    <div class="rp-body" data-view-panel="routines" hidden data-od-id="rp-routines">
+      <div class="empty-panel"><svg class="i i-lg"><use href="#i-routine"/></svg><b>Rutinas, próximamente</b>El hub todavía no tiene programador. Cuando exista, aquí verás las rutinas de Ada y su historial.</div>
+    </div>
+    <div class="rp-body" data-view-panel="quota" hidden data-od-id="rp-quota">
+      <div class="meter"><div class="row"><b>Cuota de 5 h</b><span>72 % · se reinicia a las 19:00</span></div><div class="bar warn"><i style="width:72%"></i></div></div>
+      <div class="meter"><div class="row"><b>Cuota de 7 días</b><span>18 % · jueves</span></div><div class="bar"><i style="width:18%"></i></div></div>
+      <div class="meter"><div class="row"><b>Contexto de la sesión</b><span>38 %</span></div><div class="bar"><i style="width:38%"></i></div></div>
+    </div>
+
+    <div class="rp-body" data-view-panel="files" hidden data-od-id="rp-files">
+      <div class="rp-sec"><span>Worktree · <code>potion/kai/login</code></span><span>6 archivos</span></div>
+      <div class="files">
+        <div class="f"><svg class="i i-sm"><use href="#i-doc"/></svg><code>app/shared/ui/login/LoginScreen.kt</code><span class="plus">+88</span><span class="minus">−4</span></div>
+        <div class="f"><svg class="i i-sm"><use href="#i-doc"/></svg><code>app/shared/ui/login/LoginViewModel.kt</code><span class="plus">+41</span><span class="minus">−0</span></div>
+        <div class="f"><svg class="i i-sm"><use href="#i-doc"/></svg><code>app/shared/ui/form/PotionTextField.kt</code><span class="plus">+6</span><span class="minus">−9</span></div>
+        <div class="f"><svg class="i i-sm"><use href="#i-doc"/></svg><code>+3 archivos más</code></div>
+      </div>
+      <div class="rp-sec"><span>Documentos de la fase</span></div>
+      <div class="files"><a class="f" href="desktop-evidencia.html"><svg class="i i-sm"><use href="#i-doc"/></svg><code>decisions.tsv</code><span class="muted" style="font-size:12px">6 filas</span></a><a class="f" href="desktop-evidencia.html"><svg class="i i-sm"><use href="#i-doc"/></svg><code>revision-card-4.md</code><span class="muted" style="font-size:12px">2,1 KB</span></a></div>
+    </div>
+    <div class="env" data-view-panel="env" hidden data-od-id="rp-env">
+      <section class="env-sec" data-od-id="env-entorno"><h3>Entorno</h3>
+        <div class="env-row"><svg class="i i-sm"><use href="#i-laptop"/></svg><span class="lbl">Este equipo <small>· hub local</small></span><span class="val">conectado</span></div>
+        <div class="env-row"><svg class="i i-sm"><use href="#i-folder"/></svg><span class="lbl">potion <small>· ~/coding/proyectos</small></span></div>
+        <div class="env-row"><svg class="i i-sm"><use href="#i-branch"/></svg><span class="lbl"><code>main</code> <small>· sin worktree propio</small></span></div>
+      </section>
+      <section class="env-sec" data-od-id="env-contexto"><h3>Contexto <span class="aside">38 % · 76 k / 200 k</span></h3>
+        <div class="ctx-bar" role="img" aria-label="Contexto usado: 38 por ciento"><i class="c1" style="width:9%"></i><i class="c2" style="width:3%"></i><i class="c3" style="width:22%"></i><i class="c4" style="width:4%"></i></div>
+        <div class="env-row"><span class="ctx-key c1"></span><span class="lbl">Instrucciones y herramientas</span><span class="val">18 k</span></div>
+        <div class="env-row"><span class="ctx-key c2"></span><span class="lbl">Memoria de Ada</span><span class="val">6 k</span></div>
+        <div class="env-row"><span class="ctx-key c3"></span><span class="lbl">Mensajes y resultados</span><span class="val">44 k</span></div>
+        <div class="env-row"><span class="ctx-key c4"></span><span class="lbl">Tarjetas del tablero</span><span class="val">8 k</span></div>
+        <p class="muted" style="font-size:12px;margin:6px 0 0">Desglose de ejemplo; el total sale de la sesión.</p>
+      </section>
+      <section class="env-sec" data-od-id="env-memoria"><h3>Memoria de Ada <span class="aside"><code>soul.md</code> · 3 notas</span></h3>
+        <ul class="mem">
+          <li>Usa el TextField compartido, no crees otro<small>De tu comentario en card-3 · 13:23</small></li>
+          <li>El emulador es uno solo y va por turnos (kvm-turn)<small>Aprendido en la fase 2 · 12:19</small></li>
+          <li>Revisión de código con otro modelo que el del autor<small>Regla del equipo</small></li>
+        </ul>
+      </section>
+      <section class="env-sec" data-od-id="env-conectores"><h3>Conectores y skills <span class="aside">3 activos</span></h3>
+        <div class="env-row"><svg class="i i-sm"><use href="#i-board"/></svg><span class="lbl">Board <small>· tarjetas y veredictos</small></span><span class="val">activo</span></div>
+        <div class="env-row"><svg class="i i-sm"><use href="#i-plus"/></svg><span class="lbl">Task <small>· crear sesiones hijas</small></span><span class="val">activo</span></div>
+        <div class="env-row"><svg class="i i-sm"><use href="#i-plug"/></svg><span class="lbl">control-android <small>· lo usa Vera</small></span><span class="val">activo</span></div>
+      </section>
+      <section class="env-sec" data-od-id="env-salidas"><h3>Salidas y evidencia <span class="aside">4</span></h3>
+        <div class="env-row"><svg class="i i-sm"><use href="#i-image"/></svg><a class="lbl" href="desktop-evidencia.html">login-after.png</a><span class="val">Vera · 12:11</span></div>
+        <div class="env-row"><svg class="i i-sm"><use href="#i-video"/></svg><a class="lbl" href="desktop-evidencia.html">login-flow.mp4</a><span class="val">Vera · 12:11</span></div>
+        <div class="env-row"><svg class="i i-sm"><use href="#i-doc"/></svg><a class="lbl" href="desktop-evidencia.html">decisions.tsv</a><span class="val">6 filas</span></div>
+        <div class="env-row"><svg class="i i-sm"><use href="#i-doc"/></svg><a class="lbl" href="desktop-evidencia.html">revision-card-4.md</a><span class="val">Rex</span></div>
+      </section>
+      <section class="env-sec" data-od-id="env-cambios"><h3>Cambios <span class="aside">PR y ramas</span></h3>
+        <div class="env-row"><svg class="i i-sm"><use href="#i-branch"/></svg><span class="lbl"><code>potion/kai/login</code></span><span class="val"><span class="plus">+142</span> <span class="minus">−18</span> · sin PR</span></div>
+        <div class="env-row"><svg class="i i-sm"><use href="#i-branch"/></svg><span class="lbl"><code>potion/kai/drawer</code></span><span class="val">card-4 · sin PR</span></div>
+        <div class="env-row"><svg class="i i-sm"><use href="#i-branch"/></svg><span class="lbl"><code>potion/vera/verify</code></span><span class="val">sin cambios</span></div>
+      </section>
+      <section class="env-sec" data-od-id="env-tareas"><h3>Tareas en segundo plano <span class="aside">sesiones hijas · 3</span></h3>
+        <div class="env-row"><span class="mascot" data-mascot="circle" data-color="teal" data-state="waiting_permission" data-size="22" data-label="Kai"></span><span class="lbl">Kai · pantalla de login</span><span class="val">Esperando permiso</span></div>
+        <div class="env-row"><span class="mascot" data-mascot="triangle" data-color="honey" data-state="error" data-size="22" data-label="Vera"></span><span class="lbl">Vera · verificar login</span><span class="val">Error</span></div>
+        <div class="env-row"><span class="mascot" data-mascot="circle" data-color="teal" data-state="queued" data-size="22" data-label="Kai"></span><span class="lbl">Kai · esperando hueco</span><span class="val">En cola · 2.º</span></div>
+      </section>
+    </div>
+  </aside>
+    </div>
+  </div>
+</div>
+
+<script src="assets/potion-mascots.js"></script>
+<script src="assets/potion.js"></script>
+<script>
+  // Datos/estado de ejemplo — solo interacción visual
+  addEventListener('DOMContentLoaded', () => {
+    const sc = document.getElementById('scroll'); sc.scrollTop = sc.scrollHeight;
+    document.getElementById('who').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; document.querySelectorAll('[data-w-panel]').forEach(p => p.hidden = p.dataset.wPanel !== b.dataset.w); });
+    const perm = document.getElementById('perm');
+    const resolve = (txt, ok) => {
+      perm.className = 'card perm resolved'; perm.innerHTML = `<span class="chip ${ok ? 'ok' : 'err'}"><svg class="i"><use href="#i-${ok ? 'check' : 'x'}"/></svg>${ok ? 'Aprobado' : 'Denegado'}</span><span><code>./gradlew :app:testDebugUnitTest</code> · ${txt}</span>`;
+      const sb = document.querySelector('[data-sidebar]')._potion; sb.o.override = { kai: ok ? 'working' : 'idle' }; sb.o.l2 = { kai: ok ? 'Ejecutando los tests de la app…' : 'Permiso denegado' }; sb.draw();
+    };
+    document.getElementById('approve').onclick = () => resolve('Kai sigue trabajando', true);
+    document.getElementById('always').onclick = () => resolve('no se volverá a preguntar por este comando', true);
+    document.getElementById('deny').onclick = () => resolve('Kai recibe el rechazo', false);
+  });
+</script>
+</body>
+</html>

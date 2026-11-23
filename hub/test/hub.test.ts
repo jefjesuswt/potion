@@ -49,6 +49,19 @@ describe("sesiones", () => {
     expect(history.map((h) => h.event.kind)).toEqual(["user_message", "text", "turn_end"]);
   });
 
+  test("un steer que el runtime atiende en un turno nuevo, tras el turn_end, devuelve la sesión a running", async () => {
+    // El SDK no mete el steer en una respuesta de solo texto: termina ese turno y abre otro sin avisar.
+    const { client, runtime, projectDir } = await start();
+    const s = (await client.request("session.start", { personaId: "kai", projectDir, text: "un poema largo" })) as { id: string };
+    await client.request("session.send", { sessionId: s.id, text: "mejor di hola", mode: "steer" });
+    runtime.last.reply("verso 1…");
+    await client.waitFor("session.status", (p) => p.sessionId === s.id && p.state === "idle");
+    runtime.last.cb.onEvent({ kind: "text_delta", messageId: "m2", delta: "ho" });
+    await client.waitFor("session.status", (p) => p.sessionId === s.id && p.state === "running");
+    const list = (await client.request("sessions.list", {})) as { id: string; state: string }[];
+    expect(list.find((x) => x.id === s.id)?.state).toBe("running");
+  });
+
   test("steer y queue llegan al runtime con su modo; interrupt corta y reenvía el texto", async () => {
     const { client, runtime, projectDir } = await start();
     const s = (await client.request("session.start", { personaId: "kai", projectDir, text: "tarea larga" })) as { id: string };

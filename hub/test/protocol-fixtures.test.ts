@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
 import { hasIndependentPass } from "../src/board/card-rules.ts";
-import { Card, HubMessages, PersonaSummary, SessionSummary } from "../src/protocol/index.ts";
+import { Card, ClientResponses, HubMessages, PersonaSummary, SessionSummary } from "../src/protocol/index.ts";
 
 // Contrato: los fixtures que usa la UI deben validar contra los esquemas del hub.
 const dir = join(import.meta.dir, "../../protocol/examples");
@@ -17,6 +17,8 @@ describe("protocol/examples", () => {
     ["session-events.json", z.array(HubMessages["session.event"])],
     ["quota.json", HubMessages.quota],
     ["board.json", z.array(Card)],
+    ["folders.json", ClientResponses["fs.list"]],
+    ["github-repos.json", ClientResponses["github.repos"]],
   ] as const)("%s cumple el esquema", (file, schema) => {
     const result = (schema as z.ZodType).safeParse(load(file));
     expect(result.success ? "ok" : JSON.stringify(result.error.issues)).toBe("ok");

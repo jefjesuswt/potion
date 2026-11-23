@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Potion · Escritorio · Tablero</title>
+<link rel="stylesheet" href="assets/potion.css">
+<style>
+  .boardw { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--surface); --badge-ring: var(--surface); position: relative; }
+  .b-head { height: 60px; flex: none; display: flex; align-items: center; gap: 12px; padding: 0 20px 0 24px; border-bottom: 1px solid var(--border); }
+  .b-head h1 { font-size: 16px; font-weight: 600; margin: 0; }
+  .b-head .grow { flex: 1; }
+  .cols { flex: 1; overflow: auto; display: flex; gap: 12px; padding: 16px 20px 20px; align-items: flex-start; }
+  .colb { width: 212px; flex: none; background: var(--bg); border-radius: var(--r-lg); padding: 8px; display: flex; flex-direction: column; gap: 8px; min-height: 300px; position: relative; transition: box-shadow var(--dur), background var(--dur); --badge-ring: var(--surface); }
+  .colb > h2 { margin: 0; padding: 6px 8px 4px; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .colb > h2 .n { color: var(--muted); font-weight: 500; }
+  .colb > h2 .lock { margin-left: auto; color: var(--muted); }
+  .colb.ok-drop { box-shadow: inset 0 0 0 2px var(--fg); }
+  .colb.no-drop.frozen { min-height: 0; }
+  .colb.no-drop { box-shadow: inset 0 0 0 2px var(--err); background: var(--err-bg); }
+  .kc { background: var(--surface); border-radius: var(--r-md); padding: 12px; display: grid; gap: 8px; border: 0; text-align: left; cursor: grab; box-shadow: 0 0 0 1px var(--border); }
+  .kc:hover { box-shadow: 0 0 0 1px var(--muted); }
+  .kc b { font-weight: 600; line-height: 19px; }
+  .kc .r { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; font-size: 12px; color: var(--muted); }
+  .kc .who { display: flex; align-items: center; gap: 4px; }
+  .kc .who .mascot { margin-right: -6px; }
+  .kc .blk { font-size: 12px; color: var(--err); display: flex; gap: 6px; align-items: flex-start; }
+  .kc.ghost { position: relative; margin: 2px 4px 6px; rotate: -2deg; box-shadow: 0 0 0 1.5px var(--err), 0 20px 40px -16px oklch(0 0 0 / .45); z-index: 2; opacity: .96; }
+  .kc.placeholder { box-shadow: inset 0 0 0 1.5px var(--border); background: transparent; color: var(--muted); font-size: 12px; text-align: center; padding: 22px 12px; border: 1.5px dashed var(--border); }
+  /* aviso del guardrail: en el flujo de la columna roja, nunca por encima de su borde */
+  .reject { position: relative; min-width: 0; background: var(--surface); border-radius: var(--r-md); padding: 14px; display: grid; gap: 8px; z-index: 3; overflow-wrap: anywhere; box-shadow: 0 0 0 1px var(--border), 0 16px 32px -18px oklch(0 0 0 / .4); }
+  .reject b { font-weight: 600; display: flex; gap: 8px; align-items: center; color: var(--err); }
+  .reject p { margin: 0; font-size: 13px; }
+  .reject .acts { display: grid; gap: 6px; }
+  .reject .acts .btn { width: 100%; height: auto; min-height: 32px; padding: 6px 12px; white-space: normal; line-height: 18px; text-align: center; }
+  .toast { position: absolute; left: 50%; bottom: 20px; translate: -50% 0; background: var(--primary); color: var(--on-primary); padding: 12px 16px; border-radius: var(--r-md); display: flex; gap: 10px; align-items: center; font-size: 13px; max-width: 640px; z-index: 5; }
+  .drawer { position: absolute; top: 0; right: 0; bottom: 0; width: 420px; background: var(--surface); border-left: 1px solid var(--border); box-shadow: -24px 0 48px -32px oklch(0 0 0 / .4); z-index: 6; display: flex; flex-direction: column; --badge-ring: var(--surface); }
+  .drawer header { padding: 16px 16px 12px 20px; display: flex; gap: 10px; align-items: flex-start; border-bottom: 1px solid var(--border); }
+  .drawer header h2 { margin: 0; font-size: 18px; line-height: 24px; font-weight: 600; flex: 1; }
+  .drawer .body { flex: 1; overflow: auto; padding: 16px 20px; display: grid; gap: 18px; align-content: start; }
+  .drawer h3 { margin: 0 0 8px; font-size: 12px; font-weight: 500; color: var(--muted); }
+  .kv { display: grid; grid-template-columns: 110px 1fr; gap: 6px 10px; font-size: 13px; }
+  .kv dt { color: var(--muted); } .kv dd { margin: 0; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .vh { display: grid; gap: 8px; }
+  .vh .v { padding: 10px 12px; background: var(--bg); border-radius: var(--r-sm); font-size: 13px; display: grid; gap: 4px; }
+  .vh .v .t { display: flex; gap: 8px; align-items: center; font-size: 12px; color: var(--muted); }
+  .gal { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .gal a { aspect-ratio: 4/3; border-radius: var(--r-sm); background: var(--bg); display: grid; place-items: center; text-decoration: none; font-size: 12px; color: var(--muted); text-align: center; padding: 8px; gap: 4px; align-content: center; }
+  .gal a:hover { background: var(--surface-2); }
+</style>
+</head>
+<body class="canvas">
+<header class="canvas-head">
+  <div><h1>Escritorio · Tablero kanban</h1><p>Momento del intento: «Drawer de personas» arrastrada a Verificado y rechazada por el guardrail (<code>needs_pass</code>). Arrastra otras tarjetas para ver qué columnas aceptan y cuáles no; haz clic en una tarjeta para ver su detalle.</p></div>
+  <nav aria-label="Tema"><a href="index.html">← Índice</a><a href="?tema=oscuro" data-theme-link="oscuro" data-default-theme="oscuro">Oscuro</a><a href="?tema=claro" data-theme-link="claro">Claro</a></nav>
+</header>
+<p class="frame-label">Pantalla 4 <span>Datos de protocol/examples/board.json</span></p>
+
+<div class="frame-desktop" data-theme="dark" data-themeable data-od-id="frame-tablero">
+  <aside class="sidebar" data-sidebar='{"route":"board","expanded":[]}'></aside>
+  <main class="boardw" id="bw" data-od-id="board">
+    <header class="b-head">
+      <h1>Tablero</h1>
+      <button class="sel" aria-label="Proyecto">potion <svg class="i i-sm"><use href="#i-chev-d"/></svg></button>
+      <div class="seg" role="group" aria-label="Filtrar"><button aria-pressed="true">Todas</button><button aria-pressed="false">Con veredicto</button><button aria-pressed="false">Bloqueadas</button></div>
+      <span class="grow"></span>
+      <span class="muted" style="font-size:12px">Las reglas de transición las aplica el hub</span>
+      <button class="btn btn-primary btn-sm" data-od-id="new-card"><svg class="i i-sm"><use href="#i-plus"/></svg>Nueva tarjeta</button>
+    </header>
+    <div class="cols" id="cols"></div>
+    <div class="toast" id="toast" hidden role="status"></div>
+    <aside class="drawer" id="drawer" hidden aria-label="Detalle de tarjeta" data-od-id="card-detail"></aside>
+  </main>
+</div>
+
+<script src="assets/potion-mascots.js"></script>
+<script src="assets/potion.js"></script>
+<script>
+addEventListener('DOMContentLoaded', () => {
+  const COLS = [['backlog','Backlog'],['ready','Listo'],['in_progress','En curso'],['review','Revisión'],['verified','Verificado'],['done','Hecho'],['blocked','Bloqueado']];
+  const FLOW = COLS.slice(0, 6).map(c => c[0]);
+  const P = Object.fromEntries(Potion.PERSONAS.map(p => [p.id, p]));
+  const cards = [
+    { id: 'card-1', title: 'Notificaciones push con acciones', body: 'Decidir ntfy o FCM (SPEC §14).', status: 'backlog', assignees: [], ev: [], verdicts: [], comments: 0 },
+    { id: 'card-2', title: 'Pantalla de ajustes', status: 'ready', feature: 'settings', assignees: ['kai'], ev: [], verdicts: [], comments: 0 },
+    { id: 'card-3', title: 'Pantalla de login', status: 'in_progress', feature: 'login', assignees: ['kai'], owner: 's-kai-1', ev: [], verdicts: [], comments: 1, live: 'waiting' },
+    { id: 'card-4', title: 'Drawer de personas', status: 'review', feature: 'drawer', assignees: ['kai', 'vera'], owner: 's-kai-2',
+      ev: [['login-after.png', 'image', 'Vera'], ['login-flow.mp4', 'video', 'Vera']],
+      verdicts: [{ v: 'FAIL', by: 'vera', s: 's-vera-1', reason: "El estado 'esperando permiso' no se distingue en modo oscuro", t: '12:15' }], comments: 0 },
+    { id: 'card-5', title: 'ViewModel del login', status: 'verified', feature: 'login', assignees: [], owner: 's-kai-1', ev: [['LoginViewModelTest.txt', 'doc', 'Kai']], verdicts: [{ v: 'PASS', by: 'rex', s: 's-rex-1', reason: 'Tests en verde antes y después del cambio', t: '12:19' }], comments: 0 },
+    { id: 'card-6', title: 'Emparejamiento por QR', status: 'done', feature: 'pairing', assignees: [], owner: 's-kai-2', ev: [['pairing-qr.mp4', 'video', 'Tú']], verdicts: [{ v: 'PASS', by: 'human', reason: 'Verificado en el emulador', t: '11:55' }], comments: 0 },
+    { id: 'card-7', title: 'Verificar chat en el emulador', status: 'blocked', feature: 'chat', assignees: ['vera'], ev: [], verdicts: [{ v: 'BLOCKED', by: 'vera', s: 's-vera-1', reason: 'kvm-turn: el emulador está ocupado por otra sesión', t: '12:19' }], comments: 0, blocked: 'kvm-turn: el emulador está ocupado por otra sesión' },
+  ];
+  const VCH = { PASS: ['ok', 'check'], FAIL: ['err', 'x'], BLOCKED: ['warn', 'ban'] };
+  const vchip = v => `<span class="chip ${VCH[v][0]} verdict"><svg class="i"><use href="#i-${VCH[v][1]}"/></svg>${v}</span>`;
+  const who = id => id === 'human' ? 'Tú' : P[id]?.name || id;
+
+  // Reglas (espejo de card-rules.ts del hub, solo para explicar en el momento del intento)
+  function rule(c, to) {
+    if (c.status === to) return { ok: true, same: true };
+    if (to === 'blocked') return c.status === 'done' ? { ok: false, code: 'transition', msg: 'Una tarjeta en Hecho no se puede bloquear.' } : { ok: false, code: 'needs_reason', msg: 'Para bloquear hace falta un motivo. Escríbelo en el detalle de la tarjeta.' };
+    if (to === 'verified') {
+      const pass = c.verdicts.find(v => v.v === 'PASS' && v.s !== c.owner);
+      if (!pass || !c.ev.length) return { ok: false, code: 'needs_pass', msg: `Falta un PASS de una sesión distinta de la del autor${c.owner ? ` (${c.owner})` : ''}, con al menos una evidencia.` };
+    }
+    if (to === 'done' && c.status !== 'verified') return { ok: false, code: 'transition', msg: 'Solo se llega a Hecho desde Verificado.' };
+    const a = FLOW.indexOf(c.status), b = FLOW.indexOf(to);
+    if (c.status !== 'blocked' && b > a + 1) return { ok: false, code: 'transition', msg: `No se puede saltar de ${COLS[a][1]} a ${COLS[b][1]}.` };
+    return { ok: true };
+  }
+
+  const cardHTML = c => `<button class="kc" draggable="true" data-id="${c.id}" data-od-id="board-${c.id}">
+      <b>${c.title}</b>
+      ${c.blocked ? `<span class="blk"><svg class="i i-sm"><use href="#i-ban"/></svg>${c.blocked}</span>` : ''}
+      <span class="r">${c.verdicts.length ? vchip(c.verdicts.at(-1).v) : ''}${c.ev.length ? `<span class="chip"><svg class="i"><use href="#i-image"/></svg>${c.ev.length} evid.</span>` : ''}${c.comments ? `<span class="chip"><svg class="i"><use href="#i-chat"/></svg>${c.comments}</span>` : ''}${c.feature ? `<span>${c.feature}</span>` : ''}</span>
+      <span class="r"><span class="who">${c.assignees.map(a => Potion.mascot(P[a], P[a].s, 22)).join('')}</span>${c.assignees.length ? c.assignees.map(who).join(', ') : 'Sin asignar'}<span style="margin-left:auto">${c.id}</span></span>
+    </button>`;
+
+  let frozen = true;
+  function render() {
+    document.getElementById('cols').innerHTML = COLS.map(([k, n]) => {
+      const list = cards.filter(c => c.status === k);
+      const lock = k === 'verified' ? 'Requiere PASS de otra sesión' : k === 'done' ? 'Requiere tu confirmación' : '';
+      let extra = '';
+      if (frozen && k === 'review') extra = `<div class="kc placeholder">card-4 vuelve aquí</div>`;
+      if (frozen && k === 'verified') extra = cardHTML(cards[3]).replace('class="kc"', 'class="kc ghost" aria-hidden="true" tabindex="-1"') +
+        `<div class="reject" role="alert" data-od-id="guardrail-reject"><b><svg class="i"><use href="#i-ban"/></svg>No puede pasar a Verificado</b><p>Falta un <b style="display:inline;color:var(--fg)">PASS</b> de otra sesión. El autor es Kai (<code>s-kai-2</code>) y el último veredicto es FAIL de Vera.</p><span class="muted" style="font-size:12px">Código del hub: <code>needs_pass</code></span><div class="acts"><button class="btn btn-sm" data-act="ask">Pedir verificación a Vera</button><button class="btn btn-sm btn-ghost" data-act="dismiss">Entendido</button></div></div>`;
+      return `<section class="colb${frozen && k === 'verified' ? ' no-drop frozen' : ''}" data-col="${k}" aria-label="${n}" data-od-id="col-${k}">
+        <h2>${n} <span class="n">${list.length}</span>${lock ? `<span class="lock" title="${lock}" aria-label="${lock}"><svg class="i i-sm"><use href="#i-lock"/></svg></span>` : ''}</h2>
+        ${list.filter(c => !(frozen && c.id === 'card-4')).map(cardHTML).join('')}${extra}</section>`;
+    }).join('');
+    PotionMascots.scan(document.getElementById('cols'));
+  }
+  render();
+
+  const toast = (html) => { const t = document.getElementById('toast'); t.innerHTML = html; t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => t.hidden = true, 4200); };
+  const cols = document.getElementById('cols');
+  let dragId = null;
+  cols.addEventListener('dragstart', e => { const k = e.target.closest('.kc'); if (!k) return; if (frozen) { frozen = false; render(); } dragId = k.dataset.id; e.dataTransfer.setData('text/plain', dragId); });
+  cols.addEventListener('dragover', e => {
+    const col = e.target.closest('.colb'); if (!col || !dragId) return;
+    const r = rule(cards.find(c => c.id === dragId), col.dataset.col);
+    document.querySelectorAll('.colb').forEach(c => c.classList.remove('ok-drop', 'no-drop'));
+    col.classList.add(r.ok ? 'ok-drop' : 'no-drop'); e.preventDefault();
+  });
+  cols.addEventListener('drop', e => {
+    e.preventDefault(); const col = e.target.closest('.colb'); document.querySelectorAll('.colb').forEach(c => c.classList.remove('ok-drop', 'no-drop'));
+    const c = cards.find(x => x.id === dragId); if (!col || !c) return; const r = rule(c, col.dataset.col);
+    if (r.ok) { c.status = col.dataset.col; render(); }
+    else toast(`<svg class="i"><use href="#i-ban"/></svg><span><b>No se movió «${c.title}».</b> ${r.msg} <code>${r.code}</code></span>`);
+    dragId = null;
+  });
+  cols.addEventListener('dragend', () => document.querySelectorAll('.colb').forEach(c => c.classList.remove('ok-drop', 'no-drop')));
+  cols.addEventListener('click', e => {
+    const a = e.target.closest('[data-act]');
+    if (a) { frozen = false; render(); if (a.dataset.act === 'ask') toast('<svg class="i"><use href="#i-check"/></svg>Ada pedirá a Vera una nueva verificación de card-4.'); return; }
+    const k = e.target.closest('.kc:not(.ghost):not(.placeholder)'); if (k) openDetail(cards.find(c => c.id === k.dataset.id));
+  });
+
+  function openDetail(c) {
+    const d = document.getElementById('drawer'); const col = COLS.find(x => x[0] === c.status)[1];
+    d.innerHTML = `<header><div style="flex:1"><span class="muted" style="font-size:12px">${c.id} · potion</span><h2>${c.title}</h2></div><button class="icon-btn" id="dclose" aria-label="Cerrar detalle"><svg class="i"><use href="#i-x"/></svg></button></header>
+      <div class="body">
+        ${c.body ? `<p style="margin:0">${c.body}</p>` : ''}
+        <dl class="kv"><dt>Columna</dt><dd><span class="chip">${col}</span></dd><dt>Feature</dt><dd>${c.feature ? `<code>${c.feature}</code>` : '—'}</dd><dt>Asignada a</dt><dd>${c.assignees.map(who).join(', ') || 'Sin asignar'}</dd><dt>Sesión autora</dt><dd>${c.owner ? `<code>${c.owner}</code>` : '—'}</dd></dl>
+        <div><h3>Historial de veredictos</h3><div class="vh">${c.verdicts.length ? c.verdicts.map(v => `<div class="v"><span class="t">${vchip(v.v)} ${who(v.by)}${v.s ? ` · <code>${v.s}</code>` : ''} · ${v.t}</span>${v.reason}</div>`).join('') : '<span class="muted">Sin veredictos todavía.</span>'}</div></div>
+        <div><h3>Evidencia · ${c.ev.length}</h3>${c.ev.length ? `<div class="gal">${c.ev.map(e => `<a href="desktop-evidencia.html"><svg class="i i-lg"><use href="#i-${e[1]}"/></svg><code>${e[0]}</code><span>de ${e[2]}</span></a>`).join('')}</div>` : '<span class="muted">Sin evidencia. Verificado la necesita.</span>'}</div>
+        <div><h3>Comentarios</h3>${c.id === 'card-3' ? '<div class="vh"><div class="v"><span class="t">Tú · 13:23</span>Usa el TextField compartido, no crees otro</div></div>' : '<span class="muted">Sin comentarios.</span>'}</div>
+      </div>`;
+    d.hidden = false; PotionMascots.scan(d);
+    document.getElementById('dclose').onclick = () => d.hidden = true;
+  }
+});
+</script>
+</body>
+</html>

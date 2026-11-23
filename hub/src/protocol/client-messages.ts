@@ -10,7 +10,8 @@ export const ClientMessages = {
   "sessions.list": z.object({ personaId: z.string().optional() }),
   "session.start": z.object({
     personaId: z.string(),
-    projectDir: z.string(),
+    /** Sin carpeta: sesión de solo chatear, en `~/.potion/chats`. */
+    projectDir: z.string().optional(),
     title: z.string().optional(),
     text: z.string().optional(),
   }),
@@ -34,6 +35,12 @@ export const ClientMessages = {
     message: z.string().optional(),
     remember: z.boolean().optional(),
   }),
+  /** Carpetas de un directorio del equipo del hub (por defecto, el home), para elegir el entorno. */
+  "fs.list": z.object({ path: z.string().optional(), showHidden: z.boolean().optional() }),
+  /** Repos de tu cuenta de GitHub (vía `gh`). */
+  "github.repos": z.object({}),
+  /** Clona un repo (`dueño/nombre`) dentro de `parentDir`; si ya estaba clonado, lo reutiliza. */
+  "github.clone": z.object({ repo: z.string(), parentDir: z.string() }),
   "board.get": z.object({ projectDir: z.string().optional() }),
   "card.create": z.object({
     projectDir: z.string(),

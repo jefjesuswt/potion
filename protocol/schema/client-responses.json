@@ -1,5 +1,5 @@
 {
-  "protocolVersion": "0.3.0",
+  "protocolVersion": "0.4.0",
   "responses": {
     "hello": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -440,6 +440,95 @@
     "permission.respond": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "null"
+    },
+    "fs.list": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "parent": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "home": {
+          "type": "string"
+        },
+        "entries": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              },
+              "isGit": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "name",
+              "path",
+              "isGit"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "path",
+        "parent",
+        "home",
+        "entries"
+      ],
+      "additionalProperties": false
+    },
+    "github.repos": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "nameWithOwner": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "isPrivate": {
+            "type": "boolean"
+          },
+          "updatedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "nameWithOwner",
+          "description",
+          "isPrivate",
+          "updatedAt"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "github.clone": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "additionalProperties": false
     },
     "board.get": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",

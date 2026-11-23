@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Potion · Móvil · Crear persona</title>
+<link rel="stylesheet" href="assets/potion.css">
+<link rel="stylesheet" href="assets/potion-mobile.css">
+<style>
+  .c-top { display: flex; align-items: center; gap: 4px; padding: 0 8px 4px 4px; }
+  .c-top h1 { font-size: 18px; font-weight: 600; margin: 0; flex: 1; }
+  .c-body { padding: 4px 20px 20px; display: flex; flex-direction: column; gap: 20px; }
+  .stage { align-self: center; width: 168px; height: 168px; border-radius: 50%; background: var(--surface-2); display: grid; place-items: center; margin-top: 4px; }
+  .pv-name { text-align: center; margin-top: -8px; }
+  .pv-name b { display: block; font-size: 22px; line-height: 28px; font-weight: 600; overflow-wrap: anywhere; }
+  .pv-name span { color: var(--muted); font-size: 14px; }
+  .lbl { font-size: 14px; font-weight: 500; display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .msw { display: grid; grid-template-columns: repeat(5, 1fr); row-gap: 2px; }
+  .msw .sw { width: 44px; height: 44px; background: transparent; box-shadow: none; justify-self: center; position: relative; }
+  .msw .sw::before { content: ""; position: absolute; inset: 6px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 2px var(--bg); }
+  .msw .sw[aria-checked="true"]::before { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--fg); }
+  .msw .sw .i { position: relative; }
+  .mshapes .shp-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .mshapes .shp { width: 100%; height: 56px; }
+  .mshapes .shp-gl { font-size: 13px; }
+  .tlist { display: grid; gap: 8px; }
+  .tlist .tpl { flex-direction: row; align-items: center; gap: 12px; padding: 12px 14px; min-height: 64px; }
+  .tlist .tpl .txt { flex: 1; display: grid; gap: 2px; }
+  .tlist .tpl .radio { width: 22px; height: 22px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--muted); flex: none; display: grid; place-items: center; }
+  .tlist .tpl[aria-checked="true"] .radio { box-shadow: inset 0 0 0 2px var(--fg); }
+  .tlist .tpl[aria-checked="true"] .radio::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--fg); }
+  .c-foot { padding: 10px 16px 6px; background: var(--bg); border-top: 1px solid var(--border); }
+  .c-foot .btn { width: 100%; }
+  .frame-mobile .input { height: 48px; font-size: 16px; background: var(--surface); }
+</style>
+</head>
+<body class="canvas">
+<header class="canvas-head">
+  <div><h1>Móvil · Crear persona</h1><p>Pantalla completa: mascota grande, colores, formas, nombre y plantillas de rol en lista. El botón «Crear persona» queda fijo abajo.</p></div>
+  <nav aria-label="Tema"><a href="index.html">← Índice</a><a href="?tema=claro" data-theme-link="claro" data-default-theme="claro">Claro</a><a href="?tema=oscuro" data-theme-link="oscuro">Oscuro</a></nav>
+</header>
+<div class="phones">
+  <div class="phone-wrap"><div class="cap">Pantalla 3 · móvil <span>Mascota real · Pociones y Clásicas, 10 colores</span></div>
+  <div class="frame-mobile" data-theme="light" data-themeable data-od-id="frame-mobile-create">
+    <div class="statusbar"></div>
+    <div class="c-top"><a class="icon-btn" href="mobile-inicio.html" aria-label="Cerrar"><svg class="i"><use href="#i-x"/></svg></a><h1>Nueva persona</h1></div>
+    <form class="m-scroll" id="f" novalidate>
+      <div class="c-body">
+        <div class="stage"><span class="mascot" id="pv" data-mascot="square" data-color="orchid" data-state="idle" data-size="124" data-label="Vista previa" style="--badge-ring:var(--surface-2)"></span></div>
+        <div class="pv-name"><b id="pvName">Nilo</b><span id="pvRole">Verificador · haiku</span></div>
+
+        <div class="field"><label for="name">Nombre</label><input class="input" id="name" value="Nilo" maxlength="24" autocomplete="off" aria-describedby="nameHelp" data-od-id="m-field-name"><span class="help" id="nameHelp">Así aparece en la lista y en las tarjetas.</span></div>
+
+        <div><div class="lbl" id="cl">Color</div><div class="msw" role="radiogroup" aria-labelledby="cl" id="colors" data-od-id="m-color-row"></div></div>
+        <div><div class="lbl"><span id="sl">Forma</span><span class="muted" style="font-weight:400">Pociones o Clásicas</span></div><div class="mshapes" role="radiogroup" aria-labelledby="sl" id="shapes" data-od-id="m-shape-row"></div></div>
+
+        <div><div class="lbl" id="tl">Plantilla de rol</div>
+          <div class="tlist" role="radiogroup" aria-labelledby="tl" id="tpls" data-od-id="m-role-templates">
+            <button type="button" class="tpl" role="radio" aria-checked="false" data-role="Coordinador" data-model="opus"><span class="txt"><b><svg class="i i-sm"><use href="#i-star"/></svg>Coordinador</b><span>Reparte el trabajo; le hablas por defecto.</span></span><small>opus</small><span class="radio"></span></button>
+            <button type="button" class="tpl" role="radio" aria-checked="false" data-role="Worker" data-model="sonnet"><span class="txt"><b>Worker</b><span>Implementa en su propio worktree.</span></span><small>sonnet</small><span class="radio"></span></button>
+            <button type="button" class="tpl" role="radio" aria-checked="true" data-role="Verificador" data-model="haiku"><span class="txt"><b>Verificador</b><span>Prueba en el emulador y deja evidencia.</span></span><small>haiku</small><span class="radio"></span></button>
+            <button type="button" class="tpl" role="radio" aria-checked="false" data-role="Revisor" data-model="opencode:deepseek"><span class="txt"><b>Revisor</b><span>Revisa diffs con otro modelo.</span></span><small>deepseek</small><span class="radio"></span></button>
+          </div></div>
+        <p class="help" style="margin:0">Se crean <code>persona.yaml</code> y <code>soul.md</code> en el hub. Rol y permisos, en solo lectura en la v1.</p>
+      </div>
+    </form>
+    <div class="c-foot"><button class="btn btn-primary btn-lg" id="create" form="f" data-od-id="m-create-submit">Crear persona</button></div>
+    <div class="gesture"></div>
+  </div></div>
+</div>
+<script src="assets/potion-mascots.js"></script>
+<script src="assets/potion.js"></script>
+<script>
+addEventListener('DOMContentLoaded', () => {
+  const st = { color: 'orchid', shape: 'square', role: 'Verificador', model: 'haiku' };
+  const pv = document.getElementById('pv');
+  const draw = () => { pv.dataset.color = st.color; pv.dataset.mascot = st.shape; if (st.role === 'Coordinador') pv.dataset.primary = ''; else delete pv.dataset.primary; document.getElementById('pvRole').textContent = `${st.role} · ${st.model}`; };
+  const radio = (w, key) => w.addEventListener('click', e => { const b = e.target.closest('[role=radio]'); if (!b) return; w.querySelectorAll('[role=radio]').forEach(x => x.setAttribute('aria-checked', x === b)); st[key] = b.dataset.k || b.dataset.role; if (key === 'role') st.model = b.dataset.model; draw(); });
+  Potion.mascotPicker({ colors: document.getElementById('colors'), shapes: document.getElementById('shapes'), st, onChange: draw }); radio(document.getElementById('tpls'), 'role');
+  const name = document.getElementById('name'), help = document.getElementById('nameHelp'), btn = document.getElementById('create');
+  name.oninput = () => { const v = name.value.trim(); document.getElementById('pvName').textContent = v || 'Sin nombre';
+    const err = !v ? 'El nombre es obligatorio.' : ['ada', 'kai', 'vera', 'rex'].includes(v.toLowerCase()) ? `Ya hay una persona llamada ${v}.` : '';
+    name.setAttribute('aria-invalid', !!err); help.className = 'help' + (err ? ' err' : ''); help.innerHTML = err ? `<svg class="i i-sm"><use href="#i-alert"/></svg>${err}` : 'Así aparece en la lista y en las tarjetas.'; btn.disabled = !!err; };
+  document.getElementById('f').onsubmit = e => { e.preventDefault(); btn.textContent = 'Persona creada'; };
+  draw();
+});
+</script>
+</body>
+</html>

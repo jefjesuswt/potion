@@ -1,0 +1,64 @@
+package dev.potion.shared
+
+import dev.potion.shared.client.HubClient
+import dev.potion.shared.client.HubEndpoint
+import dev.potion.shared.client.SeqStore
+import dev.potion.shared.data.EnvironmentRepository
+import dev.potion.shared.data.PermissionRepository
+import dev.potion.shared.data.PersonaRepository
+import dev.potion.shared.data.QuotaRepository
+import dev.potion.shared.data.SessionRepository
+import dev.potion.shared.data.TranscriptRepository
+import dev.potion.shared.transport.HubSocket
+import dev.potion.shared.transport.KtorHubSocket
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+/** Dónde guarda cada plataforma el emparejamiento (Android: Keystore; escritorio: archivo 0600). */
+interface EndpointStore {
+    fun load(): HubEndpoint?
+    fun save(endpoint: HubEndpoint)
+    fun clear()
+}
+
+/**
+ * Raíz de composición de la app: crea el cliente del hub y los repositorios y los conecta.
+ * Vive lo que vive el proceso (Application en Android, main() en escritorio).
+ */
+class PotionGraph(
+    private val endpoints: EndpointStore,
+    seqStore: SeqStore,
+    socket: HubSocket = KtorHubSocket(),
+    val scope: CoroutineScope = CoroutineScope(SupervisorJob()),
+) {
+    private val _endpoint = MutableStateFlow(endpoints.load())
+    val endpoint: StateFlow<HubEndpoint?> = _endpoint.asStateFlow()
+
+    val hub = HubClient(socket, endpoint, seqStore, scope)
+    val personas = PersonaRepository(hub, scope)
+    val sessions = SessionRepository(hub, scope)
+    val transcripts = TranscriptRepository(hub, scope)
+    val permissions = PermissionRepository(hub, scope)
+    val quota = QuotaRepository(hub, scope)
+    val environments = EnvironmentRepository(hub)
+
+    init {
+        hub.start()
+    }
+
+    fun pair(endpoint: HubEndpoint) {
+        endpoints.save(endpoint)
+        _endpoint.value = endpoint
+    }
+
+    fun unpair() {
+        endpoints.clear()
+        _endpoint.value = null
+    }
+
+    fun close() = scope.cancel()
+}

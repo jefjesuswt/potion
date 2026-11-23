@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- El hub va por Tailscale (WireGuard ya cifra el tráfico) o por localhost: ws:// sin TLS está permitido.
+     SPEC §15: el hub nunca se expone a internet. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

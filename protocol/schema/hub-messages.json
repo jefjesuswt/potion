@@ -1,5 +1,5 @@
 {
-  "protocolVersion": "0.3.0",
+  "protocolVersion": "0.4.0",
   "messages": {
     "welcome": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -109,6 +109,7 @@
             "not_live",
             "not_pending",
             "forbidden",
+            "unavailable",
             "transition",
             "needs_pass",
             "needs_human",

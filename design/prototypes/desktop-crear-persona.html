@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Potion · Escritorio · Crear persona</title>
+<link rel="stylesheet" href="assets/potion.css">
+<style>
+  .create { width: 880px; max-height: 820px; display: grid; grid-template-columns: 300px 1fr; overflow: hidden; }
+  .preview { background: var(--bg); padding: 28px 24px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px; --badge-ring: var(--bg); }
+  .preview .stage { width: 200px; height: 200px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); margin-top: 24px; }
+  .preview h3 { margin: 6px 0 0; font-size: 24px; line-height: 32px; font-weight: 600; letter-spacing: -0.01em; min-height: 32px; overflow-wrap: anywhere; }
+  .preview .role { color: var(--muted); }
+  .preview .caps { margin-top: auto; width: 100%; text-align: left; background: var(--surface); border-radius: var(--r-md); padding: 14px; font-size: 13px; display: grid; gap: 6px; }
+  .preview .caps b { font-weight: 600; }
+  .preview .caps .r { display: flex; gap: 6px; flex-wrap: wrap; }
+  .form { padding: 22px 28px 0; display: flex; flex-direction: column; gap: 18px; overflow: auto; }
+  .form-head { display: flex; align-items: center; justify-content: space-between; }
+  .form-head h2 { margin: 0; font-size: 20px; line-height: 28px; font-weight: 600; }
+  .lbl { font-size: 13px; font-weight: 500; display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .foot { position: sticky; bottom: 0; background: var(--surface); padding: 14px 0 22px; display: flex; gap: 10px; align-items: center; border-top: 1px solid var(--border); margin-top: auto; }
+  .foot .help { margin-right: auto; }
+  .select { height: 44px; padding: 0 12px; border-radius: var(--r-sm); border: 1px solid var(--border); background: var(--surface); }
+  .bg-chat { flex: 1; background: var(--surface); }
+</style>
+</head>
+<body class="canvas">
+<header class="canvas-head">
+  <div><h1>Escritorio · Crear persona</h1><p>Diálogo sobre la app: mascota grande, fila de colores, fila de formas, nombre y plantillas de rol. Cambiar cualquier campo actualiza la vista previa; prueba a escribir «Ada» para ver la validación.</p></div>
+  <nav aria-label="Tema"><a href="index.html">← Índice</a><a href="?tema=oscuro" data-theme-link="oscuro" data-default-theme="oscuro">Oscuro</a><a href="?tema=claro" data-theme-link="claro">Claro</a></nav>
+</header>
+<p class="frame-label">Pantalla 3 · escritorio <span>Mascota real · Pociones y Clásicas, 10 colores</span></p>
+
+<div class="frame-desktop" data-theme="dark" data-themeable data-od-id="frame-crear-persona">
+  <aside class="sidebar" data-sidebar='{"current":"s-ada-1","expanded":["ada"],"route":"chat"}'></aside>
+  <div class="workspace" aria-hidden="true"><header class="titlebar" data-od-id="titlebar"><div class="tb-who">
+      <span class="mascot" data-live data-mascot="flask" data-color="violet" data-state="running" data-size="24" data-primary data-label="Ada"></span>
+      <span class="name">Ada</span><span class="slash" aria-hidden="true">/</span>
+      <div class="menu-anchor"><button class="tb-session" aria-haspopup="menu" aria-expanded="false" aria-label="Sesión: plan fase 2. Cambiar sesión" data-od-id="session-selector"><span data-out>plan fase 2</span><svg class="i i-sm"><use href="#i-chev-d"/></svg></button>
+        <div class="menu down start" role="menu" hidden><div class="mh">Sesiones de Ada</div><button role="menuitemradio" aria-checked="true">plan fase 2<small>ahora</small></button><hr><button role="menuitem"><svg class="i i-sm"><use href="#i-plus"/></svg>Nueva sesión<small>contexto limpio</small></button></div></div>
+    </div><div class="tb-icons" role="toolbar" aria-label="Vistas del panel derecho"><button class="tb-btn" data-view="plan" data-tip="Plan y tareas" aria-label="Plan y tareas" aria-pressed="false" data-od-id="tb-plan"><svg class="i "><use href="#i-list"/></svg></button><button class="tb-btn" data-view="term" data-tip="Terminal" aria-label="Terminal" aria-pressed="false" data-od-id="tb-term"><svg class="i "><use href="#i-term"/></svg></button><button class="tb-btn" data-view="diff" data-tip="Diff" aria-label="Diff" aria-pressed="false" data-od-id="tb-diff"><svg class="i "><use href="#i-diff"/></svg></button><button class="tb-btn" data-view="screen" data-tip="Pantalla del agente" aria-label="Pantalla del agente" aria-pressed="false" data-od-id="tb-screen"><svg class="i "><use href="#i-monitor"/></svg></button><button class="tb-btn" data-view="files" data-tip="Archivos" aria-label="Archivos" aria-pressed="false" data-od-id="tb-files"><svg class="i "><use href="#i-folder"/></svg></button><button class="tb-btn" data-view="board" data-tip="Tablero" aria-label="Tablero" aria-pressed="false" data-od-id="tb-board"><svg class="i "><use href="#i-board"/></svg></button><span class="tb-sep" aria-hidden="true"></span><button class="tb-btn" data-view="env" data-title="Entorno de la sesión" data-tip="Entorno" aria-label="Entorno" aria-pressed="false" data-od-id="tb-env" data-tip-pos="end"><svg class="i "><use href="#i-layers"/></svg></button><div class="menu-anchor"><button class="tb-btn" aria-haspopup="menu" aria-expanded="false" aria-label="Más vistas" data-tip="Más" data-tip-pos="end" data-views="quota routines" data-od-id="tb-more"><svg class="i "><use href="#i-more"/></svg></button>
+        <div class="menu down end" role="menu" hidden><button role="menuitem" data-view="quota" data-title="Cuota"><svg class="i i-sm"><use href="#i-gauge"/></svg>Cuota<small>72 %</small></button><button role="menuitem" data-view="routines" data-title="Rutinas"><svg class="i i-sm"><use href="#i-routine"/></svg>Rutinas<small>pronto</small></button><hr><a role="menuitem" href="desktop-tablero.html"><svg class="i i-sm"><use href="#i-ext"/></svg>Abrir el tablero completo</a><a role="menuitem" href="desktop-evidencia.html"><svg class="i i-sm"><use href="#i-image"/></svg>Visor de evidencia</a></div></div></div></header><div class="bg-chat"></div></div>
+
+  <div class="scrim">
+    <section class="dialog create" role="dialog" aria-modal="true" aria-labelledby="dlg-t" data-od-id="create-persona-dialog">
+      <div class="preview" data-od-id="persona-preview">
+        <div class="stage"><span class="mascot" id="pv" data-mascot="drop" data-color="azure" data-state="idle" data-size="150" data-label="Vista previa"></span></div>
+        <h3 id="pvName">Lio</h3>
+        <div class="role" id="pvRole">Worker · sonnet</div>
+        <div class="caps" id="pvCaps"><b>Lo que podrá usar</b><div class="r"><span class="chip">Edit</span><span class="chip">Bash · con permiso</span><span class="chip">Worktree propio</span></div><span class="muted">Del rol; editable en <code>persona.yaml</code>.</span></div>
+      </div>
+
+      <form class="form" id="f" novalidate>
+        <div class="form-head"><h2 id="dlg-t">Nueva persona</h2><a class="icon-btn" href="desktop-coordinador.html" aria-label="Cerrar"><svg class="i"><use href="#i-x"/></svg></a></div>
+
+        <div class="field"><label for="name">Nombre</label><input class="input" id="name" value="Lio" maxlength="24" autocomplete="off" data-od-id="field-name" aria-describedby="nameHelp"><span class="help" id="nameHelp">Así aparece en el sidebar y en las tarjetas.</span></div>
+
+        <div><div class="lbl"><span id="cl">Color</span></div>
+          <div class="swatches" role="radiogroup" aria-labelledby="cl" id="colors" data-od-id="color-row"></div></div>
+
+        <div><div class="lbl"><span id="sl">Forma</span><span class="muted" style="font-weight:400">Pociones o Clásicas</span></div>
+          <div class="shapes" role="radiogroup" aria-labelledby="sl" id="shapes" data-od-id="shape-row"></div></div>
+
+        <div><div class="lbl"><span id="tl">Plantilla de rol</span><span class="muted" style="font-weight:400">Define rol, modelo y permisos</span></div>
+          <div class="tpl-grid" role="radiogroup" aria-labelledby="tl" id="tpls" data-od-id="role-templates">
+            <button type="button" class="tpl" role="radio" aria-checked="false" data-role="Coordinador" data-model="opus"><b><svg class="i i-sm"><use href="#i-star"/></svg>Coordinador</b><span>Reparte el trabajo; es a quien le hablas por defecto.</span><small>opus</small></button>
+            <button type="button" class="tpl" role="radio" aria-checked="true" data-role="Worker" data-model="sonnet"><b>Worker</b><span>Implementa en su propio worktree y deja diff.</span><small>sonnet</small></button>
+            <button type="button" class="tpl" role="radio" aria-checked="false" data-role="Verificador" data-model="haiku"><b>Verificador</b><span>Prueba en el emulador; deja evidencia y veredicto.</span><small>haiku</small></button>
+            <button type="button" class="tpl" role="radio" aria-checked="false" data-role="Revisor" data-model="opencode:deepseek"><b>Revisor</b><span>Revisa diffs con un modelo distinto al del autor.</span><small>opencode:deepseek</small></button>
+          </div></div>
+
+        <div class="field"><label for="model">Modelo</label><select class="select" id="model"><option>opus</option><option selected>sonnet</option><option>haiku</option><option>opencode:deepseek</option></select></div>
+
+        <div class="foot"><span class="help">Se crea <code>persona.yaml</code> y <code>soul.md</code> en el hub.</span><a class="btn btn-ghost" href="desktop-coordinador.html">Cancelar</a><button class="btn btn-primary" id="create" data-od-id="create-persona-submit">Crear persona</button></div>
+      </form>
+    </section>
+  </div>
+</div>
+
+<script src="assets/potion-mascots.js"></script>
+<script src="assets/potion.js"></script>
+<script>
+addEventListener('DOMContentLoaded', () => {
+  const CAPS = { Coordinador: ['Tablero', 'Crear sesiones hijas', 'Mensajes a workers'], Worker: ['Edit', 'Bash · con permiso', 'Worktree propio'], Verificador: ['control-android', 'Evidencia', 'Veredictos'], Revisor: ['Leer diffs', 'Veredictos', 'Sin escritura'] };
+  const st = { color: 'azure', shape: 'drop', role: 'Worker', model: 'sonnet' };
+  const pv = document.getElementById('pv');
+  const draw = () => {
+    pv.dataset.color = st.color; pv.dataset.mascot = st.shape;   // el motor observa los data-* y actualiza la vista previa
+    if (st.role === 'Coordinador') pv.dataset.primary = ''; else delete pv.dataset.primary;
+    document.getElementById('pvRole').textContent = `${st.role} · ${st.model}`;
+    document.querySelector('#pvCaps .r').innerHTML = CAPS[st.role].map(c => `<span class="chip">${c}</span>`).join('');
+  };
+  const radio = (wrap, key) => wrap.addEventListener('click', e => { const b = e.target.closest('[role=radio]'); if (!b) return; wrap.querySelectorAll('[role=radio]').forEach(x => x.setAttribute('aria-checked', x === b)); st[key] = b.dataset.k || b.dataset.role; if (key === 'role') { st.model = b.dataset.model; document.getElementById('model').value = st.model; } draw(); });
+  Potion.mascotPicker({ colors: document.getElementById('colors'), shapes: document.getElementById('shapes'), st, onChange: draw }); radio(document.getElementById('tpls'), 'role');
+  document.getElementById('model').onchange = e => { st.model = e.target.value; draw(); };
+  const name = document.getElementById('name'), help = document.getElementById('nameHelp'), btn = document.getElementById('create');
+  const taken = ['ada', 'kai', 'vera', 'rex'];
+  name.oninput = () => {
+    const v = name.value.trim(); document.getElementById('pvName').textContent = v || 'Sin nombre';
+    let err = !v ? 'El nombre es obligatorio.' : taken.includes(v.toLowerCase()) ? `Ya hay una persona llamada ${v}.` : '';
+    name.setAttribute('aria-invalid', !!err); help.className = 'help' + (err ? ' err' : ''); help.innerHTML = err ? `<svg class="i i-sm"><use href="#i-alert"/></svg>${err}` : 'Así aparece en el sidebar y en las tarjetas.'; btn.disabled = !!err;
+  };
+  document.getElementById('f').onsubmit = e => { e.preventDefault(); btn.innerHTML = '<svg class="i i-sm"><use href="#i-check"/></svg>Persona creada'; };
+  draw();
+});
+</script>
+</body>
+</html>

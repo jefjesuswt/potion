@@ -1,0 +1,61 @@
+package dev.potion.shared.protocol
+
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.decodeFromJsonElement
+
+/** Configuración JSON del protocolo: tolera campos nuevos del hub (compatibilidad hacia delante). */
+val ProtocolJson: Json = Json {
+    ignoreUnknownKeys = true
+    classDiscriminator = "kind"
+    explicitNulls = false
+    encodeDefaults = true
+}
+
+@Serializable
+internal data class RawHubEnvelope(val type: String, val ts: Long = 0, val payload: JsonElement = JsonNull)
+
+@Serializable
+internal data class RawClientEnvelope(val type: String, val id: String, val payload: JsonElement)
+
+/** Mensajes hub → app (hub/src/protocol/hub-messages.ts). */
+sealed interface HubMessage {
+    @Serializable data class Welcome(val hubVersion: String, val lastSeq: Long, val quota: Quota? = null) : HubMessage
+    @Serializable data class Ack(val replyTo: String, val result: JsonElement = JsonNull) : HubMessage
+    @Serializable data class Error(val replyTo: String? = null, val code: String, val message: String) : HubMessage
+    data class Event(val envelope: SessionEventEnvelope) : HubMessage
+    @Serializable data class Status(val sessionId: String, val state: SessionState) : HubMessage
+    data class PermissionRequested(val request: PermissionRequest) : HubMessage
+    @Serializable data class PermissionResolved(val requestId: String, val decision: PermissionResolution) : HubMessage
+    data class QuotaChanged(val quota: Quota) : HubMessage
+    @Serializable data class Notice(val level: NoticeLevel, val message: String) : HubMessage
+    /** Un tipo que esta versión de la app no conoce (p. ej. `board.changed` todavía): se ignora. */
+    data class Unknown(val type: String) : HubMessage
+}
+
+object HubMessageCodec {
+    fun decode(text: String, json: Json = ProtocolJson): HubMessage {
+        val raw = json.decodeFromString(RawHubEnvelope.serializer(), text)
+        val p = raw.payload
+        return when (raw.type) {
+            "welcome" -> json.decodeFromJsonElement<HubMessage.Welcome>(p)
+            "ack" -> json.decodeFromJsonElement<HubMessage.Ack>(p)
+            "error" -> json.decodeFromJsonElement<HubMessage.Error>(p)
+            "session.event" -> HubMessage.Event(json.decodeFromJsonElement(p))
+            "session.status" -> json.decodeFromJsonElement<HubMessage.Status>(p)
+            "permission.requested" -> HubMessage.PermissionRequested(json.decodeFromJsonElement(p))
+            "permission.resolved" -> json.decodeFromJsonElement<HubMessage.PermissionResolved>(p)
+            "quota" -> HubMessage.QuotaChanged(json.decodeFromJsonElement(p))
+            "notice" -> json.decodeFromJsonElement<HubMessage.Notice>(p)
+            else -> HubMessage.Unknown(raw.type)
+        }
+    }
+
+    fun <P> encodeRequest(request: Request<P, *>, id: String, payload: P, json: Json = ProtocolJson): String =
+        json.encodeToString(
+            RawClientEnvelope.serializer(),
+            RawClientEnvelope(request.type, id, json.encodeToJsonElement(request.payload, payload)),
+        )
+}

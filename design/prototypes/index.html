@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Potion · Prototipos de UI</title>
+<link rel="stylesheet" href="assets/potion.css">
+<style>
+  body { background: var(--bg); color: var(--fg); }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 56px 32px 96px; }
+  .hero { display: flex; gap: 28px; align-items: center; margin-bottom: 40px; }
+  .hero .mascots { display: flex; }
+  .hero .mascots .mascot { margin-right: -10px; --badge-ring: var(--bg); }
+  .hero h1 { margin: 0; font-size: 32px; line-height: 40px; font-weight: 650; letter-spacing: -0.02em; }
+  .hero p { margin: 6px 0 0; color: var(--muted); font-size: 15px; line-height: 22px; max-width: 68ch; }
+  h2 { font-size: 20px; line-height: 28px; font-weight: 600; margin: 48px 0 6px; letter-spacing: -0.01em; }
+  h2 + p.lead { margin: 0 0 18px; color: var(--muted); max-width: 72ch; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+  .link { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 14px; align-items: center; padding: 16px 18px; border-radius: var(--r-lg); background: var(--surface); text-decoration: none; }
+  .link:hover { background: var(--surface-2); }
+  .link .n { width: 32px; height: 32px; border-radius: 50%; background: var(--surface-2); display: grid; place-items: center; font-size: 13px; font-weight: 600; grid-row: span 2; }
+  .link:hover .n { background: var(--surface-3); }
+  .link b { font-weight: 600; }
+  .link span.d { grid-column: 2; font-size: 13px; color: var(--muted); }
+  .link .th { grid-row: span 2; display: flex; gap: 4px; }
+  .link .th a { font-size: 12px; font-weight: 500; padding: 4px 10px; border-radius: var(--r-pill); background: var(--surface-2); text-decoration: none; }
+  .link .th a:hover { background: var(--surface-3); }
+  .sub { font-size: 12px; font-weight: 600; color: var(--muted); margin: 22px 0 10px; letter-spacing: .02em; }
+  .notes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .note { background: var(--surface); border-radius: var(--r-lg); padding: 20px; }
+  .note h3 { margin: 0 0 10px; font-size: 15px; font-weight: 600; }
+  .note p, .note li { color: var(--fg); font-size: 14px; line-height: 21px; }
+  .note p { margin: 0 0 8px; } .note ul { margin: 0; padding-left: 18px; }
+  .note .muted { color: var(--muted); }
+  table.tok { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.tok th { text-align: left; font-weight: 500; color: var(--muted); font-size: 12px; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+  table.tok td { padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+  table.tok td code { font-size: 12px; }
+  .sw2 { display: inline-flex; align-items: center; gap: 8px; }
+  .sw2 i { width: 22px; height: 22px; border-radius: 6px; box-shadow: inset 0 0 0 1px oklch(0.5 0 0 / .25); flex: none; }
+  .type-row { display: flex; align-items: baseline; gap: 14px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+  .type-row code { width: 150px; flex: none; color: var(--muted); font-size: 12px; }
+  .radii { display: flex; gap: 14px; flex-wrap: wrap; }
+  .radii div { width: 72px; height: 56px; background: var(--surface-2); display: grid; place-items: end center; padding-bottom: 6px; font-size: 11px; font-family: var(--mono); color: var(--muted); }
+  .states { display: flex; gap: 8px; flex-wrap: wrap; }
+  .mrow { display: flex; gap: 18px; flex-wrap: wrap; align-items: center; }
+  .mrow figure { margin: 0; display: grid; justify-items: center; gap: 6px; font-size: 12px; color: var(--muted); --badge-ring: var(--surface); }
+  .theme-toggle { margin-left: auto; }
+</style>
+</head>
+<body data-theme="light" data-themeable>
+<div class="wrap">
+  <header class="hero" data-od-id="index-hero">
+    <div class="mascots" aria-hidden="true"><span class="mascot" data-mascot="flask" data-color="violet" data-state="running" data-size="56" data-primary></span><span class="mascot" data-mascot="circle" data-color="teal" data-state="waiting_permission" data-size="56"></span><span class="mascot" data-mascot="triangle" data-color="honey" data-state="error" data-size="56"></span><span class="mascot" data-mascot="hexagon" data-color="berry" data-state="idle" data-size="56"></span></div>
+    <div style="flex:1"><h1>Potion · prototipos de UI</h1><p>Alta fidelidad, HTML estático con datos de <code>protocol/examples</code>. Escritorio a 1440×900 y móvil a 390×844, claro y oscuro. Las interacciones (pestañas, permisos, arrastrar tarjetas, hoja inferior) funcionan, pero sin lógica real.</p></div>
+    <nav class="theme-toggle seg" aria-label="Tema del índice"><a class="btn btn-sm btn-ghost" href="?tema=claro">Claro</a><a class="btn btn-sm btn-ghost" href="?tema=oscuro">Oscuro</a></nav>
+  </header>
+
+  <h2>Pantallas</h2>
+  <p class="lead">Numeradas como en la sección 6 de DIRECTION.md. Cada pantalla tiene su archivo; el tema se cambia desde la propia página.</p>
+  <div class="sub">ESCRITORIO · 1440×900</div>
+  <div class="grid" data-od-id="desktop-links">
+    <div class="link"><span class="n">1</span><b>Chat del coordinador</b><span class="th"><a href="desktop-coordinador.html?tema=oscuro">Oscuro</a><a href="desktop-coordinador.html?tema=claro">Claro</a></span><span class="d">Barra superior con iconos de vista, panel derecho (pantalla, plan, <a href="desktop-coordinador.html?panel=env">Entorno</a>…) y compositor con «Detener»</span></div>
+    <a class="link" href="desktop-crear-persona.html"><span class="n">3</span><b>Crear persona</b><span class="d">Diálogo con mascota, colores, formas y plantillas de rol</span></a>
+    <a class="link" href="desktop-tablero.html"><span class="n">4</span><b>Tablero kanban</b><span class="d">Tarjeta rechazada por el guardrail: falta un PASS de otra sesión</span></a>
+    <a class="link" href="desktop-evidencia.html"><span class="n">5</span><b>Evidencia y documentos</b><span class="d">Antes/después, video, veredicto y log de decisiones</span></a>
+    <a class="link" href="desktop-estados.html"><span class="n">6</span><b>Estados</b><span class="d">Sin personas, hub desconectado, sesión en cola, cuota al 70 %</span></a>
+  </div>
+  <div class="sub">MÓVIL · 390×844</div>
+  <div class="grid" data-od-id="mobile-links">
+    <a class="link" href="mobile-inicio.html"><span class="n">2</span><b>Inicio</b><span class="d">Personas destacadas y conversaciones</span></a>
+    <div class="link"><span class="n">2</span><b>Chat + hoja inferior</b><span class="th"><a href="mobile-chat.html?tema=claro">Claro</a><a href="mobile-chat.html?tema=oscuro">Oscuro</a></span><span class="d">Permiso <code>defaultToNo</code> y pantalla del agente</span></div>
+    <a class="link" href="mobile-crear-persona.html"><span class="n">3</span><b>Crear persona</b><span class="d">Pantalla completa con botón fijo</span></a>
+    <a class="link" href="mobile-estados.html"><span class="n">6</span><b>Estados</b><span class="d">Los cuatro estados en teléfono</span></a>
+  </div>
+
+  <section class="note" style="margin-top:28px" data-od-id="note-pass-2"><h3>Cambios de la segunda pasada</h3>
+    <ul>
+      <li><b>Mascotas reales y animadas</b> en todas las pantallas con <code>assets/potion-mascots.js</code> (forma declarativa <code>data-mascot</code>). Su estado sale del de la sesión. Fuera los avisos de «provisional». «Crear persona» ofrece las dos familias (Pociones y Clásicas) y los 10 colores del motor.</li>
+      <li><b>Ventana de escritorio</b>: el sidebar ocupa toda la altura; la barra superior cubre el chat y el panel derecho. A la izquierda solo quedan mascota, persona y sesión (con un desplegable discreto). A la derecha, solo iconos con tooltip: plan, terminal, diff, pantalla del agente, archivos, tablero, Entorno y «Más» (cuota, rutinas). Cada icono abre o cierra su vista y el activo queda marcado.</li>
+      <li><b>Fuera de la barra:</b> «Detener» pasa al compositor (el botón de enviar se convierte en detener mientras el agente trabaja). «Memoria» pasa a la vista <b>Entorno</b>, con entorno, contexto con desglose, memoria, conectores, salidas, cambios y sesiones hijas.</li>
+      <li><b>Pie del compositor</b>, a la derecha: <code>Opus 5.5 · Medium ▾</code> · <code>Auto ▾</code> (auto / plan / manual) · anillo de contexto con el % al pasar el ratón; el anillo abre Entorno. La sesión solo se elige en la barra superior.</li>
+      <li><b>Sidebar sin scroll horizontal:</b> la segunda línea de cada persona y los metadatos de sesión se cortan con elipsis.</li>
+      <li><b>Tablero:</b> el aviso «No puede pasar a Verificado» va ahora dentro de la columna roja, con su padding; los botones ocupan todo el ancho y el texto parte línea.</li>
+      <li><b>Móvil:</b> la barra «Pantalla de Kai» es una sola superficie opaca con asa, radio superior de 24 (el mismo que la hoja abierta) y un único filo; la hoja abierta usa esa misma superficie.</li>
+    </ul>
+  </section>
+
+  <h2>Decisiones de diseño</h2>
+  <p class="lead">Para portar a Compose Multiplatform + Material 3. Los valores salen de <code>assets/potion.css</code>, que es la fuente de verdad.</p>
+  <div class="notes">
+    <section class="note" data-od-id="note-type"><h3>Tipografía</h3>
+      <p>Una sola sans neutra, <b>Inter</b>, con jerarquía por peso (400 / 500 / 600) y no por familia. <b>JetBrains Mono</b> solo para código, rutas, ramas y comandos.</p>
+      <div class="type-row"><code>headline · 24/32 · 600</code><span style="font-size:24px;line-height:32px;font-weight:600">Tu equipo está vacío</span></div>
+      <div class="type-row"><code>title · 16/24 · 600</code><span style="font-size:16px;font-weight:600">Kai · Pantalla de login</span></div>
+      <div class="type-row"><code>body · 14/20 · 400</code><span>Lo divido en dos sesiones hijas.</span></div>
+      <div class="type-row"><code>body móvil · 15/22</code><span style="font-size:15px">Implementa la pantalla de login</span></div>
+      <div class="type-row"><code>label · 12/16 · 500</code><span style="font-size:12px;font-weight:500">Esperando permiso</span></div>
+      <div class="type-row" style="border:0"><code>mono · 12–13</code><code style="width:auto;color:var(--fg)">./gradlew :app:testDebugUnitTest</code></div>
+    </section>
+
+    <section class="note" data-od-id="note-shape"><h3>Forma y espaciado</h3>
+      <p>Esquinas generosas, casi sin sombras; se separa por superficie (fondo / superficie / superficie 2), no por bordes. Las sombras solo en elementos que flotan: diálogo, hoja, tarjeta arrastrada.</p>
+      <div class="radii" style="margin:12px 0 14px"><div style="border-radius:8px">8 xs</div><div style="border-radius:12px">12 sm</div><div style="border-radius:16px">16 md</div><div style="border-radius:20px">20 lg</div><div style="border-radius:28px">28 xl</div><div style="border-radius:999px">pill</div></div>
+      <ul><li><b>sm 12:</b> filas, campos, bloques de código. <b>md 16:</b> tarjetas pequeñas y del tablero. <b>lg 20:</b> tarjetas del chat y burbujas. <b>xl 28:</b> diálogos y hojas. <b>pill:</b> botones, chips y buscador.</li>
+        <li><b>Espaciado</b> en base 4: 4 · 8 · 12 · 16 · 20 · 24 · 32 · 40. Gutter del chat 14; padding de tarjeta 16 (14 en móvil).</li>
+        <li><b>Medidas:</b> sidebar 300, panel derecho 420, columna de lectura 720. Toques en móvil ≥ 44 px; botón primario móvil 48.</li></ul>
+    </section>
+
+    <section class="note" style="grid-column:1/-1" data-od-id="note-colors"><h3>Tokens de color · claro y oscuro</h3>
+      <p class="muted">La interfaz es neutra; el color lo ponen las mascotas. Primario: negro en claro y blanco en oscuro, siempre en píldora. Columna «M3» = rol sugerido en <code>ColorScheme</code>.</p>
+      <table class="tok" id="tok"><thead><tr><th>Token</th><th>M3</th><th>Claro</th><th>Oscuro</th><th>Uso</th></tr></thead><tbody></tbody></table>
+    </section>
+
+    <section class="note" data-od-id="note-states"><h3>Estados: siempre color + forma + texto</h3>
+      <div class="states" style="margin-bottom:12px"><span class="chip ok"><svg class="i"><use href="#i-check"/></svg>Verificado</span><span class="chip info"><span data-glyph="working"></span>En curso</span><span class="chip warn"><svg class="i"><use href="#i-alert"/></svg>Esperando permiso</span><span class="chip err"><svg class="i"><use href="#i-x"/></svg>Error</span><span class="chip"><svg class="i"><use href="#i-clock"/></svg>En cola</span></div>
+      <ul><li>Cada estado tiene un par <code>--x</code> (texto/icono) y <code>--x-bg</code> (fondo); el par cumple AA (≥ 4,5:1) en ambos temas.</li><li>«Esperando permiso» es la señal más fuerte: la mascota salta, muestra «!» y un halo, y la fila lleva un chip con texto. Nunca solo un punto.</li><li>Veredictos en mono: <span class="chip ok verdict"><svg class="i"><use href="#i-check"/></svg>PASS</span> <span class="chip err verdict"><svg class="i"><use href="#i-x"/></svg>FAIL</span> <span class="chip warn verdict"><svg class="i"><use href="#i-ban"/></svg>BLOCKED</span></li></ul>
+    </section>
+
+    <section class="note" data-od-id="note-mascots"><h3>Mascotas</h3>
+      <p>Motor real <code>assets/potion-mascots.js</code> (copia de <code>design/mascots/</code>, spec en <code>PORTING.md</code>). El estado de la mascota es el de su sesión y es el indicador principal: trabajando, esperando permiso («!» y halo), error, en cola, detenida, hecho. Ada es un matraz con estrella de coordinador; Kai, Vera y Rex usan formas clásicas (círculo, triángulo, hexágono). Con «reducir movimiento» se quedan quietas, pero el estado se sigue leyendo.</p>
+      <div class="mrow" id="mrow"></div>
+    </section>
+
+    <section class="note" style="grid-column:1/-1" data-od-id="note-decisions"><h3>Otras decisiones y dudas abiertas</h3>
+      <ul>
+        <li><b>Mensajes del agente sin burbuja</b> (texto a ancho de columna, como en Claude Code); los tuyos en burbuja oscura a la derecha. Así las tarjetas (trabajo, permiso, resumen) son los únicos contenedores y se leen como objetos.</li>
+        <li><b>Compositor (escritorio):</b> un solo botón redondo. Si la sesión trabaja y no has escrito nada, es «Detener»; si escribes, pasa a «Redirigir»; libre, «Enviar». En cola, desactivado y con motivo. Debajo, a la derecha: sesión · modelo y esfuerzo · modo · anillo de contexto.</li>
+        <li><b>Permiso <code>defaultToNo</code>:</b> el primario pasa a «Denegar», «Aprobar…» abre una confirmación y «No volver a preguntar» se sustituye por una nota.</li>
+        <li><b>Pantalla del agente en el coordinador:</b> un selector Ada / Kai / Vera, porque Ada casi no tiene pantalla propia; por defecto, el hijo que necesita algo de ti.</li>
+        <li><b>Tablero:</b> las reglas se evalúan al arrastrar (la columna se marca como no permitida y explica el código del hub). Columna de 212 px con desplazamiento horizontal; en 1440 no caben las 7 columnas sin apretar las tarjetas.</li>
+        <li><b>Dudas:</b> ¿agrupar el sidebar por rol, por proyecto o por rutina? (el prototipo agrupa por rol, porque las rutinas aún no existen). ¿Se puede tener más de un coordinador? Las capturas de evidencia y las cifras de contexto y coste son de ejemplo.</li>
+      </ul>
+    </section>
+  </div>
+</div>
+<script src="assets/potion-mascots.js"></script>
+<script src="assets/potion.js"></script>
+<script>
+addEventListener('DOMContentLoaded', () => {
+  const T = [
+    ['--bg', 'background', 'Fondo de la app, sidebar, panel derecho'], ['--surface', 'surface', 'Chat, tarjetas, diálogos'], ['--surface-2', 'surfaceContainerHigh', 'Botón secundario, buscador, hover'],
+    ['--surface-3', 'surfaceContainerHighest', 'Seleccionado, hover sobre secundario'], ['--fg', 'onSurface', 'Texto principal'], ['--muted', 'onSurfaceVariant', 'Texto secundario (AA)'],
+    ['--border', 'outlineVariant', 'Separadores mínimos'], ['--primary', 'primary', 'Botón primario (píldora)'], ['--on-primary', 'onPrimary', 'Texto sobre primario'],
+    ['--bubble-me', '—', 'Burbuja de tus mensajes'], ['--ok', 'propio', 'Hecho / verificado'], ['--info', 'propio', 'En curso / sin leer'], ['--warn', 'propio', 'Esperando permiso / bloqueado (texto)'],
+    ['--warn-fill', 'propio', 'Insignia y contador ámbar'], ['--err', 'error', 'Error / FAIL'],
+  ];
+  const probe = (theme, v) => { const d = document.createElement('div'); d.dataset.theme = theme; d.style.color = `var(${v})`; document.body.append(d); const c = getComputedStyle(d).color; d.remove(); return c; };
+  const raw = (theme, v) => { const d = document.createElement('div'); d.dataset.theme = theme; document.body.append(d); const c = getComputedStyle(d).getPropertyValue(v).trim(); d.remove(); return c; };
+  document.querySelector('#tok tbody').innerHTML = T.map(([v, m, u]) => `<tr><td><code>${v}</code></td><td><code>${m}</code></td>${['light', 'dark'].map(t => `<td><span class="sw2"><i style="background:${probe(t, v)}"></i><code>${raw(t, v)}</code></span></td>`).join('')}<td class="muted">${u}</td></tr>`).join('');
+  const S = [['idle', 'Libre'], ['working', 'Trabajando'], ['waiting', 'Esperando permiso'], ['queued', 'En cola'], ['error', 'Error'], ['stopped', 'Detenida'], ['done', 'Hecho']];
+  const mrow = document.getElementById('mrow');
+  const D = [['flask','violet'],['circle','teal'],['circle','teal'],['drop','azure'],['triangle','honey'],['hexagon','berry'],['pill','moss']];
+  mrow.innerHTML = S.map(([s, l], i) => `<figure><span class="mascot" data-mascot="${D[i][0]}" data-color="${D[i][1]}" data-state="${Potion.MSTATE[s]}" data-size="48"></span>${l}</figure>`).join('');
+  PotionMascots.scan(mrow);
+});
+</script>
+</body>
+</html>

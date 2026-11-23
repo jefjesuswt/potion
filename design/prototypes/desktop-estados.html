@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Potion · Escritorio · Estados</title>
+<link rel="stylesheet" href="assets/potion.css">
+<style>
+  .empty { flex: 1; display: grid; place-items: center; background: var(--surface); --badge-ring: var(--surface); }
+  .empty .in { max-width: 560px; text-align: center; display: grid; gap: 16px; justify-items: center; }
+  .empty h2 { margin: 8px 0 0; font-size: 24px; line-height: 32px; font-weight: 600; letter-spacing: -0.01em; }
+  .empty p { margin: 0; color: var(--muted); font-size: 15px; line-height: 22px; text-wrap: pretty; }
+  .empty .acts { display: flex; gap: 10px; }
+  .mini-tpl { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; width: 100%; margin-top: 12px; }
+  .mini-tpl a { background: var(--bg); border-radius: var(--r-md); padding: 14px 12px; text-decoration: none; display: grid; gap: 8px; justify-items: center; font-size: 13px; }
+  .mini-tpl a:hover { background: var(--surface-2); }
+  .mini-tpl a span { color: var(--muted); font-size: 12px; }
+  .pending { align-self: flex-end; font-size: 12px; color: var(--muted); display: flex; gap: 6px; align-items: center; margin-top: -8px; }
+  .queued { flex: 1; display: grid; place-items: center; }
+  .queued .in { text-align: center; display: grid; gap: 12px; justify-items: center; max-width: 440px; }
+  .queued h2 { margin: 6px 0 0; font-size: 20px; line-height: 28px; font-weight: 600; }
+  .queued p { margin: 0; color: var(--muted); }
+  .qpos { display: flex; gap: 8px; margin-top: 6px; }
+  .qpos span { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--surface-2); font-size: 13px; font-weight: 600; color: var(--muted); }
+  .qpos span.me { background: var(--fg); color: var(--surface); }
+  .composer.disabled { opacity: .6; }
+  .empty-note { color: var(--muted); font-size: 13px; text-align: center; padding: 40px 16px; }
+  .queued .in .btn { margin-top: 4px; }
+  .meter { display: grid; gap: 8px; padding: 14px; background: var(--surface); border-radius: var(--r-md); }
+  .meter .row { display: flex; justify-content: space-between; font-size: 13px; } .meter .row span { color: var(--muted); }
+  .cost { background: var(--surface); border-radius: var(--r-md); padding: 4px; }
+  .cost .r { display: flex; gap: 10px; align-items: center; padding: 8px 10px; font-size: 13px; }
+  .cost .r .g { flex: 1; } .cost .r .v { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+</style>
+</head>
+<body class="canvas">
+<header class="canvas-head">
+  <div><h1>Escritorio · Estados</h1><p>Primer uso sin personas, hub desconectado, sesión en cola y aviso de cuota al 70 %. Cada uno en su marco de 1440×900.</p></div>
+  <nav aria-label="Tema"><a href="index.html">← Índice</a><a href="?tema=oscuro" data-theme-link="oscuro" data-default-theme="oscuro">Oscuro</a><a href="?tema=claro" data-theme-link="claro">Claro</a></nav>
+</header>
+
+<!-- A · Sin personas -->
+<p class="frame-label">6A · Sin personas <span>Primer uso</span></p>
+<div class="frame-desktop" data-theme="dark" data-themeable data-od-id="frame-empty">
+  <aside class="sidebar" data-sidebar='{"empty":true,"quota":4}'></aside>
+  <main class="empty" data-od-id="empty-state">
+    <div class="in">
+      <span class="mascot" data-mascot="flask" data-color="violet" data-state="idle" data-size="112" data-label="Tu primera persona"></span>
+      <h2>Tu equipo todavía está vacío</h2>
+      <p>Una persona es un agente con nombre, mascota, rol y memoria propia. Empieza por un coordinador: es a quien le hablas, y él reparte el trabajo.</p>
+      <div class="acts"><a class="btn btn-primary btn-lg" href="desktop-crear-persona.html" data-od-id="empty-create">Crear coordinador</a><button class="btn btn-lg">Importar desde el hub</button></div>
+      <div class="mini-tpl" data-od-id="empty-templates">
+        <a href="desktop-crear-persona.html"><span class="mascot" data-mascot="flask" data-color="violet" data-state="idle" data-size="36" data-primary style="--badge-ring:var(--bg)"></span>Coordinador<span>opus</span></a>
+        <a href="desktop-crear-persona.html"><span class="mascot" data-mascot="circle" data-color="teal" data-state="idle" data-size="36"></span>Worker<span>sonnet</span></a>
+        <a href="desktop-crear-persona.html"><span class="mascot" data-mascot="triangle" data-color="honey" data-state="idle" data-size="36"></span>Verificador<span>haiku</span></a>
+        <a href="desktop-crear-persona.html"><span class="mascot" data-mascot="hexagon" data-color="berry" data-state="idle" data-size="36"></span>Revisor<span>deepseek</span></a>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- B · Hub desconectado -->
+<p class="frame-label">6B · Hub desconectado <span>Banner no intrusivo; lo pendiente se conserva</span></p>
+<div class="frame-desktop" data-theme="dark" data-themeable data-od-id="frame-offline" data-default-panel="">
+  <aside class="sidebar" data-sidebar='{"hub":"off","current":"s-ada-1","expanded":["ada"]}'></aside>
+  <div class="workspace">
+    <header class="titlebar" data-od-id="titlebar"><div class="tb-who">
+      <span class="mascot" data-live data-mascot="flask" data-color="violet" data-state="idle" data-size="24" data-primary data-label="Ada"></span>
+      <span class="name">Ada</span><span class="slash" aria-hidden="true">/</span>
+      <div class="menu-anchor"><button class="tb-session" aria-haspopup="menu" aria-expanded="false" aria-label="Sesión: plan fase 2. Cambiar sesión" data-od-id="session-selector"><span data-out>plan fase 2</span><svg class="i i-sm"><use href="#i-chev-d"/></svg></button>
+        <div class="menu down start" role="menu" hidden><div class="mh">Sesiones de Ada</div><button role="menuitemradio" aria-checked="true">plan fase 2<small>hace 2 min</small></button><hr><button role="menuitem"><svg class="i i-sm"><use href="#i-plus"/></svg>Nueva sesión<small>contexto limpio</small></button></div></div>
+    </div><div class="tb-icons" role="toolbar" aria-label="Vistas del panel derecho"><button class="tb-btn" data-view="plan" data-tip="Plan y tareas" aria-label="Plan y tareas" aria-pressed="false" data-od-id="tb-plan"><svg class="i "><use href="#i-list"/></svg></button><button class="tb-btn" data-view="term" data-tip="Terminal" aria-label="Terminal" aria-pressed="false" data-od-id="tb-term"><svg class="i "><use href="#i-term"/></svg></button><button class="tb-btn" data-view="diff" data-tip="Diff" aria-label="Diff" aria-pressed="false" data-od-id="tb-diff"><svg class="i "><use href="#i-diff"/></svg></button><button class="tb-btn" data-view="screen" data-tip="Pantalla del agente" aria-label="Pantalla del agente" aria-pressed="false" data-od-id="tb-screen"><svg class="i "><use href="#i-monitor"/></svg></button><button class="tb-btn" data-view="files" data-tip="Archivos" aria-label="Archivos" aria-pressed="false" data-od-id="tb-files"><svg class="i "><use href="#i-folder"/></svg></button><button class="tb-btn" data-view="board" data-tip="Tablero" aria-label="Tablero" aria-pressed="false" data-od-id="tb-board"><svg class="i "><use href="#i-board"/></svg></button><span class="tb-sep" aria-hidden="true"></span><button class="tb-btn" data-view="env" data-title="Entorno de la sesión" data-tip="Entorno" aria-label="Entorno" aria-pressed="false" data-od-id="tb-env" data-tip-pos="end"><svg class="i "><use href="#i-layers"/></svg></button><div class="menu-anchor"><button class="tb-btn" aria-haspopup="menu" aria-expanded="false" aria-label="Más vistas" data-tip="Más" data-tip-pos="end" data-views="quota routines" data-od-id="tb-more"><svg class="i "><use href="#i-more"/></svg></button>
+        <div class="menu down end" role="menu" hidden><button role="menuitem" data-view="quota" data-title="Cuota"><svg class="i i-sm"><use href="#i-gauge"/></svg>Cuota<small>72 %</small></button><button role="menuitem" data-view="routines" data-title="Rutinas"><svg class="i i-sm"><use href="#i-routine"/></svg>Rutinas<small>pronto</small></button><hr><a role="menuitem" href="desktop-tablero.html"><svg class="i i-sm"><use href="#i-ext"/></svg>Abrir el tablero completo</a><a role="menuitem" href="desktop-evidencia.html"><svg class="i i-sm"><use href="#i-image"/></svg>Visor de evidencia</a></div></div></div></header>
+    <div class="ws-body">
+  <main class="chat">
+    <div style="padding:12px 32px 0"><div class="notice err" style="max-width:720px;margin:0 auto" role="status" data-od-id="offline-banner"><svg class="i"><use href="#i-wifi-off"/></svg><span class="grow"><b style="font-weight:600">Sin conexión con el hub.</b> Reintento en 8 s. Lo que hagas se guarda y se envía al reconectar.</span><button class="btn btn-sm">Reintentar ahora</button></div></div>
+    <div class="chat-scroll"><div class="col">
+      <div class="time-sep">Hoy · 13:41</div>
+      <article class="card perm resolved"><span class="chip"><svg class="i"><use href="#i-clock"/></svg>Aprobación guardada</span><span><code>./gradlew :app:testDebugUnitTest</code> · se enviará a Kai al reconectar</span></article>
+      <div class="me">Cuando termine Kai, pídele a Vera que repita la captura en oscuro.</div>
+      <div class="pending"><svg class="i i-sm"><use href="#i-clock"/></svg>Pendiente de envío · 1 de 2</div>
+      <div class="me">Y que deje el video también.</div>
+      <div class="pending"><svg class="i i-sm"><use href="#i-clock"/></svg>Pendiente de envío · 2 de 2</div>
+    </div></div>
+    
+    <div class="composer-wrap">
+      <div class="composer" data-od-id="composer">
+        <div class="c-row">
+          <button class="icon-btn c-attach" aria-label="Adjuntar" data-tip="Adjuntar" data-tip-pos="up"><svg class="i "><use href="#i-plus"/></svg></button>
+          <textarea rows="1" placeholder="Escribe a Ada · se enviará al reconectar" aria-label="Mensaje para Ada"></textarea>
+          <button class="send-btn" data-tip="Guardar y enviar luego" data-tip-pos="up-end" aria-label="Guardar y enviar luego"><svg class="i "><use href="#i-up"/></svg></button>
+        </div>
+        <div class="hint"><svg class="i i-sm"><use href="#i-wifi-off"/></svg>Sin conexión: <b>se guarda en cola</b></div>
+      </div>
+      <div class="cfoot" data-od-id="composer-footer">
+        <div class="menu-anchor"><button class="c-pill" aria-haspopup="menu" aria-expanded="false" aria-label="Modelo y esfuerzo" data-od-id="model-picker"><b data-out="model">Opus 5.5</b>·<span data-out="effort">Medium</span><svg class="i "><use href="#i-chev-d"/></svg></button>
+          <div class="menu up end" role="menu" hidden><div class="mh">Modelo</div><button role="menuitemradio" data-group="model" aria-checked="true">Opus 5.5</button><button role="menuitemradio" data-group="model" aria-checked="false">Sonnet 5.5</button><button role="menuitemradio" data-group="model" aria-checked="false">Haiku 5.5</button><hr><div class="mh">Esfuerzo</div><button role="menuitemradio" data-group="effort" aria-checked="false">Low</button><button role="menuitemradio" data-group="effort" aria-checked="true">Medium</button><button role="menuitemradio" data-group="effort" aria-checked="false">High</button></div></div>
+        <div class="menu-anchor"><button class="c-pill" aria-haspopup="menu" aria-expanded="false" aria-label="Modo de permisos" data-od-id="mode-picker"><b data-out>Auto</b><svg class="i "><use href="#i-chev-d"/></svg></button>
+          <div class="menu up end" role="menu" hidden style="min-width:330px"><div class="mh">Modo</div><button role="menuitemradio" aria-checked="true" data-label="Auto">Auto<small>Decide y pide permiso para lo arriesgado</small></button><button role="menuitemradio" aria-checked="false" data-label="Plan">Plan<small>Propone un plan antes de tocar nada</small></button><button role="menuitemradio" aria-checked="false" data-label="Manual">Manual<small>Pide permiso para cada acción</small></button></div></div>
+        <button class="c-pill ring" data-view="env" data-tip="Contexto 38 % · 76 k / 200 k tokens" data-tip-pos="up-end" aria-label="Contexto usado: 38 %. Abrir Entorno" data-od-id="context-ring"><svg viewBox="0 0 16 16" aria-hidden="true"><circle class="trk" cx="8" cy="8" r="6.5" fill="none" stroke-width="2.5"/><circle class="val" cx="8" cy="8" r="6.5" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="40.84" stroke-dashoffset="25.32"/></svg></button>
+      </div>
+    </div>
+  </main>
+  <aside class="rpanel" hidden data-od-id="right-panel">
+    <div class="rp-title"><span data-rp-title>Panel</span><button class="icon-btn" data-rp-close aria-label="Cerrar panel"><svg class="i i-sm"><use href="#i-x"/></svg></button></div>
+    
+    <div class="rp-body" data-view-panel="fallback" hidden><div class="empty-note">Sin conexión con el hub. Esta vista se actualiza al reconectar; mientras, ves el último estado conocido.</div></div>
+  </aside>
+    </div>
+  </div>
+</div>
+
+<!-- C · Sesión en cola -->
+<p class="frame-label">6C · Sesión en cola <span>Se ve en el sidebar y en el chat, con posición; no se puede escribir</span></p>
+<div class="frame-desktop" data-theme="dark" data-themeable data-od-id="frame-queued" data-default-panel="">
+  <aside class="sidebar" data-sidebar='{"current":"s-kai-3","expanded":["kai"]}'></aside>
+  <div class="workspace">
+    <header class="titlebar" data-od-id="titlebar"><div class="tb-who">
+      <span class="mascot" data-live data-mascot="circle" data-color="teal" data-state="queued" data-size="24" data-label="Kai"></span>
+      <span class="name">Kai</span><span class="slash" aria-hidden="true">/</span>
+      <div class="menu-anchor"><button class="tb-session" aria-haspopup="menu" aria-expanded="false" aria-label="Sesión: esperando hueco. Cambiar sesión" data-od-id="session-selector"><span data-out>esperando hueco</span><svg class="i i-sm"><use href="#i-chev-d"/></svg></button>
+        <div class="menu down start" role="menu" hidden><div class="mh">Sesiones de Kai</div><button role="menuitemradio" aria-checked="false">pantalla de login<small>1 min</small></button><button role="menuitemradio" aria-checked="true">esperando hueco<small>en cola</small></button><button role="menuitemradio" aria-checked="false">bug del carrito<small>ayer</small></button><hr><button role="menuitem"><svg class="i i-sm"><use href="#i-plus"/></svg>Nueva sesión<small>contexto limpio</small></button></div></div>
+    </div><div class="tb-icons" role="toolbar" aria-label="Vistas del panel derecho"><button class="tb-btn" data-view="plan" data-tip="Plan y tareas" aria-label="Plan y tareas" aria-pressed="false" data-od-id="tb-plan"><svg class="i "><use href="#i-list"/></svg></button><button class="tb-btn" data-view="term" data-tip="Terminal" aria-label="Terminal" aria-pressed="false" data-od-id="tb-term"><svg class="i "><use href="#i-term"/></svg></button><button class="tb-btn" data-view="diff" data-tip="Diff" aria-label="Diff" aria-pressed="false" data-od-id="tb-diff"><svg class="i "><use href="#i-diff"/></svg></button><button class="tb-btn" data-view="screen" data-tip="Pantalla del agente" aria-label="Pantalla del agente" aria-pressed="false" data-od-id="tb-screen"><svg class="i "><use href="#i-monitor"/></svg></button><button class="tb-btn" data-view="files" data-tip="Archivos" aria-label="Archivos" aria-pressed="false" data-od-id="tb-files"><svg class="i "><use href="#i-folder"/></svg></button><button class="tb-btn" data-view="board" data-tip="Tablero" aria-label="Tablero" aria-pressed="false" data-od-id="tb-board"><svg class="i "><use href="#i-board"/></svg></button><span class="tb-sep" aria-hidden="true"></span><button class="tb-btn" data-view="env" data-title="Entorno de la sesión" data-tip="Entorno" aria-label="Entorno" aria-pressed="false" data-od-id="tb-env" data-tip-pos="end"><svg class="i "><use href="#i-layers"/></svg></button><div class="menu-anchor"><button class="tb-btn" aria-haspopup="menu" aria-expanded="false" aria-label="Más vistas" data-tip="Más" data-tip-pos="end" data-views="quota routines" data-od-id="tb-more"><svg class="i "><use href="#i-more"/></svg></button>
+        <div class="menu down end" role="menu" hidden><button role="menuitem" data-view="quota" data-title="Cuota"><svg class="i i-sm"><use href="#i-gauge"/></svg>Cuota<small>72 %</small></button><button role="menuitem" data-view="routines" data-title="Rutinas"><svg class="i i-sm"><use href="#i-routine"/></svg>Rutinas<small>pronto</small></button><hr><a role="menuitem" href="desktop-tablero.html"><svg class="i i-sm"><use href="#i-ext"/></svg>Abrir el tablero completo</a><a role="menuitem" href="desktop-evidencia.html"><svg class="i i-sm"><use href="#i-image"/></svg>Visor de evidencia</a></div></div></div></header>
+    <div class="ws-body">
+  <main class="chat">
+    <div style="padding:12px 32px 0"><div class="notice info" style="max-width:720px;margin:0 auto" role="status"><svg class="i"><use href="#i-clock"/></svg><span class="grow"><b style="font-weight:600">Aviso del hub:</b> en cola (posición 2). Hay dos sesiones trabajando y poca RAM libre.</span></div></div>
+    <div class="queued" data-od-id="queued-state"><div class="in">
+      <span class="mascot" data-mascot="circle" data-color="teal" data-state="queued" data-size="96"></span>
+      <h2>Kai espera su turno</h2>
+      <p>La sesión arrancará sola cuando haya hueco. Tu primer mensaje ya está guardado: «Arregla el estado de permiso del drawer en oscuro».</p>
+      <div class="qpos" aria-label="Posición 2 de 3 en la cola"><span>1</span><span class="me">2</span><span>3</span></div>
+      <button class="btn btn-sm btn-ghost" data-od-id="cancel-queued">Cancelar sesión</button>
+    </div></div>
+    
+    <div class="composer-wrap">
+      <div class="composer disabled" data-od-id="composer" aria-disabled="true">
+        <div class="c-row">
+          <button class="icon-btn c-attach" aria-label="Adjuntar" data-tip="Adjuntar" data-tip-pos="up" disabled><svg class="i "><use href="#i-plus"/></svg></button>
+          <textarea rows="1" placeholder="Podrás escribir cuando la sesión arranque" aria-label="Mensaje para Kai" disabled></textarea>
+          <button class="send-btn" data-tip="Enviar" data-tip-pos="up-end" aria-label="Enviar" disabled><svg class="i "><use href="#i-up"/></svg></button>
+        </div>
+        <div class="hint"><svg class="i i-sm"><use href="#i-lock"/></svg>En cola: <b>escritura desactivada</b></div>
+      </div>
+      <div class="cfoot" data-od-id="composer-footer">
+        <div class="menu-anchor"><button class="c-pill" aria-haspopup="menu" aria-expanded="false" aria-label="Modelo y esfuerzo" data-od-id="model-picker"><b data-out="model">Sonnet 5.5</b>·<span data-out="effort">Medium</span><svg class="i "><use href="#i-chev-d"/></svg></button>
+          <div class="menu up end" role="menu" hidden><div class="mh">Modelo</div><button role="menuitemradio" data-group="model" aria-checked="false">Opus 5.5</button><button role="menuitemradio" data-group="model" aria-checked="true">Sonnet 5.5</button><button role="menuitemradio" data-group="model" aria-checked="false">Haiku 5.5</button><hr><div class="mh">Esfuerzo</div><button role="menuitemradio" data-group="effort" aria-checked="false">Low</button><button role="menuitemradio" data-group="effort" aria-checked="true">Medium</button><button role="menuitemradio" data-group="effort" aria-checked="false">High</button></div></div>
+        <div class="menu-anchor"><button class="c-pill" aria-haspopup="menu" aria-expanded="false" aria-label="Modo de permisos" data-od-id="mode-picker"><b data-out>Auto</b><svg class="i "><use href="#i-chev-d"/></svg></button>
+          <div class="menu up end" role="menu" hidden style="min-width:330px"><div class="mh">Modo</div><button role="menuitemradio" aria-checked="true" data-label="Auto">Auto<small>Decide y pide permiso para lo arriesgado</small></button><button role="menuitemradio" aria-checked="false" data-label="Plan">Plan<small>Propone un plan antes de tocar nada</small></button><button role="menuitemradio" aria-checked="false" data-label="Manual">Manual<small>Pide permiso para cada acción</small></button></div></div>
+        <button class="c-pill ring" data-view="env" data-tip="Contexto 0 % · 0 k / 200 k tokens" data-tip-pos="up-end" aria-label="Contexto usado: 0 %. Abrir Entorno" data-od-id="context-ring"><svg viewBox="0 0 16 16" aria-hidden="true"><circle class="trk" cx="8" cy="8" r="6.5" fill="none" stroke-width="2.5"/><circle class="val" cx="8" cy="8" r="6.5" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="40.84" stroke-dashoffset="40.84"/></svg></button>
+      </div>
+    </div>
+  </main>
+  <aside class="rpanel" hidden data-od-id="right-panel">
+    <div class="rp-title"><span data-rp-title>Panel</span><button class="icon-btn" data-rp-close aria-label="Cerrar panel"><svg class="i i-sm"><use href="#i-x"/></svg></button></div>
+    
+    <div class="rp-body" data-view-panel="fallback" hidden><div class="empty-note">La sesión aún no ha arrancado: no hay terminal, diff ni pantalla todavía.</div></div>
+  </aside>
+    </div>
+  </div>
+</div>
+
+<!-- D · Cuota al 70 % -->
+<p class="frame-label">6D · Cuota al 70 % <span>Aviso del hub + vista «Cuota» del panel derecho (menú «Más» de la barra superior)</span></p>
+<div class="frame-desktop" data-theme="dark" data-themeable data-od-id="frame-quota" data-default-panel="quota">
+  <aside class="sidebar" data-sidebar='{"current":"s-ada-1","expanded":["ada"]}'></aside>
+  <div class="workspace">
+    <header class="titlebar" data-od-id="titlebar"><div class="tb-who">
+      <span class="mascot" data-live data-mascot="flask" data-color="violet" data-state="running" data-size="24" data-primary data-label="Ada"></span>
+      <span class="name">Ada</span><span class="slash" aria-hidden="true">/</span>
+      <div class="menu-anchor"><button class="tb-session" aria-haspopup="menu" aria-expanded="false" aria-label="Sesión: plan fase 2. Cambiar sesión" data-od-id="session-selector"><span data-out>plan fase 2</span><svg class="i i-sm"><use href="#i-chev-d"/></svg></button>
+        <div class="menu down start" role="menu" hidden><div class="mh">Sesiones de Ada</div><button role="menuitemradio" aria-checked="true">plan fase 2<small>ahora</small></button><hr><button role="menuitem"><svg class="i i-sm"><use href="#i-plus"/></svg>Nueva sesión<small>contexto limpio</small></button></div></div>
+    </div><div class="tb-icons" role="toolbar" aria-label="Vistas del panel derecho"><button class="tb-btn" data-view="plan" data-tip="Plan y tareas" aria-label="Plan y tareas" aria-pressed="false" data-od-id="tb-plan"><svg class="i "><use href="#i-list"/></svg></button><button class="tb-btn" data-view="term" data-tip="Terminal" aria-label="Terminal" aria-pressed="false" data-od-id="tb-term"><svg class="i "><use href="#i-term"/></svg></button><button class="tb-btn" data-view="diff" data-tip="Diff" aria-label="Diff" aria-pressed="false" data-od-id="tb-diff"><svg class="i "><use href="#i-diff"/></svg></button><button class="tb-btn" data-view="screen" data-tip="Pantalla del agente" aria-label="Pantalla del agente" aria-pressed="false" data-od-id="tb-screen"><svg class="i "><use href="#i-monitor"/></svg></button><button class="tb-btn" data-view="files" data-tip="Archivos" aria-label="Archivos" aria-pressed="false" data-od-id="tb-files"><svg class="i "><use href="#i-folder"/></svg></button><button class="tb-btn" data-view="board" data-tip="Tablero" aria-label="Tablero" aria-pressed="false" data-od-id="tb-board"><svg class="i "><use href="#i-board"/></svg></button><span class="tb-sep" aria-hidden="true"></span><button class="tb-btn" data-view="env" data-title="Entorno de la sesión" data-tip="Entorno" aria-label="Entorno" aria-pressed="false" data-od-id="tb-env" data-tip-pos="end"><svg class="i "><use href="#i-layers"/></svg></button><div class="menu-anchor"><button class="tb-btn" aria-haspopup="menu" aria-expanded="false" aria-label="Más vistas" data-tip="Más" data-tip-pos="end" data-views="quota routines" data-od-id="tb-more"><svg class="i "><use href="#i-more"/></svg></button>
+        <div class="menu down end" role="menu" hidden><button role="menuitem" data-view="quota" data-title="Cuota"><svg class="i i-sm"><use href="#i-gauge"/></svg>Cuota<small>72 %</small></button><button role="menuitem" data-view="routines" data-title="Rutinas"><svg class="i i-sm"><use href="#i-routine"/></svg>Rutinas<small>pronto</small></button><hr><a role="menuitem" href="desktop-tablero.html"><svg class="i i-sm"><use href="#i-ext"/></svg>Abrir el tablero completo</a><a role="menuitem" href="desktop-evidencia.html"><svg class="i i-sm"><use href="#i-image"/></svg>Visor de evidencia</a></div></div></div></header>
+    <div class="ws-body">
+  <main class="chat">
+    <div style="padding:12px 32px 0"><div class="notice warn" style="max-width:720px;margin:0 auto" role="status" data-od-id="quota-notice"><svg class="i"><use href="#i-gauge"/></svg><span class="grow"><b style="font-weight:600">Has usado el 72 % de la cuota de 5 h.</b> Se reinicia a las 19:00. Las sesiones siguen; el hub avisará al 90 %.</span><button class="btn btn-sm btn-ghost">Ocultar</button></div></div>
+    <div class="chat-scroll"><div class="col">
+      <div class="time-sep">Hoy · 13:44</div>
+      <div class="agent"><div class="agent-name"><span class="mascot" data-mascot="flask" data-color="violet" data-state="running" data-size="20"></span>Ada <span>13:44</span></div><p>Rex empieza la revisión de código de card-4. Vera retomará la captura cuando el emulador quede libre.</p>
+        <details class="tool"><summary><svg class="i i-sm"><use href="#i-board"/></svg><b>Board</b> · <code>card-4 → asignar a rex</code><svg class="i i-sm chev"><use href="#i-chev-r"/></svg></summary><div class="out">ok · assignees: kai, vera, rex</div></details></div>
+      <div class="typing"><span class="mascot" data-live data-mascot="flask" data-color="violet" data-state="running" data-size="28"></span><span data-live-text="Detuviste a Ada · la sesión queda en pausa"><b style="color:var(--fg);font-weight:500">Ada está trabajando</b> · 0:12</span></div>
+    </div></div>
+    
+    <div class="composer-wrap">
+      <div class="composer" data-agent="Ada" data-working="true" data-od-id="composer">
+        <div class="c-row">
+          <button class="icon-btn c-attach" aria-label="Adjuntar" data-tip="Adjuntar" data-tip-pos="up"><svg class="i "><use href="#i-plus"/></svg></button>
+          <textarea rows="1" placeholder="Escribe para redirigir a Ada…" aria-label="Mensaje para Ada"></textarea>
+          <button class="send-btn" data-tip-pos="up-end" data-od-id="composer-send-stop"></button>
+        </div>
+        <div class="hint"></div>
+      </div>
+      <div class="cfoot" data-od-id="composer-footer">
+        <div class="menu-anchor"><button class="c-pill" aria-haspopup="menu" aria-expanded="false" aria-label="Modelo y esfuerzo" data-od-id="model-picker"><b data-out="model">Opus 5.5</b>·<span data-out="effort">Medium</span><svg class="i "><use href="#i-chev-d"/></svg></button>
+          <div class="menu up end" role="menu" hidden><div class="mh">Modelo</div><button role="menuitemradio" data-group="model" aria-checked="true">Opus 5.5</button><button role="menuitemradio" data-group="model" aria-checked="false">Sonnet 5.5</button><button role="menuitemradio" data-group="model" aria-checked="false">Haiku 5.5</button><hr><div class="mh">Esfuerzo</div><button role="menuitemradio" data-group="effort" aria-checked="false">Low</button><button role="menuitemradio" data-group="effort" aria-checked="true">Medium</button><button role="menuitemradio" data-group="effort" aria-checked="false">High</button></div></div>
+        <div class="menu-anchor"><button class="c-pill" aria-haspopup="menu" aria-expanded="false" aria-label="Modo de permisos" data-od-id="mode-picker"><b data-out>Auto</b><svg class="i "><use href="#i-chev-d"/></svg></button>
+          <div class="menu up end" role="menu" hidden style="min-width:330px"><div class="mh">Modo</div><button role="menuitemradio" aria-checked="true" data-label="Auto">Auto<small>Decide y pide permiso para lo arriesgado</small></button><button role="menuitemradio" aria-checked="false" data-label="Plan">Plan<small>Propone un plan antes de tocar nada</small></button><button role="menuitemradio" aria-checked="false" data-label="Manual">Manual<small>Pide permiso para cada acción</small></button></div></div>
+        <button class="c-pill ring" data-view="env" data-tip="Contexto 38 % · 76 k / 200 k tokens" data-tip-pos="up-end" aria-label="Contexto usado: 38 %. Abrir Entorno" data-od-id="context-ring"><svg viewBox="0 0 16 16" aria-hidden="true"><circle class="trk" cx="8" cy="8" r="6.5" fill="none" stroke-width="2.5"/><circle class="val" cx="8" cy="8" r="6.5" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="40.84" stroke-dashoffset="25.32"/></svg></button>
+      </div>
+    </div>
+  </main>
+  <aside class="rpanel" hidden data-od-id="right-panel">
+    <div class="rp-title"><span data-rp-title>Cuota</span><button class="icon-btn" data-rp-close aria-label="Cerrar panel"><svg class="i i-sm"><use href="#i-x"/></svg></button></div>
+    <div class="rp-body" data-view-panel="quota" data-od-id="quota-panel">
+      <div class="rp-sec"><span>Cuota de la cuenta</span><span>actualizado 13:40</span></div>
+      <div class="meter"><div class="row"><b>5 horas</b><span>72 % · se reinicia a las 19:00</span></div><div class="bar warn" role="meter" aria-valuenow="72" aria-valuemin="0" aria-valuemax="100" aria-label="Cuota de 5 horas"><i style="width:72%"></i></div><span class="chip warn" style="justify-self:start"><svg class="i"><use href="#i-alert"/></svg>Aviso al 70 %</span></div>
+      <div class="meter"><div class="row"><b>7 días</b><span>18 % · jueves</span></div><div class="bar" role="meter" aria-valuenow="18" aria-valuemin="0" aria-valuemax="100" aria-label="Cuota de 7 días"><i style="width:18%"></i></div></div>
+      <div class="rp-sec"><span>Esta sesión</span><span>contexto 38 %</span></div>
+      <div class="meter"><div class="row"><b>Contexto</b><span>76 k / 200 k tokens</span></div><div class="bar"><i style="width:38%"></i></div></div>
+      <div class="rp-sec"><span>Último turno por sesión</span><span>coste</span></div>
+      <div class="cost">
+        <div class="r"><span class="mascot" data-mascot="flask" data-color="violet" data-state="running" data-size="22"></span><span class="g">Ada · plan fase 2</span><span class="v">en curso</span></div>
+        <div class="r"><span class="mascot" data-mascot="circle" data-color="teal" data-state="waiting_permission" data-size="22"></span><span class="g">Kai · pantalla de login</span><span class="v">$0,0123 · 4 turnos</span></div>
+        <div class="r"><span class="mascot" data-mascot="triangle" data-color="honey" data-state="error" data-size="22"></span><span class="g">Vera · verificar login</span><span class="v">—</span></div>
+      </div>
+      <p class="muted" style="font-size:12px;margin:0">Coste de Kai según <code>turn_end</code> de session-events.json; el resto, sin datos.</p>
+    </div>
+
+    <div class="rp-body" data-view-panel="fallback" hidden><div class="empty-note">Esta vista está completa en <a href="desktop-coordinador.html">el chat del coordinador</a>; aquí solo se muestra la cuota.</div></div>
+  </aside>
+    </div>
+  </div>
+</div>
+
+<script src="assets/potion-mascots.js"></script>
+<script src="assets/potion.js"></script>
+</body>
+</html>

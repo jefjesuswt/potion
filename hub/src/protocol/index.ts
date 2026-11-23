@@ -5,4 +5,4 @@ export * from "./board.ts";
 export * from "./error-codes.ts";
 export * from "./client-responses.ts";
 
-export const PROTOCOL_VERSION = "0.3.0";
+export const PROTOCOL_VERSION = "0.4.0";

@@ -40,6 +40,10 @@ export const PermissionRequest = z.object({
 });
 export type PermissionRequest = z.infer<typeof PermissionRequest>;
 
+export const FolderEntry = z.object({ name: z.string(), path: z.string(), isGit: z.boolean() });
+export const FolderListing = z.object({ path: z.string(), parent: z.string().nullable(), home: z.string(), entries: z.array(FolderEntry) });
+export const GithubRepo = z.object({ nameWithOwner: z.string(), description: z.string(), isPrivate: z.boolean(), updatedAt: z.string() });
+
 export const QuotaWindow = z.object({ utilization: z.number(), resetsAt: z.number().optional() });
 export const Quota = z.object({
   status: z.string(),

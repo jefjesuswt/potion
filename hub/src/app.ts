@@ -1,7 +1,9 @@
 import { dirname, join } from "node:path";
 import { createHubBus } from "./hub-events.ts";
 import { Router } from "./api/router.ts";
-import { boardHandlers, personaHandlers, permissionHandlers, sessionHandlers } from "./api/handlers.ts";
+import { boardHandlers, personaHandlers, permissionHandlers, sessionHandlers, workspaceHandlers } from "./api/handlers.ts";
+import { FolderBrowser } from "./workspace/folder-browser.ts";
+import { GithubRepos } from "./workspace/github-repos.ts";
 import { BoardService } from "./board/board-service.ts";
 import { CardRepository } from "./store/card-repository.ts";
 import { startWsServer } from "./api/ws-server.ts";
@@ -43,6 +45,9 @@ export type HubOptions = {
   port: number;
   maxConcurrentSessions: number;
   minFreeMemoryMb: number;
+  /** Explorador de carpetas y repos de GitHub (los tests pasan unos falsos). */
+  folders?: FolderBrowser;
+  github?: GithubRepos;
   /** Carpeta de datos de Potion (~/.potion). Por defecto, la que contiene personasDir. */
   home?: string;
   /** Runtime por defecto ("claude"). */
@@ -100,6 +105,7 @@ export function createHub(o: HubOptions) {
     bridge: new RuntimeEventBridge({ status, recorder, sessions: sessionsRepo, quota, permissions, bus }),
     specs: new LaunchSpecBuilder(new RoleRepository(o.rolesDirs ?? [join(home, "roles"), BUNDLED_ROLES_DIR]), toolset),
     interruptTurnEndTimeoutMs: o.interruptTurnEndTimeoutMs,
+    chatsDir: join(home, "chats"),
   });
   new CoordinatorNotifier(bus, sessionsRepo, sessions).start();
 
@@ -115,7 +121,8 @@ export function createHub(o: HubOptions) {
     .register(personaHandlers(personas))
     .register(sessionHandlers(sessions, sessionQueries))
     .register(permissionHandlers(permissions))
-    .register(boardHandlers(board));
+    .register(boardHandlers(board))
+    .register(workspaceHandlers(o.folders ?? new FolderBrowser(), o.github ?? new GithubRepos()));
 
   const presence = new Presence();
   const routes: HttpRoute[] = [];

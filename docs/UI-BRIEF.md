@@ -1,6 +1,8 @@
 # Potion — brief de UI
 
 > Para el agente de diseño. El contexto completo está en [SPEC.md](SPEC.md). Este documento es el encargo de la UI.
+>
+> **Estilo y modelo de interacción**: ver [design/DIRECTION.md](../design/DIRECTION.md) (referencias de Claude Code y Grok Bot, mascotas animadas). Si algo choca entre ambos documentos, manda DIRECTION.md.
 
 ## Qué estás diseñando
 

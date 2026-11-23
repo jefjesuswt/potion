@@ -1,0 +1,67 @@
+package dev.potion.shared.protocol
+
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+
+/**
+ * Un mensaje app → hub con el tipo de su payload (P) y de su `ack.result` (R).
+ * Es el espejo de ClientMessages + ClientResponses del hub: mantener un mensaje aquí obliga a
+ * declarar las dos mitades del contrato a la vez.
+ */
+class Request<P, R>(
+    val type: String,
+    val payload: KSerializer<P>,
+    val result: KSerializer<R>,
+)
+
+/** Respuesta sin contenido (`ack.result` es null). */
+object Empty
+
+private object EmptySerializer : KSerializer<Empty> {
+    private val delegate = JsonElement.serializer()
+    override val descriptor = delegate.descriptor
+    override fun serialize(encoder: kotlinx.serialization.encoding.Encoder, value: Empty) = delegate.serialize(encoder, JsonNull)
+    override fun deserialize(decoder: kotlinx.serialization.encoding.Decoder): Empty {
+        delegate.deserialize(decoder)
+        return Empty
+    }
+}
+
+@Serializable data class Hello(val token: String, val lastSeq: Long? = null)
+@Serializable data class Presence(val foreground: Boolean)
+@Serializable data class SessionsListPayload(val personaId: String? = null)
+/** Sin [projectDir], la sesión es de solo chatear (el hub la pone en ~/.potion/chats). */
+@Serializable data class SessionStartPayload(val personaId: String, val projectDir: String? = null, val title: String? = null, val text: String? = null)
+@Serializable data class SessionSendPayload(val sessionId: String, val text: String, val mode: SendMode)
+@Serializable data class SessionInterruptPayload(val sessionId: String, val text: String? = null)
+@Serializable data class SessionStopPayload(val sessionId: String)
+@Serializable data class SessionHistoryPayload(val sessionId: String, val afterSeq: Long? = null, val limit: Int? = null)
+@Serializable data class FsListPayload(val path: String? = null, val showHidden: Boolean? = null)
+@Serializable data class GithubClonePayload(val repo: String, val parentDir: String)
+@Serializable data class PermissionRespondPayload(val requestId: String, val decision: PermissionDecision, val message: String? = null, val remember: Boolean? = null)
+
+object Requests {
+    private val none = JsonObject.serializer()
+
+    val Hello = Request("hello", dev.potion.shared.protocol.Hello.serializer(), EmptySerializer)
+    val ClientPresence = Request("client.presence", Presence.serializer(), EmptySerializer)
+    val PersonasList = Request("personas.list", none, ListSerializer(PersonaSummary.serializer()))
+    val SessionsList = Request("sessions.list", SessionsListPayload.serializer(), ListSerializer(SessionSummary.serializer()))
+    val SessionStart = Request("session.start", SessionStartPayload.serializer(), SessionSummary.serializer())
+    val SessionSend = Request("session.send", SessionSendPayload.serializer(), EmptySerializer)
+    val SessionInterrupt = Request("session.interrupt", SessionInterruptPayload.serializer(), EmptySerializer)
+    val SessionStop = Request("session.stop", SessionStopPayload.serializer(), EmptySerializer)
+    val SessionHistory = Request("session.history", SessionHistoryPayload.serializer(), ListSerializer(SessionEventEnvelope.serializer()))
+    val PermissionsList = Request("permissions.list", none, ListSerializer(PermissionRequest.serializer()))
+    val PermissionRespond = Request("permission.respond", PermissionRespondPayload.serializer(), EmptySerializer)
+
+    val FsList = Request("fs.list", FsListPayload.serializer(), FolderListing.serializer())
+    val GithubRepos = Request("github.repos", none, ListSerializer(GithubRepo.serializer()))
+    val GithubClone = Request("github.clone", GithubClonePayload.serializer(), ClonedRepo.serializer())
+
+    val NoPayload: JsonObject = JsonObject(emptyMap())
+}
