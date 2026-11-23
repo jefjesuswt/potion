@@ -45,11 +45,12 @@ class TranscriptReducerTest {
             Transcript.Empty,
             listOf(
                 ev(1, SessionEvent.ToolUse("tu1", "Bash", "Bash · ls", null)),
-                ev(2, SessionEvent.ToolResult("tu1", isError = true, summary = "exit 1")),
+                ev(2, SessionEvent.ToolResult("tu1", isError = true, summary = "exit 1 boom", output = "exit 1\nboom")),
             ),
         )
         val tool = t.items.single() as TranscriptItem.Tool
-        assertEquals("exit 1", tool.result)
+        assertEquals("exit 1 boom", tool.result)
+        assertEquals("exit 1\nboom", tool.output)
         assertTrue(tool.isError)
         assertFalse(tool.running)
     }

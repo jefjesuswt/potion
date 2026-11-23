@@ -21,7 +21,15 @@ export const SessionEvent = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("text_delta"), messageId: z.string(), delta: z.string() }),
   z.object({ kind: z.literal("text"), messageId: z.string(), text: z.string() }),
   z.object({ kind: z.literal("tool_use"), toolUseId: z.string(), name: z.string(), summary: z.string(), input: z.unknown() }),
-  z.object({ kind: z.literal("tool_result"), toolUseId: z.string(), isError: z.boolean(), summary: z.string() }),
+  z.object({
+    kind: z.literal("tool_result"),
+    toolUseId: z.string(),
+    isError: z.boolean(),
+    /** Una línea, para la fila plegada del chat. */
+    summary: z.string(),
+    /** La salida con sus saltos de línea (recortada si es muy larga), para la terminal. Falta en eventos antiguos. */
+    output: z.string().optional(),
+  }),
   z.object({
     kind: z.literal("turn_end"),
     outcome: z.enum(["success", "error", "interrupted"]),

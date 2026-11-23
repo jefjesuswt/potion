@@ -44,6 +44,7 @@ fun ChatHeader(
     onSelectSession: (String) -> Unit,
     onNewSession: () -> Unit,
     onBack: (() -> Unit)?,
+    trailing: @Composable () -> Unit = {},
 ) {
     val c = Potion.colors
     val look = PersonaLooks.of(persona)
@@ -81,7 +82,8 @@ fun ChatHeader(
                 }
             }
             Box(Modifier.weight(1f))
-            Text(session.state.label(), style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(end = 12.dp))
+            Text(session.state.label(), style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(end = 8.dp))
+            trailing()
         }
         HorizontalDivider(color = c.border)
     }

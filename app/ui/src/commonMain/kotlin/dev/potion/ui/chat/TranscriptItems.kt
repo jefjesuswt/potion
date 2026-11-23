@@ -110,7 +110,7 @@ private fun ToolRow(item: TranscriptItem.Tool) {
         if (open && item.result != null) {
             SelectionContainer {
                 Text(
-                    item.result!!,
+                    item.output ?: item.result!!,
                     style = MaterialTheme.typography.bodySmall.copy(fontFamily = monoFamily(), color = if (item.isError) c.err else c.muted),
                     modifier = Modifier.padding(top = 6.dp),
                 )

@@ -4,6 +4,7 @@ import { summarizeToolInput } from "../src/shared/tool-summary.ts";
 import { nextState } from "../src/sessions/session-state.ts";
 import { CapacityGuard } from "../src/sessions/capacity-guard.ts";
 import { SdkEventMapper } from "../src/runtime/claude/sdk-event-mapper.ts";
+import { clipOutput } from "../src/shared/tool-summary.ts";
 import { PersonaRepository } from "../src/personas/persona-repository.ts";
 import { composePersonaPrompt } from "../src/personas/prompt-composer.ts";
 import { openDatabase } from "../src/store/database.ts";
@@ -97,7 +98,7 @@ describe("SdkEventMapper", () => {
     const m = mapper();
     expect(
       m.map({ type: "user", message: { content: [{ type: "tool_result", tool_use_id: "t1", content: "uno" }] } } as never),
-    ).toEqual([{ type: "event", event: { kind: "tool_result", toolUseId: "t1", isError: false, summary: "uno" } }]);
+    ).toEqual([{ type: "event", event: { kind: "tool_result", toolUseId: "t1", isError: false, summary: "uno", output: "uno" } }]);
     const result = { type: "result", subtype: "error_during_execution", num_turns: 2, total_cost_usd: 0.01, usage: { input_tokens: 3, output_tokens: 4 } };
     m.markInterrupted();
     expect((m.map(result as never)[0] as any).event.outcome).toBe("interrupted");
@@ -113,6 +114,16 @@ describe("SdkEventMapper", () => {
     // Sin turno en curso, interrumpir no marca el siguiente.
     m.markInterrupted();
     expect((m.map({ ...result, subtype: "success" } as never)[0] as any).event.outcome).toBe("success");
+  });
+
+  test("la salida de una herramienta conserva sus líneas; si es enorme, quedan el principio y el final", () => {
+    const [item] = mapper().map({ type: "user", message: { content: [{ type: "tool_result", tool_use_id: "t", content: "README.md\npotion.txt\n" }] } } as never);
+    expect((item as any).event).toMatchObject({ summary: "README.md potion.txt", output: "README.md\npotion.txt" });
+    const long = "INICIO" + "x".repeat(10_000) + "FINAL";
+    const clipped = clipOutput(long, 100);
+    expect(clipped.startsWith("INICIO")).toBe(true);
+    expect(clipped.endsWith("FINAL")).toBe(true);
+    expect(clipped).toContain("characters omitted");
   });
 
   test("rate_limit_event → cuota con ventanas de 5 h y 7 días", () => {

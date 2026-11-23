@@ -31,7 +31,22 @@ import dev.potion.shared.PotionGraph
 import dev.potion.shared.client.ConnectionState
 import dev.potion.shared.protocol.PersonaSummary
 import dev.potion.ui.chat.ChatDeps
+import dev.potion.ui.chat.ChatHeader
 import dev.potion.ui.chat.ChatScreen
+import dev.potion.ui.panel.PanelDeps
+import dev.potion.ui.panel.PanelSheet
+import dev.potion.ui.panel.PanelSubject
+import dev.potion.ui.panel.PanelToggles
+import dev.potion.ui.panel.PanelView
+import dev.potion.ui.panel.RightPanel
+import dev.potion.ui.panel.togglePanel
+import dev.potion.ui.components.PotionIcons
+import dev.potion.shared.protocol.SessionSummary
+import dev.potion.shared.transcript.Transcript
+import androidx.compose.runtime.produceState
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.foundation.layout.size
 import dev.potion.ui.components.LocalActions
 import dev.potion.ui.components.rememberActionRunner
 import dev.potion.ui.pairing.PairingScreen
@@ -144,12 +159,14 @@ private fun Workspace(graph: PotionGraph, connection: ConnectionState) {
                             },
                             onBack = onBack,
                         )
-                        selectedSession != null -> ChatScreen(
+                        selectedSession != null -> SessionWorkspace(
                             session = selectedSession,
-                            persona = personas.firstOrNull { it.id == selectedSession.personaId },
-                            siblings = sessions.filter { it.personaId == selectedSession.personaId },
+                            personas = personas,
+                            sessions = sessions,
+                            graph = graph,
                             deps = deps,
                             connected = connected,
+                            wide = wide,
                             onSelectSession = ::openSession,
                             onNewSession = { selection = Selection.Draft(selectedSession.personaId) },
                             onBack = onBack,
@@ -180,3 +197,47 @@ private fun Workspace(graph: PotionGraph, connection: ConnectionState) {
 @Composable
 private fun Modifier.screenInsets(color: androidx.compose.ui.graphics.Color): Modifier =
     fillMaxSize().background(color).windowInsetsPadding(WindowInsets.safeDrawing)
+
+/**
+ * Una sesión abierta: barra superior (persona, sesión y, en escritorio, los iconos del panel) sobre
+ * el chat y el panel derecho, como en Claude Code. En el móvil, el panel es una hoja inferior.
+ */
+@Composable
+private fun SessionWorkspace(
+    session: SessionSummary,
+    personas: List<PersonaSummary>,
+    sessions: List<SessionSummary>,
+    graph: PotionGraph,
+    deps: ChatDeps,
+    connected: Boolean,
+    wide: Boolean,
+    onSelectSession: (String) -> Unit,
+    onNewSession: () -> Unit,
+    onBack: (() -> Unit)?,
+) {
+    var panel by remember { mutableStateOf<PanelView?>(null) }
+    var sheet by remember { mutableStateOf<PanelView?>(null) }
+    val panelDeps = remember(graph) { PanelDeps(graph.transcripts, graph.workspace) }
+    val persona = personas.firstOrNull { it.id == session.personaId }
+    val transcript by produceState(Transcript.Empty, session.id) { graph.transcripts.open(session.id).collect { value = it } }
+    val subject = PanelSubject(session, persona, transcript, sessions.filter { it.parentSessionId == session.id }, personas)
+
+    Column(Modifier.fillMaxSize()) {
+        ChatHeader(
+            session, persona, sessions.filter { it.personaId == session.personaId }, onSelectSession, onNewSession, onBack,
+            trailing = {
+                if (wide) PanelToggles(panel) { panel = togglePanel(panel, it) }
+                else IconButton({ sheet = PanelView.Agent }) { Icon(PotionIcons.Panel, "Open panel", Modifier.size(20.dp)) }
+            },
+        )
+        Row(Modifier.weight(1f)) {
+            ChatScreen(session, persona, deps, connected, Modifier.weight(1f))
+            val open = panel
+            if (wide && open != null) {
+                VerticalDivider(color = Potion.colors.border)
+                RightPanel(open, subject, panelDeps, onClose = { panel = null }, onOpenSession = onSelectSession)
+            }
+        }
+    }
+    sheet?.let { v -> PanelSheet(v, subject, panelDeps, onView = { sheet = it }, onDismiss = { sheet = null }, onOpenSession = onSelectSession) }
+}

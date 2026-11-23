@@ -41,12 +41,8 @@ class ChatDeps(val sessions: SessionRepository, val transcripts: TranscriptRepos
 fun ChatScreen(
     session: SessionSummary,
     persona: PersonaSummary?,
-    siblings: List<SessionSummary>,
     deps: ChatDeps,
     connected: Boolean,
-    onSelectSession: (String) -> Unit,
-    onNewSession: () -> Unit,
-    onBack: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val actions = LocalActions.current
@@ -62,7 +58,6 @@ fun ChatScreen(
     LaunchedEffect(session.id, count, transcript.items.lastOrNull()) { if (count > 0) list.animateScrollToItem(count) }
 
     Column(modifier.fillMaxSize()) {
-        ChatHeader(session, persona, siblings, onSelectSession, onNewSession, onBack)
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
             LazyColumn(
                 state = list,

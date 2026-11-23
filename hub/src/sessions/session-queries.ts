@@ -14,6 +14,13 @@ export class SessionQueries {
     return this.sessions.list(personaId).map(toSummary);
   }
 
+  /** Carpeta de trabajo de una sesión (para git, el explorador…). */
+  projectDir(sessionId: string): string {
+    const s = this.sessions.get(sessionId);
+    if (!s) throw new SessionError("not_found", `Session "${sessionId}" not found.`);
+    return s.projectDir;
+  }
+
   history(sessionId: string, afterSeq?: number, limit?: number): StoredEvent[] {
     if (!this.sessions.get(sessionId)) throw new SessionError("not_found", `Session "${sessionId}" not found.`);
     return this.events.forSession(sessionId, afterSeq, limit);

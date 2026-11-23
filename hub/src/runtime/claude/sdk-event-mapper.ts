@@ -1,6 +1,6 @@
 import type { SDKMessage } from "@anthropic-ai/claude-agent-sdk";
 import type { Quota, SessionEvent } from "../../protocol/index.ts";
-import { summarizeToolInput, truncate } from "../../shared/tool-summary.ts";
+import { clipOutput, summarizeToolInput, truncate } from "../../shared/tool-summary.ts";
 
 export type MappedItem =
   | { type: "event"; event: SessionEvent }
@@ -92,7 +92,13 @@ export class SdkEventMapper {
       .filter((b): b is ToolResultBlock => b?.type === "tool_result")
       .map((b) => ({
         type: "event" as const,
-        event: { kind: "tool_result" as const, toolUseId: b.tool_use_id, isError: Boolean(b.is_error), summary: truncate(toolResultText(b)) },
+        event: {
+          kind: "tool_result" as const,
+          toolUseId: b.tool_use_id,
+          isError: Boolean(b.is_error),
+          summary: truncate(toolResultText(b)),
+          output: clipOutput(toolResultText(b)),
+        },
       }));
   }
 

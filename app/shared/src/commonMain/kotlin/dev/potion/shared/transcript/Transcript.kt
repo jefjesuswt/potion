@@ -20,6 +20,8 @@ sealed interface TranscriptItem {
         val result: String? = null,
         val isError: Boolean = false,
         val ts: Long,
+        /** La salida completa (con saltos de línea); si el hub no la manda, el resumen. */
+        val output: String? = null,
     ) : TranscriptItem {
         override val key get() = "t:$toolUseId"
         val running get() = result == null
@@ -58,7 +60,7 @@ object TranscriptReducer {
             is SessionEvent.Text -> finalText(items, e, env.ts)
             is SessionEvent.ToolUse -> items + TranscriptItem.Tool(e.toolUseId, e.name, e.summary, ts = env.ts)
             is SessionEvent.ToolResult -> items.map {
-                if (it is TranscriptItem.Tool && it.toolUseId == e.toolUseId) it.copy(result = e.summary, isError = e.isError) else it
+                if (it is TranscriptItem.Tool && it.toolUseId == e.toolUseId) it.copy(result = e.summary, isError = e.isError, output = e.output ?: e.summary) else it
             }
             is SessionEvent.TurnEnd -> closeStreaming(items) + TranscriptItem.TurnEnded(key, e.outcome, e.costUsd, env.ts, contextOf(e))
             is SessionEvent.RuntimeError -> closeStreaming(items) + TranscriptItem.Failure(key, e.message, env.ts)

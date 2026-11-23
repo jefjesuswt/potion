@@ -6,10 +6,17 @@ import type { SessionQueries } from "../sessions/session-queries.ts";
 import type { FolderBrowser } from "../workspace/folder-browser.ts";
 import type { GithubRepos } from "../workspace/github-repos.ts";
 import type { ModelCatalog } from "../models/model-catalog.ts";
+import { parseMemoryIndex } from "../personas/persona-memory.ts";
+import type { GitChanges } from "../workspace/git-changes.ts";
 import { ApiError, type HandlerMap } from "./router.ts";
 
 /** Handlers de personas. */
 export const personaHandlers = (personas: PersonaRepository): HandlerMap => ({
+  "persona.memory": ({ personaId }) => {
+    const p = personas.get(personaId);
+    if (!p) throw new ApiError("not_found", `Persona "${personaId}" not found.`);
+    return parseMemoryIndex(p.memoryIndex);
+  },
   "personas.list": () =>
     personas.list().map((p) => ({ id: p.id, name: p.name, role: p.role, model: p.model, color: p.color, effort: p.effort ?? null, permissionMode: p.permissionMode })),
 });
@@ -23,6 +30,12 @@ export const sessionHandlers = (sessions: SessionService, queries: SessionQuerie
   "session.stop": ({ sessionId }, { actor }) => sessions.stop(sessionId, { actor }),
   "session.configure": ({ sessionId, ...patch }, { actor }) => sessions.configure(sessionId, patch, actor),
   "session.history": ({ sessionId, afterSeq, limit }) => queries.history(sessionId, afterSeq, limit),
+});
+
+/** Lo que una sesión ha cambiado en su carpeta (git): rama, archivos y diff de cada uno. */
+export const changesHandlers = (queries: SessionQueries, git: GitChanges): HandlerMap => ({
+  "session.changes": ({ sessionId }) => git.changes(queries.projectDir(sessionId)),
+  "session.diff": ({ sessionId, path }) => ({ path, diff: git.diff(queries.projectDir(sessionId), path) }),
 });
 
 /** Modelos que se pueden elegir (catálogo de la cuenta, o el de reserva). */
