@@ -67,8 +67,9 @@ fun filterSections(query: String): List<SettingsSection> {
 @Composable
 fun SettingsDialog(start: SettingsSection, onDismiss: () -> Unit, section: @Composable ColumnScope.(SettingsSection) -> Unit) {
     var current by remember { mutableStateOf(start) }
-    // Solo en estrecho: true = la lista de secciones, false = la sección abierta.
-    var showNav by remember { mutableStateOf(false) }
+    // Solo en estrecho: true = la lista de secciones, false = la sección abierta. Abrir Settings en el
+    // móvil empieza por la lista (como los ajustes de Android), para que se vean Evals y Skills & MCP.
+    var showNav by remember { mutableStateOf(start == SettingsSection.General) }
     var query by remember { mutableStateOf("") }
     val c = Potion.colors
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {

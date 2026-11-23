@@ -25,7 +25,7 @@ const stateOf = (t: TestHub, id: string) => t.hub.queries.list().find((s) => s.i
 describe("apagado", () => {
   test("stopAll no arranca las sesiones de la cola: las deja detenidas", async () => {
     const t = await start({ maxConcurrentSessions: 1 });
-    const live = (await t.client.request("session.start", { personaId: "kai", projectDir: t.projectDir })) as { id: string };
+    const live = (await t.client.request("session.start", { personaId: "kai", projectDir: t.projectDir, text: "trabaja" })) as { id: string };
     const queued = (await t.client.request("session.start", { personaId: "kai", projectDir: t.projectDir })) as { id: string };
     t.hub.sessions.stopAll();
     expect(t.runtime.sessions.length).toBe(1);
@@ -137,5 +137,39 @@ describe("máquina de estados", () => {
     expect(nextState("stopped", "resumed")).toBe("starting");
     expect(nextState("error", "resumed")).toBe("starting");
     expect(nextState("idle", "resumed")).toBe("idle");
+  });
+});
+
+describe("pausar sesiones en reposo para dejar hueco", () => {
+  const startKai = (t: TestHub, text?: string) =>
+    t.client.request("session.start", { personaId: "kai", projectDir: t.projectDir, text }) as Promise<{ id: string; state: string }>;
+
+  test("sin hueco, una sesión nueva pausa la idle más antigua y arranca; escribirle la reanuda", async () => {
+    const t = await start({ maxConcurrentSessions: 1 });
+    const idle = await startKai(t);
+    const fresh = await startKai(t, "hola");
+    expect(fresh.state).not.toBe("queued");
+    expect(stateOf(t, idle.id)).toBe("stopped");
+    expect((await t.client.waitFor("notice")).message).toContain("paused to free a slot");
+
+    // La nueva sigue con su turno: la pausada no puede volver (no hay idle que pausar).
+    expect(await rejectionOf(t.client.request("session.send", { sessionId: idle.id, text: "x" }))).toMatchObject({ code: "capacity" });
+    t.runtime.last.reply("listo");
+    await t.client.waitFor("session.status", (p) => p.sessionId === fresh.id && p.state === "idle");
+    // Ahora la nueva está idle: escribir a la pausada la reanuda y pausa la otra.
+    await t.client.request("session.send", { sessionId: idle.id, text: "sigue" });
+    expect(stateOf(t, idle.id)).not.toBe("stopped");
+    expect(stateOf(t, fresh.id)).toBe("stopped");
+  });
+
+  test("una sesión en cola arranca cuando la que ocupa el hueco termina su turno", async () => {
+    const t = await start({ maxConcurrentSessions: 1 });
+    const busy = await startKai(t, "trabaja");
+    const queued = await startKai(t, "cuando puedas");
+    expect(queued.state).toBe("queued");
+    t.runtime.last.reply("listo");
+    await t.client.waitFor("session.status", (p) => p.sessionId === queued.id && p.state === "running");
+    expect(stateOf(t, busy.id)).toBe("stopped");
+    expect(t.runtime.last.sent).toEqual([{ text: "cuando puedas", mode: "steer" }]);
   });
 });

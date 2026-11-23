@@ -150,7 +150,8 @@ describe("cola de sesiones", () => {
   test("sin hueco, la sesión queda en cola y arranca sola cuando otra se detiene", async () => {
     current = await startTestHub({ maxConcurrentSessions: 1 });
     const { client, runtime, projectDir } = current;
-    const first = (await client.request("session.start", { personaId: "kai", projectDir })) as { id: string };
+    // Con un turno en curso: una sesión idle se pausaría para dejar sitio (concurrency.test.ts).
+    const first = (await client.request("session.start", { personaId: "kai", projectDir, text: "trabaja" })) as { id: string };
     const second = (await client.request("session.start", { personaId: "kai", projectDir, text: "cuando puedas" })) as { id: string; state: string };
     expect(second.state).toBe("queued");
     expect(runtime.sessions.length).toBe(1);
@@ -166,7 +167,7 @@ describe("cola de sesiones", () => {
   test("detener una sesión en cola la saca de la cola; sin sesiones vivas que liberen hueco, se rechaza", async () => {
     current = await startTestHub({ maxConcurrentSessions: 1 });
     const { client, runtime, projectDir } = current;
-    const first = (await client.request("session.start", { personaId: "kai", projectDir })) as { id: string };
+    const first = (await client.request("session.start", { personaId: "kai", projectDir, text: "trabaja" })) as { id: string };
     const queued = (await client.request("session.start", { personaId: "kai", projectDir })) as { id: string };
     await client.request("session.stop", { sessionId: queued.id });
     await client.request("session.stop", { sessionId: first.id });

@@ -11,7 +11,7 @@ import type { RuntimeEventBridge } from "./runtime-event-bridge.ts";
 import { SessionError } from "./session-error.ts";
 import type { SessionEventRecorder } from "./session-event-recorder.ts";
 import { toSummary } from "./session-queries.ts";
-import type { SessionScheduler } from "./session-scheduler.ts";
+import type { Admission, SessionScheduler } from "./session-scheduler.ts";
 import type { SessionStatus } from "./session-status.ts";
 import type { LaunchSpecBuilder } from "./launch-spec.ts";
 
@@ -60,7 +60,7 @@ export class SessionService {
     if (!existsSync(projectDir) || !statSync(projectDir).isDirectory()) {
       throw new SessionError("invalid", `Project folder not found: ${projectDir}`);
     }
-    const admission = this.d.scheduler.admit(this.slotsFor(persona));
+    const admission = this.admitPausingIdle(persona);
     if (!admission.ok && !admission.queueable) throw new SessionError("capacity", admission.reason);
     const now = this.now();
     const record: SessionRecord = {
@@ -134,7 +134,8 @@ export class SessionService {
     }
     if (text) {
       this.d.recorder.record(sessionId, { kind: "user_message", text, mode: "interrupt" });
-      session.agent.send(text, "steer");
+      // Al cerrarse el turno pudo pausarse para dejar sitio a la cola: entonces se reanuda.
+      this.liveOrResume(sessionId).agent.send(text, "steer");
       this.d.status.signal(sessionId, "message_sent");
     }
   }
@@ -187,9 +188,17 @@ export class SessionService {
     else this.d.status.signal(record.id, "ready");
   }
 
-  /** Arranca sesiones encoladas mientras haya hueco. Una que falla no detiene a las demás. */
+  /**
+   * Arranca sesiones encoladas mientras haya hueco; si la cola espera y no lo hay, pausa sesiones en
+   * reposo para hacerlo. Una que falla no detiene a las demás.
+   */
   private drainQueue(): void {
-    for (let next = this.d.scheduler.next(this.slotsInUse()); next; next = this.d.scheduler.next(this.slotsInUse())) {
+    for (;;) {
+      const next = this.d.scheduler.next(this.slotsInUse());
+      if (!next) {
+        if (this.d.scheduler.waiting && this.pauseOldestIdle()) continue;
+        return;
+      }
       const record = this.d.sessions.get(next.sessionId);
       if (!record || record.state !== "queued") continue;
       try {
@@ -207,7 +216,11 @@ export class SessionService {
     const agent = runtime.start(
       this.d.specs.build(record, persona, runtime.capabilities),
       this.d.bridge.callbacks(record.id, persona.id, {
-        onTurnEnd: () => this.live.get(record.id)?.turnEnded(),
+        onTurnEnd: () => {
+          this.live.get(record.id)?.turnEnded();
+          // La sesión acaba de quedar en reposo: si alguien espera en la cola, puede ser su hueco.
+          this.drainQueue();
+        },
         onExit: (error) => this.onProcessExit(record.id, error),
       }),
     );
@@ -221,7 +234,7 @@ export class SessionService {
     if (existing) return existing;
     const record = this.requireRecord(sessionId);
     const persona = this.requirePersona(record.personaId);
-    this.d.scheduler.requireSlot(this.slotsFor(persona));
+    if (!this.admitPausingIdle(persona).ok) this.d.scheduler.requireSlot(this.slotsFor(persona));
     this.d.status.signal(sessionId, "resumed");
     try {
       return this.launch(record, persona);
@@ -229,6 +242,32 @@ export class SessionService {
       this.failToStart(sessionId, "No pude reanudar la sesión", err);
       throw new SessionError("not_live", `Couldn't resume the session: ${(err as Error).message}`);
     }
+  }
+
+  /** Admite a la persona; sin hueco, pausa sesiones en reposo hasta que lo haya (o no quede ninguna). */
+  private admitPausingIdle(persona: Persona): Admission {
+    let admission = this.d.scheduler.admit(this.slotsFor(persona));
+    while (!admission.ok && this.pauseOldestIdle()) admission = this.d.scheduler.admit(this.slotsFor(persona));
+    return admission;
+  }
+
+  /**
+   * Una sesión en reposo (idle) ocupa hueco sin gastar cuota. Para dejar sitio se detiene la que lleva
+   * más tiempo quieta; conserva su conversación y se reanuda al escribirle (liveOrResume).
+   * ponytail: se pausa al instante, sin margen; si el coordinador y sus workers se turnan mucho, añadir
+   * un margen mínimo de reposo antes de pausar.
+   */
+  private pauseOldestIdle(): boolean {
+    let oldest: SessionRecord | undefined;
+    for (const [id, session] of this.live) {
+      if (!session.countsTowardLimit) continue;
+      const record = this.d.sessions.get(id);
+      if (record?.state === "idle" && (!oldest || record.updatedAt < oldest.updatedAt)) oldest = record;
+    }
+    if (!oldest) return false;
+    this.stop(oldest.id, { drain: false });
+    this.d.scheduler.paused(oldest.title);
+    return true;
   }
 
   /** El proceso terminó solo (o se cayó). Si la detuvimos nosotros, ya no está en `live` y no se hace nada. */

@@ -117,7 +117,10 @@ La interfaz va en inglés, porque es el idioma de los aparatos del dueño: las p
   - Un steer durante un turno cambia la respuesta.
   - "Detener" interrumpe a mitad de turno.
   - Capturas en `docs/evidence/fase-1c/` (más `mascotas-compose.png`, el port de las mascotas: 16 formas × 7 estados). Cuesta unos 5 céntimos por ejecución.
-- **Android**: el APK de depuración compila (17 MB). Falta probarlo en un teléfono: es la parte "desde el móvil" del criterio.
+- **Android**: el APK de depuración compila (17 MB).
+  - Primera prueba en el Pixel 9 del dueño: el interrupt a mano; abrir sesión, aprobar un Bash y el steer, por adb. Capturas `movil-panel`, `movil-permiso` y `movil-steer`.
+  - **Segunda prueba (2026-11-23)**, con la app de 0014–0016, en el mismo Pixel 9 por adb inalámbrico. El hub corría en el PC y el teléfono lo alcanzaba por `adb reverse` en `127.0.0.1`. Recorrido: emparejar con URL y token, chat nuevo con Kai (haiku, modo Manual), aprobar `touch potion-movil-2.txt && ls` con el botón, hacer steer a mitad de un relato (empezó con Ilse y terminó con Miso, la gata) e interrumpir un ensayo a mitad de frase. Capturas `movil-v2-1-inicio` a `movil-v2-9-ajustes`.
+  - **Lo que encontró**: la app se cerraba al crear la primera sesión si otra persona no tenía ninguna. `PersonaGroup.build` ordenaba con `?: 0` (Int) frente a `updatedAt` (Long) y lanzaba `ClassCastException`. También afectaba al escritorio, pero ninguna prueba tenía ese caso. Corregido, con un test de regresión que falla sin el arreglo.
 
 ### Lo que encontró la prueba real
 - **Fallo del hub, corregido**: un steer que llega durante una respuesta de solo texto, el SDK lo atiende en un turno nuevo después del `turn_end`, sin avisar. El hub dejaba la sesión en `idle` mientras el agente trabajaba, y la app no ofrecía "detener". Ahora cualquier actividad (`text_delta`, `text`, `tool_use`) con la sesión en `idle` la devuelve a `running` (señal `activity`). Tiene un test en `hub/test/hub.test.ts`.

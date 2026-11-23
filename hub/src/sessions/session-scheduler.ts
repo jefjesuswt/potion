@@ -36,6 +36,16 @@ export class SessionScheduler {
     this.bus.emit("notice", { level: "info", message: `${title}: queued (position ${position}). ${reason}` });
   }
 
+  /** Se pausó una sesión en reposo para dejar sitio: se avisa, porque desde fuera parece que se detuvo sola. */
+  paused(title: string): void {
+    this.bus.emit("notice", { level: "info", message: `${title}: paused to free a slot. Write to it to resume.` });
+  }
+
+  /** Cuántas sesiones esperan en la cola (ninguna si el hub se apaga). */
+  get waiting(): number {
+    return this.closed ? 0 : this.queue.size;
+  }
+
   remove(sessionId: string): void {
     this.queue.remove(sessionId);
   }
