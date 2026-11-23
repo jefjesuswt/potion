@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { HubClient } from "../src/client/hub-client.ts";
 import { startTestHub, TOKEN } from "./fakes/fixtures.ts";
+import { rejectionOf } from "./fakes/rejection.ts";
 
 type TestHub = Awaited<ReturnType<typeof startTestHub>>;
 let current: TestHub | null = null;
@@ -15,8 +16,8 @@ describe("auth", () => {
   test("sin hello no se puede pedir nada; token malo cierra la conexión", async () => {
     const { hub } = await start();
     const anon = await HubClient.connect(hub.url);
-    await expect(anon.request("personas.list")).rejects.toMatchObject({ code: "unauthorized" });
-    await expect(anon.request("hello", { token: "malo" })).rejects.toMatchObject({ code: "unauthorized" });
+    expect(await rejectionOf(anon.request("personas.list"))).toMatchObject({ code: "unauthorized" });
+    expect(await rejectionOf(anon.request("hello", { token: "malo" }))).toMatchObject({ code: "unauthorized" });
     anon.close();
   });
 
@@ -106,7 +107,7 @@ describe("sesiones", () => {
 
   test("con poca RAM no arranca", async () => {
     const { client, projectDir } = await start({ freeMemoryMb: 100 });
-    await expect(client.request("session.start", { personaId: "kai", projectDir })).rejects.toMatchObject({ code: "capacity" });
+    expect(await rejectionOf(client.request("session.start", { personaId: "kai", projectDir }))).toMatchObject({ code: "capacity" });
   });
 
   test("detener y volver a escribir reanuda con el id del runtime", async () => {
@@ -121,9 +122,9 @@ describe("sesiones", () => {
 
   test("errores de validación y de dominio vuelven como error con código", async () => {
     const { client, projectDir } = await start();
-    await expect(client.request("session.start", { personaId: "nadie", projectDir })).rejects.toMatchObject({ code: "not_found" });
-    await expect(client.request("session.start", { personaId: "kai", projectDir: "/no/existe" })).rejects.toMatchObject({ code: "invalid" });
-    await expect(client.request("session.send", { sessionId: "x" })).rejects.toMatchObject({ code: "invalid_payload" });
+    expect(await rejectionOf(client.request("session.start", { personaId: "nadie", projectDir }))).toMatchObject({ code: "not_found" });
+    expect(await rejectionOf(client.request("session.start", { personaId: "kai", projectDir: "/no/existe" }))).toMatchObject({ code: "invalid" });
+    expect(await rejectionOf(client.request("session.send", { sessionId: "x" }))).toMatchObject({ code: "invalid_payload" });
   });
 });
 
@@ -138,7 +139,7 @@ describe("permisos", () => {
     await client.request("permission.respond", { requestId: req.requestId, decision: "allow" });
     expect(await answer).toEqual({ behavior: "allow", remember: undefined });
     await client.waitFor("permission.resolved", (p) => p.decision === "allow");
-    await expect(client.request("permission.respond", { requestId: req.requestId, decision: "allow" })).rejects.toMatchObject({
+    expect(await rejectionOf(client.request("permission.respond", { requestId: req.requestId, decision: "allow" }))).toMatchObject({
       code: "not_pending",
     });
   });

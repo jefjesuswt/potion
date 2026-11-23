@@ -5,6 +5,7 @@ import type { PushDetail } from "../src/push/push-dispatcher.ts";
 import type { PushAction } from "../src/push/push-notifier.ts";
 import { FakeNotifier } from "./fakes/fake-notifier.ts";
 import { startTestHub } from "./fakes/fixtures.ts";
+import { rejectionOf } from "./fakes/rejection.ts";
 
 describe("ActionSigner", () => {
   test("la firma vale solo para esa petición y esa decisión", () => {
@@ -54,7 +55,7 @@ describe("NtfyNotifier", () => {
   test("un error de ntfy se propaga con el código", async () => {
     const fakeFetch = (async () => new Response("forbidden", { status: 403 })) as unknown as typeof fetch;
     const n = new NtfyNotifier({ serverUrl: "https://ntfy.sh", topic: "t".repeat(16), fetch: fakeFetch });
-    await expect(n.retract("x")).rejects.toThrow("403");
+    expect(await rejectionOf(n.retract("x"))).toMatchObject({ message: expect.stringContaining("403") });
   });
 });
 

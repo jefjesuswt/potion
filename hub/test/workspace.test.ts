@@ -7,6 +7,7 @@ import { GithubRepos } from "../src/workspace/github-repos.ts";
 import type { CommandResult } from "../src/shared/run-command.ts";
 import { titleFrom } from "../src/sessions/session-service.ts";
 import { startTestHub } from "./fakes/fixtures.ts";
+import { rejectionOf } from "./fakes/rejection.ts";
 
 type TestHub = Awaited<ReturnType<typeof startTestHub>>;
 let current: TestHub | null = null;
@@ -59,7 +60,7 @@ describe("explorador de carpetas", () => {
     const l = (await current.client.request("fs.list", {})) as { home: string; entries: unknown[] };
     expect(l.home).toBe(d);
     expect(l.entries).toHaveLength(2);
-    await expect(current.client.request("fs.list", { path: join(d, "nota.txt") })).rejects.toMatchObject({ code: "invalid_path" });
+    expect(await rejectionOf(current.client.request("fs.list", { path: join(d, "nota.txt") }))).toMatchObject({ code: "invalid_path" });
   });
 });
 
@@ -99,6 +100,6 @@ describe("repos de GitHub", () => {
     const { gh } = fakeGh({ list: { ok: false, out: "", err: "gh: not logged in\nmás" } });
     expect(() => gh.clone("../../etc", tmpdir())).toThrow(/Invalid repo/);
     current = await startTestHub({ github: gh });
-    await expect(current.client.request("github.repos", {})).rejects.toMatchObject({ code: "unavailable", message: expect.stringContaining("not logged in") });
+    expect(await rejectionOf(current.client.request("github.repos", {}))).toMatchObject({ code: "unavailable", message: expect.stringContaining("not logged in") });
   });
 });

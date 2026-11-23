@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { HUMAN_CONTEXT, Router } from "../src/api/router.ts";
 import { ClientMessages, ClientResponses } from "../src/protocol/index.ts";
+import { rejectionOf } from "./fakes/rejection.ts";
 
 describe("contrato de respuestas", () => {
   test("cada mensaje del cliente tiene su esquema de respuesta", () => {
@@ -12,7 +13,7 @@ describe("contrato de respuestas", () => {
     const silence = console.error;
     console.error = () => {};
     try {
-      await expect(router.dispatch("personas.list", {}, HUMAN_CONTEXT)).rejects.toMatchObject({ code: "internal" });
+      expect(await rejectionOf(router.dispatch("personas.list", {}, HUMAN_CONTEXT))).toMatchObject({ code: "internal" });
     } finally {
       console.error = silence;
     }

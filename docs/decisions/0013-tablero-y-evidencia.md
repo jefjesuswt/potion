@@ -52,5 +52,7 @@ La evidencia es una ruta en el disco del hub. La app no puede leerla, y el repro
 
 ## Hallazgos del entorno (Windows)
 - **Gradle** necesita `JAVA_TOOL_OPTIONS=-Djdk.net.unixdomain.tmpdir=<una carpeta sin nombres 8.3>`. Si no, falla con `Unable to establish loopback connection`.
-- **Bun 1.3.14 para Windows**: `expect(promesa).rejects` se cuelga cuando la promesa la rechaza un mensaje del WebSocket. `await promesa.catch((e) => e)` funciona. Por eso `board.test.ts` y otros tests ya existentes se cuelgan en Windows; en Linux pasan.
+- **Bun 1.3.14 para Windows**:
+  - `expect(promesa).rejects` se cuelga cuando el rechazo depende de E/S (WebSocket, fetch). Los tests del hub usan ahora `rejectionOf(p)` (`hub/test/fakes/rejection.ts`), que devuelve el error y falla si la promesa se resuelve.
+  - `server.stop(true)` no termina si el servidor cerró antes una conexión (p. ej. el 4003 de un token malo). Por eso algunos tests de `hub.test.ts` y `sad-paths.test.ts` aún se cuelgan en Windows, en el `hub.close()` del final.
 - **`LocalHubTest`**: la comprobación de permisos POSIX no aplica en Windows.
