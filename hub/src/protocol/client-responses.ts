@@ -2,6 +2,7 @@ import { z } from "zod";
 import { Card } from "./board.ts";
 import { ModelOption, RuntimeUsage } from "./session-settings.ts";
 import type { ClientMessageType } from "./client-messages.ts";
+import { PersonaProfile, UserProfile } from "./persona-config.ts";
 import { FolderListing, GithubRepo, HubMessages, MemoryNote, WorkspaceChanges, PermissionRequest, PersonaSummary, SessionSummary } from "./hub-messages.ts";
 
 /** Respuesta sin contenido: `ack.result` es null. */
@@ -31,6 +32,10 @@ export const ClientResponses = {
   "session.changes": WorkspaceChanges,
   "session.diff": z.object({ path: z.string(), diff: z.string() }),
   "persona.memory": z.array(MemoryNote),
+  "persona.get": PersonaProfile,
+  "persona.save": PersonaSummary,
+  "user.get": UserProfile,
+  "user.save": Empty,
   "permissions.list": z.array(PermissionRequest),
   "permission.respond": Empty,
   "fs.list": FolderListing,
@@ -46,6 +51,7 @@ export const ClientResponses = {
   /** `path` es relativa al hub (`/evidence?...`); `expiresAt` en ms. */
   "evidence.link": z.object({ path: z.string(), expiresAt: z.number() }),
   "verdict.submit": Card,
+  "card.review": SessionSummary,
 } as const satisfies Record<ClientMessageType, z.ZodType>;
 
 export type ClientResponse<T extends ClientMessageType> = z.infer<(typeof ClientResponses)[T]>;

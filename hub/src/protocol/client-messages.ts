@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { CardStatus, EvidenceKind, VerdictValue } from "./board.ts";
+import { PersonaProfile, UserProfile } from "./persona-config.ts";
 import { SessionSettings } from "./session-settings.ts";
 
 /** Mensajes app → hub. Cada uno va en un sobre `{ type, id, payload }` y se responde con `ack` o `error`. */
@@ -43,6 +44,13 @@ export const ClientMessages = {
   "session.diff": z.object({ sessionId: z.string(), path: z.string().min(1) }),
   /** Índice de memoria de una persona (MEMORY.md). */
   "persona.memory": z.object({ personaId: z.string() }),
+  /** Perfil completo de una persona, para editarlo. */
+  "persona.get": z.object({ personaId: z.string() }),
+  /** Crea (create) o reescribe una persona: persona.yaml, soul.md y memory/MEMORY.md. */
+  "persona.save": z.object({ profile: PersonaProfile, create: z.boolean().default(false) }),
+  /** USER.md, el perfil del usuario que comparten todas las personas. */
+  "user.get": z.object({}),
+  "user.save": UserProfile,
   "permissions.list": z.object({}),
   "permission.respond": z.object({
     requestId: z.string(),
@@ -75,6 +83,8 @@ export const ClientMessages = {
   "evidence.attach": z.object({ cardId: z.string(), path: z.string(), kind: EvidenceKind }),
   /** Enlace firmado y con caducidad para ver el archivo de una evidencia (GET en el mismo host que el WebSocket). */
   "evidence.link": z.object({ cardId: z.string(), evidenceId: z.string() }),
+  /** Pide a una persona que revise una tarjeta en review; el hub registra su veredicto (docs/decisions/0019). */
+  "card.review": z.object({ cardId: z.string(), personaId: z.string() }),
   "verdict.submit": z.object({
     cardId: z.string(),
     verdict: VerdictValue,

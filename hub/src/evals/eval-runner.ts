@@ -9,6 +9,7 @@ import type { RoleRepository } from "../roles/role-repository.ts";
 import type { RuntimeRegistry } from "../runtime/runtime-registry.ts";
 import { runOnce, type OnceResult } from "../runtime/run-once.ts";
 import { DomainError } from "../shared/domain-error.ts";
+import { jsonObjects } from "../shared/json-objects.ts";
 
 export type SoulVariant = { label: string; soul: string };
 
@@ -152,26 +153,4 @@ export function parseJudgement(text: string): Judgement {
     }
   }
   throw new DomainError("invalid", `El juez no devolvió el JSON pedido: ${text.slice(0, 200)}`);
-}
-
-/** Objetos JSON de nivel superior dentro de un texto, contando llaves (respeta llaves dentro de strings). */
-function jsonObjects(text: string): string[] {
-  const out: string[] = [];
-  let depth = 0;
-  let start = -1;
-  let inString = false;
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i];
-    if (inString) {
-      if (c === "\\") i++;
-      else if (c === '"') inString = false;
-      continue;
-    }
-    if (c === '"' && depth > 0) inString = true;
-    else if (c === "{") {
-      if (depth === 0) start = i;
-      depth++;
-    } else if (c === "}" && depth > 0 && --depth === 0) out.push(text.slice(start, i + 1));
-  }
-  return out;
 }

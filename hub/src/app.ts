@@ -9,10 +9,12 @@ import { GithubRepos } from "./workspace/github-repos.ts";
 import { GitChanges } from "./workspace/git-changes.ts";
 import { BoardService } from "./board/board-service.ts";
 import { EvidenceLinks } from "./board/evidence-links.ts";
+import { CardReview } from "./board/card-review.ts";
 import { CardRepository } from "./store/card-repository.ts";
 import { startWsServer } from "./api/ws-server.ts";
 import type { TokenStore } from "./api/token-store.ts";
 import { PersonaRepository } from "./personas/persona-repository.ts";
+import { UserProfileFile } from "./personas/user-profile.ts";
 import { PermissionBroker } from "./permissions/permission-broker.ts";
 import { QuotaMeter } from "./quota/quota-meter.ts";
 import type { AgentRuntime } from "./runtime/agent-runtime.ts";
@@ -96,6 +98,7 @@ export function createHub(o: HubOptions) {
   const permissions = new PermissionBroker(permissionsRepo, bus);
   const quota = new QuotaMeter(bus);
   const home = o.home ?? dirname(o.personasDir);
+  const userProfile = new UserProfileFile(join(home, "USER.md"));
   const recorder = new SessionEventRecorder(events, bus);
   const sessionQueries = new SessionQueries(sessionsRepo, events);
   // Las herramientas del hub son adaptadores sobre el Router, que se crea más abajo (depende de SessionService).
@@ -122,7 +125,7 @@ export function createHub(o: HubOptions) {
     status,
     scheduler: new SessionScheduler(new CapacityGuard(o.maxConcurrentSessions, o.minFreeMemoryMb, o.memoryProbe), bus),
     bridge: new RuntimeEventBridge({ status, recorder, sessions: sessionsRepo, quota, permissions, bus, models }),
-    specs: new LaunchSpecBuilder(new RoleRepository(o.rolesDirs ?? [join(home, "roles"), BUNDLED_ROLES_DIR]), toolset),
+    specs: new LaunchSpecBuilder(new RoleRepository(o.rolesDirs ?? [join(home, "roles"), BUNDLED_ROLES_DIR]), toolset, userProfile),
     interruptTurnEndTimeoutMs: o.interruptTurnEndTimeoutMs,
     chatsDir: join(home, "chats"),
   });
@@ -136,15 +139,18 @@ export function createHub(o: HubOptions) {
     bus,
   });
   // ponytail: secreto por proceso; al reiniciar el hub caducan los enlaces (duran 15 min de todos modos).
+  const git = o.git ?? new GitChanges();
+  const review = new CardReview({ board, sessions: { start: (i, a) => sessions.start(i, a), projectDir: (id) => sessionQueries.projectDir(id) }, git, bus });
+  review.start();
   const evidenceLinks = new EvidenceLinks({ board, secret: randomBytes(32).toString("hex") });
 
   router = new Router()
-    .register(personaHandlers(personas))
+    .register(personaHandlers(personas, userProfile))
     .register(sessionHandlers(sessions, sessionQueries))
     .register(modelHandlers(models, runtimes))
-    .register(changesHandlers(sessionQueries, o.git ?? new GitChanges()))
+    .register(changesHandlers(sessionQueries, git))
     .register(permissionHandlers(permissions))
-    .register(boardHandlers(board, evidenceLinks))
+    .register(boardHandlers(board, evidenceLinks, review))
     .register(workspaceHandlers(o.folders ?? new FolderBrowser(), o.github ?? new GithubRepos()));
 
   const presence = new Presence();

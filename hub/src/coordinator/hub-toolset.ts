@@ -1,6 +1,6 @@
 import { z, type ZodRawShape } from "zod";
 import type { CommandContext } from "../api/router.ts";
-import { ClientMessages, type Card, type ClientMessageType, type SessionSummary } from "../protocol/index.ts";
+import { ClientMessages, MEMORY_MAX, USER_MAX, type Card, type ClientMessageType, type PersonaProfile, type SessionSummary } from "../protocol/index.ts";
 import type { HubTool } from "../runtime/agent-runtime.ts";
 import type { SessionQueries } from "../sessions/session-queries.ts";
 import { DomainError } from "../shared/domain-error.ts";
@@ -169,6 +169,48 @@ export class HubToolset {
         description: "Adjunta evidencia (test, captura, video, log, traza) a una tarjeta. La ruta debe existir.",
         input: ClientMessages["evidence.attach"].shape,
         run: (a, _h, ctx) => card("evidence.attach", a, ctx),
+      },
+      {
+        name: "card_review",
+        description:
+          "Pide a una persona revisora (también de opencode, sin herramientas del hub) que revise una tarjeta en review. Lanza su sesión; su veredicto llega solo a la tarjeta.",
+        input: ClientMessages["card.review"].shape,
+        run: async (a, _h, ctx) => {
+          const s = (await dispatch("card.review", a, ctx)) as SessionSummary;
+          return { sessionId: s.id, state: s.state };
+        },
+      },
+      {
+        name: "memory_write",
+        description: `Reescribe entera tu memoria (MEMORY.md), máximo ${MEMORY_MAX} caracteres: si no cabe, borra o resume lo menos útil.`,
+        input: { content: z.string() },
+        run: async (a, host, ctx) => {
+          const profile = (await dispatch("persona.get", { personaId: host.personaId }, ctx)) as PersonaProfile;
+          await dispatch("persona.save", { profile: { ...profile, memory: a.content }, create: false }, ctx);
+          return { ok: true, chars: (a.content as string).length, max: MEMORY_MAX };
+        },
+      },
+      {
+        name: "user_profile_write",
+        description: `Reescribe entero USER.md, el perfil del usuario que comparte todo el equipo (quién es, preferencias, hábitos), máximo ${USER_MAX} caracteres.`,
+        input: { content: z.string() },
+        run: async (a, _h, ctx) => {
+          await dispatch("user.save", { text: a.content }, ctx);
+          return { ok: true, chars: (a.content as string).length, max: USER_MAX };
+        },
+      },
+      {
+        name: "persona_get",
+        description: "Perfil completo de una persona (también tú): persona.yaml, personalidad (soul) y memoria.",
+        input: ClientMessages["persona.get"].shape,
+        run: (a, _h, ctx) => dispatch("persona.get", a, ctx),
+      },
+      {
+        name: "persona_save",
+        description:
+          "Crea (create: true) o reescribe una persona, también tú: rol, runtime, modelo, herramientas permitidas y negadas, personalidad (soul) y memoria. Lee antes su perfil con persona_get y cambia solo lo necesario.",
+        input: ClientMessages["persona.save"].shape,
+        run: (a, _h, ctx) => dispatch("persona.save", a, ctx),
       },
       {
         name: "verdict_submit",
