@@ -1,5 +1,5 @@
 {
-  "protocolVersion": "0.3.0",
+  "protocolVersion": "0.4.0",
   "messages": {
     "hello": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -63,8 +63,7 @@
         }
       },
       "required": [
-        "personaId",
-        "projectDir"
+        "personaId"
       ]
     },
     "session.send": {
@@ -170,6 +169,39 @@
       "required": [
         "requestId",
         "decision"
+      ]
+    },
+    "fs.list": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "showHidden": {
+          "type": "boolean"
+        }
+      }
+    },
+    "github.repos": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {}
+    },
+    "github.clone": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "repo": {
+          "type": "string"
+        },
+        "parentDir": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "repo",
+        "parentDir"
       ]
     },
     "board.get": {

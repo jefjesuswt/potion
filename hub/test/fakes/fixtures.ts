@@ -5,7 +5,7 @@ import { TokenStore } from "../../src/api/token-store.ts";
 import { createHub } from "../../src/app.ts";
 import { HubClient } from "../../src/client/hub-client.ts";
 import { FakeRuntime } from "./fake-runtime.ts";
-import type { PushOptions } from "../../src/app.ts";
+import type { HubOptions, PushOptions } from "../../src/app.ts";
 
 export const TOKEN = "test-token";
 const EXAMPLE_PERSONAS = join(import.meta.dir, "../../../personas.example");
@@ -33,6 +33,8 @@ export async function startTestHub(
     interruptTurnEndTimeoutMs?: number;
     /** Si es false no hace hello: devuelve el cliente sin autenticar. */
     authenticate?: boolean;
+    folders?: HubOptions["folders"];
+    github?: HubOptions["github"];
   } = {},
 ) {
   const dirs = opts.reuse?.dirs ?? tempHome();
@@ -51,6 +53,8 @@ export async function startTestHub(
     push: opts.push,
     helloTimeoutMs: opts.helloTimeoutMs,
     interruptTurnEndTimeoutMs: opts.interruptTurnEndTimeoutMs,
+    folders: opts.folders,
+    github: opts.github,
   });
   const client = await HubClient.connect(hub.url);
   if (opts.authenticate !== false) await client.request("hello", { token: TOKEN });

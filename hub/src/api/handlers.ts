@@ -3,6 +3,8 @@ import type { PersonaRepository } from "../personas/persona-repository.ts";
 import type { PermissionBroker } from "../permissions/permission-broker.ts";
 import type { SessionService } from "../sessions/session-service.ts";
 import type { SessionQueries } from "../sessions/session-queries.ts";
+import type { FolderBrowser } from "../workspace/folder-browser.ts";
+import type { GithubRepos } from "../workspace/github-repos.ts";
 import { ApiError, type HandlerMap } from "./router.ts";
 
 /** Handlers de personas. */
@@ -27,6 +29,13 @@ export const permissionHandlers = (permissions: PermissionBroker): HandlerMap =>
   "permission.respond": (p) => {
     if (!permissions.respond(p)) throw new ApiError("not_pending", "Esa petición de permiso ya no está pendiente.");
   },
+});
+
+/** Handlers para elegir el entorno de una sesión: carpetas del equipo y repos de GitHub. */
+export const workspaceHandlers = (folders: FolderBrowser, github: GithubRepos): HandlerMap => ({
+  "fs.list": ({ path, showHidden }) => folders.list(path, showHidden),
+  "github.repos": () => github.list(),
+  "github.clone": ({ repo, parentDir }) => github.clone(repo, parentDir),
 });
 
 /** Handlers del kanban. */

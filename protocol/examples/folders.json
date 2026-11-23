@@ -1,0 +1,10 @@
+{
+  "path": "/home/user/coding",
+  "parent": "/home/user",
+  "home": "/home/user",
+  "entries": [
+    { "name": "kitto", "path": "/home/user/coding/kitto", "isGit": true },
+    { "name": "notas", "path": "/home/user/coding/notas", "isGit": false },
+    { "name": "potion", "path": "/home/user/coding/potion", "isGit": true }
+  ]
+}

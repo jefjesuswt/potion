@@ -1,0 +1,41 @@
+import { existsSync, readdirSync, statSync } from "node:fs";
+import { homedir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { DomainError } from "../shared/domain-error.ts";
+
+export type FolderEntry = { name: string; path: string; isGit: boolean };
+export type FolderListing = { path: string; parent: string | null; home: string; entries: FolderEntry[] };
+
+/**
+ * Lista las carpetas de un directorio del equipo del hub, para elegir el entorno de una sesión
+ * desde la app (como el diálogo de "guardar" de GTK). Solo carpetas: los archivos no se eligen aquí.
+ */
+export class FolderBrowser {
+  constructor(private readonly home: string = homedir()) {}
+
+  list(path?: string, showHidden = false): FolderListing {
+    const dir = resolve(path?.trim() || this.home);
+    if (!existsSync(dir) || !statSync(dir).isDirectory()) throw new DomainError("invalid_path", `No es una carpeta: ${dir}`);
+    let names: string[];
+    try {
+      names = readdirSync(dir);
+    } catch {
+      throw new DomainError("invalid_path", `No tengo permiso para leer ${dir}`);
+    }
+    const entries = names
+      .filter((n) => showHidden || !n.startsWith("."))
+      .map((name) => ({ name, path: join(dir, name) }))
+      .filter((e) => isDir(e.path))
+      .map((e) => ({ ...e, isGit: existsSync(join(e.path, ".git")) }))
+      .sort((a, b) => a.name.localeCompare(b.name, "es", { sensitivity: "base" }));
+    return { path: dir, parent: dir === "/" ? null : dirname(dir), home: this.home, entries };
+  }
+}
+
+function isDir(p: string): boolean {
+  try {
+    return statSync(p).isDirectory();
+  } catch {
+    return false; // enlace roto o sin permiso
+  }
+}

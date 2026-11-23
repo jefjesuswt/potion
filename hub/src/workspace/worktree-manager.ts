@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync } from "node:fs";
 import { basename, join } from "node:path";
 import { DomainError } from "../shared/domain-error.ts";
+import { runCommand } from "../shared/run-command.ts";
 
 export type Worktree = { dir: string; branch: string };
 
@@ -26,7 +27,6 @@ export class WorktreeManager {
   }
 }
 
-function git(cwd: string, args: string[]): { ok: boolean; out: string; err: string } {
-  const r = Bun.spawnSync(["git", "-C", cwd, ...args], { stdout: "pipe", stderr: "pipe" });
-  return { ok: r.exitCode === 0, out: r.stdout.toString(), err: r.stderr.toString() };
+function git(cwd: string, args: string[]) {
+  return runCommand(["git", "-C", cwd, ...args]);
 }

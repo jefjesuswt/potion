@@ -1,5 +1,5 @@
 import { basename } from "node:path";
-import { existsSync, statSync } from "node:fs";
+import { existsSync, mkdirSync, statSync } from "node:fs";
 import type { Actor, SessionSummary } from "../protocol/index.ts";
 import type { PersonaRepository } from "../personas/persona-repository.ts";
 import type { Persona } from "../personas/persona.ts";
@@ -30,6 +30,8 @@ export type SessionServiceDeps = {
   scheduler: SessionScheduler;
   bridge: RuntimeEventBridge;
   specs: LaunchSpecBuilder;
+  /** Carpeta de las sesiones sin entorno (solo chatear). Persiste entre reinicios. */
+  chatsDir: string;
   newId?: () => string;
   now?: () => number;
   /** Cuánto espera interrupt() al turn_end del turno cortado antes de seguir. */
@@ -52,10 +54,11 @@ export class SessionService {
   }
 
   /** Si la lanza una sesión (el coordinador), queda como su hija. */
-  start(input: { personaId: string; projectDir: string; title?: string; text?: string }, actor: Actor = HUMAN): SessionSummary {
+  start(input: { personaId: string; projectDir?: string; title?: string; text?: string }, actor: Actor = HUMAN): SessionSummary {
     const persona = this.requirePersona(input.personaId);
-    if (!existsSync(input.projectDir) || !statSync(input.projectDir).isDirectory()) {
-      throw new SessionError("invalid", `El proyecto no existe: ${input.projectDir}`);
+    const projectDir = input.projectDir ?? this.chatsDir();
+    if (!existsSync(projectDir) || !statSync(projectDir).isDirectory()) {
+      throw new SessionError("invalid", `El proyecto no existe: ${projectDir}`);
     }
     const admission = this.d.scheduler.admit(this.slotsFor(persona));
     if (!admission.ok && !admission.queueable) throw new SessionError("capacity", admission.reason);
@@ -63,8 +66,8 @@ export class SessionService {
     const record: SessionRecord = {
       id: this.newId(),
       personaId: persona.id,
-      projectDir: input.projectDir,
-      title: input.title?.trim() || `${persona.name} · ${basename(input.projectDir)}`,
+      projectDir,
+      title: input.title?.trim() || `${persona.name} · ${titleFrom(input.text) || (input.projectDir ? basename(projectDir) : "chat")}`,
       state: admission.ok ? "starting" : "queued",
       runtimeSessionId: null,
       parentSessionId: actor.kind === "session" ? actor.sessionId : null,
@@ -75,6 +78,11 @@ export class SessionService {
     if (admission.ok) this.begin(record, persona, input.text);
     else this.d.scheduler.enqueue({ sessionId: record.id, text: input.text }, record.title, admission.reason);
     return toSummary(this.requireRecord(record.id));
+  }
+
+  private chatsDir(): string {
+    mkdirSync(this.d.chatsDir, { recursive: true });
+    return this.d.chatsDir;
   }
 
   /** Si la sesión no está viva (p. ej. tras reiniciar el hub), se reanuda con el runtime. */
@@ -244,4 +252,11 @@ export class SessionService {
     if (!record) throw new SessionError("not_found", `No existe la sesión "${id}".`);
     return record;
   }
+}
+
+/** Título de sesión a partir del primer mensaje, como hace Claude: la primera línea, recortada. */
+export function titleFrom(text?: string): string | undefined {
+  const line = text?.trim().split("\n")[0]?.trim();
+  if (!line) return undefined;
+  return line.length <= 48 ? line : line.slice(0, 47).trimEnd() + "…";
 }
