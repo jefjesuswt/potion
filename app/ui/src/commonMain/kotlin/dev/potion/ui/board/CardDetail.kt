@@ -10,14 +10,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -37,7 +34,12 @@ import dev.potion.shared.protocol.CardStatus
 import dev.potion.shared.protocol.Evidence
 import dev.potion.shared.protocol.PersonaSummary
 import dev.potion.shared.protocol.Verdict
+import dev.potion.ui.persona.roleLabel
+import dev.potion.ui.components.BottomAction
+import dev.potion.ui.components.CircleButton
 import dev.potion.ui.components.PotionIcons
+import dev.potion.ui.components.StatusPill
+import androidx.compose.ui.text.font.FontWeight
 import dev.potion.ui.components.SecondaryPill
 import dev.potion.ui.theme.Potion
 import dev.potion.ui.theme.PotionShapes
@@ -53,62 +55,58 @@ fun CardDetail(
     onMove: (CardStatus) -> Unit,
     onComment: (String) -> Unit,
     onOpenEvidence: (Evidence) -> Unit,
+    /** Pide a una persona que la revise (solo en Review): el hub lanza su sesión y registra su veredicto. */
+    onReview: (PersonaSummary) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val c = Potion.colors
     val now = Clock.System.now().toEpochMilliseconds()
-    Column(modifier.fillMaxSize().background(c.surface)) {
-        Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.Top) {
-            Column(Modifier.weight(1f)) {
-                Text("${card.id.take(8)} · ${projectName(card.projectDir)}", style = MaterialTheme.typography.bodySmall, color = c.muted)
-                Text(card.title, style = MaterialTheme.typography.titleLarge)
-            }
-            IconButton(onClose) { Icon(PotionIcons.Close, "Close card", Modifier.size(20.dp)) }
+    Column(modifier.fillMaxSize().background(c.bg)) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            CircleButton(PotionIcons.Back, "Close card", onClose)
+            Text("${card.id.take(8)} · ${projectName(card.projectDir)}", Modifier.weight(1f).padding(horizontal = 12.dp), style = MaterialTheme.typography.bodySmall, color = c.muted, maxLines = 1)
+            StatusPill(card.status.label(), card.status.tone())
         }
-        HorizontalDivider(color = c.border)
         Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp),
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
+            Text(card.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            Row(verticalAlignment = Alignment.CenterVertically) { Assignees(card.assignees, personas) }
+            card.blockedReason?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = c.warn) }
             if (card.body.isNotBlank()) Text(card.body, style = MaterialTheme.typography.bodyMedium)
-            Facts(card, personas)
-            MoveMenu(card.status, onMove)
-            SectionTitle("Verdict history") {
-                if (card.verdicts.isEmpty()) Muted("No verdicts yet.")
-                card.verdicts.forEach { VerdictRow(it, personas, now) }
+            FeedbackLoopCard(card, personas)
+            FeatureMapCard(card)
+            EvidenceGrid(card.evidence, onOpenEvidence)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                MoveMenu(card.status, onMove)
+                if (card.status == CardStatus.Review) ReviewMenu(reviewers(personas), onReview)
             }
-            SectionTitle("Evidence · ${card.evidence.size}") {
-                if (card.evidence.isEmpty()) Muted("No evidence. Verified needs some.")
-                card.evidence.forEach { EvidenceRow(it, personas, now) { onOpenEvidence(it) } }
-            }
+            if (card.verdicts.isNotEmpty()) SectionTitle("Verdicts") { card.verdicts.forEach { VerdictRow(it, personas, now) } }
             SectionTitle("Comments") {
-                if (card.comments.isEmpty()) Muted("No comments.")
                 card.comments.forEach { cm -> Note("${actorName(cm.by, personas)} · ${ago(cm.createdAt, now)}", cm.text) }
                 CommentBox(onComment)
             }
         }
-    }
-}
-
-@Composable
-private fun Facts(card: Card, personas: List<PersonaSummary>) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Fact("Column") { Tag(card.status.label()) }
-        Fact("Feature") { Mono(card.feature ?: "—") }
-        Fact("Assigned to") { Row(verticalAlignment = Alignment.CenterVertically) { Assignees(card.assignees, personas) } }
-        Fact("Author session") { Mono(card.ownerSessionId ?: "—") }
-    }
-}
-
-@Composable
-private fun Fact(label: String, value: @Composable () -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(label, style = MaterialTheme.typography.bodySmall, color = Potion.colors.muted, modifier = Modifier.width(110.dp))
-        value()
+        // Lo único que espera de ti: confirmar lo que otra sesión ya verificó.
+        if (card.status == CardStatus.Verified) BottomAction("Mark done", { onMove(CardStatus.Done) })
     }
 }
 
 /** El hub decide si el movimiento vale; si no, el tablero muestra por qué. */
+@Composable
+private fun ReviewMenu(reviewers: List<PersonaSummary>, onReview: (PersonaSummary) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        SecondaryPill("Ask for review…", { open = true })
+        DropdownMenu(open, { open = false }) {
+            reviewers.forEach { p ->
+                DropdownMenuItem({ Text("${p.name} · ${roleLabel(p.role)}") }, { open = false; onReview(p) })
+            }
+        }
+    }
+}
+
 @Composable
 private fun MoveMenu(current: CardStatus, onMove: (CardStatus) -> Unit) {
     var open by remember { mutableStateOf(false) }
@@ -129,7 +127,7 @@ private fun MoveMenu(current: CardStatus, onMove: (CardStatus) -> Unit) {
 private fun VerdictRow(v: Verdict, personas: List<PersonaSummary>, now: Long) {
     val by = actorName(v.by, personas) + ((v.by as? dev.potion.shared.protocol.Actor.Session)?.let { " · ${it.sessionId}" } ?: "")
     Column(
-        Modifier.fillMaxWidth().background(Potion.colors.bg, PotionShapes.sm).padding(horizontal = 12.dp, vertical = 10.dp),
+        Modifier.fillMaxWidth().background(Potion.colors.surface, PotionShapes.md).padding(horizontal = 12.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -144,7 +142,7 @@ private fun VerdictRow(v: Verdict, personas: List<PersonaSummary>, now: Long) {
 fun EvidenceRow(e: Evidence, personas: List<PersonaSummary>, now: Long, selected: Boolean = false, onClick: () -> Unit) {
     val c = Potion.colors
     Row(
-        Modifier.fillMaxWidth().background(if (selected) c.surface3 else c.bg, PotionShapes.sm)
+        Modifier.fillMaxWidth().background(if (selected) c.surface3 else c.surface, PotionShapes.md)
             .clickable(role = Role.Button, onClickLabel = "Open ${e.fileName}", onClick = onClick).padding(8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -175,12 +173,10 @@ private fun CommentBox(onSend: (String) -> Unit) {
 
 @Composable
 private fun Note(header: String, text: String) {
-    Column(Modifier.fillMaxWidth().background(Potion.colors.bg, PotionShapes.sm).padding(horizontal = 12.dp, vertical = 10.dp)) {
+    Column(Modifier.fillMaxWidth().background(Potion.colors.surface, PotionShapes.md).padding(horizontal = 12.dp, vertical = 10.dp)) {
         Text(header, style = MaterialTheme.typography.bodySmall, color = Potion.colors.muted)
         Text(text, style = MaterialTheme.typography.bodyMedium)
     }
 }
 
-@Composable private fun Muted(text: String) = Text(text, style = MaterialTheme.typography.bodySmall, color = Potion.colors.muted)
 
-@Composable private fun Mono(text: String) = Text(text, style = MaterialTheme.typography.bodySmall.copy(fontFamily = monoFamily()))

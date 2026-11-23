@@ -1,5 +1,15 @@
 package dev.potion.ui.app
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -7,8 +17,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.WindowInsets
@@ -53,8 +61,6 @@ import dev.potion.ui.components.LocalActions
 import dev.potion.ui.settings.SettingsSection
 import dev.potion.ui.components.rememberActionRunner
 import dev.potion.ui.pairing.PairingScreen
-import dev.potion.ui.sessions.PersonaTap
-import dev.potion.ui.sessions.personaTap
 import dev.potion.ui.chat.NewChatScreen
 import dev.potion.ui.environment.Environment
 import dev.potion.ui.environment.recentFolders
@@ -66,6 +72,8 @@ import dev.potion.ui.theme.PotionTheme
 import dev.potion.shared.protocol.CardStatus
 import dev.potion.ui.board.BoardDeps
 import dev.potion.ui.sessions.filterGroups
+import dev.potion.ui.sessions.MobileHome
+import dev.potion.ui.persona.PersonaEditorSheet
 
 /** Raíz de la UI, común a Android y escritorio. [defaultHubUrl] sugiere la URL al emparejar. */
 @Composable
@@ -100,6 +108,9 @@ private sealed interface Selection {
     data class Nav(val item: NavItem) : Selection
 }
 
+/** La hoja de persona: [id] null = crear una nueva. */
+private data class PersonaEdit(val id: String?)
+
 @Composable
 private fun Workspace(graph: PotionGraph, connection: ConnectionState) {
     val actions = LocalActions.current
@@ -113,6 +124,8 @@ private fun Workspace(graph: PotionGraph, connection: ConnectionState) {
     var search by remember { mutableStateOf("") }
     // Evals, Skills & MCP y Settings se abren en el panel de ajustes, sin cambiar lo que tienes abierto.
     var settingsAt by remember { mutableStateOf<SettingsSection?>(null) }
+    // La hoja de persona abierta: id = la que se edita; null dentro = una nueva.
+    var editing by remember { mutableStateOf<PersonaEdit?>(null) }
     val deps = remember(graph) { ChatDeps(graph.sessions, graph.transcripts, graph.permissions, graph.models, graph.quota) }
     val boardDeps = remember(graph) { BoardDeps(graph.board, graph.evidence, graph.sessions) }
     val cards by graph.board.cards.collectAsState()
@@ -120,8 +133,10 @@ private fun Workspace(graph: PotionGraph, connection: ConnectionState) {
     val groups = filterGroups(PersonaGroup.build(personas, sessions), search)
     val pendingBySession = pending.groupingBy { it.sessionId }.eachCount()
     val connected = connection is ConnectionState.Connected
-    val selectedSession = (selection as? Selection.Session)?.let { sel -> sessions.firstOrNull { it.id == sel.id } }
-    val draftPersona = (selection as? Selection.Draft)?.let { sel -> personas.firstOrNull { it.id == sel.personaId } }
+    fun sessionOf(s: Selection?) = (s as? Selection.Session)?.let { sel -> sessions.firstOrNull { it.id == sel.id } }
+    fun draftOf(s: Selection?) = (s as? Selection.Draft)?.let { sel -> personas.firstOrNull { it.id == sel.personaId } }
+    val selectedSession = sessionOf(selection)
+    val draftPersona = draftOf(selection)
     val recent = recentFolders(sessions.map { it.projectDir })
 
     /** Abre una sesión y despliega su persona en el sidebar, para que se vea dónde estás. */
@@ -130,40 +145,40 @@ private fun Workspace(graph: PotionGraph, connection: ConnectionState) {
         (personaId ?: sessions.firstOrNull { it.id == id }?.personaId)?.let { expanded = expanded + it }
     }
     fun tapPersona(p: PersonaSummary) {
-        val open = p.id in expanded || sessions.none { it.personaId == p.id }
-        when (personaTap(open)) {
-            PersonaTap.Expand -> expanded = expanded + p.id
-            PersonaTap.NewChat -> selection = Selection.Draft(p.id)
-        }
+        expanded = if (p.id in expanded) expanded - p.id else expanded + p.id
     }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth >= 840.dp
         val badges = NavBadges(toConfirm = cards.count { it.status == CardStatus.Verified }, permissions = pending.size)
         fun pick(item: NavItem) { item.settingsSection()?.let { settingsAt = it } ?: run { selection = Selection.Nav(item) } }
-        // En el móvil el pie del sidebar es la barra inferior ([BottomNav]); en escritorio va bajo la lista.
+        // Sidebar de escritorio; en el móvil, [MobileHome].
         val list = @Composable { mod: Modifier, footer: Boolean ->
             Column(mod.screenInsets(Potion.colors.bg)) {
-                SidebarHeader(search, { search = it }, onNewPersona = { actions.notify("Creating personas from the app is coming soon.") })
+                SidebarHeader(search, { search = it }, onNewPersona = { editing = PersonaEdit(null) })
                 SessionList(
                     groups, if (search.isBlank()) expanded else groups.map { it.persona.id }.toSet(),
                     selectedSessionId = selectedSession?.id,
                     draftPersonaId = draftPersona?.id,
                     pendingBySession = pendingBySession,
                     onPersonaTap = ::tapPersona,
+                    onNewSession = { selection = Selection.Draft(it.id) },
                     onSelect = { openSession(it.id) },
                     modifier = Modifier.weight(1f),
                 )
                 if (footer) SidebarNav((selection as? Selection.Nav)?.item, badges, ::pick)
             }
         }
-        val main = @Composable { onBack: (() -> Unit)? ->
-            Column(Modifier.screenInsets(Potion.colors.surface)) {
+        // [sel] llega aparte para que la pantalla que sale en la transición siga mostrando lo suyo.
+        val main = @Composable { sel: Selection?, onBack: (() -> Unit)? ->
+            val selectedSession = sessionOf(sel)
+            val draftPersona = draftOf(sel)
+            Column(Modifier.screenInsets(Potion.colors.bg)) {
                 OfflineBanner(connection, graph.hub::retryNow, Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp).align(Alignment.CenterHorizontally))
                 Box(Modifier.weight(1f)) {
                     when {
-                        selection is Selection.Nav -> NavScreen(
-                            (selection as Selection.Nav).item, graph, boardDeps, personas, sessions, recent, connection, wide,
+                        sel is Selection.Nav -> NavScreen(
+                            sel.item, graph, boardDeps, personas, sessions, recent, connection, wide,
                             onOpenSession = { openSession(it) }, onBack = onBack,
                         )
                         draftPersona != null -> NewChatScreen(
@@ -202,31 +217,44 @@ private fun Workspace(graph: PotionGraph, connection: ConnectionState) {
             }
         }
         settingsAt?.let { SettingsRoute(graph, personas, models, connection, it) { settingsAt = null } }
+        editing?.let { e ->
+            PersonaEditorSheet(
+                load = e.id?.let { id -> suspend { graph.personas.profile(id) } }, models = models,
+                onSave = { profile, create -> actions.run { graph.personas.save(profile, create); editing = null } },
+                onDismiss = { editing = null },
+            )
+        }
         if (wide) {
             Row(Modifier.fillMaxSize()) {
                 list(Modifier.width(300.dp).fillMaxHeight(), true)
                 VerticalDivider(color = Potion.colors.border)
-                Box(Modifier.weight(1f)) { main(null) }
+                Box(Modifier.weight(1f)) { main(selection, null) }
             }
-        } else if (selectedSession != null || draftPersona != null) {
-            BackHandlerCompat { selection = null }
-            main { selection = null }
         } else {
-            // Pantallas de primer nivel del móvil: Chats (la lista), Board o Permissions, con la barra abajo.
-            val nav = (selection as? Selection.Nav)?.item
-            Column(Modifier.fillMaxSize().background(Potion.colors.bg)) {
-                Box(Modifier.weight(1f).consumeWindowInsets(WindowInsets.navigationBars)) {
-                    if (nav != null) {
-                        BackHandlerCompat { selection = null }
-                        main(null)
-                    } else {
-                        list(Modifier.fillMaxSize(), false)
-                    }
-                }
-                BottomNav(nav, badges, onChats = { selection = null }, onSelect = ::pick)
+            if (selection != null) BackHandlerCompat { selection = null }
+            // Una pantalla nueva entra por la derecha; la de debajo se desplaza un 30 % (motion del diseño).
+            AnimatedContent(selection, transitionSpec = { push(forward = targetState != null) }, contentKey = { it == null }) { sel ->
+                if (sel != null) main(sel) { selection = null }
+                // Portada del móvil (como Grok Bot): lo pendiente en píldoras; el resto, en Settings.
+                else MobileHome(
+                    groups, search, { search = it }, pendingBySession,
+                    attention = { AttentionStrip(badges, ::pick) },
+                    onSettings = { pick(NavItem.Settings) },
+                    onNewChat = { selection = Selection.Draft(it.id) },
+                    onNewPersona = { editing = PersonaEdit(null) },
+                    onEditPersona = { editing = PersonaEdit(it.id) },
+                    onSelect = { openSession(it.id) },
+                    modifier = Modifier.screenInsets(Potion.colors.bg),
+                )
             }
         }
     }
+}
+
+private fun <S> AnimatedContentTransitionScope<S>.push(forward: Boolean): ContentTransform {
+    val t = tween<IntOffset>(260)
+    return if (forward) (slideInHorizontally(t) { it } togetherWith slideOutHorizontally(t) { -it * 3 / 10 } + fadeOut(tween(260), 0.6f))
+    else (slideInHorizontally(t) { -it * 3 / 10 } + fadeIn(tween(260), 0.6f) togetherWith slideOutHorizontally(t) { it }).apply { targetContentZIndex = -1f }
 }
 
 /** Fondo de pantalla completa (también detrás de las barras del sistema) y contenido apartado de ellas y del teclado. */

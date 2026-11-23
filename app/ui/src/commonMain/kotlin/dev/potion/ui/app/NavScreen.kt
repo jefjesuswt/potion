@@ -16,6 +16,8 @@ import dev.potion.ui.settings.PermissionsScreen
 import dev.potion.ui.settings.SettingsDialog
 import dev.potion.ui.settings.SettingsSection
 import dev.potion.ui.settings.SettingsSectionContent
+import dev.potion.ui.settings.UserProfileAccess
+import androidx.compose.runtime.remember
 
 /** La pantalla de cada sección del pie del sidebar. */
 @Composable
@@ -65,5 +67,6 @@ internal fun SettingsRoute(
     onDismiss: () -> Unit,
 ) {
     val endpoint by graph.endpoint.collectAsState()
-    SettingsDialog(start, onDismiss) { section -> SettingsSectionContent(section, personas, models, HubInfo(endpoint?.url, connection)) }
+    val user = remember(graph) { UserProfileAccess(graph.personas::userProfile, graph.personas::saveUserProfile) }
+    SettingsDialog(start, onDismiss) { section -> SettingsSectionContent(section, personas, models, HubInfo(endpoint?.url, connection), user) }
 }

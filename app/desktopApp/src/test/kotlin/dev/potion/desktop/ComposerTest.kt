@@ -12,6 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
@@ -119,7 +120,8 @@ class ComposerTest {
         assertEquals("opencode-go/glm-5.3", settings.model)
 
         onNodeWithContentDescription("Model and effort").performClick()
-        onNodeWithText("Effort").performClick()
+        // El menú se abre en el modelo elegido (abajo): la fila de esfuerzo queda arriba, fuera de vista.
+        onNodeWithText("Effort").performScrollTo().performClick()
         onNodeWithText("High").performClick()
         assertEquals(EffortLevel.High, settings.effort)
 
@@ -134,6 +136,21 @@ class ComposerTest {
         onNodeWithText("1.2M tokens").assertExists()
         onNodeWithText("$1.50").assertExists()
         shotPopup(dir, "c9-opencode-uso")
+    }
+
+    // El menú se abre desplazado hasta el modelo elegido (abajo del todo), con su marca a la vista.
+    @Test fun menuAbreEnElModeloElegido() = runComposeUiTest {
+        val settings = SessionSettings("opencode-go/glm-5.3", null, PermissionMode.Default)
+        setContent {
+            PotionTheme(dark = true) {
+                Column(Modifier.fillMaxSize().background(Potion.colors.surface).padding(24.dp)) {
+                    ComposerFooter(settings, ocModels, contextTokens = 30_000, quota = null, onChange = {}, runtime = "opencode")
+                }
+            }
+        }
+        onNodeWithContentDescription("Model and effort").performClick()
+        onNodeWithText("GLM 5.3").assertIsDisplayed()
+        shotPopup(dir, "c10-menu-elegido-abajo")
     }
 
     // Muchos modelos, como los de opencode: el menú no debe pasar de su alto máximo.

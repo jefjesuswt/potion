@@ -22,8 +22,8 @@ fun SegmentChip(text: String, selected: Boolean, onClick: () -> Unit) {
         style = MaterialTheme.typography.labelMedium,
         color = if (selected) c.onPrimary else c.fg,
         modifier = Modifier
-            .background(if (selected) c.primary else Color.Transparent, PotionShapes.pill)
+            .background(if (selected) c.primary else c.surface2, PotionShapes.pill)
             .clickable(role = Role.Tab, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 5.dp),
+            .padding(horizontal = 14.dp, vertical = 7.dp),
     )
 }

@@ -73,7 +73,7 @@ fun ChatScreen(
                 }
                 items(transcript.items, key = { it.key }) { TranscriptRow(it) }
                 items(mine, key = { "p:" + it.requestId }) { req ->
-                    PermissionCard(req, personaName = persona?.name, onRespond = { decision, remember ->
+                    PermissionCard(req, persona = persona, onRespond = { decision, remember ->
                         actions.run { deps.permissions.respond(req.requestId, decision, remember) }
                     })
                 }

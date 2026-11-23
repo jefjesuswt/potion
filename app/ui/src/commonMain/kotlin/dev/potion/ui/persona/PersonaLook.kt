@@ -1,5 +1,6 @@
 package dev.potion.ui.persona
 
+import dev.potion.shared.protocol.PersonaProfile
 import dev.potion.shared.protocol.PersonaSummary
 import dev.potion.shared.protocol.SessionState
 import dev.potion.ui.mascot.MascotState
@@ -16,10 +17,12 @@ object PersonaLooks {
     private val shapeByRole = mapOf("coordinador" to "flask", "worker" to "circle", "verificador" to "triangle", "revisor" to "hexagon")
     private val fallbackColors = listOf("teal", "azure", "violet", "orchid", "moss", "ember", "honey", "berry")
 
+    fun of(p: PersonaProfile): PersonaLook = of(PersonaSummary(p.id, p.name, p.role, p.model, p.color, p.shape))
+
     fun of(p: PersonaSummary?): PersonaLook {
         if (p == null) return PersonaLook("circle", "slate", primary = false)
         val color = p.color?.let { legacyColors[it] ?: it } ?: fallbackColors[(p.id.hashCode() and 0x7fffffff) % fallbackColors.size]
-        return PersonaLook(shapeByRole[p.role] ?: "circle", color, primary = p.role == "coordinador")
+        return PersonaLook(p.shape ?: shapeByRole[p.role] ?: "circle", color, primary = p.role == "coordinador")
     }
 }
 

@@ -70,6 +70,6 @@
 
 ## Pendiente
 
-- La tarjeta real de la app con video y capturas (cuando exista la app, fase 1c).
-- El revisor en opencode **sin herramientas del hub**: hoy puede juzgar evals, pero no dar `verdict_submit` sobre una tarjeta. Opciones: exponer el MCP "potion" por HTTP para opencode, o que el hub extraiga el veredicto de su respuesta, como hace el eval.
+- ~~La tarjeta real de la app con video y capturas~~: hecho en 0019.
+- ~~El revisor en opencode **sin herramientas del hub**~~ (resuelto en 0019: el hub saca el veredicto de su respuesta): hoy puede juzgar evals, pero no dar `verdict_submit` sobre una tarjeta. Opciones: exponer el MCP "potion" por HTTP para opencode, o que el hub extraiga el veredicto de su respuesta, como hace el eval.
 - Las skills hay que instalarlas donde trabajen los agentes, por ejemplo con un enlace en `~/.claude/skills/`. No se hace automáticamente.

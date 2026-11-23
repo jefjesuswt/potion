@@ -10,8 +10,6 @@ import dev.potion.ui.chat.modeLabel
 import dev.potion.ui.chat.modelLabel
 import dev.potion.ui.environment.breadcrumb
 import dev.potion.ui.environment.recentFolders
-import dev.potion.ui.sessions.PersonaTap
-import dev.potion.ui.sessions.personaTap
 import dev.potion.ui.chat.sessionLabel
 import dev.potion.ui.pairing.normalizeHubUrl
 import dev.potion.ui.persona.PersonaLooks
@@ -24,6 +22,7 @@ import dev.potion.ui.app.settingsSection
 import dev.potion.ui.chat.resetsIn
 import dev.potion.ui.settings.SettingsSection
 import dev.potion.ui.settings.filterSections
+import dev.potion.ui.persona.personaId
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -75,11 +74,6 @@ class UiLogicTest {
         assertEquals("<$0.01", formatUsd(0.004))
         assertEquals("$0.01", formatUsd(0.0097))
         assertEquals("$1.05", formatUsd(1.049))
-    }
-
-    @Test fun tocarUnaPersonaPlegadaLaDespliegaYDesplegadaAbreUnChatNuevo() {
-        assertEquals(PersonaTap.Expand, personaTap(expanded = false))
-        assertEquals(PersonaTap.NewChat, personaTap(expanded = true))
     }
 
     @Test fun lasCarpetasRecientesNoRepitenNiIncluyenLaDeChats() {
@@ -150,6 +144,9 @@ class UiLogicTest {
         val F = dev.potion.shared.protocol.VerdictValue.FAIL
         assertEquals(vera, dev.potion.ui.board.reverifyTarget(card(P to vera, F to vera)))
         assertEquals(null, dev.potion.ui.board.reverifyTarget(card(F to vera, P to vera)), "el último manda")
+        val rex = PersonaSummary("rex", "Rex", "revisor", "deepseek", "red", runtime = "opencode")
+        assertEquals(listOf(rex), dev.potion.ui.board.reviewers(listOf(ada, kai, rex)))
+        assertEquals(listOf(kai), dev.potion.ui.board.reviewers(listOf(ada, kai)), "sin revisores, cualquiera salvo el coordinador")
         assertEquals(null, dev.potion.ui.board.reverifyTarget(card(F to dev.potion.shared.protocol.Actor.Human)), "a ti no se te pide")
         assertEquals(null, dev.potion.ui.board.reverifyTarget(card()))
         assertTrue(dev.potion.ui.board.reverifyMessage(card()).contains("c1"))
@@ -215,10 +212,16 @@ class UiLogicTest {
 
     @Test fun busquedaDeAjustesYSeccionDelPie() {
         assertEquals(SettingsSection.entries, filterSections(" "))
-        assertEquals(listOf(SettingsSection.Models), filterSections("effort"))
+        assertEquals(listOf(SettingsSection.Personas), filterSections("mascot"))
         assertEquals(listOf(SettingsSection.Providers), filterSections("opencode"))
         assertEquals(listOf(SettingsSection.General), filterSections("Dark"))
         assertEquals(SettingsSection.Evals, NavItem.Evals.settingsSection())
         assertEquals(null, NavItem.Permissions.settingsSection())
+    }
+
+    @Test fun idDeUnaPersonaNuevaSaleDeSuNombre() {
+        assertEquals("lia-perez", personaId("  Lía Pérez "))
+        assertEquals("r2-d2", personaId("R2·D2!"))
+        assertEquals("", personaId("¿?"))
     }
 }

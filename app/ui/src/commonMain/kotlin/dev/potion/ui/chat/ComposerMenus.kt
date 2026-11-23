@@ -13,10 +13,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -121,8 +125,12 @@ fun MenuOption(
     onClick: () -> Unit,
 ) {
     val c = Potion.colors
+    // Al abrir el menú, la elegida se desplaza a la vista (sin bajar a mano hasta ella).
+    val visible = remember { BringIntoViewRequester() }
+    // Espera al primer frame: antes de medir no hay posición a la que desplazarse.
+    LaunchedEffect(selected) { if (selected) { withFrameNanos { }; visible.bringIntoView() } }
     Row(
-        Modifier.fillMaxWidth().clip(PotionShapes.xs).clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+        Modifier.bringIntoViewRequester(visible).fillMaxWidth().clip(PotionShapes.xs).clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .alpha(if (enabled) 1f else 0.4f).padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(if (icon != null) 10.dp else 8.dp),

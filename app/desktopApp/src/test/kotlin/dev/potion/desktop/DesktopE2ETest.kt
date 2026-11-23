@@ -43,10 +43,12 @@ class DesktopE2ETest {
                 waitText("Kai", 20)
                 shot(evidence, "1-inicio")
 
-                // 1. Tocar a Kai (sin sesiones) abre un chat nuevo; el entorno se elige con el explorador de carpetas.
+                // 1. Tocar a Kai despliega sus sesiones; la primera fila, "New session", abre un chat nuevo.
+                // El entorno se elige con el explorador de carpetas.
                 onNodeWithText("Kai").performClick()
+                waitText("New session", 10)
+                onNodeWithText("New session").performClick()
                 waitText("What are we working on?", 10)
-                onNodeWithText("No environment · just chat").performClick()
                 onNodeWithText("Browse folders…").performClick()
                 waitText("Use this folder", 10)
                 onNodeWithTag("crumb:/").performClick() // raíz de la ruta

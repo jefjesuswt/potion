@@ -75,7 +75,7 @@ internal fun PersonaSettings(personas: List<PersonaSummary>, models: List<ModelO
         }
     }
     Column {
-        SettingRow("Notifications", "Push when ${p.name} needs you", first = true) { SettingSwitch(true) }
+        SettingRow("Notifications", "Push when ${p.name} needs you") { SettingSwitch(true) }
     }
 }
 
