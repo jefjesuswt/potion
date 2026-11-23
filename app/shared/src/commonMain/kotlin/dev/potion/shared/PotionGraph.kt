@@ -4,6 +4,7 @@ import dev.potion.shared.client.HubClient
 import dev.potion.shared.client.HubEndpoint
 import dev.potion.shared.client.SeqStore
 import dev.potion.shared.data.BoardRepository
+import dev.potion.shared.data.DebateRepository
 import dev.potion.shared.data.EnvironmentRepository
 import dev.potion.shared.data.EvidenceRepository
 import dev.potion.shared.data.ModelRepository
@@ -55,6 +56,7 @@ class PotionGraph(
     val models = ModelRepository(hub, scope)
     val workspace = WorkspaceRepository(hub)
     val board = BoardRepository(hub, scope)
+    val debates = DebateRepository(hub, scope)
     val evidence = EvidenceRepository(hub, files) { endpoint.value?.url }
 
     init {

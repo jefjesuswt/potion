@@ -74,6 +74,8 @@ import dev.potion.ui.board.BoardDeps
 import dev.potion.ui.sessions.filterGroups
 import dev.potion.ui.sessions.MobileHome
 import dev.potion.ui.persona.PersonaEditorSheet
+import dev.potion.ui.debate.DebateScreen
+import dev.potion.ui.debate.NewDebateSheet
 
 /** Raíz de la UI, común a Android y escritorio. [defaultHubUrl] sugiere la URL al emparejar. */
 @Composable
@@ -106,6 +108,7 @@ private sealed interface Selection {
     data class Session(val id: String) : Selection
     data class Draft(val personaId: String) : Selection
     data class Nav(val item: NavItem) : Selection
+    data class Debate(val id: String) : Selection
 }
 
 /** La hoja de persona: [id] null = crear una nueva. */
@@ -126,6 +129,8 @@ private fun Workspace(graph: PotionGraph, connection: ConnectionState) {
     var settingsAt by remember { mutableStateOf<SettingsSection?>(null) }
     // La hoja de persona abierta: id = la que se edita; null dentro = una nueva.
     var editing by remember { mutableStateOf<PersonaEdit?>(null) }
+    var newDebate by remember { mutableStateOf(false) }
+    val debates by graph.debates.debates.collectAsState()
     val deps = remember(graph) { ChatDeps(graph.sessions, graph.transcripts, graph.permissions, graph.models, graph.quota) }
     val boardDeps = remember(graph) { BoardDeps(graph.board, graph.evidence, graph.sessions) }
     val cards by graph.board.cards.collectAsState()
@@ -177,6 +182,9 @@ private fun Workspace(graph: PotionGraph, connection: ConnectionState) {
                 OfflineBanner(connection, graph.hub::retryNow, Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp).align(Alignment.CenterHorizontally))
                 Box(Modifier.weight(1f)) {
                     when {
+                        sel is Selection.Debate -> debates.firstOrNull { it.id == sel.id }?.let { d ->
+                            DebateScreen(d, personas, onClose = { actions.run { graph.debates.close(d.id) } }, onBack = onBack)
+                        }
                         sel is Selection.Nav -> NavScreen(
                             sel.item, graph, boardDeps, personas, sessions, recent, connection, wide,
                             onOpenSession = { openSession(it) }, onBack = onBack,
@@ -217,6 +225,9 @@ private fun Workspace(graph: PotionGraph, connection: ConnectionState) {
             }
         }
         settingsAt?.let { SettingsRoute(graph, personas, models, connection, it) { settingsAt = null } }
+        if (newDebate) NewDebateSheet(personas, onStart = { topic, ids, turns ->
+            actions.run { selection = Selection.Debate(graph.debates.start(topic, ids, turns).id); newDebate = false }
+        }, onDismiss = { newDebate = false })
         editing?.let { e ->
             PersonaEditorSheet(
                 load = e.id?.let { id -> suspend { graph.personas.profile(id) } }, models = models,
@@ -242,6 +253,9 @@ private fun Workspace(graph: PotionGraph, connection: ConnectionState) {
                     onSettings = { pick(NavItem.Settings) },
                     onNewChat = { selection = Selection.Draft(it.id) },
                     onNewPersona = { editing = PersonaEdit(null) },
+                    onNewDebate = { newDebate = true },
+                    debates = debates,
+                    onOpenDebate = { selection = Selection.Debate(it.id) },
                     onEditPersona = { editing = PersonaEdit(it.id) },
                     onSelect = { openSession(it.id) },
                     modifier = Modifier.screenInsets(Potion.colors.bg),

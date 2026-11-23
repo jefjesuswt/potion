@@ -33,6 +33,8 @@ sealed interface HubMessage {
     @Serializable data class Notice(val level: NoticeLevel, val message: String) : HubMessage
     /** Una tarjeta del tablero se creó o cambió. */
     data class BoardChanged(val card: Card) : HubMessage
+    /** Un debate cambió: habló o pasó alguien, le toca a otro, o se cerró. */
+    data class DebateChanged(val debate: Debate) : HubMessage
     /** Un tipo que esta versión de la app no conoce: se ignora. */
     data class Unknown(val type: String) : HubMessage
 }
@@ -52,6 +54,7 @@ object HubMessageCodec {
             "quota" -> HubMessage.QuotaChanged(json.decodeFromJsonElement(p))
             "notice" -> json.decodeFromJsonElement<HubMessage.Notice>(p)
             "board.changed" -> HubMessage.BoardChanged(json.decodeFromJsonElement(p))
+            "debate.changed" -> HubMessage.DebateChanged(json.decodeFromJsonElement(p))
             else -> HubMessage.Unknown(raw.type)
         }
     }
