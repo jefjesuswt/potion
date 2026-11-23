@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import dev.potion.shared.data.EnvironmentRepository
 import dev.potion.shared.protocol.ModelOption
 import dev.potion.shared.protocol.PersonaSummary
+import dev.potion.shared.protocol.Quota
 import dev.potion.shared.protocol.SessionSettings
 import dev.potion.ui.components.PotionIcons
 import dev.potion.ui.environment.Environment
@@ -47,6 +48,7 @@ fun NewChatScreen(
     recentFolders: List<String>,
     environments: EnvironmentRepository,
     models: List<ModelOption>,
+    quota: Quota?,
     connected: Boolean,
     onStart: (environment: Environment, text: String, settings: SessionSettings) -> Unit,
     onBack: (() -> Unit)?,
@@ -86,7 +88,7 @@ fun NewChatScreen(
                 onInterrupt = {},
                 modifier = Modifier.widthIn(max = 720.dp),
             )
-            ComposerFooter(settings, models, contextTokens = 0, onChange = { settings = it }, modifier = Modifier.widthIn(max = 720.dp))
+            ComposerFooter(settings, models, contextTokens = 0, quota = quota, onChange = { settings = it }, modifier = Modifier.widthIn(max = 720.dp))
         }
     }
 }

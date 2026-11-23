@@ -25,6 +25,8 @@ data class PotionColors(
     val info: Color, val infoBg: Color,
     val warn: Color, val warnBg: Color, val warnFill: Color,
     val err: Color, val errBg: Color,
+    /** Naranja de acento (el modo Auto del compositor). */
+    val orange: Color,
     val focus: Color,
     val isDark: Boolean,
 ) {
@@ -38,6 +40,7 @@ data class PotionColors(
             info = Color(0xFF145EC1), infoBg = Color(0xFFE2F0FF),
             warn = Color(0xFF8A5100), warnBg = Color(0xFFFFEECB), warnFill = Color(0xFFF2B036),
             err = Color(0xFFBE2323), errBg = Color(0xFFFFE9E5),
+            orange = Color(0xFFC2410C),
             focus = Color(0xFF276ED2),
             isDark = false,
         )
@@ -50,6 +53,7 @@ data class PotionColors(
             info = Color(0xFF7FB7FF), infoBg = Color(0xFF1A2E4C),
             warn = Color(0xFFF7C15F), warnBg = Color(0xFF422B06), warnFill = Color(0xFFF2B036),
             err = Color(0xFFFF8880), errBg = Color(0xFF4E201E),
+            orange = Color(0xFFFF9A52),
             focus = Color(0xFF7FB7FF),
             isDark = true,
         )

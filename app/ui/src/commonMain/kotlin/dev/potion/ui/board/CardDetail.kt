@@ -161,7 +161,7 @@ fun EvidenceRow(e: Evidence, personas: List<PersonaSummary>, now: Long, selected
 fun evidenceIcon(e: Evidence): ImageVector = when (evidenceView(e.fileName)) {
     EvidenceView.Image -> PotionIcons.Image
     EvidenceView.Video -> PotionIcons.Video
-    EvidenceView.Text, EvidenceView.External -> PotionIcons.File
+    EvidenceView.Table, EvidenceView.Text, EvidenceView.External -> PotionIcons.File
 }
 
 @Composable

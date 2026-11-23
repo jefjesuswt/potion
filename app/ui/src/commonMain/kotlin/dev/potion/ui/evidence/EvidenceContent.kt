@@ -30,6 +30,7 @@ import dev.potion.shared.protocol.Evidence
 import dev.potion.ui.board.EvidenceView
 import dev.potion.ui.board.evidenceIcon
 import dev.potion.ui.board.evidenceView
+import dev.potion.ui.board.parseTsv
 import dev.potion.ui.components.LocalActions
 import dev.potion.ui.components.PrimaryPill
 import dev.potion.ui.theme.Potion
@@ -43,13 +44,14 @@ private sealed interface Loaded {
     data object Loading : Loaded
     data class Picture(val bitmap: ImageBitmap) : Loaded
     data class Plain(val text: String) : Loaded
+    data class Rows(val rows: List<List<String>>) : Loaded
     data class Failed(val message: String) : Loaded
 }
 
 private const val MAX_TEXT_CHARS = 200_000
 
 /**
- * El archivo de una evidencia: imágenes y texto se ven aquí; el video (y lo que la app no sabe
+ * El archivo de una evidencia: imágenes, tablas (`.tsv`) y texto se ven aquí; el video (y lo que la app no sabe
  * pintar) se abre con el visor del sistema, con el enlace firmado del hub.
  */
 @Composable
@@ -57,7 +59,7 @@ fun EvidenceContent(cardId: String, ev: Evidence, repo: EvidenceRepository, modi
     val view = evidenceView(ev.fileName)
     Box(modifier.background(Potion.colors.surface, PotionShapes.lg).padding(16.dp), contentAlignment = Alignment.Center) {
         when (view) {
-            EvidenceView.Image, EvidenceView.Text -> Inline(cardId, ev, view, repo)
+            EvidenceView.Image, EvidenceView.Table, EvidenceView.Text -> Inline(cardId, ev, view, repo)
             EvidenceView.Video, EvidenceView.External -> OpenOutside(cardId, ev, view, repo)
         }
     }
@@ -69,7 +71,11 @@ private fun Inline(cardId: String, ev: Evidence, view: EvidenceView, repo: Evide
     val loaded by produceState<Loaded>(Loaded.Loading, cardId, ev.id) {
         value = try {
             val bytes = repo.bytes(cardId, ev.id)
-            if (view == EvidenceView.Image) Loaded.Picture(bytes.decodeToImageBitmap()) else Loaded.Plain(bytes.decodeToString().take(MAX_TEXT_CHARS))
+            when (view) {
+                EvidenceView.Image -> Loaded.Picture(bytes.decodeToImageBitmap())
+                EvidenceView.Table -> Loaded.Rows(parseTsv(bytes.decodeToString().take(MAX_TEXT_CHARS)))
+                else -> Loaded.Plain(bytes.decodeToString().take(MAX_TEXT_CHARS))
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -85,6 +91,7 @@ private fun Inline(cardId: String, ev: Evidence, view: EvidenceView, repo: Evide
                 modifier = Modifier.verticalScroll(rememberScrollState()).horizontalScroll(rememberScrollState()),
             )
         }
+        is Loaded.Rows -> TsvTable(l.rows, Modifier.fillMaxSize())
         is Loaded.Failed -> Text(l.message, color = Potion.colors.err, style = MaterialTheme.typography.bodyMedium)
     }
 }

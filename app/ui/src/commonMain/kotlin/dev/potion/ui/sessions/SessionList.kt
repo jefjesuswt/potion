@@ -55,6 +55,21 @@ data class PersonaGroup(val persona: PersonaSummary, val sessions: List<SessionS
     }
 }
 
+/**
+ * Búsqueda del sidebar: una persona que coincide (nombre, rol o modelo) sale con todas sus sesiones;
+ * si solo coinciden algunas sesiones (título o proyecto), sale con esas.
+ */
+fun filterGroups(groups: List<PersonaGroup>, query: String): List<PersonaGroup> {
+    val q = query.trim()
+    if (q.isEmpty()) return groups
+    fun String.hit() = contains(q, ignoreCase = true)
+    return groups.mapNotNull { g ->
+        val p = g.persona
+        if (p.name.hit() || p.role.hit() || roleLabel(p.role).hit() || p.model.hit()) g
+        else g.sessions.filter { sessionLabel(it).hit() || it.title.hit() || it.projectDir.hit() }.takeIf { it.isNotEmpty() }?.let { g.copy(sessions = it) }
+    }
+}
+
 /** Qué hace un toque en una persona: plegada → muestra sus sesiones; desplegada → chat nuevo. */
 enum class PersonaTap { Expand, NewChat }
 
@@ -75,7 +90,15 @@ fun SessionList(
         if (groups.isEmpty()) {
             item { Text("No personas yet. Create one in ~/.potion/personas.", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(16.dp)) }
         }
-        groups.forEach { g ->
+        groups.forEachIndexed { i, g ->
+            if (i == 1 && groups.first().persona.role == "coordinador") {
+                item(key = "team") {
+                    Text(
+                        "Team · ${groups.size - 1}", style = MaterialTheme.typography.labelMedium, color = Potion.colors.muted,
+                        modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 4.dp),
+                    )
+                }
+            }
             val open = g.persona.id in expanded
             item(key = "p:" + g.persona.id) {
                 PersonaRow(g, open, drafting = g.persona.id == draftPersonaId, pending = g.sessions.sumOf { pendingBySession[it.id] ?: 0 }) { onPersonaTap(g.persona) }
@@ -105,12 +128,18 @@ private fun PersonaRow(g: PersonaGroup, open: Boolean, drafting: Boolean, pendin
     ) {
         Mascot(look.shape, look.color, g.headline.toMascot(), 36.dp, primary = look.primary)
         Column(Modifier.weight(1f)) {
-            Text(g.persona.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(g.persona.name, style = MaterialTheme.typography.titleSmall, maxLines = 1)
+                Text(
+                    "${roleLabel(g.persona.role)} · ${g.persona.model}", style = MaterialTheme.typography.bodySmall, color = c.muted,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+            }
             Text(
                 when {
                     pending > 0 -> "Waiting for permission"
                     latest != null -> sessionLabel(latest)
-                    else -> "${roleLabel(g.persona.role)} · ${g.persona.model}"
+                    else -> "No sessions yet"
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = if (pending > 0) c.warn else c.muted,
