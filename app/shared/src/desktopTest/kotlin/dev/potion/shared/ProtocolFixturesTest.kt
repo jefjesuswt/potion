@@ -1,0 +1,63 @@
+package dev.potion.shared
+
+import dev.potion.shared.protocol.FolderListing
+import dev.potion.shared.protocol.GithubRepo
+import dev.potion.shared.protocol.PermissionRequest
+import dev.potion.shared.protocol.PersonaSummary
+import dev.potion.shared.protocol.ProtocolJson
+import dev.potion.shared.protocol.Quota
+import dev.potion.shared.protocol.SessionEvent
+import dev.potion.shared.protocol.SessionEventEnvelope
+import dev.potion.shared.protocol.SessionSummary
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.Json
+import java.io.File
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/**
+ * Contrato con el hub: los mismos fixtures que valida hub/test/protocol-fixtures.test.ts contra zod
+ * se decodifican aquí con las clases Kotlin, en modo estricto (un campo que la app no conoce falla).
+ */
+class ProtocolFixturesTest {
+    private val dir = File(System.getProperty("potion.protocolExamples") ?: error("falta potion.protocolExamples"))
+    private val strict = Json(ProtocolJson) { ignoreUnknownKeys = false }
+
+    private fun <T> read(name: String, s: KSerializer<T>): T = strict.decodeFromString(s, File(dir, name).readText())
+
+    @Test fun personas() {
+        val list = read("personas.json", ListSerializer(PersonaSummary.serializer()))
+        assertEquals("ada", list.first().id)
+    }
+
+    @Test fun sessions() {
+        val list = read("sessions.json", ListSerializer(SessionSummary.serializer()))
+        assertTrue(list.isNotEmpty())
+    }
+
+    @Test fun permissions() {
+        val list = read("permissions.json", ListSerializer(PermissionRequest.serializer()))
+        assertTrue(list.any { it.defaultToNo })
+    }
+
+    @Test fun quota() {
+        assertEquals(0.72, read("quota.json", Quota.serializer()).fiveHour?.utilization)
+    }
+
+    @Test fun carpetasYRepos() {
+        assertEquals(listOf(true, false, true), read("folders.json", FolderListing.serializer()).entries.map { it.isGit })
+        assertEquals("potion", read("github-repos.json", ListSerializer(GithubRepo.serializer())).first().name)
+    }
+
+    @Test fun sessionEventsCubrenTodosLosTipos() {
+        val list = read("session-events.json", ListSerializer(SessionEventEnvelope.serializer()))
+        val kinds = list.map { it.event::class }.toSet()
+        val all = setOf(
+            SessionEvent.UserMessage::class, SessionEvent.TextDelta::class, SessionEvent.Text::class, SessionEvent.ToolUse::class,
+            SessionEvent.ToolResult::class, SessionEvent.TurnEnd::class, SessionEvent.RuntimeError::class,
+        )
+        assertEquals(all, kinds, "cada kind del protocolo tiene un fixture")
+    }
+}

@@ -1,0 +1,138 @@
+package dev.potion.desktop
+
+import androidx.compose.ui.graphics.toAwtImage
+import androidx.compose.ui.test.ComposeUiTest
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.isDialog
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.runComposeUiTest
+import dev.potion.shared.EndpointStore
+import dev.potion.shared.PotionGraph
+import dev.potion.shared.client.HubEndpoint
+import dev.potion.shared.client.InMemorySeqStore
+import dev.potion.ui.app.PotionApp
+import java.io.File
+import javax.imageio.ImageIO
+import kotlin.test.Test
+import kotlin.time.Duration.Companion.minutes
+
+/**
+ * Criterio de "hecho" de la fase 1c (SPEC §19), con la UI real y un hub real:
+ * abrir una sesión nueva, aprobar un Bash con el botón, hacer steer e interrupt.
+ * Solo corre con POTION_E2E_HOME (lo prepara app/scripts/e2e-desktop.sh): usa Claude de verdad.
+ */
+@OptIn(ExperimentalTestApi::class)
+class DesktopE2ETest {
+    private val home = System.getenv("POTION_E2E_HOME")
+    private val project = System.getenv("POTION_E2E_PROJECT")
+    private val evidence = File(System.getenv("POTION_E2E_EVIDENCE") ?: "build/e2e").apply { mkdirs() }
+
+    @Test fun abrirSesionAprobarBashSteerEInterrupt() {
+        if (home == null || project == null) return println("POTION_E2E_HOME sin definir: se salta la prueba de punta a punta.")
+        val endpoint = LocalHub.discover(mapOf("POTION_HOME" to home)) ?: error("no hay token en $home")
+        val graph = PotionGraph(MemoryEndpoints(endpoint), InMemorySeqStore())
+        try {
+            runComposeUiTest(testTimeout = 10.minutes) {
+                setContent { PotionApp(graph) }
+                waitText("Kai", 20)
+                shot("1-inicio")
+
+                // 1. Tocar a Kai (sin sesiones) abre un chat nuevo; el entorno se elige con el explorador de carpetas.
+                onNodeWithText("Kai").performClick()
+                waitText("¿Qué hacemos hoy?", 10)
+                onNodeWithText("Sin entorno · solo chatear").performClick()
+                onNodeWithText("Explorar carpetas…").performClick()
+                waitText("Usar esta carpeta", 10)
+                onNodeWithTag("crumb:/").performClick() // raíz de la ruta
+                waitUntil(timeoutMillis = 10_000) { onAllNodesWithTag("crumb:/").fetchSemanticsNodes().size == 1 && onAllNodesWithTag("crumb:/home").fetchSemanticsNodes().isEmpty() }
+                var at = ""
+                for (part in File(project).absolutePath.trim('/').split('/')) { at += "/$part"; openFolder(part, at) }
+                shotDialog("2-explorador")
+                onNodeWithText("Usar esta carpeta").performClick()
+                waitText(File(project).name, 10)
+                shot("3-chat-nuevo")
+                send("Ejecuta con la herramienta Bash exactamente: touch potion-e2e-ok.txt && ls. Luego responde solo con lo que listó.")
+
+                // 2. Llega la tarjeta de permiso y se aprueba con el botón.
+                waitText("Aprobar", 120)
+                shot("4-permiso")
+                onAllNodesWithText("Aprobar")[0].performClick()
+                waitText("Turno terminado", 120)
+                waitUntil(timeoutMillis = 5_000) { onAllNodesWithText("potion-e2e-ok", substring = true).fetchSemanticsNodes().size >= 2 }
+                shot("5-bash-aprobado")
+
+                // 3. Steer: con el agente trabajando, un mensaje nuevo cambia el rumbo del turno en curso.
+                send("Escribe un poema de 40 versos sobre pociones, verso a verso.")
+                waitDescription("Detener", 60)
+                send("Cambio de planes: deja el poema y responde solo con la palabra RUMBO-NUEVO.")
+                waitUntil(timeoutMillis = 120_000) { onAllNodesWithText("RUMBO-NUEVO").fetchSemanticsNodes().isNotEmpty() }
+                waitIdleSession()
+                shot("6-steer")
+
+                // 4. Interrupt: detener a mitad de turno.
+                send("Cuenta del 1 al 300 en palabras, un número por línea, sin usar herramientas.")
+                waitDescription("Detener", 60)
+                waitUntil(timeoutMillis = 60_000) { onAllNodesWithText("uno", substring = true, ignoreCase = true).fetchSemanticsNodes().isNotEmpty() }
+                onNodeWithContentDescription("Detener").performClick()
+                waitText("Interrumpido", 60)
+                shot("7-interrumpido")
+            }
+        } finally {
+            graph.close()
+        }
+    }
+
+    private fun ComposeUiTest.send(text: String) {
+        onNodeWithTag("composer").performTextInput(text)
+        onNodeWithContentDescription("Enviar", substring = true).performClick()
+    }
+
+    /** Entra en una carpeta del explorador (la lista es perezosa: primero se desplaza hasta ella). */
+    private fun ComposeUiTest.openFolder(name: String, path: String) {
+        waitUntil(timeoutMillis = 10_000) { onAllNodesWithTag("folder-list").fetchSemanticsNodes().isNotEmpty() }
+        onNodeWithTag("folder-list").performScrollToNode(hasText(name))
+        onAllNodesWithText(name).onLast().performClick()
+        // Entró cuando la ruta de arriba ya llega a la carpeta (el listado nuevo es asíncrono).
+        waitUntil(timeoutMillis = 10_000) { onAllNodesWithTag("crumb:$path").fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    private fun ComposeUiTest.waitText(text: String, seconds: Long) =
+        waitUntil(timeoutMillis = seconds * 1000) { onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
+
+    private fun ComposeUiTest.waitDescription(desc: String, seconds: Long) =
+        waitUntil(timeoutMillis = seconds * 1000) { onAllNodesWithContentDescription(desc).fetchSemanticsNodes().isNotEmpty() }
+
+    /** El turno terminó cuando el botón de detener desaparece. */
+    private fun ComposeUiTest.waitIdleSession() =
+        waitUntil(timeoutMillis = 120_000) { onAllNodesWithContentDescription("Detener").fetchSemanticsNodes().isEmpty() }
+
+    private fun ComposeUiTest.shot(name: String) {
+        val f = File(evidence, "$name.png")
+        ImageIO.write(onRoot().captureToImage().toAwtImage(), "png", f)
+        println("evidencia: ${f.absolutePath}")
+    }
+
+    /** Los diálogos son otra raíz: se capturan aparte. */
+    private fun ComposeUiTest.shotDialog(name: String) {
+        val f = File(evidence, "$name.png")
+        ImageIO.write(onNode(isDialog()).captureToImage().toAwtImage(), "png", f)
+    }
+
+    private class MemoryEndpoints(private var ep: HubEndpoint?) : EndpointStore {
+        override fun load() = ep
+        override fun save(endpoint: HubEndpoint) { ep = endpoint }
+        override fun clear() { ep = null }
+    }
+}

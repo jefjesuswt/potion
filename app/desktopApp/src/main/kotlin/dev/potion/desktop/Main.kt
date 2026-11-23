@@ -1,0 +1,32 @@
+package dev.potion.desktop
+
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Window
+import androidx.compose.ui.window.application
+import androidx.compose.ui.window.rememberWindowState
+import dev.potion.shared.PotionGraph
+import dev.potion.ui.app.PotionApp
+import java.io.File
+
+fun main() {
+    val dir = File(System.getProperty("user.home"), ".config/potion")
+    val endpoints = FileEndpointStore(File(dir, "endpoint.json"))
+    // Primer arranque en el equipo del hub: se empareja solo.
+    if (endpoints.load() == null) LocalHub.discover()?.let(endpoints::save)
+    val graph = PotionGraph(endpoints, FileSeqStore(File(dir, "last-seq")))
+
+    application {
+        Window(
+            onCloseRequest = { graph.close(); exitApplication() },
+            title = "Potion",
+            state = rememberWindowState(width = 1280.dp, height = 820.dp),
+        ) {
+            // Sin foco, el hub manda push (ntfy) en vez de contar con que miras la ventana.
+            val focused = LocalWindowInfo.current.isWindowFocused
+            LaunchedEffect(focused) { graph.hub.setForeground(focused) }
+            PotionApp(graph)
+        }
+    }
+}

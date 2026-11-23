@@ -1,0 +1,112 @@
+package dev.potion.shared.protocol
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+// Espejo de hub/src/protocol/hub-messages.ts y session-event.ts. Fuente de verdad: los esquemas zod del hub.
+// El test de contrato (ProtocolFixturesTest) decodifica protocol/examples con estas clases.
+
+@Serializable
+enum class SessionState {
+    @SerialName("queued") Queued,
+    @SerialName("starting") Starting,
+    @SerialName("idle") Idle,
+    @SerialName("running") Running,
+    @SerialName("waiting_permission") WaitingPermission,
+    @SerialName("stopped") Stopped,
+    @SerialName("error") Error,
+    ;
+
+    /** El agente está ocupado: el compositor ofrece "detener" y los mensajes nuevos hacen steer. */
+    val isBusy: Boolean get() = this == Running || this == WaitingPermission || this == Starting
+
+    /** Se puede seguir escribiendo en la sesión. */
+    val isLive: Boolean get() = this != Stopped && this != Error
+}
+
+@Serializable
+data class PersonaSummary(
+    val id: String,
+    val name: String,
+    val role: String,
+    val model: String,
+    val color: String? = null,
+)
+
+@Serializable
+data class SessionSummary(
+    val id: String,
+    val personaId: String,
+    val projectDir: String,
+    val title: String,
+    val state: SessionState,
+    val parentSessionId: String? = null,
+    val createdAt: Long,
+    val updatedAt: Long,
+)
+
+@Serializable
+data class PermissionRequest(
+    val requestId: String,
+    val sessionId: String,
+    val personaId: String,
+    val toolName: String,
+    val displayName: String? = null,
+    val description: String? = null,
+    val inputSummary: String,
+    val blockedPath: String? = null,
+    val decisionReason: String? = null,
+    val defaultToNo: Boolean = false,
+    val canRemember: Boolean,
+    val createdAt: Long,
+)
+
+@Serializable
+data class QuotaWindow(val utilization: Double, val resetsAt: Long? = null)
+
+@Serializable
+data class Quota(
+    val status: String,
+    val fiveHour: QuotaWindow? = null,
+    val sevenDay: QuotaWindow? = null,
+    val updatedAt: Long,
+)
+
+@Serializable
+data class Usage(
+    val inputTokens: Long,
+    val outputTokens: Long,
+    val cacheReadTokens: Long,
+    val cacheCreationTokens: Long,
+)
+
+@Serializable
+enum class SendMode {
+    /** Entra en el turno en curso (o abre uno si la sesión está libre). */
+    @SerialName("steer") Steer,
+    /** Espera al final del turno. */
+    @SerialName("queue") Queue,
+}
+
+@Serializable
+enum class PermissionDecision { @SerialName("allow") Allow, @SerialName("deny") Deny }
+
+@Serializable
+enum class PermissionResolution { @SerialName("allow") Allow, @SerialName("deny") Deny, @SerialName("expired") Expired }
+
+@Serializable
+enum class NoticeLevel { @SerialName("info") Info, @SerialName("warning") Warning, @SerialName("error") Error }
+
+@Serializable
+data class FolderEntry(val name: String, val path: String, val isGit: Boolean)
+
+@Serializable
+data class FolderListing(val path: String, val parent: String? = null, val home: String, val entries: List<FolderEntry>)
+
+@Serializable
+data class GithubRepo(val nameWithOwner: String, val description: String = "", val isPrivate: Boolean, val updatedAt: String) {
+    val name: String get() = nameWithOwner.substringAfter('/')
+}
+
+@Serializable
+data class ClonedRepo(val path: String)

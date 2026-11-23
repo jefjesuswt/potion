@@ -1,0 +1,64 @@
+package dev.potion.shared.data
+
+import dev.potion.shared.client.HubApi
+import dev.potion.shared.protocol.HubMessage
+import dev.potion.shared.protocol.Requests
+import dev.potion.shared.protocol.SendMode
+import dev.potion.shared.protocol.SessionInterruptPayload
+import dev.potion.shared.protocol.SessionSendPayload
+import dev.potion.shared.protocol.SessionStartPayload
+import dev.potion.shared.protocol.SessionStopPayload
+import dev.potion.shared.protocol.SessionSummary
+import dev.potion.shared.protocol.SessionsListPayload
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+
+/** Lista de sesiones (las más recientes primero) y las órdenes sobre una sesión. */
+class SessionRepository(private val api: HubApi, scope: CoroutineScope) {
+    private val _sessions = MutableStateFlow<List<SessionSummary>>(emptyList())
+    val sessions: StateFlow<List<SessionSummary>> = _sessions.asStateFlow()
+
+    init {
+        scope.onMessage(api) { msg ->
+            // Una sesión que no conocemos (p. ej. un worker que lanzó el coordinador): pedimos la lista otra vez.
+            val sessionId = (msg as? HubMessage.Status)?.sessionId ?: (msg as? HubMessage.Event)?.envelope?.sessionId
+            if (sessionId != null && _sessions.value.none { it.id == sessionId }) runCatching { refresh() }
+            when (msg) {
+                is HubMessage.Status -> _sessions.update { list -> list.map { if (it.id == msg.sessionId) it.copy(state = msg.state) else it } }
+                is HubMessage.Event -> _sessions.update { list ->
+                    list.map { if (it.id == msg.envelope.sessionId && msg.envelope.ts > it.updatedAt) it.copy(updatedAt = msg.envelope.ts) else it }.sortedByRecent()
+                }
+                else -> Unit
+            }
+        }
+        scope.onEachConnect(api) { refresh() }
+    }
+
+    suspend fun refresh() {
+        _sessions.value = api.call(Requests.SessionsList, SessionsListPayload()).sortedByRecent()
+    }
+
+    /** [projectDir] null = sesión sin entorno (solo chatear). */
+    suspend fun start(personaId: String, projectDir: String?, text: String?, title: String? = null): SessionSummary {
+        val s = api.call(Requests.SessionStart, SessionStartPayload(personaId, projectDir, title, text?.takeIf { it.isNotBlank() }))
+        _sessions.update { list -> (listOf(s) + list.filter { it.id != s.id }).sortedByRecent() }
+        return s
+    }
+
+    suspend fun send(sessionId: String, text: String, mode: SendMode) {
+        api.call(Requests.SessionSend, SessionSendPayload(sessionId, text, mode))
+    }
+
+    suspend fun interrupt(sessionId: String, text: String? = null) {
+        api.call(Requests.SessionInterrupt, SessionInterruptPayload(sessionId, text?.takeIf { it.isNotBlank() }))
+    }
+
+    suspend fun stop(sessionId: String) {
+        api.call(Requests.SessionStop, SessionStopPayload(sessionId))
+    }
+
+    private fun List<SessionSummary>.sortedByRecent() = sortedByDescending { it.updatedAt }
+}

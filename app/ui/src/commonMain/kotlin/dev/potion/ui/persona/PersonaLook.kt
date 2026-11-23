@@ -1,0 +1,45 @@
+package dev.potion.ui.persona
+
+import dev.potion.shared.protocol.PersonaSummary
+import dev.potion.shared.protocol.SessionState
+import dev.potion.ui.mascot.MascotState
+
+/** Cómo se ve una persona: forma y color de su mascota, y si es el coordinador (estrella). */
+data class PersonaLook(val shape: String, val color: String, val primary: Boolean)
+
+object PersonaLooks {
+    // persona.yaml todavía solo tiene `color` con nombres genéricos (DIRECTION.md §7: falta `avatar`).
+    private val legacyColors = mapOf(
+        "purple" to "violet", "red" to "berry", "amber" to "honey", "yellow" to "honey", "blue" to "azure",
+        "pink" to "orchid", "green" to "moss", "orange" to "ember", "gray" to "slate", "grey" to "slate", "black" to "ink",
+    )
+    private val shapeByRole = mapOf("coordinador" to "flask", "worker" to "circle", "verificador" to "triangle", "revisor" to "hexagon")
+    private val fallbackColors = listOf("teal", "azure", "violet", "orchid", "moss", "ember", "honey", "berry")
+
+    fun of(p: PersonaSummary?): PersonaLook {
+        if (p == null) return PersonaLook("circle", "slate", primary = false)
+        val color = p.color?.let { legacyColors[it] ?: it } ?: fallbackColors[(p.id.hashCode() and 0x7fffffff) % fallbackColors.size]
+        return PersonaLook(shapeByRole[p.role] ?: "circle", color, primary = p.role == "coordinador")
+    }
+}
+
+/** El estado de la sesión es el indicador principal de la mascota. */
+fun SessionState?.toMascot(): MascotState = when (this) {
+    SessionState.Queued, SessionState.Starting -> MascotState.Starting
+    SessionState.Running -> MascotState.Running
+    SessionState.WaitingPermission -> MascotState.WaitingPermission
+    SessionState.Error -> MascotState.Error
+    SessionState.Stopped -> MascotState.Stopped
+    SessionState.Idle, null -> MascotState.Idle
+}
+
+/** Texto del estado (los colores nunca van solos). */
+fun SessionState.label(): String = when (this) {
+    SessionState.Queued -> "En cola"
+    SessionState.Starting -> "Arrancando"
+    SessionState.Idle -> "Lista"
+    SessionState.Running -> "Trabajando"
+    SessionState.WaitingPermission -> "Esperando permiso"
+    SessionState.Stopped -> "Detenida"
+    SessionState.Error -> "Error"
+}
