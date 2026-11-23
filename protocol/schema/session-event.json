@@ -1,5 +1,5 @@
 {
-  "protocolVersion": "0.5.0",
+  "protocolVersion": "0.6.0",
   "schema": {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "oneOf": [
@@ -112,6 +112,9 @@
             "type": "boolean"
           },
           "summary": {
+            "type": "string"
+          },
+          "output": {
             "type": "string"
           }
         },

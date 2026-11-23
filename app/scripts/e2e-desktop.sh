@@ -21,6 +21,10 @@ tools:
 YAML
 echo "Respondes en español, muy breve. Haces exactamente lo que se te pide." > "$WORK/home/personas/kai/soul.md"
 echo "port: $PORT" > "$WORK/home/config.yaml"
+# El proyecto es un repo git con un commit, para que la vista "Changes" tenga algo que comparar.
+git -C "$WORK/project" init -q -b main && echo "# e2e" > "$WORK/project/README.md" \
+  && git -C "$WORK/project" -c user.email=e2e@potion -c user.name=e2e add . \
+  && git -C "$WORK/project" -c user.email=e2e@potion -c user.name=e2e commit -q -m inicio
 
 (cd "$HUB" && POTION_HOME="$WORK/home" exec bun src/main.ts) > "$WORK/hub.log" 2>&1 &
 HUB_PID=$!

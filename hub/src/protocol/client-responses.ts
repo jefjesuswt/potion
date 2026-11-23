@@ -2,7 +2,7 @@ import { z } from "zod";
 import { Card } from "./board.ts";
 import { ModelOption } from "./session-settings.ts";
 import type { ClientMessageType } from "./client-messages.ts";
-import { FolderListing, GithubRepo, HubMessages, PermissionRequest, PersonaSummary, SessionSummary } from "./hub-messages.ts";
+import { FolderListing, GithubRepo, HubMessages, MemoryNote, WorkspaceChanges, PermissionRequest, PersonaSummary, SessionSummary } from "./hub-messages.ts";
 
 /** Respuesta sin contenido: `ack.result` es null. */
 const Empty = z.null();
@@ -26,6 +26,9 @@ export const ClientResponses = {
   "session.interrupt": Empty,
   "session.stop": Empty,
   "session.history": z.array(StoredSessionEvent),
+  "session.changes": WorkspaceChanges,
+  "session.diff": z.object({ path: z.string(), diff: z.string() }),
+  "persona.memory": z.array(MemoryNote),
   "permissions.list": z.array(PermissionRequest),
   "permission.respond": Empty,
   "fs.list": FolderListing,

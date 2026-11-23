@@ -35,6 +35,12 @@ export const ClientMessages = {
     afterSeq: z.number().int().nonnegative().optional(),
     limit: z.number().int().positive().max(1000).optional(),
   }),
+  /** Rama y archivos cambiados en la carpeta de la sesión (git). */
+  "session.changes": z.object({ sessionId: z.string() }),
+  /** Diff de un archivo de la carpeta de la sesión frente a HEAD. */
+  "session.diff": z.object({ sessionId: z.string(), path: z.string().min(1) }),
+  /** Índice de memoria de una persona (MEMORY.md). */
+  "persona.memory": z.object({ personaId: z.string() }),
   "permissions.list": z.object({}),
   "permission.respond": z.object({
     requestId: z.string(),

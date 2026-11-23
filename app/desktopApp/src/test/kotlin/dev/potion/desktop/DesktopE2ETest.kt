@@ -14,7 +14,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
@@ -69,10 +69,23 @@ class DesktopE2ETest {
                 // 2. Llega la tarjeta de permiso y se aprueba con el botón.
                 waitText("Allow", 120)
                 shot("4-permiso")
-                onAllNodesWithText("Allow")[0].performClick()
-                waitText("Turn finished", 120)
+                approveUntilTurnEnds()
                 waitUntil(timeoutMillis = 5_000) { onAllNodesWithText("potion-e2e-ok", substring = true).fetchSemanticsNodes().size >= 2 }
                 shot("5-bash-aprobado")
+
+                // Panel derecho: la terminal muestra el Bash, "Changes" el archivo nuevo y el entorno la rama.
+                onNodeWithContentDescription("Terminal").performClick()
+                waitText("$ touch potion-e2e-ok.txt", 10)
+                onNodeWithContentDescription("Changes").performClick()
+                waitText("potion-e2e-ok.txt", 20)
+                waitText("Branch · main", 10)
+                shot("5b-panel-cambios")
+                onNodeWithContentDescription("Environment").performClick()
+                waitText("Background tasks", 10)
+                onNodeWithContentDescription("Agent screen").performClick()
+                waitText("Last:", 10)
+                shot("5c-panel-agente")
+                onNodeWithContentDescription("Close panel").performClick()
 
                 // 3. Steer: con el agente trabajando, un mensaje nuevo cambia el rumbo del turno en curso.
                 send("Escribe un poema de 40 versos sobre pociones, verso a verso.")
@@ -121,6 +134,17 @@ class DesktopE2ETest {
         waitUntil(timeoutMillis = 10_000) { onAllNodesWithTag("crumb:$path").fetchSemanticsNodes().isNotEmpty() }
     }
 
+    /**
+     * Aprueba cada tarjeta de permiso que llegue hasta que el turno termine: el agente a veces
+     * decide comprobar algo con un segundo comando, y eso no debe romper la prueba.
+     */
+    private fun ComposeUiTest.approveUntilTurnEnds(timeoutMs: Long = 180_000) {
+        waitUntil(timeoutMillis = timeoutMs) {
+            onAllNodesWithText("Allow").fetchSemanticsNodes().firstOrNull()?.let { onAllNodesWithText("Allow")[0].performClick() }
+            onAllNodesWithText("Turn finished", substring = true).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
     private fun ComposeUiTest.waitText(text: String, seconds: Long) =
         waitUntil(timeoutMillis = seconds * 1000) { onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
 
@@ -133,7 +157,8 @@ class DesktopE2ETest {
 
     private fun ComposeUiTest.shot(name: String) {
         val f = File(evidence, "$name.png")
-        ImageIO.write(onRoot().captureToImage().toAwtImage(), "png", f)
+        // La primera raíz es la ventana; las demás, popups (tooltips, menús).
+        ImageIO.write(onAllNodes(isRoot())[0].captureToImage().toAwtImage(), "png", f)
         println("evidencia: ${f.absolutePath}")
     }
 

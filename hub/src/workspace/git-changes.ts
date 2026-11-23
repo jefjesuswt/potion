@@ -1,0 +1,93 @@
+import { existsSync, readFileSync, statSync } from "node:fs";
+import { isAbsolute, join, relative, resolve } from "node:path";
+import { DomainError } from "../shared/domain-error.ts";
+import { runCommand, type RunCommand } from "../shared/run-command.ts";
+
+export type ChangedFile = { path: string; status: string; added: number; removed: number };
+export type WorkspaceChanges = { projectDir: string; isGit: boolean; branch: string | null; files: ChangedFile[] };
+
+/** Lo que una sesión ha cambiado en su carpeta, según git: rama, archivos con +/− y el diff de cada uno. */
+export class GitChanges {
+  constructor(private readonly run: RunCommand = runCommand) {}
+
+  changes(projectDir: string): WorkspaceChanges {
+    const top = this.git(projectDir, ["rev-parse", "--show-toplevel"]);
+    if (!top.ok) return { projectDir, isGit: false, branch: null, files: [] };
+    const branch = this.git(projectDir, ["rev-parse", "--abbrev-ref", "HEAD"]);
+    // Con -z los nombres raros (espacios, comillas) llegan tal cual.
+    const status = this.git(projectDir, ["status", "--porcelain=v1", "-z", "--untracked-files=all", "--", "."]);
+    const numstat = this.git(projectDir, ["diff", "--numstat", "-z", "HEAD", "--", "."]);
+    const counts = parseNumstat(numstat.ok ? numstat.out : "");
+    const files = parseStatus(status.ok ? status.out : "").map((f) => ({
+      ...f,
+      // Un archivo nuevo sin seguimiento no sale en el diff: sus líneas cuentan todas como añadidas.
+      ...(counts.get(f.path) ?? { added: f.status === "??" ? lineCount(join(projectDir, f.path)) : 0, removed: 0 }),
+    }));
+    return { projectDir, isGit: true, branch: branch.ok ? branch.out.trim() : null, files };
+  }
+
+  /** Diff unificado de un archivo frente a HEAD (o entero, si es nuevo y git aún no lo conoce). */
+  diff(projectDir: string, path: string): string {
+    const abs = resolve(projectDir, path);
+    const rel = relative(projectDir, abs);
+    if (rel.startsWith("..") || isAbsolute(rel)) throw new DomainError("invalid_path", `Outside the project: ${path}`);
+    const tracked = this.git(projectDir, ["ls-files", "--error-unmatch", "--", rel]).ok;
+    if (tracked) {
+      const r = this.git(projectDir, ["diff", "HEAD", "--", rel]);
+      return r.ok ? r.out : "";
+    }
+    if (!existsSync(abs)) return "";
+    // Archivo nuevo sin seguimiento: --no-index sale con 1 cuando hay diferencias, que es lo normal.
+    return this.run(["git", "-C", projectDir, "diff", "--no-index", "--", "/dev/null", rel]).out;
+  }
+
+  private git(cwd: string, args: string[]) {
+    return this.run(["git", "-C", cwd, ...args]);
+  }
+}
+
+/** `git status --porcelain -z`: "XY ruta\0" (con renombres: "R  nueva\0vieja\0"). */
+export function parseStatus(out: string): { path: string; status: string }[] {
+  const parts = out.split("\0").filter(Boolean);
+  const files: { path: string; status: string }[] = [];
+  for (let i = 0; i < parts.length; i++) {
+    const entry = parts[i]!;
+    const xy = entry.slice(0, 2);
+    files.push({ path: entry.slice(3), status: xy.trim() || "M" });
+    if (xy.includes("R") || xy.includes("C")) i++; // la ruta vieja viene a continuación
+  }
+  return files;
+}
+
+/** `git diff --numstat -z`: "añadidas\teliminadas\truta\0" ("-" en binarios). */
+export function parseNumstat(out: string): Map<string, { added: number; removed: number }> {
+  const m = new Map<string, { added: number; removed: number }>();
+  const parts = out.split("\0").filter(Boolean);
+  for (let i = 0; i < parts.length; i++) {
+    const [a, r, p] = parts[i]!.split("\t");
+    let path = p ?? "";
+    if (path === "") {
+      // Renombre: "añadidas\teliminadas\t\0vieja\0nueva\0". Cuenta la ruta nueva.
+      path = parts[i + 2] ?? "";
+      i += 2;
+    }
+    m.set(path, { added: Number(a) || 0, removed: Number(r) || 0 });
+  }
+  return m;
+}
+
+
+const MAX_COUNTED_BYTES = 2_000_000;
+
+/** Líneas de un archivo de texto (0 si es binario, enorme o ilegible). */
+function lineCount(path: string): number {
+  try {
+    if (statSync(path).size > MAX_COUNTED_BYTES) return 0;
+    const text = readFileSync(path);
+    if (text.includes(0)) return 0; // binario
+    const s = text.toString("utf8");
+    return s.length === 0 ? 0 : s.split("\n").length - (s.endsWith("\n") ? 1 : 0);
+  } catch {
+    return 0;
+  }
+}

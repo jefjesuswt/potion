@@ -10,6 +10,7 @@ import dev.potion.shared.data.PersonaRepository
 import dev.potion.shared.data.QuotaRepository
 import dev.potion.shared.data.SessionRepository
 import dev.potion.shared.data.TranscriptRepository
+import dev.potion.shared.data.WorkspaceRepository
 import dev.potion.shared.transport.HubSocket
 import dev.potion.shared.transport.KtorHubSocket
 import kotlinx.coroutines.CoroutineScope
@@ -47,6 +48,7 @@ class PotionGraph(
     val quota = QuotaRepository(hub, scope)
     val environments = EnvironmentRepository(hub)
     val models = ModelRepository(hub, scope)
+    val workspace = WorkspaceRepository(hub)
 
     init {
         hub.start()

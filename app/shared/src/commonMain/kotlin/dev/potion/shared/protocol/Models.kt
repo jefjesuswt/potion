@@ -141,3 +141,17 @@ data class GithubRepo(val nameWithOwner: String, val description: String = "", v
 
 @Serializable
 data class ClonedRepo(val path: String)
+
+/** Un archivo cambiado en la carpeta de una sesión (git). `status`: "M", "A", "D", "R" o "??" (nuevo). */
+@Serializable
+data class ChangedFile(val path: String, val status: String, val added: Int, val removed: Int)
+
+@Serializable
+data class WorkspaceChanges(val projectDir: String, val isGit: Boolean, val branch: String? = null, val files: List<ChangedFile> = emptyList())
+
+@Serializable
+data class FileDiff(val path: String, val diff: String)
+
+/** Un recuerdo del índice de memoria de una persona. */
+@Serializable
+data class MemoryNote(val title: String, val file: String, val hook: String = "")

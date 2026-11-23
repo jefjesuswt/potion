@@ -1,5 +1,5 @@
 {
-  "protocolVersion": "0.5.0",
+  "protocolVersion": "0.6.0",
   "responses": {
     "hello": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -504,6 +504,9 @@
                   },
                   "summary": {
                     "type": "string"
+                  },
+                  "output": {
+                    "type": "string"
                   }
                 },
                 "required": [
@@ -594,6 +597,99 @@
           "sessionId",
           "ts",
           "event"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "session.changes": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "projectDir": {
+          "type": "string"
+        },
+        "isGit": {
+          "type": "boolean"
+        },
+        "branch": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "added": {
+                "type": "number"
+              },
+              "removed": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "path",
+              "status",
+              "added",
+              "removed"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "projectDir",
+        "isGit",
+        "branch",
+        "files"
+      ],
+      "additionalProperties": false
+    },
+    "session.diff": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "diff": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "diff"
+      ],
+      "additionalProperties": false
+    },
+    "persona.memory": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "file": {
+            "type": "string"
+          },
+          "hook": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "file",
+          "hook"
         ],
         "additionalProperties": false
       }

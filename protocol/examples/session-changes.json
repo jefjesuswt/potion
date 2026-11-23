@@ -1,0 +1,10 @@
+{
+  "projectDir": "/home/user/coding/potion",
+  "isGit": true,
+  "branch": "potion/kai-login",
+  "files": [
+    { "path": "app/shared/ui/login/LoginScreen.kt", "status": "M", "added": 88, "removed": 4 },
+    { "path": "app/shared/ui/login/LoginViewModel.kt", "status": "??", "added": 41, "removed": 0 },
+    { "path": "app/shared/ui/PotionTextField.kt", "status": "M", "added": 6, "removed": 9 }
+  ]
+}

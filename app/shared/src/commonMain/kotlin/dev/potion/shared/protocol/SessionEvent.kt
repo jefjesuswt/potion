@@ -24,7 +24,8 @@ sealed interface SessionEvent {
     data class ToolUse(val toolUseId: String, val name: String, val summary: String, val input: JsonElement? = null) : SessionEvent
 
     @Serializable @SerialName("tool_result")
-    data class ToolResult(val toolUseId: String, val isError: Boolean, val summary: String) : SessionEvent
+    /** [summary]: una línea para el chat. [output]: la salida con sus líneas, para la terminal (falta en eventos antiguos). */
+    data class ToolResult(val toolUseId: String, val isError: Boolean, val summary: String, val output: String? = null) : SessionEvent
 
     @Serializable @SerialName("turn_end")
     data class TurnEnd(val outcome: Outcome, val numTurns: Int, val costUsd: Double, val usage: Usage) : SessionEvent {

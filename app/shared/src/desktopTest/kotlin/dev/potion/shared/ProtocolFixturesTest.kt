@@ -51,6 +51,11 @@ class ProtocolFixturesTest {
         assertEquals("potion", read("github-repos.json", ListSerializer(GithubRepo.serializer())).first().name)
     }
 
+    @Test fun cambiosYMemoria() {
+        assertEquals(41, read("session-changes.json", dev.potion.shared.protocol.WorkspaceChanges.serializer()).files[1].added)
+        assertEquals("kvm-turn", read("persona-memory.json", ListSerializer(dev.potion.shared.protocol.MemoryNote.serializer()))[1].hook)
+    }
+
     @Test fun sessionEventsCubrenTodosLosTipos() {
         val list = read("session-events.json", ListSerializer(SessionEventEnvelope.serializer()))
         val kinds = list.map { it.event::class }.toSet()

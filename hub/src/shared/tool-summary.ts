@@ -23,3 +23,17 @@ export function truncate(text: string, max = MAX): string {
   const oneLine = text.replace(/\s+/g, " ").trim();
   return oneLine.length > max ? `${oneLine.slice(0, max - 1)}…` : oneLine;
 }
+
+const OUTPUT_MAX = 4_000;
+
+/**
+ * Salida de una herramienta para mostrarla tal cual (con saltos de línea). Si es muy larga se queda
+ * con el principio y el final, que es lo que suele importar en una salida de terminal.
+ */
+export function clipOutput(text: string, max = OUTPUT_MAX): string {
+  const t = text.replace(/\s+$/, "");
+  if (t.length <= max) return t;
+  const head = Math.floor(max * 0.4);
+  const tail = max - head;
+  return `${t.slice(0, head)}\n… (${t.length - max} characters omitted) …\n${t.slice(t.length - tail)}`;
+}

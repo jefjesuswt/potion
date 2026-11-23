@@ -1,10 +1,11 @@
 import { dirname, join } from "node:path";
 import { createHubBus } from "./hub-events.ts";
 import { Router } from "./api/router.ts";
-import { boardHandlers, modelHandlers, personaHandlers, permissionHandlers, sessionHandlers, workspaceHandlers } from "./api/handlers.ts";
+import { boardHandlers, changesHandlers, modelHandlers, personaHandlers, permissionHandlers, sessionHandlers, workspaceHandlers } from "./api/handlers.ts";
 import { FolderBrowser } from "./workspace/folder-browser.ts";
 import { FALLBACK_MODELS, ModelCatalog } from "./models/model-catalog.ts";
 import { GithubRepos } from "./workspace/github-repos.ts";
+import { GitChanges } from "./workspace/git-changes.ts";
 import { BoardService } from "./board/board-service.ts";
 import { CardRepository } from "./store/card-repository.ts";
 import { startWsServer } from "./api/ws-server.ts";
@@ -49,6 +50,7 @@ export type HubOptions = {
   /** Explorador de carpetas y repos de GitHub (los tests pasan unos falsos). */
   folders?: FolderBrowser;
   github?: GithubRepos;
+  git?: GitChanges;
   /** Carpeta de datos de Potion (~/.potion). Por defecto, la que contiene personasDir. */
   home?: string;
   /** Runtime por defecto ("claude"). */
@@ -128,6 +130,7 @@ export function createHub(o: HubOptions) {
     .register(personaHandlers(personas))
     .register(sessionHandlers(sessions, sessionQueries))
     .register(modelHandlers(models))
+    .register(changesHandlers(sessionQueries, o.git ?? new GitChanges()))
     .register(permissionHandlers(permissions))
     .register(boardHandlers(board))
     .register(workspaceHandlers(o.folders ?? new FolderBrowser(), o.github ?? new GithubRepos()));
