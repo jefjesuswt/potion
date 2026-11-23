@@ -1,5 +1,5 @@
 {
-  "protocolVersion": "0.10.0",
+  "protocolVersion": "0.11.0",
   "messages": {
     "hello": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -695,6 +695,53 @@
         "cardId",
         "verdict",
         "reason"
+      ]
+    },
+    "debates.list": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {}
+    },
+    "debate.start": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "topic": {
+          "type": "string",
+          "minLength": 1
+        },
+        "personaIds": {
+          "minItems": 2,
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "maxTurns": {
+          "default": 20,
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "projectDir": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "topic",
+        "personaIds"
+      ]
+    },
+    "debate.close": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "debateId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "debateId"
       ]
     }
   }

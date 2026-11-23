@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { Card } from "./board.ts";
+import { Debate } from "./debate.ts";
 import { ModelOption, RuntimeUsage } from "./session-settings.ts";
 import type { ClientMessageType } from "./client-messages.ts";
 import { PersonaProfile, UserProfile } from "./persona-config.ts";
@@ -52,6 +53,9 @@ export const ClientResponses = {
   "evidence.link": z.object({ path: z.string(), expiresAt: z.number() }),
   "verdict.submit": Card,
   "card.review": SessionSummary,
+  "debates.list": z.array(Debate),
+  "debate.start": Debate,
+  "debate.close": Debate,
 } as const satisfies Record<ClientMessageType, z.ZodType>;
 
 export type ClientResponse<T extends ClientMessageType> = z.infer<(typeof ClientResponses)[T]>;

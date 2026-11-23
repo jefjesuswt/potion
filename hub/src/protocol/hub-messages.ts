@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { SessionEvent, SessionState } from "./session-event.ts";
 import { Card } from "./board.ts";
+import { Debate } from "./debate.ts";
 import { ErrorCode } from "./error-codes.ts";
 import { EffortLevel, PermissionMode, SessionSettings } from "./session-settings.ts";
 
@@ -76,6 +77,8 @@ export const HubMessages = {
   "permission.resolved": z.object({ requestId: z.string(), decision: z.enum(["allow", "deny", "expired"]) }),
   quota: Quota,
   "board.changed": Card,
+  /** Un debate cambió: le toca a otro, alguien habló o pasó, o se cerró. */
+  "debate.changed": Debate,
   notice: z.object({ level: z.enum(["info", "warning", "error"]), message: z.string() }),
 } as const;
 

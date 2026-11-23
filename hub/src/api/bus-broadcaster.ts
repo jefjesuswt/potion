@@ -10,6 +10,7 @@ const FORWARDED: (keyof HubEvents & HubMessageType)[] = [
   "permission.resolved",
   "quota",
   "board.changed",
+  "debate.changed",
   "notice",
 ];
 

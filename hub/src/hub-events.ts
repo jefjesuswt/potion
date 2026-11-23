@@ -12,6 +12,7 @@ export type HubEvents = {
   "permission.resolved": HubPayload<"permission.resolved">;
   quota: HubPayload<"quota">;
   "board.changed": HubPayload<"board.changed">;
+  "debate.changed": HubPayload<"debate.changed">;
   notice: HubPayload<"notice">;
   // ---- eventos de dominio (no salen hacia la app) ----
   /** Un turno terminó. `lastText` es el último texto del agente en ese turno, recortado. */
