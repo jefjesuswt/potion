@@ -9,6 +9,8 @@ import dev.potion.shared.protocol.CardMovePayload
 import dev.potion.shared.protocol.CardStatus
 import dev.potion.shared.protocol.HubMessage
 import dev.potion.shared.protocol.Requests
+import dev.potion.shared.protocol.VerdictSubmitPayload
+import dev.potion.shared.protocol.VerdictValue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -41,6 +43,10 @@ class BoardRepository(private val api: HubApi, scope: CoroutineScope) {
 
     suspend fun comment(cardId: String, text: String): Card =
         api.call(Requests.CardComment, CardCommentPayload(cardId, text)).also(::upsert)
+
+    /** Desde la app el veredicto es tuyo: un PASS cuenta como "de otra sesión" y la tarjeta pasa a Verified. */
+    suspend fun verdict(cardId: String, verdict: VerdictValue, reason: String, evidenceIds: List<String>): Card =
+        api.call(Requests.VerdictSubmit, VerdictSubmitPayload(cardId, verdict, reason, evidenceIds)).also(::upsert)
 
     private fun upsert(card: Card) = _cards.update { list ->
         if (list.any { it.id == card.id }) list.map { if (it.id == card.id) card else it } else list + card

@@ -297,7 +297,7 @@ potion/
 | **1a. Hub** ✅ | Hub con personas, N sesiones, chat, permisos, steer, interrupt, cuota y replay (docs/decisions/0003) | Un cliente abre una sesión, aprueba un Bash, hace steer e interrupt contra Claude real (`hub/scripts/smoke.ts`) |
 | **1b. UI** ✅ prototipos aprobados (`design/prototypes`) | Pantallas del UI-BRIEF con fixtures (agente de diseño) | Previews de todas las pantallas y estados |
 | **1c. App conectada** 🟡 escritorio probado de punta a punta; falta el móvil (docs/decisions/0010) | Capa de datos KMP (modelos, cliente WS, estado) unida a la UI | Desde el móvil abres una sesión nueva, escribes, haces steer e interrupt, y apruebas un `Bash` con un botón |
-| **2. Personas + kanban** ✅ (hub; tablero y evidencia en la app: docs/decisions/0013) | `soul.md`, memoria, varias personas, tablero, push | Dos personas con memoria propia; una tarjeta recorre el tablero; llega una notificación con acciones |
+| **2. Personas + kanban** ✅ (hub; tablero y evidencia en la app: docs/decisions/0013, 0014, 0015 y 0016) | `soul.md`, memoria, varias personas, tablero, push | Dos personas con memoria propia; una tarjeta recorre el tablero; llega una notificación con acciones |
 | **3. Coordinador** ✅ (docs/decisions/0008) | MCP `potion`, roles y reglas de transición | El coordinador lanza 2 workers en worktrees, le cambias la tarea a uno a través del coordinador, y nada llega a "Verificado" sin un PASS ajeno |
 | **4. Verificación + evals** 🟡 eval a ciegas y skills hechos; falta la tarjeta real de la app (1c), docs/decisions/0009 | `control-android`, feature map, revisor con opencode, eval a ciegas, `decisions.tsv` | Una tarjeta real de la app pasa con video y capturas; el revisor puntúa dos variantes de un `soul.md` a ciegas |
 

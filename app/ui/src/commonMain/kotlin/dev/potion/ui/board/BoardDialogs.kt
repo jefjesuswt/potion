@@ -51,17 +51,20 @@ fun NewCardDialog(projects: List<String>, initialProject: String?, onCreate: (Ne
     }
 }
 
-/** Bloquear exige motivo (SPEC §11): se pide antes de mandar el movimiento. */
+/**
+ * Pide un motivo antes de mandar algo que lo exige: bloquear (SPEC §11) o dar un veredicto.
+ * [confirm] es el texto del botón.
+ */
 @Composable
-fun BlockReasonDialog(cardTitle: String, onBlock: (String) -> Unit, onDismiss: () -> Unit) {
+fun ReasonDialog(title: String, question: String, confirm: String, onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
     var reason by remember { mutableStateOf("") }
     PotionDialog(
-        "Block «$cardTitle»", onDismiss,
+        title, onDismiss,
         actions = {
             TextButton(onDismiss) { Text("Cancel") }
-            PrimaryPill("Block", { onBlock(reason.trim()) }, enabled = reason.isNotBlank())
+            PrimaryPill(confirm, { onConfirm(reason.trim()) }, enabled = reason.isNotBlank())
         },
     ) { mod ->
-        OutlinedTextField(reason, { reason = it }, label = { Text("Why is it blocked?") }, minLines = 3, modifier = mod)
+        OutlinedTextField(reason, { reason = it }, label = { Text(question) }, minLines = 3, modifier = mod)
     }
 }

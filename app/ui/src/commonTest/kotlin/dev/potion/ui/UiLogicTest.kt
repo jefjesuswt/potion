@@ -18,8 +18,15 @@ import dev.potion.ui.persona.PersonaLooks
 import dev.potion.ui.sessions.PersonaGroup
 import dev.potion.shared.protocol.CardStatus
 import dev.potion.ui.board.EvidenceView
+import dev.potion.ui.board.takesVerdict
+import dev.potion.ui.app.NavItem
+import dev.potion.ui.app.settingsSection
+import dev.potion.ui.chat.resetsIn
+import dev.potion.ui.settings.SettingsSection
+import dev.potion.ui.settings.filterSections
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class UiLogicTest {
     private fun session(id: String, persona: String, state: SessionState, updated: Long = 1) =
@@ -108,10 +115,98 @@ class UiLogicTest {
     @Test fun laEvidenciaSeAbreSegunSuTipoYLaHoraEsRelativa() {
         assertEquals(EvidenceView.Image, dev.potion.ui.board.evidenceView("login-after.PNG"))
         assertEquals(EvidenceView.Video, dev.potion.ui.board.evidenceView("flow.mp4"))
-        assertEquals(EvidenceView.Text, dev.potion.ui.board.evidenceView("decisions.tsv"))
+        assertEquals(EvidenceView.Table, dev.potion.ui.board.evidenceView("decisions.tsv"))
         assertEquals(EvidenceView.External, dev.potion.ui.board.evidenceView("trace.zip"))
         assertEquals("now", dev.potion.ui.board.ago(1_000, 30_000))
         assertEquals("5 min ago", dev.potion.ui.board.ago(0, 5 * 60_000))
         assertEquals("2 d ago", dev.potion.ui.board.ago(0, 49 * 3_600_000L))
+    }
+
+    @Test fun elTsvSeLeeComoTablaYLasFilasCortasSeRellenan() {
+        val rows = dev.potion.ui.board.parseTsv("time\tphase\tresult\r\n12:02\tPlan\tdone\n\n12:15\tVerify\n")
+        assertEquals(listOf(listOf("time", "phase", "result"), listOf("12:02", "Plan", "done"), listOf("12:15", "Verify", "")), rows)
+        assertEquals(emptyList(), dev.potion.ui.board.parseTsv(""))
+    }
+
+    @Test fun laNuevaVerificacionSePideAQuienDioUnFailOBlocked() {
+        val vera = dev.potion.shared.protocol.Actor.Session("s-vera", "vera")
+        fun card(vararg v: Pair<dev.potion.shared.protocol.VerdictValue, dev.potion.shared.protocol.Actor>) = dev.potion.shared.protocol.Card(
+            "c1", "/p", "Login", "", status = CardStatus.Review, assignees = emptyList(), evidence = emptyList(), comments = emptyList(), createdAt = 1, updatedAt = 1,
+            verdicts = v.mapIndexed { i, (value, by) -> dev.potion.shared.protocol.Verdict("v$i", value, "r", emptyList(), by, 1) },
+        )
+        val P = dev.potion.shared.protocol.VerdictValue.PASS
+        val F = dev.potion.shared.protocol.VerdictValue.FAIL
+        assertEquals(vera, dev.potion.ui.board.reverifyTarget(card(P to vera, F to vera)))
+        assertEquals(null, dev.potion.ui.board.reverifyTarget(card(F to vera, P to vera)), "el último manda")
+        assertEquals(null, dev.potion.ui.board.reverifyTarget(card(F to dev.potion.shared.protocol.Actor.Human)), "a ti no se te pide")
+        assertEquals(null, dev.potion.ui.board.reverifyTarget(card()))
+        assertTrue(dev.potion.ui.board.reverifyMessage(card()).contains("c1"))
+        assertEquals(listOf(CardStatus.InProgress, CardStatus.Review, CardStatus.Verified, CardStatus.Blocked), CardStatus.entries.filter { it.takesVerdict() })
+    }
+
+    @Test fun alSoltarElDestinoEsLaColumnaBajoElPuntero() {
+        val drag = dev.potion.ui.board.CardDrag()
+        val card = dev.potion.shared.protocol.Card(
+            "c1", "/p", "Login", "", status = CardStatus.Review, assignees = emptyList(), evidence = emptyList(), verdicts = emptyList(), comments = emptyList(), createdAt = 1, updatedAt = 1,
+        )
+        drag.place(CardStatus.Review, androidx.compose.ui.geometry.Rect(0f, 0f, 100f, 500f))
+        drag.place(CardStatus.Verified, androidx.compose.ui.geometry.Rect(110f, 0f, 210f, 500f))
+        drag.start(card, androidx.compose.ui.geometry.Offset(40f, 30f), androidx.compose.ui.unit.IntSize(80, 60), androidx.compose.ui.geometry.Offset(10f, 10f))
+        drag.by(androidx.compose.ui.geometry.Offset(20f, 0f))
+        assertEquals(null, drag.target, "sigue en su columna")
+        drag.by(androidx.compose.ui.geometry.Offset(100f, 30f))
+        assertEquals(CardStatus.Verified, drag.target)
+        assertEquals(androidx.compose.ui.geometry.Offset(160f, 60f), drag.ghostTopLeft, "la copia sigue al puntero")
+        assertEquals(card to CardStatus.Verified, drag.drop())
+        assertEquals(null, drag.card)
+        drag.start(card, androidx.compose.ui.geometry.Offset(40f, 30f), androidx.compose.ui.unit.IntSize(80, 60), androidx.compose.ui.geometry.Offset(10f, 10f))
+        drag.by(androidx.compose.ui.geometry.Offset(0f, 900f))
+        assertEquals(null, drag.drop(), "fuera de toda columna")
+    }
+
+    @Test fun lasColumnasDeLaTablaLlenanElAnchoSinBajarDelMinimo() {
+        fun widths(available: Float) = dev.potion.ui.board.tsvColumnWidths(listOf(50f, 100f, 300f), available, 96f).map { kotlin.math.round(it * 10) / 10 }
+        assertEquals(listOf(111.1f, 222.2f, 666.7f), widths(1000f), "sobra: todo escala")
+        assertEquals(listOf(50f, 97.1f, 152.9f), widths(300f), "falta: se reparte a quien no llega a su ancho")
+        assertEquals(listOf(50f, 96f, 96f), widths(200f), "no cabe: el mínimo, con scroll")
+    }
+
+    @Test fun elTableroPoneEnCadaFilaLasColumnasQueCaben() {
+        fun grid(w: Float) = dev.potion.ui.board.boardGrid(w, 7, 220f, 12f)
+        assertEquals(dev.potion.ui.board.BoardGrid(3, 294f), grid(906f), "~910 dp: 3 por fila")
+        assertEquals(7, grid(1700f).perRow, "pantalla ancha: todas en una fila")
+        assertEquals(dev.potion.ui.board.BoardGrid(1, 150f), grid(150f), "móvil estrecho: una por fila, a todo el ancho")
+    }
+
+    @Test fun laBusquedaDelSidebarFiltraPersonasYSesiones() {
+        fun session(id: String, persona: String, title: String) = SessionSummary(id, persona, "/p/potion", title, dev.potion.shared.protocol.SessionState.Idle, createdAt = 1, updatedAt = 1)
+        val personas = listOf(PersonaSummary("ada", "Ada", "coordinador", "opus"), PersonaSummary("kai", "Kai", "worker", "sonnet"))
+        val groups = PersonaGroup.build(personas, listOf(session("s1", "kai", "pantalla de login"), session("s2", "kai", "bug del carrito")))
+        val f = { q: String -> dev.potion.ui.sessions.filterGroups(groups, q).map { g -> g.persona.id to g.sessions.map { it.id } } }
+        assertEquals(listOf("ada" to emptyList<String>(), "kai" to listOf("s1", "s2")), f(" "))
+        assertEquals(listOf("kai" to listOf("s1", "s2")), f("SONNET"), "por modelo: con todas sus sesiones")
+        assertEquals(listOf("kai" to listOf("s2")), f("carrito"), "por sesión: solo las que coinciden")
+        assertEquals(listOf("ada" to emptyList<String>()), f("coordinator"), "por rol, en inglés")
+        assertEquals(emptyList(), f("nadie"))
+    }
+
+    @Test fun reinicioDeLaCuotaEnTiempoRelativo() {
+        val now = 1_000_000_000L * 1000
+        val sec = now / 1000
+        assertEquals("Resets in 25 min", resetsIn(sec + 25 * 60, now))
+        assertEquals("Resets in 2 h 10 min", resetsIn(sec + 130 * 60, now))
+        assertEquals("Resets in 5 h", resetsIn(sec + 5 * 3600, now))
+        assertEquals("Resets in 3 d", resetsIn(sec + 3 * 86_400 + 60, now))
+        assertEquals("Resets now", resetsIn(sec - 10, now))
+        assertEquals("Reset time unknown", resetsIn(null, now))
+    }
+
+    @Test fun busquedaDeAjustesYSeccionDelPie() {
+        assertEquals(SettingsSection.entries, filterSections(" "))
+        assertEquals(listOf(SettingsSection.Models), filterSections("effort"))
+        assertEquals(listOf(SettingsSection.Providers), filterSections("opencode"))
+        assertEquals(listOf(SettingsSection.General), filterSections("Dark"))
+        assertEquals(SettingsSection.Evals, NavItem.Evals.settingsSection())
+        assertEquals(null, NavItem.Permissions.settingsSection())
     }
 }

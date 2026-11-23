@@ -1,26 +1,16 @@
 package dev.potion.ui.chat
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Text
-import androidx.compose.material3.TooltipBox
-import androidx.compose.material3.TooltipDefaults
-import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -28,32 +18,33 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import dev.potion.shared.protocol.EffortLevel
 import dev.potion.shared.protocol.ModelOption
 import dev.potion.shared.protocol.PermissionMode
+import dev.potion.shared.protocol.Quota
 import dev.potion.shared.protocol.SessionSettings
-import dev.potion.ui.components.PotionIcons
 import dev.potion.ui.theme.Potion
 import dev.potion.ui.theme.PotionShapes
 
 /**
- * Pie del compositor (prototipo: `.cfoot`): fuera de la caja, a la derecha y sin fondo.
- * `Opus 5.5 · Medium ▾` (modelo y esfuerzo) · `Auto ▾` (modo de permisos) · anillo de contexto.
+ * Pie del compositor, como en Claude Code: fuera de la caja, a la derecha y sin fondo.
+ * `Opus 5.5 High` (modelo y esfuerzo) · `Auto` (modo de permisos) · anillo de uso del plan ([UsageRing]).
  */
 @Composable
 fun ComposerFooter(
     settings: SessionSettings,
     models: List<ModelOption>,
     contextTokens: Long,
+    quota: Quota?,
     onChange: (SessionSettings) -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
@@ -65,39 +56,55 @@ fun ComposerFooter(
     ) {
         ModelPicker(settings, models, enabled, onChange)
         ModePicker(settings, enabled, onChange)
-        ContextRing(contextTokens)
+        UsageRing(quota, contextTokens)
     }
 }
 
 @Composable
 private fun ModelPicker(settings: SessionSettings, models: List<ModelOption>, enabled: Boolean, onChange: (SessionSettings) -> Unit) {
     var open by remember { mutableStateOf(false) }
+    // El esfuerzo es una segunda página del mismo menú, como el submenú "Esfuerzo ›" de Claude Code.
+    var effortPage by remember { mutableStateOf(false) }
     val current = models.firstOrNull { it.value == settings.model }
     val efforts = current?.efforts ?: EffortLevel.entries
+    fun close() { open = false; effortPage = false }
     Box {
-        FooterPill(enabled, "Model and effort", { open = true }) {
-            Text(modelLabel(settings.model, models), fontWeight = FontWeight.Medium, color = Potion.colors.fg)
-            Text(" · " + effortLabel(settings.effort))
+        FooterChip(enabled, "Model and effort", { open = true }) {
+            // Un solo Text: el nombre y el esfuerzo comparten línea base y no bailan al cambiar de peso.
+            Text(buildAnnotatedString {
+                withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = Potion.colors.fg)) { append(modelLabel(settings.model, models)) }
+                if (efforts.isNotEmpty()) append(" " + effortLabel(settings.effort))
+            })
         }
-        DropdownMenu(open, { open = false }) {
-            MenuHeader("Model")
-            (models.ifEmpty { listOf(ModelOption(settings.model, modelLabel(settings.model, models))) }).forEach { m ->
-                DropdownMenuItem(
-                    text = { Text(checked(m.value == settings.model, m.displayName)) },
-                    onClick = {
-                        open = false
+        ComposerMenu(open, ::close) {
+            if (!effortPage) {
+                MenuTitle("Model")
+                models.ifEmpty { listOf(ModelOption(settings.model, modelLabel(settings.model, models))) }.forEach { m ->
+                    MenuOption(m.displayName, selected = m.value == settings.model) {
+                        close()
                         // Si el modelo nuevo no admite el esfuerzo elegido, vuelve al suyo por defecto.
-                        val effort = settings.effort?.takeIf { it in m.efforts }
-                        onChange(settings.copy(model = m.value, effort = effort))
-                    },
+                        onChange(settings.copy(model = m.value, effort = settings.effort?.takeIf { it in m.efforts }))
+                    }
+                }
+                // Siempre igual de alto: con un modelo sin esfuerzo (Haiku) la fila sale desactivada.
+                MenuDivider()
+                MenuOption("Effort", submenu = if (efforts.isEmpty()) "Not supported" else effortLabel(settings.effort), enabled = efforts.isNotEmpty()) {
+                    effortPage = true
+                }
+            } else {
+                MenuTitle("Effort", onBack = { effortPage = false })
+                Text(
+                    "How long it thinks before acting. More effort is better on hard work and uses more of your plan.",
+                    style = MaterialTheme.typography.bodySmall, color = Potion.colors.muted,
+                    modifier = Modifier.padding(horizontal = 10.dp).padding(bottom = 6.dp),
                 )
-            }
-            if (efforts.isNotEmpty()) {
-                HorizontalDivider()
-                MenuHeader("Effort")
-                DropdownMenuItem(text = { Text(checked(settings.effort == null, "Default")) }, onClick = { open = false; onChange(settings.copy(effort = null)) })
+                MenuOption("Persona default", selected = settings.effort == null) { close(); onChange(settings.copy(effort = null)) }
                 efforts.forEach { e ->
-                    DropdownMenuItem(text = { Text(checked(settings.effort == e, effortLabel(e))) }, onClick = { open = false; onChange(settings.copy(effort = e)) })
+                    MenuOption(
+                        effortLabel(e), selected = settings.effort == e,
+                        tag = if (e == EffortLevel.Medium) "Recommended" else null,
+                        description = if (e == EffortLevel.Max) "Uses 3.5× or more of your plan" else null,
+                    ) { close(); onChange(settings.copy(effort = e)) }
                 }
             }
         }
@@ -108,35 +115,29 @@ private fun ModelPicker(settings: SessionSettings, models: List<ModelOption>, en
 private fun ModePicker(settings: SessionSettings, enabled: Boolean, onChange: (SessionSettings) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
-        FooterPill(enabled, "Permission mode", { open = true }) {
-            Text(modeLabel(settings.permissionMode), fontWeight = FontWeight.Medium, color = Potion.colors.fg)
-        }
-        DropdownMenu(open, { open = false }) {
-            MenuHeader("Mode")
+        FooterChip(enabled, "Permission mode", { open = true }) { Text(modeLabel(settings.permissionMode), color = modeColor(settings.permissionMode)) }
+        ComposerMenu(open, { open = false }) {
+            MenuTitle("Mode")
             OFFERED_MODES.forEach { (mode, hint) ->
-                DropdownMenuItem(
-                    text = {
-                        Column {
-                            Text(checked(settings.permissionMode == mode, modeLabel(mode)))
-                            Text(hint, style = MaterialTheme.typography.bodySmall)
-                        }
-                    },
-                    onClick = { open = false; onChange(settings.copy(permissionMode = mode)) },
-                )
+                MenuOption(modeLabel(mode), selected = settings.permissionMode == mode, description = hint) {
+                    open = false; onChange(settings.copy(permissionMode = mode))
+                }
             }
         }
     }
 }
 
-/** Los tres modos del prototipo. Los demás (aceptar ediciones, no preguntar) se muestran si la persona los trae. */
+// ponytail: "Don't ask" (omitir permisos) no se ofrece desde la app; sale si la persona lo trae.
 private val OFFERED_MODES = listOf(
-    PermissionMode.Auto to "Decides, and asks before anything risky",
-    PermissionMode.Plan to "Proposes a plan before touching anything",
+    PermissionMode.Auto to "Decides by itself and asks before anything risky",
     PermissionMode.Default to "Asks before every action",
+    PermissionMode.AcceptEdits to "Edits files without asking; asks for the rest",
+    PermissionMode.Plan to "Proposes a plan before touching anything",
 )
 
+/** Un valor del pie: texto sin caja, que se aclara al pasar por encima (no lleva flecha, como en Claude Code). */
 @Composable
-private fun FooterPill(enabled: Boolean, description: String, onClick: () -> Unit, content: @Composable () -> Unit) {
+private fun FooterChip(enabled: Boolean, description: String, onClick: () -> Unit, content: @Composable () -> Unit) {
     Row(
         Modifier.clip(PotionShapes.xs)
             .clickable(enabled = enabled, role = Role.Button, onClickLabel = description, onClick = onClick)
@@ -144,18 +145,20 @@ private fun FooterPill(enabled: Boolean, description: String, onClick: () -> Uni
             .semantics { contentDescription = description },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        androidx.compose.runtime.CompositionLocalProvider(
-            androidx.compose.material3.LocalTextStyle provides MaterialTheme.typography.labelMedium.copy(color = Potion.colors.muted),
-        ) { content() }
-        Icon(PotionIcons.ChevronDown, null, Modifier.padding(start = 4.dp).size(12.dp), tint = Potion.colors.muted)
+        CompositionLocalProvider(LocalTextStyle provides MaterialTheme.typography.labelLarge.copy(color = Potion.colors.muted)) { content() }
     }
 }
 
+/** Color del modo en el pie: Plan amarillo, Auto naranja, Manual y Accept edits azul. */
 @Composable
-private fun MenuHeader(text: String) =
-    Text(text, style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
-
-private fun checked(on: Boolean, label: String) = if (on) "✓  $label" else "     $label"
+fun modeColor(m: PermissionMode): Color = Potion.colors.let { c ->
+    when (m) {
+        PermissionMode.Plan -> c.warn
+        PermissionMode.Auto -> c.orange
+        PermissionMode.Default, PermissionMode.AcceptEdits -> c.info
+        PermissionMode.DontAsk -> c.err
+    }
+}
 
 /** Nombre visible del modelo: el del catálogo de la cuenta y, si no está, el del alias del SDK. */
 fun modelLabel(model: String, models: List<ModelOption> = emptyList()): String =
@@ -188,29 +191,3 @@ const val CONTEXT_WINDOW_TOKENS = 200_000L
 
 /** Fracción de la ventana de contexto usada (0–1). */
 fun contextFraction(tokens: Long): Float = (tokens.toFloat() / CONTEXT_WINDOW_TOKENS).coerceIn(0f, 1f)
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun ContextRing(tokens: Long) {
-    val c = Potion.colors
-    val fraction = contextFraction(tokens)
-    val pct = (fraction * 100).toInt()
-    val label = "Context: $pct% (${tokens / 1000}k of ${CONTEXT_WINDOW_TOKENS / 1000}k)"
-    TooltipBox(
-        positionProvider = TooltipDefaults.rememberTooltipPositionProvider(),
-        tooltip = { PlainTooltip { Text(label) } },
-        state = rememberTooltipState(),
-    ) {
-        Box(Modifier.size(28.dp).semantics { contentDescription = label }, contentAlignment = Alignment.Center) {
-            val track = c.surface3
-            val value = if (fraction > 0.8f) c.warnFill else c.fg
-            Canvas(Modifier.size(16.dp)) {
-                val stroke = 2.4.dp.toPx()
-                val inset = stroke / 2
-                val arc = Size(size.width - stroke, size.height - stroke)
-                drawArc(track, 0f, 360f, false, Offset(inset, inset), arc, style = Stroke(stroke))
-                if (fraction > 0f) drawArc(value, -90f, 360f * fraction, false, Offset(inset, inset), arc, style = Stroke(stroke, cap = StrokeCap.Round))
-            }
-        }
-    }
-}

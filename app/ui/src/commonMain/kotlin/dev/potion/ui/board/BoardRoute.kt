@@ -17,16 +17,18 @@ import androidx.compose.ui.unit.dp
 import dev.potion.shared.client.HubError
 import dev.potion.shared.data.BoardRepository
 import dev.potion.shared.data.EvidenceRepository
+import dev.potion.shared.data.SessionRepository
 import dev.potion.shared.protocol.Card
 import dev.potion.shared.protocol.CardStatus
 import dev.potion.shared.protocol.PersonaSummary
+import dev.potion.shared.protocol.SendMode
 import dev.potion.ui.app.BackHandlerCompat
 import dev.potion.ui.components.LocalActions
 import dev.potion.ui.evidence.EvidenceViewer
 import dev.potion.ui.theme.Potion
 
-/** Lo que el tablero lee y escribe. */
-class BoardDeps(val board: BoardRepository, val evidence: EvidenceRepository)
+/** Lo que el tablero lee y escribe. [sessions] sirve para pedir otra verificación a quien dio el veredicto. */
+class BoardDeps(val board: BoardRepository, val evidence: EvidenceRepository, val sessions: SessionRepository)
 
 /**
  * Tablero → detalle de tarjeta → visor de evidencia. En escritorio el detalle es un cajón a la
@@ -61,7 +63,17 @@ fun BoardRoute(deps: BoardDeps, personas: List<PersonaSummary>, extraProjects: L
 
     if (open != null && evidenceId != null) {
         BackHandlerCompat { evidenceId = null }
-        EvidenceViewer(open, evidenceId!!, personas, deps.evidence, wide, onSelect = { evidenceId = it }, onBack = { evidenceId = null })
+        EvidenceViewer(
+            open, evidenceId!!, personas, deps.evidence, wide,
+            onSelect = { evidenceId = it }, onBack = { evidenceId = null },
+            onVerdict = { v, reason, evId -> actions.run { deps.board.verdict(open.id, v, reason, listOf(evId)) } },
+            onReverify = { s ->
+                actions.run {
+                    deps.sessions.send(s.sessionId, reverifyMessage(open), SendMode.Queue)
+                    actions.notify("Asked ${actorName(s, personas)} to verify «${open.title}» again.")
+                }
+            },
+        )
         return
     }
     val detail = @Composable { card: Card, mod: Modifier ->
@@ -82,7 +94,7 @@ fun BoardRoute(deps: BoardDeps, personas: List<PersonaSummary>, extraProjects: L
             BoardScreen(
                 cards, personas, query, { query = it },
                 rejection, { rejection = null },
-                openId, { openId = it.id; rejection = null }, { creating = true }, onBack,
+                openId, { openId = it.id; rejection = null }, { creating = true }, ::move, onBack, wide,
                 Modifier.weight(1f),
             )
             if (open != null) {
@@ -103,6 +115,9 @@ fun BoardRoute(deps: BoardDeps, personas: List<PersonaSummary>, extraProjects: L
         )
     }
     blocking?.let { card ->
-        BlockReasonDialog(card.title, onBlock = { blocking = null; move(card, CardStatus.Blocked, it) }, onDismiss = { blocking = null })
+        ReasonDialog(
+            "Block «${card.title}»", "Why is it blocked?", "Block",
+            onConfirm = { blocking = null; move(card, CardStatus.Blocked, it) }, onDismiss = { blocking = null },
+        )
     }
 }

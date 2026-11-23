@@ -1,0 +1,69 @@
+package dev.potion.ui.app
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import dev.potion.shared.PotionGraph
+import dev.potion.shared.client.ConnectionState
+import dev.potion.shared.protocol.PersonaSummary
+import dev.potion.shared.protocol.SessionSummary
+import dev.potion.ui.board.BoardDeps
+import dev.potion.ui.board.BoardRoute
+import dev.potion.ui.components.LocalActions
+import dev.potion.shared.protocol.ModelOption
+import dev.potion.ui.settings.HubInfo
+import dev.potion.ui.settings.PermissionsScreen
+import dev.potion.ui.settings.SettingsDialog
+import dev.potion.ui.settings.SettingsSection
+import dev.potion.ui.settings.SettingsSectionContent
+
+/** La pantalla de cada sección del pie del sidebar. */
+@Composable
+internal fun NavScreen(
+    item: NavItem,
+    graph: PotionGraph,
+    boardDeps: BoardDeps,
+    personas: List<PersonaSummary>,
+    sessions: List<SessionSummary>,
+    recentFolders: List<String>,
+    connection: ConnectionState,
+    wide: Boolean,
+    onOpenSession: (String) -> Unit,
+    onBack: (() -> Unit)?,
+) {
+    val actions = LocalActions.current
+    when (item) {
+        NavItem.Board -> BoardRoute(boardDeps, personas, recentFolders, wide, onBack)
+        NavItem.Permissions -> {
+            val pending by graph.permissions.pending.collectAsState()
+            PermissionsScreen(
+                pending, personas, sessions,
+                onRespond = { req, decision, remember -> actions.run { graph.permissions.respond(req.requestId, decision, remember) } },
+                onOpenSession = onOpenSession, onBack = onBack,
+            )
+        }
+        // Se abren en el panel de ajustes ([settingsSection]); aquí no llegan.
+        NavItem.Evals, NavItem.Skills, NavItem.Settings -> Unit
+    }
+}
+
+/** La sección del panel de ajustes que abre cada entrada del pie; null = es una pantalla propia. */
+internal fun NavItem.settingsSection(): SettingsSection? = when (this) {
+    NavItem.Board, NavItem.Permissions -> null
+    NavItem.Evals -> SettingsSection.Evals
+    NavItem.Skills -> SettingsSection.Skills
+    NavItem.Settings -> SettingsSection.General
+}
+
+@Composable
+internal fun SettingsRoute(
+    graph: PotionGraph,
+    personas: List<PersonaSummary>,
+    models: List<ModelOption>,
+    connection: ConnectionState,
+    start: SettingsSection,
+    onDismiss: () -> Unit,
+) {
+    val endpoint by graph.endpoint.collectAsState()
+    SettingsDialog(start, onDismiss) { section -> SettingsSectionContent(section, personas, models, HubInfo(endpoint?.url, connection)) }
+}

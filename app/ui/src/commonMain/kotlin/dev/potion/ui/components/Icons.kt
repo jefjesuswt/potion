@@ -15,6 +15,9 @@ object PotionIcons {
     val Plus = stroke("plus", "M12 5v14 M5 12h14")
     val Back = stroke("back", "M15 5l-7 7 7 7")
     val ChevronDown = stroke("chevron-down", "M6 9l6 6 6-6")
+    val ChevronRight = stroke("chevron-right", "M9 6l6 6-6 6")
+    val Check = stroke("check", "M5 12l5 5 9-10")
+    val Bell = stroke("bell", "M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z M10 20a2 2 0 0 0 4 0")
     val Queue = stroke("queue", "M4 7h16 M4 12h16 M4 17h10")
     val Close = stroke("close", "M6 6l12 12 M18 6L6 18")
     val Folder = stroke("folder", "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z")
@@ -32,6 +35,11 @@ object PotionIcons {
     val File = stroke("file", "M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z M14 3v5h5")
     val External = stroke("external", "M14 4h6v6 M20 4l-9 9 M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5")
     val WifiOff =stroke("wifi-off", "M2 8.5a15 15 0 0 1 20 0 M5 12a10 10 0 0 1 14 0 M8.5 15.5a5 5 0 0 1 7 0 M12 19h.01 M3 3l18 18")
+    val Search = stroke("search", "M4 11a7 7 0 1 0 14 0a7 7 0 1 0 -14 0 M16.5 16.5L21 21")
+    val Settings = stroke("settings", "M4 7h9 M17 7h3 M4 17h3 M11 17h9 M13 7a2 2 0 1 0 4 0a2 2 0 1 0 -4 0 M7 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0")
+    val Shield = stroke("shield", "M12 3l8 3v6c0 4.5-3.5 8-8 9-4.5-1-8-4.5-8-9V6z")
+    val Plug = stroke("plug", "M9 3v5 M15 3v5 M7 8h10v3a5 5 0 0 1-10 0z M12 16v5")
+    val Flask = stroke("flask", "M9 3h6 M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3 M7.5 15h9")
 
     private fun stroke(name: String, d: String) = ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).apply {
         addPath(

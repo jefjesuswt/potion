@@ -48,6 +48,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.foundation.layout.size
 import dev.potion.ui.components.LocalActions
+import dev.potion.ui.settings.SettingsSection
 import dev.potion.ui.components.rememberActionRunner
 import dev.potion.ui.pairing.PairingScreen
 import dev.potion.ui.sessions.PersonaTap
@@ -62,7 +63,7 @@ import dev.potion.ui.theme.Potion
 import dev.potion.ui.theme.PotionTheme
 import dev.potion.shared.protocol.CardStatus
 import dev.potion.ui.board.BoardDeps
-import dev.potion.ui.board.BoardRoute
+import dev.potion.ui.sessions.filterGroups
 
 /** Raíz de la UI, común a Android y escritorio. [defaultHubUrl] sugiere la URL al emparejar. */
 @Composable
@@ -90,11 +91,11 @@ fun PotionApp(graph: PotionGraph, defaultHubUrl: String = "ws://127.0.0.1:7317/w
     }
 }
 
-/** Lo que muestra el área principal: una sesión existente o un chat nuevo (aún sin sesión) con una persona. */
+/** Lo que muestra el área principal: una sesión, un chat nuevo (aún sin sesión) o una sección del pie del sidebar. */
 private sealed interface Selection {
     data class Session(val id: String) : Selection
     data class Draft(val personaId: String) : Selection
-    data object Board : Selection
+    data class Nav(val item: NavItem) : Selection
 }
 
 @Composable
@@ -104,13 +105,17 @@ private fun Workspace(graph: PotionGraph, connection: ConnectionState) {
     val sessions by graph.sessions.sessions.collectAsState()
     val pending by graph.permissions.pending.collectAsState()
     val models by graph.models.models.collectAsState()
+    val quota by graph.quota.quota.collectAsState()
     var selection by remember { mutableStateOf<Selection?>(null) }
     var expanded by remember { mutableStateOf(setOf<String>()) }
-    val deps = remember(graph) { ChatDeps(graph.sessions, graph.transcripts, graph.permissions, graph.models) }
-    val boardDeps = remember(graph) { BoardDeps(graph.board, graph.evidence) }
+    var search by remember { mutableStateOf("") }
+    // Evals, Skills & MCP y Settings se abren en el panel de ajustes, sin cambiar lo que tienes abierto.
+    var settingsAt by remember { mutableStateOf<SettingsSection?>(null) }
+    val deps = remember(graph) { ChatDeps(graph.sessions, graph.transcripts, graph.permissions, graph.models, graph.quota) }
+    val boardDeps = remember(graph) { BoardDeps(graph.board, graph.evidence, graph.sessions) }
     val cards by graph.board.cards.collectAsState()
 
-    val groups = PersonaGroup.build(personas, sessions)
+    val groups = filterGroups(PersonaGroup.build(personas, sessions), search)
     val pendingBySession = pending.groupingBy { it.sessionId }.eachCount()
     val connected = connection is ConnectionState.Connected
     val selectedSession = (selection as? Selection.Session)?.let { sel -> sessions.firstOrNull { it.id == sel.id } }
@@ -134,9 +139,9 @@ private fun Workspace(graph: PotionGraph, connection: ConnectionState) {
         val wide = maxWidth >= 840.dp
         val list = @Composable { mod: Modifier ->
             Column(mod.screenInsets(Potion.colors.bg)) {
-                SidebarHeader(connection, pending.size)
+                SidebarHeader(search, { search = it }, onNewPersona = { actions.notify("Creating personas from the app is coming soon.") })
                 SessionList(
-                    groups, expanded,
+                    groups, if (search.isBlank()) expanded else groups.map { it.persona.id }.toSet(),
                     selectedSessionId = selectedSession?.id,
                     draftPersonaId = draftPersona?.id,
                     pendingBySession = pendingBySession,
@@ -144,7 +149,10 @@ private fun Workspace(graph: PotionGraph, connection: ConnectionState) {
                     onSelect = { openSession(it.id) },
                     modifier = Modifier.weight(1f),
                 )
-                SidebarFooter(selection == Selection.Board, cards.count { it.status == CardStatus.Verified }) { selection = Selection.Board }
+                SidebarNav(
+                    (selection as? Selection.Nav)?.item,
+                    NavBadges(toConfirm = cards.count { it.status == CardStatus.Verified }, permissions = pending.size),
+                ) { item -> item.settingsSection()?.let { settingsAt = it } ?: run { selection = Selection.Nav(item) } }
             }
         }
         val main = @Composable { onBack: (() -> Unit)? ->
@@ -152,12 +160,16 @@ private fun Workspace(graph: PotionGraph, connection: ConnectionState) {
                 OfflineBanner(connection, graph.hub::retryNow, Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp).align(Alignment.CenterHorizontally))
                 Box(Modifier.weight(1f)) {
                     when {
-                        selection == Selection.Board -> BoardRoute(boardDeps, personas, recent, wide, onBack)
+                        selection is Selection.Nav -> NavScreen(
+                            (selection as Selection.Nav).item, graph, boardDeps, personas, sessions, recent, connection, wide,
+                            onOpenSession = { openSession(it) }, onBack = onBack,
+                        )
                         draftPersona != null -> NewChatScreen(
                             persona = draftPersona,
                             recentFolders = recent,
                             environments = graph.environments,
                             models = models,
+                            quota = quota,
                             connected = connected,
                             onStart = { env, text, settings ->
                                 actions.run {
@@ -186,13 +198,14 @@ private fun Workspace(graph: PotionGraph, connection: ConnectionState) {
                 }
             }
         }
+        settingsAt?.let { SettingsRoute(graph, personas, models, connection, it) { settingsAt = null } }
         if (wide) {
             Row(Modifier.fillMaxSize()) {
                 list(Modifier.width(300.dp).fillMaxHeight())
                 VerticalDivider(color = Potion.colors.border)
                 Box(Modifier.weight(1f)) { main(null) }
             }
-        } else if (selection == Selection.Board || selectedSession != null || draftPersona != null) {
+        } else if (selection is Selection.Nav || selectedSession != null || draftPersona != null) {
             BackHandlerCompat { selection = null }
             main { selection = null }
         } else {

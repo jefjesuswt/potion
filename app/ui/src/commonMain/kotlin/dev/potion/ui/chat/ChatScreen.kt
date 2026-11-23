@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.potion.shared.data.ModelRepository
+import dev.potion.shared.data.QuotaRepository
 import dev.potion.shared.data.PermissionRepository
 import dev.potion.shared.data.SessionRepository
 import dev.potion.shared.data.TranscriptRepository
@@ -35,7 +36,7 @@ import dev.potion.ui.persona.PersonaLooks
 import dev.potion.ui.persona.toMascot
 
 /** Lo que el chat necesita del hub. */
-class ChatDeps(val sessions: SessionRepository, val transcripts: TranscriptRepository, val permissions: PermissionRepository, val models: ModelRepository)
+class ChatDeps(val sessions: SessionRepository, val transcripts: TranscriptRepository, val permissions: PermissionRepository, val models: ModelRepository, val quota: QuotaRepository)
 
 @Composable
 fun ChatScreen(
@@ -51,6 +52,7 @@ fun ChatScreen(
     }
     val pending by deps.permissions.pending.collectAsState()
     val models by deps.models.models.collectAsState()
+    val quota by deps.quota.quota.collectAsState()
     val mine = pending.filter { it.sessionId == session.id }
     val look = PersonaLooks.of(persona)
     val list = rememberLazyListState()
@@ -100,6 +102,7 @@ fun ChatScreen(
                 settings = session.settings.let { if (it.model.isEmpty()) it.copy(model = persona?.model ?: "") else it },
                 models = models,
                 contextTokens = transcript.contextTokens,
+                quota = quota,
                 onChange = { s -> actions.run { deps.sessions.configure(session.id, s) } },
                 enabled = connected,
                 modifier = Modifier.widthIn(max = 720.dp),

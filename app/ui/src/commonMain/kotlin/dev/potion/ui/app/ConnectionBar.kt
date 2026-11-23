@@ -1,6 +1,7 @@
 package dev.potion.ui.app
 
 import androidx.compose.foundation.background
+import androidx.compose.material3.IconButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,41 +20,25 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.potion.shared.client.ConnectionState
-import dev.potion.ui.chat.StatusDot
 import dev.potion.ui.components.PotionIcons
 import dev.potion.ui.components.SecondaryPill
+import dev.potion.ui.components.SearchBox
 import dev.potion.ui.theme.Potion
 import dev.potion.ui.theme.PotionShapes
 
 /** Con conexión no se muestra nada: solo hace falta avisar cuando se pierde. */
 val ConnectionState.isOffline: Boolean get() = this is ConnectionState.Disconnected || (this is ConnectionState.Connecting && attempt > 1)
 
-/** Cabecera del sidebar: marca, y solo si hace falta, "Hub offline" y los permisos pendientes. */
+/** Cabecera del sidebar: la búsqueda de personas y sesiones y "+" para una persona nueva. */
 @Composable
-fun SidebarHeader(state: ConnectionState, pendingPermissions: Int) {
+fun SidebarHeader(query: String, onQuery: (String) -> Unit, onNewPersona: () -> Unit) {
     val c = Potion.colors
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        Modifier.fillMaxWidth().padding(start = 12.dp, end = 6.dp, top = 12.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Text("Potion", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-        if (state.isOffline) {
-            Row(
-                Modifier.background(c.errBg, PotionShapes.pill).padding(horizontal = 8.dp, vertical = 2.dp).semantics { liveRegion = LiveRegionMode.Polite },
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                StatusDot(c.err)
-                Text("Hub offline", style = MaterialTheme.typography.labelMedium, color = c.err)
-            }
-        }
-        if (pendingPermissions > 0) {
-            Text(
-                "$pendingPermissions permission" + if (pendingPermissions > 1) "s" else "",
-                style = MaterialTheme.typography.labelMedium, color = c.warn,
-                modifier = Modifier.background(c.warnBg, PotionShapes.pill).padding(horizontal = 8.dp, vertical = 2.dp),
-            )
-        }
+        SearchBox(query, onQuery, "Search personas and sessions", Modifier.weight(1f))
+        IconButton(onNewPersona, Modifier.size(36.dp)) { Icon(PotionIcons.Plus, "New persona", Modifier.size(20.dp), tint = c.muted) }
     }
 }
 

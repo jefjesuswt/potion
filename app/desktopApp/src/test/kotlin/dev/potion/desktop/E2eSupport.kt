@@ -43,3 +43,10 @@ class MemoryEndpoints(private var ep: HubEndpoint?) : EndpointStore {
     override fun save(endpoint: HubEndpoint) { ep = endpoint }
     override fun clear() { ep = null }
 }
+
+/** Captura el último popup abierto (menús, popovers): es la última raíz. */
+@OptIn(ExperimentalTestApi::class)
+fun ComposeUiTest.shotPopup(dir: File, name: String) {
+    val f = File(dir, "$name.png")
+    ImageIO.write(onAllNodes(isRoot()).fetchSemanticsNodes().size.let { onAllNodes(isRoot())[it - 1] }.captureToImage().toAwtImage(), "png", f)
+}

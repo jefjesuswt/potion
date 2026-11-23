@@ -6,11 +6,16 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -31,7 +36,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -44,6 +58,10 @@ import dev.potion.ui.components.SegmentChip
 import dev.potion.ui.theme.Potion
 import dev.potion.ui.theme.PotionShapes
 import dev.potion.ui.theme.monoFamily
+import kotlin.math.roundToInt
+
+private const val MIN_COLUMN_WIDTH = 220f
+private const val COLUMN_GAP = 12f
 
 /** Un movimiento que el hub rechazó: se explica en el tablero, con el código del guardrail. */
 data class MoveRejection(val cardTitle: String, val to: CardStatus, val code: String, val message: String)
@@ -62,9 +80,12 @@ fun BoardScreen(
     openCardId: String?,
     onOpenCard: (Card) -> Unit,
     onNewCard: () -> Unit,
+    onMove: (Card, CardStatus) -> Unit,
     onBack: (() -> Unit)?,
+    wide: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    val drag = rememberCardDrag()
     Column(modifier.fillMaxSize().background(Potion.colors.surface)) {
         BoardHeader(projectsOf(cards), query, onQuery, onNewCard, onBack)
         HorizontalDivider(color = Potion.colors.border)
@@ -78,12 +99,38 @@ fun BoardScreen(
             }
             return@Column
         }
-        Row(
-            Modifier.fillMaxSize().horizontalScroll(rememberScrollState()).padding(16.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            boardColumns(cards, query.projectDir, query.filter).forEach { (status, list) ->
-                BoardColumn(status, list, personas, openCardId, onOpenCard)
+        var boardOrigin by remember { mutableStateOf(Offset.Zero) }
+        Box(Modifier.fillMaxSize().onGloballyPositioned { boardOrigin = it.positionInRoot() }) {
+            BoxWithConstraints(Modifier.fillMaxSize().padding(16.dp)) {
+                // Responsive: tantas columnas por fila como quepan a su ancho mínimo; las demás bajan a otra fila.
+                val columns = boardColumns(cards, query.projectDir, query.filter)
+                val grid = boardGrid(maxWidth.value, columns.size, MIN_COLUMN_WIDTH, COLUMN_GAP)
+                val oneRow = grid.perRow == columns.size
+                Column(
+                    if (oneRow) Modifier.fillMaxSize() else Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(COLUMN_GAP.dp),
+                ) {
+                    columns.chunked(grid.perRow).forEach { row ->
+                        Row(
+                            if (oneRow) Modifier.fillMaxHeight() else Modifier.height(IntrinsicSize.Min),
+                            horizontalArrangement = Arrangement.spacedBy(COLUMN_GAP.dp),
+                        ) {
+                            row.forEach { (status, list) ->
+                                BoardColumn(status, list, drag, openCardId, grid.width.dp, scrollCards = oneRow) { card, selected ->
+                                    CardTile(card, personas, selected, Modifier.draggableCard(drag, card, afterLongPress = !wide, onMove)) { onOpenCard(card) }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            drag.card?.let { card ->
+                val at = drag.ghostTopLeft - boardOrigin
+                val width = with(LocalDensity.current) { drag.tileSize.width.toDp() }
+                CardTile(
+                    card, personas, selected = true,
+                    Modifier.offset { IntOffset(at.x.roundToInt(), at.y.roundToInt()) }.width(width).shadow(12.dp, PotionShapes.md).clearAndSetSemantics {},
+                ) {}
             }
         }
     }
@@ -105,7 +152,7 @@ private fun BoardHeader(projects: List<String>, query: BoardQuery, onQuery: (Boa
         ) {
             BoardFilter.entries.forEach { f -> SegmentChip(f.label, selected = f == query.filter) { onQuery(query.copy(filter = f)) } }
             Text(
-                "The hub enforces the moves between columns", style = MaterialTheme.typography.bodySmall, color = Potion.colors.muted,
+                "Drag cards between columns · the hub enforces the moves", style = MaterialTheme.typography.bodySmall, color = Potion.colors.muted,
                 modifier = Modifier.padding(start = 12.dp),
             )
         }
@@ -144,10 +191,22 @@ private fun RejectionBanner(r: MoveRejection, onDismiss: () -> Unit) {
 }
 
 @Composable
-private fun BoardColumn(status: CardStatus, cards: List<Card>, personas: List<PersonaSummary>, openCardId: String?, onOpenCard: (Card) -> Unit) {
+private fun BoardColumn(
+    status: CardStatus,
+    cards: List<Card>,
+    drag: CardDrag,
+    openCardId: String?,
+    width: Dp,
+    scrollCards: Boolean,
+    tile: @Composable (Card, selected: Boolean) -> Unit,
+) {
     val c = Potion.colors
+    val dropHere = drag.target == status
     Column(
-        Modifier.width(232.dp).fillMaxHeight().background(c.bg, PotionShapes.lg).padding(8.dp),
+        Modifier.width(width).fillMaxHeight().heightIn(min = 120.dp).dropColumn(drag, status)
+            .background(c.bg, PotionShapes.lg)
+            .border(2.dp, if (dropHere) c.fg else Color.Transparent, PotionShapes.lg)
+            .padding(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(Modifier.padding(horizontal = 6.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -155,17 +214,17 @@ private fun BoardColumn(status: CardStatus, cards: List<Card>, personas: List<Pe
             Text("${cards.size}", style = MaterialTheme.typography.bodySmall, color = c.muted, modifier = Modifier.weight(1f))
             status.lockHint()?.let { Icon(PotionIcons.Lock, it, Modifier.size(14.dp), tint = c.muted) }
         }
-        Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            cards.forEach { card -> CardTile(card, personas, selected = card.id == openCardId) { onOpenCard(card) } }
+        Column(if (scrollCards) Modifier.verticalScroll(rememberScrollState()) else Modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            cards.forEach { card -> tile(card, card.id == openCardId) }
         }
     }
 }
 
 @Composable
-private fun CardTile(card: Card, personas: List<PersonaSummary>, selected: Boolean, onClick: () -> Unit) {
+private fun CardTile(card: Card, personas: List<PersonaSummary>, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val c = Potion.colors
     Column(
-        Modifier.fillMaxWidth()
+        modifier.fillMaxWidth()
             .background(c.surface, PotionShapes.md)
             .border(if (selected) 2.dp else 1.dp, if (selected) c.fg else c.border, PotionShapes.md)
             .clickable(role = Role.Button, onClickLabel = "Open ${card.title}", onClick = onClick)

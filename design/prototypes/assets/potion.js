@@ -115,8 +115,6 @@
   }
 
   function sidebar(o = {}) {
-    const hub = { ok: ['', 'Hub conectado'], re: ['re', 'Reconectando…'], off: ['off', 'Hub desconectado'] }[o.hub || 'ok'];
-    const q = o.quota ?? 72;
     const body = o.empty
       ? `<div style="padding:24px 12px;text-align:center;color:var(--muted);font-size:13px">Aún no hay personas.<br>Crea la primera para empezar.</div>`
       : `${personaRow(PERSONAS[0], o)}
@@ -124,9 +122,8 @@
          ${PERSONAS.slice(1).map(p => personaRow(p, o)).join('')}`;
     const nav = (id, icon, label, href, n) => `<a class="nav-row" href="${href}" data-od-id="nav-${id}"${o.route === id ? ' aria-current="page"' : ''}>${ico(icon)}${label}${n ? `<span class="n" aria-label="${n} pendientes">${n}</span>` : ''}</a>`;
     return `<div class="sb-top">
-        <div class="sb-brand"><b>Potion</b><span class="hub ${hub[0]}" role="status" data-od-id="hub-status"><i aria-hidden="true"></i>${hub[1]}</span>
+        <div class="sb-brand"><label class="search">${ico('search', 'i-sm')}<input placeholder="Buscar personas y sesiones" aria-label="Buscar"></label>
           <button class="icon-btn" aria-label="Nueva persona" data-od-id="new-persona" onclick="location.href='desktop-crear-persona.html'">${ico('plus')}</button></div>
-        <label class="search">${ico('search', 'i-sm')}<input placeholder="Buscar personas y sesiones" aria-label="Buscar"></label>
       </div>
       <div class="sb-scroll">${body}</div>
       <div class="sb-foot">
@@ -135,7 +132,6 @@
         ${nav('evals', 'flask', 'Evals', '#')}
         ${nav('skills', 'plug', 'Skills y MCP', '#')}
         ${nav('settings', 'settings', 'Ajustes', '#')}
-        <div class="quota" data-od-id="quota-mini"><div class="row"><span>Cuota 5 h</span><b>${q} %</b></div><div class="bar${q >= 70 ? ' warn' : ''}"><i style="width:${q}%"></i></div><div class="row"><span>7 días</span><span>18 % · se reinicia el jue</span></div></div>
       </div>`;
   }
 
