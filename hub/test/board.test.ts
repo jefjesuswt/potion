@@ -6,6 +6,7 @@ import { canMove, statusAfterVerdict } from "../src/board/card-rules.ts";
 import { EvidenceLinks } from "../src/board/evidence-links.ts";
 import type { Actor, Card } from "../src/protocol/index.ts";
 import { startTestHub } from "./fakes/fixtures.ts";
+import { rejectionOf } from "./fakes/rejection.ts";
 
 const HUMAN: Actor = { kind: "human" };
 const OWNER: Actor = { kind: "session", sessionId: "s-owner", personaId: "kai" };
@@ -76,7 +77,7 @@ describe("tablero por WebSocket", () => {
     await client.waitFor("board.changed", (c) => c.id === created.id);
 
     for (const to of ["ready", "in_progress", "review"] as const) await client.request("card.move", { cardId: created.id, to });
-    await expect(client.request("card.move", { cardId: created.id, to: "verified" })).rejects.toMatchObject({ code: "needs_pass" });
+    expect(await rejectionOf(client.request("card.move", { cardId: created.id, to: "verified" }))).toMatchObject({ code: "needs_pass" });
 
     writeFileSync(join(projectDir, "login.png"), "png");
     const withEvidence = (await client.request("evidence.attach", { cardId: created.id, path: "login.png", kind: "screenshot" })) as Card;
@@ -99,8 +100,8 @@ describe("tablero por WebSocket", () => {
     expect(failed.status).toBe("in_progress");
     const blocked = (await client.request("verdict.submit", { cardId: c.id, verdict: "BLOCKED", reason: "kvm-turn ocupado" })) as Card;
     expect(blocked).toMatchObject({ status: "blocked", blockedReason: "kvm-turn ocupado" });
-    await expect(client.request("card.assign", { cardId: c.id, ownerSessionId: "no-existe" })).rejects.toMatchObject({ code: "not_found" });
-    await expect(client.request("evidence.attach", { cardId: c.id, path: "nada.png", kind: "screenshot" })).rejects.toMatchObject({ code: "not_found" });
+    expect(await rejectionOf(client.request("card.assign", { cardId: c.id, ownerSessionId: "no-existe" }))).toMatchObject({ code: "not_found" });
+    expect(await rejectionOf(client.request("evidence.attach", { cardId: c.id, path: "nada.png", kind: "screenshot" }))).toMatchObject({ code: "not_found" });
   });
 
   test("evidence.link da un enlace firmado que sirve el archivo (con Range, para el video); alterado, no", async () => {
@@ -119,8 +120,7 @@ describe("tablero por WebSocket", () => {
 
     expect((await fetch(base + path.replace(/sig=[0-9a-f]/, "sig=x"))).status).toBe(403);
     expect((await fetch(base + path.replace(/ev=[^&]+/, "ev=otra"))).status).toBe(403);
-    // .catch y no expect().rejects: en Bun para Windows, .rejects sobre una promesa del WebSocket se cuelga.
-    expect(await client.request("evidence.link", { cardId: c.id, evidenceId: "no-existe" }).catch((e) => e)).toMatchObject({ code: "not_found" });
+    expect(await rejectionOf(client.request("evidence.link", { cardId: c.id, evidenceId: "no-existe" }))).toMatchObject({ code: "not_found" });
   });
 });
 
@@ -155,7 +155,7 @@ describe("cola de sesiones", () => {
     expect(second.state).toBe("queued");
     expect(runtime.sessions.length).toBe(1);
     expect((await client.waitFor("notice")).message).toContain("queued (position 1)");
-    await expect(client.request("session.send", { sessionId: second.id, text: "x" })).rejects.toMatchObject({ code: "not_live" });
+    expect(await rejectionOf(client.request("session.send", { sessionId: second.id, text: "x" }))).toMatchObject({ code: "not_live" });
 
     await client.request("session.stop", { sessionId: first.id });
     await client.waitFor("session.status", (p) => p.sessionId === second.id && p.state === "running");
@@ -175,6 +175,6 @@ describe("cola de sesiones", () => {
     await current.hub.close();
 
     current = await startTestHub({ freeMemoryMb: 100 });
-    await expect(current.client.request("session.start", { personaId: "kai", projectDir: current.projectDir })).rejects.toMatchObject({ code: "capacity" });
+    expect(await rejectionOf(current.client.request("session.start", { personaId: "kai", projectDir: current.projectDir }))).toMatchObject({ code: "capacity" });
   });
 });

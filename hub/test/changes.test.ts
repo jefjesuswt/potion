@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { parseMemoryIndex } from "../src/personas/persona-memory.ts";
 import { GitChanges, parseNumstat, parseStatus } from "../src/workspace/git-changes.ts";
 import { startTestHub } from "./fakes/fixtures.ts";
+import { rejectionOf } from "./fakes/rejection.ts";
 
 type TestHub = Awaited<ReturnType<typeof startTestHub>>;
 let current: TestHub | null = null;
@@ -74,7 +75,7 @@ describe("cambios de la sesión (git)", () => {
     expect(c.files).toHaveLength(2);
     const r = (await current.client.request("session.diff", { sessionId: s.id, path: "a.txt" })) as { diff: string };
     expect(r.diff).toContain("+cuatro");
-    await expect(current.client.request("session.changes", { sessionId: "nada" })).rejects.toMatchObject({ code: "not_found" });
+    expect(await rejectionOf(current.client.request("session.changes", { sessionId: "nada" }))).toMatchObject({ code: "not_found" });
   });
 });
 
@@ -89,6 +90,6 @@ describe("memoria de la persona", () => {
   test("por el protocolo; una persona desconocida da not_found", async () => {
     current = await startTestHub();
     expect(await current.client.request("persona.memory", { personaId: "kai" })).toEqual([]);
-    await expect(current.client.request("persona.memory", { personaId: "nadie" })).rejects.toMatchObject({ code: "not_found" });
+    expect(await rejectionOf(current.client.request("persona.memory", { personaId: "nadie" }))).toMatchObject({ code: "not_found" });
   });
 });

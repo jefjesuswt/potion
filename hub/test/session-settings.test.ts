@@ -3,6 +3,7 @@ import { openDatabase } from "../src/store/database.ts";
 import { SessionRepository } from "../src/store/session-repository.ts";
 import { FakeRuntime } from "./fakes/fake-runtime.ts";
 import { startTestHub } from "./fakes/fixtures.ts";
+import { rejectionOf } from "./fakes/rejection.ts";
 
 type TestHub = Awaited<ReturnType<typeof startTestHub>>;
 let current: TestHub | null = null;
@@ -61,7 +62,7 @@ describe("ajustes de sesión (modelo, esfuerzo, modo)", () => {
     };
     const { client, projectDir } = await start({ runtime });
     const s = (await client.request("session.start", { personaId: "kai", projectDir, model: "sonnet" })) as Summary;
-    await expect(client.request("session.configure", { sessionId: s.id, model: "opus" })).rejects.toMatchObject({ code: "invalid", message: expect.stringContaining("stop it") });
+    expect(await rejectionOf(client.request("session.configure", { sessionId: s.id, model: "opus" }))).toMatchObject({ code: "invalid", message: expect.stringContaining("stop it") });
     expect(((await client.request("sessions.list", {})) as Summary[])[0]!.model).toBe("sonnet");
   });
 

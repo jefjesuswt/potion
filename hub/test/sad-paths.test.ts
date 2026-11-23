@@ -10,6 +10,7 @@ import type { Card, SessionEvent } from "../src/protocol/index.ts";
 import { FakeNotifier } from "./fakes/fake-notifier.ts";
 import { FakeRuntime } from "./fakes/fake-runtime.ts";
 import { startTestHub, TOKEN, tempHome } from "./fakes/fixtures.ts";
+import { rejectionOf } from "./fakes/rejection.ts";
 
 type TestHub = Awaited<ReturnType<typeof startTestHub>>;
 const open: TestHub[] = [];
@@ -74,7 +75,7 @@ describe("sad paths: personas", () => {
     expect(warn).toHaveBeenCalledTimes(3);
     warn.mockRestore();
     for (const folder of Object.keys(BROKEN)) {
-      await expect(startSession(t, undefined, folder)).rejects.toMatchObject({ code: "invalid_persona" });
+      expect(await rejectionOf(startSession(t, undefined, folder))).toMatchObject({ code: "invalid_persona" });
     }
     expect(await t.client.request("sessions.list")).toEqual([]);
   });
@@ -216,11 +217,11 @@ describe("sad paths: protocolo WebSocket", () => {
 
   test("tipo desconocido tras hello: unknown_type; antes del hello cualquier cosa es unauthorized y no ejecuta nada", async () => {
     const t = await start({ authenticate: false });
-    await expect(t.client.request("session.start", { personaId: "kai", projectDir: t.projectDir })).rejects.toMatchObject({ code: "unauthorized" });
-    await expect(t.client.request("nada.raro" as never)).rejects.toMatchObject({ code: "unauthorized" });
+    expect(await rejectionOf(t.client.request("session.start", { personaId: "kai", projectDir: t.projectDir }))).toMatchObject({ code: "unauthorized" });
+    expect(await rejectionOf(t.client.request("nada.raro" as never))).toMatchObject({ code: "unauthorized" });
     expect(t.runtime.sessions).toHaveLength(0);
     await t.client.request("hello", { token: TOKEN });
-    await expect(t.client.request("nada.raro" as never)).rejects.toMatchObject({ code: "unknown_type" });
+    expect(await rejectionOf(t.client.request("nada.raro" as never))).toMatchObject({ code: "unknown_type" });
   });
 
   test("sin hello a tiempo el hub cierra con 4001", async () => {
@@ -232,7 +233,7 @@ describe("sad paths: protocolo WebSocket", () => {
   test("un segundo hello en la misma conexión se rechaza y no repite welcome ni replay", async () => {
     const t = await start();
     await startSession(t, "hola");
-    await expect(t.client.request("hello", { token: TOKEN, lastSeq: 0 })).rejects.toMatchObject({ code: "already_authenticated" });
+    expect(await rejectionOf(t.client.request("hello", { token: TOKEN, lastSeq: 0 }))).toMatchObject({ code: "already_authenticated" });
     expect(t.client.received.filter((m) => m.type === "welcome")).toHaveLength(1);
     expect(t.client.received.filter((m) => m.type === "session.event")).toHaveLength(1);
     expect(await t.client.request("personas.list")).toBeArray(); // sigue autenticada
@@ -288,14 +289,14 @@ describe("sad paths: sesiones", () => {
 
   test("códigos de error al operar con sesiones inexistentes, no activas o en cola", async () => {
     const t = await start({ maxConcurrentSessions: 1 });
-    await expect(t.client.request("session.send", { sessionId: "nada", text: "x" })).rejects.toMatchObject({ code: "not_found" });
-    await expect(t.client.request("session.stop", { sessionId: "nada" })).rejects.toMatchObject({ code: "not_found" });
+    expect(await rejectionOf(t.client.request("session.send", { sessionId: "nada", text: "x" }))).toMatchObject({ code: "not_found" });
+    expect(await rejectionOf(t.client.request("session.stop", { sessionId: "nada" }))).toMatchObject({ code: "not_found" });
     // try/catch en vez de .rejects: con este rechazo síncrono dentro de una función async, Bun lo marca como no gestionado.
     const interruptCode = await t.client.request("session.interrupt", { sessionId: "nada" }).catch((e: { code: string }) => e.code);
     expect(interruptCode).toBe("not_found"); // igual que send y stop: la sesión no existe
     await startSession(t);
     const queued = await startSession(t);
-    await expect(t.client.request("session.send", { sessionId: queued.id, text: "x" })).rejects.toMatchObject({ code: "not_live" });
+    expect(await rejectionOf(t.client.request("session.send", { sessionId: queued.id, text: "x" }))).toMatchObject({ code: "not_live" });
   });
 
   test("send a una sesión detenida sin capacidad: capacity, y la sesión sigue stopped", async () => {
@@ -303,7 +304,7 @@ describe("sad paths: sesiones", () => {
     const a = await startSession(t);
     await t.client.request("session.stop", { sessionId: a.id });
     await startSession(t); // ocupa el único hueco
-    await expect(t.client.request("session.send", { sessionId: a.id, text: "hola" })).rejects.toMatchObject({ code: "capacity" });
+    expect(await rejectionOf(t.client.request("session.send", { sessionId: a.id, text: "hola" }))).toMatchObject({ code: "capacity" });
     expect(await stateOf(t, a.id)).toBe("stopped");
   });
 
@@ -312,7 +313,7 @@ describe("sad paths: sesiones", () => {
     const file = join(t.projectDir, "archivo.txt");
     writeFileSync(file, "x");
     for (const projectDir of [file, join(t.projectDir, "no-existe")]) {
-      await expect(t.client.request("session.start", { personaId: "kai", projectDir })).rejects.toMatchObject({ code: "invalid" });
+      expect(await rejectionOf(t.client.request("session.start", { personaId: "kai", projectDir }))).toMatchObject({ code: "invalid" });
     }
     expect(await t.client.request("sessions.list")).toEqual([]);
   });
@@ -325,7 +326,7 @@ describe("sad paths: tablero", () => {
   test("assign con personas que no existen: not_found y la tarjeta no cambia; con personas reales, ok", async () => {
     const t = await start();
     const card = await newCard(t);
-    await expect(t.client.request("card.assign", { cardId: card.id, assignees: ["kai", "fantasma"] })).rejects.toMatchObject({ code: "not_found" });
+    expect(await rejectionOf(t.client.request("card.assign", { cardId: card.id, assignees: ["kai", "fantasma"] }))).toMatchObject({ code: "not_found" });
     expect(((await t.client.request("board.get", { projectDir: t.projectDir })) as Card[])[0]!.assignees).toEqual([]);
     const ok = (await t.client.request("card.assign", { cardId: card.id, assignees: ["kai"] })) as Card;
     expect(ok.assignees).toEqual(["kai"]);
@@ -336,10 +337,11 @@ describe("sad paths: tablero", () => {
     const card = await newCard(t);
     const outside = mkdtempSync(join(tmpdir(), "potion-fuera-"));
     writeFileSync(join(outside, "secreto.txt"), "x");
-    symlinkSync(join(outside, "secreto.txt"), join(t.projectDir, "enlace.txt"));
-    const attempts = [join(outside, "secreto.txt"), "../../../../etc/passwd", join(t.projectDir, "..", "..", "etc", "passwd"), "/etc/passwd", "/etc/no-existe-potion", "enlace.txt"];
+    const attempts = [join(outside, "secreto.txt"), "../../../../etc/passwd", join(t.projectDir, "..", "..", "etc", "passwd"), "/etc/passwd", "/etc/no-existe-potion"];
+    // En Windows crear enlaces simbólicos pide modo desarrollador o administrador: sin permiso, ese caso se salta.
+    if (trySymlink(join(outside, "secreto.txt"), join(t.projectDir, "enlace.txt"))) attempts.push("enlace.txt");
     for (const path of attempts) {
-      await expect(attach(t, card.id, path)).rejects.toMatchObject({ code: "invalid_path" });
+      expect(await rejectionOf(attach(t, card.id, path))).toMatchObject({ code: "invalid_path" });
     }
   });
 
@@ -356,16 +358,16 @@ describe("sad paths: tablero", () => {
 
   test("mover una tarjeta inexistente: not_found", async () => {
     const t = await start();
-    await expect(t.client.request("card.move", { cardId: "nada", to: "ready" })).rejects.toMatchObject({ code: "not_found" });
+    expect(await rejectionOf(t.client.request("card.move", { cardId: "nada", to: "ready" }))).toMatchObject({ code: "not_found" });
   });
 
   test("título vacío o solo espacios: rechazado al crear y al actualizar; la tarjeta conserva su título", async () => {
     const t = await start();
-    await expect(t.client.request("card.create", { projectDir: t.projectDir, title: "" })).rejects.toMatchObject({ code: "invalid_payload" });
-    await expect(t.client.request("card.create", { projectDir: t.projectDir, title: "   " })).rejects.toMatchObject({ code: "invalid" });
+    expect(await rejectionOf(t.client.request("card.create", { projectDir: t.projectDir, title: "" }))).toMatchObject({ code: "invalid_payload" });
+    expect(await rejectionOf(t.client.request("card.create", { projectDir: t.projectDir, title: "   " }))).toMatchObject({ code: "invalid" });
     const card = await newCard(t);
-    await expect(t.client.request("card.update", { cardId: card.id, title: "" })).rejects.toMatchObject({ code: "invalid_payload" });
-    await expect(t.client.request("card.update", { cardId: card.id, title: "   " })).rejects.toMatchObject({ code: "invalid" });
+    expect(await rejectionOf(t.client.request("card.update", { cardId: card.id, title: "" }))).toMatchObject({ code: "invalid_payload" });
+    expect(await rejectionOf(t.client.request("card.update", { cardId: card.id, title: "   " }))).toMatchObject({ code: "invalid" });
     expect(((await t.client.request("board.get", { projectDir: t.projectDir })) as Card[])[0]!.title).toBe("Tarea");
   });
 });
@@ -434,3 +436,13 @@ describe("sad paths: configuración", () => {
     expect(loadConfig(homeWith("")).maxConcurrentSessions).toBe(2);
   });
 });
+
+function trySymlink(target: string, path: string): boolean {
+  try {
+    symlinkSync(target, path);
+    return true;
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === "EPERM") return false;
+    throw err;
+  }
+}

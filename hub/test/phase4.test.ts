@@ -11,6 +11,7 @@ import { OpencodeRuntime, type OpencodeProcess } from "../src/runtime/opencode/o
 import { RuntimeRegistry } from "../src/runtime/runtime-registry.ts";
 import { FakeRuntime } from "./fakes/fake-runtime.ts";
 import { startTestHub, tempHome } from "./fakes/fixtures.ts";
+import { rejectionOf } from "./fakes/rejection.ts";
 
 const FIXTURE = readFileSync(join(import.meta.dir, "fixtures/opencode-run.jsonl"), "utf8").trim().split("\n");
 
@@ -140,7 +141,7 @@ describe("registro de runtimes en el hub", () => {
     expect(rex.state).toBe("idle");
     expect(opencode.last.spec.hubTools).toEqual([]);
     expect(opencode.last.spec.systemPromptAppend).not.toContain("Herramientas de Potion");
-    await expect(t.client.request("session.start", { personaId: "raro", projectDir: t.projectDir })).rejects.toMatchObject({ code: "invalid_persona" });
+    expect(await rejectionOf(t.client.request("session.start", { personaId: "raro", projectDir: t.projectDir }))).toMatchObject({ code: "invalid_persona" });
   });
 });
 

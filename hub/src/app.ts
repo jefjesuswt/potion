@@ -72,6 +72,7 @@ export type HubOptions = {
 
 /** Roles que trae el repo (roles/*.yaml), relativos a este archivo. */
 const BUNDLED_ROLES_DIR = join(import.meta.dir, "../../roles");
+const STOP_TIMEOUT_MS = 1_000;
 
 /** Raíz de composición: crea y conecta todas las piezas. La usan main.ts, los tests y el smoke test. */
 export function createHub(o: HubOptions) {
@@ -167,7 +168,9 @@ export function createHub(o: HubOptions) {
     url: `ws://${server.hostname}:${server.port}/ws`,
     async close() {
       sessions.stopAll();
-      await server.stop(true);
+      // ponytail: tope de espera. En Bun 1.3.14 para Windows, stop() no resuelve nunca si el servidor
+      // cerró antes una conexión (4001/4003), aunque el puerto queda libre al momento. Quitar si Bun lo arregla.
+      await Promise.race([server.stop(true), Bun.sleep(STOP_TIMEOUT_MS)]);
       db.close();
     },
   };

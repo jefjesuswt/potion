@@ -8,6 +8,7 @@ import { createHubBus } from "../src/hub-events.ts";
 import type { AgentRuntime } from "../src/runtime/agent-runtime.ts";
 import { FakeRuntime } from "./fakes/fake-runtime.ts";
 import { startTestHub } from "./fakes/fixtures.ts";
+import { rejectionOf } from "./fakes/rejection.ts";
 
 // Regresiones de la auditoría de arquitectura (bloque A).
 
@@ -35,7 +36,7 @@ describe("apagado", () => {
   test("mientras el hub se apaga no se admiten sesiones nuevas", async () => {
     const t = await start();
     t.hub.sessions.stopAll();
-    await expect(t.client.request("session.start", { personaId: "kai", projectDir: t.projectDir })).rejects.toMatchObject({ code: "capacity" });
+    expect(await rejectionOf(t.client.request("session.start", { personaId: "kai", projectDir: t.projectDir }))).toMatchObject({ code: "capacity" });
     expect(t.runtime.sessions.length).toBe(0);
   });
 });
@@ -123,7 +124,7 @@ describe("reanudar", () => {
     const t = await start({ runtime: flaky as FakeRuntime });
     const s = (await t.client.request("session.start", { personaId: "kai", projectDir: t.projectDir })) as { id: string };
     await t.client.request("session.stop", { sessionId: s.id });
-    await expect(t.client.request("session.send", { sessionId: s.id, text: "¿sigues?" })).rejects.toMatchObject({ code: "not_live" });
+    expect(await rejectionOf(t.client.request("session.send", { sessionId: s.id, text: "¿sigues?" }))).toMatchObject({ code: "not_live" });
     expect(stateOf(t, s.id)).toBe("error");
     const history = (await t.client.request("session.history", { sessionId: s.id })) as { event: { kind: string; message?: string } }[];
     expect(history.at(-1)!.event).toMatchObject({ kind: "runtime_error", message: "No pude reanudar la sesión: claude no arranca" });
