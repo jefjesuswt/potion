@@ -41,4 +41,15 @@ class MascotSpecTest {
         assertEquals(Xf.Identity, m.bob)
         near(m.overlay(MascotOverlay.Bubbles)[1].ty, -13f)
     }
+
+    @Test
+    fun leyendoMiraALaIzquierdaYGiraEnProfundidad() {
+        val tier = SizeTier.of(44f)
+        val yaws = listOf(0f, 1300f, 2600f, 3900f).map {
+            sampleMotion(MascotStateSpecs.of(MascotState.Reading), it, it, still, tier, reduced = false).yaw
+        }
+        assertTrue(yaws.all { it < -10f }, "$yaws")
+        assertTrue(yaws.max() - yaws.min() > 3f, "should keep turning: $yaws")
+        near(sampleMotion(MascotStateSpecs.of(MascotState.Reading), 0f, 0f, still, tier, reduced = true).yaw, 0f)
+    }
 }

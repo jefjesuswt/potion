@@ -44,5 +44,5 @@ internal fun colorTween(durationMs: Int, easing: Easing, initial: Color) =
 
 internal fun poseTween(durationMs: Int, easing: Easing, initial: EyePose) =
     Tween(durationMs, easing, initial) { a, b, t ->
-        EyePose(a.ty + (b.ty - a.ty) * t, a.sx + (b.sx - a.sx) * t, a.sy + (b.sy - a.sy) * t)
+        EyePose(a.ty + (b.ty - a.ty) * t, a.sx + (b.sx - a.sx) * t, a.sy + (b.sy - a.sy) * t, a.tx + (b.tx - a.tx) * t)
     }
