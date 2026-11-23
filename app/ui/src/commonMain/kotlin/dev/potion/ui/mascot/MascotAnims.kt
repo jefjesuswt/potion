@@ -35,6 +35,7 @@ internal data class Keyframe(
     val sy: Float = 1f,
     val o: Float? = null,
     val ease: Ease? = null,
+    val yaw: Float = 0f,
 )
 
 internal class MascotAnim(
@@ -47,14 +48,14 @@ internal class MascotAnim(
 ) {
     val frames: List<Keyframe> = frames.toList()
     val touchesOpacity: Boolean = frames.any { it.o != null }
-    val touchesTransform: Boolean = frames.any { it.tx != 0f || it.ty != 0f || it.r != 0f || it.sx != 1f || it.sy != 1f }
+    val touchesTransform: Boolean = frames.any { it.tx != 0f || it.ty != 0f || it.r != 0f || it.sx != 1f || it.sy != 1f || it.yaw != 0f }
 }
 
 /** Keyframe builder mirroring the SPEC notation: `s` sets both scales. */
 private fun f(
     t: Float, tx: Float = 0f, ty: Float = 0f, r: Float = 0f,
-    sx: Float? = null, sy: Float? = null, s: Float? = null, o: Float? = null, ease: Ease? = null,
-) = Keyframe(t, tx, ty, r, sx ?: s ?: 1f, sy ?: s ?: 1f, o, ease)
+    sx: Float? = null, sy: Float? = null, s: Float? = null, o: Float? = null, ease: Ease? = null, yaw: Float = 0f,
+) = Keyframe(t, tx, ty, r, sx ?: s ?: 1f, sy ?: s ?: 1f, o, ease, yaw)
 
 internal object MascotAnims {
     val bob = MascotAnim("bob", 3400, Ease.InOut, loop = true, amp = MascotAmp.Idle,
@@ -63,6 +64,15 @@ internal object MascotAnims {
         f(0f, sx = 1f, sy = 1f), f(0.5f, sx = 0.985f, sy = 1.03f), f(1f, sx = 1f, sy = 1f))
     val sway = MascotAnim("sway", 5600, Ease.InOut, loop = true, amp = MascotAmp.Idle,
         f(0f, r = -3f), f(0.5f, r = 3f), f(1f, r = -3f))
+    /** Giro en profundidad: mira un poco a un lado y a otro (de pie). */
+    val turn = MascotAnim("turn", 6800, Ease.InOut, loop = true, amp = MascotAmp.Idle,
+        f(0f, yaw = -14f), f(0.5f, yaw = 14f), f(1f, yaw = -14f))
+    /** Vuelta hacia la izquierda, a su chat, con un vaivén leve. */
+    val turnLeft = MascotAnim("turnLeft", 5200, Ease.InOut, loop = true, amp = MascotAmp.Idle,
+        f(0f, yaw = -30f), f(0.5f, yaw = -20f), f(1f, yaw = -30f))
+    /** Dormida: apenas gira. */
+    val turnDoze = MascotAnim("turnDoze", 9000, Ease.InOut, loop = true, amp = MascotAmp.Idle,
+        f(0f, yaw = -7f), f(0.5f, yaw = 7f), f(1f, yaw = -7f))
     val doze = MascotAnim("doze", 5600, Ease.InOut, loop = true, amp = MascotAmp.Idle,
         f(0f, sx = 1f, sy = 1f), f(0.5f, sx = 1.02f, sy = 0.97f), f(1f, sx = 1f, sy = 1f))
     val busyBob = MascotAnim("busyBob", 820, Ease.InOut, loop = true, amp = MascotAmp.Idle,

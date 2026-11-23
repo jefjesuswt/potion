@@ -34,6 +34,8 @@ internal data class MotionSample(
     val hop: Xf,
     val bob: Xf,
     val breathe: Xf,
+    /** Giro en profundidad (grados). */
+    val yaw: Float,
     val satTy: Float,
     val overlays: Map<MascotOverlay, List<Xf>>,
 ) {
@@ -54,7 +56,7 @@ internal fun sampleMotion(
 ): MotionSample {
     if (reduced) {
         return MotionSample(
-            Xf.Identity, Xf.Identity, Xf.Identity, 0f,
+            Xf.Identity, Xf.Identity, Xf.Identity, 0f, 0f,
             spec.overlays.associateWith { MascotOverlays.reduced.getValue(it) },
         )
     }
@@ -65,6 +67,7 @@ internal fun sampleMotion(
         hop = spec.hop.sampleStack(elapsedMs, clock, amp),
         bob = spec.bob.sampleStack(elapsedMs, clock, amp),
         breathe = spec.breathe.sampleStack(elapsedMs, clock, amp),
+        yaw = spec.turn.sampleStack(elapsedMs, clock, amp).yaw,
         satTy = sat,
         overlays = spec.overlays.associateWith { kind ->
             val o = MascotOverlays.specs.getValue(kind)

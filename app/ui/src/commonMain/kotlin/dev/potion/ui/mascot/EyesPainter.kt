@@ -29,7 +29,7 @@ internal fun DrawScope.drawEyes(shape: MascotShape, tier: SizeTier, eyes: EyeFra
         if (open > 0f) {
             val pose = eyes.pose
             withTransform({
-                translate(0f, pose.ty)
+                translate(pose.tx, pose.ty)
                 scale(pose.sx, pose.sy * eyes.blinkSy, Offset.Zero)
             }) {
                 for (cx in floatArrayOf(-g, g)) {

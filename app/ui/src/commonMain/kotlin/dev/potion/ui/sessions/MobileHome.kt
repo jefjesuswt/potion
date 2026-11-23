@@ -50,6 +50,8 @@ import dev.potion.ui.chat.sessionLabel
 import dev.potion.ui.components.CircleButton
 import dev.potion.ui.components.PotionIcons
 import dev.potion.ui.mascot.Mascot
+import dev.potion.ui.mascot.MascotState
+import dev.potion.shared.protocol.SessionState
 import dev.potion.ui.persona.PersonaLooks
 import dev.potion.ui.persona.label
 import dev.potion.ui.persona.toMascot
@@ -144,7 +146,8 @@ private fun PersonaBubble(g: PersonaGroup, onClick: () -> Unit, onLongClick: () 
         Modifier.width(92.dp).clip(MaterialTheme.shapes.medium).combinedClickable(role = Role.Button, onClickLabel = "New chat with ${g.persona.name}", onLongClickLabel = "Edit ${g.persona.name}", onLongClick = onLongClick, onClick = onClick).padding(vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Mascot(look.shape, look.color, g.headline.toMascot(), 72.dp, primary = look.primary)
+        // Arriba todas duermen; lo que hacen se ve en la lista de abajo.
+        Mascot(look.shape, look.color, MascotState.Sleeping, 72.dp, primary = look.primary)
         Text(g.persona.name, style = MaterialTheme.typography.bodyMedium, color = Potion.colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
     }
 }
@@ -158,7 +161,7 @@ private fun SessionItem(s: SessionSummary, persona: PersonaSummary, pending: Int
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Mascot(look.shape, look.color, s.state.toMascot(), 44.dp)
+        Mascot(look.shape, look.color, s.state.listMascot(), 44.dp)
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(sessionLabel(s), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
@@ -171,4 +174,10 @@ private fun SessionItem(s: SessionSummary, persona: PersonaSummary, pending: Int
             )
         }
     }
+}
+
+/** En la lista, las que no hacen nada miran su chat; las demás muestran su estado. */
+private fun SessionState?.listMascot(): MascotState = when (this) {
+    SessionState.Idle, SessionState.Stopped, null -> MascotState.Reading
+    else -> toMascot()
 }
