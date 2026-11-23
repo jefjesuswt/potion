@@ -84,4 +84,33 @@ class RepositoriesTest {
         )
         assertEquals("""{"sessionId":"s1","model":"opus","effort":null,"permissionMode":"auto"}""", p.toString())
     }
+
+    @Test fun elTableroSeActualizaConBoardChangedYPideElEnlaceAlHubDelEmparejamiento() = runTest {
+        val api = FakeApi()
+        val card = dev.potion.shared.protocol.Card(
+            "c1", "/p", "Login", "", status = dev.potion.shared.protocol.CardStatus.Review, assignees = emptyList(),
+            evidence = emptyList(), verdicts = emptyList(), comments = emptyList(), createdAt = 1, updatedAt = 1,
+        )
+        api.answers["board.get"] = CompletableDeferred(ProtocolJson.encodeToJsonElement(ListSerializer(dev.potion.shared.protocol.Card.serializer()), listOf(card)))
+        val board = dev.potion.shared.data.BoardRepository(api, backgroundScope)
+        runCurrent()
+        assertEquals(listOf("c1"), board.cards.value.map { it.id })
+
+        api.messages.emit(HubMessage.BoardChanged(card.copy(status = dev.potion.shared.protocol.CardStatus.InProgress)))
+        api.messages.emit(HubMessage.BoardChanged(card.copy(id = "c2")))
+        runCurrent()
+        assertEquals(listOf("c1" to "InProgress", "c2" to "Review"), board.cards.value.map { it.id to it.status.name })
+
+        api.answers["evidence.link"] = CompletableDeferred(kotlinx.serialization.json.Json.parseToJsonElement("""{"path":"/evidence?card=c1&sig=x","expiresAt":9}"""))
+        val fetched = mutableListOf<String>()
+        val evidence = dev.potion.shared.data.EvidenceRepository(api, { url -> fetched += url; byteArrayOf(1) }) { "ws://100.64.0.2:7317/ws" }
+        evidence.bytes("c1", "e1")
+        assertEquals(listOf("http://100.64.0.2:7317/evidence?card=c1&sig=x"), fetched)
+    }
+
+    @Test fun laBaseHttpSaleDeLaUrlDelWebSocket() {
+        assertEquals("http://h:7317", dev.potion.shared.transport.httpBaseOf("ws://h:7317/ws"))
+        assertEquals("https://hub.example", dev.potion.shared.transport.httpBaseOf("wss://hub.example/ws"))
+        assertEquals("http://h:1", dev.potion.shared.transport.httpBaseOf("ws://h:1"))
+    }
 }

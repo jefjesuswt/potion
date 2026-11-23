@@ -89,15 +89,32 @@ export class BoardService {
   attachEvidence(cardId: string, input: { path: string; kind: Evidence["kind"] }, by: Actor): Card {
     const card = this.require(cardId);
     const path = resolve(card.projectDir, input.path); // normaliza ".." y respeta las rutas absolutas
+    this.checkEvidencePath(card, path);
+    const evidence: Evidence = { id: this.newId(), path, kind: input.kind, addedBy: by, addedAt: this.now() };
+    return this.commit({ ...card, evidence: [...card.evidence, evidence] });
+  }
+
+  /**
+   * Ruta real del archivo de una evidencia, para servirlo. Se vuelve a comprobar: el archivo
+   * pudo cambiar (o volverse un enlace a otra parte) después de adjuntarlo.
+   */
+  evidenceFile(cardId: string, evidenceId: string): string {
+    const card = this.require(cardId);
+    const ev = card.evidence.find((e) => e.id === evidenceId);
+    if (!ev) throw new BoardError("not_found", `Evidence "${evidenceId}" not found on card "${cardId}".`);
+    return this.checkEvidencePath(card, ev.path);
+  }
+
+  /** La evidencia vive en el proyecto de la tarjeta o en la carpeta de Potion, también tras seguir enlaces. */
+  private checkEvidencePath(card: Card, path: string): string {
     const roots = [card.projectDir, ...this.d.evidenceRoots];
-    const outside = () => new BoardError("invalid_path", `La evidencia debe estar dentro del proyecto de la tarjeta o de la carpeta de Potion: ${path}`);
+    const outside = () => new BoardError("invalid_path", `Evidence must be inside the card's project or the Potion folder: ${path}`);
     if (!roots.some((root) => isInside(root, path))) throw outside();
-    if (!existsSync(path)) throw new BoardError("not_found", `No existe el archivo de evidencia: ${path}`);
+    if (!existsSync(path)) throw new BoardError("not_found", `Evidence file not found: ${path}`);
     // Un enlace simbólico dentro del proyecto no puede sacar el archivo de las carpetas permitidas.
     const real = realpathSync(path);
     if (!roots.some((root) => isInside(realOrSelf(root), real))) throw outside();
-    const evidence: Evidence = { id: this.newId(), path, kind: input.kind, addedBy: by, addedAt: this.now() };
-    return this.commit({ ...card, evidence: [...card.evidence, evidence] });
+    return real;
   }
 
   /** Registra un veredicto y, si toca, mueve la tarjeta (FAIL → en curso, BLOCKED → bloqueada, PASS → verificada). */

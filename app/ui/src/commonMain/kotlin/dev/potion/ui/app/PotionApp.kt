@@ -60,6 +60,9 @@ import dev.potion.ui.sessions.PersonaGroup
 import dev.potion.ui.sessions.SessionList
 import dev.potion.ui.theme.Potion
 import dev.potion.ui.theme.PotionTheme
+import dev.potion.shared.protocol.CardStatus
+import dev.potion.ui.board.BoardDeps
+import dev.potion.ui.board.BoardRoute
 
 /** Raíz de la UI, común a Android y escritorio. [defaultHubUrl] sugiere la URL al emparejar. */
 @Composable
@@ -91,6 +94,7 @@ fun PotionApp(graph: PotionGraph, defaultHubUrl: String = "ws://127.0.0.1:7317/w
 private sealed interface Selection {
     data class Session(val id: String) : Selection
     data class Draft(val personaId: String) : Selection
+    data object Board : Selection
 }
 
 @Composable
@@ -103,6 +107,8 @@ private fun Workspace(graph: PotionGraph, connection: ConnectionState) {
     var selection by remember { mutableStateOf<Selection?>(null) }
     var expanded by remember { mutableStateOf(setOf<String>()) }
     val deps = remember(graph) { ChatDeps(graph.sessions, graph.transcripts, graph.permissions, graph.models) }
+    val boardDeps = remember(graph) { BoardDeps(graph.board, graph.evidence) }
+    val cards by graph.board.cards.collectAsState()
 
     val groups = PersonaGroup.build(personas, sessions)
     val pendingBySession = pending.groupingBy { it.sessionId }.eachCount()
@@ -138,6 +144,7 @@ private fun Workspace(graph: PotionGraph, connection: ConnectionState) {
                     onSelect = { openSession(it.id) },
                     modifier = Modifier.weight(1f),
                 )
+                SidebarFooter(selection == Selection.Board, cards.count { it.status == CardStatus.Verified }) { selection = Selection.Board }
             }
         }
         val main = @Composable { onBack: (() -> Unit)? ->
@@ -145,6 +152,7 @@ private fun Workspace(graph: PotionGraph, connection: ConnectionState) {
                 OfflineBanner(connection, graph.hub::retryNow, Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp).align(Alignment.CenterHorizontally))
                 Box(Modifier.weight(1f)) {
                     when {
+                        selection == Selection.Board -> BoardRoute(boardDeps, personas, recent, wide, onBack)
                         draftPersona != null -> NewChatScreen(
                             persona = draftPersona,
                             recentFolders = recent,
@@ -184,7 +192,7 @@ private fun Workspace(graph: PotionGraph, connection: ConnectionState) {
                 VerticalDivider(color = Potion.colors.border)
                 Box(Modifier.weight(1f)) { main(null) }
             }
-        } else if (selection != null && (selectedSession != null || draftPersona != null)) {
+        } else if (selection == Selection.Board || selectedSession != null || draftPersona != null) {
             BackHandlerCompat { selection = null }
             main { selection = null }
         } else {

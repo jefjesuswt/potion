@@ -56,6 +56,13 @@ class ProtocolFixturesTest {
         assertEquals("kvm-turn", read("persona-memory.json", ListSerializer(dev.potion.shared.protocol.MemoryNote.serializer()))[1].hook)
     }
 
+    @Test fun tablero() {
+        val cards = read("board.json", ListSerializer(dev.potion.shared.protocol.Card.serializer()))
+        assertEquals(dev.potion.shared.protocol.CardStatus.entries.toSet(), cards.map { it.status }.toSet(), "una tarjeta por columna")
+        assertEquals(dev.potion.shared.protocol.Actor.Session("s-vera-1", "vera"), cards.first { it.id == "card-4" }.verdicts.single().by)
+        assertEquals(dev.potion.shared.protocol.Actor.Human, cards.first { it.id == "card-6" }.evidence.single().addedBy)
+    }
+
     @Test fun sessionEventsCubrenTodosLosTipos() {
         val list = read("session-events.json", ListSerializer(SessionEventEnvelope.serializer()))
         val kinds = list.map { it.event::class }.toSet()

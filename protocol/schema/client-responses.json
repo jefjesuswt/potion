@@ -1,5 +1,5 @@
 {
-  "protocolVersion": "0.6.0",
+  "protocolVersion": "0.7.0",
   "responses": {
     "hello": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -2795,6 +2795,23 @@
         "comments",
         "createdAt",
         "updatedAt"
+      ],
+      "additionalProperties": false
+    },
+    "evidence.link": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "expiresAt": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "path",
+        "expiresAt"
       ],
       "additionalProperties": false
     },

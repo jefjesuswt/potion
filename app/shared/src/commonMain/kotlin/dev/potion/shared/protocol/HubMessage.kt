@@ -31,7 +31,9 @@ sealed interface HubMessage {
     @Serializable data class PermissionResolved(val requestId: String, val decision: PermissionResolution) : HubMessage
     data class QuotaChanged(val quota: Quota) : HubMessage
     @Serializable data class Notice(val level: NoticeLevel, val message: String) : HubMessage
-    /** Un tipo que esta versión de la app no conoce (p. ej. `board.changed` todavía): se ignora. */
+    /** Una tarjeta del tablero se creó o cambió. */
+    data class BoardChanged(val card: Card) : HubMessage
+    /** Un tipo que esta versión de la app no conoce: se ignora. */
     data class Unknown(val type: String) : HubMessage
 }
 
@@ -49,6 +51,7 @@ object HubMessageCodec {
             "permission.resolved" -> json.decodeFromJsonElement<HubMessage.PermissionResolved>(p)
             "quota" -> HubMessage.QuotaChanged(json.decodeFromJsonElement(p))
             "notice" -> json.decodeFromJsonElement<HubMessage.Notice>(p)
+            "board.changed" -> HubMessage.BoardChanged(json.decodeFromJsonElement(p))
             else -> HubMessage.Unknown(raw.type)
         }
     }

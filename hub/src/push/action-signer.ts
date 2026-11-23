@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { hmacHex, hmacMatches } from "../shared/hmac.ts";
 
 export type SignedDecision = { requestId: string; decision: "allow" | "deny" };
 
@@ -11,12 +11,10 @@ export class ActionSigner {
   constructor(private readonly secret: string) {}
 
   sign(d: SignedDecision): string {
-    return createHmac("sha256", this.secret).update(`${d.requestId}:${d.decision}`).digest("hex");
+    return hmacHex(this.secret, `${d.requestId}:${d.decision}`);
   }
 
   verify(d: SignedDecision, signature: string): boolean {
-    const expected = Buffer.from(this.sign(d));
-    const given = Buffer.from(signature);
-    return expected.length === given.length && timingSafeEqual(expected, given);
+    return hmacMatches(this.secret, `${d.requestId}:${d.decision}`, signature);
   }
 }

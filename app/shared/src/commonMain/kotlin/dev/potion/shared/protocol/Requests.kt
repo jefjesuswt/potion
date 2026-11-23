@@ -84,6 +84,11 @@ object Requests {
     val FsList = Request("fs.list", FsListPayload.serializer(), FolderListing.serializer())
     val GithubRepos = Request("github.repos", none, ListSerializer(GithubRepo.serializer()))
     val GithubClone = Request("github.clone", GithubClonePayload.serializer(), ClonedRepo.serializer())
+    val BoardGet = Request("board.get", BoardGetPayload.serializer(), ListSerializer(Card.serializer()))
+    val CardCreate = Request("card.create", CardCreatePayload.serializer(), Card.serializer())
+    val CardMove = Request("card.move", CardMovePayload.serializer(), Card.serializer())
+    val CardComment = Request("card.comment", CardCommentPayload.serializer(), Card.serializer())
+    val EvidenceLink = Request("evidence.link", EvidenceLinkPayload.serializer(), dev.potion.shared.protocol.EvidenceLink.serializer())
 
     val NoPayload: JsonObject = JsonObject(emptyMap())
 }
