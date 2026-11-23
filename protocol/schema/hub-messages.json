@@ -1,5 +1,5 @@
 {
-  "protocolVersion": "0.7.0",
+  "protocolVersion": "0.8.0",
   "messages": {
     "welcome": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",

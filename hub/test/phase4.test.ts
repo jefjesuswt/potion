@@ -7,7 +7,9 @@ import { PersonaRepository } from "../src/personas/persona-repository.ts";
 import { RoleRepository } from "../src/roles/role-repository.ts";
 import type { AgentRuntime, AgentSession, RuntimeCallbacks, RuntimeStartSpec } from "../src/runtime/agent-runtime.ts";
 import { OpencodeEventMapper } from "../src/runtime/opencode/opencode-event-mapper.ts";
-import { OpencodeRuntime, type OpencodeProcess } from "../src/runtime/opencode/opencode-runtime.ts";
+import { OpencodeRuntime, settingsArgs, type OpencodeProcess } from "../src/runtime/opencode/opencode-runtime.ts";
+import { parseModels, parseUsage } from "../src/runtime/opencode/opencode-info.ts";
+import { ModelCatalog } from "../src/models/model-catalog.ts";
 import { RuntimeRegistry } from "../src/runtime/runtime-registry.ts";
 import { FakeRuntime } from "./fakes/fake-runtime.ts";
 import { startTestHub, tempHome } from "./fakes/fixtures.ts";
@@ -25,6 +27,16 @@ describe("OpencodeEventMapper (salida real de opencode 2.3)", () => {
     expect(events[0]).toMatchObject({ name: "glob", summary: "glob · **/nota.txt" });
     expect(events[4]).toMatchObject({ text: "HOLA" });
     expect(events[5]).toMatchObject({ outcome: "success", numTurns: 3, usage: { inputTokens: 14344, outputTokens: 98, cacheReadTokens: 28288 } });
+  });
+
+  test("un error del proveedor (línea real de opencode 1.18) cierra el turno como error y dice por qué", () => {
+    const m = new OpencodeEventMapper("ses_x");
+    const line = { type: "error", sessionID: "ses_x", error: { name: "APIError", data: { message: "Invalid credential", statusCode: 401 } } };
+    expect(m.map(line as never).map((i) => (i as { event: unknown }).event)).toMatchObject([
+      { kind: "runtime_error", message: "opencode: Invalid credential" },
+      { kind: "turn_end", outcome: "error" },
+    ]);
+    expect(m.finished).toBe(true);
   });
 });
 
@@ -55,8 +67,9 @@ function opencodeHarness(script: Array<() => ReturnType<typeof fakeProcess>>) {
   const procs: ReturnType<typeof fakeProcess>[] = [];
   const runtime = new OpencodeRuntime({
     executable: "opencode",
-    spawn: (args) => {
-      calls.push(args);
+    // El mensaje va por stdin: se guarda al final de la llamada para comprobarlo con at(-1).
+    spawn: (args, _cwd, stdin) => {
+      calls.push([...args, stdin]);
       const p = script[calls.length - 1]!();
       procs.push(p);
       return p;
@@ -78,6 +91,68 @@ function opencodeHarness(script: Array<() => ReturnType<typeof fakeProcess>>) {
 }
 
 describe("OpencodeRuntime", () => {
+  test("configure cambia modelo, esfuerzo y modo desde el turno siguiente (cada turno es un proceso)", async () => {
+    const h = opencodeHarness([() => fakeProcess(FIXTURE), () => fakeProcess(FIXTURE), () => fakeProcess(FIXTURE)]);
+    h.session.send("uno", "steer");
+    await Bun.sleep(5);
+    await h.session.configure!({ model: "opencode-go/glm-5.3", effort: "high", permissionMode: "auto" });
+    h.session.send("dos", "steer");
+    await Bun.sleep(5);
+    expect(h.calls[1]).toEqual(expect.arrayContaining(["-m", "opencode-go/glm-5.3", "--variant", "high", "--agent", "plan", "--auto"]));
+    // Plan manda sobre el agente de la persona; sin esfuerzo no hay --variant.
+    await h.session.configure!({ model: "opencode-go/glm-5.3", effort: null, permissionMode: "plan" });
+    h.session.send("tres", "steer");
+    await Bun.sleep(5);
+    expect(h.calls[2]).not.toContain("--variant");
+    expect(h.calls[2]).not.toContain("--auto");
+  });
+
+  test("settingsArgs: Plan usa el agente plan; el resto, el de la persona (o ninguno = build)", () => {
+    const s = { model: "m/x", effort: null, permissionMode: "default" } as const;
+    expect(settingsArgs(s)).toEqual(["-m", "m/x"]);
+    expect(settingsArgs({ ...s, permissionMode: "plan" })).toEqual(["-m", "m/x", "--agent", "plan"]);
+    expect(settingsArgs({ ...s, effort: "max", permissionMode: "auto" }, "review")).toEqual(["-m", "m/x", "--variant", "max", "--agent", "review", "--auto"]);
+  });
+
+  test("listModels con la salida real de `opencode models --verbose`: nombre y esfuerzos de cada modelo; el catálogo los marca con su runtime", async () => {
+    const out = readFileSync(join(import.meta.dir, "fixtures/opencode-models-verbose.txt"), "utf8");
+    const calls: string[][] = [];
+    const models = await new OpencodeRuntime({ executable: "opencode", cli: async (args) => (calls.push(args), out) }).listModels();
+    expect(calls).toEqual([["models", "--verbose"]]);
+    expect(models).toEqual([
+      { value: "opencode-go/beam-free", displayName: "Beam Free", efforts: ["low", "medium", "high", "xhigh", "max"] },
+      { value: "opencode-go/claude-haiku-5-5", displayName: "Claude Haiku 5.5", efforts: expect.arrayContaining(["low", "high"]) },
+    ]);
+    expect(parseModels("opencode/raro\nno es json\n")).toEqual([{ value: "opencode/raro", displayName: "raro", efforts: [] }]);
+    // Cada modelo trae sus variantes: "none" y "minimal" se ofrecen; "thinking" (sin nivel de Potion), no.
+    const hy = `opencode-go/hy4\n${JSON.stringify({ name: "Hy4", variants: { none: {}, high: {}, thinking: {} } })}\n`;
+    expect(parseModels(hy)).toEqual([{ value: "opencode-go/hy4", displayName: "Hy4", efforts: ["none", "high"] }]);
+    const catalog = new ModelCatalog();
+    catalog.update(models, "opencode");
+    catalog.update([{ value: "opus", displayName: "Opus", efforts: [] }]);
+    expect(catalog.list().map((m) => [m.value, m.runtime])).toEqual([
+      ["opus", undefined],
+      ["opencode-go/beam-free", "opencode"],
+      ["opencode-go/claude-haiku-5-5", "opencode"],
+    ]);
+  });
+
+  test("el catálogo espera la carga inicial de otros runtimes antes de responder (la app conectada al arrancar)", async () => {
+    const catalog = new ModelCatalog();
+    catalog.loading = Bun.sleep(20).then(() => catalog.update([{ value: "opencode/x", displayName: "X", efforts: [] }], "opencode"));
+    expect((await catalog.ready()).map((m) => m.value)).toContain("opencode/x");
+  });
+
+  test("usage: consulta la base de opencode por ventanas y lee su TSV (la cabecera se ignora)", async () => {
+    const tsv = ["'5h'\tcoalesce(...)\tcoalesce(...)", "5h\t274583\t0.12", "7d\t900000\t1.5", ""].join("\n");
+    const calls: string[][] = [];
+    const usage = await new OpencodeRuntime({ executable: "opencode", cli: async (args) => (calls.push(args), tsv) }).usage();
+    expect(calls[0]![0]).toBe("db");
+    expect(calls[0]![1]).toContain("union all");
+    expect(usage).toEqual({ fiveHour: { tokens: 274583, costUsd: 0.12 }, sevenDay: { tokens: 900000, costUsd: 1.5 } });
+    expect(parseUsage("")).toEqual({ fiveHour: { tokens: 0, costUsd: 0 }, sevenDay: { tokens: 0, costUsd: 0 } });
+  });
+
   test("primer turno con modelo, agente y prompt de persona; el siguiente reanuda con -s y sin repetir el prompt", async () => {
     const h = opencodeHarness([() => fakeProcess(FIXTURE), () => fakeProcess(FIXTURE)]);
     h.session.send("lee nota.txt", "steer");

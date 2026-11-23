@@ -105,11 +105,18 @@ export function createHub(o: HubOptions) {
     queries: sessionQueries,
     worktrees: new WorktreeManager(join(home, "worktrees")),
   });
+  // Los modelos de otros runtimes tardan unos segundos (opencode los lee de su CLI): `models.list` los
+  // espera, o la app que se conecta justo al arrancar el hub se quedaría solo con los de Claude.
+  // Si fallan, se sigue sin ellos.
+  models.loading = Promise.all(
+    Object.entries(o.extraRuntimes ?? {}).map(([name, runtime]) => runtime.listModels?.().then((m) => models.update(m, name), () => {})),
+  ).then(() => {});
+  const runtimes = new RuntimeRegistry({ claude: o.runtime, ...o.extraRuntimes });
   const status = new SessionStatus(sessionsRepo, bus);
   const sessions = new SessionService({
     sessions: sessionsRepo,
     personas,
-    runtimes: new RuntimeRegistry({ claude: o.runtime, ...o.extraRuntimes }),
+    runtimes,
     permissions,
     recorder,
     status,
@@ -134,7 +141,7 @@ export function createHub(o: HubOptions) {
   router = new Router()
     .register(personaHandlers(personas))
     .register(sessionHandlers(sessions, sessionQueries))
-    .register(modelHandlers(models))
+    .register(modelHandlers(models, runtimes))
     .register(changesHandlers(sessionQueries, o.git ?? new GitChanges()))
     .register(permissionHandlers(permissions))
     .register(boardHandlers(board, evidenceLinks))

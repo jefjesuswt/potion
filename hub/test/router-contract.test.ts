@@ -21,9 +21,9 @@ describe("contrato de respuestas", () => {
 
   test("los campos de más se eliminan antes de responder (no se filtra estado interno)", async () => {
     const router = new Router().register({
-      "personas.list": () => [{ id: "kai", name: "Kai", role: "worker", model: "sonnet", soul: "secreto", dir: "/home/x" }] as never,
+      "personas.list": () => [{ id: "kai", name: "Kai", role: "worker", model: "sonnet", runtime: "claude", soul: "secreto", dir: "/home/x" }] as never,
     });
-    expect(await router.dispatch("personas.list", {}, HUMAN_CONTEXT)).toEqual([{ id: "kai", name: "Kai", role: "worker", model: "sonnet" }]);
+    expect(await router.dispatch("personas.list", {}, HUMAN_CONTEXT)).toEqual([{ id: "kai", name: "Kai", role: "worker", model: "sonnet", runtime: "claude" }]);
   });
 
   test("las respuestas vacías salen como null", async () => {

@@ -9,15 +9,25 @@ export const FALLBACK_MODELS: ModelOption[] = [
   { value: "haiku", displayName: "Haiku", efforts: [] },
 ];
 
-/** Modelos que la app puede ofrecer en el selector. Los actualiza el runtime (supportedModels del SDK). */
+/**
+ * Modelos que la app puede ofrecer en el selector, por runtime. Los de Claude los actualiza el SDK
+ * (supportedModels); los de otros runtimes, su `listModels` al arrancar el hub.
+ */
 export class ModelCatalog {
-  private models: ModelOption[] = FALLBACK_MODELS;
+  private readonly byRuntime = new Map<string, ModelOption[]>([["claude", FALLBACK_MODELS]]);
+  /** Carga inicial de los modelos de otros runtimes; [ready] la espera. */
+  loading: Promise<void> = Promise.resolve();
 
-  list(): ModelOption[] {
-    return this.models;
+  async ready(): Promise<ModelOption[]> {
+    await this.loading;
+    return this.list();
   }
 
-  update(models: ModelOption[]): void {
-    if (models.length) this.models = models;
+  list(): ModelOption[] {
+    return [...this.byRuntime.values()].flat();
+  }
+
+  update(models: ModelOption[], runtime = "claude"): void {
+    if (models.length) this.byRuntime.set(runtime, runtime === "claude" ? models : models.map((m) => ({ ...m, runtime })));
   }
 }

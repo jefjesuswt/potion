@@ -22,6 +22,8 @@ export const ClientMessages = {
   "session.configure": SessionSettings.partial().extend({ sessionId: z.string() }),
   /** Modelos que se pueden elegir y sus niveles de esfuerzo. */
   "models.list": z.object({}),
+  /** Lo usado con un runtime sin cuota propia (opencode) en las últimas 5 h y 7 días. */
+  "runtime.usage": z.object({ runtime: z.string() }),
   "session.send": z.object({
     sessionId: z.string(),
     text: z.string().min(1),

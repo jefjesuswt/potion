@@ -1,51 +1,66 @@
+import type { ModelOption, RuntimeUsage, SessionSettings } from "../../protocol/index.ts";
 import type { AgentRuntime, AgentSession, RuntimeCallbacks, RuntimeStartSpec } from "../agent-runtime.ts";
 import { OpencodeEventMapper, type OpencodeLine } from "./opencode-event-mapper.ts";
+import { parseModels, parseUsage, usageQuery } from "./opencode-info.ts";
 
 /** Un proceso `opencode run`: sus líneas de salida, su fin y cómo matarlo. Inyectable para tests. */
 export type OpencodeProcess = { lines: AsyncIterable<string>; exited: Promise<number>; stderr: Promise<string>; kill(): void };
-export type SpawnOpencode = (args: string[], cwd: string) => OpencodeProcess;
+export type SpawnOpencode = (args: string[], cwd: string, stdin: string) => OpencodeProcess;
 
-export type OpencodeRuntimeOptions = { executable: string; spawn?: SpawnOpencode };
+/** Una orden corta de opencode (`models`, `db`) y su salida. Inyectable para tests. */
+export type RunOpencode = (args: string[]) => Promise<string>;
+
+export type OpencodeRuntimeOptions = { executable: string; spawn?: SpawnOpencode; cli?: RunOpencode };
 
 /**
  * Adaptador de AgentRuntime sobre `opencode run --format json` (opencode 2.x).
  * Cada mensaje es un proceso; la conversación sigue con `-s <sessionID>`.
  * Capacidades: sin steer (los mensajes durante un turno se encolan), sin herramientas del hub
  * y sin contar para el límite de sesiones de Claude. Interrumpir mata el proceso del turno.
- * Permisos: los decide opencode según el agente (p. ej. "plan", de solo lectura); el hub no los recibe.
+ * Ajustes en vivo: cada turno es un proceso nuevo, así que modelo, esfuerzo y modo valen desde el siguiente.
+ * Permisos: los decide opencode según el agente (ver settingsArgs); el hub no los recibe.
  */
 export class OpencodeRuntime implements AgentRuntime {
-  readonly capabilities = { steer: false, hubTools: false, countsTowardLimit: false, liveSettings: false } as const;
+  readonly capabilities = { steer: false, hubTools: false, countsTowardLimit: false, liveSettings: true } as const;
   private readonly spawn: SpawnOpencode;
+  private readonly cli: RunOpencode;
 
-  constructor(private readonly opts: OpencodeRuntimeOptions) {
+  constructor(opts: OpencodeRuntimeOptions) {
     this.spawn = opts.spawn ?? bunSpawn(opts.executable);
+    this.cli = opts.cli ?? ((args) => new Response(Bun.spawn([opts.executable, ...args], { stdout: "pipe", stderr: "ignore" }).stdout).text());
+  }
+
+  async listModels(): Promise<ModelOption[]> {
+    return parseModels(await this.cli(["models", "--verbose"]));
+  }
+
+  async usage(): Promise<RuntimeUsage> {
+    return parseUsage(await this.cli(["db", usageQuery(Date.now())]));
   }
 
   start(spec: RuntimeStartSpec, cb: RuntimeCallbacks): AgentSession {
+    let settings = spec.settings;
     let runtimeSessionId = spec.resumeId;
     let firstTurn = !spec.resumeId;
     let current: { proc: OpencodeProcess; interrupted: boolean } | null = null;
     const pending: string[] = [];
     let stopped = false;
 
-    const args = (message: string) => [
+    const args = () => [
       "run",
       "--format",
       "json",
-      "--archived",
-      "-m",
-      spec.settings.model,
-      ...(spec.persona.agent ? ["--agent", spec.persona.agent] : []),
+      ...settingsArgs(settings, spec.persona.agent),
       ...(runtimeSessionId ? ["-s", runtimeSessionId] : ["--title", `potion · ${spec.persona.name}`]),
-      message,
     ];
 
     const runTurn = async (text: string) => {
       // opencode no tiene system prompt por CLI: las instrucciones de la persona van al inicio del primer mensaje.
       const message = firstTurn ? `${spec.systemPromptAppend}\n\n---\n\n${text}` : text;
       firstTurn = false;
-      const turn = { proc: this.spawn(args(message), spec.projectDir), interrupted: false };
+      // El mensaje va por stdin: como argumento, en Windows unas comillas dentro rompen la línea de órdenes
+      // (opencode es un .exe intermedio de bun) y el modelo recibe el texto mutilado.
+      const turn = { proc: this.spawn(args(), spec.projectDir, message), interrupted: false };
       current = turn;
       const mapper = new OpencodeEventMapper(runtimeSessionId);
       try {
@@ -89,6 +104,9 @@ export class OpencodeRuntime implements AgentRuntime {
         current.proc.kill();
         await current.proc.exited;
       },
+      async configure(next) {
+        settings = next;
+      },
       stop() {
         stopped = true;
         pending.length = 0;
@@ -99,6 +117,22 @@ export class OpencodeRuntime implements AgentRuntime {
       },
     };
   }
+}
+
+/**
+ * Ajustes de Potion → flags de `opencode run`. El esfuerzo es la `--variant` del modelo. El modo elige el
+ * agente: Plan → el agente "plan" (solo lectura); el resto, el de la persona (por defecto "build"). Auto
+ * añade `--auto`, que aprueba lo que opencode preguntaría y no está denegado.
+ */
+export function settingsArgs(settings: SessionSettings, personaAgent?: string): string[] {
+  const agent = settings.permissionMode === "plan" ? "plan" : personaAgent;
+  return [
+    "-m",
+    settings.model,
+    ...(settings.effort ? ["--variant", settings.effort] : []),
+    ...(agent ? ["--agent", agent] : []),
+    ...(settings.permissionMode === "auto" ? ["--auto"] : []),
+  ];
 }
 
 function parseLine(raw: string): OpencodeLine | null {
@@ -113,8 +147,8 @@ function parseLine(raw: string): OpencodeLine | null {
 
 /** Lanzador real con Bun.spawn: lee stdout línea a línea. */
 function bunSpawn(executable: string): SpawnOpencode {
-  return (args, cwd) => {
-    const proc = Bun.spawn([executable, ...args], { cwd, stdout: "pipe", stderr: "pipe", stdin: "ignore" });
+  return (args, cwd, stdin) => {
+    const proc = Bun.spawn([executable, ...args], { cwd, stdout: "pipe", stderr: "pipe", stdin: new Blob([stdin]) });
     return {
       lines: readLines(proc.stdout),
       exited: proc.exited,

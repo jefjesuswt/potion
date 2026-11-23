@@ -9,6 +9,8 @@ export const PersonaSummary = z.object({
   name: z.string(),
   role: z.string(),
   model: z.string(),
+  /** "claude" u "opencode": qué modelos, modos y cuota tienen sentido para sus sesiones. */
+  runtime: z.string(),
   color: z.string().optional(),
   /** Ajustes por defecto de sus sesiones nuevas (el modelo es `model`). */
   effort: EffortLevel.nullable().optional(),

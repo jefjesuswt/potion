@@ -47,6 +47,13 @@ export class OpencodeEventMapper {
       this.usage.cacheCreationTokens += p.tokens?.cache?.write ?? 0;
       if (p.reason === "stop") out.push(this.turnEnd("success"));
     }
+    // Un fallo del proveedor (p. ej. 401 "Invalid credential") llega como línea y el proceso sale con 0:
+    // sin esto el turno acabaría en "success" y vacío, sin decir por qué.
+    if (line.type === "error") {
+      const e = line.error ?? {};
+      out.push({ type: "event", event: { kind: "runtime_error", message: `opencode: ${e.data?.message ?? e.name ?? "error"}` } });
+      out.push(this.turnEnd("error"));
+    }
     return out;
   }
 
@@ -61,6 +68,7 @@ export class OpencodeEventMapper {
 export type OpencodeLine = {
   type: string;
   sessionID?: string;
+  error?: { name?: string; data?: { message?: string } };
   part?: {
     id?: string;
     partID?: string;
