@@ -11,7 +11,8 @@ export class SessionQueries {
   ) {}
 
   list(personaId?: string): SessionSummary[] {
-    return this.sessions.list(personaId).map(toSummary);
+    const previews = this.events.lastMessages();
+    return this.sessions.list(personaId).map((r) => ({ ...toSummary(r), preview: previews.get(r.id) }));
   }
 
   /** Carpeta de trabajo de una sesión (para git, el explorador…). */

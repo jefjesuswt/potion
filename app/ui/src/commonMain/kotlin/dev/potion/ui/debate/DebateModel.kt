@@ -6,6 +6,7 @@ import dev.potion.shared.protocol.DebateStatus
 import dev.potion.shared.protocol.PersonaSummary
 import dev.potion.shared.protocol.SessionSummary
 import dev.potion.shared.transcript.Transcript
+import dev.potion.ui.chat.sessionLabel
 import dev.potion.shared.transcript.TranscriptItem
 
 /** Por qué se cerró, en una línea. */
@@ -55,8 +56,15 @@ fun debateDraft(t: Transcript): String? {
     return turn.filterIsInstance<TranscriptItem.Agent>().joinToString("\n") { it.text }.ifBlank { null }
 }
 
-/** Las sesiones que son el turno de una persona en un debate: se ven dentro del debate, no como chats sueltos. */
+/**
+ * Las sesiones que son el turno de una persona en un debate: se ven dentro del debate, no como chats sueltos.
+ * Las de un debate que ya no existe (huérfanas) se reconocen por el título que les pone el hub.
+ */
 fun List<SessionSummary>.withoutDebateSessions(debates: List<Debate>): List<SessionSummary> {
     val inDebates = debates.flatMapTo(HashSet()) { it.sessionIds.values }
-    return filterNot { it.id in inDebates }
+    return filterNot { it.id in inDebates || sessionLabel(it).startsWith(DEBATE_TITLE) }
 }
+
+/** Prefijo del título de las sesiones de debate (hub: debate-service, `Debate: <tema>`). */
+private const val DEBATE_TITLE = "Debate: "
+

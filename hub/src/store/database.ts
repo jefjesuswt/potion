@@ -53,6 +53,8 @@ const MIGRATIONS: string[] = [
      updated_at INTEGER NOT NULL
    );
    CREATE INDEX debates_updated ON debates(updated_at DESC);`,
+  // 1 = el título salió del primer mensaje y aún se puede cambiar por uno generado (SessionTitler).
+  `ALTER TABLE sessions ADD COLUMN title_auto INTEGER NOT NULL DEFAULT 0;`,
 ];
 
 /** Abre la base (o `:memory:` en tests) y aplica las migraciones pendientes. */

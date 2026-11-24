@@ -60,6 +60,7 @@ import dev.potion.ui.persona.label
 import dev.potion.ui.persona.listMascot
 import dev.potion.ui.theme.Potion
 import kotlin.time.Clock
+import androidx.compose.foundation.layout.fillMaxSize
 
 /**
  * Portada del móvil (como Grok Bot): tú (abre Settings), la lupa que se alarga y "+" (persona o debate) arriba; las personas en grande, en fila;
@@ -74,6 +75,8 @@ fun MobileHome(
     pendingBySession: Map<String, Int>,
     /** Lo que te espera, en píldoras bajo las personas. */
     attention: @Composable () -> Unit,
+    /** Botón flotante abajo a la derecha (el Board). */
+    fab: @Composable () -> Unit,
     /** El botón de arriba a la izquierda: tú, es decir, Settings. */
     onSettings: () -> Unit,
     /** Un chat nuevo con la persona (tocar su mascota). */
@@ -94,7 +97,8 @@ fun MobileHome(
     val byId = groups.associate { it.persona.id to it.persona }
     val sessions = groups.flatMap { it.sessions }.sortedByDescending { it.updatedAt }
     val now = Clock.System.now().toEpochMilliseconds()
-    Column(modifier) {
+    Box(modifier) {
+    Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             CircleButton(PotionIcons.User, "Settings", onSettings)
             Box(Modifier.width(10.dp))
@@ -106,7 +110,8 @@ fun MobileHome(
                 NewMenu(plusOpen, personas.size >= 2, { plusOpen = false }, onNewPersona, onNewDebate)
             }
         }
-        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 16.dp)) {
+        // Margen abajo para que el botón flotante no tape la última sesión.
+        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 96.dp)) {
             item(key = "personas") {
                 LazyRow(contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     items(groups, key = { it.persona.id }) { g -> PersonaBubble(g, { onNewChat(g.persona) }, { onEditPersona(g.persona) }) }
@@ -120,6 +125,8 @@ fun MobileHome(
                 SessionItem(s, persona, pendingBySession[s.id] ?: 0, ago(s.updatedAt, now)) { onSelect(s) }
             }
         }
+    }
+        Box(Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = 24.dp)) { fab() }
     }
 }
 
@@ -182,10 +189,14 @@ private fun SessionItem(s: SessionSummary, persona: PersonaSummary, pending: Int
                 Text(time, style = MaterialTheme.typography.bodySmall, color = c.muted, modifier = Modifier.padding(start = 8.dp))
             }
             Text(
-                if (pending > 0) "${persona.name} · Waiting for permission" else "${persona.name} · ${s.state.label()}",
+                if (pending > 0) "${persona.name} · Waiting for permission" else rowPreview(s, persona),
                 style = MaterialTheme.typography.bodyMedium, color = if (pending > 0) c.warn else c.muted,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         }
     }
 }
+
+/** Debajo del título, como en un chat de mensajería: el comienzo del último mensaje; sin mensajes, el estado. */
+internal fun rowPreview(s: SessionSummary, persona: PersonaSummary): String =
+    s.preview?.replace(Regex("\\s+"), " ")?.trim()?.takeIf { it.isNotEmpty() } ?: "${persona.name} · ${s.state.label()}"

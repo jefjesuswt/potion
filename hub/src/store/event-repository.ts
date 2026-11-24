@@ -33,6 +33,20 @@ export class EventRepository {
     );
   }
 
+  /**
+   * El último mensaje (del usuario o del agente) de cada sesión.
+   * ponytail: recorre todos los eventos; una columna `preview` en sessions si la lista se vuelve lenta.
+   */
+  lastMessages(): Map<string, string> {
+    const rows = this.db
+      .query(
+        `SELECT session_id, event FROM events WHERE seq IN (
+           SELECT MAX(seq) FROM events WHERE json_extract(event, '$.kind') IN ('text', 'user_message') GROUP BY session_id)`,
+      )
+      .all() as { session_id: string; event: string }[];
+    return new Map(rows.map((r) => [r.session_id, (JSON.parse(r.event) as { text: string }).text.slice(0, 200)]));
+  }
+
   private map(rows: unknown[]): StoredEvent[] {
     return (rows as { seq: number; session_id: string; ts: number; event: string }[]).map((r) => ({
       seq: r.seq,

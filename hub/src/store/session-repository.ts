@@ -22,13 +22,23 @@ type Row = {
 export class SessionRepository {
   constructor(private readonly db: Database) {}
 
-  insert(s: SessionRecord): void {
+  /** [autoTitle]: el título es provisional (del primer mensaje) y se puede cambiar por uno generado. */
+  insert(s: SessionRecord, autoTitle = false): void {
     this.db
       .query(
-        `INSERT INTO sessions (id, persona_id, project_dir, title, state, runtime_session_id, parent_session_id, model, effort, permission_mode, created_at, updated_at)
-         VALUES ($id, $personaId, $projectDir, $title, $state, $runtimeSessionId, $parentSessionId, $model, $effort, $permissionMode, $createdAt, $updatedAt)`,
+        `INSERT INTO sessions (id, persona_id, project_dir, title, state, runtime_session_id, parent_session_id, model, effort, permission_mode, created_at, updated_at, title_auto)
+         VALUES ($id, $personaId, $projectDir, $title, $state, $runtimeSessionId, $parentSessionId, $model, $effort, $permissionMode, $createdAt, $updatedAt, $titleAuto)`,
       )
-      .run({ ...s });
+      .run({ ...s, titleAuto: autoTitle ? 1 : 0 });
+  }
+
+  /** Reclama el título provisional para generarlo: true solo la primera vez (luego queda fijo). */
+  claimAutoTitle(id: string): boolean {
+    return this.db.query("UPDATE sessions SET title_auto = 0 WHERE id = $id AND title_auto = 1").run({ id }).changes > 0;
+  }
+
+  setTitle(id: string, title: string): void {
+    this.db.query("UPDATE sessions SET title = $title WHERE id = $id").run({ id, title });
   }
 
   get(id: string): SessionRecord | null {

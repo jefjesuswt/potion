@@ -14,7 +14,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -37,11 +36,6 @@ import dev.potion.shared.data.EnvironmentRepository
 import dev.potion.ui.board.GateRunCard
 import dev.potion.ui.panel.GateLog
 import dev.potion.ui.components.LocalActions
-import dev.potion.ui.persona.PersonaMascot
-import dev.potion.ui.mascot.Mascot
-import dev.potion.ui.persona.PersonaLooks
-import dev.potion.ui.persona.expression
-import dev.potion.ui.persona.toMascot
 
 /** Lo que el chat necesita del hub. */
 class ChatDeps(val sessions: SessionRepository, val transcripts: TranscriptRepository, val permissions: PermissionRepository, val models: ModelRepository, val quota: QuotaRepository, val board: BoardRepository, val environments: EnvironmentRepository)
@@ -67,10 +61,8 @@ fun ChatScreen(
     // Los gates de las tarjetas de esta sesión: el worker ve aquí por qué su tarjeta no entró en review.
     val cards by deps.board.cards.collectAsState()
     val gated = cards.filter { it.ownerSessionId == session.id && it.gateRun != null }
-    val look = PersonaLooks.of(persona)
     val list = rememberLazyListState()
-    val count = transcript.items.size + mine.size
-    LaunchedEffect(session.id, count, transcript.items.lastOrNull()) { if (count > 0) list.animateScrollToItem(count) }
+    val stick = rememberStickToBottom(list, session.id, listOf(transcript.items.size, mine.size, gated.size, transcript.items.lastOrNull()))
 
     Column(modifier.fillMaxSize()) {
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
@@ -97,10 +89,9 @@ fun ChatScreen(
                         failures = card.gateFailures,
                     )
                 }
-                if (session.state.isBusy) {
-                    item(key = "working") { PersonaMascot(look, session.state.toMascot(), 28.dp, expression = session.state.expression()) }
-                }
             }
+            // El estado del agente (y su mascota animada) ya sale en la cabecera: aquí solo el atajo al fondo.
+            JumpToLatest(stick, writing = session.state.isBusy, Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 8.dp))
         }
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Composer(

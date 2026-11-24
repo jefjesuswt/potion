@@ -86,4 +86,6 @@ export interface AgentRuntime {
   usage?(): Promise<RuntimeUsage>;
   /** Comandos de barra que entiende en [projectDir]. */
   commands?(projectDir: string): SlashCommand[];
+  /** El título que el propio runtime le puso a la sesión, si genera uno (no el primer mensaje). */
+  sessionTitle?(runtimeSessionId: string, projectDir: string): Promise<string | undefined>;
 }

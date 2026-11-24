@@ -3,6 +3,7 @@ import { ConfigError, loadConfig } from "./config/config.ts";
 import { TokenStore } from "./api/token-store.ts";
 import { ClaudeRuntime } from "./runtime/claude/claude-runtime.ts";
 import { createHub } from "./app.ts";
+import { DEFAULT_TITLE_MODELS } from "./sessions/session-titler.ts";
 import { findExecutable } from "./shared/find-executable.ts";
 import { NtfyNotifier } from "./push/ntfy-notifier.ts";
 import { AgyRuntime } from "./runtime/agy/agy-runtime.ts";
@@ -34,6 +35,7 @@ const hub = createHub({
   runtime: new ClaudeRuntime({ executable, settingSources: ["user", "project", "local"] }),
   extraRuntimes,
   tokens,
+  titleModels: DEFAULT_TITLE_MODELS,
   push: config.push && {
     notifier: new NtfyNotifier({ serverUrl: config.push.ntfyUrl, topic: config.push.topic, accessToken: config.push.accessToken }),
     secret: TokenStore.loadOrCreate(config.pushSecretPath).token,

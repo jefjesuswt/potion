@@ -1,5 +1,6 @@
 import {
   createSdkMcpServer,
+  getSessionInfo,
   query,
   tool,
   type CanUseTool,
@@ -28,6 +29,14 @@ export class ClaudeRuntime implements AgentRuntime {
   readonly capabilities = { steer: true, hubTools: true, liveSettings: true } as const;
 
   constructor(private readonly opts: ClaudeRuntimeOptions) {}
+
+  /** `summary` es el título propio, el generado o el primer prompt: solo vale si no es el primer prompt. */
+  async sessionTitle(runtimeSessionId: string, projectDir: string): Promise<string | undefined> {
+    const info = await getSessionInfo(runtimeSessionId, { dir: projectDir }).catch(() => undefined);
+    if (!info) return undefined;
+    if (info.customTitle) return info.customTitle;
+    return info.summary && info.summary.trim() !== info.firstPrompt?.trim() ? info.summary : undefined;
+  }
 
   /** El SDK ejecuta los comandos escritos en el prompt ("/compact"); aquí solo se listan. */
   commands(projectDir: string): SlashCommand[] {

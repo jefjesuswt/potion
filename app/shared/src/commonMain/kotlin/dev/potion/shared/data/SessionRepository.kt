@@ -4,6 +4,7 @@ import dev.potion.shared.client.HubApi
 import dev.potion.shared.protocol.HubMessage
 import dev.potion.shared.protocol.Requests
 import dev.potion.shared.protocol.SendMode
+import dev.potion.shared.protocol.SessionEvent
 import dev.potion.shared.protocol.SessionInterruptPayload
 import dev.potion.shared.protocol.SessionSettings
 import dev.potion.shared.protocol.sessionConfigurePayload
@@ -29,9 +30,9 @@ class SessionRepository(private val api: HubApi, scope: CoroutineScope) {
             val sessionId = (msg as? HubMessage.Status)?.sessionId ?: (msg as? HubMessage.Event)?.envelope?.sessionId
             if (sessionId != null && _sessions.value.none { it.id == sessionId }) runCatching { refresh() }
             when (msg) {
-                is HubMessage.Status -> _sessions.update { list -> list.map { if (it.id == msg.sessionId) it.copy(state = msg.state) else it } }
+                is HubMessage.Status -> _sessions.update { list -> list.map { if (it.id == msg.sessionId) it.copy(state = msg.state, title = msg.title ?: it.title) else it } }
                 is HubMessage.Event -> _sessions.update { list ->
-                    list.map { if (it.id == msg.envelope.sessionId && msg.envelope.ts > it.updatedAt) it.copy(updatedAt = msg.envelope.ts) else it }.sortedByRecent()
+                    list.map { if (it.id == msg.envelope.sessionId) it.withEvent(msg.envelope.ts, msg.envelope.event) else it }.sortedByRecent()
                 }
                 else -> Unit
             }
@@ -73,3 +74,16 @@ class SessionRepository(private val api: HubApi, scope: CoroutineScope) {
 
     private fun List<SessionSummary>.sortedByRecent() = sortedByDescending { it.updatedAt }
 }
+
+/** La sesión tras un evento: más reciente y, si es un mensaje, con él como vista previa. */
+fun SessionSummary.withEvent(ts: Long, event: SessionEvent): SessionSummary {
+    val text = when (event) {
+        is SessionEvent.UserMessage -> event.text
+        is SessionEvent.Text -> event.text
+        else -> null
+    }
+    return copy(updatedAt = maxOf(updatedAt, ts), preview = text?.take(PREVIEW_MAX) ?: preview)
+}
+
+/** Lo mismo que recorta el hub. */
+private const val PREVIEW_MAX = 200

@@ -27,6 +27,8 @@ export const SessionSummary = SessionSettings.extend({
   state: SessionState,
   /** Sesión que la lanzó (el coordinador), si no la abriste tú. */
   parentSessionId: z.string().nullable(),
+  /** El último mensaje (tuyo o del agente), para la lista de conversaciones. */
+  preview: z.string().optional(),
   createdAt: z.number(),
   updatedAt: z.number(),
 });
@@ -72,7 +74,8 @@ export const HubMessages = {
   ack: z.object({ replyTo: z.string(), result: z.unknown() }),
   error: z.object({ replyTo: z.string().optional(), code: ErrorCode, message: z.string() }),
   "session.event": z.object({ seq: z.number().nullable(), sessionId: z.string(), ts: z.number(), event: SessionEvent }),
-  "session.status": z.object({ sessionId: z.string(), state: SessionState }),
+  /** `title`: la sesión cambió de título (el generado tras su primer turno). */
+  "session.status": z.object({ sessionId: z.string(), state: SessionState, title: z.string().optional() }),
   "permission.requested": PermissionRequest,
   "permission.resolved": z.object({ requestId: z.string(), decision: z.enum(["allow", "deny", "expired"]) }),
   quota: Quota,
