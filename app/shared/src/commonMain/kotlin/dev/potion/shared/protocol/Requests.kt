@@ -124,6 +124,8 @@ object Requests {
     val TerminalClose = Request("terminal.close", TerminalIdPayload.serializer(), EmptySerializer)
     val TasksList = Request("tasks.list", none, ListSerializer(BackgroundTask.serializer()))
     val TaskOutputGet = Request("task.output", TaskOutputPayload.serializer(), TaskOutput.serializer().nullable)
+    val EvalsRun = Request("evals.run", EvalRunPayload.serializer(), EvalResult.serializer())
+    val EvalsList = Request("evals.list", EvalsListPayload.serializer(), ListSerializer(EvalResult.serializer()))
 
     val NoPayload: JsonObject = JsonObject(emptyMap())
 }

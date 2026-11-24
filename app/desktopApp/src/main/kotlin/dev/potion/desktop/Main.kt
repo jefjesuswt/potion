@@ -17,12 +17,16 @@ import dev.potion.shared.PotionGraph
 import dev.potion.ui.app.PotionApp
 import java.io.File
 
-fun main() {
-    val dir = File(System.getProperty("user.home"), ".config/potion")
-    val endpoints = FileEndpointStore(File(dir, "endpoint.json"))
-    // Primer arranque en el equipo del hub: se empareja solo.
-    if (endpoints.load() == null) LocalHub.discover()?.let(endpoints::save)
-    val graph = PotionGraph(endpoints, FileSeqStore(File(dir, "last-seq")))
+fun main(args: Array<String>) {
+    val target = parseLaunchArgs(args, File(System.getProperty("user.home"), ".config/potion"))
+    val endpoints = FileEndpointStore(File(target.configDir, "endpoint.json"))
+    // Primer arranque o destino explícito (--potion-home / --url + --token): se empareja solo sin pisar la config real.
+    when {
+        target.explicit != null -> endpoints.save(target.explicit)
+        target.discoverHome != null -> LocalHub.discover(mapOf("POTION_HOME" to target.discoverHome))?.let(endpoints::save)
+        endpoints.load() == null -> LocalHub.discover()?.let(endpoints::save)
+    }
+    val graph = PotionGraph(endpoints, FileSeqStore(File(target.configDir, "last-seq")))
     val uiScale = DesktopScale.detect()
 
     application {

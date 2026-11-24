@@ -1,6 +1,9 @@
 package dev.potion.shared.data
 
 import dev.potion.shared.client.HubApi
+import dev.potion.shared.protocol.EvalResult
+import dev.potion.shared.protocol.EvalRunPayload
+import dev.potion.shared.protocol.EvalsListPayload
 import dev.potion.shared.protocol.PersonaIdPayload
 import dev.potion.shared.protocol.PersonaProfile
 import dev.potion.shared.protocol.PersonaSavePayload
@@ -36,4 +39,12 @@ class PersonaRepository(private val api: HubApi, scope: CoroutineScope) {
     suspend fun refresh() {
         _personas.value = api.call(Requests.PersonasList, Requests.NoPayload)
     }
+
+    /** Últimos evals guardados en el hub (opcionalmente filtrados por persona). */
+    suspend fun evals(personaId: String? = null): List<EvalResult> =
+        api.call(Requests.EvalsList, EvalsListPayload(personaId))
+
+    /** Lanza un eval a ciegas entre dos variantes de `soul.md`. */
+    suspend fun runEval(request: EvalRunPayload): EvalResult =
+        api.call(Requests.EvalsRun, request)
 }

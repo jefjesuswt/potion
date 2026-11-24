@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { dirname, join } from "node:path";
 import { createHubBus } from "./hub-events.ts";
 import { Router } from "./api/router.ts";
-import { boardHandlers, changesHandlers, debateHandlers, harnessHandlers, modelHandlers, personaHandlers, permissionHandlers, sessionHandlers, taskHandlers, terminalHandlers, workspaceHandlers } from "./api/handlers.ts";
+import { boardHandlers, changesHandlers, debateHandlers, evalHandlers, harnessHandlers, modelHandlers, personaHandlers, permissionHandlers, sessionHandlers, taskHandlers, terminalHandlers, workspaceHandlers } from "./api/handlers.ts";
 import { TerminalService } from "./terminal/terminal-service.ts";
 import { bunPty, type PtySpawn } from "./terminal/pty.ts";
 import { BackgroundTasks } from "./tasks/background-tasks.ts";
@@ -44,7 +44,7 @@ import { HubToolset } from "./coordinator/hub-toolset.ts";
 import { CoordinatorNotifier } from "./coordinator/coordinator-notifier.ts";
 import { WorktreeManager } from "./workspace/worktree-manager.ts";
 import { ArenaService } from "./board/arena-service.ts";
-import { askPersona } from "./evals/eval-runner.ts";
+import { askPersona, EvalRunner } from "./evals/eval-runner.ts";
 import { firstUserText, SessionTitler, type TitleModel } from "./sessions/session-titler.ts";
 import { RuntimeRegistry } from "./runtime/runtime-registry.ts";
 import { openDatabase } from "./store/database.ts";
@@ -220,6 +220,7 @@ export function createHub(o: HubOptions) {
     bus,
   });
   arena.start();
+  const evals = new EvalRunner({ personas, roles, runtimes, storeDir: join(home, "evals") });
   const debates = new DebateService({
     sessions: { start: (i, a) => sessions.start(i, a), send: (id, text, mode, a) => sessions.send(id, text, mode, a) },
     members: (ids) => ids.flatMap((id) => personas.get(id) ?? []).map((p) => ({ id: p.id, name: p.name, role: p.role })),
@@ -242,14 +243,9 @@ export function createHub(o: HubOptions) {
     .register(debateHandlers(debates))
     .register(terminalHandlers(terminals))
     .register(taskHandlers(backgroundTasks))
+    .register(evalHandlers(evals))
     .register(workspaceHandlers(o.folders ?? new FolderBrowser(), o.github ?? new GithubRepos(), new FileSearch()))
-    .register({
-      "pairing.info": () => {
-        const { wsUrl } = pairingUrl();
-        const { pin, expiresAt } = pairingPins.create();
-        return { wsUrl, pin, expiresAt };
-      },
-    });
+    .register({ "pairing.info": () => ({ wsUrl: pairingUrl().wsUrl, ...pairingPins.create() }) });
 
   const presence = new Presence();
   const routes: HttpRoute[] = [evidenceLinks.route(), pairRoute(pairingPins)];

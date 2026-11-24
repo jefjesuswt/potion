@@ -5,6 +5,7 @@ import { TokenStore } from "../../src/api/token-store.ts";
 import { createHub } from "../../src/app.ts";
 import { HubClient } from "../../src/client/hub-client.ts";
 import { FakeRuntime } from "./fake-runtime.ts";
+import type { AgentRuntime } from "../../src/runtime/agent-runtime.ts";
 import type { HubOptions, PushOptions } from "../../src/app.ts";
 
 export const TOKEN = "test-token";
@@ -29,7 +30,7 @@ export async function startTestHub(
     /** Para reabrir el hub sobre la misma base y las mismas carpetas (tests de reinicio). */
     reuse?: { dbPath: string; dirs: ReturnType<typeof tempHome> };
     runtime?: FakeRuntime;
-    extraRuntimes?: Record<string, FakeRuntime>;
+    extraRuntimes?: Record<string, AgentRuntime>;
     helloTimeoutMs?: number;
     interruptTurnEndTimeoutMs?: number;
     /** Si es false no hace hello: devuelve el cliente sin autenticar. */

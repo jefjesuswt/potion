@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import dev.potion.shared.protocol.AGY
 import dev.potion.shared.protocol.CLAUDE
+import dev.potion.shared.protocol.EvalResult
 import dev.potion.shared.protocol.MEMORY_MAX
 import dev.potion.shared.protocol.ModelOption
 import dev.potion.shared.protocol.OPENCODE
@@ -96,13 +97,14 @@ fun PersonaEditorContent(
     onSave: (PersonaProfile, create: Boolean) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    loadEvals: (suspend () -> List<EvalResult>)? = null,
 ) {
     val loaded by produceState<PersonaProfile?>(if (load == null) newPersona(models) else null, load) {
         value = if (load == null) newPersona(models) else load()
     }
     val start = loaded
     if (start == null) Box(modifier.fillMaxWidth().height(240.dp), contentAlignment = Alignment.Center) { Text("Loading…", color = Potion.colors.muted) }
-    else PersonaForm(start, create = load == null, models, onSave, onDismiss, modifier)
+    else PersonaForm(start, create = load == null, models, onSave, onDismiss, modifier, loadEvals)
 }
 
 /** Hoja inferior en móvil para crear o editar una persona. */
@@ -113,9 +115,10 @@ fun PersonaEditorSheet(
     models: List<ModelOption>,
     onSave: (PersonaProfile, create: Boolean) -> Unit,
     onDismiss: () -> Unit,
+    loadEvals: (suspend () -> List<EvalResult>)? = null,
 ) {
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = Potion.colors.surface) {
-        PersonaEditorContent(load, models, onSave, onDismiss)
+        PersonaEditorContent(load, models, onSave, onDismiss, loadEvals = loadEvals)
     }
 }
 
@@ -128,6 +131,7 @@ private fun PersonaForm(
     onSave: (PersonaProfile, Boolean) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    loadEvals: (suspend () -> List<EvalResult>)? = null,
 ) {
     val c = Potion.colors
     var p by remember(start) { mutableStateOf(start) }
@@ -221,6 +225,7 @@ private fun PersonaForm(
             LabeledField("Denied tools", p.tools.deny.joinToString("\n"), "One per line: Bash(rm -rf *)…", lines = 3) { p = p.copy(tools = p.tools.copy(deny = lines(it))) }
             LabeledField("Personality (soul.md)", p.soul, "Who they are and how they work", lines = 6) { p = p.copy(soul = it) }
             LabeledField("Memory (MEMORY.md)", p.memory, "One line per memory", lines = 4, max = MEMORY_MAX) { p = p.copy(memory = it) }
+            if (!create && loadEvals != null) PersonaEvalsSection(loadEvals)
         }
         BottomAction(if (create) "Create" else "Save", { onSave(p.copy(id = id, name = p.name.trim()), create) }, enabled = id.isNotEmpty() && p.model.isNotBlank())
     }
