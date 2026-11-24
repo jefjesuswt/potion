@@ -4,7 +4,8 @@ import kotlin.random.Random
 
 /**
  * Blink & glance scheduler for one mascot (PORTING.md §Blink & glance scheduler), ticked with the
- * mascot's clock. Exposes the current blink (start + animation) and look direction (−1, 0, +1).
+ * mascot's clock. Exposes the current blink, where it looks ([lookX], [lookY], −1..1: la mirada va en 2D
+ * y la cabeza la acompaña) and, in calm states, an occasional fidget ([takeFidget]).
  */
 internal class MascotLife(private val random: Random) {
     private class Timer(val atMs: Long, val action: (Long) -> Unit)
@@ -17,8 +18,16 @@ internal class MascotLife(private val random: Random) {
     private var blinkStartMs = Long.MIN_VALUE
     private var blinkAnim: MascotAnim = MascotAnims.blink
 
-    var look: Int = 0
+    var lookX: Float = 0f
         private set
+    var lookY: Float = 0f
+        private set
+
+    private var nextFidgetMs = Long.MAX_VALUE
+    private var fidget: MascotAction? = null
+
+    /** La acción que la mascota decidió hacer sola (una vez); null si no toca. */
+    fun takeFidget(): MascotAction? = fidget.also { fidget = null }
 
     private fun rand(a: Int, b: Int) = a + random.nextFloat() * (b - a)
 
@@ -26,17 +35,21 @@ internal class MascotLife(private val random: Random) {
     fun enter(state: MascotStateSpec, nowMs: Long) {
         spec = state
         timers.clear()
-        look = 0
+        lookX = 0f
+        lookY = 0f
+        fidget = null
         blinkStartMs = Long.MIN_VALUE
         val b = state.blink
         val g = state.glance
         nextBlinkMs = if (b != null) nowMs + (rand(b.minMs, b.maxMs) * (0.5f + random.nextFloat() * 0.5f)).toLong() else Long.MAX_VALUE
         nextGlanceMs = if (g != null) nowMs + rand(g.minMs, g.maxMs).toLong() else Long.MAX_VALUE
+        nextFidgetMs = if (state.fidgets) nowMs + rand(FIDGET_MIN_MS, FIDGET_MAX_MS).toLong() else Long.MAX_VALUE
     }
 
     /** Clears an ongoing glance (reduced motion switched on). */
     fun stopGlancing() {
-        look = 0
+        lookX = 0f
+        lookY = 0f
         timers.clear()
     }
 
@@ -57,6 +70,19 @@ internal class MascotLife(private val random: Random) {
             if (!reducedMotion) glance(g, nowMs)
             nextGlanceMs = nowMs + rand(g.minMs, g.maxMs).toLong()
         }
+        if (nowMs >= nextFidgetMs) {
+            if (!reducedMotion) fidget = pickFidget()
+            nextFidgetMs = nowMs + rand(FIDGET_MIN_MS, FIDGET_MAX_MS).toLong()
+        }
+    }
+
+    private fun pickFidget(): MascotAction {
+        val r = random.nextFloat()
+        return when {
+            r < 0.55f -> MascotAction.LookAround
+            r < 0.8f -> MascotAction.Bounce
+            else -> MascotAction.Nod
+        }
     }
 
     /** Blink scaleY at [nowMs] (1 = open). */
@@ -71,15 +97,24 @@ internal class MascotLife(private val random: Random) {
         blinkStartMs = nowMs
     }
 
+    /** Mira a un punto al azar (a los lados, arriba o abajo); a veces, después, al lado contrario. */
     private fun glance(g: GlanceSpec, nowMs: Long) {
-        val dir = if (random.nextFloat() < 0.5f) -1 else 1
+        val angle = random.nextFloat() * 2f * kotlin.math.PI.toFloat()
+        val x = kotlin.math.cos(angle)
+        val y = kotlin.math.sin(angle) * 0.7f // arriba/abajo, un poco menos que a los lados
         val hold = rand(g.holdMinMs, g.holdMaxMs)
-        look = dir
+        lookX = x
+        lookY = y
         timers += Timer(nowMs + hold.toLong()) { t ->
-            look = 0
+            lookX = 0f
+            lookY = 0f
             if (random.nextFloat() < 0.3f) { // sometimes check the other side too
-                look = -dir
-                timers += Timer(t + (hold * 0.7f).toLong()) { look = 0 }
+                lookX = -x
+                lookY = y * 0.5f
+                timers += Timer(t + (hold * 0.7f).toLong()) {
+                    lookX = 0f
+                    lookY = 0f
+                }
             }
         }
     }
@@ -93,3 +128,7 @@ internal class MascotLife(private val random: Random) {
         }
     }
 }
+
+/** Cada cuánto, en un estado tranquilo, la mascota hace algo por su cuenta. */
+private const val FIDGET_MIN_MS = 14_000
+private const val FIDGET_MAX_MS = 38_000

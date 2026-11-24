@@ -17,6 +17,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -35,7 +37,6 @@ import androidx.compose.ui.unit.dp
 import dev.potion.shared.protocol.DEBATE_MAX_TURNS
 import dev.potion.shared.protocol.PersonaSummary
 import dev.potion.ui.components.BottomAction
-import dev.potion.ui.components.CircleButton
 import dev.potion.ui.components.LabeledField
 import dev.potion.ui.components.PotionIcons
 import dev.potion.ui.components.SectionLabel
@@ -44,20 +45,31 @@ import dev.potion.ui.mascot.MascotState
 import dev.potion.ui.persona.PersonaLooks
 import dev.potion.ui.theme.Potion
 
-/** Abrir un debate: el tema, quiénes (en el orden en que los tocas) y el tope de turnos. */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+/** Formulario para abrir un debate: sirve tanto en el panel derecho de escritorio como en la hoja móvil. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun NewDebateSheet(personas: List<PersonaSummary>, onStart: (topic: String, personaIds: List<String>, maxTurns: Int) -> Unit, onDismiss: () -> Unit) {
+fun NewDebateContent(
+    personas: List<PersonaSummary>,
+    onStart: (topic: String, personaIds: List<String>, maxTurns: Int) -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     var topic by remember { mutableStateOf("") }
     var picked by remember { mutableStateOf(listOf<String>()) }
     var turns by remember { mutableStateOf("20") }
     val maxTurns = turns.toIntOrNull()?.coerceIn(1, DEBATE_MAX_TURNS)
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = Potion.colors.surface) {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                CircleButton(PotionIcons.Close, "Close", onDismiss)
-                Text("New debate", style = MaterialTheme.typography.titleMedium)
-            }
+    Column(modifier.fillMaxWidth()) {
+        Row(
+            Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 12.dp, bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("New debate", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            IconButton(onDismiss) { Icon(PotionIcons.Close, "Close", Modifier.size(18.dp), tint = Potion.colors.muted) }
+        }
+        Column(
+            Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(top = 8.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp),
+        ) {
             LabeledField("Topic", topic, "What should they debate?", lines = 3) { topic = it }
             SectionLabel("Who · in speaking order")
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -70,6 +82,19 @@ fun NewDebateSheet(personas: List<PersonaSummary>, onStart: (topic: String, pers
             )
         }
         BottomAction("Start debate", { onStart(topic.trim(), picked, maxTurns!!) }, enabled = topic.isNotBlank() && picked.size >= 2 && maxTurns != null)
+    }
+}
+
+/** Hoja inferior en móvil para abrir un debate en grupo. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun NewDebateSheet(
+    personas: List<PersonaSummary>,
+    onStart: (topic: String, personaIds: List<String>, maxTurns: Int) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = Potion.colors.surface) {
+        NewDebateContent(personas, onStart, onDismiss)
     }
 }
 

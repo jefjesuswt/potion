@@ -24,7 +24,7 @@ export type ClaudeRuntimeOptions = {
 
 /** Adaptador de AgentRuntime sobre el Agent SDK oficial (ver docs/decisions/0001). */
 export class ClaudeRuntime implements AgentRuntime {
-  readonly capabilities = { steer: true, hubTools: true, countsTowardLimit: true, liveSettings: true } as const;
+  readonly capabilities = { steer: true, hubTools: true, liveSettings: true } as const;
 
   constructor(private readonly opts: ClaudeRuntimeOptions) {}
 

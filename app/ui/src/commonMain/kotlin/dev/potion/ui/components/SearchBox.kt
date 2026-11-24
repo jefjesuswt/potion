@@ -27,7 +27,7 @@ import dev.potion.ui.theme.PotionShapes
 fun SearchBox(query: String, onQuery: (String) -> Unit, description: String, modifier: Modifier = Modifier, placeholder: String = "Search") {
     val c = Potion.colors
     Row(
-        modifier.background(c.surface2, PotionShapes.md).padding(horizontal = 12.dp, vertical = 9.dp),
+        modifier.background(c.surface2, PotionShapes.pill).padding(horizontal = 14.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Icon(PotionIcons.Search, null, Modifier.size(16.dp), tint = c.muted)

@@ -33,7 +33,7 @@ export class FakeRuntime implements AgentRuntime {
 
   /** `interruptClosesTurn: false` simula un runtime que nunca emite el turn_end tras interrumpir. */
   constructor(private readonly opts: { interruptClosesTurn?: boolean; capabilities?: Partial<RuntimeCapabilities> } = {}) {
-    this.capabilities = { steer: true, hubTools: true, countsTowardLimit: true, liveSettings: true, ...opts.capabilities };
+    this.capabilities = { steer: true, hubTools: true, liveSettings: true, ...opts.capabilities };
   }
 
   start(spec: RuntimeStartSpec, cb: RuntimeCallbacks): AgentSession {

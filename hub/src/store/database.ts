@@ -44,6 +44,15 @@ const MIGRATIONS: string[] = [
   `ALTER TABLE sessions ADD COLUMN model TEXT;
    ALTER TABLE sessions ADD COLUMN effort TEXT;
    ALTER TABLE sessions ADD COLUMN permission_mode TEXT;`,
+  `CREATE TABLE debates (
+     id TEXT PRIMARY KEY,
+     status TEXT NOT NULL,
+     data TEXT NOT NULL,
+     seen TEXT NOT NULL,
+     project_dir TEXT,
+     updated_at INTEGER NOT NULL
+   );
+   CREATE INDEX debates_updated ON debates(updated_at DESC);`,
 ];
 
 /** Abre la base (o `:memory:` en tests) y aplica las migraciones pendientes. */

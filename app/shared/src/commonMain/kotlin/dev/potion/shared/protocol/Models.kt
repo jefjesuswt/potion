@@ -96,9 +96,10 @@ data class SessionSettings(val model: String, val effort: EffortLevel?, val perm
 @Serializable
 data class ModelOption(val value: String, val displayName: String, val efforts: List<EffortLevel> = emptyList(), val runtime: String = CLAUDE)
 
-/** El runtime por defecto. Las personas de otro runtime (opencode) no gastan la cuota de Claude ni ocupan su hueco. */
+/** Runtimes conocidos. Cada uno tiene su propio límite de concurrencia y catálogo de modelos. */
 const val CLAUDE = "claude"
 const val OPENCODE = "opencode"
+const val AGY = "agy"
 
 /** Uso de un runtime en una ventana: tokens (entrada + salida) y coste. */
 @Serializable

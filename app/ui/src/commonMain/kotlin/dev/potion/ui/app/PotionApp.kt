@@ -58,6 +58,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.foundation.layout.size
 import dev.potion.ui.components.LocalActions
+import dev.potion.ui.components.PrimaryPill
+import dev.potion.ui.components.SecondaryPill
 import dev.potion.ui.settings.SettingsSection
 import dev.potion.ui.components.rememberActionRunner
 import dev.potion.ui.pairing.PairingScreen
@@ -73,9 +75,12 @@ import dev.potion.shared.protocol.CardStatus
 import dev.potion.ui.board.BoardDeps
 import dev.potion.ui.sessions.filterGroups
 import dev.potion.ui.sessions.MobileHome
+import dev.potion.ui.persona.PersonaEditorContent
 import dev.potion.ui.persona.PersonaEditorSheet
 import dev.potion.ui.debate.DebateScreen
+import dev.potion.ui.debate.NewDebateContent
 import dev.potion.ui.debate.NewDebateSheet
+import dev.potion.ui.debate.filterDebates
 
 /** Raíz de la UI, común a Android y escritorio. [defaultHubUrl] sugiere la URL al emparejar. */
 @Composable
@@ -111,8 +116,11 @@ private sealed interface Selection {
     data class Debate(val id: String) : Selection
 }
 
-/** La hoja de persona: [id] null = crear una nueva. */
-private data class PersonaEdit(val id: String?)
+/** Lo que se abre en el panel lateral derecho (escritorio) o en hoja inferior (móvil). */
+private sealed interface SideDrawer {
+    data class Persona(val id: String?) : SideDrawer
+    data object NewDebate : SideDrawer
+}
 
 @Composable
 private fun Workspace(graph: PotionGraph, connection: ConnectionState) {
@@ -125,23 +133,23 @@ private fun Workspace(graph: PotionGraph, connection: ConnectionState) {
     var selection by remember { mutableStateOf<Selection?>(null) }
     var expanded by remember { mutableStateOf(setOf<String>()) }
     var search by remember { mutableStateOf("") }
-    // Evals, Skills & MCP y Settings se abren en el panel de ajustes, sin cambiar lo que tienes abierto.
+    // En móvil, Settings abre el diálogo a pantalla completa; en escritorio va en [selection].
     var settingsAt by remember { mutableStateOf<SettingsSection?>(null) }
-    // La hoja de persona abierta: id = la que se edita; null dentro = una nueva.
-    var editing by remember { mutableStateOf<PersonaEdit?>(null) }
-    var newDebate by remember { mutableStateOf(false) }
+    var drawer by remember { mutableStateOf<SideDrawer?>(null) }
     val debates by graph.debates.debates.collectAsState()
     val deps = remember(graph) { ChatDeps(graph.sessions, graph.transcripts, graph.permissions, graph.models, graph.quota) }
     val boardDeps = remember(graph) { BoardDeps(graph.board, graph.evidence, graph.sessions) }
     val cards by graph.board.cards.collectAsState()
 
     val groups = filterGroups(PersonaGroup.build(personas, sessions), search)
+    val visibleDebates = filterDebates(debates, personas, search)
     val pendingBySession = pending.groupingBy { it.sessionId }.eachCount()
     val connected = connection is ConnectionState.Connected
     fun sessionOf(s: Selection?) = (s as? Selection.Session)?.let { sel -> sessions.firstOrNull { it.id == sel.id } }
     fun draftOf(s: Selection?) = (s as? Selection.Draft)?.let { sel -> personas.firstOrNull { it.id == sel.personaId } }
     val selectedSession = sessionOf(selection)
     val draftPersona = draftOf(selection)
+    val selectedDebateId = (selection as? Selection.Debate)?.id
     val recent = recentFolders(sessions.map { it.projectDir })
 
     /** Abre una sesión y despliega su persona en el sidebar, para que se vea dónde estás. */
@@ -156,11 +164,20 @@ private fun Workspace(graph: PotionGraph, connection: ConnectionState) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth >= 840.dp
         val badges = NavBadges(toConfirm = cards.count { it.status == CardStatus.Verified }, permissions = pending.size)
-        fun pick(item: NavItem) { item.settingsSection()?.let { settingsAt = it } ?: run { selection = Selection.Nav(item) } }
+        // En escritorio todo el pie abre directo en el panel principal; en móvil, Settings abre el diálogo a pantalla completa.
+        fun pick(item: NavItem) {
+            if (wide) selection = Selection.Nav(item)
+            else item.settingsSection()?.let { settingsAt = it } ?: run { selection = Selection.Nav(item) }
+        }
         // Sidebar de escritorio; en el móvil, [MobileHome].
         val list = @Composable { mod: Modifier, footer: Boolean ->
             Column(mod.screenInsets(Potion.colors.bg)) {
-                SidebarHeader(search, { search = it }, onNewPersona = { editing = PersonaEdit(null) })
+                SidebarHeader(
+                    search, { search = it },
+                    canDebate = personas.size >= 2,
+                    onNewPersona = { drawer = SideDrawer.Persona(null) },
+                    onNewDebate = { drawer = SideDrawer.NewDebate },
+                )
                 SessionList(
                     groups, if (search.isBlank()) expanded else groups.map { it.persona.id }.toSet(),
                     selectedSessionId = selectedSession?.id,
@@ -170,6 +187,11 @@ private fun Workspace(graph: PotionGraph, connection: ConnectionState) {
                     onNewSession = { selection = Selection.Draft(it.id) },
                     onSelect = { openSession(it.id) },
                     modifier = Modifier.weight(1f),
+                    debates = visibleDebates,
+                    personas = personas,
+                    selectedDebateId = selectedDebateId,
+                    onSelectDebate = { selection = Selection.Debate(it.id) },
+                    onEditPersona = { drawer = SideDrawer.Persona(it.id) },
                 )
                 if (footer) SidebarNav((selection as? Selection.Nav)?.item, badges, ::pick)
             }
@@ -183,11 +205,21 @@ private fun Workspace(graph: PotionGraph, connection: ConnectionState) {
                 Box(Modifier.weight(1f)) {
                     when {
                         sel is Selection.Debate -> debates.firstOrNull { it.id == sel.id }?.let { d ->
-                            DebateScreen(d, personas, onClose = { actions.run { graph.debates.close(d.id) } }, onBack = onBack)
+                            DebateScreen(
+                                d,
+                                personas,
+                                onSteer = { text -> actions.run { graph.debates.steer(d.id, text) } },
+                                onClose = { actions.run { graph.debates.close(d.id) } },
+                                onBack = onBack,
+                                connected = connected,
+                            )
                         }
                         sel is Selection.Nav -> NavScreen(
-                            sel.item, graph, boardDeps, personas, sessions, recent, connection, wide,
-                            onOpenSession = { openSession(it) }, onBack = onBack,
+                            sel.item, graph, boardDeps, personas, sessions, models, recent, connection, wide,
+                            onOpenSession = { openSession(it) },
+                            onEditPersona = { drawer = SideDrawer.Persona(it.id) },
+                            onNewPersona = { drawer = SideDrawer.Persona(null) },
+                            onBack = onBack,
                         )
                         draftPersona != null -> NewChatScreen(
                             persona = draftPersona,
@@ -217,22 +249,34 @@ private fun Workspace(graph: PotionGraph, connection: ConnectionState) {
                             onNewSession = { selection = Selection.Draft(selectedSession.personaId) },
                             onBack = onBack,
                         )
-                        else -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Text("Tap a persona to see their sessions or start a chat.", style = MaterialTheme.typography.bodyMedium, color = Potion.colors.muted)
+                        else -> Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
+                                Text(
+                                    if (personas.isEmpty()) "No personas in this hub yet." else "Pick a persona to start a chat or open a debate.",
+                                    style = MaterialTheme.typography.bodyMedium, color = Potion.colors.muted,
+                                )
+                                Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+                                    if (personas.isEmpty()) PrimaryPill("New persona", { drawer = SideDrawer.Persona(null) })
+                                    else if (personas.size >= 2) SecondaryPill("New debate", { drawer = SideDrawer.NewDebate })
+                                }
+                            }
                         }
                     }
                 }
             }
         }
-        settingsAt?.let { SettingsRoute(graph, personas, models, connection, it) { settingsAt = null } }
-        if (newDebate) NewDebateSheet(personas, onStart = { topic, ids, turns ->
-            actions.run { selection = Selection.Debate(graph.debates.start(topic, ids, turns).id); newDebate = false }
-        }, onDismiss = { newDebate = false })
-        editing?.let { e ->
-            PersonaEditorSheet(
-                load = e.id?.let { id -> suspend { graph.personas.profile(id) } }, models = models,
-                onSave = { profile, create -> actions.run { graph.personas.save(profile, create); editing = null } },
-                onDismiss = { editing = null },
+        val startDebate = { topic: String, ids: List<String>, turns: Int ->
+            actions.run { selection = Selection.Debate(graph.debates.start(topic, ids, turns).id); drawer = null }
+        }
+        val savePersona = { profile: dev.potion.shared.protocol.PersonaProfile, create: Boolean ->
+            actions.run { graph.personas.save(profile, create); drawer = null }
+        }
+        settingsAt?.let {
+            SettingsRoute(
+                graph, personas, models, connection, it,
+                onEditPersona = { p -> settingsAt = null; drawer = SideDrawer.Persona(p.id) },
+                onNewPersona = { settingsAt = null; drawer = SideDrawer.Persona(null) },
+                onDismiss = { settingsAt = null },
             )
         }
         if (wide) {
@@ -240,23 +284,44 @@ private fun Workspace(graph: PotionGraph, connection: ConnectionState) {
                 list(Modifier.width(300.dp).fillMaxHeight(), true)
                 VerticalDivider(color = Potion.colors.border)
                 Box(Modifier.weight(1f)) { main(selection, null) }
+                // Panel lateral derecho: crear/editar persona o nuevo debate, sin tapar el espacio con un modal.
+                drawer?.let { d ->
+                    VerticalDivider(color = Potion.colors.border)
+                    Box(Modifier.width(400.dp).fillMaxHeight().background(Potion.colors.surface)) {
+                        when (d) {
+                            SideDrawer.NewDebate -> NewDebateContent(personas, onStart = startDebate, onDismiss = { drawer = null }, Modifier.fillMaxHeight())
+                            is SideDrawer.Persona -> PersonaEditorContent(
+                                load = d.id?.let { id -> suspend { graph.personas.profile(id) } },
+                                models = models, onSave = savePersona, onDismiss = { drawer = null }, modifier = Modifier.fillMaxHeight(),
+                            )
+                        }
+                    }
+                }
             }
         } else {
+            when (val d = drawer) {
+                SideDrawer.NewDebate -> NewDebateSheet(personas, onStart = startDebate, onDismiss = { drawer = null })
+                is SideDrawer.Persona -> PersonaEditorSheet(
+                    load = d.id?.let { id -> suspend { graph.personas.profile(id) } },
+                    models = models, onSave = savePersona, onDismiss = { drawer = null },
+                )
+                null -> Unit
+            }
             if (selection != null) BackHandlerCompat { selection = null }
             // Una pantalla nueva entra por la derecha; la de debajo se desplaza un 30 % (motion del diseño).
             AnimatedContent(selection, transitionSpec = { push(forward = targetState != null) }, contentKey = { it == null }) { sel ->
                 if (sel != null) main(sel) { selection = null }
                 // Portada del móvil (como Grok Bot): lo pendiente en píldoras; el resto, en Settings.
                 else MobileHome(
-                    groups, search, { search = it }, pendingBySession,
+                    groups, personas, search, { search = it }, pendingBySession,
                     attention = { AttentionStrip(badges, ::pick) },
                     onSettings = { pick(NavItem.Settings) },
                     onNewChat = { selection = Selection.Draft(it.id) },
-                    onNewPersona = { editing = PersonaEdit(null) },
-                    onNewDebate = { newDebate = true },
-                    debates = debates,
+                    onNewPersona = { drawer = SideDrawer.Persona(null) },
+                    onNewDebate = { drawer = SideDrawer.NewDebate },
+                    debates = visibleDebates,
                     onOpenDebate = { selection = Selection.Debate(it.id) },
-                    onEditPersona = { editing = PersonaEdit(it.id) },
+                    onEditPersona = { drawer = SideDrawer.Persona(it.id) },
                     onSelect = { openSession(it.id) },
                     modifier = Modifier.screenInsets(Potion.colors.bg),
                 )

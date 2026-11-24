@@ -1,8 +1,13 @@
 import { describe, expect, test } from "bun:test";
-import { afterTurn, readTurn, roundOrder } from "../src/debates/debate-rules.ts";
+import { join } from "node:path";
+import { afterTurn, countPersonaTurns, readTurn, roundOrder } from "../src/debates/debate-rules.ts";
 import { DebateService } from "../src/debates/debate-service.ts";
 import { createHubBus } from "../src/hub-events.ts";
-import type { Debate, DebateTurn } from "../src/protocol/index.ts";
+import { DEBATE_HUMAN_ID, type Debate, type DebateTurn } from "../src/protocol/index.ts";
+import { openDatabase } from "../src/store/database.ts";
+import { DebateRepository } from "../src/store/debate-repository.ts";
+import { FakeRuntime } from "./fakes/fake-runtime.ts";
+import { startTestHub, tempHome } from "./fakes/fixtures.ts";
 
 const ids = ["ada", "kai", "rex"];
 const t = (personaId: string, round: number, passed = false): DebateTurn => ({ personaId, round, text: passed ? "" : "algo", passed, at: 0 });
@@ -90,5 +95,117 @@ describe("servicio de debates", () => {
     const svc = new DebateService({ sessions: { start: () => ({}) as never, send: () => {} }, members: () => [], bus: createHubBus() });
     expect(() => svc.open({ topic: "x", personaIds: ["ada"], maxTurns: 5 }, { kind: "human" })).toThrow(/two personas/);
     expect(() => svc.open({ topic: "x", personaIds: ["ada", "kai"], maxTurns: 5 }, { kind: "human" })).toThrow(/don't exist/);
+  });
+
+  test("steer en marcha: todos los participantes (incluido quien estaba hablando) reciben la intervención en su siguiente turno y no gasta maxTurns", async () => {
+    const bus = createHubBus();
+    const started: { personaId: string; text: string }[] = [];
+    const sent: { sessionId: string; text: string }[] = [];
+    const svc = new DebateService({
+      sessions: {
+        start: (i) => (started.push(i), { id: `s-${i.personaId}`, personaId: i.personaId } as never),
+        send: (sessionId, text) => void sent.push({ sessionId, text }),
+      },
+      members: (list) => list.map((id) => ({ id, name: id.toUpperCase(), role: "worker" })),
+      bus,
+      newId: () => "d-steer",
+    });
+    svc.start();
+    const reply = async (sessionId: string, text: string) => {
+      bus.emit("session.event", { seq: 1, sessionId, ts: 0, event: { kind: "text", text } as never });
+      bus.emit("session.event", { seq: 2, sessionId, ts: 0, event: { kind: "turn_end", outcome: "success", costUsd: 0 } as never });
+      await Bun.sleep(0);
+    };
+
+    svc.open({ topic: "SQLite vs Postgres", personaIds: ["ada", "kai"], maxTurns: 4 }, { kind: "human" });
+    await reply("s-ada", "SQLite es más simple.");
+    // Ahora está pensando Kai; el usuario interviene a mitad del turno de Kai.
+    const steered = svc.steer("d-steer", "Fijaos en el rendimiento con WAL.", { kind: "human" });
+    expect(steered.turns.at(-1)).toMatchObject({ personaId: DEBATE_HUMAN_ID, text: "Fijaos en el rendimiento con WAL." });
+    expect(countPersonaTurns(steered.turns)).toBe(1);
+
+    // Kai termina su turno (que no vio el steer todavía).
+    await reply("s-kai", "Postgres escala mejor.");
+    // Ronda 2 la abre Kai: Kai DEBE recibir el steer humano ahora.
+    expect(sent.at(-1)).toMatchObject({ sessionId: "s-kai" });
+    expect(sent.at(-1)!.text).toContain("**Usuario (intervención):** Fijaos en el rendimiento con WAL.");
+
+    await reply("s-kai", "Con WAL, SQLite aguanta bien para un usuario.");
+    // Ahora le toca a Ada en ronda 2: Ada también DEBE recibir el steer humano.
+    expect(sent.at(-1)).toMatchObject({ sessionId: "s-ada" });
+    expect(sent.at(-1)!.text).toContain("**Usuario (intervención):** Fijaos en el rendimiento con WAL.");
+    // Aunque hay 5 entradas en turns (4 de personas + 1 humana), aún no se cerró por maxTurns antes del 4º turno de persona.
+    expect(svc.list()[0]!.status).toBe("running");
+  });
+
+  test("steer en un debate cerrado lo reabre en ronda nueva, amplía maxTurns si se agotaron y entrega la intervención", async () => {
+    const bus = createHubBus();
+    const sent: { sessionId: string; text: string }[] = [];
+    const svc = new DebateService({
+      sessions: {
+        start: (i) => ({ id: `s-${i.personaId}`, personaId: i.personaId }) as never,
+        send: (sessionId, text) => void sent.push({ sessionId, text }),
+      },
+      members: (list) => list.map((id) => ({ id, name: id.toUpperCase(), role: "worker" })),
+      bus,
+      newId: () => "d-reopen",
+    });
+    svc.start();
+    const reply = async (sessionId: string, text: string) => {
+      bus.emit("session.event", { seq: 1, sessionId, ts: 0, event: { kind: "text", text } as never });
+      bus.emit("session.event", { seq: 2, sessionId, ts: 0, event: { kind: "turn_end", outcome: "success", costUsd: 0 } as never });
+      await Bun.sleep(0);
+    };
+
+    svc.open({ topic: "Tema", personaIds: ["ada", "kai"], maxTurns: 2 }, { kind: "human" });
+    await reply("s-ada", "Uno.");
+    await reply("s-kai", "Dos.");
+    expect(svc.list()[0]).toMatchObject({ status: "closed", endedBy: "max_turns" });
+
+    const reopened = svc.steer("d-reopen", "Ahora decidid el plan concreto.", { kind: "human" });
+    expect(reopened).toMatchObject({ status: "running", endedBy: null, round: 1, speaking: "kai" });
+    expect(reopened.maxTurns).toBeGreaterThan(2);
+    expect(sent.at(-1)).toMatchObject({ sessionId: "s-kai" });
+    expect(sent.at(-1)!.text).toContain("**Usuario (intervención):** Ahora decidid el plan concreto.");
+  });
+
+  test("persistencia en SQLite: sobreviven reinicios del hub y un debate en marcha se marca interrumpido y se puede reabrir", async () => {
+    const dirs = tempHome();
+    const dbPath = join(dirs.home, "hub.sqlite");
+    const first = await startTestHub({ reuse: { dbPath, dirs }, extraRuntimes: { opencode: new FakeRuntime() } });
+    const opened = (await first.client.request("debate.start", { topic: "Persistencia", personaIds: ["kai", "rex"], maxTurns: 6 })) as Debate;
+    first.runtime.last.reply("Primer argumento.");
+    await first.client.waitFor("debate.changed", (d) => d.turns.length === 1);
+    first.client.close();
+    await first.hub.close();
+
+    // Reinicio del hub sobre la misma base de datos.
+    const second = await startTestHub({ reuse: { dbPath, dirs }, extraRuntimes: { opencode: new FakeRuntime() } });
+    try {
+      const list = (await second.client.request("debates.list", {})) as Debate[];
+      expect(list).toHaveLength(1);
+      expect(list[0]).toMatchObject({ id: opened.id, topic: "Persistencia", status: "closed", endedBy: "interrupted", speaking: null });
+      expect(list[0]!.turns).toHaveLength(1);
+
+      // Reabrirlo con steer retoma el debate en la misma base.
+      const resumed = (await second.client.request("debate.steer", { debateId: opened.id, text: "Seguid con esto." })) as Debate;
+      expect(resumed.status).toBe("running");
+      expect(resumed.turns.at(-1)).toMatchObject({ personaId: DEBATE_HUMAN_ID, text: "Seguid con esto." });
+    } finally {
+      second.client.close();
+      await second.hub.close();
+    }
+  });
+
+  test("DebateRepository guarda y recupera seen y projectDir", () => {
+    const db = openDatabase(":memory:");
+    const repo = new DebateRepository(db);
+    const debate: Debate = {
+      id: "d1", topic: "t", personaIds: ["ada", "kai"], maxTurns: 10, sessionIds: { ada: "s1" },
+      turns: [], round: 0, speaking: "ada", status: "running", endedBy: null, createdAt: 1, updatedAt: 2,
+    };
+    repo.save({ debate, seen: { ada: 1 }, projectDir: "/tmp/p" });
+    expect(repo.get("d1")).toEqual({ debate, seen: { ada: 1 }, projectDir: "/tmp/p" });
+    db.close();
   });
 });

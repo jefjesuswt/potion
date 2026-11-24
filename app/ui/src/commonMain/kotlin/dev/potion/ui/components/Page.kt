@@ -37,10 +37,11 @@ import dev.potion.ui.theme.PotionShapes
 @Composable
 fun Page(title: String, subtitle: String, onBack: (() -> Unit)?, content: @Composable ColumnScope.() -> Unit) {
     val c = Potion.colors
+    val pad = if (onBack == null) 24.dp else 16.dp
     Column(Modifier.fillMaxSize().background(c.bg)) {
         ScreenHeader(title, onBack)
         Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
-            Column(Modifier.widthIn(max = 760.dp).fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+            Column(Modifier.widthIn(max = 760.dp).fillMaxWidth().padding(start = pad, end = pad, top = 4.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
                 Text(subtitle, Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.bodyMedium, color = c.muted)
                 content()
             }

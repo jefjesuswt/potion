@@ -51,7 +51,7 @@ fun SidebarNav(selected: NavItem?, badges: NavBadges, onSelect: (NavItem) -> Uni
             NavItem.entries.forEach { item ->
                 val badge = when (item) {
                     NavItem.Board -> badges.toConfirm.takeIf { it > 0 }?.let { "$it to confirm" to true }
-                    NavItem.Permissions -> badges.permissions.takeIf { it > 0 }?.let { "$it" to false }
+                    NavItem.Permissions -> badges.permissions.takeIf { it > 0 }?.let { "$it waiting" to false }
                     else -> null
                 }
                 NavRow(item, item == selected, badge) { onSelect(item) }
@@ -65,6 +65,7 @@ private fun NavRow(item: NavItem, selected: Boolean, badge: Pair<String, Boolean
     val c = Potion.colors
     Row(
         Modifier.fillMaxWidth()
+            .clip(PotionShapes.sm)
             .background(if (selected) c.surface3 else Color.Transparent, PotionShapes.sm)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 8.dp),
@@ -72,13 +73,8 @@ private fun NavRow(item: NavItem, selected: Boolean, badge: Pair<String, Boolean
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Icon(item.icon, null, Modifier.size(18.dp), tint = if (selected) c.fg else c.muted)
-        Text(item.label, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-        badge?.let { (text, ok) ->
-            Text(
-                text, style = MaterialTheme.typography.labelSmall, color = if (ok) c.ok else c.warn,
-                modifier = Modifier.background(if (ok) c.okBg else c.warnBg, PotionShapes.pill).padding(horizontal = 8.dp, vertical = 2.dp),
-            )
-        }
+        Text(item.label, style = MaterialTheme.typography.bodyMedium, color = if (selected) c.fg else c.muted, modifier = Modifier.weight(1f))
+        badge?.let { (text, ok) -> StatusPill(text, if (ok) Tone.Ok else Tone.Warn) }
     }
 }
 

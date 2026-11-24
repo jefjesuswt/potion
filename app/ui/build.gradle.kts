@@ -43,3 +43,11 @@ compose.resources {
     publicResClass = false
     packageOfResClass = "dev.potion.ui.resources"
 }
+
+// Los renders de mascotas (MascotGridRender, MascotExpressionRender) solo corren si se piden:
+// ./gradlew :ui:desktopTest -Dmascot.render=true -Dmascot.out=<carpeta>
+tasks.withType<Test>().configureEach {
+    listOf("mascot.render", "mascot.out").forEach { k ->
+        providers.systemProperty(k).orNull?.let { systemProperty(k, it) }
+    }
+}

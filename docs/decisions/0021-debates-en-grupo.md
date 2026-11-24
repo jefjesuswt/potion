@@ -15,11 +15,10 @@ Un grupo de personas debate un tema por rondas. En cada ronda habla cada una una
 - Cada persona habla en su propia sesión (se ve en la app y recuerda el debate). La primera vez recibe el tema, el grupo, las reglas y lo dicho; después, solo lo dicho desde su último turno. El hub junta su texto al acabar el turno, como `CardReview`.
 - Marcas en el texto y no herramientas: así vale también para personas de opencode, que no tienen las del hub.
 - Protocolo 0.11.0: `debates.list`, `debate.start`, `debate.close` y el evento `debate.changed`.
-- App: "+" de la portada → New debate (tema, personas en el orden en que las tocas, tope de turnos). Los debates salen arriba de la lista de sesiones; la pantalla del debate muestra las rondas, quién pasó, a quién le toca y por qué se cerró.
+- App: "+" de la portada móvil y del sidebar de escritorio → New debate (tema, personas en el orden en que las tocas, tope de turnos). Los debates salen arriba de la lista de sesiones (y se filtran con la búsqueda); la pantalla del debate muestra las rondas, quién pasó, a quién le toca y por qué se cerró.
 
 ## Límites
 - Los debates viven en memoria del hub: si se reinicia, los abiertos se pierden (sus sesiones quedan).
-- En escritorio aún no hay entrada para abrir un debate (solo en la portada móvil).
 
 ## Evidencia
 - `hub/test/debate.test.ts` (8): reglas y servicio con sesiones falsas.

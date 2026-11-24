@@ -3,11 +3,11 @@ import type { CapacityGuard } from "./capacity-guard.ts";
 import { SessionError } from "./session-error.ts";
 import { SessionQueue, type QueuedStart } from "./session-queue.ts";
 
-export type Admission = { ok: true } | { ok: false; reason: string; queueable: boolean };
+export type Admission = { ok: true } | { ok: false; kind: "limit" | "memory" | "closed"; reason: string; queueable: boolean };
 
 /**
- * Admisión de sesiones: decide si una sesión arranca ya, espera en cola o se rechaza,
- * y entrega la siguiente de la cola cuando se libera un hueco.
+ * Admisión de sesiones: decide si una sesión arranca ya, espera en cola o se rechaza según el límite
+ * de su runtime y la RAM libre, y entrega la siguiente sesión de la cola cuyo runtime tenga hueco.
  */
 export class SessionScheduler {
   private readonly queue = new SessionQueue();
@@ -18,16 +18,21 @@ export class SessionScheduler {
     private readonly bus: HubBus,
   ) {}
 
-  /** Sin hueco, solo se puede encolar si hay alguna sesión viva que lo vaya a liberar. Apagándose, nada entra. */
-  admit(liveSessions: number): Admission {
-    if (this.closed) return { ok: false, reason: "The hub is shutting down.", queueable: false };
-    const c = this.capacity.check(liveSessions);
-    return c.ok ? c : { ok: false, reason: c.reason, queueable: liveSessions > 0 };
+  /**
+   * Sin hueco: por límite de runtime, solo se encola si hay alguna sesión viva de ese runtime que vaya
+   * a liberar sitio; por RAM, si hay cualquier sesión viva. Apagándose, nada entra.
+   */
+  admit(liveForRuntime: number, runtime = "claude", totalLive = liveForRuntime): Admission {
+    if (this.closed) return { ok: false, kind: "closed", reason: "The hub is shutting down.", queueable: false };
+    const c = this.capacity.check(liveForRuntime, runtime);
+    if (c.ok) return c;
+    const queueable = c.kind === "limit" ? liveForRuntime > 0 : totalLive > 0;
+    return { ok: false, kind: c.kind, reason: c.reason, queueable };
   }
 
   /** Para reanudar: no se encola, o hay hueco ahora o se rechaza. */
-  requireSlot(liveSessions: number): void {
-    const c = this.capacity.check(liveSessions);
+  requireSlot(liveForRuntime: number, runtime = "claude"): void {
+    const c = this.capacity.check(liveForRuntime, runtime);
     if (!c.ok) throw new SessionError("capacity", c.reason);
   }
 
@@ -41,19 +46,19 @@ export class SessionScheduler {
     this.bus.emit("notice", { level: "info", message: `${title}: paused to free a slot. Write to it to resume.` });
   }
 
-  /** Cuántas sesiones esperan en la cola (ninguna si el hub se apaga). */
-  get waiting(): number {
-    return this.closed ? 0 : this.queue.size;
+  /** Runtimes con sesiones esperando en cola (vacío si el hub se apaga). */
+  waitingRuntimes(): string[] {
+    return this.closed ? [] : this.queue.waitingRuntimes();
   }
 
   remove(sessionId: string): void {
     this.queue.remove(sessionId);
   }
 
-  /** La siguiente sesión que puede arrancar ahora, si la hay. */
-  next(liveSessions: number): QueuedStart | undefined {
-    if (this.closed || !this.queue.size || !this.capacity.check(liveSessions).ok) return undefined;
-    return this.queue.shift();
+  /** La siguiente sesión en cola cuyo runtime tiene hueco y RAM ahora, si la hay. */
+  next(liveFor: (runtime: string) => number): QueuedStart | undefined {
+    if (this.closed || !this.queue.size) return undefined;
+    return this.queue.shiftMatching((runtime) => this.capacity.check(liveFor(runtime), runtime).ok);
   }
 
   /** Apagado: no se arranca nada más y se devuelve lo que quedaba en cola. */

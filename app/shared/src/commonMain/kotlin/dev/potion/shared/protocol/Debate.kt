@@ -3,15 +3,18 @@ package dev.potion.shared.protocol
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** Un turno del debate: lo que dijo una persona, o que pasó. */
+/** Un turno del debate: lo que dijo una persona, que pasó, o una intervención humana ([DEBATE_HUMAN_ID]). */
 @Serializable
-data class DebateTurn(val personaId: String, val round: Int, val text: String, val passed: Boolean, val at: Long)
+data class DebateTurn(val personaId: String, val round: Int, val text: String, val passed: Boolean, val at: Long) {
+    val isHuman: Boolean get() = personaId == DEBATE_HUMAN_ID
+}
 
 /** Por qué se cerró un debate (hub/src/protocol/debate.ts). */
 @Serializable
 enum class DebateEnd {
     @SerialName("others_passed") OthersPassed, @SerialName("all_passed") AllPassed, @SerialName("coordinator") Coordinator,
     @SerialName("max_turns") MaxTurns, @SerialName("user") User, @SerialName("error") Error,
+    @SerialName("interrupted") Interrupted,
 }
 
 @Serializable
@@ -36,6 +39,10 @@ data class Debate(
 
 @Serializable data class DebateStartPayload(val topic: String, val personaIds: List<String>, val maxTurns: Int, val projectDir: String? = null)
 @Serializable data class DebateClosePayload(val debateId: String)
+@Serializable data class DebateSteerPayload(val debateId: String, val text: String, val extraTurns: Int? = null)
 
 /** Tope de turnos que acepta el hub. */
 const val DEBATE_MAX_TURNS = 100
+
+/** Identificador de una intervención humana (steer) en `Debate.turns`. */
+const val DEBATE_HUMAN_ID = "__human__"

@@ -45,31 +45,29 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.potion.shared.protocol.PersonaSummary
 import dev.potion.shared.protocol.SessionSummary
+import dev.potion.ui.app.NewMenu
 import dev.potion.ui.board.ago
 import dev.potion.ui.chat.sessionLabel
 import dev.potion.ui.components.CircleButton
-import dev.potion.ui.chat.ComposerMenu
-import dev.potion.ui.chat.MenuOption
 import dev.potion.shared.protocol.Debate
-import dev.potion.shared.protocol.DebateStatus
-import dev.potion.ui.debate.debateLine
+import dev.potion.ui.debate.DebateItem
 import dev.potion.ui.components.PotionIcons
 import dev.potion.ui.mascot.Mascot
 import dev.potion.ui.mascot.MascotState
-import dev.potion.shared.protocol.SessionState
 import dev.potion.ui.persona.PersonaLooks
 import dev.potion.ui.persona.label
-import dev.potion.ui.persona.toMascot
+import dev.potion.ui.persona.listMascot
 import dev.potion.ui.theme.Potion
 import kotlin.time.Clock
 
 /**
- * Portada del móvil (como Grok Bot): tú (abre Settings), la lupa que se alarga y "+" (persona nueva) arriba; las personas en grande, en fila;
- * lo que te espera ([attention]: Board, permisos) y debajo todas las sesiones, la más reciente primero.
+ * Portada del móvil (como Grok Bot): tú (abre Settings), la lupa que se alarga y "+" (persona o debate) arriba; las personas en grande, en fila;
+ * lo que te espera ([attention]: Board, permisos) y debajo debates y sesiones, los más recientes primero.
  */
 @Composable
 fun MobileHome(
     groups: List<PersonaGroup>,
+    personas: List<PersonaSummary>,
     search: String,
     onSearch: (String) -> Unit,
     pendingBySession: Map<String, Int>,
@@ -104,10 +102,7 @@ fun MobileHome(
             Box {
                 var plusOpen by remember { mutableStateOf(false) }
                 CircleButton(PotionIcons.Plus, "New", { plusOpen = true })
-                ComposerMenu(plusOpen, { plusOpen = false }, width = 220.dp) {
-                    MenuOption("New persona", icon = PotionIcons.User) { plusOpen = false; onNewPersona() }
-                    MenuOption("New debate", icon = PotionIcons.Chat, enabled = groups.size >= 2) { plusOpen = false; onNewDebate() }
-                }
+                NewMenu(plusOpen, personas.size >= 2, { plusOpen = false }, onNewPersona, onNewDebate)
             }
         }
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 16.dp)) {
@@ -117,8 +112,8 @@ fun MobileHome(
                 }
             }
             item(key = "attention") { Box(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) { attention() } }
-            if (groups.isEmpty()) item { Text("No personas yet. Create one with +.", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(16.dp)) }
-            items(debates, key = { "d:" + it.id }) { d -> DebateItem(d, groups.map { it.persona }, ago(d.updatedAt, now)) { onOpenDebate(d) } }
+            if (groups.isEmpty() && debates.isEmpty()) item { Text("No personas yet. Create one with +.", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(16.dp)) }
+            items(debates, key = { "d:" + it.id }) { d -> DebateItem(d, personas, ago(d.updatedAt, now)) { onOpenDebate(d) } }
             items(sessions, key = { it.id }) { s ->
                 val persona = byId[s.personaId] ?: return@items
                 SessionItem(s, persona, pendingBySession[s.id] ?: 0, ago(s.updatedAt, now)) { onSelect(s) }
@@ -190,38 +185,6 @@ private fun SessionItem(s: SessionSummary, persona: PersonaSummary, pending: Int
                 style = MaterialTheme.typography.bodyMedium, color = if (pending > 0) c.warn else c.muted,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
-        }
-    }
-}
-
-/** En la lista, las que no hacen nada miran su chat; las demás muestran su estado. */
-private fun SessionState?.listMascot(): MascotState = when (this) {
-    SessionState.Idle, SessionState.Stopped, null -> MascotState.Reading
-    else -> toMascot()
-}
-
-/** Un debate en la lista: las mascotas del grupo, solapadas, el tema y a quién le toca. */
-@Composable
-private fun DebateItem(d: Debate, personas: List<PersonaSummary>, time: String, onClick: () -> Unit) {
-    val c = Potion.colors
-    val running = d.status == DebateStatus.Running
-    Row(
-        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        Box(Modifier.size(44.dp)) {
-            d.personaIds.take(3).forEachIndexed { i, id ->
-                val look = PersonaLooks.of(personas.firstOrNull { it.id == id })
-                val state = if (running && id == d.speaking) MascotState.Running else MascotState.Reading
-                Mascot(look.shape, look.color, state, 26.dp, Modifier.padding(start = (i * 9).dp, top = (if (i == 1) 16 else i * 6).dp))
-            }
-        }
-        Column(Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(d.topic, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                Text(time, style = MaterialTheme.typography.bodySmall, color = c.muted, modifier = Modifier.padding(start = 8.dp))
-            }
-            Text(debateLine(d, personas), style = MaterialTheme.typography.bodyMedium, color = if (running) c.info else c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }

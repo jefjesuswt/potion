@@ -54,8 +54,7 @@ El hub lo sirve con dos mensajes (protocolo 0.10.0):
 - Solo recarga la lista la app que guarda: los demás clientes ven el cambio al reconectar (no hay evento `personas.changed`).
 - Faltan:
   - un mismo estilo para tablero, permisos y ajustes, con transiciones animadas entre pantallas;
-  - borrar personas;
-  - en el escritorio, abrir el editor desde una persona existente (hoy solo el "+" crea).
+  - borrar personas.
 - Reflejar en la UI las ideas de poteto (feature map, control-glass, feedback loop).
 
 ## Añadido: memoria con tope, USER.md y personas desde el coordinador

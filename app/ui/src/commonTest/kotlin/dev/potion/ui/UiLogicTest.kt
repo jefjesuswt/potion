@@ -13,6 +13,7 @@ import dev.potion.ui.environment.recentFolders
 import dev.potion.ui.chat.sessionLabel
 import dev.potion.ui.pairing.normalizeHubUrl
 import dev.potion.ui.persona.PersonaLooks
+import dev.potion.ui.persona.listMascot
 import dev.potion.ui.sessions.PersonaGroup
 import dev.potion.shared.protocol.CardStatus
 import dev.potion.ui.board.EvidenceView
@@ -223,5 +224,12 @@ class UiLogicTest {
         assertEquals("lia-perez", personaId("  Lía Pérez "))
         assertEquals("r2-d2", personaId("R2·D2!"))
         assertEquals("", personaId("¿?"))
+    }
+
+    @Test fun laMascotaEnLaListaMiraSuChatEnReposo() {
+        assertEquals(dev.potion.ui.mascot.MascotState.Reading, SessionState.Idle.listMascot())
+        assertEquals(dev.potion.ui.mascot.MascotState.Reading, SessionState.Stopped.listMascot())
+        assertEquals(dev.potion.ui.mascot.MascotState.Running, SessionState.Running.listMascot())
+        assertEquals(dev.potion.ui.mascot.MascotState.WaitingPermission, SessionState.WaitingPermission.listMascot())
     }
 }

@@ -66,14 +66,12 @@ export interface AgentSession {
   configure?(settings: SessionSettings): Promise<void>;
 }
 
-/** Lo que un runtime sabe hacer. El hub degrada lo que no esté (p. ej. steer → cola). */
+/** Lo que un runtime sabe hacer. El hub degrada lo que no esté (p. ej. steer → cola). Cada runtime tiene su propio límite de concurrencia. */
 export type RuntimeCapabilities = {
   /** Un mensaje puede entrar en el turno en curso. Si no, se encola para el siguiente. */
   steer: boolean;
   /** Puede usar las herramientas del hub (MCP "potion"). */
   hubTools: boolean;
-  /** Cuenta para el límite de sesiones concurrentes (la cuota de Claude). */
-  countsTowardLimit: boolean;
   /** Puede cambiar modelo, esfuerzo y modo de permisos sin reiniciar la sesión. */
   liveSettings: boolean;
 };

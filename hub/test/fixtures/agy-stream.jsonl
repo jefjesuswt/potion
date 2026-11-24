@@ -1,0 +1,5 @@
+{"event":"init","conversation_id":"conv-agy-1","init":{"model":"gemini-3.8-flash-low","cwd":"/tmp/p","permission_mode":"request-review"}}
+{"event":"step_update","step_update":{"conversation_id":"conv-agy-1","step_index":0,"state":"DONE","step_type":"user_input"}}
+{"event":"step_update","step_update":{"conversation_id":"conv-agy-1","step_index":2,"state":"ACTIVE","step_type":"agent_response","text_delta":"Hola "}}
+{"event":"step_update","step_update":{"conversation_id":"conv-agy-1","step_index":2,"state":"DONE","step_type":"agent_response","text_delta":"mundo\n","usage":{"input_tokens":1500,"output_tokens":4,"cache_read_tokens":200}}}
+{"event":"result","result":{"conversation_id":"conv-agy-1","status":"SUCCESS","response":"Hola mundo\n","num_turns":1,"usage":{"input_tokens":1500,"output_tokens":4,"cache_read_tokens":200}}}

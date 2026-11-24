@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.potion.shared.client.ConnectionState
+import dev.potion.shared.protocol.AGY
 import dev.potion.shared.protocol.CLAUDE
 import dev.potion.shared.protocol.OPENCODE
 import dev.potion.shared.protocol.ModelOption
@@ -43,12 +44,20 @@ data class HubInfo(val url: String?, val connection: ConnectionState)
  * salen desactivados con una nota arriba.
  */
 @Composable
-fun SettingsSectionContent(section: SettingsSection, personas: List<PersonaSummary>, models: List<ModelOption>, hub: HubInfo, user: UserProfileAccess) {
+fun SettingsSectionContent(
+    section: SettingsSection,
+    personas: List<PersonaSummary>,
+    models: List<ModelOption>,
+    hub: HubInfo,
+    user: UserProfileAccess,
+    onEditPersona: (PersonaSummary) -> Unit = {},
+    onNewPersona: () -> Unit = {},
+) {
     when (section) {
         SettingsSection.You -> UserProfileSection(user)
         SettingsSection.General -> GeneralSection()
-        SettingsSection.Providers -> ProvidersSection(models.count { it.runtime == OPENCODE })
-        SettingsSection.Personas -> PersonaSettings(personas, models)
+        SettingsSection.Providers -> ProvidersSection(models.count { it.runtime == OPENCODE }, models.count { it.runtime == AGY })
+        SettingsSection.Personas -> PersonaSettings(personas, models, onEditPersona, onNewPersona)
         SettingsSection.Sessions -> SessionsSection()
         SettingsSection.Skills -> SkillsSection()
         SettingsSection.Evals -> EvalsSection()
@@ -98,32 +107,40 @@ private fun GeneralSection() {
 }
 
 @Composable
-private fun ProvidersSection(opencodeModels: Int) {
+private fun ProvidersSection(opencodeModels: Int, agyModels: Int) {
     ReadOnlyNote("each persona.yaml (runtime)")
-    PageSection("Agent runtimes", "Who runs the agents. Each persona picks one.") {
+    PageSection("Agent runtimes", "Who runs the agents. Each runtime has its own concurrency limit and model catalog.") {
         SettingRow("Claude", "Agent SDK · default runtime · uses your Claude subscription and its 5-hour quota") {
             StatusTag("Default", ok = true)
         }
-        // El hub solo lista modelos de opencode si lo encontró al arrancar (en el PATH o en config.yaml).
+        // El hub solo lista modelos de opencode y agy si los encontró al arrancar (en el PATH o en config.yaml).
         SettingRow(
             "OpenCode",
-            "Separate quota · doesn't count toward the Claude session limit · set runtime: opencode in a persona" +
+            "Own concurrency limit · separate quota · set runtime: opencode in a persona" +
                 if (opencodeModels > 0) " · $opencodeModels models" else "",
         ) {
             StatusTag(if (opencodeModels > 0) "Available" else "Not found", ok = opencodeModels > 0)
         }
-        SettingRow("Add a provider") { SoonTag() }
+        SettingRow(
+            "Gemini (agy)",
+            "Antigravity CLI · own concurrency limit · set runtime: agy in a persona" +
+                if (agyModels > 0) " · $agyModels models" else "",
+        ) {
+            StatusTag(if (agyModels > 0) "Available" else "Not found", ok = agyModels > 0)
+        }
     }
 }
 
 @Composable
 private fun SessionsSection() {
     ReadOnlyNote("~/.potion/config.yaml")
-    PageSection("Limits", "They protect your quota and this machine.") {
-        SettingRow("Claude sessions at once", "Extra sessions wait in a queue") { SettingSelect("2 · max 4") }
+    PageSection("Limits", "Each runtime has its own concurrency limit so they don't block each other.") {
+        SettingRow("Concurrent sessions per runtime", "Configure runtimeLimits in config.yaml; extras wait in their runtime's queue") {
+            SettingSelect("Claude 2 · OpenCode 4 · agy 2")
+        }
         SettingRow("Max turns per session", "Worker 60 · Verifier 25 · Coordinator 40. Stops loops before they eat quota.") { SettingSelect("By role") }
         SettingRow("Pause the queue at", "Share of the 5-hour window; asks you before starting more") { SettingSelect("70 %") }
-        SettingRow("Free memory needed to start", "Checked before each session") { SettingSelect("2 GB") }
+        SettingRow("Free memory needed to start", "Shared across all runtimes; checked before each session") { SettingSelect("2 GB") }
     }
 }
 

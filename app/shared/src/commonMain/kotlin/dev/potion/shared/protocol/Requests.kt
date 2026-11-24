@@ -90,6 +90,7 @@ object Requests {
     val DebatesList = Request("debates.list", none, ListSerializer(Debate.serializer()))
     val DebateStart = Request("debate.start", DebateStartPayload.serializer(), Debate.serializer())
     val DebateClose = Request("debate.close", DebateClosePayload.serializer(), Debate.serializer())
+    val DebateSteer = Request("debate.steer", DebateSteerPayload.serializer(), Debate.serializer())
     val UserGet = Request("user.get", none, UserProfile.serializer())
     val UserSave = Request("user.save", UserProfile.serializer(), EmptySerializer)
     val FsList = Request("fs.list", FsListPayload.serializer(), FolderListing.serializer())

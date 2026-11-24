@@ -56,6 +56,7 @@ export const ClientResponses = {
   "debates.list": z.array(Debate),
   "debate.start": Debate,
   "debate.close": Debate,
+  "debate.steer": Debate,
 } as const satisfies Record<ClientMessageType, z.ZodType>;
 
 export type ClientResponse<T extends ClientMessageType> = z.infer<(typeof ClientResponses)[T]>;

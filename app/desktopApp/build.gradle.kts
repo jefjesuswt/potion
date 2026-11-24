@@ -35,3 +35,11 @@ tasks.test {
     listOf("POTION_E2E_HOME", "POTION_E2E_PROJECT", "POTION_E2E_EVIDENCE").forEach { k -> System.getenv(k)?.let { environment(k, it) } }
     inputs.property("e2e", System.getenv("POTION_E2E_HOME") ?: "")
 }
+
+// Banco de pruebas de las mascotas: expresiones, giros, acciones y escenas de dos.
+tasks.register<JavaExec>("runMascots") {
+    group = "application"
+    description = "Abre el banco de pruebas de las mascotas"
+    mainClass.set("dev.potion.desktop.MascotPlaygroundMainKt")
+    classpath = sourceSets["main"].runtimeClasspath
+}

@@ -1,4 +1,4 @@
-import type { Debate, DebateTurn } from "../protocol/debate.ts";
+import { DEBATE_HUMAN_ID, type Debate, type DebateTurn } from "../protocol/debate.ts";
 import { CLOSE, PASS } from "./debate-rules.ts";
 
 export type Member = { id: string; name: string; role: string };
@@ -16,6 +16,7 @@ export function openingPrompt(d: Debate, me: Member, members: Member[], coordina
       `- Si no tienes nada nuevo que aportar, responde solo ${PASS}.`,
       "- El debate se cierra cuando, en una ronda, pasan todos menos quien la abrió, o pasan todos.",
       `- Tienes ${d.maxTurns} turnos entre todos.`,
+      "- El usuario puede intervenir en cualquier momento para encauzar el debate; ten en cuenta sus indicaciones cuando te toque.",
       coordinator ? `- Eres el coordinador: si ya no queda nada que debatir, resume la conclusión y termina con ${CLOSE}.` : "",
     ].filter(Boolean).join("\n"),
     "No ejecutes comandos ni cambies archivos: esto es solo conversación.",
@@ -31,6 +32,6 @@ export function turnPrompt(d: Debate, since: DebateTurn[], members: Member[]): s
 
 function transcript(turns: DebateTurn[], members: Member[], title: string): string {
   if (!turns.length) return "";
-  const name = (id: string) => members.find((m) => m.id === id)?.name ?? id;
+  const name = (id: string) => (id === DEBATE_HUMAN_ID ? "Usuario (intervención)" : (members.find((m) => m.id === id)?.name ?? id));
   return `${title}\n${turns.map((t) => `**${name(t.personaId)}:** ${t.passed ? "(pasa)" : t.text}`).join("\n\n")}`;
 }
