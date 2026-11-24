@@ -34,6 +34,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.potion.shared.protocol.GateRun
+import dev.potion.shared.protocol.GateStage
 import dev.potion.shared.protocol.GateStatus
 import dev.potion.shared.protocol.GateStep
 import dev.potion.ui.components.GroupCard
@@ -43,13 +44,14 @@ import dev.potion.ui.theme.PotionShapes
 import dev.potion.ui.theme.monoFamily
 
 /** Una línea para la tarjeta del tablero: cómo van los gates deterministas (0024). */
-fun gateSummary(run: GateRun): String {
+fun gateSummary(run: GateRun, failures: Int = 0): String {
     val total = run.steps.size
     val passed = run.steps.count { it.status == GateStatus.Passed }
-    return when (run.status) {
+    val turn = if (run.stage == GateStage.Turn) "Turn · " else ""
+    return turn + when (run.status) {
         GateStatus.Running -> "Gates $passed/$total…"
         GateStatus.Passed -> "Gates $passed/$total ✓"
-        GateStatus.Failed -> "✕ ${run.steps.firstOrNull { it.status == GateStatus.Failed }?.name ?: "gates"}"
+        GateStatus.Failed -> "✕ ${run.steps.firstOrNull { it.status == GateStatus.Failed }?.name ?: "gates"}" + if (failures > 1) " · $failures× in a row" else ""
         GateStatus.Pending -> "Gates pending"
     }
 }

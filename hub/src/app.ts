@@ -28,6 +28,7 @@ import { PermissionBroker } from "./permissions/permission-broker.ts";
 import { QuotaMeter } from "./quota/quota-meter.ts";
 import type { AgentRuntime } from "./runtime/agent-runtime.ts";
 import { CapacityGuard, type MemoryProbe } from "./sessions/capacity-guard.ts";
+import { verdictFeedback } from "./board/verdict-feedback.ts";
 import { SessionEventRecorder } from "./sessions/session-event-recorder.ts";
 import { SessionService, settingsFor } from "./sessions/session-service.ts";
 import { SessionQueries } from "./sessions/session-queries.ts";
@@ -160,6 +161,14 @@ export function createHub(o: HubOptions) {
     bus,
     gates: { check: (card) => gates.check(card) },
   });
+  /** Encola un mensaje para el worker de una tarjeta (gate que falla, FAIL del revisor). */
+  const tellOwner = (sessionId: string, text: string) => {
+    try {
+      sessions.send(sessionId, text, "queue");
+    } catch (err) {
+      console.error(`[board] no se pudo avisar a la sesión ${sessionId}:`, (err as Error).message);
+    }
+  };
   const gates = new GateService({
     board,
     workDir: (card) => {
@@ -172,14 +181,11 @@ export function createHub(o: HubOptions) {
     harness: harnessFile,
     spawn: o.gateSpawn ?? bunSpawn,
     fingerprint: (dir) => workspaceFingerprint(dir, runCommand),
-    tellOwner: (sessionId, text) => {
-      try {
-        sessions.send(sessionId, text, "queue");
-      } catch (err) {
-        console.error(`[gates] no se pudo avisar a la sesión ${sessionId}:`, (err as Error).message);
-      }
-    },
+    tellOwner,
+    evidenceDir: join(home, "evidence", "gates"),
   });
+  bus.on("session.event", ({ sessionId, event }) => event.kind === "turn_end" && void gates.onTurnEnd(sessionId), { deferred: true });
+  verdictFeedback(bus, tellOwner);
   // ponytail: secreto por proceso; al reiniciar el hub caducan los enlaces (duran 15 min de todos modos).
   const git = o.git ?? new GitChanges();
   const review = new CardReview({ board, sessions: { start: (i, a) => sessions.start(i, a), projectDir: (id) => sessionQueries.projectDir(id) }, git, bus });

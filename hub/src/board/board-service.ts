@@ -79,8 +79,11 @@ export class BoardService {
   }
 
   /** Guarda la pasada de gates en curso o terminada; la app la pinta en vivo con "board.changed". */
+  /** Guarda la pasada de gates. Al acabar, cuenta los fallos seguidos (0 si pasó). */
   setGateRun(cardId: string, gateRun: GateRun): Card {
-    return this.commit({ ...this.require(cardId), gateRun });
+    const card = this.require(cardId);
+    const gateFailures = gateRun.status === "running" ? card.gateFailures : gateRun.status === "passed" ? 0 : (card.gateFailures ?? 0) + 1;
+    return this.commit({ ...card, gateRun, gateFailures });
   }
 
   assign(cardId: string, input: { ownerSessionId?: string; assignees?: string[] }): Card {
@@ -137,7 +140,10 @@ export class BoardService {
     if (unknown.length) throw new BoardError("not_found", `Evidencia desconocida en la tarjeta: ${unknown.join(", ")}`);
     const verdict: Verdict = { id: this.newId(), ...input, by, createdAt: this.now() };
     const withVerdict = { ...card, verdicts: [...card.verdicts, verdict] };
-    const next = statusAfterVerdict(withVerdict);
+    let next = statusAfterVerdict(withVerdict);
+    const gates = this.d.gates;
+    // Un PASS sobre código que cambió después de los gates no verifica nada: se queda en review.
+    if (next === "verified" && gates && !gates.check(withVerdict).ok) next = null;
     const saved = this.commit(next ? withStatus(withVerdict, next, input.verdict === "BLOCKED" ? input.reason : undefined) : withVerdict);
     this.d.bus.emit("verdict.submitted", { card: saved, verdict });
     return saved;

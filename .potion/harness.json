@@ -1,7 +1,7 @@
 {
   "gates": [
-    { "name": "invariants", "run": "bun scripts/invariants.ts && bun test scripts", "timeoutSec": 120 },
-    { "name": "hub typecheck", "run": "bunx tsc --noEmit -p .", "cwd": "hub", "timeoutSec": 300 },
+    { "name": "invariants", "run": "bun scripts/invariants.ts && bun test scripts", "timeoutSec": 120, "on": ["turn", "review"] },
+    { "name": "hub typecheck", "run": "bunx tsc --noEmit -p .", "cwd": "hub", "timeoutSec": 300, "on": ["turn", "review"] },
     { "name": "hub tests", "run": "bun test", "cwd": "hub", "timeoutSec": 600 },
     { "name": "app tests", "run": "./gradlew :shared:desktopTest :ui:desktopTest :desktopApp:test -q", "cwd": "app", "timeoutSec": 1800 }
   ]

@@ -11,7 +11,7 @@ import { runCommand } from "../src/shared/run-command.ts";
 import { startTestHub } from "./fakes/fixtures.ts";
 import { rejectionOf } from "./fakes/rejection.ts";
 
-const harness = (...names: string[]): Harness => ({ gates: names.map((name) => ({ name, run: `echo ${name}`, timeoutSec: 60 })) });
+const harness = (...names: string[]): Harness => ({ gates: names.map((name) => ({ name, run: `echo ${name}`, timeoutSec: 60, on: ["review" as const] })) });
 
 /** Spawn falso: responde por nombre de gate (el último argumento del comando lo lleva). */
 const scripted = (answers: Record<string, SpawnResult>): Spawn & { calls: string[] } => {
@@ -45,12 +45,12 @@ describe("gate-runner", () => {
   });
 
   test("una cadena va a una shell POSIX si la hay (también en Windows); si no, a cmd; una lista, tal cual", () => {
-    const gate = { name: "t", run: "./gradlew test", timeoutSec: 1 };
+    const gate = { name: "t", run: "./gradlew test", timeoutSec: 1, on: ["review" as const] };
     const only = (found: Record<string, string>) => (bin: string) => found[bin] ?? null;
     expect(commandOf(gate, only({ sh: "/bin/sh" }), "linux")).toEqual(["/bin/sh", "-c", "./gradlew test"]);
     expect(commandOf(gate, only({ bash: "C:/Git/bin/bash.exe" }), "win32")).toEqual(["C:/Git/bin/bash.exe", "-c", "./gradlew test"]);
     expect(commandOf(gate, only({}), "win32")).toEqual(["cmd", "/c", "./gradlew test"]);
-    expect(commandOf({ name: "t", run: ["bun", "test"], timeoutSec: 1 })).toEqual(["bun", "test"]);
+    expect(commandOf({ ...gate, run: ["bun", "test"] })).toEqual(["bun", "test"]);
   });
 
   test("ejecuta procesos de verdad y lee su código de salida", async () => {

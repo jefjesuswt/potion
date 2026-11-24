@@ -180,7 +180,7 @@ export class HubToolset {
       {
         name: "harness_save",
         description:
-          'Valida y guarda .potion/harness.json en el proyecto. Formato: {"gates":[{"name":"tests","run":"bun test","cwd":"hub","timeoutSec":600}]}. "run" es una cadena (shell) o una lista de argumentos. Pruébalo antes con harness_run.',
+          'Valida y guarda .potion/harness.json en el proyecto. Formato: {"gates":[{"name":"tests","run":"bun test","cwd":"hub","timeoutSec":600,"on":["turn","review"]}]}. "run" es una cadena (shell) o una lista de argumentos. "on" (opcional, por defecto ["review"]): con "turn" corre también al acabar cada turno del worker; ponlo solo en los rápidos (typecheck, unit). Pruébalo antes con harness_run.',
         input: { harness: ClientMessages["harness.save"].shape.harness, projectDir: z.string().optional() },
         run: (a, host, ctx) => dispatch("harness.save", { ...a, projectDir: (a.projectDir as string | undefined) ?? host.projectDir }, ctx),
       },

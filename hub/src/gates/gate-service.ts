@@ -1,4 +1,6 @@
-import type { Actor, Card, GateStep } from "../protocol/index.ts";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import type { Actor, Card, GateStage, GateStep } from "../protocol/index.ts";
 import type { BoardService } from "../board/board-service.ts";
 import { BoardError } from "../board/board-service.ts";
 import { canMove, gatesPassed, type RuleResult } from "../board/card-rules.ts";
@@ -6,7 +8,7 @@ import { runGates, type Spawn } from "./gate-runner.ts";
 import type { Harness } from "./harness.ts";
 
 export type GateServiceDeps = {
-  board: Pick<BoardService, "get" | "move" | "setGateRun" | "comment">;
+  board: Pick<BoardService, "get" | "list" | "move" | "setGateRun" | "comment" | "attachEvidence">;
   /** Carpeta donde trabajó el owner de la tarjeta (su worktree), o la del proyecto si no tiene. */
   workDir(card: Card): string;
   harness: { load(dir: string): Harness | null };
@@ -14,15 +16,21 @@ export type GateServiceDeps = {
   fingerprint(dir: string): string | undefined;
   /** Devuelve el fallo al worker en su siguiente turno. */
   tellOwner(sessionId: string, text: string): void;
+  /** Dónde se guarda la salida de un gate que falla, como evidencia de la tarjeta (dentro de ~/.potion). */
+  evidenceDir: string;
   now?: () => number;
 };
 
 const HUB: Actor = { kind: "human" };
 
+/** Fallos seguidos tras los que los gates de fin de turno dejan de correr solos: el worker no avanza. */
+export const MAX_TURN_FAILURES = 3;
+
 /**
- * Gates deterministas antes de la revisión (0024). Pedir review lanza los comandos del harness en la
- * carpeta del owner; si pasan, la tarjeta entra en review; si no, se queda en curso y el worker recibe
- * la salida del que falló. El revisor (un LLM) no decide si compila.
+ * Gates deterministas (0024). Pedir review lanza todos los comandos del harness en la carpeta del owner;
+ * si pasan, la tarjeta entra en review; si no, se queda en curso y el worker recibe la salida del que
+ * falló. Al acabar cada turno del worker corren los gates con `on: ["turn"]`, si el código cambió.
+ * El revisor (un LLM) no decide si compila.
  */
 export class GateService {
   private readonly now: () => number;
@@ -32,7 +40,7 @@ export class GateService {
     this.now = d.now ?? Date.now;
   }
 
-  /** La regla de "→ review" para BoardService: sin harness, nada que exigir. */
+  /** La regla de "→ review" y "→ verified" para BoardService: sin harness, nada que exigir. */
   check(card: Card): RuleResult {
     const dir = this.d.workDir(card);
     if (!this.harnessFor(card, dir)) return { ok: true };
@@ -50,12 +58,26 @@ export class GateService {
     if (!flow.ok) throw new BoardError(flow.code, flow.reason);
     if (this.running.has(cardId)) return { card, done: Promise.resolve() };
     const dir = this.d.workDir(card);
-    const harness = this.harnessFor(card, dir)!;
-    const startedAt = this.now();
-    this.running.add(cardId);
-    const started = this.d.board.setGateRun(cardId, { status: "running", steps: harness.gates.map((g) => ({ name: g.name, status: "pending" })), startedAt });
-    const done = this.run(started, dir, harness, actor, startedAt).finally(() => this.running.delete(cardId));
-    return { card: started, done };
+    return this.launch(card, dir, this.harnessFor(card, dir)!, "review", actor);
+  }
+
+  /**
+   * Al acabar un turno de [sessionId]: los gates "turn" de las tarjetas en curso que lleva, si el código
+   * cambió desde la última pasada. Tras [MAX_TURN_FAILURES] fallos seguidos paran hasta la próxima review.
+   */
+  onTurnEnd(sessionId: string): Promise<void>[] {
+    return this.d.board
+      .list()
+      .filter((c) => c.ownerSessionId === sessionId && c.status === "in_progress" && !this.running.has(c.id))
+      .filter((c) => (c.gateFailures ?? 0) < MAX_TURN_FAILURES)
+      .flatMap((card) => {
+        const dir = this.d.workDir(card);
+        const gates = this.harnessFor(card, dir)?.gates.filter((g) => g.on.includes("turn")) ?? [];
+        if (!gates.length) return [];
+        const fingerprint = this.d.fingerprint(dir);
+        if (fingerprint && card.gateRun?.fingerprint === fingerprint) return []; // nada cambió
+        return [this.launch(card, dir, { gates }, "turn", HUB).done];
+      });
   }
 
   /** Para `harness_run`: prueba un harness (el propuesto o el guardado) sin tocar ninguna tarjeta. */
@@ -63,23 +85,54 @@ export class GateService {
     return runGates(harness, dir, this.d.spawn, () => {}, this.now);
   }
 
-  private async run(card: Card, dir: string, harness: Harness, actor: Actor, startedAt: number): Promise<void> {
+  private launch(card: Card, dir: string, harness: Harness, stage: GateStage, actor: Actor): { card: Card; done: Promise<void> } {
+    const startedAt = this.now();
+    this.running.add(card.id);
+    const steps: GateStep[] = harness.gates.map((g) => ({ name: g.name, status: "pending" }));
+    const started = this.d.board.setGateRun(card.id, { status: "running", stage, steps, startedAt });
+    const done = this.run(started, dir, harness, stage, actor, startedAt).finally(() => this.running.delete(card.id));
+    return { card: started, done };
+  }
+
+  private async run(card: Card, dir: string, harness: Harness, stage: GateStage, actor: Actor, startedAt: number): Promise<void> {
     const fingerprint = this.d.fingerprint(dir); // el estado que se va a probar
-    const result = await runGates(harness, dir, this.d.spawn, (steps) => this.d.board.setGateRun(card.id, { status: "running", steps, startedAt }), this.now);
+    const live = (steps: GateStep[]) => this.d.board.setGateRun(card.id, { status: "running", stage, steps, startedAt });
+    const result = await runGates(harness, dir, this.d.spawn, live, this.now);
     const status = result.passed ? "passed" : "failed";
-    this.d.board.setGateRun(card.id, { status, steps: result.steps, fingerprint, startedAt, finishedAt: this.now() });
+    const saved = this.d.board.setGateRun(card.id, { status, stage, steps: result.steps, fingerprint, startedAt, finishedAt: this.now() });
     if (result.passed) {
-      try {
-        this.d.board.move(card.id, "review", actor);
-      } catch (err) {
-        // P. ej. el código cambió mientras corrían: se queda en curso y se dice por qué.
-        this.d.board.comment(card.id, `Gates passed, but the card couldn't move to review: ${(err as Error).message}`, HUB);
-      }
+      if (stage === "review") this.enterReview(card.id, actor);
       return;
     }
     const failed = result.steps.find((s) => s.status === "failed")!;
-    this.d.board.comment(card.id, `Gate "${failed.name}" failed. The card stays in progress.`, HUB);
-    if (card.ownerSessionId) this.d.tellOwner(card.ownerSessionId, failurePrompt(card, failed));
+    this.attachLog(card.id, failed, startedAt);
+    const stop = stage === "turn" && (saved.gateFailures ?? 0) >= MAX_TURN_FAILURES;
+    const what = stage === "turn" ? `Gate "${failed.name}" failed after the last turn.` : `Gate "${failed.name}" failed. The card stays in progress.`;
+    const pause = stop ? ` ${MAX_TURN_FAILURES} failures in a row: turn checks pause until the gates pass on a review request.` : "";
+    this.d.board.comment(card.id, what + pause, HUB);
+    if (card.ownerSessionId) this.d.tellOwner(card.ownerSessionId, failurePrompt(card, failed, stage));
+  }
+
+  private enterReview(cardId: string, actor: Actor): void {
+    try {
+      this.d.board.move(cardId, "review", actor);
+    } catch (err) {
+      // P. ej. el código cambió mientras corrían: se queda en curso y se dice por qué.
+      this.d.board.comment(cardId, `Gates passed, but the card couldn't move to review: ${(err as Error).message}`, HUB);
+    }
+  }
+
+  /** La salida del gate que falló, como evidencia "log": sobrevive a la siguiente pasada y la ve el revisor. */
+  private attachLog(cardId: string, step: GateStep, startedAt: number): void {
+    try {
+      const dir = join(this.d.evidenceDir, cardId);
+      mkdirSync(dir, { recursive: true });
+      const path = join(dir, `gate-${step.name.replace(/[^\w.-]+/g, "_")}-${startedAt}.log`);
+      writeFileSync(path, step.output ?? "(no output)");
+      this.d.board.attachEvidence(cardId, { path, kind: "log" }, HUB);
+    } catch (err) {
+      console.error(`[gates] no se pudo guardar la salida de "${step.name}":`, (err as Error).message);
+    }
   }
 
   private harnessFor(card: Card, dir: string): Harness | null {
@@ -88,10 +141,11 @@ export class GateService {
 }
 
 /** Lo que recibe el worker cuando un gate falla: qué tarjeta, qué gate y el final de la salida. */
-export function failurePrompt(card: Card, step: GateStep): string {
-  return [
-    `The gate "${step.name}" failed when card ${card.id} «${card.title}» asked for review. The card stays in progress.`,
-    "Fix it and move the card to review again (that reruns the gates). End of its output:",
-    "```\n" + (step.output ?? "(no output)") + "\n```",
-  ].join("\n\n");
+export function failurePrompt(card: Card, step: GateStep, stage: GateStage = "review"): string {
+  const head =
+    stage === "turn"
+      ? `The gate "${step.name}" failed after your last turn on card ${card.id} «${card.title}».`
+      : `The gate "${step.name}" failed when card ${card.id} «${card.title}» asked for review. The card stays in progress.`;
+  const next = stage === "turn" ? "Fix it; it runs again when your turn ends." : "Fix it and move the card to review again (that reruns the gates).";
+  return [head, `${next} End of its output:`, "```\n" + (step.output ?? "(no output)") + "\n```"].join("\n\n");
 }

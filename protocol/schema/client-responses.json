@@ -1,5 +1,5 @@
 {
-  "protocolVersion": "0.14.0",
+  "protocolVersion": "0.15.0",
   "responses": {
     "hello": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -1420,6 +1420,13 @@
                   "failed"
                 ]
               },
+              "stage": {
+                "type": "string",
+                "enum": [
+                  "turn",
+                  "review"
+                ]
+              },
               "steps": {
                 "type": "array",
                 "items": {
@@ -1467,6 +1474,11 @@
               "startedAt"
             ],
             "additionalProperties": false
+          },
+          "gateFailures": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
           },
           "createdAt": {
             "type": "number"
@@ -1759,6 +1771,13 @@
                 "failed"
               ]
             },
+            "stage": {
+              "type": "string",
+              "enum": [
+                "turn",
+                "review"
+              ]
+            },
             "steps": {
               "type": "array",
               "items": {
@@ -1806,6 +1825,11 @@
             "startedAt"
           ],
           "additionalProperties": false
+        },
+        "gateFailures": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
         },
         "createdAt": {
           "type": "number"
@@ -2097,6 +2121,13 @@
                 "failed"
               ]
             },
+            "stage": {
+              "type": "string",
+              "enum": [
+                "turn",
+                "review"
+              ]
+            },
             "steps": {
               "type": "array",
               "items": {
@@ -2144,6 +2175,11 @@
             "startedAt"
           ],
           "additionalProperties": false
+        },
+        "gateFailures": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
         },
         "createdAt": {
           "type": "number"
@@ -2435,6 +2471,13 @@
                 "failed"
               ]
             },
+            "stage": {
+              "type": "string",
+              "enum": [
+                "turn",
+                "review"
+              ]
+            },
             "steps": {
               "type": "array",
               "items": {
@@ -2482,6 +2525,11 @@
             "startedAt"
           ],
           "additionalProperties": false
+        },
+        "gateFailures": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
         },
         "createdAt": {
           "type": "number"
@@ -2773,6 +2821,13 @@
                 "failed"
               ]
             },
+            "stage": {
+              "type": "string",
+              "enum": [
+                "turn",
+                "review"
+              ]
+            },
             "steps": {
               "type": "array",
               "items": {
@@ -2820,6 +2875,11 @@
             "startedAt"
           ],
           "additionalProperties": false
+        },
+        "gateFailures": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
         },
         "createdAt": {
           "type": "number"
@@ -3111,6 +3171,13 @@
                 "failed"
               ]
             },
+            "stage": {
+              "type": "string",
+              "enum": [
+                "turn",
+                "review"
+              ]
+            },
             "steps": {
               "type": "array",
               "items": {
@@ -3158,6 +3225,11 @@
             "startedAt"
           ],
           "additionalProperties": false
+        },
+        "gateFailures": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
         },
         "createdAt": {
           "type": "number"
@@ -3449,6 +3521,13 @@
                 "failed"
               ]
             },
+            "stage": {
+              "type": "string",
+              "enum": [
+                "turn",
+                "review"
+              ]
+            },
             "steps": {
               "type": "array",
               "items": {
@@ -3496,6 +3575,11 @@
             "startedAt"
           ],
           "additionalProperties": false
+        },
+        "gateFailures": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
         },
         "createdAt": {
           "type": "number"
@@ -3804,6 +3888,13 @@
                 "failed"
               ]
             },
+            "stage": {
+              "type": "string",
+              "enum": [
+                "turn",
+                "review"
+              ]
+            },
             "steps": {
               "type": "array",
               "items": {
@@ -3851,6 +3942,11 @@
             "startedAt"
           ],
           "additionalProperties": false
+        },
+        "gateFailures": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
         },
         "createdAt": {
           "type": "number"
@@ -4046,12 +4142,27 @@
                 "type": "integer",
                 "exclusiveMinimum": 0,
                 "maximum": 3600
+              },
+              "on": {
+                "default": [
+                  "review"
+                ],
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "turn",
+                    "review"
+                  ]
+                }
               }
             },
             "required": [
               "name",
               "run",
-              "timeoutSec"
+              "timeoutSec",
+              "on"
             ],
             "additionalProperties": false
           }

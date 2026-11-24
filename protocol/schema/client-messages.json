@@ -1,5 +1,5 @@
 {
-  "protocolVersion": "0.14.0",
+  "protocolVersion": "0.15.0",
   "messages": {
     "hello": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -746,6 +746,20 @@
                     "type": "integer",
                     "exclusiveMinimum": 0,
                     "maximum": 3600
+                  },
+                  "on": {
+                    "default": [
+                      "review"
+                    ],
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "turn",
+                        "review"
+                      ]
+                    }
                   }
                 },
                 "required": [
@@ -808,6 +822,20 @@
                     "type": "integer",
                     "exclusiveMinimum": 0,
                     "maximum": 3600
+                  },
+                  "on": {
+                    "default": [
+                      "review"
+                    ],
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "turn",
+                        "review"
+                      ]
+                    }
                   }
                 },
                 "required": [
