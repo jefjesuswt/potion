@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { CardStatus, EvidenceKind, VerdictValue } from "./board.ts";
+import { Harness } from "./harness.ts";
 import { DEBATE_MAX_TURNS } from "./debate.ts";
 import { PersonaProfile, UserProfile } from "./persona-config.ts";
 import { SessionSettings } from "./session-settings.ts";
@@ -86,6 +87,10 @@ export const ClientMessages = {
   "evidence.link": z.object({ cardId: z.string(), evidenceId: z.string() }),
   /** Pide a una persona que revise una tarjeta en review; el hub registra su veredicto (docs/decisions/0019). */
   "card.review": z.object({ cardId: z.string(), personaId: z.string() }),
+  /** Prueba los gates de un proyecto: el harness que se pasa o, sin él, el guardado (0024). No toca tarjetas. */
+  "harness.run": z.object({ projectDir: z.string(), harness: Harness.optional() }),
+  /** Valida y guarda `.potion/harness.json` en el proyecto. */
+  "harness.save": z.object({ projectDir: z.string(), harness: Harness }),
   "verdict.submit": z.object({
     cardId: z.string(),
     verdict: VerdictValue,

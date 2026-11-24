@@ -171,6 +171,20 @@ export class HubToolset {
         run: (a, _h, ctx) => card("evidence.attach", a, ctx),
       },
       {
+        name: "harness_run",
+        description:
+          "Prueba los gates de verificación de un proyecto (.potion/harness.json, docs/decisions/0024): el harness que pases o, sin él, el guardado. Devuelve cada gate con su estado, duración y, si falló, el final de su salida. No toca tarjetas.",
+        input: { harness: ClientMessages["harness.run"].shape.harness, projectDir: z.string().optional() },
+        run: (a, host, ctx) => dispatch("harness.run", { ...a, projectDir: (a.projectDir as string | undefined) ?? host.projectDir }, ctx),
+      },
+      {
+        name: "harness_save",
+        description:
+          'Valida y guarda .potion/harness.json en el proyecto. Formato: {"gates":[{"name":"tests","run":"bun test","cwd":"hub","timeoutSec":600}]}. "run" es una cadena (shell) o una lista de argumentos. Pruébalo antes con harness_run.',
+        input: { harness: ClientMessages["harness.save"].shape.harness, projectDir: z.string().optional() },
+        run: (a, host, ctx) => dispatch("harness.save", { ...a, projectDir: (a.projectDir as string | undefined) ?? host.projectDir }, ctx),
+      },
+      {
         name: "card_review",
         description:
           "Pide a una persona revisora (también de opencode, sin herramientas del hub) que revise una tarjeta en review. Lanza su sesión; su veredicto llega solo a la tarjeta.",

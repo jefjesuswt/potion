@@ -1,5 +1,5 @@
 {
-  "protocolVersion": "0.12.0",
+  "protocolVersion": "0.13.0",
   "responses": {
     "hello": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -1364,6 +1364,65 @@
               "additionalProperties": false
             }
           },
+          "gateRun": {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "running",
+                  "passed",
+                  "failed"
+                ]
+              },
+              "steps": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "pending",
+                        "running",
+                        "passed",
+                        "failed"
+                      ]
+                    },
+                    "durationMs": {
+                      "type": "number"
+                    },
+                    "output": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "status"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "fingerprint": {
+                "type": "string"
+              },
+              "startedAt": {
+                "type": "number"
+              },
+              "finishedAt": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "status",
+              "steps",
+              "startedAt"
+            ],
+            "additionalProperties": false
+          },
           "createdAt": {
             "type": "number"
           },
@@ -1644,6 +1703,65 @@
             "additionalProperties": false
           }
         },
+        "gateRun": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": [
+                "running",
+                "passed",
+                "failed"
+              ]
+            },
+            "steps": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "pending",
+                      "running",
+                      "passed",
+                      "failed"
+                    ]
+                  },
+                  "durationMs": {
+                    "type": "number"
+                  },
+                  "output": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "status"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "fingerprint": {
+              "type": "string"
+            },
+            "startedAt": {
+              "type": "number"
+            },
+            "finishedAt": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "status",
+            "steps",
+            "startedAt"
+          ],
+          "additionalProperties": false
+        },
         "createdAt": {
           "type": "number"
         },
@@ -1922,6 +2040,65 @@
             ],
             "additionalProperties": false
           }
+        },
+        "gateRun": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": [
+                "running",
+                "passed",
+                "failed"
+              ]
+            },
+            "steps": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "pending",
+                      "running",
+                      "passed",
+                      "failed"
+                    ]
+                  },
+                  "durationMs": {
+                    "type": "number"
+                  },
+                  "output": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "status"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "fingerprint": {
+              "type": "string"
+            },
+            "startedAt": {
+              "type": "number"
+            },
+            "finishedAt": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "status",
+            "steps",
+            "startedAt"
+          ],
+          "additionalProperties": false
         },
         "createdAt": {
           "type": "number"
@@ -2202,6 +2379,65 @@
             "additionalProperties": false
           }
         },
+        "gateRun": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": [
+                "running",
+                "passed",
+                "failed"
+              ]
+            },
+            "steps": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "pending",
+                      "running",
+                      "passed",
+                      "failed"
+                    ]
+                  },
+                  "durationMs": {
+                    "type": "number"
+                  },
+                  "output": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "status"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "fingerprint": {
+              "type": "string"
+            },
+            "startedAt": {
+              "type": "number"
+            },
+            "finishedAt": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "status",
+            "steps",
+            "startedAt"
+          ],
+          "additionalProperties": false
+        },
         "createdAt": {
           "type": "number"
         },
@@ -2480,6 +2716,65 @@
             ],
             "additionalProperties": false
           }
+        },
+        "gateRun": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": [
+                "running",
+                "passed",
+                "failed"
+              ]
+            },
+            "steps": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "pending",
+                      "running",
+                      "passed",
+                      "failed"
+                    ]
+                  },
+                  "durationMs": {
+                    "type": "number"
+                  },
+                  "output": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "status"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "fingerprint": {
+              "type": "string"
+            },
+            "startedAt": {
+              "type": "number"
+            },
+            "finishedAt": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "status",
+            "steps",
+            "startedAt"
+          ],
+          "additionalProperties": false
         },
         "createdAt": {
           "type": "number"
@@ -2760,6 +3055,65 @@
             "additionalProperties": false
           }
         },
+        "gateRun": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": [
+                "running",
+                "passed",
+                "failed"
+              ]
+            },
+            "steps": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "pending",
+                      "running",
+                      "passed",
+                      "failed"
+                    ]
+                  },
+                  "durationMs": {
+                    "type": "number"
+                  },
+                  "output": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "status"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "fingerprint": {
+              "type": "string"
+            },
+            "startedAt": {
+              "type": "number"
+            },
+            "finishedAt": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "status",
+            "steps",
+            "startedAt"
+          ],
+          "additionalProperties": false
+        },
         "createdAt": {
           "type": "number"
         },
@@ -3038,6 +3392,65 @@
             ],
             "additionalProperties": false
           }
+        },
+        "gateRun": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": [
+                "running",
+                "passed",
+                "failed"
+              ]
+            },
+            "steps": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "pending",
+                      "running",
+                      "passed",
+                      "failed"
+                    ]
+                  },
+                  "durationMs": {
+                    "type": "number"
+                  },
+                  "output": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "status"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "fingerprint": {
+              "type": "string"
+            },
+            "startedAt": {
+              "type": "number"
+            },
+            "finishedAt": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "status",
+            "steps",
+            "startedAt"
+          ],
+          "additionalProperties": false
         },
         "createdAt": {
           "type": "number"
@@ -3335,6 +3748,65 @@
             "additionalProperties": false
           }
         },
+        "gateRun": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": [
+                "running",
+                "passed",
+                "failed"
+              ]
+            },
+            "steps": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "pending",
+                      "running",
+                      "passed",
+                      "failed"
+                    ]
+                  },
+                  "durationMs": {
+                    "type": "number"
+                  },
+                  "output": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "status"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "fingerprint": {
+              "type": "string"
+            },
+            "startedAt": {
+              "type": "number"
+            },
+            "finishedAt": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "status",
+            "steps",
+            "startedAt"
+          ],
+          "additionalProperties": false
+        },
         "createdAt": {
           "type": "number"
         },
@@ -3443,6 +3915,105 @@
         "parentSessionId",
         "createdAt",
         "updatedAt"
+      ],
+      "additionalProperties": false
+    },
+    "harness.run": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "passed": {
+          "type": "boolean"
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "running",
+                  "passed",
+                  "failed"
+                ]
+              },
+              "durationMs": {
+                "type": "number"
+              },
+              "output": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "name",
+              "status"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "passed",
+        "steps"
+      ],
+      "additionalProperties": false
+    },
+    "harness.save": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "gates": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "run": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  {
+                    "minItems": 1,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  }
+                ]
+              },
+              "cwd": {
+                "type": "string"
+              },
+              "timeoutSec": {
+                "default": 600,
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 3600
+              }
+            },
+            "required": [
+              "name",
+              "run",
+              "timeoutSec"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "gates"
       ],
       "additionalProperties": false
     },
@@ -3942,6 +4513,27 @@
         "endedBy",
         "createdAt",
         "updatedAt"
+      ],
+      "additionalProperties": false
+    },
+    "pairing.info": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "wsUrl": {
+          "type": "string"
+        },
+        "pin": {
+          "type": "string"
+        },
+        "expiresAt": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "wsUrl",
+        "pin",
+        "expiresAt"
       ],
       "additionalProperties": false
     }

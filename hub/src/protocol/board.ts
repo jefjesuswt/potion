@@ -35,6 +35,25 @@ export const Verdict = z.object({
 });
 export type Verdict = z.infer<typeof Verdict>;
 
+/** Un comando de verificación del harness en una pasada (0024). `output` es el final de su salida si falló. */
+export const GateStep = z.object({
+  name: z.string(),
+  status: z.enum(["pending", "running", "passed", "failed"]),
+  durationMs: z.number().optional(),
+  output: z.string().optional(),
+});
+export type GateStep = z.infer<typeof GateStep>;
+
+/** La última pasada de gates de una tarjeta. `fingerprint` es el estado de la carpeta contra el que pasó. */
+export const GateRun = z.object({
+  status: z.enum(["running", "passed", "failed"]),
+  steps: z.array(GateStep),
+  fingerprint: z.string().optional(),
+  startedAt: z.number(),
+  finishedAt: z.number().optional(),
+});
+export type GateRun = z.infer<typeof GateRun>;
+
 export const CardComment = z.object({ id: z.string(), text: z.string(), by: Actor, createdAt: z.number() });
 
 export const Card = z.object({
@@ -51,6 +70,8 @@ export const Card = z.object({
   evidence: z.array(Evidence),
   verdicts: z.array(Verdict),
   comments: z.array(CardComment),
+  /** Gates del harness (.potion/harness.json) en la última petición de review. */
+  gateRun: GateRun.optional(),
   createdAt: z.number(),
   updatedAt: z.number(),
 });

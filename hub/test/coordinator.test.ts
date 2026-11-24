@@ -97,7 +97,7 @@ describe("roles", () => {
 
     await t.client.request("session.start", { personaId: "kai", projectDir: t.projectDir });
     const kai = t.runtime.last.spec;
-    expect(kai.hubTools!.map((h) => h.name).sort()).toEqual(["board_get", "card_comment", "card_move", "evidence_attach", "memory_write", "user_profile_write"]);
+    expect(kai.hubTools!.map((h) => h.name).sort()).toEqual(["board_get", "card_comment", "card_move", "evidence_attach", "harness_run", "memory_write", "user_profile_write"]);
     expect(kai.systemPromptAppend).toContain("Nunca das tu propio trabajo por verificado");
   });
 

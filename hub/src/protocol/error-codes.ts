@@ -31,5 +31,6 @@ export const ErrorCode = z.enum([
   "needs_pass",
   "needs_human",
   "needs_reason",
+  "needs_gates",
 ]);
 export type ErrorCode = z.infer<typeof ErrorCode>;
