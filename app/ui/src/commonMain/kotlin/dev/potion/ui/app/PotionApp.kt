@@ -25,7 +25,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHost
+import dev.potion.ui.components.PotionSnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -80,7 +80,7 @@ fun PotionApp(graph: PotionGraph, defaultHubUrl: String = "ws://127.0.0.1:7317/w
         val connection by graph.hub.connection.collectAsState()
         CompositionLocalProvider(LocalActions provides actions) {
             Scaffold(
-                snackbarHost = { SnackbarHost(snackbar) },
+                snackbarHost = { PotionSnackbarHost(snackbar) },
                 containerColor = Potion.colors.bg,
                 // Cada pantalla pinta su fondo detrás de las barras del sistema y se aparta de ellas
                 // ella misma (screenInsets): si lo hiciera el Scaffold, asomaría el fondo de la ventana.
