@@ -66,6 +66,8 @@ fun MarkdownText(
     style: TextStyle = MaterialTheme.typography.bodyLarge,
     color: Color = Potion.colors.fg,
     streaming: Boolean = false,
+    /** false = ocupa solo lo que mide el texto (p. ej. dentro de una burbuja). */
+    fillWidth: Boolean = true,
 ) {
     val blocks = remember(markdown) { parseMarkdown(markdown) }
     val mono = monoFamily()
@@ -73,7 +75,7 @@ fun MarkdownText(
         if (streaming) Text("▍", modifier, style = style, color = color)
         return
     }
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(if (fillWidth) modifier.fillMaxWidth() else modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         blocks.forEachIndexed { index, block ->
             val cursor = streaming && index == blocks.lastIndex
             BlockView(block, style, color, mono, cursor)

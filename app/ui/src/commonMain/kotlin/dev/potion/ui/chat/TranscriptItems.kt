@@ -54,10 +54,11 @@ private fun UserBubble(item: TranscriptItem.User) {
             Text(if (item.mode == Mode.Queue) "Queued" else "Interrupt", style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(end = 6.dp, bottom = 2.dp))
         }
         SelectionContainer {
-            Text(
+            MarkdownText(
                 item.text,
                 color = c.onBubbleMe,
                 style = MaterialTheme.typography.bodyLarge,
+                fillWidth = false,
                 modifier = Modifier.widthIn(max = 560.dp).background(c.bubbleMe, PotionShapes.lg).padding(horizontal = 14.dp, vertical = 10.dp),
             )
         }

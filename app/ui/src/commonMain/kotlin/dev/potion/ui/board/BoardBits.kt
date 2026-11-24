@@ -10,6 +10,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.potion.shared.protocol.PersonaSummary
@@ -47,15 +49,18 @@ fun Tag(text: String) {
 
 /** Mascotas de los asignados, solapadas, y sus nombres. */
 @Composable
-fun Assignees(ids: List<String>, personas: List<PersonaSummary>) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy((-6).dp)) {
+fun Assignees(ids: List<String>, personas: List<PersonaSummary>, showNames: Boolean = true) {
+    val names = ids.joinToString { id -> personas.firstOrNull { it.id == id }?.name ?: id }
+    // Sin nombres (la tarjeta del tablero, que va justa de ancho): solo las mascotas, y los nombres para el lector de pantalla.
+    val a11y = if (showNames || ids.isEmpty()) Modifier else Modifier.semantics { contentDescription = names }
+    Row(a11y, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy((-6).dp)) {
         ids.forEach { id ->
             val look = PersonaLooks.of(personas.firstOrNull { it.id == id })
             PersonaMascot(look, MascotState.Idle, 22.dp, primary = look.primary)
         }
     }
-    Text(
-        if (ids.isEmpty()) "Unassigned" else ids.joinToString { id -> personas.firstOrNull { it.id == id }?.name ?: id },
+    if (showNames || ids.isEmpty()) Text(
+        if (ids.isEmpty()) "Unassigned" else names,
         style = MaterialTheme.typography.bodySmall, color = Potion.colors.muted, maxLines = 1,
         modifier = Modifier.padding(start = if (ids.isEmpty()) 0.dp else 6.dp),
     )
