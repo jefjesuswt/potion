@@ -13,6 +13,8 @@ internal data class Xf(
     val o: Float = 1f,
     /** Giro sobre su eje vertical (grados): de frente = 0, negativo = mira a la izquierda. */
     val yaw: Float = 0f,
+    /** Cabeceo (grados): positivo = mira arriba, negativo = abajo. */
+    val pitch: Float = 0f,
 ) {
     fun withOpacity(o: Float) = copy(o = o)
 
@@ -42,6 +44,7 @@ internal fun MascotAnim.sample(t: Float, amp: Float = 1f): Xf {
         sy = sc(mix(a.sy, b.sy)),
         o = if (a.o != null && b.o != null) mix(a.o, b.o) else 1f,
         yaw = len(mix(a.yaw, b.yaw)),
+        pitch = len(mix(a.pitch, b.pitch)),
     )
 }
 

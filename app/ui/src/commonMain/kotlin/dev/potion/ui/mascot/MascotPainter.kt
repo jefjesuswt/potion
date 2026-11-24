@@ -6,15 +6,20 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.sin
 
 /** Cuánto avanza la cara sobre el cuerpo (viewBox): a más, más se corren los ojos al girar. */
 private const val FACE_DEPTH = 30f
+/** Al cabecear, la cara sube o baja algo menos que al girar a los lados. */
+private const val FACE_DEPTH_Y = 22f
+/** Cuánto se aplasta el cuerpo al cabecear del todo. */
+private const val PITCH_SQUASH = 0.08f
 
 /**
- * Draws one frame following the web layer tree (PORTING.md §Layer tree):
- * halo → hop [ bob [ breathe [ body, eyes, sweat ] ], bubbles, cue overlays, primary badge ].
+ * Draws one frame following the web layer tree (PORTING.md §Layer tree), con una capa de acción por fuera:
+ * halo → acción [ hop [ bob [ breathe [ body, face ] ], bubbles, cue overlays, badge ], efectos ].
  * Nothing is clipped: overlays may leave the 100×100 box.
  */
 internal fun DrawScope.drawMascot(
@@ -27,27 +32,57 @@ internal fun DrawScope.drawMascot(
 ) {
     val m = frame.motion
     val ink = frame.ink
+    val a = frame.action
     val pivot = Offset(50f, shape.originY)
     scale(size.width / 100f, size.height / 100f, Offset.Zero) {
         m.overlay(MascotOverlay.Halo).firstOrNull()?.let { drawHalo(shape, tier, it, ink.fill) }
-        withXf(m.hop, pivot) {
-            withXf(m.bob, pivot) {
-                withXf(m.breathe, pivot) {
-                    // Giro en profundidad fingido: el cuerpo se estrecha (cos) y la cara, que va por delante, se corre hacia donde mira (sin).
-                    val rad = m.yaw * (PI.toFloat() / 180f)
-                    val narrow = cos(rad)
-                    scale(narrow, 1f, pivot) { drawBody(shape, tier, ink, m.satTy) }
-                    translate(sin(rad) * FACE_DEPTH, 0f) {
-                        scale(narrow, 1f, pivot) {
-                            drawEyes(shape, tier, frame.eyes, ink.eye)
-                            m.overlay(MascotOverlay.Sweat).firstOrNull()?.let { drawSweat(shape, it, ink.eye) }
-                        }
-                    }
+        withXf(a.xf, pivot) {
+            withXf(m.hop, pivot) {
+                withXf(m.bob, pivot) {
+                    withXf(m.breathe, pivot) { drawHead(shape, tier, frame, a.yaw, a.pitch, pivot) }
                 }
+                drawBubbles(shape, tier, m.overlay(MascotOverlay.Bubbles), ink.fill)
+                drawCueOverlays(shape, tier, m, ink.fill, ring)
+                if (primary) drawPrimaryBadge(tier, ring, dark)
             }
-            drawBubbles(shape, tier, m.overlay(MascotOverlay.Bubbles), ink.fill)
-            drawCueOverlays(shape, tier, m, ink.fill, ring)
-            if (primary) drawPrimaryBadge(tier, ring, dark)
+            drawEffects(shape, a, ink)
         }
     }
 }
+
+/**
+ * Cuerpo y cara con la cabeza girada. Giro fingido en 2D, como sobre una bola: el cuerpo apenas se estrecha
+ * ([BODY_TURN]) y se aplasta un poco al cabecear; la cara, que va por delante, se corre hacia donde mira
+ * (sin) y se aplana (cos), sin salirse nunca del cuerpo. De espaldas (|yaw| > 90°) no se ve la cara.
+ */
+private fun DrawScope.drawHead(shape: MascotShape, tier: SizeTier, frame: MascotFrame, yawDeg: Float, pitchDeg: Float, pivot: Offset) {
+    val yaw = yawDeg * (PI.toFloat() / 180f)
+    val pitch = pitchDeg * (PI.toFloat() / 180f)
+    val cy = cos(yaw)
+    val cp = cos(pitch)
+    val narrow = 1f - (1f - abs(cy)) * BODY_TURN
+    val squash = 1f - (1f - cp) * PITCH_SQUASH / (1f - cos(PI.toFloat() / 6f))
+    scale(narrow, squash.coerceIn(0.85f, 1f), pivot) { drawBody(shape, tier, frame.ink, frame.motion.satTy) }
+    if (cy <= 0.05f) return // de espaldas
+
+    val eyes = frame.eyes
+    val eyeCenter = Offset(shape.eyes.x, shape.eyes.y)
+    // Tope: el borde de los ojos (con su mirada) no pasa del borde del cuerpo.
+    val bodyHalf = shape.halo.radius * BODY_RADIUS * narrow
+    val eyeHalf = (shape.eyes.gap / 2f + EyeGlyphs.RX * 1.3f) * shape.eyes.scale * tier.eyeBoost * EYE_SIZE
+    val maxX = (bodyHalf - eyeHalf).coerceAtLeast(0f)
+    val faceX = (sin(yaw) * FACE_DEPTH + eyes.lookX).coerceIn(-maxX, maxX) - eyes.lookX
+    val maxY = shape.halo.radius * 0.45f
+    val faceY = (-sin(pitch) * FACE_DEPTH_Y + eyes.lookY).coerceIn(-maxY, maxY) - eyes.lookY
+    translate(faceX, faceY) {
+        scale(0.55f + 0.45f * cy, cp.coerceAtLeast(0.3f), eyeCenter) {
+            drawEyes(shape, tier, eyes, frame.ink.eye)
+            frame.motion.overlay(MascotOverlay.Sweat).firstOrNull()?.let { drawSweat(shape, it, frame.ink.eye) }
+        }
+    }
+}
+
+/** Cuánto se estrecha el cuerpo al girar del todo (0 = nada, 1 = como un disco plano). */
+private const val BODY_TURN = 0.35f
+/** Radio útil del cuerpo respecto al anillo de atención de la forma. */
+private const val BODY_RADIUS = 0.8f

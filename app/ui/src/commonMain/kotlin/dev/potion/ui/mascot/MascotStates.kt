@@ -42,6 +42,8 @@ internal data class MascotStateSpec(
     val glance: GlanceSpec? = null,
     val overlays: Set<MascotOverlay> = emptySet(),
     val desaturate: Float = 0f,
+    /** En este estado, de vez en cuando hace algo por su cuenta (mirar alrededor, un rebote…). */
+    val fidgets: Boolean = false,
 )
 
 /** Public catalogue entry for pickers / legends. */
@@ -54,7 +56,7 @@ internal object MascotStateSpecs {
         MascotState.Idle to MascotStateSpec(
             "idle", "Idle", "Calm breathing, turns slowly side to side, random blinks, glances around.",
             bob = listOf(A.bob.at()), turn = listOf(A.turn.at()), breathe = listOf(A.breathe.at()), eyes = MascotEyes.Open,
-            blink = BlinkSpec(2200, 5600, A.blink, 0.22f), glance = GlanceSpec(3500, 9000, 600, 1600),
+            blink = BlinkSpec(2200, 5600, A.blink, 0.22f), glance = GlanceSpec(3500, 9000, 600, 1600), fidgets = true,
         ),
         MascotState.Starting to MascotStateSpec(
             "starting", "Starting / queued", "Sleepy half-closed eyes, slow sway, waiting dots.",

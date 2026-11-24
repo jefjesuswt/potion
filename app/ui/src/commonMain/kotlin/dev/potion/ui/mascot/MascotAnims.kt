@@ -36,6 +36,7 @@ internal data class Keyframe(
     val o: Float? = null,
     val ease: Ease? = null,
     val yaw: Float = 0f,
+    val pitch: Float = 0f,
 )
 
 internal class MascotAnim(
@@ -48,14 +49,14 @@ internal class MascotAnim(
 ) {
     val frames: List<Keyframe> = frames.toList()
     val touchesOpacity: Boolean = frames.any { it.o != null }
-    val touchesTransform: Boolean = frames.any { it.tx != 0f || it.ty != 0f || it.r != 0f || it.sx != 1f || it.sy != 1f || it.yaw != 0f }
+    val touchesTransform: Boolean = frames.any { it.tx != 0f || it.ty != 0f || it.r != 0f || it.sx != 1f || it.sy != 1f || it.yaw != 0f || it.pitch != 0f }
 }
 
 /** Keyframe builder mirroring the SPEC notation: `s` sets both scales. */
-private fun f(
+internal fun f(
     t: Float, tx: Float = 0f, ty: Float = 0f, r: Float = 0f,
-    sx: Float? = null, sy: Float? = null, s: Float? = null, o: Float? = null, ease: Ease? = null, yaw: Float = 0f,
-) = Keyframe(t, tx, ty, r, sx ?: s ?: 1f, sy ?: s ?: 1f, o, ease, yaw)
+    sx: Float? = null, sy: Float? = null, s: Float? = null, o: Float? = null, ease: Ease? = null, yaw: Float = 0f, pitch: Float = 0f,
+) = Keyframe(t, tx, ty, r, sx ?: s ?: 1f, sy ?: s ?: 1f, o, ease, yaw, pitch)
 
 internal object MascotAnims {
     val bob = MascotAnim("bob", 3400, Ease.InOut, loop = true, amp = MascotAmp.Idle,

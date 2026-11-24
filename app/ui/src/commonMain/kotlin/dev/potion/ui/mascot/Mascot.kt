@@ -29,6 +29,11 @@ val LocalMascotRingColor = compositionLocalOf { Color.Unspecified }
  * Animated persona mascot, a 1:1 port of design/mascots/potion-mascots.js. [shape] and [color] are the web
  * ids ("flask", "circle"… / "violet", "teal"…, see [MascotShapes] and [MascotPalette]); unknown ids fall back
  * to flask / ink. [primary] adds the coordinator star badge. [dark] picks the dark palette variants.
+ *
+ * Más expresiva:
+ * - [expression] fuerza una cara (enfadada, triste, sorprendida…); null = la de su [state].
+ * - [look] fija hacia dónde mira (la cabeza gira en 3D para acompañar); null = mira sola a su aire.
+ * - [cue] le pide una acción (saltar, reírse, atacar, recibir un golpe…); cambiar su id la repite.
  */
 @Composable
 fun Mascot(
@@ -39,6 +44,9 @@ fun Mascot(
     modifier: Modifier = Modifier,
     primary: Boolean = false,
     dark: Boolean = isSystemInDarkTheme(),
+    expression: MascotExpression? = null,
+    look: MascotLook? = null,
+    cue: MascotCue? = null,
 ) {
     val input = MascotInput(
         shape = MascotShapes.byId(shape),
@@ -47,6 +55,9 @@ fun Mascot(
         tier = SizeTier.of(size.value),
         dark = dark,
         reducedMotion = LocalMascotReducedMotion.current,
+        expression = expression,
+        look = look,
+        cue = cue,
     )
     val ring = LocalMascotRingColor.current.takeOrElse { MascotUiColors.ring(dark) }
     val animator = remember { MascotAnimator() }

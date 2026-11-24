@@ -10,10 +10,14 @@ internal object EyeGlyphs {
     const val RY = 6.6f
     const val STROKE = 4.2f
     const val GLANCE_X = 4.5f
+    /** Cuánto se mueven los ojos al mirar arriba o abajo. */
+    const val GLANCE_Y = 3.2f
     const val CLOSED = "M-5 0.5Q0 3.5 5 0.5"
     const val HAPPY = "M-5 2.5Q0 -4.5 5 2.5"
     const val ERROR_L = "M-3.5 -4.5L3 0L-3.5 4.5"
     const val ERROR_R = "M3.5 -4.5L-3 0L3.5 4.5"
+    /** X de mareo. */
+    const val CROSS = "M-4 -4.5L4 4.5M4 -4.5L-4 4.5"
     const val SWEAT = "M0 -5C2.6 -1.6 3.6 0.4 3.6 2A3.6 3.6 0 0 1 -3.6 2C-3.6 0.4 -2.6 -1.6 0 -5Z"
 }
 
