@@ -66,6 +66,18 @@ describe("pairing", () => {
     ).toBe("ws://192.168.1.42:7317/ws");
   });
 
+  test("resolveReachableWsUrl ignora VPN y adaptadores virtuales y prefiere 192.168", () => {
+    const v4 = (address: string) => [{ address, netmask: "255.255.255.0", family: "IPv4" as const, mac: "", internal: false, cidr: null }];
+    const ifaces = {
+      NordLynx: v4("10.5.0.2"),
+      "vEthernet (WSL (Hyper-V firewall))": v4("172.28.64.1"),
+      Ethernet: v4("192.168.100.7"),
+    };
+    expect(resolveReachableWsUrl({ host: "0.0.0.0", port: 7393, interfaces: ifaces }).wsUrl).toBe("ws://192.168.100.7:7393/ws");
+    // Solo VPN: mejor eso que 127.0.0.1.
+    expect(resolveReachableWsUrl({ host: "0.0.0.0", port: 7393, interfaces: { NordLynx: ifaces.NordLynx } }).wsUrl).toBe("ws://10.5.0.2:7393/ws");
+  });
+
   test("buildPairingUri y renderTerminalQr generan un QR válido", async () => {
     const uri = buildPairingUri("ws://100.88.12.5:7317/ws", "abcdef1234567890");
     expect(uri).toBe("potion://pair?url=ws%3A%2F%2F100.88.12.5%3A7317%2Fws&token=abcdef1234567890");
