@@ -64,6 +64,12 @@ internal fun CardTile(card: Card, personas: List<PersonaSummary>, selected: Bool
                 Text(f, style = MaterialTheme.typography.bodySmall, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
+        card.gateRun?.let { run ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                GateDots(run)
+                Text(gateSummary(run), style = MaterialTheme.typography.bodySmall, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) { Assignees(card.assignees, personas, showNames = false) }
             Text(

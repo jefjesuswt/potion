@@ -43,6 +43,24 @@ data class Verdict(
     val createdAt: Long,
 )
 
+/** Estado de un gate del harness en una pasada (docs/decisions/0024). */
+@Serializable
+enum class GateStatus { @SerialName("pending") Pending, @SerialName("running") Running, @SerialName("passed") Passed, @SerialName("failed") Failed }
+
+/** Un comando de verificación en una pasada; [output] es el final de su salida si falló. */
+@Serializable
+data class GateStep(val name: String, val status: GateStatus, val durationMs: Long? = null, val output: String? = null)
+
+/** La última pasada de gates de una tarjeta: corre al pedir review y, si pasa, la tarjeta entra en review. */
+@Serializable
+data class GateRun(
+    val status: GateStatus,
+    val steps: List<GateStep>,
+    val fingerprint: String? = null,
+    val startedAt: Long,
+    val finishedAt: Long? = null,
+)
+
 @Serializable
 data class CardComment(val id: String, val text: String, val by: Actor, val createdAt: Long)
 
@@ -61,6 +79,8 @@ data class Card(
     val evidence: List<Evidence>,
     val verdicts: List<Verdict>,
     val comments: List<CardComment>,
+    /** Gates del harness (.potion/harness.json) en la última petición de review. */
+    val gateRun: GateRun? = null,
     val createdAt: Long,
     val updatedAt: Long,
 )

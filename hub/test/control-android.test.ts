@@ -1,9 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import { chmodSync, existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { delimiter, dirname, join } from "node:path";
 
 // Prueba skills/control-android/scripts/android.sh con un adb falso: no toca ningún dispositivo real.
+const BASH = Bun.which("bash") ?? "bash";
 const SCRIPT = join(import.meta.dir, "../../skills/control-android/scripts/android.sh");
 
 function sandbox(opts: { offline?: boolean } = {}) {
@@ -24,9 +25,10 @@ esac
   );
   chmodSync(join(bin, "adb"), 0o755);
   const run = (...args: string[]) => {
-    const r = Bun.spawnSync(["bash", SCRIPT, ...args], {
+    // El bash del sistema (en Windows, el de Git) y sus utilidades; el adb falso, delante.
+    const r = Bun.spawnSync([BASH, SCRIPT, ...args], {
       cwd: dir,
-      env: { PATH: `${bin}:/usr/bin:/bin`, EVIDENCE_DIR: join(dir, "ev"), ANDROID_SERIAL: "emulator-5556" },
+      env: { PATH: [bin, dirname(BASH), "/usr/bin", "/bin"].join(delimiter), EVIDENCE_DIR: join(dir, "ev"), ANDROID_SERIAL: "emulator-5556" },
       stdout: "pipe",
       stderr: "pipe",
     });
@@ -40,7 +42,7 @@ describe("control-android (adb falso)", () => {
     const s = sandbox();
     const r = s.run("screenshot", "login");
     expect(r.code).toBe(0);
-    expect(r.out).toMatch(/\/ev\/login-\d{8}-\d{6}\.png$/);
+    expect(r.out).toMatch(/[\\/]ev\/login-\d{8}-\d{6}\.png$/); // en Windows EVIDENCE_DIR trae "\"
     expect(readFileSync(r.out, "utf8")).toBe("PNGDATA");
     expect(s.adbCalls().every((c) => c.startsWith("-s emulator-5556 "))).toBe(true);
   });
