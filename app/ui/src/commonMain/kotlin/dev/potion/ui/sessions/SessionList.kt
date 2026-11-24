@@ -12,11 +12,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -100,7 +102,12 @@ fun SessionList(
     onEditPersona: (PersonaSummary) -> Unit = {},
 ) {
     val now = Clock.System.now().toEpochMilliseconds()
-    LazyColumn(modifier, contentPadding = PaddingValues(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    val listState = rememberLazyListState()
+    // Los debates van encima de las personas: sin esto, la lista se queda anclada en el primer item visible y
+    // un debate nuevo aparece fuera de la vista, por arriba.
+    val newestDebate = debates.maxByOrNull { it.createdAt }?.id
+    LaunchedEffect(newestDebate) { if (newestDebate != null) listState.animateScrollToItem(0) }
+    LazyColumn(modifier, state = listState, contentPadding = PaddingValues(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         if (debates.isNotEmpty()) {
             item(key = "debates-header") {
                 Text(

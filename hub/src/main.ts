@@ -53,7 +53,7 @@ const pairing = hub.createPairing();
 const qr = await renderTerminalQr(buildPairingUri(pairing.wsUrl, tokens.token));
 console.log(`\nEmparejar dispositivo (escanea el QR o usa URL + PIN):\n${qr}WS:  ${pairing.wsUrl}\nPIN: ${pairing.pin} (válido 5 min)`);
 if (pairing.isLocalOnly) {
-  console.log("Nota: el hub escucha solo en 127.0.0.1; para conectar el móvil por red pon host: 0.0.0.0 en ~/.potion/config.yaml (o usa adb reverse tcp:7317 tcp:7317).");
+  console.log(`Nota: el hub escucha solo en 127.0.0.1; para conectar el móvil por red pon host: 0.0.0.0 en ${config.home}/config.yaml (o usa adb reverse tcp:${config.port} tcp:${config.port}).`);
 }
 
 const shutdown = async () => {
