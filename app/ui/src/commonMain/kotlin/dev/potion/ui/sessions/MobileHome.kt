@@ -77,6 +77,8 @@ fun MobileHome(
     attention: @Composable () -> Unit,
     /** Botón flotante abajo a la derecha (el Board). */
     fab: @Composable () -> Unit,
+    /** Comandos que los agentes tienen en segundo plano (docs/decisions/0032). */
+    tasks: @Composable () -> Unit = {},
     /** El botón de arriba a la izquierda: tú, es decir, Settings. */
     onSettings: () -> Unit,
     /** Un chat nuevo con la persona (tocar su mascota). */
@@ -118,6 +120,7 @@ fun MobileHome(
                 }
             }
             item(key = "attention") { Box(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) { attention() } }
+            item(key = "tasks") { tasks() }
             if (groups.isEmpty() && debates.isEmpty()) item { Text("No personas yet. Create one with +.", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(16.dp)) }
             items(debates, key = { "d:" + it.id }) { d -> DebateItem(d, personas, ago(d.updatedAt, now)) { onOpenDebate(d) } }
             items(sessions, key = { it.id }) { s ->

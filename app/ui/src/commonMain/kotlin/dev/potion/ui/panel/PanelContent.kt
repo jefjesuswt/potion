@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -30,6 +31,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.ui.unit.dp
 import dev.potion.shared.data.BoardRepository
 import dev.potion.shared.data.EnvironmentRepository
+import dev.potion.shared.data.TerminalRepository
 import dev.potion.shared.data.TranscriptRepository
 import dev.potion.shared.data.WorkspaceRepository
 import dev.potion.shared.protocol.PersonaSummary
@@ -47,6 +49,7 @@ class PanelDeps(
     val workspace: WorkspaceRepository,
     val environments: EnvironmentRepository,
     val board: BoardRepository,
+    val terminal: TerminalRepository,
 )
 
 /** Lo que el panel muestra: una sesión, su conversación y las sesiones que lanzó. */
@@ -61,13 +64,13 @@ data class PanelSubject(
 )
 
 @Composable
-fun PanelBody(view: PanelView, subject: PanelSubject, deps: PanelDeps, onOpenSession: (String) -> Unit, modifier: Modifier = Modifier) {
+fun PanelBody(view: PanelView, subject: PanelSubject, deps: PanelDeps, onOpenSession: (String) -> Unit, modifier: Modifier = Modifier, compact: Boolean = false) {
     val refresh = finishedTurns(subject.transcript)
     val actions = LocalActions.current
     Box(modifier) {
         when (view) {
             PanelView.Agent -> AgentScreenView(subject.session, subject.children, subject.personas, deps.transcripts)
-            PanelView.Terminal -> TerminalView(subject.transcript, subject.gateLog)
+            PanelView.Terminal -> TerminalView(deps.terminal, compact, subject.gateLog)
             PanelView.Diff -> DiffView(subject.session.id, deps.workspace, refresh)
             PanelView.Environment -> EnvironmentView(
                 subject.session, subject.persona, subject.transcript.contextTokens, subject.children, subject.personas,
@@ -95,11 +98,11 @@ fun RightPanel(view: PanelView, subject: PanelSubject, deps: PanelDeps, onClose:
 @Composable
 fun PanelSheet(view: PanelView, subject: PanelSubject, deps: PanelDeps, onView: (PanelView) -> Unit, onDismiss: () -> Unit, onOpenSession: (String) -> Unit) {
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = Potion.colors.surface) {
-        Column(Modifier.fillMaxWidth().fillMaxHeight(0.85f).padding(horizontal = 16.dp)) {
+        Column(Modifier.fillMaxWidth().fillMaxHeight(0.85f).navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
             Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 PanelView.entries.forEach { v -> PanelTab(v, selected = v == view) { onView(v) } }
             }
-            PanelBody(view, subject, deps, { onDismiss(); onOpenSession(it) }, Modifier.weight(1f).fillMaxWidth())
+            PanelBody(view, subject, deps, { onDismiss(); onOpenSession(it) }, Modifier.weight(1f).fillMaxWidth(), compact = true)
         }
     }
 }

@@ -68,8 +68,9 @@ class DesktopE2ETest {
                 waitUntil(timeoutMillis = 5_000) { onAllNodesWithText("potion-e2e-ok", substring = true).fetchSemanticsNodes().size >= 2 }
                 shot(evidence, "5-bash-aprobado")
 
-                // Panel derecho: la terminal muestra el Bash, "Changes" el archivo nuevo y el entorno la rama.
-                onNodeWithContentDescription("Terminal").performClick()
+                // Panel derecho: la pantalla del agente muestra el Bash, "Changes" el archivo nuevo y el entorno la rama.
+                // (El panel Terminal es una shell real desde la 0032.)
+                onNodeWithContentDescription("Agent screen").performClick()
                 waitText("$ touch potion-e2e-ok.txt", 10)
                 onNodeWithContentDescription("Changes").performClick()
                 waitText("potion-e2e-ok.txt", 20)

@@ -63,6 +63,12 @@ class ProtocolFixturesTest {
         assertEquals(dev.potion.shared.protocol.Actor.Human, cards.first { it.id == "card-6" }.evidence.single().addedBy)
     }
 
+    @Test fun terminalYTareas() {
+        val tasks = read("background-tasks.json", ListSerializer(dev.potion.shared.protocol.BackgroundTask.serializer()))
+        assertEquals(listOf(null, 1763999300000L, 1763998600000L), tasks.map { it.endedAt })
+        assertTrue(read("terminal-open.json", dev.potion.shared.protocol.TerminalInfo.serializer()).backlog.contains(''))
+    }
+
     @Test fun sessionEventsCubrenTodosLosTipos() {
         val list = read("session-events.json", ListSerializer(SessionEventEnvelope.serializer()))
         val kinds = list.map { it.event::class }.toSet()

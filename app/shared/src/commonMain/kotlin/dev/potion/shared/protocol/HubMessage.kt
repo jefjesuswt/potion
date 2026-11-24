@@ -36,6 +36,12 @@ sealed interface HubMessage {
     data class BoardChanged(val card: Card) : HubMessage
     /** Un debate cambió: habló o pasó alguien, le toca a otro, o se cerró. */
     data class DebateChanged(val debate: Debate) : HubMessage
+    /** Salida de una shell abierta con terminal.open. */
+    @Serializable data class TerminalOutput(val terminalId: String, val data: String) : HubMessage
+    /** La shell terminó. */
+    @Serializable data class TerminalExit(val terminalId: String, val exitCode: Int? = null) : HubMessage
+    /** Una tarea en segundo plano de un agente empezó o cambió de estado. */
+    data class TaskChanged(val task: BackgroundTask) : HubMessage
     /** Un tipo que esta versión de la app no conoce: se ignora. */
     data class Unknown(val type: String) : HubMessage
 }
@@ -56,6 +62,9 @@ object HubMessageCodec {
             "notice" -> json.decodeFromJsonElement<HubMessage.Notice>(p)
             "board.changed" -> HubMessage.BoardChanged(json.decodeFromJsonElement(p))
             "debate.changed" -> HubMessage.DebateChanged(json.decodeFromJsonElement(p))
+            "terminal.output" -> json.decodeFromJsonElement<HubMessage.TerminalOutput>(p)
+            "terminal.exit" -> json.decodeFromJsonElement<HubMessage.TerminalExit>(p)
+            "task.changed" -> HubMessage.TaskChanged(json.decodeFromJsonElement(p))
             else -> HubMessage.Unknown(raw.type)
         }
     }

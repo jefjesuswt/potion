@@ -19,7 +19,9 @@ import type { ModelCatalog } from "../models/model-catalog.ts";
 import type { RuntimeRegistry } from "../runtime/runtime-registry.ts";
 import { parseMemoryIndex } from "../personas/persona-memory.ts";
 import type { GitChanges } from "../workspace/git-changes.ts";
-import { ApiError, type HandlerMap } from "./router.ts";
+import type { TerminalService } from "../terminal/terminal-service.ts";
+import type { BackgroundTasks } from "../tasks/background-tasks.ts";
+import { ApiError, type CommandContext, type HandlerMap } from "./router.ts";
 
 /** Handlers de personas. */
 export const personaHandlers = (personas: PersonaRepository, user: UserProfileFile): HandlerMap => ({
@@ -120,4 +122,23 @@ export const debateHandlers = (debates: DebateService): HandlerMap => ({
   "debate.start": (p, { actor }) => debates.open(p, actor),
   "debate.close": ({ debateId }) => debates.close(debateId),
   "debate.steer": ({ debateId, text, extraTurns }, { actor }) => debates.steer(debateId, text, actor, extraTurns),
+});
+
+/** La terminal es una shell completa del equipo: solo para el humano de la app autenticada, nunca para un agente (0032). */
+function humanOnly({ actor }: CommandContext): void {
+  if (actor.kind !== "human") throw new ApiError("forbidden", "Only the app can use the terminal.");
+}
+
+/** Shells interactivas del equipo del hub. */
+export const terminalHandlers = (terminals: TerminalService): HandlerMap => ({
+  "terminal.open": ({ terminalId, ...size }, ctx) => (humanOnly(ctx), terminals.attach(size, terminalId)),
+  "terminal.input": ({ terminalId, data }, ctx) => (humanOnly(ctx), terminals.write(terminalId, data)),
+  "terminal.resize": ({ terminalId, cols, rows }, ctx) => (humanOnly(ctx), terminals.resize(terminalId, cols, rows)),
+  "terminal.close": ({ terminalId }, ctx) => (humanOnly(ctx), terminals.close(terminalId)),
+});
+
+/** Comandos en segundo plano de los agentes. */
+export const taskHandlers = (tasks: BackgroundTasks): HandlerMap => ({
+  "tasks.list": () => tasks.list(),
+  "task.output": ({ sessionId, taskId }) => tasks.output(sessionId, taskId),
 });

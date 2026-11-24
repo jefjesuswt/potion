@@ -8,6 +8,7 @@ import type { SessionStatus } from "./session-status.ts";
 import type { HubBus } from "../hub-events.ts";
 import type { ModelCatalog } from "../models/model-catalog.ts";
 import { truncate } from "../shared/tool-summary.ts";
+import type { BackgroundTasks } from "../tasks/background-tasks.ts";
 
 const LAST_TEXT_MAX = 600;
 
@@ -25,6 +26,7 @@ export type RuntimeEventBridgeDeps = {
   permissions: PermissionBroker;
   bus: HubBus;
   models: Pick<ModelCatalog, "update">;
+  tasks: Pick<BackgroundTasks, "report" | "sessionEnded">;
 };
 
 const ACTIVITY_KINDS: ReadonlySet<SessionEvent["kind"]> = new Set(["text_delta", "text", "tool_use"]);
@@ -56,7 +58,11 @@ export class RuntimeEventBridge {
       onRuntimeSessionId: (id) => this.d.sessions.setRuntimeSessionId(sessionId, id),
       onQuota: (q) => this.d.quota.update(q),
       onModels: (m) => this.d.models.update(m),
-      onExit: (error) => hooks.onExit(error),
+      onTask: (task, read) => this.d.tasks.report(sessionId, task, read),
+      onExit: (error) => {
+        this.d.tasks.sessionEnded(sessionId);
+        hooks.onExit(error);
+      },
       askPermission: async (ask, signal) => {
         this.d.status.signal(sessionId, "permission_wait");
         try {

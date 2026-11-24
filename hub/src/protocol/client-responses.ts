@@ -5,6 +5,7 @@ import { Debate } from "./debate.ts";
 import { ModelOption, RuntimeUsage, SlashCommand } from "./session-settings.ts";
 import type { ClientMessageType } from "./client-messages.ts";
 import { PersonaProfile, UserProfile } from "./persona-config.ts";
+import { BackgroundTask, TaskOutput, TerminalInfo } from "./terminal.ts";
 import { FolderListing, GithubRepo, HubMessages, MemoryNote, WorkspaceChanges, PermissionRequest, PersonaSummary, SessionSummary } from "./hub-messages.ts";
 
 /** Respuesta sin contenido: `ack.result` es null. */
@@ -68,6 +69,13 @@ export const ClientResponses = {
   "debate.close": Debate,
   "debate.steer": Debate,
   "pairing.info": z.object({ wsUrl: z.string(), pin: z.string(), expiresAt: z.number() }),
+  "terminal.open": TerminalInfo,
+  "terminal.input": Empty,
+  "terminal.resize": Empty,
+  "terminal.close": Empty,
+  "tasks.list": z.array(BackgroundTask),
+  /** null: la sesión ya no está viva y no se puede leer. */
+  "task.output": TaskOutput.nullable(),
 } as const satisfies Record<ClientMessageType, z.ZodType>;
 
 export type ClientResponse<T extends ClientMessageType> = z.infer<(typeof ClientResponses)[T]>;

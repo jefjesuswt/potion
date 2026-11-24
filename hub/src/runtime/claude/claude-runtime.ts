@@ -17,6 +17,9 @@ import type { AgentRuntime, AgentSession, HubTool, RuntimeCallbacks, RuntimeStar
 /** Nombre del servidor MCP con las herramientas del hub: Claude las ve como `mcp__potion__<nombre>`. */
 const HUB_MCP = "potion";
 import { SdkEventMapper } from "./sdk-event-mapper.ts";
+import { TaskEventMapper } from "./task-event-mapper.ts";
+
+type TaskOutputReader = { getTaskOutput(taskId: string): Promise<{ output: string; truncated: boolean }> };
 
 export type ClaudeRuntimeOptions = {
   /** Binario oficial de Claude Code ya instalado y con sesión iniciada. */
@@ -46,6 +49,7 @@ export class ClaudeRuntime implements AgentRuntime {
   start(spec: RuntimeStartSpec, cb: RuntimeCallbacks): AgentSession {
     const input = new InputQueue<SDKUserMessage>();
     const mapper = new SdkEventMapper();
+    const tasks = new TaskEventMapper();
     const q = query({ prompt: input, options: this.buildOptions(spec, this.permissionBridge(cb)) });
     // El catálogo de modelos de la cuenta (con sus niveles de esfuerzo) para el selector de la app.
     if (cb.onModels) {
@@ -59,6 +63,12 @@ export class ClaudeRuntime implements AgentRuntime {
       let exitError: string | undefined;
       try {
         for await (const message of q) {
+          const task = tasks.map(message);
+          if (task) cb.onTask?.(task, async () => {
+            // ponytail: el SDK 0.3.330 lo implementa (control `get_task_output`) pero no lo declara en Query.
+            const r = await (q as unknown as TaskOutputReader).getTaskOutput(task.taskId);
+            return { output: r.output, truncated: r.truncated };
+          });
           for (const item of mapper.map(message)) {
             if (item.type === "event") cb.onEvent(item.event);
             else if (item.type === "runtime_session_id") cb.onRuntimeSessionId(item.id);
