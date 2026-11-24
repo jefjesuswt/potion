@@ -1,3 +1,5 @@
+import type { GateService } from "../gates/gate-service.ts";
+import { HARNESS_PATH, HarnessError, type harnessFile } from "../gates/harness.ts";
 import type { CardReview } from "../board/card-review.ts";
 import type { DebateService } from "../debates/debate-service.ts";
 import type { BoardService } from "../board/board-service.ts";
@@ -78,17 +80,28 @@ export const workspaceHandlers = (folders: FolderBrowser, github: GithubRepos): 
 });
 
 /** Handlers del kanban. */
-export const boardHandlers = (board: BoardService, links: EvidenceLinks, review: CardReview): HandlerMap => ({
+export const boardHandlers = (board: BoardService, links: EvidenceLinks, review: CardReview, gates: GateService): HandlerMap => ({
   "board.get": ({ projectDir }) => board.list(projectDir),
   "card.create": (p) => board.create(p),
   "card.update": ({ cardId, ...patch }) => board.update(cardId, patch),
-  "card.move": ({ cardId, to, reason }, { actor }) => board.move(cardId, to, actor, reason),
+  // → review pasa por los gates del harness (0024): puede quedarse en curso con los gates corriendo.
+  "card.move": ({ cardId, to, reason }, { actor }) => (to === "review" ? gates.requestReview(cardId, actor).card : board.move(cardId, to, actor, reason)),
   "card.assign": ({ cardId, ...input }) => board.assign(cardId, input),
   "card.comment": ({ cardId, text }, { actor }) => board.comment(cardId, text, actor),
   "evidence.attach": ({ cardId, path, kind }, { actor }) => board.attachEvidence(cardId, { path, kind }, actor),
   "evidence.link": ({ cardId, evidenceId }) => links.link(cardId, evidenceId),
   "verdict.submit": ({ cardId, ...input }, { actor }) => board.submitVerdict(cardId, input, actor),
   "card.review": ({ cardId, personaId }, { actor }) => review.request(cardId, personaId, actor),
+});
+
+/** Harness de verificación de un proyecto (0024): probarlo y guardarlo. */
+export const harnessHandlers = (gates: GateService, file: typeof harnessFile): HandlerMap => ({
+  "harness.run": async ({ projectDir, harness }) => {
+    const h = harness ?? file.load(projectDir);
+    if (!h) throw new HarnessError("not_found", `No ${HARNESS_PATH} in ${projectDir}. Pass a harness to try, or save one.`);
+    return gates.tryHarness(projectDir, h);
+  },
+  "harness.save": ({ projectDir, harness }) => file.save(projectDir, harness),
 });
 
 /** Debates en grupo. */

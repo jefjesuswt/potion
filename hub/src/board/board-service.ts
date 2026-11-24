@@ -1,9 +1,9 @@
 import { existsSync, realpathSync } from "node:fs";
 import { isAbsolute, relative, resolve, sep } from "node:path";
-import type { Actor, Card, CardStatus, Evidence, Verdict } from "../protocol/index.ts";
+import type { Actor, Card, CardStatus, Evidence, GateRun, Verdict } from "../protocol/index.ts";
 import type { HubBus } from "../hub-events.ts";
 import type { CardRepository } from "../store/card-repository.ts";
-import { canMove, statusAfterVerdict } from "./card-rules.ts";
+import { canMove, statusAfterVerdict, type RuleResult } from "./card-rules.ts";
 import { DomainError } from "../shared/domain-error.ts";
 
 export class BoardError extends DomainError {}
@@ -19,6 +19,8 @@ export type BoardServiceDeps = {
   /** Carpetas donde puede vivir la evidencia además del projectDir de la tarjeta (p. ej. ~/.potion). */
   evidenceRoots: string[];
   bus: HubBus;
+  /** Gates del harness para "→ review" (0024). Sin esto, no se exigen. */
+  gates?: { check(card: Card): RuleResult };
   newId?: () => string;
   now?: () => number;
 };
@@ -70,9 +72,15 @@ export class BoardService {
 
   move(cardId: string, to: CardStatus, actor: Actor, reason?: string): Card {
     const card = this.require(cardId);
-    const rule = canMove(card, to, actor, reason);
+    const gates = this.d.gates;
+    const rule = canMove(card, to, actor, reason, gates && (() => gates.check(card)));
     if (!rule.ok) throw new BoardError(rule.code, rule.reason);
     return this.commit(withStatus(card, to, reason));
+  }
+
+  /** Guarda la pasada de gates en curso o terminada; la app la pinta en vivo con "board.changed". */
+  setGateRun(cardId: string, gateRun: GateRun): Card {
+    return this.commit({ ...this.require(cardId), gateRun });
   }
 
   assign(cardId: string, input: { ownerSessionId?: string; assignees?: string[] }): Card {

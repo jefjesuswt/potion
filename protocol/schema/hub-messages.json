@@ -1,5 +1,5 @@
 {
-  "protocolVersion": "0.12.0",
+  "protocolVersion": "0.13.0",
   "messages": {
     "welcome": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -113,7 +113,8 @@
             "transition",
             "needs_pass",
             "needs_human",
-            "needs_reason"
+            "needs_reason",
+            "needs_gates"
           ]
         },
         "message": {
@@ -728,6 +729,63 @@
               "createdAt"
             ]
           }
+        },
+        "gateRun": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": [
+                "running",
+                "passed",
+                "failed"
+              ]
+            },
+            "steps": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "pending",
+                      "running",
+                      "passed",
+                      "failed"
+                    ]
+                  },
+                  "durationMs": {
+                    "type": "number"
+                  },
+                  "output": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "status"
+                ]
+              }
+            },
+            "fingerprint": {
+              "type": "string"
+            },
+            "startedAt": {
+              "type": "number"
+            },
+            "finishedAt": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "status",
+            "steps",
+            "startedAt"
+          ]
         },
         "createdAt": {
           "type": "number"

@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { dirname, join } from "node:path";
 import { createHubBus } from "./hub-events.ts";
 import { Router } from "./api/router.ts";
-import { boardHandlers, changesHandlers, debateHandlers, modelHandlers, personaHandlers, permissionHandlers, sessionHandlers, workspaceHandlers } from "./api/handlers.ts";
+import { boardHandlers, changesHandlers, debateHandlers, harnessHandlers, modelHandlers, personaHandlers, permissionHandlers, sessionHandlers, workspaceHandlers } from "./api/handlers.ts";
 import { FolderBrowser } from "./workspace/folder-browser.ts";
 import { FALLBACK_MODELS, ModelCatalog } from "./models/model-catalog.ts";
 import { GithubRepos } from "./workspace/github-repos.ts";
@@ -10,6 +10,11 @@ import { GitChanges } from "./workspace/git-changes.ts";
 import { BoardService } from "./board/board-service.ts";
 import { EvidenceLinks } from "./board/evidence-links.ts";
 import { CardReview } from "./board/card-review.ts";
+import { runCommand } from "./shared/run-command.ts";
+import { bunSpawn, type Spawn } from "./gates/gate-runner.ts";
+import { GateService } from "./gates/gate-service.ts";
+import { harnessFile } from "./gates/harness.ts";
+import { workspaceFingerprint } from "./gates/workspace-fingerprint.ts";
 import { DebateService } from "./debates/debate-service.ts";
 import { CardRepository } from "./store/card-repository.ts";
 import { DebateRepository } from "./store/debate-repository.ts";
@@ -62,6 +67,8 @@ export type HubOptions = {
   folders?: FolderBrowser;
   github?: GithubRepos;
   git?: GitChanges;
+  /** Para tests: lanza los gates del harness sin procesos reales. */
+  gateSpawn?: Spawn;
   /** Carpeta de datos de Potion (~/.potion). Por defecto, la que contiene personasDir. */
   home?: string;
   /** Runtime por defecto ("claude"). */
@@ -150,6 +157,27 @@ export function createHub(o: HubOptions) {
     personas: { exists: (id) => personas.get(id) !== null },
     evidenceRoots: [home],
     bus,
+    gates: { check: (card) => gates.check(card) },
+  });
+  const gates = new GateService({
+    board,
+    workDir: (card) => {
+      try {
+        return card.ownerSessionId ? sessionQueries.projectDir(card.ownerSessionId) : card.projectDir;
+      } catch {
+        return card.projectDir; // la sesión ya no existe
+      }
+    },
+    harness: harnessFile,
+    spawn: o.gateSpawn ?? bunSpawn,
+    fingerprint: (dir) => workspaceFingerprint(dir, runCommand),
+    tellOwner: (sessionId, text) => {
+      try {
+        sessions.send(sessionId, text, "queue");
+      } catch (err) {
+        console.error(`[gates] no se pudo avisar a la sesión ${sessionId}:`, (err as Error).message);
+      }
+    },
   });
   // ponytail: secreto por proceso; al reiniciar el hub caducan los enlaces (duran 15 min de todos modos).
   const git = o.git ?? new GitChanges();
@@ -172,7 +200,8 @@ export function createHub(o: HubOptions) {
     .register(modelHandlers(models, runtimes))
     .register(changesHandlers(sessionQueries, git))
     .register(permissionHandlers(permissions))
-    .register(boardHandlers(board, evidenceLinks, review))
+    .register(boardHandlers(board, evidenceLinks, review, gates))
+    .register(harnessHandlers(gates, harnessFile))
     .register(debateHandlers(debates))
     .register(workspaceHandlers(o.folders ?? new FolderBrowser(), o.github ?? new GithubRepos()))
     .register({

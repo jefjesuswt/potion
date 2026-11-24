@@ -1,6 +1,6 @@
 import type { Actor, Card, CardStatus } from "../protocol/index.ts";
 
-export type RuleResult = { ok: true } | { ok: false; code: "transition" | "needs_pass" | "needs_human" | "needs_reason"; reason: string };
+export type RuleResult = { ok: true } | { ok: false; code: "transition" | "needs_pass" | "needs_human" | "needs_reason" | "needs_gates"; reason: string };
 
 const OK: RuleResult = { ok: true };
 
@@ -19,7 +19,7 @@ const FLOW: Record<CardStatus, CardStatus[]> = {
  * Guardrails del tablero (SPEC §11). Son funciones puras: dicen si un movimiento es válido
  * y, si no, por qué, para que la UI lo explique en el momento.
  */
-export function canMove(card: Card, to: CardStatus, actor: Actor, reason?: string): RuleResult {
+export function canMove(card: Card, to: CardStatus, actor: Actor, reason?: string, gates?: () => RuleResult): RuleResult {
   if (to === card.status) return OK;
   if (to === "blocked") {
     if (card.status === "done") return fail("transition", "A card that's done can't be blocked.");
@@ -28,6 +28,7 @@ export function canMove(card: Card, to: CardStatus, actor: Actor, reason?: strin
   if (!FLOW[card.status].includes(to)) {
     return fail("transition", `Can't move from "${card.status}" to "${to}". Allowed from here: ${FLOW[card.status].join(", ") || "none"}.`);
   }
+  if (to === "review" && gates) return gates();
   if (to === "verified") return hasIndependentPass(card);
   if (to === "done" && actor.kind !== "human") return fail("needs_human", "Only you can mark a card as done.");
   return OK;
@@ -44,6 +45,17 @@ export function hasIndependentPass(card: Card): RuleResult {
     return fail("needs_pass", "The PASS came from the session that did the work. Another session has to verify it.");
   }
   if (last.evidenceIds.length === 0) return fail("needs_pass", "The PASS has no evidence (test, screenshot, video or log).");
+  return OK;
+}
+
+/**
+ * "→ review" en un proyecto con harness (0024): la última pasada de gates tiene que estar en verde y
+ * ser del estado actual de la carpeta. Sin huella (sin git) no se puede saber si cambió: no vale.
+ */
+export function gatesPassed(card: Card, fingerprint: string | undefined): RuleResult {
+  const run = card.gateRun;
+  if (!run || run.status !== "passed") return fail("needs_gates", "The project's gates (.potion/harness.json) have to pass before review.");
+  if (!fingerprint || run.fingerprint !== fingerprint) return fail("needs_gates", "The code changed after the gates passed. They have to run again.");
   return OK;
 }
 

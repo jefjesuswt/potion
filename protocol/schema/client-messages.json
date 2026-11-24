@@ -1,5 +1,5 @@
 {
-  "protocolVersion": "0.12.0",
+  "protocolVersion": "0.13.0",
   "messages": {
     "hello": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -664,6 +664,131 @@
         "personaId"
       ]
     },
+    "harness.run": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "projectDir": {
+          "type": "string"
+        },
+        "harness": {
+          "type": "object",
+          "properties": {
+            "gates": {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "run": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      {
+                        "minItems": 1,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      }
+                    ]
+                  },
+                  "cwd": {
+                    "type": "string"
+                  },
+                  "timeoutSec": {
+                    "default": 600,
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 3600
+                  }
+                },
+                "required": [
+                  "name",
+                  "run"
+                ]
+              }
+            }
+          },
+          "required": [
+            "gates"
+          ]
+        }
+      },
+      "required": [
+        "projectDir"
+      ]
+    },
+    "harness.save": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "projectDir": {
+          "type": "string"
+        },
+        "harness": {
+          "type": "object",
+          "properties": {
+            "gates": {
+              "minItems": 1,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "run": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      {
+                        "minItems": 1,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      }
+                    ]
+                  },
+                  "cwd": {
+                    "type": "string"
+                  },
+                  "timeoutSec": {
+                    "default": 600,
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 3600
+                  }
+                },
+                "required": [
+                  "name",
+                  "run"
+                ]
+              }
+            }
+          },
+          "required": [
+            "gates"
+          ]
+        }
+      },
+      "required": [
+        "projectDir",
+        "harness"
+      ]
+    },
     "verdict.submit": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -765,6 +890,11 @@
         "debateId",
         "text"
       ]
+    },
+    "pairing.info": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {}
     }
   }
 }
