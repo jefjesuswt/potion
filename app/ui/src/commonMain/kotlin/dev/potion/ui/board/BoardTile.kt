@@ -29,6 +29,8 @@ import androidx.compose.ui.unit.dp
 import dev.potion.shared.protocol.Card
 import dev.potion.shared.protocol.CardStatus
 import dev.potion.shared.protocol.PersonaSummary
+import dev.potion.shared.protocol.SessionSummary
+import dev.potion.ui.persona.toMascot
 import dev.potion.ui.components.PotionIcons
 import dev.potion.ui.components.SegmentChip
 import dev.potion.ui.components.StatusPill
@@ -43,9 +45,24 @@ fun CardStatus.tone(): Tone = when (this) {
     else -> Tone.Neutral
 }
 
-/** Tarjeta del tablero: título y estado, su feature map, el dueño y el resumen del loop. */
+/** Lo vivo que el tile necesita del resto de la app: las sesiones (estado de la mascota del owner) y abrir su chat. */
+class BoardLive(val sessions: List<SessionSummary> = emptyList(), val onOpenSession: (String) -> Unit = {}) {
+    fun owner(card: Card): SessionSummary? = card.ownerSessionId?.let { id -> sessions.firstOrNull { it.id == id } }
+
+    companion object {
+        val None = BoardLive()
+    }
+}
+
+/** Sin pipeline que enseñar: la tarjeta aún no se ha empezado ni ha fallado nunca. */
+private fun Card.notStarted() = status in setOf(CardStatus.Backlog, CardStatus.Ready) && retries(this) == 0
+
+/**
+ * Tarjeta del tablero: título y estado, su feature map, la tira del pipeline (Build abre el chat del owner;
+ * el resto, el detalle), el owner con su mascota en vivo y el resumen del loop.
+ */
 @Composable
-internal fun CardTile(card: Card, personas: List<PersonaSummary>, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+internal fun CardTile(card: Card, personas: List<PersonaSummary>, selected: Boolean, modifier: Modifier, live: BoardLive = BoardLive.None, onClick: () -> Unit) {
     val c = Potion.colors
     Column(
         modifier.fillMaxWidth().clip(PotionShapes.lg).background(c.surface)
@@ -64,14 +81,17 @@ internal fun CardTile(card: Card, personas: List<PersonaSummary>, selected: Bool
                 Text(f, style = MaterialTheme.typography.bodySmall, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
+        val owner = live.owner(card)
+        if (!card.notStarted()) {
+            PipelineStrip(card, onNode = { node -> if (node == PipeNode.Build && owner != null) live.onOpenSession(owner.id) else onClick() })
+        }
         card.gateRun?.let { run ->
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                GateDots(run)
-                Text(gateSummary(run, card.gateFailures), style = MaterialTheme.typography.bodySmall, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
+            Text(gateSummary(run, card.gateFailures), style = MaterialTheme.typography.bodySmall, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) { Assignees(card.assignees, personas, showNames = false) }
+            val ids = (card.assignees + listOfNotNull(owner?.personaId)).distinct()
+            val states = owner?.let { mapOf(it.personaId to it.state.toMascot()) }.orEmpty()
+            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) { Assignees(ids, personas, showNames = false, states = states) }
             Text(
                 loopSummary(card, personas), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 color = if (card.blockedReason != null) c.warn else c.muted, modifier = Modifier.padding(start = 8.dp),
@@ -89,6 +109,7 @@ internal fun BoardList(
     personas: List<PersonaSummary>,
     onOpenCard: (Card) -> Unit,
     modifier: Modifier = Modifier,
+    live: BoardLive = BoardLive.None,
 ) {
     val all = columns.flatMap { it.second }
     Column(modifier) {
@@ -101,7 +122,7 @@ internal fun BoardList(
         }
         val shown = if (status == null) all.sortedByDescending { it.updatedAt } else columns.firstOrNull { it.first == status }?.second.orEmpty()
         LazyColumn(contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            items(shown, key = { it.id }) { card -> CardTile(card, personas, false, Modifier) { onOpenCard(card) } }
+            items(shown, key = { it.id }) { card -> CardTile(card, personas, false, Modifier, live) { onOpenCard(card) } }
         }
     }
 }

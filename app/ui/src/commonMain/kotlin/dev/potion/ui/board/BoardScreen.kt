@@ -86,6 +86,7 @@ fun BoardScreen(
     onBack: (() -> Unit)?,
     wide: Boolean,
     modifier: Modifier = Modifier,
+    live: BoardLive = BoardLive.None,
 ) {
     val drag = rememberCardDrag()
     var status by remember { mutableStateOf<CardStatus?>(null) }
@@ -102,7 +103,7 @@ fun BoardScreen(
             return@Column
         }
         if (!wide) {
-            BoardList(boardColumns(cards, query.projectDir, query.filter), status, { status = it }, personas, onOpenCard, Modifier.weight(1f))
+            BoardList(boardColumns(cards, query.projectDir, query.filter), status, { status = it }, personas, onOpenCard, Modifier.weight(1f), live)
             return@Column
         }
         var boardOrigin by remember { mutableStateOf(Offset.Zero) }
@@ -123,7 +124,7 @@ fun BoardScreen(
                         ) {
                             row.forEach { (status, list) ->
                                 BoardColumn(status, list, drag, openCardId, grid.width.dp, scrollCards = oneRow) { card, selected ->
-                                    CardTile(card, personas, selected, Modifier.draggableCard(drag, card, afterLongPress = !wide, onMove)) { onOpenCard(card) }
+                                    CardTile(card, personas, selected, Modifier.draggableCard(drag, card, afterLongPress = !wide, onMove), live) { onOpenCard(card) }
                                 }
                             }
                         }

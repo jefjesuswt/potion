@@ -94,6 +94,7 @@ fun ChatScreen(
                         card.gateRun!!, title = card.title,
                         onRerun = { g -> actions.run { deps.board.rerunGate(card.id, g) } },
                         onOpenLog = { step -> onOpenGateLog(GateLog("${card.title} · ${step.name}", step.output.orEmpty())) },
+                        failures = card.gateFailures,
                     )
                 }
                 if (session.state.isBusy) {

@@ -35,9 +35,10 @@ class BoardDeps(val board: BoardRepository, val evidence: EvidenceRepository, va
  * derecha; en el móvil, cada paso ocupa la pantalla y "atrás" vuelve al anterior.
  */
 @Composable
-fun BoardRoute(deps: BoardDeps, personas: List<PersonaSummary>, extraProjects: List<String>, wide: Boolean, onBack: (() -> Unit)?) {
+fun BoardRoute(deps: BoardDeps, personas: List<PersonaSummary>, extraProjects: List<String>, wide: Boolean, onBack: (() -> Unit)?, onOpenSession: (String) -> Unit = {}) {
     val actions = LocalActions.current
     val cards by deps.board.cards.collectAsState()
+    val sessions by deps.sessions.sessions.collectAsState()
     var query by remember { mutableStateOf(BoardQuery()) }
     var openId by remember { mutableStateOf<String?>(null) }
     var evidenceId by remember { mutableStateOf<String?>(null) }
@@ -110,7 +111,7 @@ fun BoardRoute(deps: BoardDeps, personas: List<PersonaSummary>, extraProjects: L
                 cards, personas, query, { query = it },
                 rejection, { rejection = null },
                 openId, { openId = it.id; rejection = null }, { creating = true }, ::move, onBack, wide,
-                Modifier.weight(1f),
+                Modifier.weight(1f), BoardLive(sessions, onOpenSession),
             )
             if (open != null) ResizablePane(detailWidth, HandleSide.Start, max = 720.dp) { detail(open, Modifier) }
         }

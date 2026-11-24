@@ -43,7 +43,7 @@ internal fun NavScreen(
 ) {
     val actions = LocalActions.current
     when (item) {
-        NavItem.Board -> BoardRoute(boardDeps, personas, recentFolders, wide, onBack)
+        NavItem.Board -> BoardRoute(boardDeps, personas, recentFolders, wide, onBack, onOpenSession)
         NavItem.Permissions -> {
             val pending by graph.permissions.pending.collectAsState()
             PermissionsScreen(

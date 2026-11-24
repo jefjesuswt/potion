@@ -100,6 +100,8 @@ fun GateRunCard(
     onRerun: ((String) -> Unit)? = null,
     /** Abre la salida de un gate que falló en el panel Terminal; null = sin botón. */
     onOpenLog: ((GateStep) -> Unit)? = null,
+    /** Fallos seguidos de la tarjeta (`Card.gateFailures`): añade "n× in a row" al resumen. */
+    failures: Int? = null,
 ) {
     // Sin el padding de GroupCard: las filas llevan su propio margen para que el hover sea redondeado y no toque el borde.
     GroupCard(modifier, padding = false) {
@@ -107,7 +109,7 @@ fun GateRunCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 SectionLabel("Gates · deterministic")
                 Box(Modifier.weight(1f))
-                Text(if (run.only != null) "Re-ran ${run.only} · ${gateSummary(run)}" else gateSummary(run), style = MaterialTheme.typography.labelMedium, color = run.status.color())
+                Text(if (run.only != null) "Re-ran ${run.only} · ${gateSummary(run, failures ?: 0)}" else gateSummary(run, failures ?: 0), style = MaterialTheme.typography.labelMedium, color = run.status.color())
             }
             title?.let { Text(it, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold) }
         }

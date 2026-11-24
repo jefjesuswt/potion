@@ -47,16 +47,16 @@ fun Tag(text: String) {
     )
 }
 
-/** Mascotas de los asignados, solapadas, y sus nombres. */
+/** Mascotas de los asignados, solapadas, y sus nombres. [states]: el estado en vivo de alguna (la del owner). */
 @Composable
-fun Assignees(ids: List<String>, personas: List<PersonaSummary>, showNames: Boolean = true) {
+fun Assignees(ids: List<String>, personas: List<PersonaSummary>, showNames: Boolean = true, states: Map<String, MascotState> = emptyMap()) {
     val names = ids.joinToString { id -> personas.firstOrNull { it.id == id }?.name ?: id }
     // Sin nombres (la tarjeta del tablero, que va justa de ancho): solo las mascotas, y los nombres para el lector de pantalla.
     val a11y = if (showNames || ids.isEmpty()) Modifier else Modifier.semantics { contentDescription = names }
     Row(a11y, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy((-6).dp)) {
         ids.forEach { id ->
             val look = PersonaLooks.of(personas.firstOrNull { it.id == id })
-            PersonaMascot(look, MascotState.Idle, 22.dp, primary = look.primary)
+            PersonaMascot(look, states[id] ?: MascotState.Idle, 22.dp, primary = look.primary)
         }
     }
     if (showNames || ids.isEmpty()) Text(
