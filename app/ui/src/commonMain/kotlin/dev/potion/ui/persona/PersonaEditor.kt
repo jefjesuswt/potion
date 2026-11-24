@@ -170,7 +170,7 @@ private fun PersonaForm(
                         }
                     },
                 contentAlignment = Alignment.Center,
-            ) { Mascot(look.shape, look.color, MascotState.Idle, 128.dp, primary = look.primary, look = gaze, cue = previewCue) }
+            ) { PersonaMascot(look, MascotState.Idle, 128.dp, primary = look.primary, gaze = gaze, cue = previewCue) }
             OutlinedTextField(
                 p.name, { p = p.copy(name = it) }, placeholder = { Text("Name", Modifier.fillMaxWidth(), textAlign = TextAlign.Center) }, singleLine = true,
                 textStyle = MaterialTheme.typography.titleLarge.copy(textAlign = TextAlign.Center, fontWeight = FontWeight.Medium), modifier = Modifier.fillMaxWidth(),
@@ -190,7 +190,7 @@ private fun PersonaForm(
                     }
                     else MascotShapes.all.forEach { s ->
                         Ring(s.id == look.shape, "Shape ${s.id}", { p = p.copy(shape = s.id); previewCue = MascotCue(MascotAction.Bounce, cueId++) }) {
-                            Mascot(s.id, look.color, MascotState.Idle, 34.dp)
+                            PersonaMascot(look.copy(shape = s.id), MascotState.Idle, 34.dp)
                         }
                     }
                 }

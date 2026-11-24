@@ -32,6 +32,7 @@ import dev.potion.shared.protocol.SessionState
 import dev.potion.shared.protocol.SessionSummary
 import dev.potion.shared.transcript.Transcript
 import dev.potion.ui.components.LocalActions
+import dev.potion.ui.persona.PersonaMascot
 import dev.potion.ui.mascot.Mascot
 import dev.potion.ui.persona.PersonaLooks
 import dev.potion.ui.persona.expression
@@ -79,7 +80,7 @@ fun ChatScreen(
                     })
                 }
                 if (session.state.isBusy) {
-                    item(key = "working") { Mascot(look.shape, look.color, session.state.toMascot(), 28.dp, expression = session.state.expression()) }
+                    item(key = "working") { PersonaMascot(look, session.state.toMascot(), 28.dp, expression = session.state.expression()) }
                 }
             }
         }

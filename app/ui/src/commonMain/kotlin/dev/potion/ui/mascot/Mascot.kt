@@ -34,6 +34,7 @@ val LocalMascotRingColor = compositionLocalOf { Color.Unspecified }
  * - [expression] fuerza una cara (enfadada, triste, sorprendida…); null = la de su [state].
  * - [look] fija hacia dónde mira (la cabeza gira en 3D para acompañar); null = mira sola a su aire.
  * - [cue] le pide una acción (saltar, reírse, atacar, recibir un golpe…); cambiar su id la repite.
+ * - [outfit] le pone sombrero o prenda (cada rol trae el suyo en PersonaLooks).
  */
 @Composable
 fun Mascot(
@@ -47,6 +48,7 @@ fun Mascot(
     expression: MascotExpression? = null,
     look: MascotLook? = null,
     cue: MascotCue? = null,
+    outfit: MascotOutfit = MascotOutfit.None,
 ) {
     val input = MascotInput(
         shape = MascotShapes.byId(shape),
@@ -58,6 +60,7 @@ fun Mascot(
         expression = expression,
         look = look,
         cue = cue,
+        outfit = outfit,
     )
     val ring = LocalMascotRingColor.current.takeOrElse { MascotUiColors.ring(dark) }
     val animator = remember { MascotAnimator() }
@@ -80,6 +83,6 @@ internal fun MascotCanvas(
     modifier: Modifier,
 ) {
     Canvas(modifier) {
-        drawMascot(input.shape, input.tier, animator.frame(nowMs(), input), primary, ring, input.dark)
+        drawMascot(input.shape, input.tier, animator.frame(nowMs(), input), primary, ring, input.dark, input.outfit)
     }
 }

@@ -32,6 +32,7 @@ import dev.potion.shared.protocol.PersonaSummary
 import dev.potion.shared.protocol.SessionState
 import dev.potion.shared.protocol.SessionSummary
 import dev.potion.ui.components.PotionIcons
+import dev.potion.ui.persona.PersonaMascot
 import dev.potion.ui.mascot.Mascot
 import dev.potion.ui.mascot.MascotCue
 import dev.potion.ui.persona.PersonaLooks
@@ -72,8 +73,8 @@ fun ChatHeader(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (onBack != null) IconButton(onBack) { Icon(PotionIcons.Back, "Back", Modifier.size(20.dp)) }
-            Mascot(
-                look.shape, look.color, session.state.toMascot(), 28.dp,
+            PersonaMascot(
+                look, session.state.toMascot(), 28.dp,
                 primary = look.primary, expression = session.state.expression(), cue = cue,
                 modifier = Modifier.padding(start = if (onBack == null) 8.dp else 0.dp),
             )
@@ -89,7 +90,7 @@ fun ChatHeader(
                     siblings.forEach { s ->
                         DropdownMenuItem(
                             text = { Text(sessionLabel(s) + if (s.id == session.id) " · current" else "", maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                            leadingIcon = { Mascot(look.shape, look.color, s.state.toMascot(), 18.dp) },
+                            leadingIcon = { PersonaMascot(look, s.state.toMascot(), 18.dp) },
                             onClick = { menu = false; onSelectSession(s.id) },
                         )
                     }

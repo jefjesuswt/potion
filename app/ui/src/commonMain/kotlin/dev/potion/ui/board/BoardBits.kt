@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import dev.potion.shared.protocol.PersonaSummary
 import dev.potion.shared.protocol.VerdictValue
 import dev.potion.ui.mascot.Mascot
+import dev.potion.ui.persona.PersonaMascot
 import dev.potion.ui.mascot.MascotState
 import dev.potion.ui.persona.PersonaLooks
 import dev.potion.ui.theme.Potion
@@ -50,7 +51,7 @@ fun Assignees(ids: List<String>, personas: List<PersonaSummary>) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy((-6).dp)) {
         ids.forEach { id ->
             val look = PersonaLooks.of(personas.firstOrNull { it.id == id })
-            Mascot(look.shape, look.color, MascotState.Idle, 22.dp, primary = look.primary)
+            PersonaMascot(look, MascotState.Idle, 22.dp, primary = look.primary)
         }
     }
     Text(

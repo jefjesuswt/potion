@@ -40,6 +40,7 @@ fun MascotPlayground(modifier: Modifier = Modifier) {
     var shape by remember { mutableStateOf("circle") }
     var color by remember { mutableStateOf("teal") }
     var expression by remember { mutableStateOf<MascotExpression?>(null) }
+    var outfit by remember { mutableStateOf(MascotOutfit.None) }
     var look by remember { mutableStateOf<MascotLook?>(null) }
     var follow by remember { mutableStateOf(true) }
     var toward by remember { mutableStateOf(1) }
@@ -77,7 +78,7 @@ fun MascotPlayground(modifier: Modifier = Modifier) {
                 },
             contentAlignment = Alignment.Center,
         ) {
-            Mascot(shape, color, MascotState.Idle, 170.dp, expression = expression, look = if (follow) look else null, cue = cue)
+            Mascot(shape, color, MascotState.Idle, 170.dp, expression = expression, look = if (follow) look else null, cue = cue, outfit = outfit)
         }
         Section("Look") {
             Chip("follow mouse", follow) { follow = !follow }
@@ -91,6 +92,8 @@ fun MascotPlayground(modifier: Modifier = Modifier) {
             Chip("← left", toward == -1) { toward = -1 }
             MascotAction.entries.forEach { a -> Chip(a.name, false) { cue = MascotCue(a, nextId++, toward) } }
         }
+        Section("Hat") { MascotHat.entries.forEach { h -> Chip(h.name, outfit.hat == h) { outfit = outfit.copy(hat = h) } } }
+        Section("Neck") { MascotNeckwear.entries.forEach { n -> Chip(n.name, outfit.neck == n) { outfit = outfit.copy(neck = n) } } }
         Section("Two mascots") { MascotDuo.entries.forEach { d -> Chip(d.name, duo == d) { duo = d } } }
         Box(Modifier.fillMaxWidth().height(200.dp).background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.large), contentAlignment = Alignment.Center) {
             MascotDuoScene(MascotCast(shape, color), MascotCast("triangle", "orchid"), duo, 120.dp)

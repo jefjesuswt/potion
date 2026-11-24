@@ -28,6 +28,7 @@ import dev.potion.shared.protocol.PersonaSummary
 import dev.potion.shared.protocol.SessionSummary
 import dev.potion.shared.protocol.WorkspaceChanges
 import dev.potion.ui.chat.CONTEXT_WINDOW_TOKENS
+import dev.potion.ui.persona.PersonaMascot
 import dev.potion.ui.chat.contextFraction
 import dev.potion.ui.chat.effortLabel
 import dev.potion.ui.chat.modeLabel
@@ -119,7 +120,7 @@ private fun ChildRow(s: SessionSummary, persona: PersonaSummary?, onClick: () ->
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Mascot(look.shape, look.color, s.state.toMascot(), 22.dp)
+        PersonaMascot(look, s.state.toMascot(), 22.dp)
         Column(Modifier.weight(1f)) {
             Text(sessionLabel(s), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text("${persona?.name ?: s.personaId} · ${s.state.label()}", style = MaterialTheme.typography.bodySmall)

@@ -21,6 +21,8 @@ internal data class MascotInput(
     val look: MascotLook? = null,
     /** Última acción pedida (se reproduce cuando cambia su id). */
     val cue: MascotCue? = null,
+    /** Sombrero y prenda (no cambian la animación: se pintan con la cabeza). */
+    val outfit: MascotOutfit = MascotOutfit.None,
 )
 
 /** Resolved colours of one frame. [fill] is the palette colour (overlays); [body] may be drained (stopped). */

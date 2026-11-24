@@ -31,6 +31,7 @@ import dev.potion.shared.protocol.PersonaSummary
 import dev.potion.shared.protocol.SessionState
 import dev.potion.shared.protocol.SessionSummary
 import dev.potion.ui.board.ago
+import dev.potion.ui.persona.PersonaMascot
 import dev.potion.ui.chat.modelLabel
 import dev.potion.ui.chat.sessionLabel
 import dev.potion.ui.components.PotionIcons
@@ -169,7 +170,7 @@ private fun PersonaRow(g: PersonaGroup, open: Boolean, pending: Int, onEdit: () 
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Mascot(look.shape, look.color, g.headline.toMascot(), 36.dp, primary = look.primary)
+        PersonaMascot(look, g.headline.toMascot(), 36.dp, primary = look.primary)
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(g.persona.name, style = MaterialTheme.typography.titleSmall, maxLines = 1)
@@ -200,7 +201,7 @@ private fun PersonaRow(g: PersonaGroup, open: Boolean, pending: Int, onEdit: () 
 private fun SessionRow(s: SessionSummary, persona: PersonaSummary, selected: Boolean, pending: Int, onClick: () -> Unit) {
     val look = PersonaLooks.of(persona)
     SubRow(
-        { Mascot(look.shape, look.color, s.state.listMascot(), 18.dp) },
+        { PersonaMascot(look, s.state.listMascot(), 18.dp) },
         sessionLabel(s),
         if (pending > 0) "Waiting for permission ($pending)" else s.state.label() + if (s.parentSessionId != null) " · started by the coordinator" else "",
         selected, warn = pending > 0, onClick,

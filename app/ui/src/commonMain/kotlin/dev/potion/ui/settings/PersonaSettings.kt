@@ -28,6 +28,7 @@ import dev.potion.shared.protocol.ModelOption
 import dev.potion.shared.protocol.OPENCODE
 import dev.potion.shared.protocol.PersonaSummary
 import dev.potion.ui.chat.effortLabel
+import dev.potion.ui.persona.PersonaMascot
 import dev.potion.ui.chat.modeLabel
 import dev.potion.ui.chat.modelLabel
 import dev.potion.ui.chat.runtimeLabel
@@ -67,7 +68,7 @@ internal fun PersonaSettings(
     }
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         val look = PersonaLooks.of(p)
-        Mascot(look.shape, look.color, MascotState.Idle, 96.dp, primary = look.primary)
+        PersonaMascot(look, MascotState.Idle, 96.dp, primary = look.primary)
         Text(p.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
         Text(roleLabel(p.role), style = MaterialTheme.typography.bodyMedium, color = Potion.colors.muted)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
@@ -104,7 +105,7 @@ private fun PersonaChip(p: PersonaSummary, selected: Boolean, onClick: () -> Uni
             .padding(start = 4.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Mascot(look.shape, look.color, MascotState.Idle, 22.dp, primary = look.primary)
+        PersonaMascot(look, MascotState.Idle, 22.dp, primary = look.primary)
         Text(p.name, style = MaterialTheme.typography.labelLarge, color = if (selected) c.fg else c.muted)
     }
 }

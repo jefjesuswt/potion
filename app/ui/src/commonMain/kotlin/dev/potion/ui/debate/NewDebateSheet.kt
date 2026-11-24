@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import dev.potion.shared.protocol.DEBATE_MAX_TURNS
 import dev.potion.shared.protocol.PersonaSummary
 import dev.potion.ui.components.BottomAction
+import dev.potion.ui.persona.PersonaMascot
 import dev.potion.ui.components.LabeledField
 import dev.potion.ui.components.PotionIcons
 import dev.potion.ui.components.SectionLabel
@@ -110,7 +111,7 @@ private fun Member(p: PersonaSummary, index: Int, onClick: () -> Unit) {
             .padding(start = 6.dp, end = 14.dp, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Mascot(look.shape, look.color, if (on) MascotState.Idle else MascotState.Sleeping, 28.dp, primary = look.primary)
+        PersonaMascot(look, if (on) MascotState.Idle else MascotState.Sleeping, 28.dp, primary = look.primary)
         Text(p.name, style = MaterialTheme.typography.labelLarge, color = if (on) c.fg else c.muted)
         if (on) Box(Modifier.size(20.dp).background(c.primary, CircleShape), contentAlignment = Alignment.Center) {
             Text("${index + 1}", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = c.onPrimary)
