@@ -1,5 +1,5 @@
 import type { ZodRawShape } from "zod";
-import type { ModelOption, Quota, RuntimeUsage, SessionEvent, SessionSettings } from "../protocol/index.ts";
+import type { ModelOption, Quota, RuntimeUsage, SessionEvent, SessionSettings, SlashCommand } from "../protocol/index.ts";
 import type { Persona } from "../personas/persona.ts";
 
 /**
@@ -84,4 +84,6 @@ export interface AgentRuntime {
   listModels?(): Promise<ModelOption[]>;
   /** Lo usado últimamente, si no lo informa como cuota durante las sesiones (opencode). */
   usage?(): Promise<RuntimeUsage>;
+  /** Comandos de barra que entiende en [projectDir]. */
+  commands?(projectDir: string): SlashCommand[];
 }

@@ -1,17 +1,11 @@
 package dev.potion.ui.chat
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -20,18 +14,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.text.input.TextFieldValue
+import dev.potion.ui.components.SuggestingPromptField
+import dev.potion.ui.components.SuggestionTrigger
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.isShiftPressed
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -62,39 +51,21 @@ fun Composer(
     onSend: (String, SendMode) -> Unit,
     onInterrupt: () -> Unit,
     modifier: Modifier = Modifier,
+    /** `@` archivos y `/` comandos (ver [chatTriggers]). */
+    triggers: List<SuggestionTrigger> = emptyList(),
 ) {
     val c = Potion.colors
     val actions = LocalActions.current
-    var text by rememberSaveable { mutableStateOf("") }
+    var value by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue("")) }
+    val text = value.text
     val canSend = enabled && text.isNotBlank()
     fun send(mode: SendMode) {
         if (!canSend) return
         onSend(text.trim(), mode)
-        text = ""
+        value = TextFieldValue("")
     }
 
-    Column(
-        modifier.fillMaxWidth()
-            .background(c.surface2, PotionShapes.lg)
-            .border(1.dp, c.border, PotionShapes.lg)
-            .padding(10.dp),
-    ) {
-        Box(Modifier.fillMaxWidth().heightIn(min = 40.dp, max = 240.dp).padding(horizontal = 6.dp, vertical = 6.dp)) {
-            if (text.isEmpty()) Text(placeholder, style = MaterialTheme.typography.bodyLarge, color = c.muted, maxLines = 1)
-            BasicTextField(
-                value = text,
-                onValueChange = { text = it },
-                enabled = enabled,
-                textStyle = MaterialTheme.typography.bodyLarge.copy(color = c.fg),
-                cursorBrush = SolidColor(c.fg),
-                modifier = Modifier.fillMaxWidth().testTag("composer").onPreviewKeyEvent { e ->
-                    // Escritorio: Intro envía, Mayús+Intro hace salto de línea.
-                    if (e.type == KeyEventType.KeyDown && e.key == Key.Enter && !e.isShiftPressed) {
-                        send(SendMode.Steer); true
-                    } else false
-                },
-            )
-        }
+    SuggestingPromptField(value, { value = it }, triggers, placeholder, onEnter = { send(SendMode.Steer) }, modifier, enabled) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             // ponytail: adjuntar aún no existe en el protocolo; el botón tiene su sitio y avisa.
             IconButton({ actions.notify("Attaching files is coming soon.") }, Modifier.size(32.dp), enabled = enabled) {

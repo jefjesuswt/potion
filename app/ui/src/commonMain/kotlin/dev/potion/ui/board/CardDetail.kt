@@ -16,7 +16,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -41,6 +40,7 @@ import dev.potion.ui.components.PotionIcons
 import dev.potion.ui.components.StatusPill
 import androidx.compose.ui.text.font.FontWeight
 import dev.potion.ui.components.SecondaryPill
+import dev.potion.ui.markdown.MarkdownText
 import dev.potion.ui.theme.Potion
 import dev.potion.ui.theme.PotionShapes
 import dev.potion.ui.theme.monoFamily
@@ -53,7 +53,10 @@ fun CardDetail(
     personas: List<PersonaSummary>,
     onClose: () -> Unit,
     onMove: (CardStatus) -> Unit,
-    onComment: (String) -> Unit,
+    /** Texto del comentario y las imágenes que menciona (se adjuntan como evidencia). */
+    onComment: (String, List<String>) -> Unit,
+    /** Archivos del proyecto para las menciones con @. */
+    searchFiles: suspend (String) -> List<String>,
     onOpenEvidence: (Evidence) -> Unit,
     /** Pide a una persona que la revise (solo en Review): el hub lanza su sesión y registra su veredicto. */
     onReview: (PersonaSummary) -> Unit,
@@ -86,7 +89,7 @@ fun CardDetail(
             if (card.verdicts.isNotEmpty()) SectionTitle("Agent review") { card.verdicts.forEach { VerdictRow(it, personas, now) } }
             SectionTitle("Comments") {
                 card.comments.forEach { cm -> Note("${actorName(cm.by, personas)} · ${ago(cm.createdAt, now)}", cm.text) }
-                CommentBox(onComment)
+                CommentComposer(searchFiles, onComment)
             }
         }
         // Lo único que espera de ti: confirmar lo que otra sesión ya verificó.
@@ -164,19 +167,10 @@ fun evidenceIcon(e: Evidence): ImageVector = when (evidenceView(e.fileName)) {
 }
 
 @Composable
-private fun CommentBox(onSend: (String) -> Unit) {
-    var text by remember { mutableStateOf("") }
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedTextField(text, { text = it }, placeholder = { Text("Add a comment") }, modifier = Modifier.weight(1f), maxLines = 4)
-        SecondaryPill("Send", { onSend(text.trim()); text = "" }, enabled = text.isNotBlank())
-    }
-}
-
-@Composable
 private fun Note(header: String, text: String) {
     Column(Modifier.fillMaxWidth().background(Potion.colors.surface, PotionShapes.md).padding(horizontal = 12.dp, vertical = 10.dp)) {
         Text(header, style = MaterialTheme.typography.bodySmall, color = Potion.colors.muted)
-        Text(text, style = MaterialTheme.typography.bodyMedium)
+        MarkdownText(text, style = MaterialTheme.typography.bodyMedium)
     }
 }
 

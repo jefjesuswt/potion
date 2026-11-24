@@ -92,6 +92,10 @@ enum class PermissionMode {
 /** Cómo trabaja una sesión: modelo, esfuerzo (null = el del modelo) y modo de permisos. */
 data class SessionSettings(val model: String, val effort: EffortLevel?, val permissionMode: PermissionMode)
 
+/** Un comando de barra del harness de la persona: incluido (/compact), un .md de commands o una skill. */
+@Serializable
+data class SlashCommand(val name: String, val description: String = "", val source: String = "command")
+
 /** Un modelo elegible, los niveles de esfuerzo que admite (vacío: no admite esfuerzo) y su runtime. */
 @Serializable
 data class ModelOption(val value: String, val displayName: String, val efforts: List<EffortLevel> = emptyList(), val runtime: String = CLAUDE)

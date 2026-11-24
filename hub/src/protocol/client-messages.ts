@@ -27,6 +27,8 @@ export const ClientMessages = {
   "models.list": z.object({}),
   /** Lo usado con un runtime sin cuota propia (opencode) en las últimas 5 h y 7 días. */
   "runtime.usage": z.object({ runtime: z.string() }),
+  /** Comandos de barra del runtime en esa carpeta, para el autocompletado del chat. */
+  "runtime.commands": z.object({ runtime: z.string(), projectDir: z.string() }),
   "session.send": z.object({
     sessionId: z.string(),
     text: z.string().min(1),
@@ -63,6 +65,8 @@ export const ClientMessages = {
   /** Carpetas de un directorio del equipo del hub (por defecto, el home), para elegir el entorno. */
   "fs.list": z.object({ path: z.string().optional(), showHidden: z.boolean().optional() }),
   /** Repos de tu cuenta de GitHub (vía `gh`). */
+  /** Archivos de un proyecto (relativos) que encajan con `query`, para referenciarlos con @. */
+  "fs.files": z.object({ dir: z.string(), query: z.string().default(""), limit: z.number().int().min(1).max(200).default(30) }),
   "github.repos": z.object({}),
   /** Clona un repo (`dueño/nombre`) dentro de `parentDir`; si ya estaba clonado, lo reutiliza. */
   "github.clone": z.object({ repo: z.string(), parentDir: z.string() }),

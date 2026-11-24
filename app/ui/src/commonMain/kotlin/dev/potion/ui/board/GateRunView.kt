@@ -26,6 +26,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -82,16 +83,21 @@ fun GateDots(run: GateRun, modifier: Modifier = Modifier) {
 /**
  * La verificación determinista de una tarjeta: cada gate del harness con su estado y duración, y la
  * salida del que falló (desplegable). Va aparte de la revisión del agente: esto lo dice el código.
+ * `title` (la tarjeta) cuando se ve fuera del detalle, p. ej. en el chat.
  */
 @Composable
-fun GateRunCard(run: GateRun, modifier: Modifier = Modifier) {
-    GroupCard(modifier) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            SectionLabel("Gates · deterministic")
-            Box(Modifier.weight(1f))
-            Text(gateSummary(run), style = MaterialTheme.typography.labelMedium, color = run.status.color())
+fun GateRunCard(run: GateRun, modifier: Modifier = Modifier, title: String? = null) {
+    // Sin el padding de GroupCard: las filas llevan su propio margen para que el hover sea redondeado y no toque el borde.
+    GroupCard(modifier, padding = false) {
+        Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                SectionLabel("Gates · deterministic")
+                Box(Modifier.weight(1f))
+                Text(gateSummary(run), style = MaterialTheme.typography.labelMedium, color = run.status.color())
+            }
+            title?.let { Text(it, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold) }
         }
-        run.steps.forEach { GateStepRow(it) }
+        Column(Modifier.padding(start = 8.dp, end = 8.dp, bottom = 8.dp)) { run.steps.forEach { GateStepRow(it) } }
     }
 }
 
@@ -102,8 +108,9 @@ private fun GateStepRow(step: GateStep) {
     val canOpen = step.output != null
     Column(Modifier.fillMaxWidth()) {
         Row(
-            Modifier.fillMaxWidth().then(if (canOpen) Modifier.clickable(role = Role.Button, onClickLabel = if (open) "Hide output" else "Show output") { open = !open } else Modifier)
-                .padding(vertical = 4.dp),
+            Modifier.fillMaxWidth().clip(PotionShapes.sm)
+                .then(if (canOpen) Modifier.clickable(role = Role.Button, onClickLabel = if (open) "Hide output" else "Show output") { open = !open } else Modifier)
+                .padding(horizontal = 8.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Box(Modifier.size(18.dp), contentAlignment = Alignment.Center) {
@@ -118,12 +125,12 @@ private fun GateStepRow(step: GateStep) {
             step.durationMs?.let { Text(gateDuration(it), style = MaterialTheme.typography.labelMedium, color = c.muted) }
         }
         AnimatedVisibility(open && canOpen) {
-            SelectionContainer {
+            SelectionContainer(Modifier.padding(start = 8.dp, end = 8.dp, top = 2.dp, bottom = 8.dp)) {
                 Box(
-                    Modifier.fillMaxWidth().heightIn(max = 220.dp).background(c.surface2, PotionShapes.md)
-                        .verticalScroll(rememberScrollState()).horizontalScroll(rememberScrollState()).padding(10.dp),
+                    Modifier.fillMaxWidth().heightIn(max = 220.dp).clip(PotionShapes.sm).background(c.surface2)
+                        .verticalScroll(rememberScrollState()).horizontalScroll(rememberScrollState()).padding(12.dp),
                 ) {
-                    Text(step.output.orEmpty(), style = MaterialTheme.typography.bodySmall, fontFamily = monoFamily(), color = c.fg)
+                    Text(step.output.orEmpty().trimEnd(), style = MaterialTheme.typography.bodySmall, fontFamily = monoFamily(), color = c.fg)
                 }
             }
         }

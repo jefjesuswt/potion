@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -69,7 +68,7 @@ fun PanelBody(view: PanelView, subject: PanelSubject, deps: PanelDeps, onOpenSes
 /** Escritorio: columna derecha de 400 dp con título y cerrar (prototipo: `.rpanel`). */
 @Composable
 fun RightPanel(view: PanelView, subject: PanelSubject, deps: PanelDeps, onClose: () -> Unit, onOpenSession: (String) -> Unit) {
-    Column(Modifier.width(400.dp).fillMaxHeight().padding(start = 16.dp, end = 8.dp, top = 8.dp)) {
+    Column(Modifier.fillMaxSize().padding(start = 16.dp, end = 8.dp, top = 8.dp)) {
         Row(Modifier.fillMaxWidth().height(40.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(view.label, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
             IconButton(onClose) { Icon(PotionIcons.Close, "Close panel", Modifier.size(16.dp)) }

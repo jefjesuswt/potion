@@ -27,7 +27,10 @@ fun CardStatus.lockHint(): String? = when (this) {
     else -> null
 }
 
-/** Las siete columnas, siempre en orden, con las tarjetas del proyecto y filtro elegidos (las recientes arriba). */
+/**
+ * Las columnas en orden, con las tarjetas del proyecto y filtro elegidos (las recientes arriba). Sin filtro
+ * salen las siete; con filtro, solo las que tienen algo (columnas vacías solo estorban).
+ */
 fun boardColumns(cards: List<Card>, projectDir: String?, filter: BoardFilter): List<Pair<CardStatus, List<Card>>> {
     val shown = cards.filter { projectDir == null || it.projectDir == projectDir }.filter {
         when (filter) {
@@ -37,6 +40,7 @@ fun boardColumns(cards: List<Card>, projectDir: String?, filter: BoardFilter): L
         }
     }
     return CardStatus.entries.map { s -> s to shown.filter { it.status == s }.sortedByDescending { it.updatedAt } }
+        .filter { filter == BoardFilter.All || it.second.isNotEmpty() }
 }
 
 fun projectsOf(cards: List<Card>): List<String> = cards.map { it.projectDir }.distinct().sorted()
@@ -113,7 +117,8 @@ fun tsvColumnWidths(natural: List<Float>, available: Float, minCol: Float): List
 /** Cuántas columnas del tablero van por fila y con qué ancho (dp), para que quepan sin scroll horizontal. */
 data class BoardGrid(val perRow: Int, val width: Float)
 
-fun boardGrid(available: Float, count: Int, minCol: Float, gap: Float): BoardGrid {
+fun boardGrid(available: Float, count: Int, minCol: Float, gap: Float, maxCol: Float = Float.MAX_VALUE): BoardGrid {
     val perRow = ((available + gap) / (minCol + gap)).toInt().coerceIn(1, count.coerceAtLeast(1))
-    return BoardGrid(perRow, (available - gap * (perRow - 1)) / perRow)
+    // Con pocas columnas (p. ej. filtrando) no se estiran a todo el ancho: se quedan en [maxCol] a la izquierda.
+    return BoardGrid(perRow, ((available - gap * (perRow - 1)) / perRow).coerceAtMost(maxCol))
 }

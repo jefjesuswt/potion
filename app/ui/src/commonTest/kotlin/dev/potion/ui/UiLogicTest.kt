@@ -125,6 +125,8 @@ class UiLogicTest {
         assertEquals(CardStatus.entries, all.map { it.first })
         assertEquals(listOf("b", "a"), all.first { it.first == CardStatus.Review }.second.map { it.id }, "recientes arriba")
         assertEquals(listOf("b"), dev.potion.ui.board.boardColumns(cards, null, dev.potion.ui.board.BoardFilter.WithVerdict).flatMap { it.second }.map { it.id })
+        assertEquals(listOf(CardStatus.Review), dev.potion.ui.board.boardColumns(cards, null, dev.potion.ui.board.BoardFilter.WithVerdict).map { it.first }, "con filtro, sin columnas vacías")
+        assertEquals(listOf(CardStatus.Blocked), dev.potion.ui.board.boardColumns(cards, null, dev.potion.ui.board.BoardFilter.Blocked).map { it.first })
         assertEquals(listOf("c"), dev.potion.ui.board.boardColumns(cards, "/p/other", dev.potion.ui.board.BoardFilter.All).flatMap { it.second }.map { it.id })
         assertEquals(listOf("/p/other", "/p/potion"), dev.potion.ui.board.projectsOf(cards))
         assertEquals("potion", dev.potion.ui.board.projectName("/home/u/potion/"))
@@ -197,6 +199,7 @@ class UiLogicTest {
         assertEquals(dev.potion.ui.board.BoardGrid(3, 294f), grid(906f), "~910 dp: 3 por fila")
         assertEquals(7, grid(1700f).perRow, "pantalla ancha: todas en una fila")
         assertEquals(dev.potion.ui.board.BoardGrid(1, 150f), grid(150f), "móvil estrecho: una por fila, a todo el ancho")
+        assertEquals(dev.potion.ui.board.BoardGrid(1, 360f), dev.potion.ui.board.boardGrid(1200f, 1, 220f, 12f, 360f), "una sola columna (filtro): no se estira")
     }
 
     @Test fun laBusquedaDelSidebarFiltraPersonasYSesiones() {

@@ -2,16 +2,25 @@ package dev.potion.shared.data
 
 import dev.potion.shared.client.HubApi
 import dev.potion.shared.protocol.FolderListing
+import dev.potion.shared.protocol.FsFilesPayload
 import dev.potion.shared.protocol.FsListPayload
 import dev.potion.shared.protocol.GithubClonePayload
 import dev.potion.shared.protocol.GithubRepo
 import dev.potion.shared.protocol.Requests
+import dev.potion.shared.protocol.RuntimeCommandsPayload
+import dev.potion.shared.protocol.SlashCommand
 
 /** Dónde puede trabajar una sesión: carpetas del equipo del hub y repos de tu GitHub. */
 class EnvironmentRepository(private val api: HubApi) {
     /** Carpetas de [path] (null = el home del hub). */
     suspend fun folders(path: String? = null, showHidden: Boolean = false): FolderListing =
         api.call(Requests.FsList, FsListPayload(path, showHidden.takeIf { it }))
+
+    /** Archivos de [dir] (rutas relativas) que encajan con [query], para referenciarlos con @. */
+    suspend fun files(dir: String, query: String): List<String> = api.call(Requests.FsFiles, FsFilesPayload(dir, query)).files
+
+    /** Comandos de barra que el harness [runtime] entiende en [dir] (los suyos, los del proyecto y los del usuario). */
+    suspend fun commands(runtime: String, dir: String): List<SlashCommand> = api.call(Requests.RuntimeCommands, RuntimeCommandsPayload(runtime, dir))
 
     suspend fun githubRepos(): List<GithubRepo> = api.call(Requests.GithubRepos, Requests.NoPayload)
 

@@ -1,4 +1,5 @@
-import type { ModelOption } from "../../protocol/index.ts";
+import type { ModelOption, SlashCommand } from "../../protocol/index.ts";
+import { agySources, scanCommands } from "../slash-commands.ts";
 import { readLines } from "../../shared/read-lines.ts";
 import type { AgentRuntime, AgentSession, RuntimeCallbacks, RuntimeStartSpec } from "../agent-runtime.ts";
 import { AgyEventMapper, type AgyLine } from "./agy-event-mapper.ts";
@@ -28,6 +29,11 @@ export class AgyRuntime implements AgentRuntime {
 
   async listModels(): Promise<ModelOption[]> {
     return parseAgyModels(await this.cli(["models"]));
+  }
+
+  /** Los workflows de agy se invocan escribiendo "/nombre" en el prompt. */
+  commands(projectDir: string): SlashCommand[] {
+    return scanCommands(agySources(projectDir));
   }
 
   start(spec: RuntimeStartSpec, cb: RuntimeCallbacks): AgentSession {

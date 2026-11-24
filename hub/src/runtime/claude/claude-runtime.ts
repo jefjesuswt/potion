@@ -9,7 +9,8 @@ import {
   type SettingSource,
 } from "@anthropic-ai/claude-agent-sdk";
 import { InputQueue } from "../../shared/input-queue.ts";
-import type { SessionSettings } from "../../protocol/index.ts";
+import type { SessionSettings, SlashCommand } from "../../protocol/index.ts";
+import { claudeSources, scanCommands } from "../slash-commands.ts";
 import type { AgentRuntime, AgentSession, HubTool, RuntimeCallbacks, RuntimeStartSpec } from "../agent-runtime.ts";
 
 /** Nombre del servidor MCP con las herramientas del hub: Claude las ve como `mcp__potion__<nombre>`. */
@@ -27,6 +28,11 @@ export class ClaudeRuntime implements AgentRuntime {
   readonly capabilities = { steer: true, hubTools: true, liveSettings: true } as const;
 
   constructor(private readonly opts: ClaudeRuntimeOptions) {}
+
+  /** El SDK ejecuta los comandos escritos en el prompt ("/compact"); aquí solo se listan. */
+  commands(projectDir: string): SlashCommand[] {
+    return scanCommands(claudeSources(projectDir));
+  }
 
   start(spec: RuntimeStartSpec, cb: RuntimeCallbacks): AgentSession {
     const input = new InputQueue<SDKUserMessage>();

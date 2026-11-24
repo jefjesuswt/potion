@@ -63,6 +63,7 @@ import kotlin.math.roundToInt
 
 private const val MIN_COLUMN_WIDTH = 220f
 private const val COLUMN_GAP = 12f
+private const val MAX_COLUMN_WIDTH = 360f
 
 /** Un movimiento que el hub rechazó: se explica en el tablero, con el código del guardrail. */
 data class MoveRejection(val cardTitle: String, val to: CardStatus, val code: String, val message: String)
@@ -109,7 +110,7 @@ fun BoardScreen(
             BoxWithConstraints(Modifier.fillMaxSize().padding(16.dp)) {
                 // Responsive: tantas columnas por fila como quepan a su ancho mínimo; las demás bajan a otra fila.
                 val columns = boardColumns(cards, query.projectDir, query.filter)
-                val grid = boardGrid(maxWidth.value, columns.size, MIN_COLUMN_WIDTH, COLUMN_GAP)
+                val grid = boardGrid(maxWidth.value, columns.size, MIN_COLUMN_WIDTH, COLUMN_GAP, MAX_COLUMN_WIDTH)
                 val oneRow = grid.perRow == columns.size
                 Column(
                     if (oneRow) Modifier.fillMaxSize() else Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
@@ -152,10 +153,6 @@ private fun BoardHeader(projects: List<String>, query: BoardQuery, onQuery: (Boa
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         BoardFilter.entries.forEach { f -> SegmentChip(f.label, selected = f == query.filter) { onQuery(query.copy(filter = f)) } }
-        Text(
-            "Drag cards between columns · the hub enforces the moves", style = MaterialTheme.typography.bodySmall, color = Potion.colors.muted,
-            modifier = Modifier.padding(start = 8.dp),
-        )
     }
 }
 

@@ -94,6 +94,7 @@ fun NewChatScreen(
                 onSend = { text, _ -> onStart(env, text, settings) },
                 onInterrupt = {},
                 modifier = Modifier.widthIn(max = 720.dp),
+                triggers = remember(env, persona.runtime) { chatTriggers(environments, persona.runtime, (env as? Environment.Folder)?.path) },
             )
             ComposerFooter(settings, models, contextTokens = 0, quota = quota, onChange = { settings = it }, runtime = persona.runtime,
                 usage = { runtimeUsage(persona.runtime) }, modifier = Modifier.widthIn(max = 720.dp))
