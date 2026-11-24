@@ -66,6 +66,8 @@ export const ClientMessages = {
   "fs.list": z.object({ path: z.string().optional(), showHidden: z.boolean().optional() }),
   /** Repos de tu cuenta de GitHub (vía `gh`). */
   /** Archivos de un proyecto (relativos) que encajan con `query`, para referenciarlos con @. */
+  /** Qué tiene el repo para verificarse (harness, linter, tests, feature maps, CI). */
+  "fs.health": z.object({ dir: z.string() }),
   "fs.files": z.object({ dir: z.string(), query: z.string().default(""), limit: z.number().int().min(1).max(200).default(30) }),
   "github.repos": z.object({}),
   /** Clona un repo (`dueño/nombre`) dentro de `parentDir`; si ya estaba clonado, lo reutiliza. */

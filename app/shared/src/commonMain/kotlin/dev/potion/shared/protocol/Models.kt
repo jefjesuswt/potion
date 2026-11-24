@@ -209,3 +209,18 @@ data class FileDiff(val path: String, val diff: String)
 /** Un recuerdo del índice de memoria de una persona. */
 @Serializable
 data class MemoryNote(val title: String, val file: String, val hook: String = "")
+
+/** Qué mira el chequeo de salud de un repo (`fs.health`). */
+@Serializable
+enum class HealthCheckId {
+    @SerialName("harness") Harness, @SerialName("lint") Lint, @SerialName("tests") Tests,
+    @SerialName("featureMap") FeatureMap, @SerialName("ci") Ci,
+}
+
+/** Un punto del chequeo: si está y dónde, o qué falta. */
+@Serializable
+data class HealthCheck(val id: HealthCheckId, val label: String, val ok: Boolean, val detail: String)
+
+/** Lo que un repo tiene para verificarse solo (harness, linter, tests, feature maps, CI) y su stack. */
+@Serializable
+data class RepoHealth(val dir: String, val stack: List<String>, val checks: List<HealthCheck>)

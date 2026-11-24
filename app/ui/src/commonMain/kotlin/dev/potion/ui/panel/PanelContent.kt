@@ -28,17 +28,26 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.unit.dp
+import dev.potion.shared.data.BoardRepository
+import dev.potion.shared.data.EnvironmentRepository
 import dev.potion.shared.data.TranscriptRepository
 import dev.potion.shared.data.WorkspaceRepository
 import dev.potion.shared.protocol.PersonaSummary
 import dev.potion.shared.protocol.SessionSummary
 import dev.potion.shared.transcript.Transcript
+import dev.potion.ui.board.createCard
+import dev.potion.ui.components.LocalActions
 import dev.potion.ui.components.PotionIcons
 import dev.potion.ui.theme.Potion
 import dev.potion.ui.theme.PotionShapes
 
 /** Lo que el panel necesita del hub. */
-class PanelDeps(val transcripts: TranscriptRepository, val workspace: WorkspaceRepository)
+class PanelDeps(
+    val transcripts: TranscriptRepository,
+    val workspace: WorkspaceRepository,
+    val environments: EnvironmentRepository,
+    val board: BoardRepository,
+)
 
 /** Lo que el panel muestra: una sesión, su conversación y las sesiones que lanzó. */
 data class PanelSubject(
@@ -54,6 +63,7 @@ data class PanelSubject(
 @Composable
 fun PanelBody(view: PanelView, subject: PanelSubject, deps: PanelDeps, onOpenSession: (String) -> Unit, modifier: Modifier = Modifier) {
     val refresh = finishedTurns(subject.transcript)
+    val actions = LocalActions.current
     Box(modifier) {
         when (view) {
             PanelView.Agent -> AgentScreenView(subject.session, subject.children, subject.personas, deps.transcripts)
@@ -62,6 +72,7 @@ fun PanelBody(view: PanelView, subject: PanelSubject, deps: PanelDeps, onOpenSes
             PanelView.Environment -> EnvironmentView(
                 subject.session, subject.persona, subject.transcript.contextTokens, subject.children, subject.personas,
                 deps.workspace, refresh, onOpenSession,
+                health = { RepoHealthSection(subject.session.projectDir, deps.environments::health) { card -> actions.createCard(deps.board, card) } },
             )
         }
     }

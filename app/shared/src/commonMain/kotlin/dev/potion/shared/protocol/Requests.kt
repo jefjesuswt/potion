@@ -62,6 +62,7 @@ private object EmptySerializer : KSerializer<Empty> {
 @Serializable data class EvidenceAttachPayload(val cardId: String, val path: String, val kind: EvidenceKind)
 @Serializable data class FsFilesPayload(val dir: String, val query: String = "", val limit: Int = 30)
 @Serializable data class FileMatches(val files: List<String>)
+@Serializable data class FsHealthPayload(val dir: String)
 @Serializable data class GithubClonePayload(val repo: String, val parentDir: String)
 @Serializable data class PermissionRespondPayload(val requestId: String, val decision: PermissionDecision, val message: String? = null, val remember: Boolean? = null)
 
@@ -100,6 +101,7 @@ object Requests {
     val UserGet = Request("user.get", none, UserProfile.serializer())
     val UserSave = Request("user.save", UserProfile.serializer(), EmptySerializer)
     val FsList = Request("fs.list", FsListPayload.serializer(), FolderListing.serializer())
+    val FsHealth = Request("fs.health", FsHealthPayload.serializer(), RepoHealth.serializer())
     val FsFiles = Request("fs.files", FsFilesPayload.serializer(), FileMatches.serializer())
     val GithubRepos = Request("github.repos", none, ListSerializer(GithubRepo.serializer()))
     val GithubClone = Request("github.clone", GithubClonePayload.serializer(), ClonedRepo.serializer())

@@ -96,6 +96,7 @@ fun BoardRoute(deps: BoardDeps, personas: List<PersonaSummary>, extraProjects: L
                 }
             },
             onRerunGate = { g -> actions.run { deps.board.rerunGate(card.id, g) } },
+            onMakeRule = { text -> actions.createCard(deps.board, ruleCard(card, text)) },
             modifier = mod,
         )
     }

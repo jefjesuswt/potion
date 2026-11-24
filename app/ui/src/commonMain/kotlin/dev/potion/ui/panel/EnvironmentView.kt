@@ -57,6 +57,8 @@ fun EnvironmentView(
     refreshKey: Int,
     onOpenSession: (String) -> Unit,
     modifier: Modifier = Modifier,
+    /** Salud del repo (con "Harden repo"); vacío en los tests que no la necesitan. */
+    health: @Composable () -> Unit = {},
 ) {
     val changes by produceState<WorkspaceChanges?>(null, session.id, refreshKey) { value = runCatching { workspace.changes(session.id) }.getOrNull() }
     val memory by produceState<List<MemoryNote>?>(null, session.personaId) { value = runCatching { workspace.memory(session.personaId) }.getOrNull() }
@@ -67,6 +69,7 @@ fun EnvironmentView(
             Fact("Branch", changes?.let { c -> if (c.isGit) c.branch ?: "detached" else "not a git repo" } ?: "…")
             Fact("Model", "${modelLabel(session.model)} · ${effortLabel(session.effort)} · ${modeLabel(session.permissionMode)}")
         }
+        health()
         val pct = (contextFraction(contextTokens) * 100).toInt()
         PanelSection("Context", "$pct% · ${contextTokens / 1000}k / ${CONTEXT_WINDOW_TOKENS / 1000}k") { ContextBar(contextFraction(contextTokens)) }
         PanelSection("${persona?.name ?: "Persona"}'s memory", memory?.let { "${it.size} note" + if (it.size == 1) "" else "s" }) {
