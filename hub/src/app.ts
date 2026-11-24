@@ -40,6 +40,7 @@ import { RoleRepository } from "./roles/role-repository.ts";
 import { HubToolset } from "./coordinator/hub-toolset.ts";
 import { CoordinatorNotifier } from "./coordinator/coordinator-notifier.ts";
 import { WorktreeManager } from "./workspace/worktree-manager.ts";
+import { firstUserText, SessionTitler, type TitleModel } from "./sessions/session-titler.ts";
 import { RuntimeRegistry } from "./runtime/runtime-registry.ts";
 import { openDatabase } from "./store/database.ts";
 import { EventRepository } from "./store/event-repository.ts";
@@ -86,6 +87,8 @@ export type HubOptions = {
   push?: PushOptions;
   /** Dónde buscar roles, en orden. Por defecto: `<home>/roles` y luego los `roles/` del repo. */
   rolesDirs?: string[];
+  /** Modelos que generan títulos de sesión, en orden. Sin esto, solo se usa el título que dé el runtime (los tests no generan). */
+  titleModels?: TitleModel[];
 };
 
 /** Roles que trae el repo (roles/*.yaml), relativos a este archivo. */
@@ -185,6 +188,15 @@ export function createHub(o: HubOptions) {
     evidenceDir: join(home, "evidence", "gates"),
   });
   bus.on("session.event", ({ sessionId, event }) => event.kind === "turn_end" && void gates.onTurnEnd(sessionId), { deferred: true });
+  const titler = new SessionTitler({
+    sessions: sessionsRepo,
+    runtimes,
+    personas,
+    firstMessage: (id) => firstUserText(sessionQueries.history(id)),
+    bus,
+    models: o.titleModels ?? [],
+  });
+  bus.on("session.event", ({ sessionId, event }) => event.kind === "turn_end" && void titler.onTurnEnd(sessionId), { deferred: true });
   verdictFeedback(bus, tellOwner);
   // ponytail: secreto por proceso; al reiniciar el hub caducan los enlaces (duran 15 min de todos modos).
   const git = o.git ?? new GitChanges();

@@ -121,6 +121,8 @@ data class SessionSummary(
     val title: String,
     val state: SessionState,
     val parentSessionId: String? = null,
+    /** El último mensaje (tuyo o del agente), para la lista de conversaciones. */
+    val preview: String? = null,
     val model: String = "",
     val effort: EffortLevel? = null,
     val permissionMode: PermissionMode = PermissionMode.Default,

@@ -179,7 +179,9 @@ describe("OpencodeRuntime", () => {
     await Bun.sleep(5);
     h.session.send("otra vez", "steer");
     await Bun.sleep(5);
-    expect(h.calls[0]).toEqual(expect.arrayContaining(["run", "--format", "json", "-m", "opencode-go/deepseek-v4.1-flash", "--agent", "plan", "--title"]));
+    expect(h.calls[0]).toEqual(expect.arrayContaining(["run", "--format", "json", "-m", "opencode-go/deepseek-v4.1-flash", "--agent", "plan"]));
+    // Sin --title: el título lo genera opencode y el hub lo recoge (SessionTitler).
+    expect(h.calls[0]).not.toContain("--title");
     expect(h.calls[0]!.at(-1)).toBe("ERES REX\n\n---\n\nlee nota.txt");
     expect(h.calls[1]).toEqual(expect.arrayContaining(["-s", "ses_dfb845ca8ffea2WSds74GLJFsD"]));
     expect(h.calls[1]!.at(-1)).toBe("otra vez");

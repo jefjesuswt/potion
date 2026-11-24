@@ -75,7 +75,7 @@ export class SessionService {
       createdAt: now,
       updatedAt: now,
     };
-    this.d.sessions.insert(record);
+    this.d.sessions.insert(record, !input.title?.trim());
     if (admission.ok) this.begin(record, persona, input.text);
     else this.d.scheduler.enqueue({ sessionId: record.id, runtime: persona.runtime, text: input.text }, record.title, admission.reason);
     return toSummary(this.requireRecord(record.id));

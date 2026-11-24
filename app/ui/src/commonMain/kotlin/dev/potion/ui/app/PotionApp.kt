@@ -315,7 +315,7 @@ private fun Workspace(graph: PotionGraph, connection: ConnectionState) {
                 // Portada del móvil (como Grok Bot): lo pendiente en píldoras; el resto, en Settings.
                 else MobileHome(
                     groups, personas, search, { search = it }, pendingBySession,
-                    attention = { AttentionStrip(badges, ::pick) },
+                    attention = { AttentionStrip(badges, ::pick) }, fab = { BoardFab(badges.toConfirm, { pick(NavItem.Board) }) },
                     onSettings = { pick(NavItem.Settings) },
                     onNewChat = { selection = Selection.Draft(it.id) },
                     onNewPersona = { drawer = SideDrawer.Persona(null) },

@@ -41,6 +41,11 @@ export class OpencodeRuntime implements AgentRuntime {
     return verbose.length ? verbose : parseModels(await this.cli(["models"]));
   }
 
+  async sessionTitle(runtimeSessionId: string): Promise<string | undefined> {
+    const raw = await this.cli(["session", "list", "--format", "json", "-n", "50"]).catch(() => "");
+    return opencodeTitle(raw, runtimeSessionId);
+  }
+
   async usage(): Promise<RuntimeUsage> {
     return parseUsage(await this.cli(["db", usageQuery(Date.now())]));
   }
@@ -63,7 +68,8 @@ export class OpencodeRuntime implements AgentRuntime {
       "--format",
       "json",
       ...settingsArgs(settings, spec.persona.agent),
-      ...(runtimeSessionId ? ["-s", runtimeSessionId] : ["--title", `potion · ${spec.persona.name}`]),
+      // Sin --title: opencode genera el título de la sesión, y el hub lo recoge (sessionTitle).
+      ...(runtimeSessionId ? ["-s", runtimeSessionId] : []),
     ];
 
     const runTurn = async (text: string) => {
@@ -171,4 +177,14 @@ function bunSpawn(executable: string): SpawnOpencode {
       kill: () => proc.kill(),
     };
   };
+}
+
+/** El título de una sesión en `opencode session list --format json`; el de por defecto ("New session - …") no cuenta. */
+export function opencodeTitle(json: string, runtimeSessionId: string): string | undefined {
+  try {
+    const title = (JSON.parse(json) as { id: string; title?: string }[]).find((s) => s.id === runtimeSessionId)?.title?.trim();
+    return title && !/^new session(\s|$)/i.test(title) ? title : undefined;
+  } catch {
+    return undefined;
+  }
 }

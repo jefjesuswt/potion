@@ -29,6 +29,11 @@ import androidx.compose.ui.draw.clip
 import dev.potion.ui.components.PotionIcons
 import dev.potion.ui.theme.Potion
 import dev.potion.ui.theme.PotionShapes
+import androidx.compose.ui.draw.shadow
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 
 /** Las secciones del pie del sidebar (prototipo: Tablero, Permisos, Evals, Skills y MCP, Ajustes). */
 enum class NavItem(val label: String, val icon: ImageVector) {
@@ -79,14 +84,31 @@ private fun NavRow(item: NavItem, selected: Boolean, badge: Pair<String, Boolean
 }
 
 /**
- * Portada del móvil: lo que te espera, en píldoras bajo las mascotas. Board siempre (con lo que hay
- * por confirmar); Permissions solo si alguien espera. Evals, Skills y el resto viven en Settings.
+ * Portada del móvil: lo que te espera, en píldoras bajo las mascotas. Permissions solo si alguien espera
+ * (el Board tiene su botón propio abajo a la derecha, [BoardFab]). Evals, Skills y el resto viven en Settings.
  */
 @Composable
 fun AttentionStrip(badges: NavBadges, onSelect: (NavItem) -> Unit, modifier: Modifier = Modifier) {
     Row(modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        AttentionPill(NavItem.Board, badges.toConfirm.takeIf { it > 0 }?.let { "$it to confirm" }, Tone.Ok, onSelect)
         if (badges.permissions > 0) AttentionPill(NavItem.Permissions, "${badges.permissions} waiting", Tone.Warn, onSelect)
+    }
+}
+
+/** El Board en el móvil: botón redondo grande, solo el icono, con cuántas tarjetas esperan tu confirmación. */
+@Composable
+fun BoardFab(toConfirm: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val c = Potion.colors
+    Box(modifier) {
+        Box(
+            Modifier.size(56.dp).shadow(6.dp, CircleShape).clip(CircleShape).background(c.primary)
+                .clickable(role = Role.Button, onClickLabel = "Open board") { onClick() }.testTag("board_fab"),
+            contentAlignment = Alignment.Center,
+        ) { Icon(NavItem.Board.icon, "Board", Modifier.size(24.dp), tint = c.onPrimary) }
+        if (toConfirm > 0) Text(
+            "$toConfirm", Modifier.align(Alignment.TopEnd).clip(CircleShape).background(c.ok).padding(horizontal = 6.dp, vertical = 1.dp)
+                .semantics { contentDescription = "$toConfirm to confirm" },
+            style = MaterialTheme.typography.labelSmall, color = c.bg,
+        )
     }
 }
 
