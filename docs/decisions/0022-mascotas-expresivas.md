@@ -1,7 +1,7 @@
 # 0022 — Mascotas expresivas: caras, cabeza en 3 ejes, acciones y escenas de dos
 
 - **Fecha**: 2026-11-23
-- **Estado**: aceptado (motor y banco de pruebas; falta conectarlo a los eventos de la app, ver "Pendiente")
+- **Estado**: aceptado (motor, banco de pruebas y conectado a chat, permisos, editor de personas y debates)
 
 ## Contexto
 Las mascotas ya respiraban, parpadeaban y giraban un poco (*yaw* fingido, PR #16), pero tenían pocas caras: abiertos, cerrados, ^ ^ y > <. El dueño pidió que fueran tan expresivas como las de Grok Bot: enfadarse, reírse, saltar, pelearse entre ellas y mirar en cualquier dirección girando la cabeza en x, y y z.
@@ -52,12 +52,11 @@ Todo vive en `app/ui/.../mascot` y entra en `Mascot(...)` como parámetros opcio
 - Los 53 tests de `ui` en verde.
 - Renders (`MascotExpressionRender`, con `-Dmascot.render=true`) en `docs/evidence/mascotas/`: caras por forma, giros de cabeza, un GIF con las 13 acciones, un GIF de la pelea y el banco de pruebas.
 
-## Pendiente
-- **Conectarlo a la app**:
-  - saltar o celebrar al terminar un turno con éxito;
-  - enfadarse o marearse ante un error o una interrupción;
-  - sorprenderse al pedir permiso;
-  - las mascotas de un debate mirándose y discutiendo.
+## Conexión con la app (`MascotReactions.kt`)
+- **Chat** (`ChatHeader`, `ChatScreen`): celebran al acabar un turno (`Celebrate`), se concentran trabajando (`Focused`), saltan sorprendidas al pedir permiso (`Jump` + `Surprised`), se enfadan ante un error (`Angry`) y suspiran al interrumpir (`Sigh`).
+- **Permisos** (`PermissionCard`): cara `Surprised` y salto al aparecer la tarjeta.
+- **Debates** (`DebateScreen`): escenario (`DebateStage`) donde los participantes se miran entre sí, debaten/niegan con la cabeza en cada turno, suspiran si pasan y celebran al cerrar por consenso.
+- **Editor de personas** (`PersonaEditor`): la mascota grande sigue al puntero en 3D y rebota (`Bounce`) al cambiar forma o color.
 
-  Toca pantallas que se estaban editando a la vez (chat, debates), así que va en otro cambio.
+## Pendiente
 - **El motor web** (`design/mascots/potion-mascots.js`) ya no es 1:1 con el de Compose (le faltan el giro de PR #16 y todo esto). El de Compose es el que usa la app.

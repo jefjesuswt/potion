@@ -34,6 +34,7 @@ import dev.potion.shared.transcript.Transcript
 import dev.potion.ui.components.LocalActions
 import dev.potion.ui.mascot.Mascot
 import dev.potion.ui.persona.PersonaLooks
+import dev.potion.ui.persona.expression
 import dev.potion.ui.persona.toMascot
 
 /** Lo que el chat necesita del hub. */
@@ -78,7 +79,7 @@ fun ChatScreen(
                     })
                 }
                 if (session.state.isBusy) {
-                    item(key = "working") { Mascot(look.shape, look.color, session.state.toMascot(), 28.dp) }
+                    item(key = "working") { Mascot(look.shape, look.color, session.state.toMascot(), 28.dp, expression = session.state.expression()) }
                 }
             }
         }

@@ -27,6 +27,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -34,9 +35,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import dev.potion.shared.protocol.CLAUDE
 import dev.potion.shared.protocol.MEMORY_MAX
@@ -54,6 +59,9 @@ import dev.potion.ui.components.LabeledField
 import dev.potion.ui.components.PotionIcons
 import dev.potion.ui.components.SegmentChip
 import dev.potion.ui.mascot.Mascot
+import dev.potion.ui.mascot.MascotAction
+import dev.potion.ui.mascot.MascotCue
+import dev.potion.ui.mascot.MascotLook
 import dev.potion.ui.mascot.MascotPalette
 import dev.potion.ui.mascot.MascotShapes
 import dev.potion.ui.mascot.MascotState
@@ -124,6 +132,10 @@ private fun PersonaForm(
     val look = PersonaLooks.of(p)
     val runtimeModels = models.filter { it.runtime == p.runtime }
     val id = if (create) personaId(p.name) else p.id
+    var gaze by remember { mutableStateOf<MascotLook?>(null) }
+    var stageSize by remember { mutableStateOf(IntSize.Zero) }
+    var previewCue by remember { mutableStateOf<MascotCue?>(null) }
+    var cueId by remember { mutableLongStateOf(1L) }
     Column(modifier.fillMaxWidth()) {
         Row(
             Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 12.dp, bottom = 8.dp),
@@ -136,7 +148,27 @@ private fun PersonaForm(
             Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(top = 8.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { Mascot(look.shape, look.color, MascotState.Idle, 128.dp, primary = look.primary) }
+            // La mascota sigue al ratón y rebota al cambiarle forma o color.
+            Box(
+                Modifier.fillMaxWidth().height(152.dp)
+                    .onSizeChanged { stageSize = it }
+                    .pointerInput(Unit) {
+                        awaitPointerEventScope {
+                            while (true) {
+                                val e = awaitPointerEvent()
+                                val pos = e.changes.firstOrNull()?.position ?: continue
+                                gaze = when {
+                                    e.type == PointerEventType.Exit || stageSize.width == 0 || stageSize.height == 0 -> null
+                                    else -> MascotLook(
+                                        ((pos.x / stageSize.width) * 2f - 1f).coerceIn(-1f, 1f),
+                                        ((pos.y / stageSize.height) * 2f - 1f).coerceIn(-1f, 1f),
+                                    )
+                                }
+                            }
+                        }
+                    },
+                contentAlignment = Alignment.Center,
+            ) { Mascot(look.shape, look.color, MascotState.Idle, 128.dp, primary = look.primary, look = gaze, cue = previewCue) }
             OutlinedTextField(
                 p.name, { p = p.copy(name = it) }, placeholder = { Text("Name", Modifier.fillMaxWidth(), textAlign = TextAlign.Center) }, singleLine = true,
                 textStyle = MaterialTheme.typography.titleLarge.copy(textAlign = TextAlign.Center, fontWeight = FontWeight.Medium), modifier = Modifier.fillMaxWidth(),
@@ -150,10 +182,14 @@ private fun PersonaForm(
             Crossfade(colorTab) { showColors ->
                 FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (showColors) MascotPalette.all.forEach { col ->
-                        Ring(col.id == look.color, col.name, { p = p.copy(color = col.id) }) { Box(Modifier.size(30.dp).clip(CircleShape).background(col.fill)) }
+                        Ring(col.id == look.color, col.name, { p = p.copy(color = col.id); previewCue = MascotCue(MascotAction.Bounce, cueId++) }) {
+                            Box(Modifier.size(30.dp).clip(CircleShape).background(col.fill))
+                        }
                     }
                     else MascotShapes.all.forEach { s ->
-                        Ring(s.id == look.shape, "Shape ${s.id}", { p = p.copy(shape = s.id) }) { Mascot(s.id, look.color, MascotState.Idle, 34.dp) }
+                        Ring(s.id == look.shape, "Shape ${s.id}", { p = p.copy(shape = s.id); previewCue = MascotCue(MascotAction.Bounce, cueId++) }) {
+                            Mascot(s.id, look.color, MascotState.Idle, 34.dp)
+                        }
                     }
                 }
             }

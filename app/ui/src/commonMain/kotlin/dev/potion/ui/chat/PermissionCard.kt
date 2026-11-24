@@ -32,6 +32,9 @@ import dev.potion.ui.components.GroupCard
 import dev.potion.ui.components.PrimaryPill
 import dev.potion.ui.components.SecondaryPill
 import dev.potion.ui.mascot.Mascot
+import dev.potion.ui.mascot.MascotAction
+import dev.potion.ui.mascot.MascotCue
+import dev.potion.ui.mascot.MascotExpression
 import dev.potion.ui.mascot.MascotState
 import dev.potion.ui.persona.PersonaLooks
 import dev.potion.ui.theme.Potion
@@ -58,7 +61,12 @@ fun PermissionCard(
     GroupCard(modifier.border(1.dp, c.warnFill.copy(alpha = 0.5f), PotionShapes.lg).semantics { liveRegion = LiveRegionMode.Polite }) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             val look = PersonaLooks.of(persona)
-            Mascot(look.shape, look.color, MascotState.WaitingPermission, 36.dp, primary = look.primary)
+            Mascot(
+                look.shape, look.color, MascotState.WaitingPermission, 36.dp,
+                primary = look.primary,
+                expression = MascotExpression.Surprised,
+                cue = MascotCue(MascotAction.Jump, request.requestId.hashCode().toLong()),
+            )
             Column(Modifier.weight(1f)) {
                 Text("${persona?.name ?: "The agent"} wants to use ${request.displayName ?: request.toolName}", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                 subtitle?.let {

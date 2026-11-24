@@ -18,7 +18,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -27,11 +29,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.potion.shared.protocol.PersonaSummary
+import dev.potion.shared.protocol.SessionState
 import dev.potion.shared.protocol.SessionSummary
 import dev.potion.ui.components.PotionIcons
 import dev.potion.ui.mascot.Mascot
+import dev.potion.ui.mascot.MascotCue
 import dev.potion.ui.persona.PersonaLooks
+import dev.potion.ui.persona.expression
 import dev.potion.ui.persona.label
+import dev.potion.ui.persona.sessionTransitionCue
 import dev.potion.ui.persona.toMascot
 import dev.potion.ui.theme.Potion
 
@@ -49,6 +55,16 @@ fun ChatHeader(
     val c = Potion.colors
     val look = PersonaLooks.of(persona)
     var menu by remember { mutableStateOf(false) }
+    var prevState by remember(session.id) { mutableStateOf<SessionState?>(null) }
+    var cue by remember(session.id) { mutableStateOf<MascotCue?>(null) }
+    var nextCueId by remember(session.id) { mutableLongStateOf(1L) }
+    LaunchedEffect(session.id, session.state) {
+        sessionTransitionCue(prevState, session.state, nextCueId)?.let {
+            cue = it
+            nextCueId++
+        }
+        prevState = session.state
+    }
     Column {
         Row(
             Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 8.dp),
@@ -56,7 +72,11 @@ fun ChatHeader(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (onBack != null) IconButton(onBack) { Icon(PotionIcons.Back, "Back", Modifier.size(20.dp)) }
-            Mascot(look.shape, look.color, session.state.toMascot(), 28.dp, primary = look.primary, modifier = Modifier.padding(start = if (onBack == null) 8.dp else 0.dp))
+            Mascot(
+                look.shape, look.color, session.state.toMascot(), 28.dp,
+                primary = look.primary, expression = session.state.expression(), cue = cue,
+                modifier = Modifier.padding(start = if (onBack == null) 8.dp else 0.dp),
+            )
             Text(persona?.name ?: session.personaId, style = MaterialTheme.typography.titleSmall)
             Text("/", color = c.muted)
             Box {
