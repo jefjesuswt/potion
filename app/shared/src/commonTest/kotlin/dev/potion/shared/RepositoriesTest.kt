@@ -24,20 +24,6 @@ import kotlinx.serialization.json.JsonNull
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** HubApi falso: cada tipo de petición responde con lo que el test ponga en [answers]. */
-private class FakeApi : HubApi {
-    override val connection = MutableStateFlow<ConnectionState>(ConnectionState.Connected("test"))
-    override val messages = MutableSharedFlow<HubMessage>(extraBufferCapacity = 64)
-    val answers = mutableMapOf<String, CompletableDeferred<JsonElement>>()
-    val calls = mutableListOf<String>()
-
-    override suspend fun <P, R> call(request: Request<P, R>, payload: P): R {
-        calls += request.type
-        val json = answers.getOrPut(request.type) { CompletableDeferred(JsonNull) }.await()
-        return ProtocolJson.decodeFromJsonElement(request.result, json)
-    }
-}
-
 class RepositoriesTest {
     private fun user(seq: Long, text: String) =
         SessionEventEnvelope(seq, "s1", seq, SessionEvent.UserMessage(text, SessionEvent.UserMessage.Mode.Steer))

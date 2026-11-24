@@ -8,13 +8,13 @@ plugins {
 }
 
 kotlin {
-    jvmToolchain(17)
+    jvmToolchain(21)
 
     android {
         namespace = "dev.potion.ui"
         compileSdk = libs.versions.android.compileSdk.get().toInt()
         minSdk = libs.versions.android.minSdk.get().toInt()
-        compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
+        compilerOptions { jvmTarget.set(JvmTarget.JVM_21) }
         androidResources { enable = true }
     }
     jvm("desktop")
@@ -27,6 +27,9 @@ kotlin {
             api(libs.compose.ui)
             api(libs.compose.material3)
             implementation(libs.compose.components.resources)
+            // Emulador VT (alt screen, 256/truecolor) y su lienzo Compose: docs/decisions/0031.
+            implementation(libs.terminal.core)
+            implementation(libs.terminal.ui)
         }
         androidMain.dependencies {
             implementation(libs.activity.compose)

@@ -10,6 +10,11 @@ pluginManagement {
     }
 }
 
+// Descarga el JDK de la toolchain (21) en ~/.gradle/jdks si la máquina no lo tiene (docs/decisions/0032).
+plugins {
+    id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
+}
+
 dependencyResolutionManagement {
     repositories {
         google()

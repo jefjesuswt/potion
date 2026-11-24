@@ -4,6 +4,7 @@ import { Harness } from "./harness.ts";
 import { DEBATE_MAX_TURNS } from "./debate.ts";
 import { PersonaProfile, UserProfile } from "./persona-config.ts";
 import { SessionSettings } from "./session-settings.ts";
+import { TaskMessages, TerminalMessages } from "./terminal.ts";
 
 /** Mensajes app → hub. Cada uno va en un sobre `{ type, id, payload }` y se responde con `ack` o `error`. */
 export const ClientMessages = {
@@ -130,6 +131,8 @@ export const ClientMessages = {
   }),
   /** Datos para emparejar otro dispositivo: URL WebSocket alcanzable y PIN temporal de 6 dígitos. */
   "pairing.info": z.object({}),
+  ...TerminalMessages,
+  ...TaskMessages,
 } as const;
 
 export type ClientMessageType = keyof typeof ClientMessages;

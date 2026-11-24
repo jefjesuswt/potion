@@ -1,5 +1,5 @@
 import type { ZodRawShape } from "zod";
-import type { ModelOption, Quota, RuntimeUsage, SessionEvent, SessionSettings, SlashCommand } from "../protocol/index.ts";
+import type { ModelOption, Quota, RuntimeUsage, SessionEvent, SessionSettings, SlashCommand, TaskOutput } from "../protocol/index.ts";
 import type { Persona } from "../personas/persona.ts";
 
 /**
@@ -45,6 +45,9 @@ export type PermissionAnswer =
   | { behavior: "allow"; remember?: boolean }
   | { behavior: "deny"; message: string };
 
+/** Un comando en segundo plano que empezó o cambió de estado. Lo que no cambia, se omite. */
+export type TaskReport = { taskId: string; description?: string; status?: "running" | "completed" | "failed" | "stopped" };
+
 /** Lo que el runtime informa hacia fuera. Lo implementa SessionService. */
 export interface RuntimeCallbacks {
   onEvent(event: SessionEvent): void;
@@ -54,6 +57,8 @@ export interface RuntimeCallbacks {
   askPermission(ask: PermissionAsk, signal: AbortSignal): Promise<PermissionAnswer>;
   /** Modelos que el runtime sabe usar (opcional: solo si puede consultarlos). */
   onModels?(models: ModelOption[]): void;
+  /** Tareas en segundo plano (opcional), con cómo leer el final de su salida mientras la sesión vive. */
+  onTask?(task: TaskReport, readOutput?: () => Promise<TaskOutput>): void;
 }
 
 /** Una sesión viva de agente. */

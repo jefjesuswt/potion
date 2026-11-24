@@ -15,6 +15,8 @@ import dev.potion.shared.data.PermissionRepository
 import dev.potion.shared.data.PersonaRepository
 import dev.potion.shared.data.QuotaRepository
 import dev.potion.shared.data.SessionRepository
+import dev.potion.shared.data.TaskRepository
+import dev.potion.shared.data.TerminalRepository
 import dev.potion.shared.data.TranscriptRepository
 import dev.potion.shared.data.WorkspaceRepository
 import dev.potion.shared.transport.HubFiles
@@ -61,6 +63,8 @@ class PotionGraph(
     val workspace = WorkspaceRepository(hub)
     val board = BoardRepository(hub, scope)
     val debates = DebateRepository(hub, scope)
+    val terminal = TerminalRepository(hub)
+    val tasks = TaskRepository(hub, scope)
     val pairing = PairingRepository(hub, pairingHttp)
     val evidence = EvidenceRepository(hub, files) { endpoint.value?.url }
 

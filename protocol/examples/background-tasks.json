@@ -1,0 +1,5 @@
+[
+  { "sessionId": "s-kai-1", "taskId": "b7k2", "description": "bun run dev", "status": "running", "startedAt": 1764000000000, "endedAt": null },
+  { "sessionId": "s-kai-1", "taskId": "b7k1", "description": "./gradlew :ui:desktopTest", "status": "failed", "startedAt": 1763999000000, "endedAt": 1763999300000 },
+  { "sessionId": "s-ada-1", "taskId": "b3x9", "description": "tail -f hub.log", "status": "stopped", "startedAt": 1763998000000, "endedAt": 1763998600000 }
+]

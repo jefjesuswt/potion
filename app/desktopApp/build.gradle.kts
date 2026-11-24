@@ -7,7 +7,7 @@ plugins {
     alias(libs.plugins.compose.multiplatform)
 }
 
-kotlin { jvmToolchain(17) }
+kotlin { jvmToolchain(21) }
 
 dependencies {
     implementation(projects.ui)
@@ -32,8 +32,9 @@ compose.desktop {
 // La prueba de punta a punta usa un hub real con Claude (gasta cuota): solo corre si se le pasa el hub.
 // Ver app/scripts/e2e-desktop.sh.
 tasks.test {
-    listOf("POTION_E2E_HOME", "POTION_E2E_PROJECT", "POTION_E2E_EVIDENCE").forEach { k -> System.getenv(k)?.let { environment(k, it) } }
+    listOf("POTION_E2E_HOME", "POTION_E2E_PROJECT", "POTION_E2E_EVIDENCE", "POTION_TERMINAL_HOME").forEach { k -> System.getenv(k)?.let { environment(k, it) } }
     inputs.property("e2e", System.getenv("POTION_E2E_HOME") ?: "")
+    inputs.property("terminalLive", System.getenv("POTION_TERMINAL_HOME") ?: "")
 }
 
 // Banco de pruebas de las mascotas: expresiones, giros, acciones y escenas de dos.

@@ -24,9 +24,6 @@ import dev.potion.ui.theme.Potion
 import dev.potion.ui.theme.PotionTheme
 import dev.potion.ui.board.GateHistory
 import dev.potion.ui.board.gateChanges
-import dev.potion.ui.panel.GateLog
-import dev.potion.ui.panel.TerminalView
-import dev.potion.shared.transcript.Transcript
 import androidx.compose.ui.test.onNodeWithTag
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -109,16 +106,7 @@ class GateRunViewTest {
         assertEquals("hub tests", opened)
     }
 
-    @Test fun laTerminalMuestraArribaLaSalidaDelGate() = runComposeUiTest {
-        setContent {
-            PotionTheme(dark = true) {
-                TerminalView(Transcript.Empty, GateLog("Login · hub tests", "expected 2, got 3"))
-            }
-        }
-        onNodeWithTag("gate_log").assertIsDisplayed()
-        onNodeWithText("gate · Login · hub tests").assertIsDisplayed()
-        onNodeWithText("expected 2, got 3").assertIsDisplayed()
-    }
+    // La salida del gate encima de la terminal: TerminalViewTest.
 
     @Test fun elHistorialDiceQueCambioEntrePasadas() = runComposeUiTest {
         val red = card.gateRun!!

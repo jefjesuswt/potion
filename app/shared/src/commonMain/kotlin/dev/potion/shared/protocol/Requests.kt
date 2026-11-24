@@ -118,6 +118,12 @@ object Requests {
     val CardReview = Request("card.review", CardReviewPayload.serializer(), SessionSummary.serializer())
     val EvidenceLink = Request("evidence.link", EvidenceLinkPayload.serializer(), dev.potion.shared.protocol.EvidenceLink.serializer())
     val PairingInfo = Request("pairing.info", none, dev.potion.shared.data.PairingInfo.serializer())
+    val TerminalOpen = Request("terminal.open", TerminalOpenPayload.serializer(), TerminalInfo.serializer())
+    val TerminalInput = Request("terminal.input", TerminalInputPayload.serializer(), EmptySerializer)
+    val TerminalResize = Request("terminal.resize", TerminalResizePayload.serializer(), EmptySerializer)
+    val TerminalClose = Request("terminal.close", TerminalIdPayload.serializer(), EmptySerializer)
+    val TasksList = Request("tasks.list", none, ListSerializer(BackgroundTask.serializer()))
+    val TaskOutputGet = Request("task.output", TaskOutputPayload.serializer(), TaskOutput.serializer().nullable)
 
     val NoPayload: JsonObject = JsonObject(emptyMap())
 }

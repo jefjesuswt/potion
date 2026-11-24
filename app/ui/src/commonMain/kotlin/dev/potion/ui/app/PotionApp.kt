@@ -185,7 +185,7 @@ private fun Workspace(graph: PotionGraph, connection: ConnectionState) {
                     personas = personas,
                     selectedDebateId = selectedDebateId,
                     onSelectDebate = { selection = Selection.Debate(it.id) },
-                    onEditPersona = { drawer = SideDrawer.Persona(it.id) },
+                    onEditPersona = { drawer = SideDrawer.Persona(it.id) }, top = { dev.potion.ui.terminal.BackgroundTasksSection(graph.tasks, graph.sessions) },
                 )
                 if (footer) SidebarNav((selection as? Selection.Nav)?.item, badges, ::pick)
             }
@@ -315,7 +315,7 @@ private fun Workspace(graph: PotionGraph, connection: ConnectionState) {
                 // Portada del móvil (como Grok Bot): lo pendiente en píldoras; el resto, en Settings.
                 else MobileHome(
                     groups, personas, search, { search = it }, pendingBySession,
-                    attention = { AttentionStrip(badges, ::pick) }, fab = { BoardFab(badges.toConfirm, { pick(NavItem.Board) }) },
+                    attention = { AttentionStrip(badges, ::pick) }, fab = { BoardFab(badges.toConfirm, { pick(NavItem.Board) }) }, tasks = { dev.potion.ui.terminal.BackgroundTasksSection(graph.tasks, graph.sessions) },
                     onSettings = { pick(NavItem.Settings) },
                     onNewChat = { selection = Selection.Draft(it.id) },
                     onNewPersona = { drawer = SideDrawer.Persona(null) },

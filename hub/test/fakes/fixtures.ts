@@ -37,6 +37,7 @@ export async function startTestHub(
     folders?: HubOptions["folders"];
     github?: HubOptions["github"];
     gateSpawn?: HubOptions["gateSpawn"];
+    ptySpawn?: HubOptions["ptySpawn"];
   } = {},
 ) {
   const dirs = opts.reuse?.dirs ?? tempHome();
@@ -48,6 +49,7 @@ export async function startTestHub(
     port: 0,
     maxConcurrentSessions: opts.maxConcurrentSessions ?? 2,
     gateSpawn: opts.gateSpawn,
+    ptySpawn: opts.ptySpawn,
     runtimeLimits: opts.runtimeLimits,
     minFreeMemoryMb: 1024,
     runtime,

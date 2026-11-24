@@ -4,6 +4,7 @@ import { Card } from "./board.ts";
 import { Debate } from "./debate.ts";
 import { ErrorCode } from "./error-codes.ts";
 import { EffortLevel, PermissionMode, SessionSettings } from "./session-settings.ts";
+import { BackgroundTask } from "./terminal.ts";
 
 export const PersonaSummary = z.object({
   id: z.string(),
@@ -82,6 +83,12 @@ export const HubMessages = {
   "board.changed": Card,
   /** Un debate cambió: le toca a otro, alguien habló o pasó, o se cerró. */
   "debate.changed": Debate,
+  /** Salida de una shell abierta con terminal.open (texto UTF-8 con sus secuencias de escape). */
+  "terminal.output": z.object({ terminalId: z.string(), data: z.string() }),
+  /** La shell terminó; el terminalId ya no vale. */
+  "terminal.exit": z.object({ terminalId: z.string(), exitCode: z.number().nullable() }),
+  /** Una tarea en segundo plano de un agente empezó o cambió de estado. */
+  "task.changed": BackgroundTask,
   notice: z.object({ level: z.enum(["info", "warning", "error"]), message: z.string() }),
 } as const;
 

@@ -1,5 +1,5 @@
 {
-  "protocolVersion": "0.20.0",
+  "protocolVersion": "0.21.0",
   "responses": {
     "hello": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -8943,6 +8943,108 @@
         "expiresAt"
       ],
       "additionalProperties": false
+    },
+    "terminal.open": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "terminalId": {
+          "type": "string"
+        },
+        "shell": {
+          "type": "string"
+        },
+        "backlog": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "terminalId",
+        "shell",
+        "backlog"
+      ],
+      "additionalProperties": false
+    },
+    "terminal.input": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "null"
+    },
+    "terminal.resize": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "null"
+    },
+    "terminal.close": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "null"
+    },
+    "tasks.list": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "sessionId": {
+            "type": "string"
+          },
+          "taskId": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "running",
+              "completed",
+              "failed",
+              "stopped"
+            ]
+          },
+          "startedAt": {
+            "type": "number"
+          },
+          "endedAt": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "sessionId",
+          "taskId",
+          "description",
+          "status",
+          "startedAt",
+          "endedAt"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "task.output": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "output": {
+              "type": "string"
+            },
+            "truncated": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "output",
+            "truncated"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
     }
   }
 }

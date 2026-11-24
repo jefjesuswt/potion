@@ -1,5 +1,5 @@
 {
-  "protocolVersion": "0.20.0",
+  "protocolVersion": "0.21.0",
   "messages": {
     "hello": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -1041,6 +1041,102 @@
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
       "properties": {}
+    },
+    "terminal.open": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "terminalId": {
+          "type": "string"
+        },
+        "cols": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 1000
+        },
+        "rows": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 1000
+        }
+      },
+      "required": [
+        "cols",
+        "rows"
+      ]
+    },
+    "terminal.input": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "terminalId": {
+          "type": "string"
+        },
+        "data": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "terminalId",
+        "data"
+      ]
+    },
+    "terminal.resize": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "terminalId": {
+          "type": "string"
+        },
+        "cols": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 1000
+        },
+        "rows": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 1000
+        }
+      },
+      "required": [
+        "terminalId",
+        "cols",
+        "rows"
+      ]
+    },
+    "terminal.close": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "terminalId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "terminalId"
+      ]
+    },
+    "tasks.list": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {}
+    },
+    "task.output": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "sessionId": {
+          "type": "string"
+        },
+        "taskId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "sessionId",
+        "taskId"
+      ]
     }
   }
 }

@@ -12,7 +12,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -34,10 +36,11 @@ fun PotionDialog(
     content: @Composable (Modifier) -> Unit,
 ) {
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        // El diálogo es otra ventana: sin esto, el texto sin color explícito sale negro sobre la superficie oscura.
         BoxWithConstraints {
             val w = (maxWidth - 32.dp).coerceAtMost(600.dp)
             val h = (maxHeight - 64.dp).coerceAtMost(640.dp)
-            Column(
+            CompositionLocalProvider(LocalContentColor provides Potion.colors.fg) { Column(
                 Modifier.width(w).height(h).background(Potion.colors.surface, PotionShapes.xl).padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -49,7 +52,7 @@ fun PotionDialog(
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End), verticalAlignment = Alignment.CenterVertically) {
                     actions()
                 }
-            }
+            } }
         }
     }
 }

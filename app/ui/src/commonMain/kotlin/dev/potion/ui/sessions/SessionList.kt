@@ -100,6 +100,8 @@ fun SessionList(
     selectedDebateId: String? = null,
     onSelectDebate: (Debate) -> Unit = {},
     onEditPersona: (PersonaSummary) -> Unit = {},
+    /** Lo que va encima de todo (las tareas en segundo plano de los agentes). */
+    top: @Composable () -> Unit = {},
 ) {
     val now = Clock.System.now().toEpochMilliseconds()
     val listState = rememberLazyListState()
@@ -108,6 +110,7 @@ fun SessionList(
     val newestDebate = debates.maxByOrNull { it.createdAt }?.id
     LaunchedEffect(newestDebate) { if (newestDebate != null) listState.animateScrollToItem(0) }
     LazyColumn(modifier, state = listState, contentPadding = PaddingValues(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        item(key = "top") { top() }
         if (debates.isNotEmpty()) {
             item(key = "debates-header") {
                 Text(

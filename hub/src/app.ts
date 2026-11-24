@@ -2,7 +2,10 @@ import { randomBytes } from "node:crypto";
 import { dirname, join } from "node:path";
 import { createHubBus } from "./hub-events.ts";
 import { Router } from "./api/router.ts";
-import { boardHandlers, changesHandlers, debateHandlers, harnessHandlers, modelHandlers, personaHandlers, permissionHandlers, sessionHandlers, workspaceHandlers } from "./api/handlers.ts";
+import { boardHandlers, changesHandlers, debateHandlers, harnessHandlers, modelHandlers, personaHandlers, permissionHandlers, sessionHandlers, taskHandlers, terminalHandlers, workspaceHandlers } from "./api/handlers.ts";
+import { TerminalService } from "./terminal/terminal-service.ts";
+import { bunPty, type PtySpawn } from "./terminal/pty.ts";
+import { BackgroundTasks } from "./tasks/background-tasks.ts";
 import { FolderBrowser } from "./workspace/folder-browser.ts";
 import { FileSearch } from "./workspace/file-search.ts";
 import { FALLBACK_MODELS, ModelCatalog } from "./models/model-catalog.ts";
@@ -74,6 +77,8 @@ export type HubOptions = {
   git?: GitChanges;
   /** Para tests: lanza los gates del harness sin procesos reales. */
   gateSpawn?: Spawn;
+  /** Para tests: shells falsas en vez de un PTY real. */
+  ptySpawn?: PtySpawn;
   /** Carpeta de datos de Potion (~/.potion). Por defecto, la que contiene personasDir. */
   home?: string;
   /** Runtime por defecto ("claude"). */
@@ -138,6 +143,8 @@ export function createHub(o: HubOptions) {
   ).then(() => {});
   const runtimes = new RuntimeRegistry({ claude: o.runtime, ...o.extraRuntimes });
   const status = new SessionStatus(sessionsRepo, bus);
+  const backgroundTasks = new BackgroundTasks(bus);
+  const terminals = new TerminalService(o.ptySpawn ?? bunPty, bus);
   const sessions = new SessionService({
     sessions: sessionsRepo,
     personas,
@@ -149,7 +156,7 @@ export function createHub(o: HubOptions) {
       new CapacityGuard(resolveRuntimeLimits(o.maxConcurrentSessions, o.runtimeLimits), o.minFreeMemoryMb, o.memoryProbe, o.maxConcurrentSessions),
       bus,
     ),
-    bridge: new RuntimeEventBridge({ status, recorder, sessions: sessionsRepo, quota, permissions, bus, models }),
+    bridge: new RuntimeEventBridge({ status, recorder, sessions: sessionsRepo, quota, permissions, bus, models, tasks: backgroundTasks }),
     specs: new LaunchSpecBuilder(roles, toolset, userProfile),
     interruptTurnEndTimeoutMs: o.interruptTurnEndTimeoutMs,
     chatsDir: join(home, "chats"),
@@ -233,6 +240,8 @@ export function createHub(o: HubOptions) {
     .register(boardHandlers(board, evidenceLinks, review, gates, arena))
     .register(harnessHandlers(gates, harnessFile))
     .register(debateHandlers(debates))
+    .register(terminalHandlers(terminals))
+    .register(taskHandlers(backgroundTasks))
     .register(workspaceHandlers(o.folders ?? new FolderBrowser(), o.github ?? new GithubRepos(), new FileSearch()))
     .register({
       "pairing.info": () => {
@@ -276,6 +285,7 @@ export function createHub(o: HubOptions) {
     },
     async close() {
       sessions.stopAll();
+      terminals.closeAll();
       // ponytail: tope de espera. En Bun 1.3.14 para Windows, stop() no resuelve nunca si el servidor
       // cerró antes una conexión (4001/4003), aunque el puerto queda libre al momento. Quitar si Bun lo arregla.
       await Promise.race([server.stop(true), Bun.sleep(STOP_TIMEOUT_MS)]);
