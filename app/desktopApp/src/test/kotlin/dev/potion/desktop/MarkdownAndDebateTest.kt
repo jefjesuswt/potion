@@ -4,6 +4,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -113,6 +118,32 @@ class MarkdownAndDebateTest {
         onNodeWithContentDescription("Steer debate").performClick()
         assertEquals("Cerrad con una tabla de pros y contras", steered)
         shot(dir, "m2-debate-steer")
+    }
+
+    /** En el móvil: al bajar por un debate largo, las mascotas siguen arriba; y quien habla escribe en directo. */
+    @Test fun debateConEscenarioFijoYTextoEnDirecto() = runComposeUiTest {
+        val personas = listOf(
+            PersonaSummary("ada", "Ada", "coordinador", "opus", color = "indigo"),
+            PersonaSummary("kai", "Kai", "worker", "sonnet", color = "teal"),
+        )
+        val long = "Un turno largo con bastante texto para que la lista tenga que bajar. ".repeat(6)
+        val debate = Debate(
+            id = "d2", topic = "¿Monorepo o repos separados?", personaIds = listOf("ada", "kai"), maxTurns = 20,
+            sessionIds = mapOf("ada" to "s-ada", "kai" to "s-kai"),
+            turns = (0 until 8).map { DebateTurn(if (it % 2 == 0) "ada" else "kai", it / 2, long, false, it.toLong()) },
+            round = 4, speaking = "kai", status = DebateStatus.Running, endedBy = null, createdAt = 1, updatedAt = 9,
+        )
+        setContent {
+            PotionTheme(dark = true) {
+                Surface(Modifier.size(390.dp, 760.dp), color = Potion.colors.bg) {
+                    DebateScreen(debate, personas, onSteer = {}, onClose = {}, onBack = null, draft = "Yo iría a **monorepo** porque compart")
+                }
+            }
+        }
+        onNode(hasScrollToIndexAction()).performScrollToNode(hasTestTag("debate-draft"))
+        onNodeWithTag("debate-draft").assertIsDisplayed()
+        onNodeWithTag("debate-stage").assertIsDisplayed()
+        shot(dir, "m3-debate-sticky-directo")
     }
 
     @Test fun pieDeAgyMuestraModelosGeminiYModos() = runComposeUiTest {

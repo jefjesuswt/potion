@@ -119,7 +119,10 @@ export function createHub(o: HubOptions) {
   // espera, o la app que se conecta justo al arrancar el hub se quedaría solo con los de Claude.
   // Si fallan, se sigue sin ellos.
   models.loading = Promise.all(
-    Object.entries(o.extraRuntimes ?? {}).map(([name, runtime]) => runtime.listModels?.().then((m) => models.update(m, name), () => {})),
+    Object.entries(o.extraRuntimes ?? {}).map(([name, runtime]) => runtime.listModels?.().then(
+      (m) => (m.length ? models.update(m, name) : console.warn(`Modelos de ${name}: su CLI no devolvió ninguno`)),
+      (e) => console.warn(`Modelos de ${name}: no se pudieron leer (${e instanceof Error ? e.message : e})`),
+    )),
   ).then(() => {});
   const runtimes = new RuntimeRegistry({ claude: o.runtime, ...o.extraRuntimes });
   const status = new SessionStatus(sessionsRepo, bus);

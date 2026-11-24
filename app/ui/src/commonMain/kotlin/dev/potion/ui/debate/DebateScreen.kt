@@ -1,5 +1,6 @@
 package dev.potion.ui.debate
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -61,7 +62,11 @@ import dev.potion.ui.persona.debateMascotPose
 import dev.potion.ui.theme.Potion
 import dev.potion.ui.theme.PotionShapes
 
-/** Un debate: el tema, lo dicho ronda a ronda (o quién pasó), steer humano (en marcha o para reabrir) y cierre. */
+/**
+ * Un debate: el tema, lo dicho ronda a ronda (o quién pasó), steer humano (en marcha o para reabrir) y cierre.
+ * Las mascotas se quedan fijas arriba al bajar. [draft] es lo que va escribiendo quien tiene el turno, en directo.
+ */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun DebateScreen(
     debate: Debate,
@@ -70,11 +75,17 @@ fun DebateScreen(
     onClose: () -> Unit,
     onBack: (() -> Unit)?,
     connected: Boolean = true,
+    draft: String? = null,
 ) {
     val c = Potion.colors
     val list = rememberLazyListState()
     val running = debate.status == DebateStatus.Running
     LaunchedEffect(debate.turns.size) { if (debate.turns.isNotEmpty()) list.animateScrollToItem((list.layoutInfo.totalItemsCount - 1).coerceAtLeast(0)) }
+    // Mientras escribe, se sigue el texto si ya estabas abajo (si subiste a leer, no te mueve).
+    LaunchedEffect(draft) {
+        val last = list.layoutInfo.totalItemsCount - 1
+        if (draft != null && last >= 0 && (list.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0) >= last - 1) list.scrollToItem(last, Int.MAX_VALUE / 2)
+    }
     Column(Modifier.fillMaxSize().background(c.bg)) {
         ScreenHeader("Debate", onBack) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -85,17 +96,18 @@ fun DebateScreen(
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
             LazyColumn(Modifier.widthIn(max = 760.dp).fillMaxSize(), state = list, contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 item(key = "topic") {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text(debate.topic, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = c.fg)
-                            Text(
-                                "${debate.personaIds.size} personas · ${debate.personaTurnCount()}/${debate.maxTurns} turns",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = c.muted,
-                            )
-                        }
-                        DebateStage(debate, personas)
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(debate.topic, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = c.fg)
+                        Text(
+                            "${debate.personaIds.size} personas · ${debate.personaTurnCount()}/${debate.maxTurns} turns",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = c.muted,
+                        )
                     }
+                }
+                // Fondo opaco: el texto pasa por debajo sin verse a través.
+                stickyHeader(key = "stage") {
+                    Box(Modifier.fillMaxWidth().background(c.bg).padding(vertical = 4.dp).testTag("debate-stage")) { DebateStage(debate, personas) }
                 }
                 debate.turns.forEachIndexed { i, t ->
                     if (i == 0 || debate.turns[i - 1].round != t.round) item(key = "r${t.round}") { SectionLabel("Round ${t.round + 1}", Modifier.padding(top = 8.dp)) }
@@ -106,7 +118,7 @@ fun DebateScreen(
                 }
                 item(key = "status") {
                     val speaking = debate.speaking?.let { id -> personas.firstOrNull { it.id == id } }
-                    if (running && speaking != null) Speaking(speaking)
+                    if (running && speaking != null) Speaking(speaking, draft)
                     else debate.endedBy?.let { StatusPill(it.label(), Tone.Ok) }
                 }
             }
@@ -244,11 +256,25 @@ private fun TurnRow(t: DebateTurn, persona: PersonaSummary?) {
     }
 }
 
+/** Quien tiene el turno: "pensando…" hasta que empieza a escribir; luego, su texto en directo con cursor. */
 @Composable
-private fun Speaking(p: PersonaSummary) {
+private fun Speaking(p: PersonaSummary, draft: String?) {
+    val c = Potion.colors
     val look = PersonaLooks.of(p)
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    if (draft == null) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            PersonaMascot(look, MascotState.Running, 32.dp, primary = look.primary, expression = MascotExpression.Focused)
+            Text("${p.name} is thinking…", style = MaterialTheme.typography.bodyMedium, color = c.muted)
+        }
+        return
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         PersonaMascot(look, MascotState.Running, 32.dp, primary = look.primary, expression = MascotExpression.Focused)
-        Text("${p.name} is thinking…", style = MaterialTheme.typography.bodyMedium, color = Potion.colors.muted)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(p.name, style = MaterialTheme.typography.labelLarge, color = c.muted)
+            Box(Modifier.fillMaxWidth().background(c.surface, PotionShapes.lg).padding(horizontal = 14.dp, vertical = 10.dp).testTag("debate-draft")) {
+                MarkdownText(draft, style = MaterialTheme.typography.bodyMedium, streaming = true)
+            }
+        }
     }
 }

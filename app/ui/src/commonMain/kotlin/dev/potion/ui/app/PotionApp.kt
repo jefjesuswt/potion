@@ -78,6 +78,8 @@ import dev.potion.ui.sessions.MobileHome
 import dev.potion.ui.persona.PersonaEditorContent
 import dev.potion.ui.persona.PersonaEditorSheet
 import dev.potion.ui.debate.DebateScreen
+import dev.potion.ui.debate.debateDraft
+import dev.potion.ui.debate.withoutDebateSessions
 import dev.potion.ui.debate.NewDebateContent
 import dev.potion.ui.debate.NewDebateSheet
 import dev.potion.ui.debate.filterDebates
@@ -146,7 +148,7 @@ private fun Workspace(graph: PotionGraph, connection: ConnectionState) {
     val boardDeps = remember(graph) { BoardDeps(graph.board, graph.evidence, graph.sessions) }
     val cards by graph.board.cards.collectAsState()
 
-    val groups = filterGroups(PersonaGroup.build(personas, sessions), search)
+    val groups = filterGroups(PersonaGroup.build(personas, sessions.withoutDebateSessions(debates)), search)
     val visibleDebates = filterDebates(debates, personas, search)
     val pendingBySession = pending.groupingBy { it.sessionId }.eachCount()
     val connected = connection is ConnectionState.Connected
@@ -210,6 +212,12 @@ private fun Workspace(graph: PotionGraph, connection: ConnectionState) {
                 Box(Modifier.weight(1f)) {
                     when {
                         sel is Selection.Debate -> debates.firstOrNull { it.id == sel.id }?.let { d ->
+                            // La sesión de quien habla ya manda su texto a trozos: el debate lo enseña en directo.
+                            val speakingSession = d.speaking?.let { d.sessionIds[it] }
+                            val draft by produceState<String?>(null, speakingSession) {
+                                value = null
+                                speakingSession?.let { id -> graph.transcripts.open(id).collect { value = debateDraft(it) } }
+                            }
                             DebateScreen(
                                 d,
                                 personas,
@@ -217,6 +225,7 @@ private fun Workspace(graph: PotionGraph, connection: ConnectionState) {
                                 onClose = { actions.run { graph.debates.close(d.id) } },
                                 onBack = onBack,
                                 connected = connected,
+                                draft = draft,
                             )
                         }
                         sel is Selection.Nav -> NavScreen(

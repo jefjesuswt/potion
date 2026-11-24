@@ -31,8 +31,13 @@ export class OpencodeRuntime implements AgentRuntime {
     this.cli = opts.cli ?? ((args) => new Response(Bun.spawn([opts.executable, ...args], { stdout: "pipe", stderr: "ignore" }).stdout).text());
   }
 
+  /**
+   * `--verbose` trae nombre y esfuerzos; opencode 2.3 lo quitó (imprime la ayuda), y entonces se usa
+   * `opencode models`, que da solo los ids (sin esfuerzos).
+   */
   async listModels(): Promise<ModelOption[]> {
-    return parseModels(await this.cli(["models", "--verbose"]));
+    const verbose = parseModels(await this.cli(["models", "--verbose"]));
+    return verbose.length ? verbose : parseModels(await this.cli(["models"]));
   }
 
   async usage(): Promise<RuntimeUsage> {
