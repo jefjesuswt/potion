@@ -4,6 +4,9 @@ import dev.potion.shared.transcript.Transcript
 import dev.potion.shared.transcript.TranscriptItem
 
 /** Un comando de terminal que lanzó el agente, con lo que devolvió. */
+/** La salida de un gate abierta desde el chat: va arriba del panel Terminal. */
+data class GateLog(val title: String, val output: String)
+
 data class TerminalEntry(val key: String, val command: String, val output: String?, val isError: Boolean) {
     val running: Boolean get() = output == null
 }

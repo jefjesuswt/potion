@@ -35,6 +35,7 @@ import dev.potion.shared.transcript.Transcript
 import dev.potion.shared.data.BoardRepository
 import dev.potion.shared.data.EnvironmentRepository
 import dev.potion.ui.board.GateRunCard
+import dev.potion.ui.panel.GateLog
 import dev.potion.ui.components.LocalActions
 import dev.potion.ui.persona.PersonaMascot
 import dev.potion.ui.mascot.Mascot
@@ -52,6 +53,8 @@ fun ChatScreen(
     deps: ChatDeps,
     connected: Boolean,
     modifier: Modifier = Modifier,
+    /** Abre la salida de un gate que falló en el panel Terminal. */
+    onOpenGateLog: (GateLog) -> Unit = {},
 ) {
     val actions = LocalActions.current
     val transcript by produceState(Transcript.Empty, session.id) {
@@ -86,7 +89,13 @@ fun ChatScreen(
                         actions.run { deps.permissions.respond(req.requestId, decision, remember) }
                     })
                 }
-                items(gated, key = { "g:" + it.id }) { card -> GateRunCard(card.gateRun!!, title = card.title) }
+                items(gated, key = { "g:" + it.id }) { card -> 
+                    GateRunCard(
+                        card.gateRun!!, title = card.title,
+                        onRerun = { g -> actions.run { deps.board.rerunGate(card.id, g) } },
+                        onOpenLog = { step -> onOpenGateLog(GateLog("${card.title} · ${step.name}", step.output.orEmpty())) },
+                    )
+                }
                 if (session.state.isBusy) {
                     item(key = "working") { PersonaMascot(look, session.state.toMascot(), 28.dp, expression = session.state.expression()) }
                 }

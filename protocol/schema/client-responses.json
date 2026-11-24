@@ -1,5 +1,5 @@
 {
-  "protocolVersion": "0.15.0",
+  "protocolVersion": "0.16.0",
   "responses": {
     "hello": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -1427,6 +1427,9 @@
                   "review"
                 ]
               },
+              "only": {
+                "type": "string"
+              },
               "steps": {
                 "type": "array",
                 "items": {
@@ -1479,6 +1482,78 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 9007199254740991
+          },
+          "gateHistory": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "running",
+                    "passed",
+                    "failed"
+                  ]
+                },
+                "stage": {
+                  "type": "string",
+                  "enum": [
+                    "turn",
+                    "review"
+                  ]
+                },
+                "only": {
+                  "type": "string"
+                },
+                "steps": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "status": {
+                        "type": "string",
+                        "enum": [
+                          "pending",
+                          "running",
+                          "passed",
+                          "failed"
+                        ]
+                      },
+                      "durationMs": {
+                        "type": "number"
+                      },
+                      "output": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "status"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "fingerprint": {
+                  "type": "string"
+                },
+                "startedAt": {
+                  "type": "number"
+                },
+                "finishedAt": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "status",
+                "steps",
+                "startedAt"
+              ],
+              "additionalProperties": false
+            }
           },
           "createdAt": {
             "type": "number"
@@ -1778,6 +1853,9 @@
                 "review"
               ]
             },
+            "only": {
+              "type": "string"
+            },
             "steps": {
               "type": "array",
               "items": {
@@ -1830,6 +1908,78 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 9007199254740991
+        },
+        "gateHistory": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "running",
+                  "passed",
+                  "failed"
+                ]
+              },
+              "stage": {
+                "type": "string",
+                "enum": [
+                  "turn",
+                  "review"
+                ]
+              },
+              "only": {
+                "type": "string"
+              },
+              "steps": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "pending",
+                        "running",
+                        "passed",
+                        "failed"
+                      ]
+                    },
+                    "durationMs": {
+                      "type": "number"
+                    },
+                    "output": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "status"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "fingerprint": {
+                "type": "string"
+              },
+              "startedAt": {
+                "type": "number"
+              },
+              "finishedAt": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "status",
+              "steps",
+              "startedAt"
+            ],
+            "additionalProperties": false
+          }
         },
         "createdAt": {
           "type": "number"
@@ -2128,6 +2278,9 @@
                 "review"
               ]
             },
+            "only": {
+              "type": "string"
+            },
             "steps": {
               "type": "array",
               "items": {
@@ -2180,6 +2333,78 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 9007199254740991
+        },
+        "gateHistory": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "running",
+                  "passed",
+                  "failed"
+                ]
+              },
+              "stage": {
+                "type": "string",
+                "enum": [
+                  "turn",
+                  "review"
+                ]
+              },
+              "only": {
+                "type": "string"
+              },
+              "steps": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "pending",
+                        "running",
+                        "passed",
+                        "failed"
+                      ]
+                    },
+                    "durationMs": {
+                      "type": "number"
+                    },
+                    "output": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "status"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "fingerprint": {
+                "type": "string"
+              },
+              "startedAt": {
+                "type": "number"
+              },
+              "finishedAt": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "status",
+              "steps",
+              "startedAt"
+            ],
+            "additionalProperties": false
+          }
         },
         "createdAt": {
           "type": "number"
@@ -2478,6 +2703,9 @@
                 "review"
               ]
             },
+            "only": {
+              "type": "string"
+            },
             "steps": {
               "type": "array",
               "items": {
@@ -2530,6 +2758,78 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 9007199254740991
+        },
+        "gateHistory": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "running",
+                  "passed",
+                  "failed"
+                ]
+              },
+              "stage": {
+                "type": "string",
+                "enum": [
+                  "turn",
+                  "review"
+                ]
+              },
+              "only": {
+                "type": "string"
+              },
+              "steps": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "pending",
+                        "running",
+                        "passed",
+                        "failed"
+                      ]
+                    },
+                    "durationMs": {
+                      "type": "number"
+                    },
+                    "output": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "status"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "fingerprint": {
+                "type": "string"
+              },
+              "startedAt": {
+                "type": "number"
+              },
+              "finishedAt": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "status",
+              "steps",
+              "startedAt"
+            ],
+            "additionalProperties": false
+          }
         },
         "createdAt": {
           "type": "number"
@@ -2828,6 +3128,9 @@
                 "review"
               ]
             },
+            "only": {
+              "type": "string"
+            },
             "steps": {
               "type": "array",
               "items": {
@@ -2880,6 +3183,78 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 9007199254740991
+        },
+        "gateHistory": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "running",
+                  "passed",
+                  "failed"
+                ]
+              },
+              "stage": {
+                "type": "string",
+                "enum": [
+                  "turn",
+                  "review"
+                ]
+              },
+              "only": {
+                "type": "string"
+              },
+              "steps": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "pending",
+                        "running",
+                        "passed",
+                        "failed"
+                      ]
+                    },
+                    "durationMs": {
+                      "type": "number"
+                    },
+                    "output": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "status"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "fingerprint": {
+                "type": "string"
+              },
+              "startedAt": {
+                "type": "number"
+              },
+              "finishedAt": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "status",
+              "steps",
+              "startedAt"
+            ],
+            "additionalProperties": false
+          }
         },
         "createdAt": {
           "type": "number"
@@ -3178,6 +3553,9 @@
                 "review"
               ]
             },
+            "only": {
+              "type": "string"
+            },
             "steps": {
               "type": "array",
               "items": {
@@ -3230,6 +3608,78 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 9007199254740991
+        },
+        "gateHistory": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "running",
+                  "passed",
+                  "failed"
+                ]
+              },
+              "stage": {
+                "type": "string",
+                "enum": [
+                  "turn",
+                  "review"
+                ]
+              },
+              "only": {
+                "type": "string"
+              },
+              "steps": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "pending",
+                        "running",
+                        "passed",
+                        "failed"
+                      ]
+                    },
+                    "durationMs": {
+                      "type": "number"
+                    },
+                    "output": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "status"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "fingerprint": {
+                "type": "string"
+              },
+              "startedAt": {
+                "type": "number"
+              },
+              "finishedAt": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "status",
+              "steps",
+              "startedAt"
+            ],
+            "additionalProperties": false
+          }
         },
         "createdAt": {
           "type": "number"
@@ -3528,6 +3978,9 @@
                 "review"
               ]
             },
+            "only": {
+              "type": "string"
+            },
             "steps": {
               "type": "array",
               "items": {
@@ -3580,6 +4033,78 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 9007199254740991
+        },
+        "gateHistory": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "running",
+                  "passed",
+                  "failed"
+                ]
+              },
+              "stage": {
+                "type": "string",
+                "enum": [
+                  "turn",
+                  "review"
+                ]
+              },
+              "only": {
+                "type": "string"
+              },
+              "steps": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "pending",
+                        "running",
+                        "passed",
+                        "failed"
+                      ]
+                    },
+                    "durationMs": {
+                      "type": "number"
+                    },
+                    "output": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "status"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "fingerprint": {
+                "type": "string"
+              },
+              "startedAt": {
+                "type": "number"
+              },
+              "finishedAt": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "status",
+              "steps",
+              "startedAt"
+            ],
+            "additionalProperties": false
+          }
         },
         "createdAt": {
           "type": "number"
@@ -3895,6 +4420,9 @@
                 "review"
               ]
             },
+            "only": {
+              "type": "string"
+            },
             "steps": {
               "type": "array",
               "items": {
@@ -3947,6 +4475,78 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 9007199254740991
+        },
+        "gateHistory": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "running",
+                  "passed",
+                  "failed"
+                ]
+              },
+              "stage": {
+                "type": "string",
+                "enum": [
+                  "turn",
+                  "review"
+                ]
+              },
+              "only": {
+                "type": "string"
+              },
+              "steps": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "pending",
+                        "running",
+                        "passed",
+                        "failed"
+                      ]
+                    },
+                    "durationMs": {
+                      "type": "number"
+                    },
+                    "output": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "status"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "fingerprint": {
+                "type": "string"
+              },
+              "startedAt": {
+                "type": "number"
+              },
+              "finishedAt": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "status",
+              "steps",
+              "startedAt"
+            ],
+            "additionalProperties": false
+          }
         },
         "createdAt": {
           "type": "number"
@@ -4054,6 +4654,431 @@
         "title",
         "state",
         "parentSessionId",
+        "createdAt",
+        "updatedAt"
+      ],
+      "additionalProperties": false
+    },
+    "card.rerunGate": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "projectDir": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "body": {
+          "type": "string"
+        },
+        "feature": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "backlog",
+            "ready",
+            "in_progress",
+            "review",
+            "verified",
+            "done",
+            "blocked"
+          ]
+        },
+        "ownerSessionId": {
+          "type": "string"
+        },
+        "assignees": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "blockedReason": {
+          "type": "string"
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "test",
+                  "screenshot",
+                  "video",
+                  "log",
+                  "trace",
+                  "other"
+                ]
+              },
+              "addedBy": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "const": "human"
+                      }
+                    },
+                    "required": [
+                      "kind"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "const": "session"
+                      },
+                      "sessionId": {
+                        "type": "string"
+                      },
+                      "personaId": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "sessionId",
+                      "personaId"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              },
+              "addedAt": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "id",
+              "path",
+              "kind",
+              "addedBy",
+              "addedAt"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "verdicts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "verdict": {
+                "type": "string",
+                "enum": [
+                  "PASS",
+                  "FAIL",
+                  "BLOCKED"
+                ]
+              },
+              "reason": {
+                "type": "string"
+              },
+              "evidenceIds": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "by": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "const": "human"
+                      }
+                    },
+                    "required": [
+                      "kind"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "const": "session"
+                      },
+                      "sessionId": {
+                        "type": "string"
+                      },
+                      "personaId": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "sessionId",
+                      "personaId"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              },
+              "createdAt": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "id",
+              "verdict",
+              "reason",
+              "evidenceIds",
+              "by",
+              "createdAt"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "comments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              },
+              "by": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "const": "human"
+                      }
+                    },
+                    "required": [
+                      "kind"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "const": "session"
+                      },
+                      "sessionId": {
+                        "type": "string"
+                      },
+                      "personaId": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "sessionId",
+                      "personaId"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              },
+              "createdAt": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "id",
+              "text",
+              "by",
+              "createdAt"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "gateRun": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": [
+                "running",
+                "passed",
+                "failed"
+              ]
+            },
+            "stage": {
+              "type": "string",
+              "enum": [
+                "turn",
+                "review"
+              ]
+            },
+            "only": {
+              "type": "string"
+            },
+            "steps": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "pending",
+                      "running",
+                      "passed",
+                      "failed"
+                    ]
+                  },
+                  "durationMs": {
+                    "type": "number"
+                  },
+                  "output": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "status"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "fingerprint": {
+              "type": "string"
+            },
+            "startedAt": {
+              "type": "number"
+            },
+            "finishedAt": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "status",
+            "steps",
+            "startedAt"
+          ],
+          "additionalProperties": false
+        },
+        "gateFailures": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "gateHistory": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "running",
+                  "passed",
+                  "failed"
+                ]
+              },
+              "stage": {
+                "type": "string",
+                "enum": [
+                  "turn",
+                  "review"
+                ]
+              },
+              "only": {
+                "type": "string"
+              },
+              "steps": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "pending",
+                        "running",
+                        "passed",
+                        "failed"
+                      ]
+                    },
+                    "durationMs": {
+                      "type": "number"
+                    },
+                    "output": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "status"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "fingerprint": {
+                "type": "string"
+              },
+              "startedAt": {
+                "type": "number"
+              },
+              "finishedAt": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "status",
+              "steps",
+              "startedAt"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "createdAt": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "projectDir",
+        "title",
+        "body",
+        "status",
+        "assignees",
+        "evidence",
+        "verdicts",
+        "comments",
         "createdAt",
         "updatedAt"
       ],

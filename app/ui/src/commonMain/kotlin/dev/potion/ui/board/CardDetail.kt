@@ -60,6 +60,8 @@ fun CardDetail(
     onOpenEvidence: (Evidence) -> Unit,
     /** Pide a una persona que la revise (solo en Review): el hub lanza su sesión y registra su veredicto. */
     onReview: (PersonaSummary) -> Unit,
+    /** Vuelve a correr un gate (nombre) sin el resto. */
+    onRerunGate: (String) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val c = Potion.colors
@@ -78,7 +80,8 @@ fun CardDetail(
             Row(verticalAlignment = Alignment.CenterVertically) { Assignees(card.assignees, personas) }
             card.blockedReason?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = c.warn) }
             if (card.body.isNotBlank()) Text(card.body, style = MaterialTheme.typography.bodyMedium)
-            card.gateRun?.let { GateRunCard(it) }
+            card.gateRun?.let { GateRunCard(it, onRerun = onRerunGate) }
+            GateHistory(card.gateHistory, card.gateRun, now)
             FeedbackLoopCard(card, personas)
             FeatureMapCard(card)
             EvidenceGrid(card.evidence, onOpenEvidence)

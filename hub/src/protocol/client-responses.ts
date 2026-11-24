@@ -56,6 +56,7 @@ export const ClientResponses = {
   "evidence.link": z.object({ path: z.string(), expiresAt: z.number() }),
   "verdict.submit": Card,
   "card.review": SessionSummary,
+  "card.rerunGate": Card,
   "harness.run": HarnessRunResult,
   "harness.save": Harness,
   "debates.list": z.array(Debate),

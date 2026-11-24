@@ -55,6 +55,8 @@ export type GateStage = z.infer<typeof GateStage>;
 export const GateRun = z.object({
   status: z.enum(["running", "passed", "failed"]),
   stage: GateStage.optional(),
+  /** Volver a correr un solo gate (desde la UI): no cuenta para review, que exige la pasada completa. */
+  only: z.string().optional(),
   steps: z.array(GateStep),
   fingerprint: z.string().optional(),
   startedAt: z.number(),
@@ -82,6 +84,8 @@ export const Card = z.object({
   gateRun: GateRun.optional(),
   /** Pasadas de gates seguidas que han fallado; vuelve a 0 cuando una pasa. Ausente = 0. */
   gateFailures: z.number().int().nonnegative().optional(),
+  /** Las últimas pasadas terminadas (hasta 10, la más reciente al final), para ver qué cambió entre una y otra. */
+  gateHistory: z.array(GateRun).optional(),
   createdAt: z.number(),
   updatedAt: z.number(),
 });

@@ -60,6 +60,8 @@ enum class GateStage { @SerialName("turn") Turn, @SerialName("review") Review }
 data class GateRun(
     val status: GateStatus,
     val stage: GateStage? = null,
+    /** Solo se volvió a correr este gate: no cuenta para review. */
+    val only: String? = null,
     val steps: List<GateStep>,
     val fingerprint: String? = null,
     val startedAt: Long,
@@ -88,6 +90,8 @@ data class Card(
     val gateRun: GateRun? = null,
     /** Pasadas de gates seguidas que han fallado; 0 cuando una pasa. */
     val gateFailures: Int = 0,
+    /** Últimas pasadas terminadas, la más reciente al final. */
+    val gateHistory: List<GateRun> = emptyList(),
     val createdAt: Long,
     val updatedAt: Long,
 )

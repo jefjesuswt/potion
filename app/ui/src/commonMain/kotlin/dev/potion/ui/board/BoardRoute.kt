@@ -95,6 +95,7 @@ fun BoardRoute(deps: BoardDeps, personas: List<PersonaSummary>, extraProjects: L
                     actions.notify("${p.name} is reviewing «${card.title}». The verdict lands on the card.")
                 }
             },
+            onRerunGate = { g -> actions.run { deps.board.rerunGate(card.id, g) } },
             modifier = mod,
         )
     }

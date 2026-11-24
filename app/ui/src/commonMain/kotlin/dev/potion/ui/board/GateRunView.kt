@@ -20,6 +20,10 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import dev.potion.ui.components.PotionIcons
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -88,23 +92,33 @@ fun GateDots(run: GateRun, modifier: Modifier = Modifier) {
  * `title` (la tarjeta) cuando se ve fuera del detalle, p. ej. en el chat.
  */
 @Composable
-fun GateRunCard(run: GateRun, modifier: Modifier = Modifier, title: String? = null) {
+fun GateRunCard(
+    run: GateRun,
+    modifier: Modifier = Modifier,
+    title: String? = null,
+    /** Vuelve a correr ese gate (nombre); null = sin botón. */
+    onRerun: ((String) -> Unit)? = null,
+    /** Abre la salida de un gate que falló en el panel Terminal; null = sin botón. */
+    onOpenLog: ((GateStep) -> Unit)? = null,
+) {
     // Sin el padding de GroupCard: las filas llevan su propio margen para que el hover sea redondeado y no toque el borde.
     GroupCard(modifier, padding = false) {
         Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 SectionLabel("Gates · deterministic")
                 Box(Modifier.weight(1f))
-                Text(gateSummary(run), style = MaterialTheme.typography.labelMedium, color = run.status.color())
+                Text(if (run.only != null) "Re-ran ${run.only} · ${gateSummary(run)}" else gateSummary(run), style = MaterialTheme.typography.labelMedium, color = run.status.color())
             }
             title?.let { Text(it, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold) }
         }
-        Column(Modifier.padding(start = 8.dp, end = 8.dp, bottom = 8.dp)) { run.steps.forEach { GateStepRow(it) } }
+        Column(Modifier.padding(start = 8.dp, end = 8.dp, bottom = 8.dp)) { run.steps.forEach { s ->
+            GateStepRow(s, onRerun?.takeIf { run.status != GateStatus.Running }?.let { f -> { f(s.name) } }, onOpenLog?.takeIf { s.output != null }?.let { f -> { f(s) } })
+        } }
     }
 }
 
 @Composable
-private fun GateStepRow(step: GateStep) {
+private fun GateStepRow(step: GateStep, onRerun: (() -> Unit)?, onOpenLog: (() -> Unit)?) {
     val c = Potion.colors
     var open by remember(step.status) { mutableStateOf(step.status == GateStatus.Failed) }
     val canOpen = step.output != null
@@ -125,6 +139,8 @@ private fun GateStepRow(step: GateStep) {
             }
             Text(step.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = if (step.status == GateStatus.Pending) c.muted else c.fg)
             step.durationMs?.let { Text(gateDuration(it), style = MaterialTheme.typography.labelMedium, color = c.muted) }
+            onOpenLog?.let { RowIcon(PotionIcons.Terminal, "Open ${step.name} output in terminal", it) }
+            onRerun?.let { RowIcon(PotionIcons.Refresh, "Re-run ${step.name}", it) }
         }
         AnimatedVisibility(open && canOpen) {
             SelectionContainer(Modifier.padding(start = 8.dp, end = 8.dp, top = 2.dp, bottom = 8.dp)) {
@@ -137,4 +153,9 @@ private fun GateStepRow(step: GateStep) {
             }
         }
     }
+}
+
+@Composable
+private fun RowIcon(icon: ImageVector, label: String, onClick: () -> Unit) {
+    IconButton(onClick, Modifier.size(24.dp)) { Icon(icon, label, Modifier.size(14.dp), tint = Potion.colors.muted) }
 }

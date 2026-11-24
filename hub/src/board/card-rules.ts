@@ -60,6 +60,7 @@ export function gatesPassed(card: Card, fingerprint: string | undefined): RuleRe
   const run = card.gateRun;
   // Una pasada de fin de turno solo corre los gates rápidos: no basta para review.
   if (!run || run.status !== "passed" || run.stage === "turn") return fail("needs_gates", "The project's gates (.potion/harness.json) have to pass before review.");
+  if (run.only) return fail("needs_gates", `Only "${run.only}" was re-run. All the gates have to pass before review.`);
   if (!fingerprint || run.fingerprint !== fingerprint) return fail("needs_gates", "The code changed after the gates passed. They have to run again.");
   return OK;
 }

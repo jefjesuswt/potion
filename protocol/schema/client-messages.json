@@ -1,5 +1,5 @@
 {
-  "protocolVersion": "0.15.0",
+  "protocolVersion": "0.16.0",
   "messages": {
     "hello": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -700,6 +700,22 @@
       "required": [
         "cardId",
         "personaId"
+      ]
+    },
+    "card.rerunGate": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "cardId": {
+          "type": "string"
+        },
+        "gate": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "cardId",
+        "gate"
       ]
     },
     "harness.run": {
