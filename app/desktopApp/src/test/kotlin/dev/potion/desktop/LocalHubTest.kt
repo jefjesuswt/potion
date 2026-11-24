@@ -1,11 +1,30 @@
 package dev.potion.desktop
 
+import dev.potion.shared.client.HubEndpoint
+import java.io.File
 import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 class LocalHubTest {
+    @Test fun parseaFlagsDeArranqueSinTocarConfigPorDefecto() {
+        val def = File("/tmp/def-cfg")
+        val plain = parseLaunchArgs(emptyArray(), def)
+        assertEquals(def, plain.configDir)
+        assertNull(plain.explicit)
+        assertNull(plain.discoverHome)
+
+        val byHome = parseLaunchArgs(arrayOf("--potion-home", "/tmp/demo-hub"), def)
+        assertEquals(File("/tmp/demo-hub/.desktop-config"), byHome.configDir)
+        assertEquals("/tmp/demo-hub", byHome.discoverHome)
+        assertNull(byHome.explicit)
+
+        val byUrl = parseLaunchArgs(arrayOf("--url", "ws://127.0.0.1:7399/ws", "--token", "tok123"), def)
+        assertEquals(HubEndpoint("ws://127.0.0.1:7399/ws", "tok123"), byUrl.explicit)
+        assertNull(byUrl.discoverHome)
+    }
+
     @Test fun leeTokenYPuertoDelHubLocal() {
         val home = Files.createTempDirectory("potion-home").toFile()
         assertNull(LocalHub.discover(mapOf("POTION_HOME" to home.path)))

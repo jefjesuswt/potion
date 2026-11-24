@@ -9,6 +9,7 @@ description: Verifica una tarjeta del tablero de Potion contra su feature map y 
 2. **Prepara el entorno** que pide el feature map (cuenta de prueba, datos, rama/worktree del owner).
 3. **Reproduce cada estado esperado** del feature map con la herramienta adecuada:
    - app Android → skill `control-android`;
+   - app de escritorio → skill `control-desktop` (tests `runComposeUiTest` por test tag y capturas);
    - web → `control-glass` (Chrome DevTools);
    - lógica → los tests del proyecto (el que falla primero y luego pasa).
 4. **Guarda evidencia** de cada estado (captura, video, salida de test, log) y adjúntala con `evidence_attach`.

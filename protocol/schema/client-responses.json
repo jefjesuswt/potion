@@ -1,5 +1,5 @@
 {
-  "protocolVersion": "0.21.0",
+  "protocolVersion": "0.22.0",
   "responses": {
     "hello": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -9045,6 +9045,183 @@
           "type": "null"
         }
       ]
+    },
+    "evals.run": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "number"
+        },
+        "basePersonaId": {
+          "type": "string"
+        },
+        "judgePersonaId": {
+          "type": "string"
+        },
+        "task": {
+          "type": "string"
+        },
+        "rubric": {
+          "type": "string"
+        },
+        "scores": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "score": {
+                "type": "number"
+              },
+              "reason": {
+                "type": "string"
+              },
+              "output": {
+                "type": "string"
+              },
+              "outcome": {
+                "type": "string",
+                "enum": [
+                  "success",
+                  "error",
+                  "interrupted",
+                  "timeout"
+                ]
+              }
+            },
+            "required": [
+              "label",
+              "score",
+              "reason",
+              "output",
+              "outcome"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "winner": {
+          "type": "string"
+        },
+        "blindMapping": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "judgeRaw": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "createdAt",
+        "task",
+        "rubric",
+        "scores",
+        "winner",
+        "blindMapping",
+        "judgeRaw"
+      ],
+      "additionalProperties": false
+    },
+    "evals.list": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "number"
+          },
+          "basePersonaId": {
+            "type": "string"
+          },
+          "judgePersonaId": {
+            "type": "string"
+          },
+          "task": {
+            "type": "string"
+          },
+          "rubric": {
+            "type": "string"
+          },
+          "scores": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "score": {
+                  "type": "number"
+                },
+                "reason": {
+                  "type": "string"
+                },
+                "output": {
+                  "type": "string"
+                },
+                "outcome": {
+                  "type": "string",
+                  "enum": [
+                    "success",
+                    "error",
+                    "interrupted",
+                    "timeout"
+                  ]
+                }
+              },
+              "required": [
+                "label",
+                "score",
+                "reason",
+                "output",
+                "outcome"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "winner": {
+            "type": "string"
+          },
+          "blindMapping": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "judgeRaw": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "createdAt",
+          "task",
+          "rubric",
+          "scores",
+          "winner",
+          "blindMapping",
+          "judgeRaw"
+        ],
+        "additionalProperties": false
+      }
     }
   }
 }

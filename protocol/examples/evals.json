@@ -1,0 +1,62 @@
+[
+  {
+    "id": "ev-1",
+    "createdAt": 1763999500000,
+    "basePersonaId": "kai",
+    "judgePersonaId": "rex",
+    "task": "Explica en pocas líneas qué es un git worktree.",
+    "rubric": "Claridad, precisión y brevedad sin relleno.",
+    "scores": [
+      {
+        "label": "soul-breve",
+        "score": 9,
+        "reason": "Directo al grano y exacto con los worktrees.",
+        "output": "Un git worktree crea otra carpeta de trabajo ligada al mismo repo sin duplicar el historial.",
+        "outcome": "success"
+      },
+      {
+        "label": "soul-actual",
+        "score": 4,
+        "reason": "Demasiado largo para la tarea pedida.",
+        "output": "Git tiene muchas herramientas útiles...",
+        "outcome": "success"
+      }
+    ],
+    "winner": "soul-breve",
+    "blindMapping": {
+      "A": "soul-breve",
+      "B": "soul-actual"
+    },
+    "judgeRaw": "{\"A\":{\"score\":9,\"reason\":\"Directo al grano y exacto con los worktrees.\"},\"B\":{\"score\":4,\"reason\":\"Demasiado largo para la tarea pedida.\"},\"winner\":\"A\"}"
+  },
+  {
+    "id": "ev-2",
+    "createdAt": 1763998000000,
+    "basePersonaId": "kai",
+    "judgePersonaId": "rex",
+    "task": "Resume los fallos de un log de Gradle en 3 puntos.",
+    "rubric": "Identificar la causa raíz y el archivo afectado.",
+    "scores": [
+      {
+        "label": "soul-actual",
+        "score": 8,
+        "reason": "Encuentra el archivo y resume bien.",
+        "output": "1. Falla compilación en Main.kt...",
+        "outcome": "success"
+      },
+      {
+        "label": "soul-conciso",
+        "score": 8,
+        "reason": "Misma precisión con formato similar.",
+        "output": "- Error en Main.kt línea 12...",
+        "outcome": "success"
+      }
+    ],
+    "winner": "tie",
+    "blindMapping": {
+      "A": "soul-conciso",
+      "B": "soul-actual"
+    },
+    "judgeRaw": "{\"A\":{\"score\":8,\"reason\":\"Misma precisión con formato similar.\"},\"B\":{\"score\":8,\"reason\":\"Encuentra el archivo y resume bien.\"},\"winner\":\"tie\"}"
+  }
+]

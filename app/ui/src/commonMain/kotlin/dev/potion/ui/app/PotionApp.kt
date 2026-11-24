@@ -293,7 +293,7 @@ private fun Workspace(graph: PotionGraph, connection: ConnectionState) {
                             SideDrawer.NewDebate -> NewDebateContent(personas, onStart = startDebate, onDismiss = { drawer = null }, Modifier.fillMaxHeight())
                             is SideDrawer.Persona -> PersonaEditorContent(
                                 load = d.id?.let { id -> suspend { graph.personas.profile(id) } },
-                                models = models, onSave = savePersona, onDismiss = { drawer = null }, modifier = Modifier.fillMaxHeight(),
+                                models = models, onSave = savePersona, onDismiss = { drawer = null }, modifier = Modifier.fillMaxHeight(), loadEvals = d.id?.let { id -> suspend { graph.personas.evals(id) } },
                             )
                         }
                     } }
@@ -304,7 +304,7 @@ private fun Workspace(graph: PotionGraph, connection: ConnectionState) {
                 SideDrawer.NewDebate -> NewDebateSheet(personas, onStart = startDebate, onDismiss = { drawer = null })
                 is SideDrawer.Persona -> PersonaEditorSheet(
                     load = d.id?.let { id -> suspend { graph.personas.profile(id) } },
-                    models = models, onSave = savePersona, onDismiss = { drawer = null },
+                    models = models, onSave = savePersona, onDismiss = { drawer = null }, loadEvals = d.id?.let { id -> suspend { graph.personas.evals(id) } },
                 )
                 null -> Unit
             }

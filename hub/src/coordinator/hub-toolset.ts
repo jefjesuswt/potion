@@ -1,6 +1,6 @@
 import { z, type ZodRawShape } from "zod";
 import type { CommandContext } from "../api/router.ts";
-import { ClientMessages, MEMORY_MAX, USER_MAX, type Card, type ClientMessageType, type PersonaProfile, type SessionSummary } from "../protocol/index.ts";
+import { ClientMessages, MEMORY_MAX, USER_MAX, type Card, type ClientMessageType, type EvalResult, type PersonaProfile, type SessionSummary } from "../protocol/index.ts";
 import type { HubTool } from "../runtime/agent-runtime.ts";
 import type { SessionQueries } from "../sessions/session-queries.ts";
 import { DomainError } from "../shared/domain-error.ts";
@@ -231,6 +231,20 @@ export class HubToolset {
         description: "Da un veredicto PASS, FAIL o BLOCKED sobre una tarjeta, apoyado en ids de evidencia.",
         input: ClientMessages["verdict.submit"].shape,
         run: (a, _h, ctx) => card("verdict.submit", a, ctx),
+      },
+      {
+        name: "eval_run",
+        description:
+          "Compara a ciegas dos variantes de soul.md para una persona con una tarea y una rúbrica (docs/decisions/0034). Devuelve ganador, notas (0–10) y el motivo del juez para cada variante.",
+        input: ClientMessages["evals.run"].shape,
+        run: async (a, _h, ctx) => {
+          const r = (await dispatch("evals.run", a, ctx)) as EvalResult;
+          return {
+            id: r.id,
+            winner: r.winner,
+            scores: r.scores.map((s) => ({ label: s.label, score: s.score, reason: s.reason, outcome: s.outcome })),
+          };
+        },
       },
     ];
   }

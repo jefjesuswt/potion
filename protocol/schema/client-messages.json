@@ -1,5 +1,5 @@
 {
-  "protocolVersion": "0.21.0",
+  "protocolVersion": "0.22.0",
   "messages": {
     "hello": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -1137,6 +1137,74 @@
         "sessionId",
         "taskId"
       ]
+    },
+    "evals.run": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "task": {
+          "type": "string",
+          "minLength": 1
+        },
+        "files": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "basePersonaId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "variants": {
+          "minItems": 2,
+          "maxItems": 2,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string",
+                "minLength": 1
+              },
+              "soul": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "label",
+              "soul"
+            ]
+          }
+        },
+        "judgePersonaId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "rubric": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "task",
+        "basePersonaId",
+        "variants",
+        "judgePersonaId",
+        "rubric"
+      ]
+    },
+    "evals.list": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "personaId": {
+          "type": "string"
+        }
+      }
     }
   }
 }

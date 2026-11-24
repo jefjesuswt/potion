@@ -21,6 +21,7 @@ import { parseMemoryIndex } from "../personas/persona-memory.ts";
 import type { GitChanges } from "../workspace/git-changes.ts";
 import type { TerminalService } from "../terminal/terminal-service.ts";
 import type { BackgroundTasks } from "../tasks/background-tasks.ts";
+import type { EvalRunner } from "../evals/eval-runner.ts";
 import { ApiError, type CommandContext, type HandlerMap } from "./router.ts";
 
 /** Handlers de personas. */
@@ -141,4 +142,10 @@ export const terminalHandlers = (terminals: TerminalService): HandlerMap => ({
 export const taskHandlers = (tasks: BackgroundTasks): HandlerMap => ({
   "tasks.list": () => tasks.list(),
   "task.output": ({ sessionId, taskId }) => tasks.output(sessionId, taskId),
+});
+
+/** Evals A/B de `soul.md` guardados en `<home>/evals`. */
+export const evalHandlers = (evals: EvalRunner): HandlerMap => ({
+  "evals.run": (req) => evals.run(req),
+  "evals.list": ({ personaId }) => evals.list(personaId),
 });
