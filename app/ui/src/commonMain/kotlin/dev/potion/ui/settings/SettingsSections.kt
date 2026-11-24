@@ -43,12 +43,20 @@ data class HubInfo(val url: String?, val connection: ConnectionState)
  * salen desactivados con una nota arriba.
  */
 @Composable
-fun SettingsSectionContent(section: SettingsSection, personas: List<PersonaSummary>, models: List<ModelOption>, hub: HubInfo, user: UserProfileAccess) {
+fun SettingsSectionContent(
+    section: SettingsSection,
+    personas: List<PersonaSummary>,
+    models: List<ModelOption>,
+    hub: HubInfo,
+    user: UserProfileAccess,
+    onEditPersona: (PersonaSummary) -> Unit = {},
+    onNewPersona: () -> Unit = {},
+) {
     when (section) {
         SettingsSection.You -> UserProfileSection(user)
         SettingsSection.General -> GeneralSection()
         SettingsSection.Providers -> ProvidersSection(models.count { it.runtime == OPENCODE })
-        SettingsSection.Personas -> PersonaSettings(personas, models)
+        SettingsSection.Personas -> PersonaSettings(personas, models, onEditPersona, onNewPersona)
         SettingsSection.Sessions -> SessionsSection()
         SettingsSection.Skills -> SkillsSection()
         SettingsSection.Evals -> EvalsSection()

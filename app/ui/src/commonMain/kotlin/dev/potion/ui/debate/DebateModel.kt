@@ -24,3 +24,14 @@ fun debateLine(d: Debate, personas: List<PersonaSummary>): String {
 
 /** Elegir personas para el grupo: el orden en que las tocas es el orden en que hablan. */
 fun toggleMember(picked: List<String>, id: String): List<String> = if (id in picked) picked - id else picked + id
+
+/** Filtra debates por tema o por el nombre de cualquiera de sus participantes. */
+fun filterDebates(debates: List<Debate>, personas: List<PersonaSummary>, query: String): List<Debate> {
+    val q = query.trim()
+    if (q.isEmpty()) return debates
+    val names = personas.associate { it.id to it.name }
+    return debates.filter { d ->
+        d.topic.contains(q, ignoreCase = true) ||
+            d.personaIds.any { id -> (names[id] ?: id).contains(q, ignoreCase = true) }
+    }
+}

@@ -1,8 +1,9 @@
 package dev.potion.ui.app
 
 import androidx.compose.foundation.background
-import androidx.compose.material3.IconButton
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -12,6 +13,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -20,6 +25,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.potion.shared.client.ConnectionState
+import dev.potion.ui.chat.ComposerMenu
+import dev.potion.ui.chat.MenuOption
+import dev.potion.ui.components.CircleButton
 import dev.potion.ui.components.PotionIcons
 import dev.potion.ui.components.SecondaryPill
 import dev.potion.ui.components.SearchBox
@@ -29,16 +37,40 @@ import dev.potion.ui.theme.PotionShapes
 /** Con conexión no se muestra nada: solo hace falta avisar cuando se pierde. */
 val ConnectionState.isOffline: Boolean get() = this is ConnectionState.Disconnected || (this is ConnectionState.Connecting && attempt > 1)
 
-/** Cabecera del sidebar: la búsqueda de personas y sesiones y "+" para una persona nueva. */
+/** Menú de "+": crear una persona o abrir un debate en grupo (móvil y escritorio). */
 @Composable
-fun SidebarHeader(query: String, onQuery: (String) -> Unit, onNewPersona: () -> Unit) {
-    val c = Potion.colors
+fun BoxScope.NewMenu(
+    expanded: Boolean,
+    canDebate: Boolean,
+    onDismiss: () -> Unit,
+    onNewPersona: () -> Unit,
+    onNewDebate: () -> Unit,
+) {
+    ComposerMenu(expanded, onDismiss, width = 220.dp) {
+        MenuOption("New persona", icon = PotionIcons.User) { onDismiss(); onNewPersona() }
+        MenuOption("New debate", icon = PotionIcons.Chat, enabled = canDebate) { onDismiss(); onNewDebate() }
+    }
+}
+
+/** Cabecera del sidebar: búsqueda tipo píldora y "+" redondo, como en la portada móvil. */
+@Composable
+fun SidebarHeader(
+    query: String,
+    onQuery: (String) -> Unit,
+    canDebate: Boolean,
+    onNewPersona: () -> Unit,
+    onNewDebate: () -> Unit,
+) {
+    var plusOpen by remember { mutableStateOf(false) }
     Row(
-        Modifier.fillMaxWidth().padding(start = 12.dp, end = 6.dp, top = 12.dp, bottom = 8.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp),
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        SearchBox(query, onQuery, "Search personas and sessions", Modifier.weight(1f))
-        IconButton(onNewPersona, Modifier.size(36.dp)) { Icon(PotionIcons.Plus, "New persona", Modifier.size(20.dp), tint = c.muted) }
+        SearchBox(query, onQuery, "Search personas, debates and sessions", Modifier.weight(1f))
+        Box {
+            CircleButton(PotionIcons.Plus, "New", { plusOpen = true }, size = 38.dp)
+            NewMenu(plusOpen, canDebate, { plusOpen = false }, onNewPersona, onNewDebate)
+        }
     }
 }
 

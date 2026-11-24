@@ -2,12 +2,14 @@ package dev.potion.ui.debate
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -45,24 +47,28 @@ fun DebateScreen(debate: Debate, personas: List<PersonaSummary>, onClose: () -> 
         ScreenHeader("Debate", onBack) {
             StatusPill(if (running) "Round ${debate.round + 1}" else "Closed", if (running) Tone.Info else Tone.Neutral)
         }
-        LazyColumn(Modifier.weight(1f), state = list, contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            item(key = "topic") {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(debate.topic, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    Text("${debate.personaIds.size} personas · up to ${debate.maxTurns} turns", style = MaterialTheme.typography.bodySmall, color = c.muted)
+        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+            LazyColumn(Modifier.widthIn(max = 760.dp).fillMaxSize(), state = list, contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                item(key = "topic") {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(debate.topic, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Text("${debate.personaIds.size} personas · up to ${debate.maxTurns} turns", style = MaterialTheme.typography.bodySmall, color = c.muted)
+                    }
+                }
+                debate.turns.forEachIndexed { i, t ->
+                    if (i == 0 || debate.turns[i - 1].round != t.round) item(key = "r${t.round}") { SectionLabel("Round ${t.round + 1}", Modifier.padding(top = 8.dp)) }
+                    item(key = "t$i") { TurnRow(t, personas.firstOrNull { it.id == t.personaId }) }
+                }
+                item(key = "status") {
+                    val speaking = debate.speaking?.let { id -> personas.firstOrNull { it.id == id } }
+                    if (running && speaking != null) Speaking(speaking)
+                    else debate.endedBy?.let { StatusPill(it.label(), Tone.Ok) }
                 }
             }
-            debate.turns.forEachIndexed { i, t ->
-                if (i == 0 || debate.turns[i - 1].round != t.round) item(key = "r${t.round}") { SectionLabel("Round ${t.round + 1}", Modifier.padding(top = 8.dp)) }
-                item(key = "t$i") { TurnRow(t, personas.firstOrNull { it.id == t.personaId }) }
-            }
-            item(key = "status") {
-                val speaking = debate.speaking?.let { id -> personas.firstOrNull { it.id == id } }
-                if (running && speaking != null) Speaking(speaking)
-                else debate.endedBy?.let { StatusPill(it.label(), Tone.Ok) }
-            }
         }
-        if (running) BottomAction("Close debate", onClose)
+        if (running) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            BottomAction("Close debate", onClose, Modifier.widthIn(max = 760.dp))
+        }
     }
 }
 

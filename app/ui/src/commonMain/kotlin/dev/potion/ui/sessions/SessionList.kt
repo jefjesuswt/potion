@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,19 +26,24 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.potion.shared.protocol.Debate
 import dev.potion.shared.protocol.PersonaSummary
 import dev.potion.shared.protocol.SessionState
 import dev.potion.shared.protocol.SessionSummary
+import dev.potion.ui.board.ago
 import dev.potion.ui.chat.modelLabel
 import dev.potion.ui.chat.sessionLabel
 import dev.potion.ui.components.PotionIcons
+import dev.potion.ui.debate.DebateItem
 import dev.potion.ui.mascot.Mascot
 import dev.potion.ui.persona.PersonaLooks
 import dev.potion.ui.persona.label
+import dev.potion.ui.persona.listMascot
 import dev.potion.ui.persona.roleLabel
 import dev.potion.ui.persona.toMascot
 import dev.potion.ui.theme.Potion
 import dev.potion.ui.theme.PotionShapes
+import kotlin.time.Clock
 
 /** Una persona con sus sesiones (las más recientes primero). */
 data class PersonaGroup(val persona: PersonaSummary, val sessions: List<SessionSummary>) {
@@ -72,7 +78,7 @@ fun filterGroups(groups: List<PersonaGroup>, query: String): List<PersonaGroup> 
     }
 }
 
-/** Qué hace un toque en una persona: plegada → muestra sus sesiones; desplegada → chat nuevo. */
+/** Sidebar de escritorio: debates arriba y debajo cada persona desplegable con sus sesiones. */
 @Composable
 fun SessionList(
     groups: List<PersonaGroup>,
@@ -86,12 +92,38 @@ fun SessionList(
     onNewSession: (PersonaSummary) -> Unit,
     onSelect: (SessionSummary) -> Unit,
     modifier: Modifier = Modifier,
+    debates: List<Debate> = emptyList(),
+    personas: List<PersonaSummary> = groups.map { it.persona },
+    selectedDebateId: String? = null,
+    onSelectDebate: (Debate) -> Unit = {},
+    onEditPersona: (PersonaSummary) -> Unit = {},
 ) {
+    val now = Clock.System.now().toEpochMilliseconds()
     LazyColumn(modifier, contentPadding = PaddingValues(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        if (groups.isEmpty()) {
-            item { Text("No personas yet. Create one in ~/.potion/personas.", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(16.dp)) }
+        if (debates.isNotEmpty()) {
+            item(key = "debates-header") {
+                Text(
+                    "Debates · ${debates.size}", style = MaterialTheme.typography.labelMedium, color = Potion.colors.muted,
+                    modifier = Modifier.padding(start = 16.dp, top = 4.dp, bottom = 4.dp),
+                )
+            }
+            items(debates, key = { "d:" + it.id }) { d ->
+                DebateItem(d, personas, ago(d.updatedAt, now), selected = d.id == selectedDebateId, compact = true) { onSelectDebate(d) }
+            }
+        }
+        if (groups.isEmpty() && debates.isEmpty()) {
+            item { Text("No personas yet. Create one with +.", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(16.dp)) }
         }
         groups.forEachIndexed { i, g ->
+            if (i == 0 && debates.isNotEmpty()) {
+                item(key = "personas-header") {
+                    Text(
+                        if (g.persona.role == "coordinador") "Coordinator" else "Personas",
+                        style = MaterialTheme.typography.labelMedium, color = Potion.colors.muted,
+                        modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 4.dp),
+                    )
+                }
+            }
             if (i == 1 && groups.first().persona.role == "coordinador") {
                 item(key = "team") {
                     Text(
@@ -102,7 +134,12 @@ fun SessionList(
             }
             val open = g.persona.id in expanded
             item(key = "p:" + g.persona.id) {
-                PersonaRow(g, open, pending = g.sessions.sumOf { pendingBySession[it.id] ?: 0 }) { onPersonaTap(g.persona) }
+                PersonaRow(
+                    g, open,
+                    pending = g.sessions.sumOf { pendingBySession[it.id] ?: 0 },
+                    onEdit = { onEditPersona(g.persona) },
+                    onClick = { onPersonaTap(g.persona) },
+                )
             }
             if (open) {
                 item(key = "new:" + g.persona.id) {
@@ -120,7 +157,7 @@ fun SessionList(
 }
 
 @Composable
-private fun PersonaRow(g: PersonaGroup, open: Boolean, pending: Int, onClick: () -> Unit) {
+private fun PersonaRow(g: PersonaGroup, open: Boolean, pending: Int, onEdit: () -> Unit, onClick: () -> Unit) {
     val c = Potion.colors
     val look = PersonaLooks.of(g.persona)
     val turn by animateFloatAsState(if (open) 0f else -90f)
@@ -128,7 +165,7 @@ private fun PersonaRow(g: PersonaGroup, open: Boolean, pending: Int, onClick: ()
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 8.dp).clip(PotionShapes.sm)
             .clickable(role = Role.Button, onClickLabel = if (open) "Hide ${g.persona.name}'s sessions" else "Show ${g.persona.name}'s sessions", onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 8.dp),
+            .padding(start = 8.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -152,6 +189,9 @@ private fun PersonaRow(g: PersonaGroup, open: Boolean, pending: Int, onClick: ()
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         }
+        IconButton(onEdit, Modifier.size(28.dp)) {
+            Icon(PotionIcons.Edit, "Edit ${g.persona.name}", Modifier.size(14.dp), tint = c.muted)
+        }
         Icon(PotionIcons.ChevronDown, null, Modifier.size(14.dp).rotate(turn), tint = c.muted)
     }
 }
@@ -160,7 +200,7 @@ private fun PersonaRow(g: PersonaGroup, open: Boolean, pending: Int, onClick: ()
 private fun SessionRow(s: SessionSummary, persona: PersonaSummary, selected: Boolean, pending: Int, onClick: () -> Unit) {
     val look = PersonaLooks.of(persona)
     SubRow(
-        { Mascot(look.shape, look.color, s.state.toMascot(), 18.dp) },
+        { Mascot(look.shape, look.color, s.state.listMascot(), 18.dp) },
         sessionLabel(s),
         if (pending > 0) "Waiting for permission ($pending)" else s.state.label() + if (s.parentSessionId != null) " · started by the coordinator" else "",
         selected, warn = pending > 0, onClick,

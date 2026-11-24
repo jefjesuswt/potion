@@ -43,7 +43,8 @@ fun PermissionsScreen(
             )
         }
         PageSection("Default mode per persona", "New sessions start in this mode. You can change it per session from the chat.") {
-            personas.forEachIndexed { i, p ->
+            if (personas.isEmpty()) SettingRow("No personas yet", "Create one with + to configure default permission modes.")
+            else personas.forEach { p ->
                 SettingRow(p.name, roleLabel(p.role)) { SettingValue(modeLabel(p.permissionMode)) }
             }
         }

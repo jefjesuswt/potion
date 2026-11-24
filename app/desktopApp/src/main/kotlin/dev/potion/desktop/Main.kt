@@ -1,11 +1,14 @@
 package dev.potion.desktop
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.painter.BitmapPainter
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.loadImageBitmap
 import androidx.compose.ui.res.useResource
-import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
@@ -20,6 +23,7 @@ fun main() {
     // Primer arranque en el equipo del hub: se empareja solo.
     if (endpoints.load() == null) LocalHub.discover()?.let(endpoints::save)
     val graph = PotionGraph(endpoints, FileSeqStore(File(dir, "last-seq")))
+    val uiScale = DesktopScale.detect()
 
     application {
         Window(
@@ -31,7 +35,11 @@ fun main() {
             // Sin foco, el hub manda push (ntfy) en vez de contar con que miras la ventana.
             val focused = LocalWindowInfo.current.isWindowFocused
             LaunchedEffect(focused) { graph.hub.setForeground(focused) }
-            PotionApp(graph)
+            val base = LocalDensity.current
+            val density = if (uiScale != 1f && base.density == 1f) Density(uiScale, base.fontScale) else base
+            CompositionLocalProvider(LocalDensity provides density) {
+                PotionApp(graph)
+            }
         }
     }
 }

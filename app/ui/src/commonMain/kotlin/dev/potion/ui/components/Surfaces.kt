@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -24,6 +25,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.potion.ui.theme.Potion
@@ -32,20 +34,22 @@ import dev.potion.ui.theme.PotionShapes
 // El estilo unificado (diseño "Potion unified", Claude Design): botones redondos, cabecera con título
 // grande, grupos en tarjetas de 20 dp y estados en píldoras de texto.
 
-/** Botón redondo de 44 dp sobre surface2 (atrás, menú, buscar, "+"). */
+/** Botón redondo sobre surface2 (atrás, menú, buscar, "+"). 44 dp en móvil; 38 dp en el sidebar. */
 @Composable
-fun CircleButton(icon: ImageVector, description: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun CircleButton(icon: ImageVector, description: String, onClick: () -> Unit, modifier: Modifier = Modifier, size: Dp = 44.dp) {
     Box(
-        modifier.size(44.dp).clip(CircleShape).background(Potion.colors.surface2).clickable(role = Role.Button, onClickLabel = description, onClick = onClick),
+        modifier.size(size).clip(CircleShape).background(Potion.colors.surface2).clickable(role = Role.Button, onClickLabel = description, onClick = onClick),
         contentAlignment = Alignment.Center,
-    ) { Icon(icon, description, Modifier.size(20.dp), tint = Potion.colors.fg) }
+    ) { Icon(icon, description, Modifier.size(if (size < 40.dp) 18.dp else 20.dp), tint = Potion.colors.fg) }
 }
 
 /** Cabecera de pantalla: atrás redondo, título grande en negrita y acciones redondas a la derecha. */
 @Composable
 fun ScreenHeader(title: String, onBack: (() -> Unit)?, modifier: Modifier = Modifier, actions: @Composable RowScope.() -> Unit = {}) {
     Row(
-        modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
+        modifier.fillMaxWidth()
+            .padding(horizontal = if (onBack == null) 24.dp else 16.dp, vertical = 12.dp)
+            .heightIn(min = 44.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         onBack?.let { CircleButton(PotionIcons.Back, "Back", it) }

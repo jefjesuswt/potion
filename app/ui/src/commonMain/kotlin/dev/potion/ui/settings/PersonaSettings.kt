@@ -30,6 +30,8 @@ import dev.potion.shared.protocol.PersonaSummary
 import dev.potion.ui.chat.effortLabel
 import dev.potion.ui.chat.modeLabel
 import dev.potion.ui.chat.modelLabel
+import dev.potion.ui.components.PrimaryPill
+import dev.potion.ui.components.SecondaryPill
 import dev.potion.ui.components.SettingRow
 import dev.potion.ui.components.SettingSwitch
 import dev.potion.ui.mascot.Mascot
@@ -40,19 +42,25 @@ import dev.potion.ui.theme.Potion
 import dev.potion.ui.theme.PotionShapes
 
 /**
- * Personas, como la ficha de un bot en Grok: arriba eliges a quién; debajo, su mascota grande y sus
- * campos (nombre, rol, modelo, esfuerzo, modo) y sus avisos. De solo lectura hasta que se pueda
- * escribir `persona.yaml` desde la app.
+ * Personas, como la ficha de un bot en Grok: arriba eliges a quién; debajo, su mascota grande, sus
+ * campos (nombre, rol, modelo, esfuerzo, modo) y los botones para editarla o crear una nueva.
  */
 @Composable
-internal fun PersonaSettings(personas: List<PersonaSummary>, models: List<ModelOption>) {
+internal fun PersonaSettings(
+    personas: List<PersonaSummary>,
+    models: List<ModelOption>,
+    onEditPersona: (PersonaSummary) -> Unit,
+    onNewPersona: () -> Unit,
+) {
     if (personas.isEmpty()) {
-        Text("This hub has no personas yet.", style = MaterialTheme.typography.bodyMedium, color = Potion.colors.muted)
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("This hub has no personas yet.", style = MaterialTheme.typography.bodyMedium, color = Potion.colors.muted)
+            PrimaryPill("New persona", onNewPersona)
+        }
         return
     }
     var selectedId by rememberSaveable { mutableStateOf(personas.first().id) }
     val p = personas.firstOrNull { it.id == selectedId } ?: personas.first()
-    ReadOnlyNote("~/.potion/personas/${p.id}/persona.yaml")
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         personas.forEach { PersonaChip(it, it.id == p.id) { selectedId = it.id } }
     }
@@ -61,6 +69,10 @@ internal fun PersonaSettings(personas: List<PersonaSummary>, models: List<ModelO
         Mascot(look.shape, look.color, MascotState.Idle, 96.dp, primary = look.primary)
         Text(p.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
         Text(roleLabel(p.role), style = MaterialTheme.typography.bodyMedium, color = Potion.colors.muted)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
+            PrimaryPill("Edit ${p.name}", { onEditPersona(p) })
+            SecondaryPill("New persona", onNewPersona)
+        }
     }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Field("Name", p.name)

@@ -21,6 +21,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -61,56 +62,54 @@ fun filterSections(query: String): List<SettingsSection> {
 }
 
 /**
- * Panel de ajustes, como el de configuración de Claude: un diálogo grande con la navegación (y su
- * búsqueda) a la izquierda y la sección a la derecha. En una pantalla estrecha ocupa todo y la
- * navegación es la primera página.
+ * Panel de ajustes en el área principal de escritorio (sin modal flotante): navegación con búsqueda a la
+ * izquierda y la sección elegida a la derecha.
+ */
+@Composable
+fun SettingsPane(
+    start: SettingsSection,
+    modifier: Modifier = Modifier,
+    onClose: (() -> Unit)? = null,
+    section: @Composable ColumnScope.(SettingsSection) -> Unit,
+) {
+    var current by remember(start) { mutableStateOf(start) }
+    var query by remember { mutableStateOf("") }
+    val c = Potion.colors
+    Row(modifier.fillMaxSize().background(c.bg)) {
+        Column(Modifier.width(232.dp).fillMaxHeight().background(c.surface).padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text("Settings", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 6.dp, top = 4.dp, bottom = 4.dp))
+            SearchBox(query, { query = it }, "Search settings", Modifier.fillMaxWidth().padding(vertical = 8.dp))
+            filterSections(query).forEach { s -> NavRow(s, selected = s == current) { current = s } }
+        }
+        VerticalDivider(color = c.border)
+        Column(Modifier.weight(1f).fillMaxHeight().background(c.bg)) {
+            ScreenHeader(current.label, onBack = null) {
+                onClose?.let { CloseButton(it) }
+            }
+            Box(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
+                Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 4.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(24.dp)) {
+                    section(current)
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Panel de ajustes en diálogo (móvil / estrecho): en pantallas estrechas ocupa toda la pantalla como una
+ * sola página desplazable ([AllSettings]); en anchas envuelve [SettingsPane].
  */
 @Composable
 fun SettingsDialog(start: SettingsSection, onDismiss: () -> Unit, section: @Composable ColumnScope.(SettingsSection) -> Unit) {
-    var current by remember { mutableStateOf(start) }
-    // Solo en estrecho: true = la lista de secciones, false = la sección abierta. Abrir Settings en el
-    // móvil empieza por la lista (como los ajustes de Android), para que se vean Evals y Skills & MCP.
-    var showNav by remember { mutableStateOf(start == SettingsSection.General) }
-    var query by remember { mutableStateOf("") }
     val c = Potion.colors
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         BoxWithConstraints {
             val narrow = maxWidth < 680.dp
             val w = if (narrow) maxWidth else (maxWidth - 64.dp).coerceAtMost(960.dp)
             val h = if (narrow) maxHeight else (maxHeight - 64.dp).coerceAtMost(680.dp)
-            Row(Modifier.width(w).height(h).clip(if (narrow) PotionShapes.xs else PotionShapes.xl).background(c.surface)) {
-                val nav = @Composable { m: Modifier ->
-                    Column(m.background(c.surface).padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("Settings", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f).padding(start = 6.dp))
-                            if (narrow) CloseButton(onDismiss)
-                        }
-                        SearchBox(query, { query = it }, "Search settings", Modifier.fillMaxWidth().padding(vertical = 8.dp))
-                        filterSections(query).forEach { s ->
-                            NavRow(s, selected = !narrow && s == current) { current = s; showNav = false }
-                        }
-                    }
-                }
-                if (!narrow) nav(Modifier.width(232.dp).fillMaxHeight())
-                if (narrow && showNav) {
-                    AllSettings(onDismiss, section)
-                } else {
-                    Column(Modifier.weight(1f).fillMaxHeight().background(c.bg)) {
-                        Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            if (narrow) IconButton({ showNav = true }) { Icon(PotionIcons.Back, "All settings", Modifier.size(20.dp)) }
-                            Text(
-                                current.label, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.weight(1f).padding(start = if (narrow) 0.dp else 20.dp, top = 12.dp, bottom = 4.dp),
-                            )
-                            CloseButton(onDismiss)
-                        }
-                        Box(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
-                            Column(Modifier.fillMaxWidth().padding(start = 28.dp, end = 28.dp, top = 8.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(28.dp)) {
-                                section(current)
-                            }
-                        }
-                    }
-                }
+            Box(Modifier.width(w).height(h).clip(if (narrow) PotionShapes.xs else PotionShapes.xl).background(c.surface)) {
+                if (narrow) AllSettings(onDismiss, section)
+                else SettingsPane(start, onClose = onDismiss, section = section)
             }
         }
     }

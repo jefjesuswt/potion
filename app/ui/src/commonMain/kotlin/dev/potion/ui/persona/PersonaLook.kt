@@ -36,6 +36,12 @@ fun SessionState?.toMascot(): MascotState = when (this) {
     SessionState.Idle, null -> MascotState.Idle
 }
 
+/** En una lista de sesiones, las que no hacen nada miran su chat; las demás muestran su estado. */
+fun SessionState?.listMascot(): MascotState = when (this) {
+    SessionState.Idle, SessionState.Stopped, null -> MascotState.Reading
+    else -> toMascot()
+}
+
 /** Texto del estado (los colores nunca van solos). */
 fun SessionState.label(): String = when (this) {
     SessionState.Queued -> "Queued"

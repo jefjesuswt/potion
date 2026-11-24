@@ -14,6 +14,7 @@ import dev.potion.shared.protocol.ModelOption
 import dev.potion.ui.settings.HubInfo
 import dev.potion.ui.settings.PermissionsScreen
 import dev.potion.ui.settings.SettingsDialog
+import dev.potion.ui.settings.SettingsPane
 import dev.potion.ui.settings.SettingsSection
 import dev.potion.ui.settings.SettingsSectionContent
 import dev.potion.ui.settings.UserProfileAccess
@@ -27,10 +28,13 @@ internal fun NavScreen(
     boardDeps: BoardDeps,
     personas: List<PersonaSummary>,
     sessions: List<SessionSummary>,
+    models: List<ModelOption>,
     recentFolders: List<String>,
     connection: ConnectionState,
     wide: Boolean,
     onOpenSession: (String) -> Unit,
+    onEditPersona: (PersonaSummary) -> Unit,
+    onNewPersona: () -> Unit,
     onBack: (() -> Unit)?,
 ) {
     val actions = LocalActions.current
@@ -44,8 +48,14 @@ internal fun NavScreen(
                 onOpenSession = onOpenSession, onBack = onBack,
             )
         }
-        // Se abren en el panel de ajustes ([settingsSection]); aquí no llegan.
-        NavItem.Evals, NavItem.Skills, NavItem.Settings -> Unit
+        NavItem.Evals, NavItem.Skills, NavItem.Settings -> {
+            val endpoint by graph.endpoint.collectAsState()
+            val user = remember(graph) { UserProfileAccess(graph.personas::userProfile, graph.personas::saveUserProfile) }
+            val start = item.settingsSection() ?: SettingsSection.General
+            SettingsPane(start) { section ->
+                SettingsSectionContent(section, personas, models, HubInfo(endpoint?.url, connection), user, onEditPersona, onNewPersona)
+            }
+        }
     }
 }
 
@@ -64,9 +74,13 @@ internal fun SettingsRoute(
     models: List<ModelOption>,
     connection: ConnectionState,
     start: SettingsSection,
+    onEditPersona: (PersonaSummary) -> Unit,
+    onNewPersona: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val endpoint by graph.endpoint.collectAsState()
     val user = remember(graph) { UserProfileAccess(graph.personas::userProfile, graph.personas::saveUserProfile) }
-    SettingsDialog(start, onDismiss) { section -> SettingsSectionContent(section, personas, models, HubInfo(endpoint?.url, connection), user) }
+    SettingsDialog(start, onDismiss) { section ->
+        SettingsSectionContent(section, personas, models, HubInfo(endpoint?.url, connection), user, onEditPersona, onNewPersona)
+    }
 }

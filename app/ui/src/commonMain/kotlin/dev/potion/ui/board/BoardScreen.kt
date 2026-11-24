@@ -148,7 +148,7 @@ private fun BoardHeader(projects: List<String>, query: BoardQuery, onQuery: (Boa
         CircleButton(PotionIcons.Plus, "New card", onNewCard)
     }
     if (filters) Row(
-        Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 6.dp),
+        Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         BoardFilter.entries.forEach { f -> SegmentChip(f.label, selected = f == query.filter) { onQuery(query.copy(filter = f)) } }
