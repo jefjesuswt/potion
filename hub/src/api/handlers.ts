@@ -1,3 +1,4 @@
+import { repoHealth } from "../workspace/repo-health.ts";
 import type { GateService } from "../gates/gate-service.ts";
 import { HARNESS_PATH, HarnessError, type harnessFile } from "../gates/harness.ts";
 import type { CardReview } from "../board/card-review.ts";
@@ -78,6 +79,7 @@ export const permissionHandlers = (permissions: PermissionBroker): HandlerMap =>
 export const workspaceHandlers = (folders: FolderBrowser, github: GithubRepos, files: FileSearch): HandlerMap => ({
   "fs.list": ({ path, showHidden }) => folders.list(path, showHidden),
   "fs.files": ({ dir, query, limit }) => ({ files: files.search(dir, query, limit) }),
+  "fs.health": ({ dir }) => repoHealth(dir),
   "github.repos": () => github.list(),
   "github.clone": ({ repo, parentDir }) => github.clone(repo, parentDir),
 });

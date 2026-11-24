@@ -2,6 +2,8 @@ package dev.potion.ui.board
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import dev.potion.shared.protocol.VerdictValue
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -62,6 +64,8 @@ fun CardDetail(
     onReview: (PersonaSummary) -> Unit,
     /** Vuelve a correr un gate (nombre) sin el resto. */
     onRerunGate: (String) -> Unit = {},
+    /** Convierte un fallo (veredicto FAIL o comentario) en una tarjeta de regla de capa 3. */
+    onMakeRule: (String) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val c = Potion.colors
@@ -89,9 +93,9 @@ fun CardDetail(
                 MoveMenu(card.status, onMove)
                 if (card.status == CardStatus.Review) ReviewMenu(reviewers(personas), onReview)
             }
-            if (card.verdicts.isNotEmpty()) SectionTitle("Agent review") { card.verdicts.forEach { VerdictRow(it, personas, now) } }
+            if (card.verdicts.isNotEmpty()) SectionTitle("Agent review") { card.verdicts.forEach { v -> VerdictRow(v, personas, now, onMakeRule.takeIf { v.verdict == VerdictValue.FAIL }) } }
             SectionTitle("Comments") {
-                card.comments.forEach { cm -> Note("${actorName(cm.by, personas)} · ${ago(cm.createdAt, now)}", cm.text) }
+                card.comments.forEach { cm -> Note("${actorName(cm.by, personas)} · ${ago(cm.createdAt, now)}", cm.text, onMakeRule) }
                 CommentComposer(searchFiles, onComment)
             }
         }
@@ -131,7 +135,7 @@ private fun MoveMenu(current: CardStatus, onMove: (CardStatus) -> Unit) {
 }
 
 @Composable
-private fun VerdictRow(v: Verdict, personas: List<PersonaSummary>, now: Long) {
+private fun VerdictRow(v: Verdict, personas: List<PersonaSummary>, now: Long, onMakeRule: ((String) -> Unit)?) {
     val by = actorName(v.by, personas) + ((v.by as? dev.potion.shared.protocol.Actor.Session)?.let { " · ${it.sessionId}" } ?: "")
     Column(
         Modifier.fillMaxWidth().background(Potion.colors.surface, PotionShapes.md).padding(horizontal = 12.dp, vertical = 10.dp),
@@ -142,6 +146,7 @@ private fun VerdictRow(v: Verdict, personas: List<PersonaSummary>, now: Long) {
             Text("$by · ${ago(v.createdAt, now)}", style = MaterialTheme.typography.bodySmall, color = Potion.colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Text(v.reason, style = MaterialTheme.typography.bodyMedium)
+        onMakeRule?.let { RuleLink { it(v.reason) } }
     }
 }
 
@@ -170,11 +175,21 @@ fun evidenceIcon(e: Evidence): ImageVector = when (evidenceView(e.fileName)) {
 }
 
 @Composable
-private fun Note(header: String, text: String) {
+private fun Note(header: String, text: String, onMakeRule: (String) -> Unit) {
     Column(Modifier.fillMaxWidth().background(Potion.colors.surface, PotionShapes.md).padding(horizontal = 12.dp, vertical = 10.dp)) {
         Text(header, style = MaterialTheme.typography.bodySmall, color = Potion.colors.muted)
         MarkdownText(text, style = MaterialTheme.typography.bodyMedium)
+        RuleLink { onMakeRule(text) }
     }
+}
+
+/** "Turn into rule": que el fallo acabe en un check que rompe el build (SPEC §13), no en una nota. */
+@Composable
+private fun RuleLink(onClick: () -> Unit) {
+    Text(
+        "Turn into rule", Modifier.padding(top = 4.dp).clip(PotionShapes.xs).clickable(role = Role.Button, onClick = onClick),
+        style = MaterialTheme.typography.labelSmall, color = Potion.colors.muted,
+    )
 }
 
 

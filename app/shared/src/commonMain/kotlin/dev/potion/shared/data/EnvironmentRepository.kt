@@ -6,6 +6,8 @@ import dev.potion.shared.protocol.FsFilesPayload
 import dev.potion.shared.protocol.FsListPayload
 import dev.potion.shared.protocol.GithubClonePayload
 import dev.potion.shared.protocol.GithubRepo
+import dev.potion.shared.protocol.FsHealthPayload
+import dev.potion.shared.protocol.RepoHealth
 import dev.potion.shared.protocol.Requests
 import dev.potion.shared.protocol.RuntimeCommandsPayload
 import dev.potion.shared.protocol.SlashCommand
@@ -17,6 +19,9 @@ class EnvironmentRepository(private val api: HubApi) {
         api.call(Requests.FsList, FsListPayload(path, showHidden.takeIf { it }))
 
     /** Archivos de [dir] (rutas relativas) que encajan con [query], para referenciarlos con @. */
+    /** Qué tiene el repo para verificarse solo: harness, linter, tests, feature maps y CI. */
+    suspend fun health(dir: String): RepoHealth = api.call(Requests.FsHealth, FsHealthPayload(dir))
+
     suspend fun files(dir: String, query: String): List<String> = api.call(Requests.FsFiles, FsFilesPayload(dir, query)).files
 
     /** Comandos de barra que el harness [runtime] entiende en [dir] (los suyos, los del proyecto y los del usuario). */

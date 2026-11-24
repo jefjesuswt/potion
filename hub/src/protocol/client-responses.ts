@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { Card } from "./board.ts";
-import { Harness, HarnessRunResult } from "./harness.ts";
+import { Harness, HarnessRunResult, RepoHealth } from "./harness.ts";
 import { Debate } from "./debate.ts";
 import { ModelOption, RuntimeUsage, SlashCommand } from "./session-settings.ts";
 import type { ClientMessageType } from "./client-messages.ts";
@@ -42,6 +42,7 @@ export const ClientResponses = {
   "permissions.list": z.array(PermissionRequest),
   "permission.respond": Empty,
   "fs.list": FolderListing,
+  "fs.health": RepoHealth,
   "fs.files": z.object({ files: z.array(z.string()) }),
   "github.repos": z.array(GithubRepo),
   "github.clone": z.object({ path: z.string() }),

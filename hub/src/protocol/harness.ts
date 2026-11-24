@@ -22,3 +22,16 @@ export type Harness = z.infer<typeof Harness>;
 /** Resultado de probar un harness sin tarjeta (`harness.run`). */
 export const HarnessRunResult = z.object({ passed: z.boolean(), steps: z.array(GateStep) });
 export type HarnessRunResult = z.infer<typeof HarnessRunResult>;
+
+/** Un punto del chequeo de salud de un repo: qué se busca, si está y dónde (o qué falta). */
+export const HealthCheck = z.object({
+  id: z.enum(["harness", "lint", "tests", "featureMap", "ci"]),
+  label: z.string(),
+  ok: z.boolean(),
+  detail: z.string(),
+});
+export type HealthCheck = z.infer<typeof HealthCheck>;
+
+/** `fs.health`: lo que tiene el repo para verificarse solo (capas 2 y 3) y su stack. */
+export const RepoHealth = z.object({ dir: z.string(), stack: z.array(z.string()), checks: z.array(HealthCheck) });
+export type RepoHealth = z.infer<typeof RepoHealth>;

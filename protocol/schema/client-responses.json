@@ -1,5 +1,5 @@
 {
-  "protocolVersion": "0.16.0",
+  "protocolVersion": "0.17.0",
   "responses": {
     "hello": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -1090,6 +1090,61 @@
         "parent",
         "home",
         "entries"
+      ],
+      "additionalProperties": false
+    },
+    "fs.health": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "dir": {
+          "type": "string"
+        },
+        "stack": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "checks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "enum": [
+                  "harness",
+                  "lint",
+                  "tests",
+                  "featureMap",
+                  "ci"
+                ]
+              },
+              "label": {
+                "type": "string"
+              },
+              "ok": {
+                "type": "boolean"
+              },
+              "detail": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "label",
+              "ok",
+              "detail"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "dir",
+        "stack",
+        "checks"
       ],
       "additionalProperties": false
     },
