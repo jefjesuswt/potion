@@ -25,6 +25,10 @@ class TaskRepository(private val api: HubApi, scope: CoroutineScope) {
     /** El final de su salida; null si la sesión ya no vive y no se puede leer. */
     suspend fun output(task: BackgroundTask): TaskOutput? = api.call(Requests.TaskOutputGet, TaskOutputPayload(task.sessionId, task.taskId))
 
+    /** Detiene una tarea en curso (idempotente si ya terminó). */
+    suspend fun stop(task: BackgroundTask): BackgroundTask =
+        api.call(Requests.TaskStop, TaskOutputPayload(task.sessionId, task.taskId)).also { upsert(it) }
+
     private fun upsert(t: BackgroundTask) = _tasks.update { list ->
         val same = { o: BackgroundTask -> o.sessionId == t.sessionId && o.taskId == t.taskId }
         if (list.any(same)) list.map { if (same(it)) t else it } else listOf(t) + list

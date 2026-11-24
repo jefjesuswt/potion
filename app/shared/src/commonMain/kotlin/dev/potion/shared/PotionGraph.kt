@@ -14,6 +14,7 @@ import dev.potion.shared.data.KtorPairingHttp
 import dev.potion.shared.data.PermissionRepository
 import dev.potion.shared.data.PersonaRepository
 import dev.potion.shared.data.QuotaRepository
+import dev.potion.shared.data.RoutineRepository
 import dev.potion.shared.data.SessionRepository
 import dev.potion.shared.data.TaskRepository
 import dev.potion.shared.data.TerminalRepository
@@ -63,6 +64,7 @@ class PotionGraph(
     val workspace = WorkspaceRepository(hub)
     val board = BoardRepository(hub, scope)
     val debates = DebateRepository(hub, scope)
+    val routines = RoutineRepository(hub, scope)
     val terminal = TerminalRepository(hub)
     val tasks = TaskRepository(hub, scope)
     val pairing = PairingRepository(hub, pairingHttp)

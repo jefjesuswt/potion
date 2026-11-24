@@ -5,6 +5,7 @@ import { Debate } from "./debate.ts";
 import { ErrorCode } from "./error-codes.ts";
 import { EffortLevel, PermissionMode, SessionSettings } from "./session-settings.ts";
 import { BackgroundTask } from "./terminal.ts";
+import { Routine } from "./routine.ts";
 
 export const PersonaSummary = z.object({
   id: z.string(),
@@ -89,6 +90,9 @@ export const HubMessages = {
   "terminal.exit": z.object({ terminalId: z.string(), exitCode: z.number().nullable() }),
   /** Una tarea en segundo plano de un agente empezó o cambió de estado. */
   "task.changed": BackgroundTask,
+  /** Una rutina se creó, actualizó o cambió su última corrida. */
+  "routine.changed": Routine,
+  "routine.deleted": z.object({ routineId: z.string() }),
   notice: z.object({ level: z.enum(["info", "warning", "error"]), message: z.string() }),
 } as const;
 

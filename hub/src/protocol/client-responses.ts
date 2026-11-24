@@ -7,6 +7,7 @@ import type { ClientMessageType } from "./client-messages.ts";
 import { PersonaProfile, UserProfile } from "./persona-config.ts";
 import { BackgroundTask, TaskOutput, TerminalInfo } from "./terminal.ts";
 import { EvalResult } from "./eval.ts";
+import { Routine, RoutineRun } from "./routine.ts";
 import { FolderListing, GithubRepo, HubMessages, MemoryNote, WorkspaceChanges, PermissionRequest, PersonaSummary, SessionSummary } from "./hub-messages.ts";
 
 /** Respuesta sin contenido: `ack.result` es null. */
@@ -77,8 +78,14 @@ export const ClientResponses = {
   "tasks.list": z.array(BackgroundTask),
   /** null: la sesión ya no está viva y no se puede leer. */
   "task.output": TaskOutput.nullable(),
+  "task.stop": BackgroundTask,
   "evals.run": EvalResult,
   "evals.list": z.array(EvalResult),
+  "routines.list": z.array(Routine),
+  "routine.save": Routine,
+  "routine.delete": Empty,
+  "routine.run": RoutineRun,
+  "routine.runs": z.array(RoutineRun),
 } as const satisfies Record<ClientMessageType, z.ZodType>;
 
 export type ClientResponse<T extends ClientMessageType> = z.infer<(typeof ClientResponses)[T]>;

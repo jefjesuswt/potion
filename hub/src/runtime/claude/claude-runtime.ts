@@ -64,11 +64,15 @@ export class ClaudeRuntime implements AgentRuntime {
       try {
         for await (const message of q) {
           const task = tasks.map(message);
-          if (task) cb.onTask?.(task, async () => {
-            // ponytail: el SDK 0.3.330 lo implementa (control `get_task_output`) pero no lo declara en Query.
-            const r = await (q as unknown as TaskOutputReader).getTaskOutput(task.taskId);
-            return { output: r.output, truncated: r.truncated };
-          });
+          if (task) cb.onTask?.(
+            task,
+            async () => {
+              // ponytail: el SDK 0.3.330 lo implementa (control `get_task_output`) pero no lo declara en Query.
+              const r = await (q as unknown as TaskOutputReader).getTaskOutput(task.taskId);
+              return { output: r.output, truncated: r.truncated };
+            },
+            () => q.stopTask(task.taskId),
+          );
           for (const item of mapper.map(message)) {
             if (item.type === "event") cb.onEvent(item.event);
             else if (item.type === "runtime_session_id") cb.onRuntimeSessionId(item.id);

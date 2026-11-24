@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { dirname, join } from "node:path";
 import { createHubBus } from "./hub-events.ts";
 import { Router } from "./api/router.ts";
-import { boardHandlers, changesHandlers, debateHandlers, evalHandlers, harnessHandlers, modelHandlers, personaHandlers, permissionHandlers, sessionHandlers, taskHandlers, terminalHandlers, workspaceHandlers } from "./api/handlers.ts";
+import { boardHandlers, changesHandlers, debateHandlers, evalHandlers, harnessHandlers, modelHandlers, personaHandlers, permissionHandlers, routineHandlers, sessionHandlers, taskHandlers, terminalHandlers, workspaceHandlers } from "./api/handlers.ts";
 import { TerminalService } from "./terminal/terminal-service.ts";
 import { bunPty, type PtySpawn } from "./terminal/pty.ts";
 import { BackgroundTasks } from "./tasks/background-tasks.ts";
@@ -22,6 +22,8 @@ import { workspaceFingerprint } from "./gates/workspace-fingerprint.ts";
 import { DebateService } from "./debates/debate-service.ts";
 import { CardRepository } from "./store/card-repository.ts";
 import { DebateRepository } from "./store/debate-repository.ts";
+import { RoutineRepository } from "./store/routine-repository.ts";
+import { RoutineService } from "./routines/routine-service.ts";
 import { resolveRuntimeLimits } from "./config/config.ts";
 import { startWsServer } from "./api/ws-server.ts";
 import type { TokenStore } from "./api/token-store.ts";
@@ -228,6 +230,8 @@ export function createHub(o: HubOptions) {
     store: new DebateRepository(db),
   });
   debates.start();
+  const routines = new RoutineService({ store: new RoutineRepository(db), personas: { exists: (id) => personas.get(id) !== null }, sessions: { start: (i, a) => sessions.start(i, a) }, bus });
+  routines.start();
   const evidenceLinks = new EvidenceLinks({ board, secret: randomBytes(32).toString("hex") });
   const pairingPins = new PairingPinStore(o.tokens.token);
   const pairingUrl = () => resolveReachableWsUrl({ host: o.host, port: server?.port ?? o.port, pushHubUrl: o.push?.hubUrl });
@@ -244,6 +248,7 @@ export function createHub(o: HubOptions) {
     .register(terminalHandlers(terminals))
     .register(taskHandlers(backgroundTasks))
     .register(evalHandlers(evals))
+    .register(routineHandlers(routines))
     .register(workspaceHandlers(o.folders ?? new FolderBrowser(), o.github ?? new GithubRepos(), new FileSearch()))
     .register({ "pairing.info": () => ({ wsUrl: pairingUrl().wsUrl, ...pairingPins.create() }) });
 
@@ -267,12 +272,7 @@ export function createHub(o: HubOptions) {
   const server = startWsServer({ router, tokens: o.tokens, bus, events, permissions, quota, presence, routes, helloTimeoutMs: o.helloTimeoutMs }, o.host, o.port);
 
   return {
-    server,
-    sessions,
-    queries: sessionQueries,
-    board,
-    debates,
-    bus,
+    server, sessions, queries: sessionQueries, board, debates, routines, bus,
     url: `ws://${server.hostname}:${server.port}/ws`,
     createPairing() {
       const { wsUrl, isLocalOnly } = pairingUrl();
@@ -280,6 +280,7 @@ export function createHub(o: HubOptions) {
       return { wsUrl, isLocalOnly, pin, expiresAt };
     },
     async close() {
+      routines.stop();
       sessions.stopAll();
       terminals.closeAll();
       // ponytail: tope de espera. En Bun 1.3.14 para Windows, stop() no resuelve nunca si el servidor

@@ -1,6 +1,6 @@
 import { z, type ZodRawShape } from "zod";
 import type { CommandContext } from "../api/router.ts";
-import { ClientMessages, MEMORY_MAX, USER_MAX, type Card, type ClientMessageType, type EvalResult, type PersonaProfile, type SessionSummary } from "../protocol/index.ts";
+import { ClientMessages, MEMORY_MAX, USER_MAX, type Card, type ClientMessageType, type EvalResult, type PersonaProfile, type Routine, type SessionSummary } from "../protocol/index.ts";
 import type { HubTool } from "../runtime/agent-runtime.ts";
 import type { SessionQueries } from "../sessions/session-queries.ts";
 import { DomainError } from "../shared/domain-error.ts";
@@ -245,6 +245,30 @@ export class HubToolset {
             scores: r.scores.map((s) => ({ label: s.label, score: s.score, reason: s.reason, outcome: s.outcome })),
           };
         },
+      },
+      {
+        name: "routines_list",
+        description: "Lista las rutinas programadas (opcionalmente de una persona).",
+        input: ClientMessages["routines.list"].shape,
+        run: async (a, _h, ctx) => ((await dispatch("routines.list", a, ctx)) as Routine[]).map((r) => ({ id: r.id, name: r.name, personaId: r.personaId, enabled: r.enabled, nextRunAt: r.nextRunAt, lastStatus: r.lastStatus })),
+      },
+      {
+        name: "routine_save",
+        description: "Crea o actualiza una rutina programada (daily, weekly o interval en minutos).",
+        input: ClientMessages["routine.save"].shape,
+        run: (a, _h, ctx) => dispatch("routine.save", a, ctx),
+      },
+      {
+        name: "routine_delete",
+        description: "Borra una rutina programada y su historial.",
+        input: ClientMessages["routine.delete"].shape,
+        run: (a, _h, ctx) => dispatch("routine.delete", a, ctx),
+      },
+      {
+        name: "routine_run",
+        description: "Lanza ahora una rutina programada y devuelve su corrida.",
+        input: ClientMessages["routine.run"].shape,
+        run: (a, _h, ctx) => dispatch("routine.run", a, ctx),
       },
     ];
   }

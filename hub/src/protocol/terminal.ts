@@ -41,4 +41,5 @@ export type TaskOutput = z.infer<typeof TaskOutput>;
 export const TaskMessages = {
   "tasks.list": z.object({}),
   "task.output": z.object({ sessionId: z.string(), taskId: z.string() }),
+  "task.stop": z.object({ sessionId: z.string(), taskId: z.string() }),
 } as const;

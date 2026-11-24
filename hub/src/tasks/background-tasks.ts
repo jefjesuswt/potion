@@ -1,11 +1,12 @@
 import type { HubBus } from "../hub-events.ts";
 import type { BackgroundTask, TaskOutput } from "../protocol/index.ts";
 import type { TaskReport } from "../runtime/agent-runtime.ts";
+import { DomainError } from "../shared/domain-error.ts";
 
 /** ponytail: en memoria y con tope; al reiniciar el hub se pierden (los procesos que las corrían también). */
 const MAX_TASKS = 100;
 
-type Entry = { task: BackgroundTask; read?: () => Promise<TaskOutput> };
+type Entry = { task: BackgroundTask; read?: () => Promise<TaskOutput>; stop?: () => Promise<void> };
 
 /**
  * Comandos que los agentes dejaron corriendo en segundo plano, para la lista del sidebar.
@@ -23,7 +24,7 @@ export class BackgroundTasks {
     return [...this.tasks.values()].map((e) => e.task).sort((a, b) => b.startedAt - a.startedAt);
   }
 
-  report(sessionId: string, r: TaskReport, read?: () => Promise<TaskOutput>): void {
+  report(sessionId: string, r: TaskReport, read?: () => Promise<TaskOutput>, stop?: () => Promise<void>): void {
     const k = key(sessionId, r.taskId);
     const prev = this.tasks.get(k);
     if (!prev && r.status !== "running") return; // una tarea que no vimos empezar (p. ej. en primer plano)
@@ -36,9 +37,20 @@ export class BackgroundTasks {
       startedAt: prev?.task.startedAt ?? this.now(),
       endedAt: status === "running" ? null : (prev?.task.endedAt ?? this.now()),
     };
-    this.tasks.set(k, { task, read: read ?? prev?.read });
+    this.tasks.set(k, { task, read: read ?? prev?.read, stop: status === "running" ? (stop ?? prev?.stop) : undefined });
     this.prune();
     this.bus.emit("task.changed", task);
+  }
+
+  /** Detiene una tarea en curso (idempotente si ya acabó). */
+  async stop(sessionId: string, taskId: string): Promise<BackgroundTask> {
+    const entry = this.tasks.get(key(sessionId, taskId));
+    if (!entry) throw new DomainError("not_found", "Task not found.");
+    if (entry.task.status !== "running") return entry.task;
+    if (!entry.stop) throw new DomainError("invalid", "This task can't be stopped.");
+    await entry.stop();
+    this.report(sessionId, { taskId, status: "stopped" });
+    return this.tasks.get(key(sessionId, taskId))!.task;
   }
 
   /** El proceso de la sesión terminó: sus tareas vivas mueren con él y ya no se puede leer su salida. */
@@ -46,6 +58,7 @@ export class BackgroundTasks {
     for (const e of [...this.tasks.values()]) {
       if (e.task.sessionId !== sessionId) continue;
       e.read = undefined;
+      e.stop = undefined;
       if (e.task.status === "running") this.report(sessionId, { taskId: e.task.taskId, status: "stopped" });
     }
   }

@@ -118,4 +118,35 @@ describe("tareas en segundo plano", () => {
     expect(m.map(sys({ subtype: "task_notification", task_id: "f", status: "completed", output_file: "", summary: "" }))).toEqual({ taskId: "f", status: "completed" });
     expect(m.map(sys({ subtype: "task_notification", task_id: "a", status: "completed", output_file: "", summary: "" }))).toBeNull();
   });
+
+  test("task.stop detiene la tarea, emite task.changed, es idempotente y solo lo llama la app", async () => {
+    const t = await start();
+    const s = (await t.client.request("session.start", { personaId: "kai", projectDir: t.projectDir, text: "hola" })) as { id: string };
+    const cb = t.runtime.last.cb;
+    let stoppedCalls = 0;
+    cb.onTask!(
+      { taskId: "b2", description: "sleep 60", status: "running" },
+      async () => ({ output: "", truncated: false }),
+      async () => { stoppedCalls++; },
+    );
+    await t.client.waitFor("task.changed", (p) => p.taskId === "b2");
+
+    const stopped = (await t.client.request("task.stop", { sessionId: s.id, taskId: "b2" })) as { status: string; endedAt: number | null };
+    expect(stoppedCalls).toBe(1);
+    expect(stopped.status).toBe("stopped");
+    expect(stopped.endedAt).toBeNumber();
+    expect(await t.client.waitFor("task.changed", (p) => p.taskId === "b2" && p.status === "stopped")).toMatchObject({ status: "stopped" });
+
+    // Idempotente si ya está detenida.
+    await t.client.request("task.stop", { sessionId: s.id, taskId: "b2" });
+    expect(stoppedCalls).toBe(1);
+
+    // Tarea inexistente -> not_found.
+    expect(await rejectionOf(t.client.request("task.stop", { sessionId: s.id, taskId: "no" }))).toMatchObject({ code: "not_found" });
+
+    // Un agente no puede llamar a task.stop.
+    const { taskHandlers } = await import("../src/api/handlers.ts");
+    const agent: CommandContext = { actor: { kind: "session", sessionId: s.id, personaId: "kai" } };
+    expect(() => taskHandlers({} as never)["task.stop"]!({ sessionId: s.id, taskId: "b2" }, agent)).toThrow(/Only the app/);
+  });
 });

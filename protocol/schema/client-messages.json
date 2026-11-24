@@ -1,5 +1,5 @@
 {
-  "protocolVersion": "0.22.0",
+  "protocolVersion": "0.23.0",
   "messages": {
     "hello": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -1138,6 +1138,22 @@
         "taskId"
       ]
     },
+    "task.stop": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "sessionId": {
+          "type": "string"
+        },
+        "taskId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "sessionId",
+        "taskId"
+      ]
+    },
     "evals.run": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -1205,6 +1221,184 @@
           "type": "string"
         }
       }
+    },
+    "routines.list": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "personaId": {
+          "type": "string"
+        }
+      }
+    },
+    "routine.save": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "routine": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "personaId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "projectDir": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "prompt": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 8000
+            },
+            "schedule": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "daily"
+                    },
+                    "hour": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 23
+                    },
+                    "minute": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 59
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "hour",
+                    "minute"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "weekly"
+                    },
+                    "dayOfWeek": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 6
+                    },
+                    "hour": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 23
+                    },
+                    "minute": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 59
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "dayOfWeek",
+                    "hour",
+                    "minute"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "interval"
+                    },
+                    "everyMinutes": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 10080
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "everyMinutes"
+                  ]
+                }
+              ]
+            },
+            "enabled": {
+              "default": true,
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "name",
+            "personaId",
+            "prompt",
+            "schedule"
+          ]
+        }
+      },
+      "required": [
+        "routine"
+      ]
+    },
+    "routine.delete": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "routineId": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "routineId"
+      ]
+    },
+    "routine.run": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "routineId": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "routineId"
+      ]
+    },
+    "routine.runs": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "routineId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "limit": {
+          "default": 20,
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        }
+      },
+      "required": [
+        "routineId"
+      ]
     }
   }
 }

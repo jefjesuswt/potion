@@ -29,6 +29,11 @@ class TerminalTasksRepositoryTest {
         api.messages.emit(HubMessage.TaskChanged(task("a", TaskStatus.Failed)))
         runCurrent()
         assertEquals(listOf("b" to TaskStatus.Running, "a" to TaskStatus.Failed), repo.tasks.value.map { it.taskId to it.status })
+
+        api.answers["task.stop"] = CompletableDeferred(ProtocolJson.encodeToJsonElement(BackgroundTask.serializer(), task("b", TaskStatus.Stopped, at = 2)))
+        val stopped = repo.stop(task("b", at = 2))
+        assertEquals(TaskStatus.Stopped, stopped.status)
+        assertEquals(listOf("b" to TaskStatus.Stopped, "a" to TaskStatus.Failed), repo.tasks.value.map { it.taskId to it.status })
     }
 
     @Test fun abrirLaTerminalOtraVezSeReenganchaALaMismaShellYCerrarlaEmpiezaDeCero() = runTest {
