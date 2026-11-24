@@ -41,11 +41,11 @@ internal fun FeedbackLoopCard(card: Card, personas: List<PersonaSummary>) {
         SectionLabel("Feedback loop")
         Row(Modifier.fillMaxWidth()) {
             loopSteps(card).forEachIndexed { i, step ->
-                val (bg, fg, mark) = when (step.state) {
-                    StepState.Done -> Triple(c.okBg, c.ok, "✓")
-                    StepState.Failed -> Triple(c.errBg, c.err, "✕")
-                    StepState.Current -> Triple(c.infoBg, c.info, "${i + 1}")
-                    StepState.Todo -> Triple(c.surface2, c.muted, "${i + 1}")
+                val (bg, fg) = step.state.colors()
+                val mark = when (step.state) {
+                    StepState.Done -> "✓"
+                    StepState.Failed -> "✕"
+                    else -> "${i + 1}"
                 }
                 Column(
                     Modifier.weight(1f).semantics(mergeDescendants = true) { contentDescription = "${step.stage.label}: ${step.state.name.lowercase()}" },

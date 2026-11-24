@@ -84,7 +84,7 @@ fun CardDetail(
             Row(verticalAlignment = Alignment.CenterVertically) { Assignees(card.assignees, personas) }
             card.blockedReason?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = c.warn) }
             if (card.body.isNotBlank()) Text(card.body, style = MaterialTheme.typography.bodyMedium)
-            card.gateRun?.let { GateRunCard(it, onRerun = onRerunGate) }
+            card.gateRun?.let { GateRunCard(it, onRerun = onRerunGate, failures = card.gateFailures) }
             GateHistory(card.gateHistory, card.gateRun, now)
             FeedbackLoopCard(card, personas)
             FeatureMapCard(card)
