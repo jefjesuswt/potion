@@ -57,8 +57,8 @@ export interface RuntimeCallbacks {
   askPermission(ask: PermissionAsk, signal: AbortSignal): Promise<PermissionAnswer>;
   /** Modelos que el runtime sabe usar (opcional: solo si puede consultarlos). */
   onModels?(models: ModelOption[]): void;
-  /** Tareas en segundo plano (opcional), con cómo leer el final de su salida mientras la sesión vive. */
-  onTask?(task: TaskReport, readOutput?: () => Promise<TaskOutput>): void;
+  /** Tareas en segundo plano (opcional), con cómo leer su salida o detenerlas mientras la sesión vive. */
+  onTask?(task: TaskReport, readOutput?: () => Promise<TaskOutput>, stop?: () => Promise<void>): void;
 }
 
 /** Una sesión viva de agente. */

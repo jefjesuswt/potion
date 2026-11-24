@@ -42,6 +42,10 @@ sealed interface HubMessage {
     @Serializable data class TerminalExit(val terminalId: String, val exitCode: Int? = null) : HubMessage
     /** Una tarea en segundo plano de un agente empezó o cambió de estado. */
     data class TaskChanged(val task: BackgroundTask) : HubMessage
+    /** Una rutina se creó, actualizó o terminó una corrida. */
+    data class RoutineChanged(val routine: Routine) : HubMessage
+    /** Una rutina se borró. */
+    @Serializable data class RoutineDeleted(val routineId: String) : HubMessage
     /** Un tipo que esta versión de la app no conoce: se ignora. */
     data class Unknown(val type: String) : HubMessage
 }
@@ -65,6 +69,8 @@ object HubMessageCodec {
             "terminal.output" -> json.decodeFromJsonElement<HubMessage.TerminalOutput>(p)
             "terminal.exit" -> json.decodeFromJsonElement<HubMessage.TerminalExit>(p)
             "task.changed" -> HubMessage.TaskChanged(json.decodeFromJsonElement(p))
+            "routine.changed" -> HubMessage.RoutineChanged(json.decodeFromJsonElement(p))
+            "routine.deleted" -> json.decodeFromJsonElement<HubMessage.RoutineDeleted>(p)
             else -> HubMessage.Unknown(raw.type)
         }
     }

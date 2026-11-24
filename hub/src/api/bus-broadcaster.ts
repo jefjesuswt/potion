@@ -15,6 +15,8 @@ const FORWARDED: (keyof HubEvents & HubMessageType)[] = [
   "terminal.output",
   "terminal.exit",
   "task.changed",
+  "routine.changed",
+  "routine.deleted",
 ];
 
 /** Reenvía los eventos del bus a todos los clientes autenticados. */

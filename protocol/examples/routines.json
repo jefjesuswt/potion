@@ -1,0 +1,56 @@
+[
+  {
+    "id": "rt-daily-audit",
+    "name": "Auditoría diaria",
+    "personaId": "ada",
+    "projectDir": "/home/jeffrey/coding/proyectos/potion",
+    "prompt": "Revisa el tablero y resume las tarjetas bloqueadas.",
+    "schedule": {
+      "kind": "daily",
+      "hour": 9,
+      "minute": 0
+    },
+    "enabled": true,
+    "lastRunAt": 1763990000000,
+    "nextRunAt": 1764076400000,
+    "lastStatus": "success",
+    "createdAt": 1763900000000,
+    "updatedAt": 1763990000000
+  },
+  {
+    "id": "rt-weekly-cleanup",
+    "name": "Limpieza semanal",
+    "personaId": "kai",
+    "projectDir": null,
+    "prompt": "Revisa ramas viejas de worktrees.",
+    "schedule": {
+      "kind": "weekly",
+      "dayOfWeek": 1,
+      "hour": 10,
+      "minute": 30
+    },
+    "enabled": true,
+    "lastRunAt": null,
+    "nextRunAt": 1764599400000,
+    "lastStatus": null,
+    "createdAt": 1763950000000,
+    "updatedAt": 1763950000000
+  },
+  {
+    "id": "rt-interval-ping",
+    "name": "Chequeo de gates",
+    "personaId": "kai",
+    "projectDir": "/home/jeffrey/coding/proyectos/potion",
+    "prompt": "Ejecuta los gates rápidos y reporta si algo falla.",
+    "schedule": {
+      "kind": "interval",
+      "everyMinutes": 60
+    },
+    "enabled": false,
+    "lastRunAt": 1763980000000,
+    "nextRunAt": null,
+    "lastStatus": "error",
+    "createdAt": 1763960000000,
+    "updatedAt": 1763980000000
+  }
+]

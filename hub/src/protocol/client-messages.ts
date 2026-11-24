@@ -6,6 +6,7 @@ import { PersonaProfile, UserProfile } from "./persona-config.ts";
 import { SessionSettings } from "./session-settings.ts";
 import { TaskMessages, TerminalMessages } from "./terminal.ts";
 import { EvalMessages } from "./eval.ts";
+import { RoutineMessages } from "./routine.ts";
 
 /** Mensajes app → hub. Cada uno va en un sobre `{ type, id, payload }` y se responde con `ack` o `error`. */
 export const ClientMessages = {
@@ -135,6 +136,7 @@ export const ClientMessages = {
   ...TerminalMessages,
   ...TaskMessages,
   ...EvalMessages,
+  ...RoutineMessages,
 } as const;
 
 export type ClientMessageType = keyof typeof ClientMessages;

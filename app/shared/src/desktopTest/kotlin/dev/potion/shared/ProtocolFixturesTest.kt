@@ -78,6 +78,19 @@ class ProtocolFixturesTest {
         assertEquals(listOf(9.0, 4.0), list.first().scores.map { it.score })
     }
 
+    @Test fun rutinas() {
+        val list = read("routines.json", ListSerializer(dev.potion.shared.protocol.Routine.serializer()))
+        assertEquals(3, list.size)
+        assertEquals(
+            listOf(
+                dev.potion.shared.protocol.RoutineSchedule.Daily(9, 0),
+                dev.potion.shared.protocol.RoutineSchedule.Weekly(1, 10, 30),
+                dev.potion.shared.protocol.RoutineSchedule.Interval(60),
+            ),
+            list.map { it.schedule },
+        )
+    }
+
     @Test fun sessionEventsCubrenTodosLosTipos() {
         val list = read("session-events.json", ListSerializer(SessionEventEnvelope.serializer()))
         val kinds = list.map { it.event::class }.toSet()

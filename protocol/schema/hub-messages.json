@@ -1,5 +1,5 @@
 {
-  "protocolVersion": "0.22.0",
+  "protocolVersion": "0.23.0",
   "messages": {
     "welcome": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -1245,6 +1245,169 @@
         "status",
         "startedAt",
         "endedAt"
+      ]
+    },
+    "routine.changed": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "personaId": {
+          "type": "string"
+        },
+        "projectDir": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "prompt": {
+          "type": "string"
+        },
+        "schedule": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "daily"
+                },
+                "hour": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 23
+                },
+                "minute": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 59
+                }
+              },
+              "required": [
+                "kind",
+                "hour",
+                "minute"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "weekly"
+                },
+                "dayOfWeek": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 6
+                },
+                "hour": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 23
+                },
+                "minute": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 59
+                }
+              },
+              "required": [
+                "kind",
+                "dayOfWeek",
+                "hour",
+                "minute"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "interval"
+                },
+                "everyMinutes": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 10080
+                }
+              },
+              "required": [
+                "kind",
+                "everyMinutes"
+              ]
+            }
+          ]
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "lastRunAt": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "nextRunAt": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "lastStatus": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "running",
+                "success",
+                "error",
+                "interrupted"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "createdAt": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "personaId",
+        "projectDir",
+        "prompt",
+        "schedule",
+        "enabled",
+        "lastRunAt",
+        "nextRunAt",
+        "lastStatus",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "routine.deleted": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "routineId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "routineId"
       ]
     },
     "notice": {

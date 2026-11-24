@@ -58,7 +58,7 @@ export class RuntimeEventBridge {
       onRuntimeSessionId: (id) => this.d.sessions.setRuntimeSessionId(sessionId, id),
       onQuota: (q) => this.d.quota.update(q),
       onModels: (m) => this.d.models.update(m),
-      onTask: (task, read) => this.d.tasks.report(sessionId, task, read),
+      onTask: (task, read, stop) => this.d.tasks.report(sessionId, task, read, stop),
       onExit: (error) => {
         this.d.tasks.sessionEnded(sessionId);
         hooks.onExit(error);
