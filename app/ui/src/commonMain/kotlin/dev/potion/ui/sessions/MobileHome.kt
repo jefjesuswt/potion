@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import dev.potion.shared.protocol.PersonaSummary
 import dev.potion.shared.protocol.SessionSummary
 import dev.potion.ui.app.NewMenu
+import dev.potion.ui.persona.PersonaMascot
 import dev.potion.ui.board.ago
 import dev.potion.ui.chat.sessionLabel
 import dev.potion.ui.components.CircleButton
@@ -160,7 +161,7 @@ private fun PersonaBubble(g: PersonaGroup, onClick: () -> Unit, onLongClick: () 
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         // Arriba todas duermen; lo que hacen se ve en la lista de abajo.
-        Mascot(look.shape, look.color, MascotState.Sleeping, 72.dp, primary = look.primary)
+        PersonaMascot(look, MascotState.Sleeping, 72.dp, primary = look.primary)
         Text(g.persona.name, style = MaterialTheme.typography.bodyMedium, color = Potion.colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
     }
 }
@@ -174,7 +175,7 @@ private fun SessionItem(s: SessionSummary, persona: PersonaSummary, pending: Int
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Mascot(look.shape, look.color, s.state.listMascot(), 44.dp)
+        PersonaMascot(look, s.state.listMascot(), 44.dp)
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(sessionLabel(s), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))

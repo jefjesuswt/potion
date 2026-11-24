@@ -13,6 +13,7 @@ import dev.potion.ui.environment.recentFolders
 import dev.potion.ui.chat.sessionLabel
 import dev.potion.ui.pairing.normalizeHubUrl
 import dev.potion.ui.persona.PersonaLooks
+import dev.potion.ui.mascot.MascotHat
 import dev.potion.ui.persona.listMascot
 import dev.potion.ui.sessions.PersonaGroup
 import dev.potion.shared.protocol.CardStatus
@@ -64,6 +65,16 @@ class UiLogicTest {
         assertEquals("flask", PersonaLooks.of(ada).shape)
         assertEquals(true, PersonaLooks.of(ada).primary)
         assertEquals("teal", PersonaLooks.of(kai).color)
+    }
+
+    @Test fun cadaRolLlevaSuSombrero() {
+        fun hat(role: String) = PersonaLooks.of(PersonaSummary("x", "X", role, "m", null, null)).hat
+        assertEquals(MascotHat.Captain, hat("coordinador"))
+        assertEquals(MascotHat.HardHat, hat("worker"))
+        assertEquals(MascotHat.Detective, hat("verificador"))
+        assertEquals(MascotHat.GradCap, hat("revisor"))
+        assertEquals(MascotHat.None, hat("disenadora"))
+        assertEquals(MascotHat.None, PersonaLooks.of(null as PersonaSummary?).hat)
     }
 
     @Test fun elTituloDeSesionNoRepiteLaPersona() {

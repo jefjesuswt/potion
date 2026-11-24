@@ -23,6 +23,7 @@ import dev.potion.shared.protocol.Debate
 import dev.potion.shared.protocol.DebateStatus
 import dev.potion.shared.protocol.PersonaSummary
 import dev.potion.ui.mascot.Mascot
+import dev.potion.ui.persona.PersonaMascot
 import dev.potion.ui.mascot.MascotState
 import dev.potion.ui.persona.PersonaLooks
 import dev.potion.ui.theme.Potion
@@ -90,7 +91,7 @@ private fun DebateAvatars(debate: Debate, personas: List<PersonaSummary>, compac
         debate.personaIds.take(3).forEachIndexed { i, id ->
             val look = PersonaLooks.of(personas.firstOrNull { it.id == id })
             val state = if (running && id == debate.speaking) MascotState.Running else MascotState.Reading
-            Mascot(look.shape, look.color, state, size, Modifier.padding(start = (i * step).dp, top = (if (i == 1) drop else i * stepY).dp))
+            PersonaMascot(look, state, size, Modifier.padding(start = (i * step).dp, top = (if (i == 1) drop else i * stepY).dp))
         }
     }
 }

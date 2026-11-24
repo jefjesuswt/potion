@@ -29,6 +29,7 @@ import dev.potion.shared.protocol.PermissionDecision
 import dev.potion.shared.protocol.PermissionRequest
 import dev.potion.shared.protocol.PersonaSummary
 import dev.potion.ui.components.GroupCard
+import dev.potion.ui.persona.PersonaMascot
 import dev.potion.ui.components.PrimaryPill
 import dev.potion.ui.components.SecondaryPill
 import dev.potion.ui.mascot.Mascot
@@ -61,8 +62,8 @@ fun PermissionCard(
     GroupCard(modifier.border(1.dp, c.warnFill.copy(alpha = 0.5f), PotionShapes.lg).semantics { liveRegion = LiveRegionMode.Polite }) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             val look = PersonaLooks.of(persona)
-            Mascot(
-                look.shape, look.color, MascotState.WaitingPermission, 36.dp,
+            PersonaMascot(
+                look, MascotState.WaitingPermission, 36.dp,
                 primary = look.primary,
                 expression = MascotExpression.Surprised,
                 cue = MascotCue(MascotAction.Jump, request.requestId.hashCode().toLong()),

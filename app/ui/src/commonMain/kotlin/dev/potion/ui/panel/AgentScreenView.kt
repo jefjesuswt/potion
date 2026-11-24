@@ -29,6 +29,7 @@ import dev.potion.shared.protocol.PersonaSummary
 import dev.potion.shared.protocol.SessionSummary
 import dev.potion.shared.transcript.Transcript
 import dev.potion.ui.mascot.Mascot
+import dev.potion.ui.persona.PersonaMascot
 import dev.potion.ui.persona.PersonaLooks
 import dev.potion.ui.persona.label
 import dev.potion.ui.persona.toMascot
@@ -83,7 +84,7 @@ private fun StatusCard(s: SessionSummary, persona: PersonaSummary?, transcript: 
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Mascot(look.shape, look.color, s.state.toMascot(), 40.dp, primary = look.primary)
+        PersonaMascot(look, s.state.toMascot(), 40.dp, primary = look.primary)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text("${persona?.name ?: s.personaId} · ${s.state.label()}", style = MaterialTheme.typography.titleSmall)
             val line = when {

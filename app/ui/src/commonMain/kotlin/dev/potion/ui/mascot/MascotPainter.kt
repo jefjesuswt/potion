@@ -29,6 +29,7 @@ internal fun DrawScope.drawMascot(
     primary: Boolean,
     ring: Color,
     dark: Boolean,
+    outfit: MascotOutfit = MascotOutfit.None,
 ) {
     val m = frame.motion
     val ink = frame.ink
@@ -39,7 +40,7 @@ internal fun DrawScope.drawMascot(
         withXf(a.xf, pivot) {
             withXf(m.hop, pivot) {
                 withXf(m.bob, pivot) {
-                    withXf(m.breathe, pivot) { drawHead(shape, tier, frame, a.yaw, a.pitch, pivot) }
+                    withXf(m.breathe, pivot) { drawHead(shape, tier, frame, a.yaw, a.pitch, pivot, outfit) }
                 }
                 drawBubbles(shape, tier, m.overlay(MascotOverlay.Bubbles), ink.fill)
                 drawCueOverlays(shape, tier, m, ink.fill, ring)
@@ -55,15 +56,22 @@ internal fun DrawScope.drawMascot(
  * ([BODY_TURN]) y se aplasta un poco al cabecear; la cara, que va por delante, se corre hacia donde mira
  * (sin) y se aplana (cos), sin salirse nunca del cuerpo. De espaldas (|yaw| > 90°) no se ve la cara.
  */
-private fun DrawScope.drawHead(shape: MascotShape, tier: SizeTier, frame: MascotFrame, yawDeg: Float, pitchDeg: Float, pivot: Offset) {
+private fun DrawScope.drawHead(shape: MascotShape, tier: SizeTier, frame: MascotFrame, yawDeg: Float, pitchDeg: Float, pivot: Offset, outfit: MascotOutfit) {
     val yaw = yawDeg * (PI.toFloat() / 180f)
     val pitch = pitchDeg * (PI.toFloat() / 180f)
     val cy = cos(yaw)
     val cp = cos(pitch)
     val narrow = 1f - (1f - abs(cy)) * BODY_TURN
     val squash = 1f - (1f - cp) * PITCH_SQUASH / (1f - cos(PI.toFloat() / 6f))
-    scale(narrow, squash.coerceIn(0.85f, 1f), pivot) { drawBody(shape, tier, frame.ink, frame.motion.satTy) }
-    if (cy <= 0.05f) return // de espaldas
+    val bodySy = squash.coerceIn(0.85f, 1f)
+    scale(narrow, bodySy, pivot) { drawBody(shape, tier, frame.ink, frame.motion.satTy) }
+    // El sombrero va encima de todo (también de espaldas); apenas se corre al girar porque está en lo alto.
+    val drawHat = {
+        scale(narrow, bodySy, pivot) {
+            drawOutfit(OutfitArt.hat(outfit.hat), OutfitAnchors.hat(shape), dx = sin(yaw) * HAT_SHIFT, dy = sin(pitch) * HAT_SHIFT_Y)
+        }
+    }
+    if (cy <= 0.05f) { drawHat(); return } // de espaldas
 
     val eyes = frame.eyes
     val eyeCenter = Offset(shape.eyes.x, shape.eyes.y)
@@ -74,13 +82,24 @@ private fun DrawScope.drawHead(shape: MascotShape, tier: SizeTier, frame: Mascot
     val faceX = (sin(yaw) * FACE_DEPTH + eyes.lookX).coerceIn(-maxX, maxX) - eyes.lookX
     val maxY = shape.halo.radius * 0.45f
     val faceY = (-sin(pitch) * FACE_DEPTH_Y + eyes.lookY).coerceIn(-maxY, maxY) - eyes.lookY
+    // La prenda del cuello va por delante, como la cara: se corre y se aplana con ella.
+    translate(faceX * NECK_FOLLOW, faceY * NECK_FOLLOW) {
+        drawOutfit(OutfitArt.neck(outfit.neck), OutfitAnchors.neck(shape), sx = 0.55f + 0.45f * cy, sy = cp.coerceAtLeast(0.3f))
+    }
     translate(faceX, faceY) {
         scale(0.55f + 0.45f * cy, cp.coerceAtLeast(0.3f), eyeCenter) {
             drawEyes(shape, tier, eyes, frame.ink.eye)
             frame.motion.overlay(MascotOverlay.Sweat).firstOrNull()?.let { drawSweat(shape, it, frame.ink.eye) }
         }
     }
+    drawHat()
 }
+
+/** Cuánto se corre el sombrero al girar la cabeza (poco: está en lo alto) y al cabecear. */
+private const val HAT_SHIFT = 5f
+private const val HAT_SHIFT_Y = 3f
+/** La prenda del cuello acompaña a la cara un poco menos (está más abajo, más cerca del borde). */
+private const val NECK_FOLLOW = 0.8f
 
 /** Cuánto se estrecha el cuerpo al girar del todo (0 = nada, 1 = como un disco plano). */
 private const val BODY_TURN = 0.35f

@@ -3,10 +3,11 @@ package dev.potion.ui.persona
 import dev.potion.shared.protocol.PersonaProfile
 import dev.potion.shared.protocol.PersonaSummary
 import dev.potion.shared.protocol.SessionState
+import dev.potion.ui.mascot.MascotHat
 import dev.potion.ui.mascot.MascotState
 
-/** Cómo se ve una persona: forma y color de su mascota, y si es el coordinador (estrella). */
-data class PersonaLook(val shape: String, val color: String, val primary: Boolean)
+/** Cómo se ve una persona: forma y color de su mascota, si es el coordinador (estrella) y el sombrero de su rol. */
+data class PersonaLook(val shape: String, val color: String, val primary: Boolean, val hat: MascotHat = MascotHat.None)
 
 object PersonaLooks {
     // persona.yaml todavía solo tiene `color` con nombres genéricos (DIRECTION.md §7: falta `avatar`).
@@ -15,6 +16,11 @@ object PersonaLooks {
         "pink" to "orchid", "green" to "moss", "orange" to "ember", "gray" to "slate", "grey" to "slate", "black" to "ink",
     )
     private val shapeByRole = mapOf("coordinador" to "flask", "worker" to "circle", "verificador" to "triangle", "revisor" to "hexagon")
+    /** Un sombrero por rol (ADR 0023). Los roles propios van sin sombrero. */
+    private val hatByRole = mapOf(
+        "coordinador" to MascotHat.Captain, "worker" to MascotHat.HardHat,
+        "verificador" to MascotHat.Detective, "revisor" to MascotHat.GradCap,
+    )
     private val fallbackColors = listOf("teal", "azure", "violet", "orchid", "moss", "ember", "honey", "berry")
 
     fun of(p: PersonaProfile): PersonaLook = of(PersonaSummary(p.id, p.name, p.role, p.model, p.color, p.shape))
@@ -22,7 +28,7 @@ object PersonaLooks {
     fun of(p: PersonaSummary?): PersonaLook {
         if (p == null) return PersonaLook("circle", "slate", primary = false)
         val color = p.color?.let { legacyColors[it] ?: it } ?: fallbackColors[(p.id.hashCode() and 0x7fffffff) % fallbackColors.size]
-        return PersonaLook(p.shape ?: shapeByRole[p.role] ?: "circle", color, primary = p.role == "coordinador")
+        return PersonaLook(p.shape ?: shapeByRole[p.role] ?: "circle", color, primary = p.role == "coordinador", hatByRole[p.role] ?: MascotHat.None)
     }
 }
 

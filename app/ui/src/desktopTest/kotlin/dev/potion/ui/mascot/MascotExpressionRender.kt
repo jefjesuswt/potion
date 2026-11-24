@@ -97,6 +97,56 @@ class MascotExpressionRender {
     }
 
     @Test
+    fun outfits() {
+        if (!on) return
+        val shapes = listOf("flask" to "violet", "circle" to "teal", "triangle" to "orchid", "hexagon" to "honey", "drop" to "berry", "slime" to "moss", "square" to "azure", "cloud" to "ember")
+        val wear = MascotHat.entries.map { MascotOutfit(hat = it) } + MascotNeckwear.entries.drop(1).map { MascotOutfit(neck = it) }
+        val names = MascotHat.entries.map { it.name } + MascotNeckwear.entries.drop(1).map { it.name }
+        png("sombreros.png", wear.size * 96 + 140, shapes.size * 96 + 40) {
+            Column(Modifier.background(bg).padding(8.dp)) {
+                Row { Box(Modifier.size(120.dp, 22.dp)); names.forEach { BasicText(it, Modifier.size(96.dp, 22.dp), style = label) } }
+                shapes.forEach { (shape, color) ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        BasicText(shape, Modifier.size(120.dp, 22.dp), style = label)
+                        wear.forEach { o ->
+                            val inp = input(shape, color, 64).copy(outfit = o)
+                            val a = MascotAnimator(Random(1)).also { it.frame(0, inp) }
+                            Still(a, inp, 64) { 1000 }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /** Los cuatro roles con su sombrero, moviéndose: mirar, saltar, desmayarse, girar. */
+    @Test
+    fun outfitsMoving() {
+        if (!on) return
+        val cast = listOf(
+            Triple("flask", "violet", MascotHat.Captain), Triple("circle", "teal", MascotHat.HardHat),
+            Triple("triangle", "orchid", MascotHat.Detective), Triple("hexagon", "honey", MascotHat.GradCap),
+        )
+        val acts = listOf(MascotAction.LookAround, MascotAction.Jump, MascotAction.Spin, MascotAction.Laugh)
+        gif("sombreros.gif", 4 * 130 + 16, 2 * 150 + 16, frames = 80, stepMs = 40) { time ->
+            Column(Modifier.background(bg).padding(8.dp)) {
+                listOf(72, 28).forEach { size ->
+                    Row {
+                        cast.forEachIndexed { i, (shape, color, hat) ->
+                            val act = acts[i]
+                            Box(Modifier.size(130.dp, 150.dp), contentAlignment = Alignment.Center) {
+                                val inp = input(shape, color, size).copy(outfit = MascotOutfit(hat))
+                                val a = androidx.compose.runtime.remember { MascotAnimator(Random(3)).also { it.frame(0, inp) } }
+                                Still(a, inp.copy(cue = MascotCue(act, time() / MascotActions.of(act).durationMs.toLong().coerceAtLeast(1) + 2)), size) { time() + 1 }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
     fun headTurns() {
         if (!on) return
         val looks = listOf("front" to MascotLook(0f, 0f), "right" to MascotLook(1f, 0f), "left" to MascotLook(-1f, 0f), "up" to MascotLook(0f, -1f),
