@@ -7,6 +7,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.io.File
 import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.nio.file.attribute.PosixFilePermissions
 
 /** Guarda el emparejamiento en ~/.config/potion (permisos 0600: el token da acceso al hub). */
@@ -38,5 +39,6 @@ internal fun writePrivate(file: File, text: String) {
     val tmp = File(file.parentFile, file.name + ".tmp")
     tmp.writeText(text)
     runCatching { Files.setPosixFilePermissions(tmp.toPath(), PosixFilePermissions.fromString("rw-------")) }
-    tmp.renameTo(file)
+    // renameTo no reemplaza un archivo existente en Windows: el emparejamiento nuevo se perdía.
+    Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
 }

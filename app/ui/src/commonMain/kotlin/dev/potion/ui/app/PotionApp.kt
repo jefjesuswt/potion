@@ -144,7 +144,7 @@ private fun Workspace(graph: PotionGraph, connection: ConnectionState) {
     var settingsAt by remember { mutableStateOf<SettingsSection?>(null) }
     var drawer by remember { mutableStateOf<SideDrawer?>(null) }
     val debates by graph.debates.debates.collectAsState()
-    val deps = remember(graph) { ChatDeps(graph.sessions, graph.transcripts, graph.permissions, graph.models, graph.quota) }
+    val deps = remember(graph) { ChatDeps(graph.sessions, graph.transcripts, graph.permissions, graph.models, graph.quota, graph.board) }
     val boardDeps = remember(graph) { BoardDeps(graph.board, graph.evidence, graph.sessions) }
     val cards by graph.board.cards.collectAsState()
 

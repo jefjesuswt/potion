@@ -31,6 +31,9 @@ import dev.potion.shared.protocol.PersonaSummary
 import dev.potion.shared.protocol.SessionState
 import dev.potion.shared.protocol.SessionSummary
 import dev.potion.shared.transcript.Transcript
+import dev.potion.shared.data.BoardRepository
+import dev.potion.ui.board.GateRunCard
+import dev.potion.ui.theme.Potion
 import dev.potion.ui.components.LocalActions
 import dev.potion.ui.persona.PersonaMascot
 import dev.potion.ui.mascot.Mascot
@@ -39,7 +42,7 @@ import dev.potion.ui.persona.expression
 import dev.potion.ui.persona.toMascot
 
 /** Lo que el chat necesita del hub. */
-class ChatDeps(val sessions: SessionRepository, val transcripts: TranscriptRepository, val permissions: PermissionRepository, val models: ModelRepository, val quota: QuotaRepository)
+class ChatDeps(val sessions: SessionRepository, val transcripts: TranscriptRepository, val permissions: PermissionRepository, val models: ModelRepository, val quota: QuotaRepository, val board: BoardRepository)
 
 @Composable
 fun ChatScreen(
@@ -57,6 +60,9 @@ fun ChatScreen(
     val models by deps.models.models.collectAsState()
     val quota by deps.quota.quota.collectAsState()
     val mine = pending.filter { it.sessionId == session.id }
+    // Los gates de las tarjetas de esta sesión: el worker ve aquí por qué su tarjeta no entró en review.
+    val cards by deps.board.cards.collectAsState()
+    val gated = cards.filter { it.ownerSessionId == session.id && it.gateRun != null }
     val look = PersonaLooks.of(persona)
     val list = rememberLazyListState()
     val count = transcript.items.size + mine.size
@@ -78,6 +84,12 @@ fun ChatScreen(
                     PermissionCard(req, persona = persona, onRespond = { decision, remember ->
                         actions.run { deps.permissions.respond(req.requestId, decision, remember) }
                     })
+                }
+                items(gated, key = { "g:" + it.id }) { card ->
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(card.title, style = MaterialTheme.typography.labelMedium, color = Potion.colors.muted)
+                        GateRunCard(card.gateRun!!)
+                    }
                 }
                 if (session.state.isBusy) {
                     item(key = "working") { PersonaMascot(look, session.state.toMascot(), 28.dp, expression = session.state.expression()) }

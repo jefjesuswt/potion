@@ -75,6 +75,7 @@ fun CardDetail(
             Row(verticalAlignment = Alignment.CenterVertically) { Assignees(card.assignees, personas) }
             card.blockedReason?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = c.warn) }
             if (card.body.isNotBlank()) Text(card.body, style = MaterialTheme.typography.bodyMedium)
+            card.gateRun?.let { GateRunCard(it) }
             FeedbackLoopCard(card, personas)
             FeatureMapCard(card)
             EvidenceGrid(card.evidence, onOpenEvidence)
@@ -82,7 +83,7 @@ fun CardDetail(
                 MoveMenu(card.status, onMove)
                 if (card.status == CardStatus.Review) ReviewMenu(reviewers(personas), onReview)
             }
-            if (card.verdicts.isNotEmpty()) SectionTitle("Verdicts") { card.verdicts.forEach { VerdictRow(it, personas, now) } }
+            if (card.verdicts.isNotEmpty()) SectionTitle("Agent review") { card.verdicts.forEach { VerdictRow(it, personas, now) } }
             SectionTitle("Comments") {
                 card.comments.forEach { cm -> Note("${actorName(cm.by, personas)} · ${ago(cm.createdAt, now)}", cm.text) }
                 CommentBox(onComment)

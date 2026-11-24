@@ -23,7 +23,8 @@ captures/
 *.jks
 
 # Potion: datos locales de ejecución
-.potion/
+.potion/*
+!.potion/harness.json
 *.sqlite
 *.sqlite-*
 *.db

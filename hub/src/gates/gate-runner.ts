@@ -24,9 +24,14 @@ export const bunSpawn: Spawn = async (cmd, cwd, timeoutMs) => {
   }
 };
 
-/** Una cadena va a la shell del sistema; una lista, tal cual. */
-export function commandOf(gate: Gate, platform = process.platform): string[] {
+/**
+ * Una cadena va a una shell POSIX si la hay (en Windows, la de Git), para que el mismo harness sirva en
+ * todas las máquinas ("./gradlew test" no existe en cmd); si no, a cmd. Una lista va tal cual.
+ */
+export function commandOf(gate: Gate, which: (bin: string) => string | null = Bun.which, platform = process.platform): string[] {
   if (Array.isArray(gate.run)) return gate.run;
+  const sh = which("sh") ?? which("bash");
+  if (sh) return [sh, "-c", gate.run];
   return platform === "win32" ? ["cmd", "/c", gate.run] : ["sh", "-c", gate.run];
 }
 

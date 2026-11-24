@@ -1,0 +1,72 @@
+package dev.potion.desktop
+
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Surface
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.runComposeUiTest
+import dev.potion.shared.protocol.Card
+import dev.potion.shared.protocol.GateRun
+import dev.potion.shared.protocol.GateStatus
+import dev.potion.shared.protocol.ProtocolJson
+import dev.potion.shared.protocol.PersonaSummary
+import dev.potion.ui.board.BoardQuery
+import dev.potion.ui.board.BoardScreen
+import dev.potion.ui.board.GateRunCard
+import dev.potion.ui.board.gateDuration
+import dev.potion.ui.theme.Potion
+import dev.potion.ui.theme.PotionTheme
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/** Los gates deterministas (0024) se ven en la tarjeta y en el detalle, aparte de la revisión del agente. */
+@OptIn(ExperimentalTestApi::class)
+class GateRunViewTest {
+    // Tal cual lo manda el hub (hub/src/protocol/board.ts).
+    private val card = ProtocolJson.decodeFromString<Card>(
+        """
+        {"id":"c1","projectDir":"/p","title":"Login","body":"","status":"in_progress","assignees":["kai"],
+         "evidence":[],"verdicts":[],"comments":[],"createdAt":1,"updatedAt":2,
+         "gateRun":{"status":"failed","startedAt":10,"finishedAt":20,"fingerprint":"abc","steps":[
+           {"name":"typecheck","status":"passed","durationMs":1400},
+           {"name":"hub tests","status":"failed","durationMs":125000,"output":"expected 2, got 3"},
+           {"name":"app tests","status":"pending"}]}}
+        """.trimIndent(),
+    )
+    private val personas = listOf(PersonaSummary("kai", "Kai", "worker", "sonnet", "teal", "cloud"))
+
+    @Test fun elJsonDelHubTraeElGateRun() {
+        val run = card.gateRun!!
+        assertEquals(GateStatus.Failed, run.status)
+        assertEquals(listOf(GateStatus.Passed, GateStatus.Failed, GateStatus.Pending), run.steps.map { it.status })
+        assertEquals("1.4s", gateDuration(1400))
+        assertEquals("2m 05s", gateDuration(125_000))
+    }
+
+    @Test fun laTarjetaDiceQueGateFallo() = runComposeUiTest {
+        setContent {
+            PotionTheme(dark = true) {
+                BoardScreen(listOf(card), personas, BoardQuery(), {}, null, {}, null, {}, {}, { _, _ -> }, null, wide = true)
+            }
+        }
+        onNodeWithText("✕ hub tests").assertIsDisplayed()
+    }
+
+    @Test fun elDetalleListaLosGatesYAbreLaSalidaDelQueFallo() = runComposeUiTest {
+        setContent {
+            PotionTheme(dark = true) {
+                Surface(Modifier.fillMaxSize(), color = Potion.colors.bg) { GateRunCard(card.gateRun!!) }
+            }
+        }
+        onNodeWithText("GATES · DETERMINISTIC").assertIsDisplayed()
+        onNodeWithText("typecheck").assertIsDisplayed()
+        onNodeWithText("2m 05s").assertIsDisplayed()
+        onNodeWithText("expected 2, got 3").assertIsDisplayed() // el que falló, abierto de entrada
+        onNodeWithText("hub tests").performClick()
+        onNodeWithText("expected 2, got 3").assertDoesNotExist()
+    }
+}

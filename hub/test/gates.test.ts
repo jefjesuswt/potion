@@ -44,9 +44,12 @@ describe("gate-runner", () => {
     expect(r.steps[0]!.output).toStartWith("Timed out after 60s.");
   });
 
-  test("una cadena va a la shell del sistema; una lista, tal cual", () => {
-    expect(commandOf({ name: "t", run: "bun test", timeoutSec: 1 }, "linux")).toEqual(["sh", "-c", "bun test"]);
-    expect(commandOf({ name: "t", run: "bun test", timeoutSec: 1 }, "win32")).toEqual(["cmd", "/c", "bun test"]);
+  test("una cadena va a una shell POSIX si la hay (también en Windows); si no, a cmd; una lista, tal cual", () => {
+    const gate = { name: "t", run: "./gradlew test", timeoutSec: 1 };
+    const only = (found: Record<string, string>) => (bin: string) => found[bin] ?? null;
+    expect(commandOf(gate, only({ sh: "/bin/sh" }), "linux")).toEqual(["/bin/sh", "-c", "./gradlew test"]);
+    expect(commandOf(gate, only({ bash: "C:/Git/bin/bash.exe" }), "win32")).toEqual(["C:/Git/bin/bash.exe", "-c", "./gradlew test"]);
+    expect(commandOf(gate, only({}), "win32")).toEqual(["cmd", "/c", "./gradlew test"]);
     expect(commandOf({ name: "t", run: ["bun", "test"], timeoutSec: 1 })).toEqual(["bun", "test"]);
   });
 
