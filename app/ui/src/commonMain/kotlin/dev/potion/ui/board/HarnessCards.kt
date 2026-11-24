@@ -9,7 +9,7 @@ import dev.potion.ui.components.ActionRunner
 /** Crea la tarjeta ([NewCard], la del diálogo del tablero) en el Backlog de su proyecto y lo dice. */
 fun ActionRunner.createCard(board: BoardRepository, card: NewCard) = run {
     board.create(card.projectDir, card.title, card.body, card.feature.ifBlank { null })
-    notify("Created «${card.title}» in Backlog. Assign it to a worker from the board.")
+    notify("Added to Backlog: «${card.title}»")
 }
 
 /**

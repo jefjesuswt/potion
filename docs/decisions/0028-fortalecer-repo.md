@@ -28,3 +28,14 @@ Las capas 2 y 3 (0024–0027) solo sirven si el repo tiene qué ejecutar. En un 
 
 - El chequeo sobre el propio Potion marca que faltan linter y CI. Es una deuda real, y la pista para la primera tarjeta "Harden repo".
 - Protocolo 0.17.0.
+
+## Verificación en móvil (2026-11-24)
+
+Fases A–C probadas en el Pixel 9, con el hub de demo por red local (`ws://<pc>:7393/ws`; hizo falta abrir el puerto 7393 en el firewall de Windows, perfil Privado). Capturas en `docs/evidence/fase-c/movil/`:
+- tablero: resumen de gate de turno "3× in a row";
+- detalle: gate fallido con re-run e historial "Previous runs";
+- chat: `GateRunCard` y su log, que en pantalla estrecha se abre en la hoja inferior (Terminal);
+- Environment: Repo health 0/5 y "Harden repo" caben a 375 dp;
+- "Turn into rule" en un FAIL crea la tarjeta (snackbar).
+
+Nada roto en móvil. Diferencia conocida (también en escritorio): el detalle y el chat no muestran "n× in a row"; lo cubre el badge `↻n` de la fase D1.
