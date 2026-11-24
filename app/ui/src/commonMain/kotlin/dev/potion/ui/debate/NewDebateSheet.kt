@@ -101,7 +101,7 @@ fun NewDebateSheet(
 
 /** Una persona que se puede sumar: su número en el orden, si está dentro. */
 @Composable
-private fun Member(p: PersonaSummary, index: Int, onClick: () -> Unit) {
+internal fun Member(p: PersonaSummary, index: Int, onClick: () -> Unit) {
     val c = Potion.colors
     val look = PersonaLooks.of(p)
     val on = index >= 0

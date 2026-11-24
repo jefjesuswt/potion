@@ -25,6 +25,12 @@ export class WorktreeManager {
     if (!add.ok) throw new DomainError("invalid", `Couldn't create the worktree: ${add.err.trim()}`);
     return { dir, branch };
   }
+
+  /** Borra el worktree y su rama (la arena, con los intentos que no se quedan). Lo que falle se ignora: ya no sirve. */
+  remove(repoDir: string, wt: Worktree): void {
+    git(repoDir, ["worktree", "remove", "--force", wt.dir]);
+    git(repoDir, ["branch", "-D", wt.branch]);
+  }
 }
 
 function git(cwd: string, args: string[]) {

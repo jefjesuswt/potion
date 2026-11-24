@@ -92,6 +92,8 @@ data class Card(
     val gateFailures: Int = 0,
     /** Últimas pasadas terminadas, la más reciente al final. */
     val gateHistory: List<GateRun> = emptyList(),
+    /** Arena best-of-N (0031), si se lanzó una. */
+    val arena: Arena? = null,
     val createdAt: Long,
     val updatedAt: Long,
 )
@@ -105,5 +107,47 @@ data class EvidenceLink(val path: String, val expiresAt: Long)
 @Serializable data class CardMovePayload(val cardId: String, val to: CardStatus, val reason: String? = null)
 @Serializable data class CardCommentPayload(val cardId: String, val text: String)
 @Serializable data class EvidenceLinkPayload(val cardId: String, val evidenceId: String)
+@Serializable
+enum class ArenaStatus {
+    @SerialName("running") Running, @SerialName("judging") Judging, @SerialName("decided") Decided,
+    @SerialName("promoted") Promoted, @SerialName("discarded") Discarded,
+}
+
+/** Un intento de la arena: una persona hace la tarjeta en su worktree ([branch]). */
+@Serializable
+data class ArenaAttempt(
+    val id: String,
+    val personaId: String,
+    val sessionId: String,
+    val dir: String,
+    val branch: String,
+    /** "working" mientras su sesión sigue; "done" cuando acabó y pasó por los gates. */
+    val status: String,
+    val gateRun: GateRun? = null,
+    val added: Int? = null,
+    val removed: Int? = null,
+    val score: Double? = null,
+    val reason: String? = null,
+) {
+    val done: Boolean get() = status == "done"
+}
+
+/** 2 o 3 intentos de la misma tarjeta; un juez los puntúa a ciegas y tú eliges cuál se queda. */
+@Serializable
+data class Arena(
+    val status: ArenaStatus,
+    val judgePersonaId: String,
+    val attempts: List<ArenaAttempt>,
+    val winnerId: String? = null,
+    val error: String? = null,
+    val promotedId: String? = null,
+) {
+    /** Se puede elegir (o descartar) hasta que se eligió o se descartó. */
+    val open: Boolean get() = status != ArenaStatus.Promoted && status != ArenaStatus.Discarded
+}
+
+@Serializable data class CardArenaStartPayload(val cardId: String, val personaIds: List<String>, val judgePersonaId: String? = null)
+@Serializable data class CardArenaPromotePayload(val cardId: String, val attemptId: String)
+@Serializable data class CardArenaDiscardPayload(val cardId: String)
 @Serializable data class CardReviewPayload(val cardId: String, val personaId: String)
 @Serializable data class VerdictSubmitPayload(val cardId: String, val verdict: VerdictValue, val reason: String, val evidenceIds: List<String>)

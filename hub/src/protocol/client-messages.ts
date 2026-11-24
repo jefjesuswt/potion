@@ -96,6 +96,10 @@ export const ClientMessages = {
   /** Prueba los gates de un proyecto: el harness que se pasa o, sin él, el guardado (0024). No toca tarjetas. */
   /** Vuelve a correr un gate de la tarjeta (el del harness con ese nombre), sin el resto. */
   "card.rerunGate": z.object({ cardId: z.string(), gate: z.string() }),
+  /** Arena (0031): 2 o 3 personas hacen la tarjeta a la vez, cada una en su worktree. Juez: el revisor si no se dice. */
+  "card.arena.start": z.object({ cardId: z.string(), personaIds: z.array(z.string()).min(2).max(3), judgePersonaId: z.string().optional() }),
+  "card.arena.promote": z.object({ cardId: z.string(), attemptId: z.string() }),
+  "card.arena.discard": z.object({ cardId: z.string() }),
   "harness.run": z.object({ projectDir: z.string(), harness: Harness.optional() }),
   /** Valida y guarda `.potion/harness.json` en el proyecto. */
   "harness.save": z.object({ projectDir: z.string(), harness: Harness }),

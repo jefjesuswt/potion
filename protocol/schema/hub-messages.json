@@ -1,5 +1,5 @@
 {
-  "protocolVersion": "0.19.0",
+  "protocolVersion": "0.20.0",
   "messages": {
     "welcome": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -874,6 +874,159 @@
               "startedAt"
             ]
           }
+        },
+        "arena": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": [
+                "running",
+                "judging",
+                "decided",
+                "promoted",
+                "discarded"
+              ]
+            },
+            "judgePersonaId": {
+              "type": "string"
+            },
+            "attempts": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "personaId": {
+                    "type": "string"
+                  },
+                  "sessionId": {
+                    "type": "string"
+                  },
+                  "dir": {
+                    "type": "string"
+                  },
+                  "branch": {
+                    "type": "string"
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "working",
+                      "done"
+                    ]
+                  },
+                  "gateRun": {
+                    "type": "object",
+                    "properties": {
+                      "status": {
+                        "type": "string",
+                        "enum": [
+                          "running",
+                          "passed",
+                          "failed"
+                        ]
+                      },
+                      "stage": {
+                        "type": "string",
+                        "enum": [
+                          "turn",
+                          "review"
+                        ]
+                      },
+                      "only": {
+                        "type": "string"
+                      },
+                      "steps": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "name": {
+                              "type": "string"
+                            },
+                            "status": {
+                              "type": "string",
+                              "enum": [
+                                "pending",
+                                "running",
+                                "passed",
+                                "failed"
+                              ]
+                            },
+                            "durationMs": {
+                              "type": "number"
+                            },
+                            "output": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "name",
+                            "status"
+                          ]
+                        }
+                      },
+                      "fingerprint": {
+                        "type": "string"
+                      },
+                      "startedAt": {
+                        "type": "number"
+                      },
+                      "finishedAt": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "status",
+                      "steps",
+                      "startedAt"
+                    ]
+                  },
+                  "added": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "removed": {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  "score": {
+                    "type": "number"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "personaId",
+                  "sessionId",
+                  "dir",
+                  "branch",
+                  "status"
+                ]
+              }
+            },
+            "winnerId": {
+              "type": "string"
+            },
+            "error": {
+              "type": "string"
+            },
+            "promotedId": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "status",
+            "judgePersonaId",
+            "attempts"
+          ]
         },
         "createdAt": {
           "type": "number"

@@ -1,0 +1,23 @@
+card ca374b9d-cade-44dd-9214-138bd1c3692d arena running kai@potion/47e906b5, nova@potion/c66f0d3e
+19:42:06 running kai:working:-:+?-?:- | nova:done:passed:+6-1:-
+19:44:01 running kai:done:passed:+6-1:- | nova:done:passed:+6-1:-
+19:44:01 judging kai:done:passed:+6-1:- | nova:done:passed:+6-1:-
+19:44:16 decided kai:done:passed:+6-1:8 | nova:done:passed:+6-1:9
+19:44:16 decided kai:done:passed:+6-1:8 | nova:done:passed:+6-1:9
+{
+ "winnerId": "c66f0d3e-1f0d-45dc-9d2b-9417e3bf394a",
+ "reasons": [
+  [
+   "kai",
+   8,
+   "Cumple la tarea y pasa los gates, con cambio pequeño y centrado. Defecto de legibilidad: el regex /[̀-ͯ]/g incrusta caracteres combinantes invisibles en el fuente, lo que lo hace frágil ante copia/encoding y difícil de leer; debería usar escapes \\u0300-\\u036f. También le falta el comentario 'strip accents' que sí tiene B. Sin tests de casos borde (string vacío, solo símbolos) en la evidencia."
+  ],
+  [
+   "nova",
+   9,
+   "Cumple la tarea y pasa los gates, cambio mínimo y centrado. Usa escapes explícitos /[\\u0300-\\u036f]/g, que es la forma legible y robusta del mismo rango, con comentario claro. Sin código especulativo. Único hueco menor: nada en la evidencia cubre casos borde (vacío, solo no-alfanuméricos), aunque el regex los maneja."
+  ]
+ ]
+}
+
+[exited with code 0]

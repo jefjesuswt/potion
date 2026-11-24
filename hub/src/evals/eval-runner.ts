@@ -9,7 +9,9 @@ import type { RoleRepository } from "../roles/role-repository.ts";
 import type { RuntimeRegistry } from "../runtime/runtime-registry.ts";
 import { runOnce, type OnceResult } from "../runtime/run-once.ts";
 import { DomainError } from "../shared/domain-error.ts";
-import { jsonObjects } from "../shared/json-objects.ts";
+import { blindJudge } from "./blind-judge.ts";
+
+export { parseJudgement } from "./blind-judge.ts";
 
 export type SoulVariant = { label: string; soul: string };
 
@@ -52,8 +54,6 @@ export type EvalRunnerDeps = {
   timeoutMs?: number;
 };
 
-const NEUTRAL = ["A", "B"] as const;
-
 /**
  * Compara dos variantes de un soul.md a ciegas (SPEC §10, playbook de eval de pstack):
  * - cada variante hace la misma tarea en una carpeta limpia, sin memoria, sin saber que se la evalúa;
@@ -71,18 +71,14 @@ export class EvalRunner {
       outputs.push(await this.runCandidate(base, variant, req));
     }
 
-    const order = (this.d.random ?? Math.random)() < 0.5 ? [0, 1] : [1, 0];
-    const blindMapping = Object.fromEntries(order.map((variantIndex, i) => [NEUTRAL[i]!, req.variants[variantIndex]!.label]));
-    const judged = await runOnce(this.d.runtimes.get(judge.runtime), this.spec(judge, this.cleanDir()), this.judgePrompt(req, order.map((i) => outputs[i]!.text)), {
-      timeoutMs: this.d.timeoutMs,
-    });
-    const verdict = parseJudgement(judged.text);
-
-    const scores = req.variants.map((variant, variantIndex) => {
-      const neutral = NEUTRAL[order.indexOf(variantIndex)]!;
-      const s = verdict[neutral];
-      return { label: variant.label, score: s.score, reason: s.reason, output: outputs[variantIndex]!.text, outcome: outputs[variantIndex]!.outcome };
-    }) as [VariantScore, VariantScore];
+    const judged = await blindJudge(
+      (prompt) => runOnce(this.d.runtimes.get(judge.runtime), this.spec(judge, this.cleanDir()), prompt, { timeoutMs: this.d.timeoutMs }).then((r) => r.text),
+      { rubric: req.rubric, task: req.task, outputs: outputs.map((o) => o.text), random: this.d.random },
+    );
+    const blindMapping = Object.fromEntries(Object.entries(judged.mapping).map(([neutral, i]) => [neutral, req.variants[i]!.label]));
+    const scores = req.variants.map((variant, i) => ({
+      label: variant.label, ...judged.scores[i]!, output: outputs[i]!.text, outcome: outputs[i]!.outcome,
+    })) as [VariantScore, VariantScore];
 
     const result: EvalResult = {
       id: (this.d.newId ?? (() => crypto.randomUUID()))(),
@@ -90,9 +86,9 @@ export class EvalRunner {
       task: req.task,
       rubric: req.rubric,
       scores,
-      winner: verdict.winner === "tie" ? "tie" : blindMapping[verdict.winner]!,
+      winner: judged.winner === "tie" ? "tie" : req.variants[judged.winner]!.label,
       blindMapping,
-      judgeRaw: judged.text,
+      judgeRaw: judged.raw,
     };
     mkdirSync(this.d.storeDir, { recursive: true });
     writeFileSync(join(this.d.storeDir, `${result.id}.json`), JSON.stringify(result, null, 2));
@@ -107,18 +103,7 @@ export class EvalRunner {
   }
 
   private spec(persona: Persona, dir: string) {
-    return { persona, settings: settingsFor(persona), projectDir: dir, systemPromptAppend: composePersonaPrompt(persona, this.d.roles.get(persona.role)), hubTools: [] };
-  }
-
-  private judgePrompt(req: EvalRequest, blindOutputs: string[]): string {
-    return [
-      "Compara dos respuestas a la misma tarea con esta rúbrica. Sé exigente: una rúbrica fácil infla las notas.",
-      `## Rúbrica\n${req.rubric}`,
-      `## Tarea\n${req.task}`,
-      ...blindOutputs.map((o, i) => `## Respuesta ${NEUTRAL[i]}\n${o || "(sin respuesta)"}`),
-      "## Formato",
-      'Responde SOLO con un objeto JSON, sin texto alrededor: {"A":{"score":0-10,"reason":"..."},"B":{"score":0-10,"reason":"..."},"winner":"A"|"B"|"tie"}',
-    ].join("\n\n");
+    return onceSpec(persona, dir, this.d.roles);
   }
 
   /** Carpeta temporal limpia, solo con los archivos de la tarea. */
@@ -139,18 +124,21 @@ export class EvalRunner {
   }
 }
 
-type Judgement = { A: { score: number; reason: string }; B: { score: number; reason: string }; winner: "A" | "B" | "tie" };
+/** Un turno aislado de [persona] en [dir]: su prompt de rol, sin herramientas del hub. Lo usan las evals y la arena. */
+export function onceSpec(persona: Persona, dir: string, roles: Pick<RoleRepository, "get">) {
+  return { persona, settings: settingsFor(persona), projectDir: dir, systemPromptAppend: composePersonaPrompt(persona, roles.get(persona.role)), hubTools: [] };
+}
 
-/** Saca el último objeto JSON de la respuesta del juez y lo valida. Si no cumple, error claro. */
-export function parseJudgement(text: string): Judgement {
-  for (const raw of jsonObjects(text).reverse()) {
-    try {
-      const j = JSON.parse(raw) as Judgement;
-      const ok = (s: unknown) => typeof (s as { score?: unknown })?.score === "number" && (s as { score: number }).score >= 0 && (s as { score: number }).score <= 10;
-      if (ok(j.A) && ok(j.B) && ["A", "B", "tie"].includes(j.winner)) return j;
-    } catch {
-      // probar el siguiente
-    }
-  }
-  throw new DomainError("invalid", `El juez no devolvió el JSON pedido: ${text.slice(0, 200)}`);
+/** Una pregunta suelta a una persona, en una carpeta vacía (el juez de la arena). */
+export async function askPersona(
+  persona: Persona | null,
+  prompt: string,
+  runtimes: Pick<RuntimeRegistry, "get">,
+  roles: Pick<RoleRepository, "get">,
+  timeoutMs?: number,
+): Promise<string> {
+  if (!persona) throw new DomainError("not_found", "The judge persona doesn't exist.");
+  const r = await runOnce(runtimes.get(persona.runtime), onceSpec(persona, mkdtempSync(join(tmpdir(), "potion-judge-")), roles), prompt, { timeoutMs });
+  if (r.outcome !== "success") throw new DomainError("invalid", `The judge didn't answer (${r.outcome}).`);
+  return r.text;
 }

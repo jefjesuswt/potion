@@ -1,6 +1,6 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { Actor, Card, GateStage, GateStep } from "../protocol/index.ts";
+import type { Actor, Card, GateRun, GateStage, GateStep } from "../protocol/index.ts";
 import type { BoardService } from "../board/board-service.ts";
 import { BoardError } from "../board/board-service.ts";
 import { canMove, gatesPassed, type RuleResult } from "../board/card-rules.ts";
@@ -93,6 +93,15 @@ export class GateService {
   /** Para `harness_run`: prueba un harness (el propuesto o el guardado) sin tocar ninguna tarjeta. */
   async tryHarness(dir: string, harness: Harness): Promise<{ passed: boolean; steps: GateStep[] }> {
     return runGates(harness, dir, this.d.spawn, () => {}, this.now);
+  }
+
+  /** Los gates completos en [dir] sin tocar la tarjeta (los intentos de la arena). undefined si no hay harness. */
+  async probe(card: Card, dir: string): Promise<GateRun | undefined> {
+    const harness = this.harnessFor(card, dir);
+    if (!harness) return undefined;
+    const startedAt = this.now();
+    const r = await runGates(harness, dir, this.d.spawn, () => {}, this.now);
+    return { status: r.passed ? "passed" : "failed", stage: "review", steps: r.steps, fingerprint: this.d.fingerprint(dir), startedAt, finishedAt: this.now() };
   }
 
   private launch(card: Card, dir: string, harness: Harness, stage: GateStage, actor: Actor, only?: string): { card: Card; done: Promise<void> } {

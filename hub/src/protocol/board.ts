@@ -64,6 +64,40 @@ export const GateRun = z.object({
 });
 export type GateRun = z.infer<typeof GateRun>;
 
+/** Un intento de la arena: una persona hace la tarjeta en su propio worktree (rama `potion/<id>`). */
+export const ArenaAttempt = z.object({
+  id: z.string(),
+  personaId: z.string(),
+  sessionId: z.string(),
+  dir: z.string(),
+  branch: z.string(),
+  /** working: su sesión sigue; done: acabó su turno y pasó por los gates. */
+  status: z.enum(["working", "done"]),
+  gateRun: GateRun.optional(),
+  /** Líneas añadidas y quitadas frente a HEAD. */
+  added: z.number().int().optional(),
+  removed: z.number().int().optional(),
+  score: z.number().optional(),
+  reason: z.string().optional(),
+});
+export type ArenaAttempt = z.infer<typeof ArenaAttempt>;
+
+/**
+ * Arena best-of-N (0031): 2 o 3 intentos de la misma tarjeta en paralelo; un juez los puntúa a ciegas y tú
+ * eliges cuál se queda (promote). Las ramas perdedoras se borran.
+ */
+export const Arena = z.object({
+  status: z.enum(["running", "judging", "decided", "promoted", "discarded"]),
+  judgePersonaId: z.string(),
+  attempts: z.array(ArenaAttempt),
+  /** El intento que el juez prefiere (ausente si empate o sin juicio). */
+  winnerId: z.string().optional(),
+  /** Por qué no hubo juicio (el juez falló), si pasó. */
+  error: z.string().optional(),
+  promotedId: z.string().optional(),
+});
+export type Arena = z.infer<typeof Arena>;
+
 export const CardComment = z.object({ id: z.string(), text: z.string(), by: Actor, createdAt: z.number() });
 
 export const Card = z.object({
@@ -86,6 +120,7 @@ export const Card = z.object({
   gateFailures: z.number().int().nonnegative().optional(),
   /** Las últimas pasadas terminadas (hasta 10, la más reciente al final), para ver qué cambió entre una y otra. */
   gateHistory: z.array(GateRun).optional(),
+  arena: Arena.optional(),
   createdAt: z.number(),
   updatedAt: z.number(),
 });

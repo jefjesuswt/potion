@@ -15,7 +15,12 @@ android {
         versionName = "1.0.0"
     }
     buildTypes {
-        release { isMinifyEnabled = false }
+        // Firmada con la clave de debug para instalarla sobre la de debug sin perder datos. La debug es debuggable
+        // y ART no optimiza: abrir una tarjeta tardaba ~1 s. Para probar el rendimiento real, installRelease.
+        release {
+            isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("debug")
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

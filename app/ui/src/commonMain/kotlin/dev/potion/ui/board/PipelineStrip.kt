@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
@@ -43,23 +44,40 @@ internal fun StepState.colors(): Pair<Color, Color> {
  * y el badge de reintentos (↻n, ámbar desde 1 y rojo desde [RETRY_ALERT]).
  */
 @Composable
-internal fun PipelineStrip(card: Card, onNode: (PipeNode) -> Unit, modifier: Modifier = Modifier) {
-    Row(modifier.testTag("pipeline_${card.id}"), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-        pipelineSteps(card).forEach { step ->
-            val (_, fg) = step.state.colors()
-            Row(
-                Modifier.clip(CircleShape).clickable(role = Role.Button, onClickLabel = "Open ${step.node.label}") { onNode(step.node) }
-                    .semantics(mergeDescendants = true) { contentDescription = "${step.node.label}: ${step.state.name.lowercase()}" }
-                    .padding(horizontal = 6.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(Modifier.size(8.dp).background(fg, CircleShape))
-                Spacer(Modifier.width(5.dp))
-                Text(step.node.label, style = MaterialTheme.typography.labelMedium, color = if (step.state == StepState.Todo) Potion.colors.muted else Potion.colors.fg)
-            }
+internal fun PipelineStrip(card: Card, onNode: (PipeNode) -> Unit, modifier: Modifier = Modifier, compact: Boolean = false) {
+    val steps = pipelineSteps(card)
+    // Los cuatro nombres necesitan ~250dp; en un tile más estrecho se partían letra a letra. Compacto: puntos + el paso en foco.
+    // ponytail: [compact] lo decide quien conoce el ancho (la rejilla); BoxWithConstraints rompe con IntrinsicSize.Min.
+    Row(modifier.testTag("pipeline_${card.id}"), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(if (compact) 0.dp else 2.dp)) {
+        steps.forEachIndexed { i, step ->
+            if (compact && i > 0) Box(Modifier.width(10.dp).height(1.5.dp).background(Potion.colors.border))
+            Node(step, showLabel = !compact, onNode)
+        }
+        if (compact) (steps.firstOrNull { it.state != StepState.Done } ?: steps.last()).let { focus ->
+            Text(focus.node.label, Modifier.padding(start = 6.dp), style = MaterialTheme.typography.labelMedium, color = focus.state.colors().second, maxLines = 1, softWrap = false)
         }
         Spacer(Modifier.weight(1f))
         RetryBadge(retries(card))
+    }
+}
+
+/** Ancho de columna por debajo del cual la tira va compacta (tile con 16dp de padding a cada lado). */
+internal const val PIPELINE_FULL_COLUMN = 290f
+
+@Composable
+private fun Node(step: PipeStep, showLabel: Boolean, onNode: (PipeNode) -> Unit) {
+    val (_, fg) = step.state.colors()
+    Row(
+        Modifier.clip(CircleShape).clickable(role = Role.Button, onClickLabel = "Open ${step.node.label}") { onNode(step.node) }
+            .semantics(mergeDescendants = true) { contentDescription = "${step.node.label}: ${step.state.name.lowercase()}" }
+            .padding(horizontal = if (showLabel) 6.dp else 5.dp, vertical = if (showLabel) 4.dp else 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(8.dp).background(fg, CircleShape))
+        if (showLabel) {
+            Spacer(Modifier.width(5.dp))
+            Text(step.node.label, style = MaterialTheme.typography.labelMedium, color = if (step.state == StepState.Todo) Potion.colors.muted else Potion.colors.fg, maxLines = 1, softWrap = false)
+        }
     }
 }
 
@@ -74,6 +92,6 @@ private fun RetryBadge(n: Int) {
     Text(
         "↻$n", Modifier.clip(CircleShape).background(bg).padding(horizontal = 8.dp, vertical = 2.dp)
             .semantics { contentDescription = "$n retries" }.testTag("retries"),
-        style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = fg,
+        style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = fg, maxLines = 1, softWrap = false,
     )
 }
