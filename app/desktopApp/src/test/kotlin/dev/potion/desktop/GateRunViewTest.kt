@@ -22,6 +22,12 @@ import dev.potion.ui.board.gateDuration
 import dev.potion.ui.board.gateSummary
 import dev.potion.ui.theme.Potion
 import dev.potion.ui.theme.PotionTheme
+import dev.potion.ui.board.GateHistory
+import dev.potion.ui.board.gateChanges
+import dev.potion.ui.panel.GateLog
+import dev.potion.ui.panel.TerminalView
+import dev.potion.shared.transcript.Transcript
+import androidx.compose.ui.test.onNodeWithTag
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -84,5 +90,46 @@ class GateRunViewTest {
         onNodeWithText("expected 2, got 3").assertIsDisplayed() // el que falló, abierto de entrada
         onNodeWithText("hub tests").performClick()
         onNodeWithText("expected 2, got 3").assertDoesNotExist()
+    }
+
+    @Test fun cadaGateSePuedeVolverACorrerYElQueFalloAbreSuSalidaEnLaTerminal() = runComposeUiTest {
+        val reran = mutableListOf<String>()
+        var opened: String? = null
+        setContent {
+            PotionTheme(dark = true) {
+                Surface(Modifier.fillMaxSize(), color = Potion.colors.bg) {
+                    GateRunCard(card.gateRun!!, onRerun = { reran += it }, onOpenLog = { opened = it.name })
+                }
+            }
+        }
+        onNodeWithContentDescription("Re-run typecheck").performClick()
+        onNodeWithContentDescription("Open hub tests output in terminal").performClick()
+        onNodeWithContentDescription("Open typecheck output in terminal").assertDoesNotExist() // pasó: no hay salida
+        assertEquals(listOf("typecheck"), reran)
+        assertEquals("hub tests", opened)
+    }
+
+    @Test fun laTerminalMuestraArribaLaSalidaDelGate() = runComposeUiTest {
+        setContent {
+            PotionTheme(dark = true) {
+                TerminalView(Transcript.Empty, GateLog("Login · hub tests", "expected 2, got 3"))
+            }
+        }
+        onNodeWithTag("gate_log").assertIsDisplayed()
+        onNodeWithText("gate · Login · hub tests").assertIsDisplayed()
+        onNodeWithText("expected 2, got 3").assertIsDisplayed()
+    }
+
+    @Test fun elHistorialDiceQueCambioEntrePasadas() = runComposeUiTest {
+        val red = card.gateRun!!
+        val fixed = red.copy(startedAt = 30, steps = red.steps.map { it.copy(status = GateStatus.Passed) }, status = GateStatus.Passed)
+        val broke = fixed.copy(startedAt = 50, only = "typecheck", steps = listOf(red.steps[0].copy(status = GateStatus.Failed)), status = GateStatus.Failed)
+        assertEquals(listOf("hub tests ✕→✓"), gateChanges(red, fixed)) // "app tests" estaba pendiente: no cuenta
+        assertEquals(listOf("typecheck ✓→✕"), gateChanges(fixed, broke))
+        setContent {
+            PotionTheme(dark = true) { GateHistory(listOf(red, fixed, broke), current = broke, now = 60_000) }
+        }
+        onNodeWithText("Previous runs (2)").performClick()
+        onNodeWithText("hub tests ✕→✓").assertIsDisplayed()
     }
 }

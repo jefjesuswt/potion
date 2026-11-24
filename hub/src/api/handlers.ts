@@ -89,6 +89,7 @@ export const boardHandlers = (board: BoardService, links: EvidenceLinks, review:
   "card.update": ({ cardId, ...patch }) => board.update(cardId, patch),
   // → review pasa por los gates del harness (0024): puede quedarse en curso con los gates corriendo.
   "card.move": ({ cardId, to, reason }, { actor }) => (to === "review" ? gates.requestReview(cardId, actor).card : board.move(cardId, to, actor, reason)),
+  "card.rerunGate": ({ cardId, gate }) => gates.rerunGate(cardId, gate).card,
   "card.assign": ({ cardId, ...input }) => board.assign(cardId, input),
   "card.comment": ({ cardId, text }, { actor }) => board.comment(cardId, text, actor),
   "evidence.attach": ({ cardId, path, kind }, { actor }) => board.attachEvidence(cardId, { path, kind }, actor),

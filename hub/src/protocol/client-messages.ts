@@ -92,6 +92,8 @@ export const ClientMessages = {
   /** Pide a una persona que revise una tarjeta en review; el hub registra su veredicto (docs/decisions/0019). */
   "card.review": z.object({ cardId: z.string(), personaId: z.string() }),
   /** Prueba los gates de un proyecto: el harness que se pasa o, sin él, el guardado (0024). No toca tarjetas. */
+  /** Vuelve a correr un gate de la tarjeta (el del harness con ese nombre), sin el resto. */
+  "card.rerunGate": z.object({ cardId: z.string(), gate: z.string() }),
   "harness.run": z.object({ projectDir: z.string(), harness: Harness.optional() }),
   /** Valida y guarda `.potion/harness.json` en el proyecto. */
   "harness.save": z.object({ projectDir: z.string(), harness: Harness }),

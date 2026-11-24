@@ -80,28 +80,39 @@ export class GateService {
       });
   }
 
+  /** Vuelve a correr un solo gate de la tarjeta (desde la UI). No la mueve: review exige la pasada completa. */
+  rerunGate(cardId: string, name: string): { card: Card; done: Promise<void> } {
+    const card = this.d.board.get(cardId);
+    if (this.running.has(cardId)) throw new BoardError("transition", "The gates are already running for this card.");
+    const dir = this.d.workDir(card);
+    const gate = this.harnessFor(card, dir)?.gates.find((g) => g.name === name);
+    if (!gate) throw new BoardError("not_found", `The harness has no gate named "${name}".`);
+    return this.launch(card, dir, { gates: [gate] }, "review", HUB, name);
+  }
+
   /** Para `harness_run`: prueba un harness (el propuesto o el guardado) sin tocar ninguna tarjeta. */
   async tryHarness(dir: string, harness: Harness): Promise<{ passed: boolean; steps: GateStep[] }> {
     return runGates(harness, dir, this.d.spawn, () => {}, this.now);
   }
 
-  private launch(card: Card, dir: string, harness: Harness, stage: GateStage, actor: Actor): { card: Card; done: Promise<void> } {
+  private launch(card: Card, dir: string, harness: Harness, stage: GateStage, actor: Actor, only?: string): { card: Card; done: Promise<void> } {
     const startedAt = this.now();
     this.running.add(card.id);
     const steps: GateStep[] = harness.gates.map((g) => ({ name: g.name, status: "pending" }));
-    const started = this.d.board.setGateRun(card.id, { status: "running", stage, steps, startedAt });
-    const done = this.run(started, dir, harness, stage, actor, startedAt).finally(() => this.running.delete(card.id));
+    const started = this.d.board.setGateRun(card.id, { status: "running", stage, only, steps, startedAt });
+    const done = this.run(started, dir, harness, { stage, only }, actor, startedAt).finally(() => this.running.delete(card.id));
     return { card: started, done };
   }
 
-  private async run(card: Card, dir: string, harness: Harness, stage: GateStage, actor: Actor, startedAt: number): Promise<void> {
+  private async run(card: Card, dir: string, harness: Harness, kind: { stage: GateStage; only?: string }, actor: Actor, startedAt: number): Promise<void> {
+    const { stage, only } = kind;
     const fingerprint = this.d.fingerprint(dir); // el estado que se va a probar
-    const live = (steps: GateStep[]) => this.d.board.setGateRun(card.id, { status: "running", stage, steps, startedAt });
+    const live = (steps: GateStep[]) => this.d.board.setGateRun(card.id, { status: "running", stage, only, steps, startedAt });
     const result = await runGates(harness, dir, this.d.spawn, live, this.now);
     const status = result.passed ? "passed" : "failed";
-    const saved = this.d.board.setGateRun(card.id, { status, stage, steps: result.steps, fingerprint, startedAt, finishedAt: this.now() });
+    const saved = this.d.board.setGateRun(card.id, { status, stage, only, steps: result.steps, fingerprint, startedAt, finishedAt: this.now() });
     if (result.passed) {
-      if (stage === "review") this.enterReview(card.id, actor);
+      if (stage === "review" && !only) this.enterReview(card.id, actor);
       return;
     }
     const failed = result.steps.find((s) => s.status === "failed")!;

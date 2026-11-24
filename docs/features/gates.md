@@ -7,6 +7,9 @@ Ver si una tarjeta pasó la verificación determinista del harness (`.potion/har
 - `app/ui/src/commonMain/kotlin/dev/potion/ui/board/GateRunView.kt` — `GateDots`, `GateRunCard`, `gateSummary`, `gateDuration`
 - `app/ui/src/commonMain/kotlin/dev/potion/ui/board/BoardTile.kt` — puntos + resumen en la tarjeta
 - `app/ui/src/commonMain/kotlin/dev/potion/ui/board/CardDetail.kt` — `GateRunCard` antes del feedback loop; los veredictos van en "Agent review"
+- `app/ui/src/commonMain/kotlin/dev/potion/ui/board/GateHistory.kt` — `GateHistory` ("Previous runs"), `gateChanges`
+- `app/ui/src/commonMain/kotlin/dev/potion/ui/chat/ChatScreen.kt` — gates de las tarjetas de la sesión, con re-run y "abrir en terminal"
+- `app/ui/src/commonMain/kotlin/dev/potion/ui/panel/TerminalView.kt` — la salida del gate abierta, arriba (`gate_log`)
 - `app/shared/src/commonMain/kotlin/dev/potion/shared/protocol/Board.kt` — `GateRun`, `GateStep`, `GateStatus`
 - tests: `app/desktopApp/src/test/kotlin/dev/potion/desktop/GateRunViewTest.kt`
 
@@ -21,6 +24,9 @@ Ver si una tarjeta pasó la verificación determinista del harness (`.potion/har
 | 3 | Pasó | Todos en verde | "Gates n/n ✓"; la tarjeta pasa a review |
 | 4 | Falló | Un gate sale ≠ 0 | Tarjeta: "✕ <gate>"; detalle: salida del gate abierta (clic en la fila la cierra) |
 | 5 | Fin de turno | El worker acaba un turno con código cambiado y hay gates `on: ["turn"]` | "Turn · Gates n/total…"; si falla, "Turn · ✕ <gate>", la salida va a Evidence como log y al worker |
+| 7 | Re-run | Icono ↻ de una fila (detalle o chat) | Corre solo ese gate: "Re-ran <gate> · …"; la tarjeta no se mueve (review exige todos) |
+| 8 | Historial | Más de una pasada | "Previous runs (n)" plegado; abierto: puntos, hace cuánto, tipo (turn / only x) y qué cambió ("unit ✕→✓") |
+| 9 | Log en terminal | Icono de terminal en un gate con salida, en el chat | Se abre el panel Terminal con la salida del gate arriba |
 | 6 | Fallos seguidos | Falla varias pasadas | "✕ <gate> · n× in a row"; a las 3 los de fin de turno paran (comentario en la tarjeta) |
 
 ## Fuera de alcance

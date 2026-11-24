@@ -18,6 +18,7 @@ import dev.potion.shared.protocol.PersonaSummary
 import dev.potion.ui.chat.ChatDeps
 import dev.potion.ui.chat.ChatHeader
 import dev.potion.ui.chat.ChatScreen
+import dev.potion.ui.panel.GateLog
 import dev.potion.ui.panel.PanelDeps
 import dev.potion.ui.panel.PanelSheet
 import dev.potion.ui.panel.PanelSubject
@@ -52,10 +53,11 @@ internal fun SessionWorkspace(
 ) {
     var panel by remember { mutableStateOf<PanelView?>(null) }
     var sheet by remember { mutableStateOf<PanelView?>(null) }
+    var gateLog by remember(session.id) { mutableStateOf<GateLog?>(null) }
     val panelDeps = remember(graph) { PanelDeps(graph.transcripts, graph.workspace) }
     val persona = personas.firstOrNull { it.id == session.personaId }
     val transcript by produceState(Transcript.Empty, session.id) { graph.transcripts.open(session.id).collect { value = it } }
-    val subject = PanelSubject(session, persona, transcript, sessions.filter { it.parentSessionId == session.id }, personas)
+    val subject = PanelSubject(session, persona, transcript, sessions.filter { it.parentSessionId == session.id }, personas, gateLog)
 
     Column(Modifier.fillMaxSize()) {
         ChatHeader(
@@ -67,11 +69,14 @@ internal fun SessionWorkspace(
         )
         val panelWidth = rememberPaneWidth(400.dp)
         Row(Modifier.weight(1f)) {
-            ChatScreen(session, persona, deps, connected, Modifier.weight(1f))
+            ChatScreen(session, persona, deps, connected, Modifier.weight(1f)) { log ->
+                gateLog = log
+                if (wide) panel = PanelView.Terminal else sheet = PanelView.Terminal
+            }
             val open = panel
             if (wide && open != null) {
                 ResizablePane(panelWidth, HandleSide.Start) {
-                    RightPanel(open, subject, panelDeps, onClose = { panel = null }, onOpenSession = onSelectSession)
+                    RightPanel(open, subject, panelDeps, onClose = { panel = null; gateLog = null }, onOpenSession = onSelectSession)
                 }
             }
         }

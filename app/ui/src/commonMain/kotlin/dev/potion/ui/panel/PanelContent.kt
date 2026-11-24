@@ -47,6 +47,8 @@ data class PanelSubject(
     val transcript: Transcript,
     val children: List<SessionSummary>,
     val personas: List<PersonaSummary>,
+    /** Salida de un gate abierta desde el chat (panel Terminal). */
+    val gateLog: GateLog? = null,
 )
 
 @Composable
@@ -55,7 +57,7 @@ fun PanelBody(view: PanelView, subject: PanelSubject, deps: PanelDeps, onOpenSes
     Box(modifier) {
         when (view) {
             PanelView.Agent -> AgentScreenView(subject.session, subject.children, subject.personas, deps.transcripts)
-            PanelView.Terminal -> TerminalView(subject.transcript)
+            PanelView.Terminal -> TerminalView(subject.transcript, subject.gateLog)
             PanelView.Diff -> DiffView(subject.session.id, deps.workspace, refresh)
             PanelView.Environment -> EnvironmentView(
                 subject.session, subject.persona, subject.transcript.contextTokens, subject.children, subject.personas,

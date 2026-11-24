@@ -27,6 +27,7 @@ object PotionIcons {
     val Repo = stroke("repo", "M6 3h11a1 1 0 0 1 1 1v14H7a2 2 0 0 0-2 2V5a2 2 0 0 1 1-2z M5 20a2 2 0 0 0 2 1h11v-3")
     val Monitor = stroke("monitor", "M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z M9 21h6 M12 17v4")
     val Terminal = stroke("terminal", "M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z M7 10l3 2-3 2 M12 15h5")
+    val Refresh = stroke("refresh", "M20 12a8 8 0 1 1-2.3-5.6 M20 4v5h-5")
     val Diff = stroke("diff", "M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z M10 11h5 M12.5 8.5v5 M10 17h5")
     val Layers = stroke("layers", "M12 3l9 5-9 5-9-5 9-5z M3 13l9 5 9-5")
     val Panel = stroke("panel", "M4 4h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z M15 4v16")

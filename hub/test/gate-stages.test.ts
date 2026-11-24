@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { BoardService } from "../src/board/board-service.ts";
+import { BoardService, GATE_HISTORY } from "../src/board/board-service.ts";
 import { reviewPrompt } from "../src/board/card-review.ts";
 import { canMove } from "../src/board/card-rules.ts";
 import { rejectionPrompt, verdictFeedback } from "../src/board/verdict-feedback.ts";
@@ -152,6 +152,29 @@ describe("prompt del revisor", () => {
     expect(p).toContain("casos borde");
     expect(p).not.toContain("PASS solo si la evidencia demuestra");
     expect(reviewPrompt({ ...card, gateRun: undefined }, "m")).toContain("no tiene gates");
+  });
+});
+
+describe("volver a correr un gate e historial", () => {
+  test("corre solo ese gate, no mueve la tarjeta y no basta para review", async () => {
+    const s = setup(H);
+    const { card, done } = s.gates.rerunGate(s.card.id, "e2e");
+    expect(card.gateRun).toMatchObject({ status: "running", only: "e2e" });
+    await done;
+    expect(s.calls).toEqual(["e2e"]);
+    const after = s.board.get(s.card.id);
+    expect(after).toMatchObject({ status: "in_progress", gateRun: { status: "passed", only: "e2e" } });
+    expect(s.gates.check(after)).toMatchObject({ ok: false, code: "needs_gates" });
+    expect(() => s.gates.rerunGate(s.card.id, "nope")).toThrow(/no gate named "nope"/);
+  });
+
+  test(`guarda las últimas ${GATE_HISTORY} pasadas terminadas, la más reciente al final`, async () => {
+    const s = setup(H);
+    for (let i = 0; i < GATE_HISTORY + 2; i++) await s.gates.rerunGate(s.card.id, i % 2 ? "e2e" : "typecheck").done;
+    const history = s.board.get(s.card.id).gateHistory!;
+    expect(history).toHaveLength(GATE_HISTORY);
+    expect(history.every((r) => r.status !== "running")).toBe(true);
+    expect(history.at(-1)!.only).toBe("e2e");
   });
 });
 

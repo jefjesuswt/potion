@@ -8,6 +8,9 @@ import { DomainError } from "../shared/domain-error.ts";
 
 export class BoardError extends DomainError {}
 
+/** Pasadas de gates que guarda cada tarjeta. */
+export const GATE_HISTORY = 10;
+
 /** Lo único que el tablero necesita saber de las sesiones. */
 export type SessionLookup = { exists(sessionId: string): boolean };
 export type PersonaLookup = { exists(personaId: string): boolean };
@@ -79,11 +82,13 @@ export class BoardService {
   }
 
   /** Guarda la pasada de gates en curso o terminada; la app la pinta en vivo con "board.changed". */
-  /** Guarda la pasada de gates. Al acabar, cuenta los fallos seguidos (0 si pasó). */
+  /** Guarda la pasada de gates. Al acabar, cuenta los fallos seguidos (0 si pasó) y la añade al historial. */
   setGateRun(cardId: string, gateRun: GateRun): Card {
     const card = this.require(cardId);
-    const gateFailures = gateRun.status === "running" ? card.gateFailures : gateRun.status === "passed" ? 0 : (card.gateFailures ?? 0) + 1;
-    return this.commit({ ...card, gateRun, gateFailures });
+    if (gateRun.status === "running") return this.commit({ ...card, gateRun });
+    const gateFailures = gateRun.status === "passed" ? 0 : (card.gateFailures ?? 0) + 1;
+    const gateHistory = [...(card.gateHistory ?? []), gateRun].slice(-GATE_HISTORY);
+    return this.commit({ ...card, gateRun, gateFailures, gateHistory });
   }
 
   assign(cardId: string, input: { ownerSessionId?: string; assignees?: string[] }): Card {

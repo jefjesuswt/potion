@@ -4,6 +4,7 @@ import dev.potion.shared.client.HubApi
 import dev.potion.shared.protocol.BoardGetPayload
 import dev.potion.shared.protocol.Card
 import dev.potion.shared.protocol.CardCommentPayload
+import dev.potion.shared.protocol.CardRerunGatePayload
 import dev.potion.shared.protocol.CardCreatePayload
 import dev.potion.shared.protocol.CardMovePayload
 import dev.potion.shared.protocol.CardReviewPayload
@@ -49,6 +50,10 @@ class BoardRepository(private val api: HubApi, scope: CoroutineScope) {
         api.call(Requests.CardComment, CardCommentPayload(cardId, text)).also(::upsert)
 
     /** Adjunta un archivo del proyecto (ruta relativa a la tarjeta o absoluta) como evidencia. */
+    /** Vuelve a correr un gate de la tarjeta; no la mueve (review exige todos). */
+    suspend fun rerunGate(cardId: String, gate: String): Card =
+        api.call(Requests.CardRerunGate, CardRerunGatePayload(cardId, gate)).also(::upsert)
+
     suspend fun attachEvidence(cardId: String, path: String, kind: EvidenceKind): Card =
         api.call(Requests.EvidenceAttach, EvidenceAttachPayload(cardId, path, kind)).also(::upsert)
 
