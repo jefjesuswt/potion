@@ -301,7 +301,13 @@ potion/
 | **3. Coordinador** ✅ (docs/decisions/0008) | MCP `potion`, roles y reglas de transición | El coordinador lanza 2 workers en worktrees, le cambias la tarea a uno a través del coordinador, y nada llega a "Verificado" sin un PASS ajeno |
 | **4. Verificación + evals** ✅ (docs/decisions/0009 y 0019: la tarjeta real la hicieron Ada, Kai y Rex) | `control-android`, feature map, revisor con opencode, eval a ciegas, `decisions.tsv` | Una tarjeta real de la app pasa con video y capturas; el revisor puntúa dos variantes de un `soul.md` a ciegas |
 
-## 20. Preguntas abiertas
+## 20. Tareas pendientes
+
+| Prioridad | Tarea | Dónde |
+|---|---|---|
+| 🔴 **URGENTE — muy importante** | **Sombreros por rol en las mascotas.** Cada rol lleva el suyo: coordinador, gorra de capitán; worker, casco de obra; verificador, gorra de detective; revisor, birrete. Después: que cada persona elija su sombrero en el editor (`hat` en `persona.yaml`) y que se le caiga al recibir un golpe en las peleas. | PR #19, docs/decisions/0023 |
+
+## 21. Preguntas abiertas
 
 1. ~~Nombre~~: decidido, **Potion**.
 2. ~~Push~~: decidido, **ntfy** (docs/decisions/0005).
