@@ -8,6 +8,9 @@ import dev.potion.shared.data.DebateRepository
 import dev.potion.shared.data.EnvironmentRepository
 import dev.potion.shared.data.EvidenceRepository
 import dev.potion.shared.data.ModelRepository
+import dev.potion.shared.data.PairingHttp
+import dev.potion.shared.data.PairingRepository
+import dev.potion.shared.data.KtorPairingHttp
 import dev.potion.shared.data.PermissionRepository
 import dev.potion.shared.data.PersonaRepository
 import dev.potion.shared.data.QuotaRepository
@@ -41,6 +44,7 @@ class PotionGraph(
     seqStore: SeqStore,
     socket: HubSocket = KtorHubSocket(),
     files: HubFiles = KtorHubFiles(),
+    pairingHttp: PairingHttp = KtorPairingHttp(),
     val scope: CoroutineScope = CoroutineScope(SupervisorJob()),
 ) {
     private val _endpoint = MutableStateFlow(endpoints.load())
@@ -57,6 +61,7 @@ class PotionGraph(
     val workspace = WorkspaceRepository(hub)
     val board = BoardRepository(hub, scope)
     val debates = DebateRepository(hub, scope)
+    val pairing = PairingRepository(hub, pairingHttp)
     val evidence = EvidenceRepository(hub, files) { endpoint.value?.url }
 
     init {
@@ -66,6 +71,10 @@ class PotionGraph(
     fun pair(endpoint: HubEndpoint) {
         endpoints.save(endpoint)
         _endpoint.value = endpoint
+    }
+
+    suspend fun pairWithPin(url: String, pin: String) {
+        pair(pairing.exchangePin(url, pin))
     }
 
     fun unpair() {

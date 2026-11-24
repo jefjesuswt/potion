@@ -79,7 +79,9 @@ fun SidebarHeader(
 fun OfflineBanner(state: ConnectionState, onRetry: () -> Unit, modifier: Modifier = Modifier) {
     if (!state.isOffline) return
     val c = Potion.colors
-    val retry = (state as? ConnectionState.Disconnected)?.let { " Retrying in ${(it.retryInMs + 999) / 1000} s." } ?: " Reconnecting…"
+    val disc = state as? ConnectionState.Disconnected
+    val detail = disc?.reason?.takeIf { it.isNotBlank() }?.let { " ($it)" } ?: ""
+    val retry = disc?.let { "$detail Retrying in ${(it.retryInMs + 999) / 1000} s." } ?: " Reconnecting…"
     Row(
         modifier.widthIn(max = 720.dp).fillMaxWidth().background(c.errBg, PotionShapes.md).padding(start = 14.dp, end = 8.dp, top = 8.dp, bottom = 8.dp)
             .semantics { liveRegion = LiveRegionMode.Polite },

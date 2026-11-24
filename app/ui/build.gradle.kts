@@ -30,6 +30,13 @@ kotlin {
         }
         androidMain.dependencies {
             implementation(libs.activity.compose)
+            implementation(libs.zxing.core)
+            implementation(libs.zxing.android)
+        }
+        val desktopMain by getting {
+            dependencies {
+                implementation(libs.zxing.core)
+            }
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)

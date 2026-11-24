@@ -41,7 +41,7 @@ export function startWsServer(deps: WsServerDeps, host: string, port: number): S
     hostname: host,
     port,
     fetch(req, srv) {
-      const { pathname } = new URL(req.url);
+      const { pathname } = new URL(req.url, "http://localhost");
       if (pathname === "/health") return new Response("ok");
       if (pathname === "/ws" && srv.upgrade(req, { data: { authed: false } })) return undefined;
       const route = deps.routes?.find((r) => r.method === req.method && r.path === pathname);

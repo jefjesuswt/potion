@@ -103,6 +103,7 @@ object Requests {
     val VerdictSubmit = Request("verdict.submit", VerdictSubmitPayload.serializer(), Card.serializer())
     val CardReview = Request("card.review", CardReviewPayload.serializer(), SessionSummary.serializer())
     val EvidenceLink = Request("evidence.link", EvidenceLinkPayload.serializer(), dev.potion.shared.protocol.EvidenceLink.serializer())
+    val PairingInfo = Request("pairing.info", none, dev.potion.shared.data.PairingInfo.serializer())
 
     val NoPayload: JsonObject = JsonObject(emptyMap())
 }

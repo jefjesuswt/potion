@@ -29,6 +29,7 @@ import dev.potion.ui.components.SettingChoices
 import dev.potion.ui.components.SettingRow
 import dev.potion.ui.components.SettingSelect
 import dev.potion.ui.components.SettingSwitch
+import dev.potion.ui.components.SecondaryPill
 import dev.potion.ui.components.SettingValue
 import dev.potion.ui.components.SoonTag
 import dev.potion.ui.components.StatusTag
@@ -36,7 +37,12 @@ import dev.potion.ui.theme.Potion
 import dev.potion.ui.theme.PotionShapes
 
 /** Lo que el panel de ajustes sabe del hub. */
-data class HubInfo(val url: String?, val connection: ConnectionState)
+data class HubInfo(
+    val url: String?,
+    val connection: ConnectionState,
+    val onSwitchHub: () -> Unit = {},
+    val onPairDevice: (() -> Unit)? = null,
+)
 
 /**
  * El contenido de cada sección del panel de ajustes. Muestra lo que el hub usa hoy (SPEC §6); editarlo
@@ -156,10 +162,16 @@ private fun NotificationsSection() {
 
 @Composable
 private fun HubSection(hub: HubInfo) {
+    val connected = hub.connection is ConnectionState.Connected
     PageSection("This hub") {
         SettingRow("Address", hub.url ?: "Not paired") {
-            StatusTag(if (hub.connection is ConnectionState.Connected) "Connected" else "Offline", ok = hub.connection is ConnectionState.Connected)
+            StatusTag(if (connected) "Connected" else "Offline", ok = connected)
         }
-        SettingRow("Pair another device", "QR from the hub") { SoonTag() }
+        SettingRow("Pair another device", "QR code, WebSocket URL & 6-digit PIN") {
+            SecondaryPill("Share QR", onClick = { hub.onPairDevice?.invoke() }, enabled = connected && hub.onPairDevice != null)
+        }
+        SettingRow("Switch hub", "Connect to a different hub URL or scan a QR") {
+            SecondaryPill("Connect…", onClick = hub.onSwitchHub)
+        }
     }
 }
