@@ -65,7 +65,7 @@ internal fun CardTile(card: Card, personas: List<PersonaSummary>, selected: Bool
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) { Assignees(card.assignees, personas) }
+            Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) { Assignees(card.assignees, personas, showNames = false) }
             Text(
                 loopSummary(card, personas), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 color = if (card.blockedReason != null) c.warn else c.muted, modifier = Modifier.padding(start = 8.dp),
