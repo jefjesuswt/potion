@@ -1,5 +1,5 @@
 {
-  "protocolVersion": "0.13.0",
+  "protocolVersion": "0.14.0",
   "responses": {
     "hello": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -434,6 +434,35 @@
           "type": "null"
         }
       ]
+    },
+    "runtime.commands": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "builtin",
+              "command",
+              "skill"
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "description",
+          "source"
+        ],
+        "additionalProperties": false
+      }
     },
     "session.send": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -1061,6 +1090,22 @@
         "parent",
         "home",
         "entries"
+      ],
+      "additionalProperties": false
+    },
+    "fs.files": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "files"
       ],
       "additionalProperties": false
     },

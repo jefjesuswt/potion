@@ -4,6 +4,7 @@ import { createHubBus } from "./hub-events.ts";
 import { Router } from "./api/router.ts";
 import { boardHandlers, changesHandlers, debateHandlers, harnessHandlers, modelHandlers, personaHandlers, permissionHandlers, sessionHandlers, workspaceHandlers } from "./api/handlers.ts";
 import { FolderBrowser } from "./workspace/folder-browser.ts";
+import { FileSearch } from "./workspace/file-search.ts";
 import { FALLBACK_MODELS, ModelCatalog } from "./models/model-catalog.ts";
 import { GithubRepos } from "./workspace/github-repos.ts";
 import { GitChanges } from "./workspace/git-changes.ts";
@@ -203,7 +204,7 @@ export function createHub(o: HubOptions) {
     .register(boardHandlers(board, evidenceLinks, review, gates))
     .register(harnessHandlers(gates, harnessFile))
     .register(debateHandlers(debates))
-    .register(workspaceHandlers(o.folders ?? new FolderBrowser(), o.github ?? new GithubRepos()))
+    .register(workspaceHandlers(o.folders ?? new FolderBrowser(), o.github ?? new GithubRepos(), new FileSearch()))
     .register({
       "pairing.info": () => {
         const { wsUrl } = pairingUrl();

@@ -7,6 +7,8 @@ import dev.potion.shared.protocol.CardCommentPayload
 import dev.potion.shared.protocol.CardCreatePayload
 import dev.potion.shared.protocol.CardMovePayload
 import dev.potion.shared.protocol.CardReviewPayload
+import dev.potion.shared.protocol.EvidenceAttachPayload
+import dev.potion.shared.protocol.EvidenceKind
 import dev.potion.shared.protocol.SessionSummary
 import dev.potion.shared.protocol.CardStatus
 import dev.potion.shared.protocol.HubMessage
@@ -45,6 +47,10 @@ class BoardRepository(private val api: HubApi, scope: CoroutineScope) {
 
     suspend fun comment(cardId: String, text: String): Card =
         api.call(Requests.CardComment, CardCommentPayload(cardId, text)).also(::upsert)
+
+    /** Adjunta un archivo del proyecto (ruta relativa a la tarjeta o absoluta) como evidencia. */
+    suspend fun attachEvidence(cardId: String, path: String, kind: EvidenceKind): Card =
+        api.call(Requests.EvidenceAttach, EvidenceAttachPayload(cardId, path, kind)).also(::upsert)
 
     /** Desde la app el veredicto es tuyo: un PASS cuenta como "de otra sesión" y la tarjeta pasa a Verified. */
     suspend fun verdict(cardId: String, verdict: VerdictValue, reason: String, evidenceIds: List<String>): Card =

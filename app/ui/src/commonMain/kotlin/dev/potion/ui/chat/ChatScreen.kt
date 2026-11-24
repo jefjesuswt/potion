@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,8 +33,8 @@ import dev.potion.shared.protocol.SessionState
 import dev.potion.shared.protocol.SessionSummary
 import dev.potion.shared.transcript.Transcript
 import dev.potion.shared.data.BoardRepository
+import dev.potion.shared.data.EnvironmentRepository
 import dev.potion.ui.board.GateRunCard
-import dev.potion.ui.theme.Potion
 import dev.potion.ui.components.LocalActions
 import dev.potion.ui.persona.PersonaMascot
 import dev.potion.ui.mascot.Mascot
@@ -42,7 +43,7 @@ import dev.potion.ui.persona.expression
 import dev.potion.ui.persona.toMascot
 
 /** Lo que el chat necesita del hub. */
-class ChatDeps(val sessions: SessionRepository, val transcripts: TranscriptRepository, val permissions: PermissionRepository, val models: ModelRepository, val quota: QuotaRepository, val board: BoardRepository)
+class ChatDeps(val sessions: SessionRepository, val transcripts: TranscriptRepository, val permissions: PermissionRepository, val models: ModelRepository, val quota: QuotaRepository, val board: BoardRepository, val environments: EnvironmentRepository)
 
 @Composable
 fun ChatScreen(
@@ -85,12 +86,7 @@ fun ChatScreen(
                         actions.run { deps.permissions.respond(req.requestId, decision, remember) }
                     })
                 }
-                items(gated, key = { "g:" + it.id }) { card ->
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(card.title, style = MaterialTheme.typography.labelMedium, color = Potion.colors.muted)
-                        GateRunCard(card.gateRun!!)
-                    }
-                }
+                items(gated, key = { "g:" + it.id }) { card -> GateRunCard(card.gateRun!!, title = card.title) }
                 if (session.state.isBusy) {
                     item(key = "working") { PersonaMascot(look, session.state.toMascot(), 28.dp, expression = session.state.expression()) }
                 }
@@ -112,6 +108,7 @@ fun ChatScreen(
                 onSend = { text, mode -> actions.run { deps.sessions.send(session.id, text, mode) } },
                 onInterrupt = { actions.run { deps.sessions.interrupt(session.id) } },
                 modifier = Modifier.widthIn(max = 720.dp),
+                triggers = remember(session.projectDir, persona?.runtime) { chatTriggers(deps.environments, persona?.runtime ?: CLAUDE, session.projectDir) },
             )
             ComposerFooter(
                 settings = session.settings.let { if (it.model.isEmpty()) it.copy(model = persona?.model ?: "") else it },

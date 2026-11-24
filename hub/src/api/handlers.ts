@@ -11,6 +11,7 @@ import type { PermissionBroker } from "../permissions/permission-broker.ts";
 import type { SessionService } from "../sessions/session-service.ts";
 import type { SessionQueries } from "../sessions/session-queries.ts";
 import type { FolderBrowser } from "../workspace/folder-browser.ts";
+import type { FileSearch } from "../workspace/file-search.ts";
 import type { GithubRepos } from "../workspace/github-repos.ts";
 import type { ModelCatalog } from "../models/model-catalog.ts";
 import type { RuntimeRegistry } from "../runtime/runtime-registry.ts";
@@ -62,6 +63,7 @@ export const changesHandlers = (queries: SessionQueries, git: GitChanges): Handl
 export const modelHandlers = (models: ModelCatalog, runtimes: RuntimeRegistry): HandlerMap => ({
   "models.list": () => models.ready(),
   "runtime.usage": async ({ runtime }) => (await runtimes.find(runtime)?.usage?.()) ?? null,
+  "runtime.commands": ({ runtime, projectDir }) => runtimes.find(runtime)?.commands?.(projectDir) ?? [],
 });
 
 /** Handlers de permisos. */
@@ -73,8 +75,9 @@ export const permissionHandlers = (permissions: PermissionBroker): HandlerMap =>
 });
 
 /** Handlers para elegir el entorno de una sesión: carpetas del equipo y repos de GitHub. */
-export const workspaceHandlers = (folders: FolderBrowser, github: GithubRepos): HandlerMap => ({
+export const workspaceHandlers = (folders: FolderBrowser, github: GithubRepos, files: FileSearch): HandlerMap => ({
   "fs.list": ({ path, showHidden }) => folders.list(path, showHidden),
+  "fs.files": ({ dir, query, limit }) => ({ files: files.search(dir, query, limit) }),
   "github.repos": () => github.list(),
   "github.clone": ({ repo, parentDir }) => github.clone(repo, parentDir),
 });

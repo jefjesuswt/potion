@@ -1,5 +1,8 @@
 package dev.potion.ui.app
 
+import dev.potion.ui.components.rememberPaneWidth
+import dev.potion.ui.components.ResizablePane
+import dev.potion.ui.components.HandleSide
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.ContentTransform
@@ -17,7 +20,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.safeDrawing
@@ -26,7 +28,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
@@ -41,21 +42,7 @@ import dev.potion.shared.PotionGraph
 import dev.potion.shared.client.ConnectionState
 import dev.potion.shared.protocol.PersonaSummary
 import dev.potion.ui.chat.ChatDeps
-import dev.potion.ui.chat.ChatHeader
-import dev.potion.ui.chat.ChatScreen
-import dev.potion.ui.panel.PanelDeps
-import dev.potion.ui.panel.PanelSheet
-import dev.potion.ui.panel.PanelSubject
-import dev.potion.ui.panel.PanelToggles
-import dev.potion.ui.panel.PanelView
-import dev.potion.ui.panel.RightPanel
-import dev.potion.ui.panel.togglePanel
-import dev.potion.ui.components.PotionIcons
-import dev.potion.shared.protocol.SessionSummary
-import dev.potion.shared.transcript.Transcript
 import androidx.compose.runtime.produceState
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.foundation.layout.size
 import dev.potion.ui.components.LocalActions
 import dev.potion.ui.components.PrimaryPill
@@ -144,8 +131,8 @@ private fun Workspace(graph: PotionGraph, connection: ConnectionState) {
     var settingsAt by remember { mutableStateOf<SettingsSection?>(null) }
     var drawer by remember { mutableStateOf<SideDrawer?>(null) }
     val debates by graph.debates.debates.collectAsState()
-    val deps = remember(graph) { ChatDeps(graph.sessions, graph.transcripts, graph.permissions, graph.models, graph.quota, graph.board) }
-    val boardDeps = remember(graph) { BoardDeps(graph.board, graph.evidence, graph.sessions) }
+    val deps = remember(graph) { ChatDeps(graph.sessions, graph.transcripts, graph.permissions, graph.models, graph.quota, graph.board, graph.environments) }
+    val boardDeps = remember(graph) { BoardDeps(graph.board, graph.evidence, graph.sessions, graph.environments) }
     val cards by graph.board.cards.collectAsState()
 
     val groups = filterGroups(PersonaGroup.build(personas, sessions.withoutDebateSessions(debates)), search)
@@ -294,14 +281,14 @@ private fun Workspace(graph: PotionGraph, connection: ConnectionState) {
             )
         }
         if (wide) {
+            val sidebarWidth = rememberPaneWidth(300.dp)
+            val drawerWidth = rememberPaneWidth(400.dp)
             Row(Modifier.fillMaxSize()) {
-                list(Modifier.width(300.dp).fillMaxHeight(), true)
-                VerticalDivider(color = Potion.colors.border)
+                ResizablePane(sidebarWidth, HandleSide.End, max = 480.dp) { list(Modifier.fillMaxSize(), true) }
                 Box(Modifier.weight(1f)) { main(selection, null) }
                 // Panel lateral derecho: crear/editar persona o nuevo debate, sin tapar el espacio con un modal.
                 drawer?.let { d ->
-                    VerticalDivider(color = Potion.colors.border)
-                    Box(Modifier.width(400.dp).fillMaxHeight().background(Potion.colors.surface)) {
+                    ResizablePane(drawerWidth, HandleSide.Start) { Box(Modifier.fillMaxSize().background(Potion.colors.surface)) {
                         when (d) {
                             SideDrawer.NewDebate -> NewDebateContent(personas, onStart = startDebate, onDismiss = { drawer = null }, Modifier.fillMaxHeight())
                             is SideDrawer.Persona -> PersonaEditorContent(
@@ -309,7 +296,7 @@ private fun Workspace(graph: PotionGraph, connection: ConnectionState) {
                                 models = models, onSave = savePersona, onDismiss = { drawer = null }, modifier = Modifier.fillMaxHeight(),
                             )
                         }
-                    }
+                    } }
                 }
             }
         } else {
@@ -354,47 +341,3 @@ private fun <S> AnimatedContentTransitionScope<S>.push(forward: Boolean): Conten
 @Composable
 private fun Modifier.screenInsets(color: androidx.compose.ui.graphics.Color): Modifier =
     fillMaxSize().background(color).windowInsetsPadding(WindowInsets.safeDrawing)
-
-/**
- * Una sesión abierta: barra superior (persona, sesión y, en escritorio, los iconos del panel) sobre
- * el chat y el panel derecho, como en Claude Code. En el móvil, el panel es una hoja inferior.
- */
-@Composable
-private fun SessionWorkspace(
-    session: SessionSummary,
-    personas: List<PersonaSummary>,
-    sessions: List<SessionSummary>,
-    graph: PotionGraph,
-    deps: ChatDeps,
-    connected: Boolean,
-    wide: Boolean,
-    onSelectSession: (String) -> Unit,
-    onNewSession: () -> Unit,
-    onBack: (() -> Unit)?,
-) {
-    var panel by remember { mutableStateOf<PanelView?>(null) }
-    var sheet by remember { mutableStateOf<PanelView?>(null) }
-    val panelDeps = remember(graph) { PanelDeps(graph.transcripts, graph.workspace) }
-    val persona = personas.firstOrNull { it.id == session.personaId }
-    val transcript by produceState(Transcript.Empty, session.id) { graph.transcripts.open(session.id).collect { value = it } }
-    val subject = PanelSubject(session, persona, transcript, sessions.filter { it.parentSessionId == session.id }, personas)
-
-    Column(Modifier.fillMaxSize()) {
-        ChatHeader(
-            session, persona, sessions.filter { it.personaId == session.personaId }, onSelectSession, onNewSession, onBack,
-            trailing = {
-                if (wide) PanelToggles(panel) { panel = togglePanel(panel, it) }
-                else IconButton({ sheet = PanelView.Agent }) { Icon(PotionIcons.Panel, "Open panel", Modifier.size(20.dp)) }
-            },
-        )
-        Row(Modifier.weight(1f)) {
-            ChatScreen(session, persona, deps, connected, Modifier.weight(1f))
-            val open = panel
-            if (wide && open != null) {
-                VerticalDivider(color = Potion.colors.border)
-                RightPanel(open, subject, panelDeps, onClose = { panel = null }, onOpenSession = onSelectSession)
-            }
-        }
-    }
-    sheet?.let { v -> PanelSheet(v, subject, panelDeps, onView = { sheet = it }, onDismiss = { sheet = null }, onOpenSession = onSelectSession) }
-}

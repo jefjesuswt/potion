@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, writeFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, basename } from "node:path";
+import { join, basename, dirname } from "node:path";
+import { FileSearch, rank } from "../src/workspace/file-search.ts";
+import { claudeSources, parseSlash, scanCommands } from "../src/runtime/slash-commands.ts";
 import { FolderBrowser } from "../src/workspace/folder-browser.ts";
 import { GithubRepos } from "../src/workspace/github-repos.ts";
 import type { CommandResult } from "../src/shared/run-command.ts";
@@ -101,5 +103,73 @@ describe("repos de GitHub", () => {
     expect(() => gh.clone("../../etc", tmpdir())).toThrow(/Invalid repo/);
     current = await startTestHub({ github: gh });
     expect(await rejectionOf(current.client.request("github.repos", {}))).toMatchObject({ code: "unavailable", message: expect.stringContaining("not logged in") });
+  });
+});
+
+describe("FileSearch (referencias con @)", () => {
+  test("sin git recorre la carpeta sin build ni dependencias; ordena por nombre antes que por ruta", () => {
+    const d = mkdtempSync(join(tmpdir(), "potion-files-"));
+    for (const f of ["docs/login.md", "src/auth/login-view.kt", "src/blog.kt", "node_modules/x/login.js", "build/login.class"]) {
+      mkdirSync(join(d, dirname(f)), { recursive: true });
+      writeFileSync(join(d, f), "x");
+    }
+    expect(new FileSearch().search(d, "login")).toEqual(["docs/login.md", "src/auth/login-view.kt"]);
+    expect(new FileSearch().search(d, "")).toEqual(["src/", "docs/", "src/auth/", "src/blog.kt", "docs/login.md", "src/auth/login-view.kt"]);
+    expect(new FileSearch().search(d, "auth")).toEqual(["src/auth/", "src/auth/login-view.kt"]);
+    expect(new FileSearch().search(d, "LOG", 1)).toEqual(["docs/login.md"]);
+  });
+
+  test("rank: empieza por > contiene en el nombre > contiene en la ruta", () => {
+    expect(rank(["a/xlogin.ts", "login/b.ts", "a/login.ts"], "login")).toEqual(["a/login.ts", "a/xlogin.ts", "login/b.ts"]);
+  });
+
+  test("por el protocolo, con git: respeta .gitignore", async () => {
+    const d = mkdtempSync(join(tmpdir(), "potion-files-"));
+    Bun.spawnSync(["git", "init", "-q"], { cwd: d });
+    writeFileSync(join(d, ".gitignore"), "secret.md\n");
+    writeFileSync(join(d, "readme.md"), "x");
+    writeFileSync(join(d, "secret.md"), "x");
+    current = await startTestHub();
+    const r = (await current.client.request("fs.files", { dir: d, query: ".md" })) as { files: string[] };
+    expect(r.files).toEqual(["readme.md"]);
+    expect(await rejectionOf(current.client.request("fs.files", { dir: join(d, "readme.md") }))).toMatchObject({ code: "invalid_path" });
+  });
+});
+
+describe("comandos de barra", () => {
+  test("Claude: commands (subcarpetas con :) y skills del proyecto tapan a los del usuario; incluidos al final", () => {
+    const proj = mkdtempSync(join(tmpdir(), "potion-cmd-"));
+    const home = mkdtempSync(join(tmpdir(), "potion-home-"));
+    const put = (path: string, body: string) => {
+      mkdirSync(dirname(path), { recursive: true });
+      writeFileSync(path, body);
+    };
+    put(join(proj, ".claude/commands/review.md"), "---\ndescription: Review the diff\n---\nbody");
+    put(join(proj, ".claude/commands/git/ship.md"), "no frontmatter");
+    put(join(home, ".claude/commands/review.md"), "---\ndescription: global one\n---");
+    put(join(home, ".claude/skills/synced/abc/SKILL.md"), "---\nname: deploy\ndescription: \"Ship it\"\n---");
+    const cmds = scanCommands(claudeSources(proj, home));
+    expect(cmds.map((c) => [c.name, c.description, c.source])).toEqual([
+      ["clear", "Start the conversation over", "builtin"],
+      ["compact", "Summarize the conversation to free context", "builtin"],
+      ["deploy", "Ship it", "skill"],
+      ["git:ship", "", "command"],
+      ["review", "Review the diff", "command"],
+    ]);
+  });
+
+  test("parseSlash separa nombre y argumentos; el texto normal no es comando", () => {
+    expect(parseSlash("/review src/a.ts y b")).toEqual({ name: "review", args: "src/a.ts y b" });
+    expect(parseSlash("/git:ship")).toEqual({ name: "git:ship", args: "" });
+    expect(parseSlash("hola /review")).toBeNull();
+    expect(parseSlash("/ruta/a/archivo")).toBeNull();
+  });
+
+  test("por el protocolo: runtime.commands del runtime pedido; uno sin comandos da []", async () => {
+    const proj = mkdtempSync(join(tmpdir(), "potion-cmd-"));
+    mkdirSync(join(proj, ".opencode/command"), { recursive: true });
+    writeFileSync(join(proj, ".opencode/command/test.md"), "---\ndescription: Run tests\n---");
+    current = await startTestHub();
+    expect(await current.client.request("runtime.commands", { runtime: "nope", projectDir: proj })).toEqual([]);
   });
 });

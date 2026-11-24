@@ -2,7 +2,7 @@ import { z } from "zod";
 import { Card } from "./board.ts";
 import { Harness, HarnessRunResult } from "./harness.ts";
 import { Debate } from "./debate.ts";
-import { ModelOption, RuntimeUsage } from "./session-settings.ts";
+import { ModelOption, RuntimeUsage, SlashCommand } from "./session-settings.ts";
 import type { ClientMessageType } from "./client-messages.ts";
 import { PersonaProfile, UserProfile } from "./persona-config.ts";
 import { FolderListing, GithubRepo, HubMessages, MemoryNote, WorkspaceChanges, PermissionRequest, PersonaSummary, SessionSummary } from "./hub-messages.ts";
@@ -27,6 +27,7 @@ export const ClientResponses = {
   "models.list": z.array(ModelOption),
   /** null: el runtime no existe o no sabe dar su uso. */
   "runtime.usage": RuntimeUsage.nullable(),
+  "runtime.commands": z.array(SlashCommand),
   "session.send": Empty,
   "session.interrupt": Empty,
   "session.stop": Empty,
@@ -41,6 +42,7 @@ export const ClientResponses = {
   "permissions.list": z.array(PermissionRequest),
   "permission.respond": Empty,
   "fs.list": FolderListing,
+  "fs.files": z.object({ files: z.array(z.string()) }),
   "github.repos": z.array(GithubRepo),
   "github.clone": z.object({ path: z.string() }),
   "board.get": z.array(Card),

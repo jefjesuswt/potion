@@ -1,4 +1,5 @@
-import type { ModelOption, RuntimeUsage, SessionSettings } from "../../protocol/index.ts";
+import type { ModelOption, RuntimeUsage, SessionSettings, SlashCommand } from "../../protocol/index.ts";
+import { opencodeSources, parseSlash, scanCommands } from "../slash-commands.ts";
 import { readLines } from "../../shared/read-lines.ts";
 import type { AgentRuntime, AgentSession, RuntimeCallbacks, RuntimeStartSpec } from "../agent-runtime.ts";
 import { OpencodeEventMapper, type OpencodeLine } from "./opencode-event-mapper.ts";
@@ -44,6 +45,10 @@ export class OpencodeRuntime implements AgentRuntime {
     return parseUsage(await this.cli(["db", usageQuery(Date.now())]));
   }
 
+  commands(projectDir: string): SlashCommand[] {
+    return scanCommands(opencodeSources(projectDir));
+  }
+
   start(spec: RuntimeStartSpec, cb: RuntimeCallbacks): AgentSession {
     let settings = spec.settings;
     let runtimeSessionId = spec.resumeId;
@@ -52,8 +57,9 @@ export class OpencodeRuntime implements AgentRuntime {
     const pending: string[] = [];
     let stopped = false;
 
-    const args = () => [
+    const args = (command?: string) => [
       "run",
+      ...(command ? ["--command", command] : []),
       "--format",
       "json",
       ...settingsArgs(settings, spec.persona.agent),
@@ -62,11 +68,14 @@ export class OpencodeRuntime implements AgentRuntime {
 
     const runTurn = async (text: string) => {
       // opencode no tiene system prompt por CLI: las instrucciones de la persona van al inicio del primer mensaje.
-      const message = firstTurn ? `${spec.systemPromptAppend}\n\n---\n\n${text}` : text;
-      firstTurn = false;
+      // `opencode run` no interpreta "/nombre": va como --command, y el resto, como sus argumentos.
+      // ponytail: un comando en el primer turno no lleva las instrucciones de la persona; las lleva el siguiente mensaje.
+      const slash = parseSlash(text);
+      const message = slash ? slash.args : firstTurn ? `${spec.systemPromptAppend}\n\n---\n\n${text}` : text;
+      if (!slash) firstTurn = false;
       // El mensaje va por stdin: como argumento, en Windows unas comillas dentro rompen la línea de órdenes
       // (opencode es un .exe intermedio de bun) y el modelo recibe el texto mutilado.
-      const turn = { proc: this.spawn(args(), spec.projectDir, message), interrupted: false };
+      const turn = { proc: this.spawn(args(slash?.name), spec.projectDir, message), interrupted: false };
       current = turn;
       const mapper = new OpencodeEventMapper(runtimeSessionId);
       try {

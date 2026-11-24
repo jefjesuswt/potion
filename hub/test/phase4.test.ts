@@ -91,6 +91,18 @@ function opencodeHarness(script: Array<() => ReturnType<typeof fakeProcess>>) {
 }
 
 describe("OpencodeRuntime", () => {
+  test("un /comando va como --command y el resto como sus argumentos; el texto normal, igual que siempre", async () => {
+    const h = opencodeHarness([() => fakeProcess(FIXTURE), () => fakeProcess(FIXTURE)]);
+    h.session.send("/test src/a.ts", "steer");
+    await Bun.sleep(5);
+    h.session.send("hola", "steer");
+    await Bun.sleep(5);
+    expect(h.calls[0]!.slice(0, 3)).toEqual(["run", "--command", "test"]);
+    expect(h.calls[0]!.at(-1)).toBe("src/a.ts");
+    expect(h.calls[1]).not.toContain("--command");
+    expect(h.calls[1]!.at(-1)).toContain("ERES REX"); // las instrucciones van con el primer mensaje normal
+  });
+
   test("configure cambia modelo, esfuerzo y modo desde el turno siguiente (cada turno es un proceso)", async () => {
     const h = opencodeHarness([() => fakeProcess(FIXTURE), () => fakeProcess(FIXTURE), () => fakeProcess(FIXTURE)]);
     h.session.send("uno", "steer");

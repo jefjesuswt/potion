@@ -1,11 +1,10 @@
 package dev.potion.ui.board
 
-import androidx.compose.foundation.layout.Box
+import dev.potion.ui.components.rememberPaneWidth
+import dev.potion.ui.components.ResizablePane
+import dev.potion.ui.components.HandleSide
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.width
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -16,6 +15,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.potion.shared.client.HubError
 import dev.potion.shared.data.BoardRepository
+import dev.potion.shared.data.EnvironmentRepository
+import dev.potion.shared.protocol.EvidenceKind
 import dev.potion.shared.data.EvidenceRepository
 import dev.potion.shared.data.SessionRepository
 import dev.potion.shared.protocol.Card
@@ -25,10 +26,9 @@ import dev.potion.shared.protocol.SendMode
 import dev.potion.ui.app.BackHandlerCompat
 import dev.potion.ui.components.LocalActions
 import dev.potion.ui.evidence.EvidenceViewer
-import dev.potion.ui.theme.Potion
 
 /** Lo que el tablero lee y escribe. [sessions] sirve para pedir otra verificación a quien dio el veredicto. */
-class BoardDeps(val board: BoardRepository, val evidence: EvidenceRepository, val sessions: SessionRepository)
+class BoardDeps(val board: BoardRepository, val evidence: EvidenceRepository, val sessions: SessionRepository, val environments: EnvironmentRepository)
 
 /**
  * Tablero → detalle de tarjeta → visor de evidencia. En escritorio el detalle es un cajón a la
@@ -81,7 +81,13 @@ fun BoardRoute(deps: BoardDeps, personas: List<PersonaSummary>, extraProjects: L
             card, personas,
             onClose = { openId = null },
             onMove = { move(card, it) },
-            onComment = { text -> actions.run { deps.board.comment(card.id, text) } },
+            onComment = { text, images ->
+                actions.run {
+                    images.forEach { deps.board.attachEvidence(card.id, it, EvidenceKind.Screenshot) }
+                    deps.board.comment(card.id, text)
+                }
+            },
+            searchFiles = { q -> deps.environments.files(card.projectDir, q) },
             onOpenEvidence = { evidenceId = it.id },
             onReview = { p ->
                 actions.run {
@@ -96,6 +102,7 @@ fun BoardRoute(deps: BoardDeps, personas: List<PersonaSummary>, extraProjects: L
         BackHandlerCompat { openId = null }
         detail(open, Modifier)
     } else {
+        val detailWidth = rememberPaneWidth(420.dp)
         Row(Modifier.fillMaxSize()) {
             BoardScreen(
                 cards, personas, query, { query = it },
@@ -103,10 +110,7 @@ fun BoardRoute(deps: BoardDeps, personas: List<PersonaSummary>, extraProjects: L
                 openId, { openId = it.id; rejection = null }, { creating = true }, ::move, onBack, wide,
                 Modifier.weight(1f),
             )
-            if (open != null) {
-                VerticalDivider(color = Potion.colors.border)
-                Box(Modifier.width(420.dp).fillMaxHeight()) { detail(open, Modifier) }
-            }
+            if (open != null) ResizablePane(detailWidth, HandleSide.Start, max = 720.dp) { detail(open, Modifier) }
         }
     }
 
