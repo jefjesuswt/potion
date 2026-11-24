@@ -2,7 +2,8 @@ import type { EffortLevel, ModelOption, SessionSettings } from "../../protocol/i
 
 const AGY_EFFORTS: EffortLevel[] = ["low", "medium", "high", "xhigh", "max"];
 const BUILTIN_EFFORT_SUFFIX = /-(low|medium|high|xhigh|max)$/i;
-const MODEL_LINE = /^([a-z0-9][a-z0-9._-]+)\s{2,}(.+)$/i;
+// En terminal, agy alinea con espacios; sin terminal (como lo lanza el hub), separa con un tabulador.
+const MODEL_LINE = /^([a-z0-9][a-z0-9._-]+)(?:\t|\s{2,})\s*(.+)$/i;
 
 /**
  * Parsea la salida de `agy models`: limpia el spinner (`\r...`), extrae `<id>  <Nombre>`,

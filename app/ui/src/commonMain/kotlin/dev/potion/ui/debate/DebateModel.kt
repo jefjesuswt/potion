@@ -4,6 +4,9 @@ import dev.potion.shared.protocol.Debate
 import dev.potion.shared.protocol.DebateEnd
 import dev.potion.shared.protocol.DebateStatus
 import dev.potion.shared.protocol.PersonaSummary
+import dev.potion.shared.protocol.SessionSummary
+import dev.potion.shared.transcript.Transcript
+import dev.potion.shared.transcript.TranscriptItem
 
 /** Por qué se cerró, en una línea. */
 fun DebateEnd.label(): String = when (this) {
@@ -38,4 +41,22 @@ fun filterDebates(debates: List<Debate>, personas: List<PersonaSummary>, query: 
         d.topic.contains(q, ignoreCase = true) ||
             d.personaIds.any { id -> (names[id] ?: id).contains(q, ignoreCase = true) }
     }
+}
+
+/**
+ * Lo que va diciendo quien tiene el turno, en directo: el texto de su sesión desde el último mensaje que le
+ * pasó el hub. null si ese turno ya terminó (entonces el texto llega como turno del debate) o aún no hay nada.
+ */
+fun debateDraft(t: Transcript): String? {
+    val start = t.items.indexOfLast { it is TranscriptItem.User }
+    if (start < 0) return null
+    val turn = t.items.subList(start + 1, t.items.size)
+    if (turn.any { it is TranscriptItem.TurnEnded || it is TranscriptItem.Failure }) return null
+    return turn.filterIsInstance<TranscriptItem.Agent>().joinToString("\n") { it.text }.ifBlank { null }
+}
+
+/** Las sesiones que son el turno de una persona en un debate: se ven dentro del debate, no como chats sueltos. */
+fun List<SessionSummary>.withoutDebateSessions(debates: List<Debate>): List<SessionSummary> {
+    val inDebates = debates.flatMapTo(HashSet()) { it.sessionIds.values }
+    return filterNot { it.id in inDebates }
 }

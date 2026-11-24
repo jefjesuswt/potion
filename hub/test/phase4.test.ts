@@ -123,6 +123,14 @@ describe("OpencodeRuntime", () => {
       { value: "opencode-go/beam-free", displayName: "Beam Free", efforts: ["low", "medium", "high", "xhigh", "max"] },
       { value: "opencode-go/claude-haiku-5-5", displayName: "Claude Haiku 5.5", efforts: expect.arrayContaining(["low", "high"]) },
     ]);
+    // opencode 2.3 quitó --verbose (imprime la ayuda): se cae a `opencode models`, que da solo los ids.
+    const v23: string[][] = [];
+    const plain = await new OpencodeRuntime({
+      executable: "opencode",
+      cli: async (args) => (v23.push(args), args.includes("--verbose") ? "DESCRIPTION\n  List all available models\n" : "opencode-go/glm-5.3\nopencode-go/deepseek-v4.1-flash\n"),
+    }).listModels();
+    expect(v23).toEqual([["models", "--verbose"], ["models"]]);
+    expect(plain.map((m) => m.value)).toEqual(["opencode-go/glm-5.3", "opencode-go/deepseek-v4.1-flash"]);
     expect(parseModels("opencode/raro\nno es json\n")).toEqual([{ value: "opencode/raro", displayName: "raro", efforts: [] }]);
     // Cada modelo trae sus variantes: "none" y "minimal" se ofrecen; "thinking" (sin nivel de Potion), no.
     const hy = `opencode-go/hy4\n${JSON.stringify({ name: "Hy4", variants: { none: {}, high: {}, thinking: {} } })}\n`;

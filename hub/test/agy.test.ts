@@ -12,6 +12,14 @@ const MODELS_OUT = readFileSync(join(FIXTURES, "agy-models.txt"), "utf8");
 const STREAM_LINES = readFileSync(join(FIXTURES, "agy-stream.jsonl"), "utf8").trim().split("\n");
 
 describe("agy-info: modelos y flags", () => {
+  test("parseAgyModels lee también la salida sin terminal (id y nombre separados por un tabulador)", () => {
+    const out = "Fetching available models...\ngemini-4-neon-high\tGemini 4 Neon (High)\nclaude-opus-5-5\tClaude Opus 5.5\n";
+    expect(parseAgyModels(out).map((m) => [m.value, m.displayName])).toEqual([
+      ["gemini-4-neon-high", "Gemini 4 Neon (High)"],
+      ["claude-opus-5-5", "Claude Opus 5.5"],
+    ]);
+  });
+
   test("parseAgyModels limpia el spinner, pone Gemini primero y solo ofrece esfuerzos cuando el id no los fija", () => {
     const models = parseAgyModels(MODELS_OUT);
     expect(models.map((m) => m.value)).toEqual([
