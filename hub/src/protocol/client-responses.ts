@@ -57,6 +57,7 @@ export const ClientResponses = {
   "debate.start": Debate,
   "debate.close": Debate,
   "debate.steer": Debate,
+  "pairing.info": z.object({ wsUrl: z.string(), pin: z.string(), expiresAt: z.number() }),
 } as const satisfies Record<ClientMessageType, z.ZodType>;
 
 export type ClientResponse<T extends ClientMessageType> = z.infer<(typeof ClientResponses)[T]>;

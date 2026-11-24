@@ -3,6 +3,9 @@ package dev.potion.ui.app
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import dev.potion.shared.PotionGraph
 import dev.potion.shared.client.ConnectionState
 import dev.potion.shared.protocol.PersonaSummary
@@ -11,6 +14,7 @@ import dev.potion.ui.board.BoardDeps
 import dev.potion.ui.board.BoardRoute
 import dev.potion.ui.components.LocalActions
 import dev.potion.shared.protocol.ModelOption
+import dev.potion.ui.pairing.PairDeviceDialog
 import dev.potion.ui.settings.HubInfo
 import dev.potion.ui.settings.PermissionsScreen
 import dev.potion.ui.settings.SettingsDialog
@@ -52,8 +56,16 @@ internal fun NavScreen(
             val endpoint by graph.endpoint.collectAsState()
             val user = remember(graph) { UserProfileAccess(graph.personas::userProfile, graph.personas::saveUserProfile) }
             val start = item.settingsSection() ?: SettingsSection.General
+            var showPair by remember { mutableStateOf(false) }
             SettingsPane(start) { section ->
-                SettingsSectionContent(section, personas, models, HubInfo(endpoint?.url, connection), user, onEditPersona, onNewPersona)
+                SettingsSectionContent(
+                    section, personas, models,
+                    HubInfo(endpoint?.url, connection, onSwitchHub = graph::unpair, onPairDevice = { showPair = true }),
+                    user, onEditPersona, onNewPersona,
+                )
+            }
+            if (showPair) {
+                PairDeviceDialog(endpoint?.token, graph.pairing::info) { showPair = false }
             }
         }
     }
@@ -80,7 +92,15 @@ internal fun SettingsRoute(
 ) {
     val endpoint by graph.endpoint.collectAsState()
     val user = remember(graph) { UserProfileAccess(graph.personas::userProfile, graph.personas::saveUserProfile) }
+    var showPair by remember { mutableStateOf(false) }
     SettingsDialog(start, onDismiss) { section ->
-        SettingsSectionContent(section, personas, models, HubInfo(endpoint?.url, connection), user, onEditPersona, onNewPersona)
+        SettingsSectionContent(
+            section, personas, models,
+            HubInfo(endpoint?.url, connection, onSwitchHub = { onDismiss(); graph.unpair() }, onPairDevice = { showPair = true }),
+            user, onEditPersona, onNewPersona,
+        )
+    }
+    if (showPair) {
+        PairDeviceDialog(endpoint?.token, graph.pairing::info) { showPair = false }
     }
 }

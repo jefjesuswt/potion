@@ -111,6 +111,8 @@ export const ClientMessages = {
     /** Turnos extra al reabrir si se habían agotado. */
     extraTurns: z.number().int().min(1).max(DEBATE_MAX_TURNS).optional(),
   }),
+  /** Datos para emparejar otro dispositivo: URL WebSocket alcanzable y PIN temporal de 6 dígitos. */
+  "pairing.info": z.object({}),
 } as const;
 
 export type ClientMessageType = keyof typeof ClientMessages;

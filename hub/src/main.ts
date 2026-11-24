@@ -8,6 +8,7 @@ import { NtfyNotifier } from "./push/ntfy-notifier.ts";
 import { AgyRuntime } from "./runtime/agy/agy-runtime.ts";
 import { OpencodeRuntime } from "./runtime/opencode/opencode-runtime.ts";
 import type { AgentRuntime } from "./runtime/agent-runtime.ts";
+import { buildPairingUri, renderTerminalQr } from "./pairing/pairing-url.ts";
 
 const config = (() => {
   try {
@@ -27,11 +28,12 @@ const extraRuntimes: Record<string, AgentRuntime> = {};
 if (opencode) extraRuntimes.opencode = new OpencodeRuntime({ executable: opencode });
 if (agy) extraRuntimes.agy = new AgyRuntime({ executable: agy });
 
+const tokens = TokenStore.loadOrCreate(config.tokenPath);
 const hub = createHub({
   ...config,
   runtime: new ClaudeRuntime({ executable, settingSources: ["user", "project", "local"] }),
   extraRuntimes,
-  tokens: TokenStore.loadOrCreate(config.tokenPath),
+  tokens,
   push: config.push && {
     notifier: new NtfyNotifier({ serverUrl: config.push.ntfyUrl, topic: config.push.topic, accessToken: config.push.accessToken }),
     secret: TokenStore.loadOrCreate(config.pushSecretPath).token,
@@ -46,6 +48,13 @@ console.log(
   `Runtimes: claude${opencode ? ` · opencode (${opencode})` : " (opencode no encontrado)"}${agy ? ` · agy (${agy})` : " (agy no encontrado)"}`,
 );
 console.log(config.push ? `Push: ntfy ${config.push.ntfyUrl} (detalle: ${config.push.detail})` : "Push: desactivado (añade push: a config.yaml)");
+
+const pairing = hub.createPairing();
+const qr = await renderTerminalQr(buildPairingUri(pairing.wsUrl, tokens.token));
+console.log(`\nEmparejar dispositivo (escanea el QR o usa URL + PIN):\n${qr}WS:  ${pairing.wsUrl}\nPIN: ${pairing.pin} (válido 5 min)`);
+if (pairing.isLocalOnly) {
+  console.log("Nota: el hub escucha solo en 127.0.0.1; para conectar el móvil por red pon host: 0.0.0.0 en ~/.potion/config.yaml (o usa adb reverse tcp:7317 tcp:7317).");
+}
 
 const shutdown = async () => {
   console.log("Cerrando hub…");

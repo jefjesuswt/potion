@@ -99,7 +99,12 @@ fun PotionApp(graph: PotionGraph, defaultHubUrl: String = "ws://127.0.0.1:7317/w
             ) { _ ->
                 when (connection) {
                     ConnectionState.NotPaired, ConnectionState.Unauthorized -> Box(Modifier.screenInsets(Potion.colors.bg)) {
-                        PairingScreen(graph.endpoint.value?.url ?: defaultHubUrl, rejected = connection == ConnectionState.Unauthorized, onPair = graph::pair)
+                        PairingScreen(
+                            initialUrl = graph.endpoint.value?.url ?: defaultHubUrl,
+                            rejected = connection == ConnectionState.Unauthorized,
+                            onPair = graph::pair,
+                            onPairWithPin = graph::pairWithPin,
+                        )
                     }
                     else -> Workspace(graph, connection)
                 }

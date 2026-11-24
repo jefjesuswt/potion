@@ -11,7 +11,7 @@ import dev.potion.ui.chat.modelLabel
 import dev.potion.ui.environment.breadcrumb
 import dev.potion.ui.environment.recentFolders
 import dev.potion.ui.chat.sessionLabel
-import dev.potion.ui.pairing.normalizeHubUrl
+import dev.potion.shared.client.normalizeHubUrl
 import dev.potion.ui.persona.PersonaLooks
 import dev.potion.ui.mascot.MascotHat
 import dev.potion.ui.persona.listMascot

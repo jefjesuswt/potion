@@ -44,6 +44,8 @@ import { ActionSigner } from "./push/action-signer.ts";
 import { permissionActionRoute } from "./push/permission-action-route.ts";
 import { PushDispatcher, type PushDetail } from "./push/push-dispatcher.ts";
 import type { PushNotifier } from "./push/push-notifier.ts";
+import { PairingPinStore, pairRoute } from "./pairing/pairing-pin.ts";
+import { resolveReachableWsUrl } from "./pairing/pairing-url.ts";
 
 export type PushOptions = { notifier: PushNotifier; secret: string; hubUrl: string; detail: PushDetail };
 
@@ -158,6 +160,8 @@ export function createHub(o: HubOptions) {
   });
   debates.start();
   const evidenceLinks = new EvidenceLinks({ board, secret: randomBytes(32).toString("hex") });
+  const pairingPins = new PairingPinStore(o.tokens.token);
+  const pairingUrl = () => resolveReachableWsUrl({ host: o.host, port: server?.port ?? o.port, pushHubUrl: o.push?.hubUrl });
 
   router = new Router()
     .register(personaHandlers(personas, userProfile))
@@ -167,10 +171,17 @@ export function createHub(o: HubOptions) {
     .register(permissionHandlers(permissions))
     .register(boardHandlers(board, evidenceLinks, review))
     .register(debateHandlers(debates))
-    .register(workspaceHandlers(o.folders ?? new FolderBrowser(), o.github ?? new GithubRepos()));
+    .register(workspaceHandlers(o.folders ?? new FolderBrowser(), o.github ?? new GithubRepos()))
+    .register({
+      "pairing.info": () => {
+        const { wsUrl } = pairingUrl();
+        const { pin, expiresAt } = pairingPins.create();
+        return { wsUrl, pin, expiresAt };
+      },
+    });
 
   const presence = new Presence();
-  const routes: HttpRoute[] = [evidenceLinks.route()];
+  const routes: HttpRoute[] = [evidenceLinks.route(), pairRoute(pairingPins)];
   if (o.push) {
     const signer = new ActionSigner(o.push.secret);
     routes.push(permissionActionRoute(permissions, signer));
@@ -196,6 +207,11 @@ export function createHub(o: HubOptions) {
     debates,
     bus,
     url: `ws://${server.hostname}:${server.port}/ws`,
+    createPairing() {
+      const { wsUrl, isLocalOnly } = pairingUrl();
+      const { pin, expiresAt } = pairingPins.create();
+      return { wsUrl, isLocalOnly, pin, expiresAt };
+    },
     async close() {
       sessions.stopAll();
       // ponytail: tope de espera. En Bun 1.3.14 para Windows, stop() no resuelve nunca si el servidor

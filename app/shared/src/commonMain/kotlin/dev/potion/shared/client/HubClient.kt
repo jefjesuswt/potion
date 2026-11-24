@@ -104,6 +104,7 @@ class HubClient(
                 e.message ?: e::class.simpleName ?: "error de red"
             }
             val wait = backoff.delayFor(attempt.coerceAtLeast(1))
+            println("HubClient: disconnected from ${ep.url}: $reason")
             _connection.value = ConnectionState.Disconnected(reason, wait)
             withTimeoutOrNull(wait) { retryKick.first() } // "Reintentar ahora" corta la espera
         }
