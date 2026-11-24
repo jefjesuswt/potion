@@ -9,8 +9,8 @@ export class LiveSession {
 
   constructor(
     readonly agent: AgentSession,
-    /** Si ocupa un hueco del límite de concurrencia (las de opencode no). */
-    readonly countsTowardLimit = true,
+    /** Runtime al que pertenece esta sesión ("claude", "opencode", "agy"…): ocupa hueco en el límite de su runtime. */
+    readonly runtime = "claude",
   ) {}
 
   /** Se resuelve con el próximo fin de turno, o al vencer el plazo. */

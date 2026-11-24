@@ -143,7 +143,7 @@ class DesktopParityTest {
                         VerticalDivider(color = Potion.colors.border)
                         Box(Modifier.weight(1f).fillMaxHeight()) {
                             when (selectedNav) {
-                                null -> if (selectedDebate == sampleDebate.id) DebateScreen(sampleDebate, personas, onClose = {}, onBack = null)
+                                null -> if (selectedDebate == sampleDebate.id) DebateScreen(sampleDebate, personas, onSteer = {}, onClose = {}, onBack = null)
                                 NavItem.Permissions -> PermissionsScreen(emptyList(), personas, sessions, { _, _, _ -> }, {}, null)
                                 NavItem.Evals, NavItem.Skills, NavItem.Settings -> {
                                     val start = when (selectedNav) {

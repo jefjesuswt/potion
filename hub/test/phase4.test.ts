@@ -203,7 +203,7 @@ afterEach(async () => {
 
 describe("registro de runtimes en el hub", () => {
   test("una persona con runtime opencode no ocupa hueco de Claude ni recibe herramientas del hub; un runtime desconocido da invalid_persona", async () => {
-    const opencode = new FakeRuntime({ capabilities: { steer: false, hubTools: false, countsTowardLimit: false } });
+    const opencode = new FakeRuntime({ capabilities: { steer: false, hubTools: false } });
     current = await startTestHub({ maxConcurrentSessions: 1, extraRuntimes: { opencode } });
     const t = current;
     mkdirSync(join(t.personasDir, "rex"), { recursive: true });
@@ -222,7 +222,7 @@ describe("registro de runtimes en el hub", () => {
 
 /** Runtime que responde con un texto fijo por persona y guarda lo que recibió. */
 class ScriptedRuntime implements AgentRuntime {
-  readonly capabilities = { steer: true, hubTools: false, countsTowardLimit: true, liveSettings: false };
+  readonly capabilities = { steer: true, hubTools: false, liveSettings: false };
   readonly prompts: { soul: string; system: string; prompt: string; dir: string }[] = [];
   constructor(private readonly answer: (spec: RuntimeStartSpec, prompt: string) => string) {}
   start(spec: RuntimeStartSpec, cb: RuntimeCallbacks): AgentSession {

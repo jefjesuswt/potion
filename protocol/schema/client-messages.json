@@ -1,5 +1,5 @@
 {
-  "protocolVersion": "0.11.0",
+  "protocolVersion": "0.12.0",
   "messages": {
     "hello": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -742,6 +742,28 @@
       },
       "required": [
         "debateId"
+      ]
+    },
+    "debate.steer": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "debateId": {
+          "type": "string"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "extraTurns": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        }
+      },
+      "required": [
+        "debateId",
+        "text"
       ]
     }
   }

@@ -12,6 +12,8 @@ import { EvidenceLinks } from "./board/evidence-links.ts";
 import { CardReview } from "./board/card-review.ts";
 import { DebateService } from "./debates/debate-service.ts";
 import { CardRepository } from "./store/card-repository.ts";
+import { DebateRepository } from "./store/debate-repository.ts";
+import { resolveRuntimeLimits } from "./config/config.ts";
 import { startWsServer } from "./api/ws-server.ts";
 import type { TokenStore } from "./api/token-store.ts";
 import { PersonaRepository } from "./personas/persona-repository.ts";
@@ -51,6 +53,8 @@ export type HubOptions = {
   host: string;
   port: number;
   maxConcurrentSessions: number;
+  /** Límites de concurrencia por runtime (`claude`, `opencode`, `agy`…). Si se omite, salen de defaults + maxConcurrentSessions. */
+  runtimeLimits?: Record<string, number>;
   minFreeMemoryMb: number;
   /** Explorador de carpetas y repos de GitHub (los tests pasan unos falsos). */
   folders?: FolderBrowser;
@@ -124,7 +128,10 @@ export function createHub(o: HubOptions) {
     permissions,
     recorder,
     status,
-    scheduler: new SessionScheduler(new CapacityGuard(o.maxConcurrentSessions, o.minFreeMemoryMb, o.memoryProbe), bus),
+    scheduler: new SessionScheduler(
+      new CapacityGuard(resolveRuntimeLimits(o.maxConcurrentSessions, o.runtimeLimits), o.minFreeMemoryMb, o.memoryProbe, o.maxConcurrentSessions),
+      bus,
+    ),
     bridge: new RuntimeEventBridge({ status, recorder, sessions: sessionsRepo, quota, permissions, bus, models }),
     specs: new LaunchSpecBuilder(new RoleRepository(o.rolesDirs ?? [join(home, "roles"), BUNDLED_ROLES_DIR]), toolset, userProfile),
     interruptTurnEndTimeoutMs: o.interruptTurnEndTimeoutMs,
@@ -147,6 +154,7 @@ export function createHub(o: HubOptions) {
     sessions: { start: (i, a) => sessions.start(i, a), send: (id, text, mode, a) => sessions.send(id, text, mode, a) },
     members: (ids) => ids.flatMap((id) => personas.get(id) ?? []).map((p) => ({ id: p.id, name: p.name, role: p.role })),
     bus,
+    store: new DebateRepository(db),
   });
   debates.start();
   const evidenceLinks = new EvidenceLinks({ board, secret: randomBytes(32).toString("hex") });

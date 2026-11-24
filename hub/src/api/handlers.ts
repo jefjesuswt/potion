@@ -96,4 +96,5 @@ export const debateHandlers = (debates: DebateService): HandlerMap => ({
   "debates.list": () => debates.list(),
   "debate.start": (p, { actor }) => debates.open(p, actor),
   "debate.close": ({ debateId }) => debates.close(debateId),
+  "debate.steer": ({ debateId, text, extraTurns }, { actor }) => debates.steer(debateId, text, actor, extraTurns),
 });

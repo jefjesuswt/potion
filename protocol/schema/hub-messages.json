@@ -1,5 +1,5 @@
 {
-  "protocolVersion": "0.11.0",
+  "protocolVersion": "0.12.0",
   "messages": {
     "welcome": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -841,7 +841,8 @@
                 "coordinator",
                 "max_turns",
                 "user",
-                "error"
+                "error",
+                "interrupted"
               ]
             },
             {

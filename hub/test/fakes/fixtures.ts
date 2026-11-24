@@ -23,6 +23,7 @@ export function tempHome(): { home: string; personasDir: string; projectDir: str
 export async function startTestHub(
   opts: {
     maxConcurrentSessions?: number;
+    runtimeLimits?: Record<string, number>;
     freeMemoryMb?: number;
     push?: PushOptions;
     /** Para reabrir el hub sobre la misma base y las mismas carpetas (tests de reinicio). */
@@ -45,6 +46,7 @@ export async function startTestHub(
     host: "127.0.0.1",
     port: 0,
     maxConcurrentSessions: opts.maxConcurrentSessions ?? 2,
+    runtimeLimits: opts.runtimeLimits,
     minFreeMemoryMb: 1024,
     runtime,
     extraRuntimes: opts.extraRuntimes,

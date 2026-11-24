@@ -64,6 +64,7 @@ fun debateMascotPose(debate: Debate, personaId: String, index: Int): DebateMasco
 
     val expression = if (running) {
         when {
+            lastTurn?.isHuman == true -> if (debate.speaking == personaId) MascotExpression.Focused else MascotExpression.Surprised
             debate.speaking == personaId -> if (debate.round > 0) MascotExpression.Angry else MascotExpression.Focused
             lastOwn?.passed == true -> MascotExpression.Sleepy
             debate.turns.isNotEmpty() -> MascotExpression.Skeptical
@@ -84,6 +85,7 @@ fun debateMascotPose(debate: Debate, personaId: String, index: Int): DebateMasco
         running && lastTurn != null -> {
             val dir = if (toward == 0) 1 else toward
             when {
+                lastTurn.isHuman -> MascotCue(MascotAction.Nod, cueId, toward = dir)
                 lastTurn.personaId == personaId && lastTurn.passed -> MascotCue(MascotAction.Sigh, cueId, toward = dir)
                 lastTurn.personaId == personaId -> MascotCue(if (lastTurn.round > 0) MascotAction.Angry else MascotAction.Nod, cueId, toward = dir)
                 !lastTurn.passed -> MascotCue(MascotAction.ShakeHead, cueId, toward = dir)

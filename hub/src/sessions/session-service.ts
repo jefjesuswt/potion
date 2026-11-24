@@ -77,7 +77,7 @@ export class SessionService {
     };
     this.d.sessions.insert(record);
     if (admission.ok) this.begin(record, persona, input.text);
-    else this.d.scheduler.enqueue({ sessionId: record.id, text: input.text }, record.title, admission.reason);
+    else this.d.scheduler.enqueue({ sessionId: record.id, runtime: persona.runtime, text: input.text }, record.title, admission.reason);
     return toSummary(this.requireRecord(record.id));
   }
 
@@ -161,18 +161,10 @@ export class SessionService {
     return this.live.size;
   }
 
-  /**
-   * Huecos ocupados que cuentan para admitir a esta persona. Si su runtime no cuenta para el límite
-   * (opencode), no compite por hueco: solo se le mira la RAM.
-   */
-  private slotsFor(persona: Persona): number {
-    return this.d.runtimes.get(persona.runtime).capabilities.countsTowardLimit ? this.slotsInUse() : 0;
-  }
-
-  /** Sesiones vivas que ocupan hueco en el límite (las de opencode no cuentan, SPEC §6.1). */
-  private slotsInUse(): number {
+  /** Sesiones vivas del runtime indicado: cada runtime compite solo contra su propio límite. */
+  private liveCountFor(runtime: string): number {
     let n = 0;
-    for (const s of this.live.values()) if (s.countsTowardLimit) n++;
+    for (const s of this.live.values()) if (s.runtime === runtime) n++;
     return n;
   }
 
@@ -189,14 +181,15 @@ export class SessionService {
   }
 
   /**
-   * Arranca sesiones encoladas mientras haya hueco; si la cola espera y no lo hay, pausa sesiones en
-   * reposo para hacerlo. Una que falla no detiene a las demás.
+   * Arranca sesiones encoladas mientras haya hueco en su runtime; si algún runtime espera y no tiene hueco,
+   * pausa una sesión idle de ese mismo runtime para liberarlo. Una que falla no detiene a las demás.
    */
   private drainQueue(): void {
     for (;;) {
-      const next = this.d.scheduler.next(this.slotsInUse());
+      const next = this.d.scheduler.next((r) => this.liveCountFor(r));
       if (!next) {
-        if (this.d.scheduler.waiting && this.pauseOldestIdle()) continue;
+        const paused = this.d.scheduler.waitingRuntimes().some((r) => this.pauseOldestIdle(r));
+        if (paused) continue;
         return;
       }
       const record = this.d.sessions.get(next.sessionId);
@@ -218,13 +211,13 @@ export class SessionService {
       this.d.bridge.callbacks(record.id, persona.id, {
         onTurnEnd: () => {
           this.live.get(record.id)?.turnEnded();
-          // La sesión acaba de quedar en reposo: si alguien espera en la cola, puede ser su hueco.
+          // La sesión acaba de quedar en reposo: si alguien de su runtime espera en cola, puede ser su hueco.
           this.drainQueue();
         },
         onExit: (error) => this.onProcessExit(record.id, error),
       }),
     );
-    const session = new LiveSession(agent, runtime.capabilities.countsTowardLimit);
+    const session = new LiveSession(agent, persona.runtime);
     this.live.set(record.id, session);
     return session;
   }
@@ -234,7 +227,7 @@ export class SessionService {
     if (existing) return existing;
     const record = this.requireRecord(sessionId);
     const persona = this.requirePersona(record.personaId);
-    if (!this.admitPausingIdle(persona).ok) this.d.scheduler.requireSlot(this.slotsFor(persona));
+    if (!this.admitPausingIdle(persona).ok) this.d.scheduler.requireSlot(this.liveCountFor(persona.runtime), persona.runtime);
     this.d.status.signal(sessionId, "resumed");
     try {
       return this.launch(record, persona);
@@ -244,23 +237,28 @@ export class SessionService {
     }
   }
 
-  /** Admite a la persona; sin hueco, pausa sesiones en reposo hasta que lo haya (o no quede ninguna). */
+  /** Admite a la persona en el límite de su runtime; sin hueco, pausa sesiones en reposo de ese runtime (o cualquiera si falta RAM). */
   private admitPausingIdle(persona: Persona): Admission {
-    let admission = this.d.scheduler.admit(this.slotsFor(persona));
-    while (!admission.ok && this.pauseOldestIdle()) admission = this.d.scheduler.admit(this.slotsFor(persona));
+    const check = () => this.d.scheduler.admit(this.liveCountFor(persona.runtime), persona.runtime, this.live.size);
+    let admission = check();
+    while (!admission.ok && admission.kind !== "closed") {
+      const targetRuntime = admission.kind === "limit" ? persona.runtime : undefined;
+      if (!this.pauseOldestIdle(targetRuntime)) break;
+      admission = check();
+    }
     return admission;
   }
 
   /**
-   * Una sesión en reposo (idle) ocupa hueco sin gastar cuota. Para dejar sitio se detiene la que lleva
-   * más tiempo quieta; conserva su conversación y se reanuda al escribirle (liveOrResume).
-   * ponytail: se pausa al instante, sin margen; si el coordinador y sus workers se turnan mucho, añadir
-   * un margen mínimo de reposo antes de pausar.
+   * Una sesión en reposo (idle) ocupa hueco en su runtime sin gastar cuota. Para dejar sitio se detiene la
+   * que lleva más tiempo quieta de ese runtime (o de cualquiera si [runtime] es undefined por falta de RAM);
+   * conserva su conversación y se reanuda al escribirle (liveOrResume).
+   * shortcut: se pausa al instante, sin margen; añadir margen mínimo si el coordinador y sus workers se pausan demasiado entre sí.
    */
-  private pauseOldestIdle(): boolean {
+  private pauseOldestIdle(runtime?: string): boolean {
     let oldest: SessionRecord | undefined;
     for (const [id, session] of this.live) {
-      if (!session.countsTowardLimit) continue;
+      if (runtime !== undefined && session.runtime !== runtime) continue;
       const record = this.d.sessions.get(id);
       if (record?.state === "idle" && (!oldest || record.updatedAt < oldest.updatedAt)) oldest = record;
     }

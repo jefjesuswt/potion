@@ -1,4 +1,5 @@
 import type { ModelOption, RuntimeUsage, SessionSettings } from "../../protocol/index.ts";
+import { readLines } from "../../shared/read-lines.ts";
 import type { AgentRuntime, AgentSession, RuntimeCallbacks, RuntimeStartSpec } from "../agent-runtime.ts";
 import { OpencodeEventMapper, type OpencodeLine } from "./opencode-event-mapper.ts";
 import { parseModels, parseUsage, usageQuery } from "./opencode-info.ts";
@@ -21,7 +22,7 @@ export type OpencodeRuntimeOptions = { executable: string; spawn?: SpawnOpencode
  * Permisos: los decide opencode según el agente (ver settingsArgs); el hub no los recibe.
  */
 export class OpencodeRuntime implements AgentRuntime {
-  readonly capabilities = { steer: false, hubTools: false, countsTowardLimit: false, liveSettings: true } as const;
+  readonly capabilities = { steer: false, hubTools: false, liveSettings: true } as const;
   private readonly spawn: SpawnOpencode;
   private readonly cli: RunOpencode;
 
@@ -156,18 +157,4 @@ function bunSpawn(executable: string): SpawnOpencode {
       kill: () => proc.kill(),
     };
   };
-}
-
-async function* readLines(stream: ReadableStream<Uint8Array>): AsyncIterable<string> {
-  const decoder = new TextDecoder();
-  let buffer = "";
-  for await (const chunk of stream) {
-    buffer += decoder.decode(chunk, { stream: true });
-    let nl: number;
-    while ((nl = buffer.indexOf("\n")) >= 0) {
-      yield buffer.slice(0, nl);
-      buffer = buffer.slice(nl + 1);
-    }
-  }
-  if (buffer) yield buffer;
 }

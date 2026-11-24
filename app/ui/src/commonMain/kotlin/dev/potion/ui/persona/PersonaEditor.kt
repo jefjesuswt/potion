@@ -43,6 +43,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import dev.potion.shared.protocol.AGY
 import dev.potion.shared.protocol.CLAUDE
 import dev.potion.shared.protocol.MEMORY_MAX
 import dev.potion.shared.protocol.ModelOption
@@ -54,6 +55,7 @@ import dev.potion.ui.chat.MenuOption
 import dev.potion.ui.chat.effortLabel
 import dev.potion.ui.chat.modeLabel
 import dev.potion.ui.chat.modelLabel
+import dev.potion.ui.chat.runtimeLabel
 import dev.potion.ui.components.BottomAction
 import dev.potion.ui.components.LabeledField
 import dev.potion.ui.components.PotionIcons
@@ -195,8 +197,8 @@ private fun PersonaForm(
             }
             Group("Role") { PersonaRoles.forEach { r -> SegmentChip(roleLabel(r), p.role == r) { p = p.copy(role = r) } } }
             Group("Runtime") {
-                listOf(CLAUDE to "Claude", OPENCODE to "OpenCode").forEach { (rid, label) ->
-                    SegmentChip(label, p.runtime == rid) {
+                listOf(CLAUDE, OPENCODE, AGY).forEach { rid ->
+                    SegmentChip(runtimeLabel(rid), p.runtime == rid) {
                         if (p.runtime != rid) p = p.copy(runtime = rid, model = models.firstOrNull { it.runtime == rid }?.value ?: p.model, effort = null, agent = null)
                     }
                 }

@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { SdkEventMapper } from "../src/runtime/claude/sdk-event-mapper.ts";
 import { nextState } from "../src/sessions/session-state.ts";
 import { PermissionBroker } from "../src/permissions/permission-broker.ts";
@@ -171,5 +173,50 @@ describe("pausar sesiones en reposo para dejar hueco", () => {
     await t.client.waitFor("session.status", (p) => p.sessionId === queued.id && p.state === "running");
     expect(stateOf(t, busy.id)).toBe("stopped");
     expect(t.runtime.last.sent).toEqual([{ text: "cuando puedas", mode: "steer" }]);
+  });
+});
+
+describe("límites de concurrencia por runtime (claude, opencode, agy)", () => {
+  const addPersona = (dir: string, id: string, runtime: string, model: string) => {
+    mkdirSync(join(dir, id), { recursive: true });
+    writeFileSync(join(dir, id, "persona.yaml"), `id: ${id}\nname: ${id}\nrole: worker\nruntime: ${runtime}\nmodel: ${model}\n`);
+  };
+
+  test("cada runtime tiene su propio límite: llenar claude no bloquea opencode ni agy, y llenar opencode no pausa claude", async () => {
+    const opencode = new FakeRuntime({ capabilities: { steer: false, hubTools: false } });
+    const agy = new FakeRuntime({ capabilities: { steer: false, hubTools: false } });
+    const t = await start({
+      maxConcurrentSessions: 1,
+      runtimeLimits: { claude: 1, opencode: 1, agy: 1 },
+      extraRuntimes: { opencode, agy },
+    });
+    addPersona(t.personasDir, "oc", "opencode", "opencode/big-pickle");
+    addPersona(t.personasDir, "gem", "agy", "gemini-4-neon-high");
+
+    // Claude en reposo ocupa su hueco (1/1).
+    const c1 = (await t.client.request("session.start", { personaId: "kai", projectDir: t.projectDir })) as { id: string; state: string };
+    expect(c1.state).toBe("idle");
+
+    // OpenCode y agy arrancan sin tocar a Claude.
+    const o1 = (await t.client.request("session.start", { personaId: "oc", projectDir: t.projectDir, text: "o1" })) as { id: string; state: string };
+    const a1 = (await t.client.request("session.start", { personaId: "gem", projectDir: t.projectDir, text: "a1" })) as { id: string; state: string };
+    expect(o1.state).toBe("running");
+    expect(a1.state).toBe("running");
+    expect(stateOf(t, c1.id)).toBe("idle");
+
+    // Un segundo opencode se encola (opencode 1/1 trabajando) y NO pausa a Claude idle.
+    const o2 = (await t.client.request("session.start", { personaId: "oc", projectDir: t.projectDir, text: "o2" })) as { id: string; state: string };
+    expect(o2.state).toBe("queued");
+    expect(stateOf(t, c1.id)).toBe("idle");
+
+    // Un segundo agy también se encola por su propio límite (1/1).
+    const a2 = (await t.client.request("session.start", { personaId: "gem", projectDir: t.projectDir, text: "a2" })) as { id: string; state: string };
+    expect(a2.state).toBe("queued");
+
+    // Si termina agy antes que opencode, a2 sale de la cola aunque o2 entrara antes.
+    agy.last.reply("listo agy");
+    await t.client.waitFor("session.status", (p) => p.sessionId === a2.id && p.state === "running");
+    expect(stateOf(t, o2.id)).toBe("queued");
+    expect(stateOf(t, c1.id)).toBe("idle");
   });
 });

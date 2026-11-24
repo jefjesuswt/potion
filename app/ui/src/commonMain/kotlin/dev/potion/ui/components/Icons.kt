@@ -43,6 +43,7 @@ object PotionIcons {
     val Plug = stroke("plug", "M9 3v5 M15 3v5 M7 8h10v3a5 5 0 0 1-10 0z M12 16v5")
     val Flask = stroke("flask", "M9 3h6 M10 3v6l-5 9a2 2 0 0 0 1.7 3h10.6a2 2 0 0 0 1.7-3l-5-9V3 M7.5 15h9")
     val Edit = stroke("edit", "M4 20h4l10.5-10.5a1.5 1.5 0 0 0-4-4L4 16v4z M13.5 6.5l4 4")
+    val Copy = stroke("copy", "M9 9h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V11a2 2 0 0 1 2-2z M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1")
 
     private fun stroke(name: String, d: String) = ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).apply {
         addPath(

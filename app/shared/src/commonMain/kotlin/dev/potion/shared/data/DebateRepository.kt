@@ -4,6 +4,7 @@ import dev.potion.shared.client.HubApi
 import dev.potion.shared.protocol.Debate
 import dev.potion.shared.protocol.DebateClosePayload
 import dev.potion.shared.protocol.DebateStartPayload
+import dev.potion.shared.protocol.DebateSteerPayload
 import dev.potion.shared.protocol.HubMessage
 import dev.potion.shared.protocol.Requests
 import kotlinx.coroutines.CoroutineScope
@@ -26,6 +27,9 @@ class DebateRepository(private val api: HubApi, scope: CoroutineScope) {
         api.call(Requests.DebateStart, DebateStartPayload(topic, personaIds, maxTurns)).also(::upsert)
 
     suspend fun close(debateId: String): Debate = api.call(Requests.DebateClose, DebateClosePayload(debateId)).also(::upsert)
+
+    suspend fun steer(debateId: String, text: String, extraTurns: Int? = null): Debate =
+        api.call(Requests.DebateSteer, DebateSteerPayload(debateId, text, extraTurns)).also(::upsert)
 
     private fun upsert(d: Debate) = _debates.update { list ->
         if (list.any { it.id == d.id }) list.map { if (it.id == d.id) d else it } else listOf(d) + list

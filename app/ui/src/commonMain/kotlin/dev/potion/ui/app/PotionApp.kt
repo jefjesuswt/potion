@@ -205,7 +205,14 @@ private fun Workspace(graph: PotionGraph, connection: ConnectionState) {
                 Box(Modifier.weight(1f)) {
                     when {
                         sel is Selection.Debate -> debates.firstOrNull { it.id == sel.id }?.let { d ->
-                            DebateScreen(d, personas, onClose = { actions.run { graph.debates.close(d.id) } }, onBack = onBack)
+                            DebateScreen(
+                                d,
+                                personas,
+                                onSteer = { text -> actions.run { graph.debates.steer(d.id, text) } },
+                                onClose = { actions.run { graph.debates.close(d.id) } },
+                                onBack = onBack,
+                                connected = connected,
+                            )
                         }
                         sel is Selection.Nav -> NavScreen(
                             sel.item, graph, boardDeps, personas, sessions, models, recent, connection, wide,

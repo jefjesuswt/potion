@@ -104,6 +104,13 @@ export const ClientMessages = {
   }),
   /** Lo cierras tú: nadie más habla. */
   "debate.close": z.object({ debateId: z.string() }),
+  /** Intervención humana en un debate: si está en marcha, todos la reciben en su siguiente turno; si estaba cerrado, lo reabre. */
+  "debate.steer": z.object({
+    debateId: z.string(),
+    text: z.string().min(1),
+    /** Turnos extra al reabrir si se habían agotado. */
+    extraTurns: z.number().int().min(1).max(DEBATE_MAX_TURNS).optional(),
+  }),
 } as const;
 
 export type ClientMessageType = keyof typeof ClientMessages;

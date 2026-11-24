@@ -17,16 +17,37 @@ const PushConfig = z.object({
 });
 export type PushConfig = z.infer<typeof PushConfig>;
 
+/** Límites de concurrencia por defecto para cada runtime si no se especifican en config.yaml. */
+export const DEFAULT_RUNTIME_LIMITS: Readonly<Record<string, number>> = {
+  claude: 2,
+  opencode: 4,
+  agy: 2,
+};
+
 const ConfigFile = z.object({
   host: z.string().default("127.0.0.1"),
   port: z.number().int().default(7317),
+  /** Tope de sesiones concurrentes de Claude (y valor de reserva para runtimes sin límite propio). */
   maxConcurrentSessions: z.number().int().min(1).max(8).default(2),
+  /** Límites de concurrencia por runtime: p. ej. `{ claude: 2, opencode: 4, agy: 2 }`. */
+  runtimeLimits: z.record(z.string(), z.number().int().min(1).max(8)).default({}),
   minFreeMemoryMb: z.number().int().default(2048),
   claudeExecutable: z.string().optional(),
   /** opencode (para personas con runtime: opencode). Por defecto, el del PATH si existe. */
   opencodeExecutable: z.string().optional(),
+  /** agy (Antigravity CLI, para personas con runtime: agy / Gemini). Por defecto, el del PATH si existe. */
+  agyExecutable: z.string().optional(),
   push: PushConfig.optional(),
 });
+
+/** Combina `maxConcurrentSessions`, los valores por defecto por runtime y los overrides de `runtimeLimits`. */
+export function resolveRuntimeLimits(maxConcurrentSessions: number, overrides: Record<string, number> = {}): Record<string, number> {
+  return {
+    ...DEFAULT_RUNTIME_LIMITS,
+    claude: maxConcurrentSessions,
+    ...overrides,
+  };
+}
 
 export type HubConfig = z.infer<typeof ConfigFile> & {
   home: string;

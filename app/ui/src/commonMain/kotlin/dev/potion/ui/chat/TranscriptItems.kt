@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import dev.potion.shared.protocol.SessionEvent.TurnEnd.Outcome
 import dev.potion.shared.protocol.SessionEvent.UserMessage.Mode
 import dev.potion.shared.transcript.TranscriptItem
+import dev.potion.ui.markdown.MarkdownText
 import dev.potion.ui.theme.Potion
 import dev.potion.ui.theme.PotionShapes
 import dev.potion.ui.theme.monoFamily
@@ -65,13 +66,12 @@ private fun UserBubble(item: TranscriptItem.User) {
 
 @Composable
 private fun AgentText(item: TranscriptItem.Agent) {
-    SelectionContainer {
-        Text(
-            if (item.streaming) item.text + " ▍" else item.text,
-            style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
-        )
-    }
+    MarkdownText(
+        markdown = item.text,
+        style = MaterialTheme.typography.bodyLarge,
+        streaming = item.streaming,
+        modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+    )
 }
 
 /** Fila plegable de herramienta: "Bash · ./gradlew test ›". Al abrirla, el resultado. */

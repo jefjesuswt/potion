@@ -27,9 +27,11 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import dev.potion.shared.protocol.AGY
 import dev.potion.shared.protocol.CLAUDE
 import dev.potion.shared.protocol.EffortLevel
 import dev.potion.shared.protocol.ModelOption
+import dev.potion.shared.protocol.OPENCODE
 import dev.potion.shared.protocol.PermissionMode
 import dev.potion.shared.protocol.Quota
 import dev.potion.shared.protocol.RuntimeUsage
@@ -57,24 +59,31 @@ fun ComposerFooter(
 ) {
     val own = models.filter { it.runtime == runtime }
     val claude = runtime == CLAUDE
+    val modes = when (runtime) {
+        CLAUDE -> CLAUDE_MODES
+        OPENCODE -> OPENCODE_MODES
+        AGY -> AGY_MODES
+        else -> CLAUDE_MODES
+    }
     Row(
         modifier.fillMaxWidth().padding(top = 6.dp, end = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(2.dp, Alignment.End),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        ModelPicker(settings, own, enabled, onChange, byProvider = !claude)
-        ModePicker(settings, if (claude) CLAUDE_MODES else OPENCODE_MODES, enabled, onChange)
+        ModelPicker(settings, own, runtime, enabled, onChange)
+        ModePicker(settings, modes, enabled, onChange)
         if (claude) UsageRing(quota, contextTokens) else RuntimeUsageRing(usage, contextTokens)
     }
 }
 
 @Composable
-private fun ModelPicker(settings: SessionSettings, models: List<ModelOption>, enabled: Boolean, onChange: (SessionSettings) -> Unit, byProvider: Boolean) {
+private fun ModelPicker(settings: SessionSettings, models: List<ModelOption>, runtime: String, enabled: Boolean, onChange: (SessionSettings) -> Unit) {
+    val byProvider = runtime != CLAUDE
     var open by remember { mutableStateOf(false) }
     // El esfuerzo es una segunda página del mismo menú, como el submenú "Esfuerzo ›" de Claude Code.
     var effortPage by remember { mutableStateOf(false) }
     val current = models.firstOrNull { it.value == settings.model }
-    val efforts = current?.efforts ?: EffortLevel.entries
+    val efforts = current?.efforts ?: if (runtime == AGY) emptyList() else EffortLevel.entries
     fun close() { open = false; effortPage = false }
     Box {
         FooterChip(enabled, "Model and effort", { open = true }) {
@@ -86,7 +95,7 @@ private fun ModelPicker(settings: SessionSettings, models: List<ModelOption>, en
         }
         ComposerMenu(open, ::close, maxHeight = 420.dp) {
             if (!effortPage) {
-                // Siempre igual de alto: con un modelo sin esfuerzo (Haiku) la fila sale desactivada.
+                // Siempre igual de alto: con un modelo sin esfuerzo (Haiku o agy con nivel en el ID) la fila sale desactivada.
                 val effortRow = @Composable {
                     MenuOption("Effort", submenu = if (efforts.isEmpty()) "Not supported" else effortLabel(settings.effort), enabled = efforts.isNotEmpty()) {
                         effortPage = true
@@ -99,13 +108,13 @@ private fun ModelPicker(settings: SessionSettings, models: List<ModelOption>, en
                         onChange(settings.copy(model = m.value, effort = settings.effort?.takeIf { it in m.efforts }))
                     }
                 }
-                val all = models.ifEmpty { listOf(ModelOption(settings.model, modelLabel(settings.model, models))) }
+                val all = models.ifEmpty { listOf(ModelOption(settings.model, modelLabel(settings.model, models), runtime = runtime)) }
                 if (byProvider) {
-                    // Muchos modelos: el esfuerzo arriba (sin bajar hasta el final) y los modelos por proveedor.
-                    effortRow()
-                    all.groupBy { it.value.substringBefore('/') }.forEach { (provider, list) ->
+                    // Muchos modelos: el esfuerzo arriba (sin bajar hasta el final) y los modelos por proveedor o familia.
+                    if (efforts.isNotEmpty() || runtime == OPENCODE) effortRow()
+                    all.groupBy { modelGroupKey(it.value, runtime) }.forEach { (group, list) ->
                         MenuDivider()
-                        MenuTitle(providerLabel(provider))
+                        MenuTitle(providerLabel(group))
                         list.forEach { option(it) }
                     }
                 } else {
@@ -170,10 +179,39 @@ private val OPENCODE_MODES = listOf(
     ModeOption(PermissionMode.Auto, "Auto", "Build agent, approving everything it would ask about"),
 )
 
-/** Nombre visible de un proveedor de opencode: "opencode-go" es "OpenCode Go". */
+/** agy (Antigravity CLI): `--mode accept-edits | auto | plan`. */
+private val AGY_MODES = listOf(
+    ModeOption(PermissionMode.Auto, "Auto", "Runs with --mode auto"),
+    ModeOption(PermissionMode.Default, "Manual", "Default agy review policy"),
+    ModeOption(PermissionMode.AcceptEdits, "Accept edits", "Runs with --mode accept-edits"),
+    ModeOption(PermissionMode.Plan, "Plan", "Plans before editing (--mode plan)"),
+)
+
+private fun modelGroupKey(value: String, runtime: String): String = when {
+    runtime == AGY -> when {
+        value.startsWith("gemini", ignoreCase = true) -> "gemini"
+        value.startsWith("claude", ignoreCase = true) -> "claude-agy"
+        else -> "other"
+    }
+    '/' in value -> value.substringBefore('/')
+    else -> runtime
+}
+
+/** Nombre visible de un runtime. */
+fun runtimeLabel(runtime: String): String = when (runtime) {
+    CLAUDE -> "Claude"
+    OPENCODE -> "OpenCode"
+    AGY -> "Gemini (agy)"
+    else -> runtime
+}
+
+/** Nombre visible de un proveedor/familia de modelos. */
 fun providerLabel(provider: String): String = when (provider) {
     "opencode" -> "OpenCode Zen"
     "opencode-go" -> "OpenCode Go"
+    "gemini" -> "Gemini"
+    "claude-agy" -> "Claude via agy"
+    "other" -> "Other"
     else -> provider
 }
 

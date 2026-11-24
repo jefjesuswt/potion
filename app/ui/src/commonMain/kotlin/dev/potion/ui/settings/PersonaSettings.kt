@@ -30,6 +30,7 @@ import dev.potion.shared.protocol.PersonaSummary
 import dev.potion.ui.chat.effortLabel
 import dev.potion.ui.chat.modeLabel
 import dev.potion.ui.chat.modelLabel
+import dev.potion.ui.chat.runtimeLabel
 import dev.potion.ui.components.PrimaryPill
 import dev.potion.ui.components.SecondaryPill
 import dev.potion.ui.components.SettingRow
@@ -78,7 +79,7 @@ internal fun PersonaSettings(
         Field("Name", p.name)
         Field("Role", roleLabel(p.role))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Field("Runtime", if (p.runtime == CLAUDE) "Claude" else if (p.runtime == OPENCODE) "OpenCode" else p.runtime, Modifier.weight(1f))
+            Field("Runtime", runtimeLabel(p.runtime), Modifier.weight(1f))
             Field("Model", modelLabel(p.model, models), Modifier.weight(1f))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {

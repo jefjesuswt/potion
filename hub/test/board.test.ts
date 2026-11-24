@@ -127,7 +127,7 @@ describe("tablero por WebSocket", () => {
 
 describe("card.review: revisor sin herramientas del hub (opencode)", () => {
   const reviewHub = async () => {
-    const opencode = new FakeRuntime({ capabilities: { hubTools: false, steer: false, countsTowardLimit: false } });
+    const opencode = new FakeRuntime({ capabilities: { hubTools: false, steer: false } });
     current = await startTestHub({ extraRuntimes: { opencode } });
     const { client, projectDir } = current;
     const c = (await client.request("card.create", { projectDir, title: "Menú al elegido", body: "Baja al modelo elegido" })) as Card;

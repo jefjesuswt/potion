@@ -1,11 +1,15 @@
 package dev.potion.ui
 
+import dev.potion.shared.protocol.DEBATE_HUMAN_ID
 import dev.potion.shared.protocol.Debate
 import dev.potion.shared.protocol.DebateEnd
 import dev.potion.shared.protocol.DebateStatus
+import dev.potion.shared.protocol.DebateTurn
 import dev.potion.shared.protocol.PersonaSummary
 import dev.potion.ui.debate.debateLine
 import dev.potion.ui.debate.filterDebates
+import dev.potion.ui.debate.label
+import dev.potion.ui.debate.personaTurnCount
 import dev.potion.ui.debate.toggleMember
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -21,8 +25,8 @@ class DebateModelTest {
     }
 
     @Test fun lineaDelDebate() {
-        assertEquals("Round 2 · Rex is speaking · 0/10 turns", debateLine(debate(DebateStatus.Running), personas))
-        assertEquals("Closed · Everyone else passed · 0 turns", debateLine(debate(DebateStatus.Closed, DebateEnd.OthersPassed), personas))
+        assertEquals("Round 2 · Rex is speaking", debateLine(debate(DebateStatus.Running), personas))
+        assertEquals("Closed · Everyone else passed", debateLine(debate(DebateStatus.Closed, DebateEnd.OthersPassed), personas))
     }
 
     @Test fun busquedaFiltraDebatesPorTemaOParticipante() {
@@ -36,5 +40,18 @@ class DebateModelTest {
         assertEquals(listOf("d2"), filterDebates(list, all, "ADA").map { it.id })
         assertEquals(listOf("d1", "d2"), filterDebates(list, all, "kai").map { it.id })
         assertEquals(emptyList(), filterDebates(list, all, "ninguno"))
+    }
+
+    @Test fun turnosHumanosNoConsumenTurnosDePersonasYReinicioEsClaro() {
+        val d = debate(DebateStatus.Running).copy(
+            turns = listOf(
+                DebateTurn("kai", 0, "Hola", false, 1),
+                DebateTurn(DEBATE_HUMAN_ID, 0, "Fijaos en el coste", false, 2),
+                DebateTurn("rex", 0, "Cierto", false, 3),
+            ),
+        )
+        assertEquals(2, d.personaTurnCount())
+        assertEquals("Round 2 · Rex is speaking", debateLine(d, personas))
+        assertEquals("Hub restarted · write to continue", DebateEnd.Interrupted.label())
     }
 }
