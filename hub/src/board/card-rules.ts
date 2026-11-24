@@ -28,7 +28,11 @@ export function canMove(card: Card, to: CardStatus, actor: Actor, reason?: strin
   if (!FLOW[card.status].includes(to)) {
     return fail("transition", `Can't move from "${card.status}" to "${to}". Allowed from here: ${FLOW[card.status].join(", ") || "none"}.`);
   }
-  if (to === "review" && gates) return gates();
+  // "→ verified" también: si el código cambió desde que pasaron los gates, lo revisado ya no es lo que hay.
+  if ((to === "review" || to === "verified") && gates) {
+    const g = gates();
+    if (!g.ok || to === "review") return g;
+  }
   if (to === "verified") return hasIndependentPass(card);
   if (to === "done" && actor.kind !== "human") return fail("needs_human", "Only you can mark a card as done.");
   return OK;
@@ -54,7 +58,8 @@ export function hasIndependentPass(card: Card): RuleResult {
  */
 export function gatesPassed(card: Card, fingerprint: string | undefined): RuleResult {
   const run = card.gateRun;
-  if (!run || run.status !== "passed") return fail("needs_gates", "The project's gates (.potion/harness.json) have to pass before review.");
+  // Una pasada de fin de turno solo corre los gates rápidos: no basta para review.
+  if (!run || run.status !== "passed" || run.stage === "turn") return fail("needs_gates", "The project's gates (.potion/harness.json) have to pass before review.");
   if (!fingerprint || run.fingerprint !== fingerprint) return fail("needs_gates", "The code changed after the gates passed. They have to run again.");
   return OK;
 }

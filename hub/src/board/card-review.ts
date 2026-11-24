@@ -78,15 +78,23 @@ export function reviewPrompt(card: Card, material: string): string {
   return [
     `Revisa la tarjeta ${card.id} «${card.title}» del tablero. Tú no hiciste el trabajo: no lo cambies.`,
     `## Qué se pidió\n${card.body.trim() || "(sin descripción)"}`,
+    gatesOf(card),
     material,
     card.comments.length ? `## Últimos comentarios\n${card.comments.slice(-5).map((c) => `- ${c.text}`).join("\n")}` : "",
     "## Cómo",
-    "Todo lo que necesitas está arriba: no ejecutes comandos ni abras archivos. Juzga el diff y la evidencia contra lo pedido y el feature map. De capturas y videos solo tienes el nombre: cuentan como indicio, no como prueba. Sé exigente: PASS solo si la evidencia demuestra lo pedido; FAIL si algo falla o falta; BLOCKED si no se puede juzgar con esto.",
+    "Todo lo que necesitas está arriba: no ejecutes comandos ni abras archivos. Si compila y pasa los tests ya lo dicen los gates: no lo repitas ni lo pongas en duda. Tú juzgas lo que un comando no ve: si el diff hace lo pedido, legibilidad y diseño, casos borde que ningún test cubre, y coherencia con el feature map y docs/SPEC.md. De capturas y videos solo tienes el nombre: cuentan como indicio, no como prueba. PASS si cumple lo pedido sin problemas de eso; FAIL si algo de eso falla o falta (di qué); BLOCKED si no se puede juzgar con esto.",
     "## Formato",
     'Termina tu respuesta con un objeto JSON, sin nada después: {"verdict":"PASS"|"FAIL"|"BLOCKED","reason":"una o dos frases","evidenceIds":["ids de la evidencia en que te apoyas"]}',
   ]
     .filter(Boolean)
     .join("\n\n");
+}
+
+/** Lo que ya probaron los gates (0024), para que el revisor no lo repita. Sin harness, se dice. */
+function gatesOf(card: Card): string {
+  const run = card.gateRun;
+  if (!run) return "## Gates\nEl proyecto no tiene gates (.potion/harness.json): nada probó que compile; tenlo en cuenta.";
+  return `## Gates (${run.status})\n${run.steps.map((s) => `- ${s.name}: ${s.status}`).join("\n")}`;
 }
 
 /**

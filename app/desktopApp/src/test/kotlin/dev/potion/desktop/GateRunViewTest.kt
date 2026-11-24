@@ -11,6 +11,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runComposeUiTest
 import dev.potion.shared.protocol.Card
 import dev.potion.shared.protocol.GateRun
+import dev.potion.shared.protocol.GateStage
 import dev.potion.shared.protocol.GateStatus
 import dev.potion.shared.protocol.ProtocolJson
 import dev.potion.shared.protocol.PersonaSummary
@@ -18,6 +19,7 @@ import dev.potion.ui.board.BoardQuery
 import dev.potion.ui.board.BoardScreen
 import dev.potion.ui.board.GateRunCard
 import dev.potion.ui.board.gateDuration
+import dev.potion.ui.board.gateSummary
 import dev.potion.ui.theme.Potion
 import dev.potion.ui.theme.PotionTheme
 import kotlin.test.Test
@@ -45,6 +47,20 @@ class GateRunViewTest {
         assertEquals(listOf(GateStatus.Passed, GateStatus.Failed, GateStatus.Pending), run.steps.map { it.status })
         assertEquals("1.4s", gateDuration(1400))
         assertEquals("2m 05s", gateDuration(125_000))
+    }
+
+    @Test fun unaPasadaDeFinDeTurnoYLosFallosSeguidosSeVen() {
+        val turn = ProtocolJson.decodeFromString<Card>(
+            """
+            {"id":"c2","projectDir":"/p","title":"Login","body":"","status":"in_progress","assignees":[],
+             "evidence":[],"verdicts":[],"comments":[],"createdAt":1,"updatedAt":2,"gateFailures":3,
+             "gateRun":{"status":"failed","stage":"turn","startedAt":10,"steps":[{"name":"hub tests","status":"failed"}]}}
+            """.trimIndent(),
+        )
+        assertEquals(GateStage.Turn, turn.gateRun!!.stage)
+        assertEquals(3, turn.gateFailures)
+        assertEquals("Turn · ✕ hub tests · 3× in a row", gateSummary(turn.gateRun!!, turn.gateFailures))
+        assertEquals("✕ hub tests", gateSummary(card.gateRun!!, 1))
     }
 
     @Test fun laTarjetaDiceQueGateFallo() = runComposeUiTest {

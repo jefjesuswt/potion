@@ -67,7 +67,7 @@ internal fun CardTile(card: Card, personas: List<PersonaSummary>, selected: Bool
         card.gateRun?.let { run ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 GateDots(run)
-                Text(gateSummary(run), style = MaterialTheme.typography.bodySmall, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(gateSummary(run, card.gateFailures), style = MaterialTheme.typography.bodySmall, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {

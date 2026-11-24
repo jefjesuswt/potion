@@ -1,0 +1,163 @@
+import { describe, expect, test } from "bun:test";
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { BoardService } from "../src/board/board-service.ts";
+import { reviewPrompt } from "../src/board/card-review.ts";
+import { canMove } from "../src/board/card-rules.ts";
+import { rejectionPrompt, verdictFeedback } from "../src/board/verdict-feedback.ts";
+import { GateService, MAX_TURN_FAILURES } from "../src/gates/gate-service.ts";
+import type { Spawn, SpawnResult } from "../src/gates/gate-runner.ts";
+import type { Harness } from "../src/gates/harness.ts";
+import { createHubBus } from "../src/hub-events.ts";
+import type { Card } from "../src/protocol/index.ts";
+import { CardRepository } from "../src/store/card-repository.ts";
+import { openDatabase } from "../src/store/database.ts";
+
+const OWNER = "s-owner";
+const HUMAN = { kind: "human" } as const;
+
+/** Tablero real en memoria + GateService con huella y spawn controlados. */
+function setup(harness: Harness) {
+  const home = mkdtempSync(join(tmpdir(), "potion-stages-"));
+  const bus = createHubBus();
+  let fingerprint = "f1";
+  const answers: Record<string, SpawnResult> = {};
+  const calls: string[] = [];
+  const told: { sessionId: string; text: string }[] = [];
+  const spawn: Spawn = async (cmd) => {
+    const name = cmd.at(-1)!.replace(/^echo /, "");
+    calls.push(name);
+    return answers[name] ?? { exitCode: 0, output: "" };
+  };
+  let gates: GateService;
+  const board = new BoardService({
+    cards: new CardRepository(openDatabase(":memory:")),
+    sessions: { exists: () => true },
+    personas: { exists: () => true },
+    evidenceRoots: [home],
+    bus,
+    gates: { check: (c) => gates.check(c) },
+  });
+  gates = new GateService({
+    board,
+    workDir: (c) => c.projectDir,
+    harness: { load: () => harness },
+    spawn,
+    fingerprint: () => fingerprint,
+    tellOwner: (sessionId, text) => told.push({ sessionId, text }),
+    evidenceDir: join(home, "evidence"),
+  });
+  const card = board.create({ projectDir: home, title: "Login", body: "" });
+  board.assign(card.id, { ownerSessionId: OWNER });
+  board.move(card.id, "ready", HUMAN);
+  board.move(card.id, "in_progress", HUMAN);
+  const turn = async () => void (await Promise.all(gates.onTurnEnd(OWNER)));
+  return { board, gates, bus, card, answers, calls, told, turn, setFingerprint: (f: string) => (fingerprint = f) };
+}
+
+const H: Harness = {
+  gates: [
+    { name: "typecheck", run: "echo typecheck", timeoutSec: 60, on: ["turn", "review"] },
+    { name: "e2e", run: "echo e2e", timeoutSec: 60, on: ["review"] },
+  ],
+};
+
+describe("gates al acabar un turno", () => {
+  test("solo corren los de 'turn'; un fallo vuelve al worker, cuenta y queda como evidencia log", async () => {
+    const s = setup(H);
+    s.answers.typecheck = { exitCode: 2, output: "error TS2322" };
+    await s.turn();
+    expect(s.calls).toEqual(["typecheck"]);
+    const card = s.board.get(s.card.id);
+    expect(card.gateRun).toMatchObject({ status: "failed", stage: "turn" });
+    expect(card.gateFailures).toBe(1);
+    expect(card.status).toBe("in_progress");
+    expect(s.told).toHaveLength(1);
+    expect(s.told[0]!.text).toContain("after your last turn");
+    expect(s.told[0]!.text).toContain("error TS2322");
+    const log = card.evidence.at(-1)!;
+    expect(log.kind).toBe("log");
+    expect(existsSync(log.path) && readFileSync(log.path, "utf8")).toContain("error TS2322");
+  });
+
+  test("si el código no cambió no repite; un verde de 'turn' no basta para review", async () => {
+    const s = setup(H);
+    await s.turn();
+    await s.turn();
+    expect(s.calls).toEqual(["typecheck"]);
+    const card = s.board.get(s.card.id);
+    expect(card.gateRun).toMatchObject({ status: "passed", stage: "turn" });
+    expect(card.gateFailures).toBe(0);
+    expect(s.gates.check(card)).toMatchObject({ ok: false, code: "needs_gates" });
+  });
+
+  test(`tras ${MAX_TURN_FAILURES} fallos seguidos paran solos; un verde en review los reanuda`, async () => {
+    const s = setup(H);
+    s.answers.typecheck = { exitCode: 1, output: "rojo" };
+    for (let i = 1; i <= MAX_TURN_FAILURES + 1; i++) {
+      s.setFingerprint(`f${i}`);
+      await s.turn();
+    }
+    expect(s.calls).toHaveLength(MAX_TURN_FAILURES);
+    expect(s.board.get(s.card.id).comments.at(-1)!.text).toContain("turn checks pause");
+
+    s.answers.typecheck = { exitCode: 0, output: "" };
+    await s.gates.requestReview(s.card.id, HUMAN).done;
+    expect(s.board.get(s.card.id)).toMatchObject({ status: "review", gateFailures: 0 });
+  });
+});
+
+describe("→ verified con gates", () => {
+  test("un PASS sobre código que cambió después de los gates no verifica: se queda en review", async () => {
+    const s = setup(H);
+    await s.gates.requestReview(s.card.id, HUMAN).done;
+    const ev = s.board.attachEvidence(s.card.id, { path: writeLog(s.card), kind: "log" }, HUMAN).evidence.at(-1)!;
+    s.setFingerprint("cambiado");
+    const after = s.board.submitVerdict(s.card.id, { verdict: "PASS", reason: "ok", evidenceIds: [ev.id] }, { kind: "session", sessionId: "s-rev", personaId: "rev" });
+    expect(after.status).toBe("review");
+    expect(canMove(after, "verified", HUMAN, undefined, () => s.gates.check(after))).toMatchObject({ ok: false, code: "needs_gates" });
+
+    s.setFingerprint("f1");
+    expect(canMove(after, "verified", HUMAN, undefined, () => s.gates.check(after)).ok).toBe(true);
+  });
+});
+
+describe("FAIL del revisor despierta al worker", () => {
+  test("con el motivo y la evidencia citada; si el FAIL es del propio worker, no", async () => {
+    const s = setup({ gates: [{ name: "x", run: "echo x", timeoutSec: 60, on: ["review"] }] });
+    const told: string[] = [];
+    verdictFeedback(s.bus, (id, text) => told.push(`${id}|${text}`));
+    await s.gates.requestReview(s.card.id, HUMAN).done;
+    const ev = s.board.attachEvidence(s.card.id, { path: writeLog(s.card), kind: "screenshot" }, HUMAN).evidence.at(-1)!;
+    s.board.submitVerdict(s.card.id, { verdict: "FAIL", reason: "el menú queda cortado abajo", evidenceIds: [ev.id] }, HUMAN);
+    await Promise.resolve();
+    expect(told).toHaveLength(1);
+    expect(told[0]).toStartWith(`${OWNER}|`);
+    expect(told[0]).toContain("el menú queda cortado abajo");
+    expect(told[0]).toContain(ev.path);
+
+    const card = s.board.get(s.card.id);
+    expect(rejectionPrompt(card, card.verdicts.at(-1)!)).toContain("back in progress");
+  });
+});
+
+describe("prompt del revisor", () => {
+  test("le da los gates y le quita decidir si compila", () => {
+    const s = setup(H);
+    const card: Card = { ...s.board.get(s.card.id), gateRun: { status: "passed", stage: "review", steps: [{ name: "typecheck", status: "passed" }], startedAt: 1 } };
+    const p = reviewPrompt(card, "material");
+    expect(p).toContain("## Gates (passed)");
+    expect(p).toContain("- typecheck: passed");
+    expect(p).toContain("casos borde");
+    expect(p).not.toContain("PASS solo si la evidencia demuestra");
+    expect(reviewPrompt({ ...card, gateRun: undefined }, "m")).toContain("no tiene gates");
+  });
+});
+
+/** Un archivo de evidencia dentro de la carpeta de la tarjeta. */
+function writeLog(card: Card): string {
+  const path = join(card.projectDir, `ev-${Math.random().toString(36).slice(2)}.png`);
+  writeFileSync(path, "x");
+  return path;
+}

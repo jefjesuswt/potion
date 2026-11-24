@@ -44,9 +44,17 @@ export const GateStep = z.object({
 });
 export type GateStep = z.infer<typeof GateStep>;
 
-/** La última pasada de gates de una tarjeta. `fingerprint` es el estado de la carpeta contra el que pasó. */
+/** Cuándo corre un gate: al acabar cada turno del worker (rápidos) o al pedir review (todos). */
+export const GateStage = z.enum(["turn", "review"]);
+export type GateStage = z.infer<typeof GateStage>;
+
+/**
+ * La última pasada de gates de una tarjeta. `fingerprint` es el estado de la carpeta contra el que pasó.
+ * `stage` ausente = "review" (las pasadas de antes de que hubiera etapas).
+ */
 export const GateRun = z.object({
   status: z.enum(["running", "passed", "failed"]),
+  stage: GateStage.optional(),
   steps: z.array(GateStep),
   fingerprint: z.string().optional(),
   startedAt: z.number(),
@@ -72,6 +80,8 @@ export const Card = z.object({
   comments: z.array(CardComment),
   /** Gates del harness (.potion/harness.json) en la última petición de review. */
   gateRun: GateRun.optional(),
+  /** Pasadas de gates seguidas que han fallado; vuelve a 0 cuando una pasa. Ausente = 0. */
+  gateFailures: z.number().int().nonnegative().optional(),
   createdAt: z.number(),
   updatedAt: z.number(),
 });

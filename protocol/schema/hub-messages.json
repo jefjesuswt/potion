@@ -1,5 +1,5 @@
 {
-  "protocolVersion": "0.14.0",
+  "protocolVersion": "0.15.0",
   "messages": {
     "welcome": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -741,6 +741,13 @@
                 "failed"
               ]
             },
+            "stage": {
+              "type": "string",
+              "enum": [
+                "turn",
+                "review"
+              ]
+            },
             "steps": {
               "type": "array",
               "items": {
@@ -786,6 +793,11 @@
             "steps",
             "startedAt"
           ]
+        },
+        "gateFailures": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
         },
         "createdAt": {
           "type": "number"
