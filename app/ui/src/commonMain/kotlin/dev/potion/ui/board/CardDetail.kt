@@ -66,6 +66,8 @@ fun CardDetail(
     onRerunGate: (String) -> Unit = {},
     /** Convierte un fallo (veredicto FAIL o comentario) en una tarjeta de regla de capa 3. */
     onMakeRule: (String) -> Unit = {},
+    /** Arena (0031): lanzarla con unas personas, quedarse con un intento, descartarla y abrir el chat de un intento. */
+    arena: ArenaActions = ArenaActions(),
     modifier: Modifier = Modifier,
 ) {
     val c = Potion.colors
@@ -86,12 +88,14 @@ fun CardDetail(
             if (card.body.isNotBlank()) Text(card.body, style = MaterialTheme.typography.bodyMedium)
             card.gateRun?.let { GateRunCard(it, onRerun = onRerunGate, failures = card.gateFailures) }
             GateHistory(card.gateHistory, card.gateRun, now)
+            card.arena?.let { ArenaSection(it, personas, arena.onPromote, arena.onDiscard, arena.onOpenSession) }
             FeedbackLoopCard(card, personas)
             FeatureMapCard(card)
             EvidenceGrid(card.evidence, onOpenEvidence)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 MoveMenu(card.status, onMove)
                 if (card.status == CardStatus.Review) ReviewMenu(reviewers(personas), onReview)
+                if (canStartArena(card)) ArenaButton(personas, arena.onStart)
             }
             if (card.verdicts.isNotEmpty()) SectionTitle("Agent review") { card.verdicts.forEach { v -> VerdictRow(v, personas, now, onMakeRule.takeIf { v.verdict == VerdictValue.FAIL }) } }
             SectionTitle("Comments") {

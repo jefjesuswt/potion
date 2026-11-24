@@ -1,6 +1,7 @@
 import { repoHealth } from "../workspace/repo-health.ts";
 import type { GateService } from "../gates/gate-service.ts";
 import { HARNESS_PATH, HarnessError, type harnessFile } from "../gates/harness.ts";
+import type { ArenaService } from "../board/arena-service.ts";
 import type { CardReview } from "../board/card-review.ts";
 import type { DebateService } from "../debates/debate-service.ts";
 import type { BoardService } from "../board/board-service.ts";
@@ -85,7 +86,7 @@ export const workspaceHandlers = (folders: FolderBrowser, github: GithubRepos, f
 });
 
 /** Handlers del kanban. */
-export const boardHandlers = (board: BoardService, links: EvidenceLinks, review: CardReview, gates: GateService): HandlerMap => ({
+export const boardHandlers = (board: BoardService, links: EvidenceLinks, review: CardReview, gates: GateService, arena: ArenaService): HandlerMap => ({
   "board.get": ({ projectDir }) => board.list(projectDir),
   "card.create": (p) => board.create(p),
   "card.update": ({ cardId, ...patch }) => board.update(cardId, patch),
@@ -98,6 +99,9 @@ export const boardHandlers = (board: BoardService, links: EvidenceLinks, review:
   "evidence.link": ({ cardId, evidenceId }) => links.link(cardId, evidenceId),
   "verdict.submit": ({ cardId, ...input }, { actor }) => board.submitVerdict(cardId, input, actor),
   "card.review": ({ cardId, personaId }, { actor }) => review.request(cardId, personaId, actor),
+  "card.arena.start": ({ cardId, personaIds, judgePersonaId }, { actor }) => arena.open(cardId, personaIds, judgePersonaId, actor),
+  "card.arena.promote": ({ cardId, attemptId }, { actor }) => arena.promote(cardId, attemptId, actor),
+  "card.arena.discard": ({ cardId }) => arena.discard(cardId),
 });
 
 /** Harness de verificación de un proyecto (0024): probarlo y guardarlo. */

@@ -98,6 +98,12 @@ fun BoardRoute(deps: BoardDeps, personas: List<PersonaSummary>, extraProjects: L
             },
             onRerunGate = { g -> actions.run { deps.board.rerunGate(card.id, g) } },
             onMakeRule = { text -> actions.createCard(deps.board, ruleCard(card, text)) },
+            arena = ArenaActions(
+                onStart = { ids -> actions.run { deps.board.arena(card.id, ids) } },
+                onPromote = { a -> actions.run { deps.board.promote(card.id, a.id) } },
+                onDiscard = { actions.run { deps.board.discardArena(card.id) } },
+                onOpenSession = onOpenSession,
+            ),
             modifier = mod,
         )
     }

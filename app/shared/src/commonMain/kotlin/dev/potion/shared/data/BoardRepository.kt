@@ -4,6 +4,9 @@ import dev.potion.shared.client.HubApi
 import dev.potion.shared.protocol.BoardGetPayload
 import dev.potion.shared.protocol.Card
 import dev.potion.shared.protocol.CardCommentPayload
+import dev.potion.shared.protocol.CardArenaDiscardPayload
+import dev.potion.shared.protocol.CardArenaPromotePayload
+import dev.potion.shared.protocol.CardArenaStartPayload
 import dev.potion.shared.protocol.CardRerunGatePayload
 import dev.potion.shared.protocol.CardCreatePayload
 import dev.potion.shared.protocol.CardMovePayload
@@ -63,6 +66,17 @@ class BoardRepository(private val api: HubApi, scope: CoroutineScope) {
 
     /** Pide a [personaId] que revise una tarjeta en Review: el hub lanza su sesión y registra su veredicto. */
     suspend fun review(cardId: String, personaId: String): SessionSummary = api.call(Requests.CardReview, CardReviewPayload(cardId, personaId))
+
+    /** Arena (0031): [personaIds] (2 o 3) hacen la tarjeta a la vez, cada una en su worktree. */
+    suspend fun arena(cardId: String, personaIds: List<String>): Card =
+        api.call(Requests.CardArenaStart, CardArenaStartPayload(cardId, personaIds)).also(::upsert)
+
+    /** Se queda con un intento: su sesión pasa a owner; los demás se paran y se borran. */
+    suspend fun promote(cardId: String, attemptId: String): Card =
+        api.call(Requests.CardArenaPromote, CardArenaPromotePayload(cardId, attemptId)).also(::upsert)
+
+    suspend fun discardArena(cardId: String): Card =
+        api.call(Requests.CardArenaDiscard, CardArenaDiscardPayload(cardId)).also(::upsert)
 
     private fun upsert(card: Card) = _cards.update { list ->
         if (list.any { it.id == card.id }) list.map { if (it.id == card.id) card else it } else list + card

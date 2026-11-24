@@ -1,5 +1,5 @@
 {
-  "protocolVersion": "0.19.0",
+  "protocolVersion": "0.20.0",
   "messages": {
     "hello": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -728,6 +728,58 @@
       "required": [
         "cardId",
         "gate"
+      ]
+    },
+    "card.arena.start": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "cardId": {
+          "type": "string"
+        },
+        "personaIds": {
+          "minItems": 2,
+          "maxItems": 3,
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "judgePersonaId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "cardId",
+        "personaIds"
+      ]
+    },
+    "card.arena.promote": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "cardId": {
+          "type": "string"
+        },
+        "attemptId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "cardId",
+        "attemptId"
+      ]
+    },
+    "card.arena.discard": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "cardId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "cardId"
       ]
     },
     "harness.run": {

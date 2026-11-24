@@ -22,6 +22,7 @@ Ver de un vistazo, en cada tarjeta del tablero, dónde está su pipeline (Build 
 | 4 | Owner trabajando | Sesión owner en Running | Mascota del owner con estado vivo en la fila de asignados |
 | 5 | Clic en Build | Tocar "Build" | Abre el chat de la sesión owner |
 | 6 | Clic en Gates, Review o Done | Tocar el nodo | Abre el detalle de la tarjeta (con la salida del gate) |
+| 7 | Columna estrecha (< 290dp, p. ej. con el detalle abierto) | Abrir una tarjeta o encoger la ventana | Solo puntos unidos por una línea y el nombre del paso en foco (el primero sin hacer), en su color; ningún texto se parte. Evidencia: `docs/evidence/fase-d/pipeline/01-tira-compacta.png` |
 
 ## Fuera de alcance
 - Una pantalla de grafo aparte: el kanban ya es el grafo de etapas.

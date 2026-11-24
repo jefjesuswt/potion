@@ -1,6 +1,6 @@
 import { existsSync, realpathSync } from "node:fs";
 import { isAbsolute, relative, resolve, sep } from "node:path";
-import type { Actor, Card, CardStatus, Evidence, GateRun, Verdict } from "../protocol/index.ts";
+import type { Actor, Arena, Card, CardStatus, Evidence, GateRun, Verdict } from "../protocol/index.ts";
 import type { HubBus } from "../hub-events.ts";
 import type { CardRepository } from "../store/card-repository.ts";
 import { canMove, statusAfterVerdict, type RuleResult } from "./card-rules.ts";
@@ -89,6 +89,11 @@ export class BoardService {
     const gateFailures = gateRun.status === "passed" ? 0 : (card.gateFailures ?? 0) + 1;
     const gateHistory = [...(card.gateHistory ?? []), gateRun].slice(-GATE_HISTORY);
     return this.commit({ ...card, gateRun, gateFailures, gateHistory });
+  }
+
+  /** Guarda el estado de la arena de la tarjeta (0031); lo lleva ArenaService. */
+  setArena(cardId: string, arena: Arena): Card {
+    return this.commit({ ...this.require(cardId), arena });
   }
 
   assign(cardId: string, input: { ownerSessionId?: string; assignees?: string[] }): Card {

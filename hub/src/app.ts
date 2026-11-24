@@ -40,6 +40,8 @@ import { RoleRepository } from "./roles/role-repository.ts";
 import { HubToolset } from "./coordinator/hub-toolset.ts";
 import { CoordinatorNotifier } from "./coordinator/coordinator-notifier.ts";
 import { WorktreeManager } from "./workspace/worktree-manager.ts";
+import { ArenaService } from "./board/arena-service.ts";
+import { askPersona } from "./evals/eval-runner.ts";
 import { firstUserText, SessionTitler, type TitleModel } from "./sessions/session-titler.ts";
 import { RuntimeRegistry } from "./runtime/runtime-registry.ts";
 import { openDatabase } from "./store/database.ts";
@@ -122,11 +124,9 @@ export function createHub(o: HubOptions) {
   const sessionQueries = new SessionQueries(sessionsRepo, events);
   // Las herramientas del hub son adaptadores sobre el Router, que se crea más abajo (depende de SessionService).
   let router: Router | undefined;
-  const toolset = new HubToolset({
-    dispatch: (type, payload, ctx) => router!.dispatch(type, payload, ctx),
-    queries: sessionQueries,
-    worktrees: new WorktreeManager(join(home, "worktrees")),
-  });
+  const worktrees = new WorktreeManager(join(home, "worktrees"));
+  const roles = new RoleRepository(o.rolesDirs ?? [join(home, "roles"), BUNDLED_ROLES_DIR]);
+  const toolset = new HubToolset({ dispatch: (type, payload, ctx) => router!.dispatch(type, payload, ctx), queries: sessionQueries, worktrees });
   // Los modelos de otros runtimes tardan unos segundos (opencode los lee de su CLI): `models.list` los
   // espera, o la app que se conecta justo al arrancar el hub se quedaría solo con los de Claude.
   // Si fallan, se sigue sin ellos.
@@ -150,7 +150,7 @@ export function createHub(o: HubOptions) {
       bus,
     ),
     bridge: new RuntimeEventBridge({ status, recorder, sessions: sessionsRepo, quota, permissions, bus, models }),
-    specs: new LaunchSpecBuilder(new RoleRepository(o.rolesDirs ?? [join(home, "roles"), BUNDLED_ROLES_DIR]), toolset, userProfile),
+    specs: new LaunchSpecBuilder(roles, toolset, userProfile),
     interruptTurnEndTimeoutMs: o.interruptTurnEndTimeoutMs,
     chatsDir: join(home, "chats"),
   });
@@ -202,6 +202,17 @@ export function createHub(o: HubOptions) {
   const git = o.git ?? new GitChanges();
   const review = new CardReview({ board, sessions: { start: (i, a) => sessions.start(i, a), projectDir: (id) => sessionQueries.projectDir(id) }, git, bus });
   review.start();
+  const arena = new ArenaService({
+    board,
+    sessions: { start: (i, a) => sessions.start(i, a), stop: (id) => sessions.stop(id) },
+    worktrees,
+    gates: (dir, card) => gates.probe(card, dir),
+    git,
+    ask: (judgeId, prompt) => askPersona(personas.get(judgeId), prompt, runtimes, roles),
+    defaultJudge: () => personas.list().find((p) => p.role === "revisor")?.id,
+    bus,
+  });
+  arena.start();
   const debates = new DebateService({
     sessions: { start: (i, a) => sessions.start(i, a), send: (id, text, mode, a) => sessions.send(id, text, mode, a) },
     members: (ids) => ids.flatMap((id) => personas.get(id) ?? []).map((p) => ({ id: p.id, name: p.name, role: p.role })),
@@ -219,7 +230,7 @@ export function createHub(o: HubOptions) {
     .register(modelHandlers(models, runtimes))
     .register(changesHandlers(sessionQueries, git))
     .register(permissionHandlers(permissions))
-    .register(boardHandlers(board, evidenceLinks, review, gates))
+    .register(boardHandlers(board, evidenceLinks, review, gates, arena))
     .register(harnessHandlers(gates, harnessFile))
     .register(debateHandlers(debates))
     .register(workspaceHandlers(o.folders ?? new FolderBrowser(), o.github ?? new GithubRepos(), new FileSearch()))

@@ -62,7 +62,7 @@ private fun Card.notStarted() = status in setOf(CardStatus.Backlog, CardStatus.R
  * el resto, el detalle), el owner con su mascota en vivo y el resumen del loop.
  */
 @Composable
-internal fun CardTile(card: Card, personas: List<PersonaSummary>, selected: Boolean, modifier: Modifier, live: BoardLive = BoardLive.None, onClick: () -> Unit) {
+internal fun CardTile(card: Card, personas: List<PersonaSummary>, selected: Boolean, modifier: Modifier, live: BoardLive = BoardLive.None, compact: Boolean = false, onClick: () -> Unit) {
     val c = Potion.colors
     Column(
         modifier.fillMaxWidth().clip(PotionShapes.lg).background(c.surface)
@@ -83,7 +83,7 @@ internal fun CardTile(card: Card, personas: List<PersonaSummary>, selected: Bool
         }
         val owner = live.owner(card)
         if (!card.notStarted()) {
-            PipelineStrip(card, onNode = { node -> if (node == PipeNode.Build && owner != null) live.onOpenSession(owner.id) else onClick() })
+            PipelineStrip(card, onNode = { node -> if (node == PipeNode.Build && owner != null) live.onOpenSession(owner.id) else onClick() }, compact = compact)
         }
         card.gateRun?.let { run ->
             Text(gateSummary(run, card.gateFailures), style = MaterialTheme.typography.bodySmall, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)

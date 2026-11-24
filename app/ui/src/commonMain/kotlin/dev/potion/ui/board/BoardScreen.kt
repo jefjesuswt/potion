@@ -113,6 +113,7 @@ fun BoardScreen(
                 val columns = boardColumns(cards, query.projectDir, query.filter)
                 val grid = boardGrid(maxWidth.value, columns.size, MIN_COLUMN_WIDTH, COLUMN_GAP, MAX_COLUMN_WIDTH)
                 val oneRow = grid.perRow == columns.size
+                val compact = grid.width < PIPELINE_FULL_COLUMN
                 Column(
                     if (oneRow) Modifier.fillMaxSize() else Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(COLUMN_GAP.dp),
@@ -124,7 +125,7 @@ fun BoardScreen(
                         ) {
                             row.forEach { (status, list) ->
                                 BoardColumn(status, list, drag, openCardId, grid.width.dp, scrollCards = oneRow) { card, selected ->
-                                    CardTile(card, personas, selected, Modifier.draggableCard(drag, card, afterLongPress = !wide, onMove), live) { onOpenCard(card) }
+                                    CardTile(card, personas, selected, Modifier.draggableCard(drag, card, afterLongPress = !wide, onMove), live, compact) { onOpenCard(card) }
                                 }
                             }
                         }
@@ -137,6 +138,7 @@ fun BoardScreen(
                 CardTile(
                     card, personas, selected = true,
                     Modifier.offset { IntOffset(at.x.roundToInt(), at.y.roundToInt()) }.width(width).shadow(12.dp, PotionShapes.lg).clearAndSetSemantics {},
+                    compact = drag.tileSize.width / LocalDensity.current.density < PIPELINE_FULL_COLUMN - 32,
                 ) {}
             }
         }

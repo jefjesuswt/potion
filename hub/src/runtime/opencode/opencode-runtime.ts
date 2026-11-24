@@ -67,6 +67,10 @@ export class OpencodeRuntime implements AgentRuntime {
       ...(command ? ["--command", command] : []),
       "--format",
       "json",
+      // --dir explícito: opencode no hace caso del cwd del proceso (usa la carpeta desde la que arrancó el hub),
+      // y un worker de un worktree acababa escribiendo en el repo del hub.
+      "--dir",
+      spec.projectDir,
       ...settingsArgs(settings, spec.persona.agent),
       // Sin --title: opencode genera el título de la sesión, y el hub lo recoge (sessionTitle).
       ...(runtimeSessionId ? ["-s", runtimeSessionId] : []),
