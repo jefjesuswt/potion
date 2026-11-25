@@ -1,0 +1,170 @@
+use super::board::{Actor, Card, CardStatus};
+use super::eval::EvalResult;
+use super::memory::{MemoryProposal, MemoryProposalStatus};
+use super::models::{
+    FolderListing, GithubRepo, PermissionMode, PermissionRequest, Quota, SessionSettings,
+    SessionSummary,
+};
+use super::persona::PersonaSummary;
+use super::requests::{HelloPayload, PresencePayload, session_configure_payload};
+use super::routine::{Routine, RoutineSchedule};
+use super::session::{SessionEvent, SessionEventEnvelope};
+use super::terminal::{BackgroundTask, TerminalInfo};
+use super::workspace::{MemoryNote, WorkspaceChanges};
+use super::{HubMessage, decode_hub_message, encode_client_request};
+use serde::de::DeserializeOwned;
+use std::collections::HashSet;
+use std::path::PathBuf;
+
+fn read_example<T: DeserializeOwned>(name: &str) -> T {
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("..")
+        .join("protocol")
+        .join("examples");
+    let raw = std::fs::read_to_string(dir.join(name))
+        .unwrap_or_else(|e| panic!("failed to read fixture {name}: {e}"));
+    serde_json::from_str(&raw).unwrap_or_else(|e| panic!("failed to parse fixture {name}: {e}"))
+}
+
+#[test]
+fn parses_all_15_protocol_examples_strictly() {
+    let personas: Vec<PersonaSummary> = read_example("personas.json");
+    assert_eq!(personas[0].id, "ada");
+
+    let sessions: Vec<SessionSummary> = read_example("sessions.json");
+    assert!(!sessions.is_empty());
+
+    let permissions: Vec<PermissionRequest> = read_example("permissions.json");
+    assert!(permissions.iter().any(|p| p.default_to_no));
+
+    let quota: Quota = read_example("quota.json");
+    assert_eq!(quota.five_hour.unwrap().utilization, 0.72);
+
+    let folders: FolderListing = read_example("folders.json");
+    assert_eq!(
+        folders.entries.iter().map(|e| e.is_git).collect::<Vec<_>>(),
+        vec![true, false, true]
+    );
+
+    let repos: Vec<GithubRepo> = read_example("github-repos.json");
+    assert_eq!(repos[0].name(), "potion");
+
+    let changes: WorkspaceChanges = read_example("session-changes.json");
+    assert_eq!(changes.files[1].added, 41);
+
+    let memory: Vec<MemoryNote> = read_example("persona-memory.json");
+    assert_eq!(memory[1].hook, "kvm-turn");
+
+    let cards: Vec<Card> = read_example("board.json");
+    let statuses: HashSet<CardStatus> = cards.iter().map(|c| c.status).collect();
+    assert_eq!(statuses.len(), 7);
+    let card4 = cards.iter().find(|c| c.id == "card-4").unwrap();
+    assert_eq!(
+        card4.verdicts[0].by,
+        Actor::Session {
+            session_id: "s-vera-1".to_string(),
+            persona_id: "vera".to_string()
+        }
+    );
+    let card6 = cards.iter().find(|c| c.id == "card-6").unwrap();
+    assert_eq!(card6.evidence[0].added_by, Actor::Human);
+
+    let tasks: Vec<BackgroundTask> = read_example("background-tasks.json");
+    assert_eq!(
+        tasks.iter().map(|t| t.ended_at).collect::<Vec<_>>(),
+        vec![None, Some(1763999300000), Some(1763998600000)]
+    );
+
+    let term: TerminalInfo = read_example("terminal-open.json");
+    assert!(term.backlog.contains(''));
+
+    let evals: Vec<EvalResult> = read_example("evals.json");
+    assert_eq!(evals.len(), 2);
+    assert_eq!(evals[0].winner, "soul-breve");
+
+    let routines: Vec<Routine> = read_example("routines.json");
+    assert_eq!(
+        routines
+            .iter()
+            .map(|r| r.schedule.clone())
+            .collect::<Vec<_>>(),
+        vec![
+            RoutineSchedule::Daily { hour: 9, minute: 0 },
+            RoutineSchedule::Weekly {
+                day_of_week: 1,
+                hour: 10,
+                minute: 30
+            },
+            RoutineSchedule::Interval { every_minutes: 60 },
+        ]
+    );
+
+    let proposals: Vec<MemoryProposal> = read_example("memory-proposals.json");
+    assert_eq!(
+        proposals.iter().map(|p| p.status).collect::<Vec<_>>(),
+        vec![
+            MemoryProposalStatus::Pending,
+            MemoryProposalStatus::Approved
+        ]
+    );
+
+    let events: Vec<SessionEventEnvelope> = read_example("session-events.json");
+    let kinds: HashSet<&'static str> = events
+        .iter()
+        .map(|e| match e.event {
+            SessionEvent::UserMessage { .. } => "user_message",
+            SessionEvent::TextDelta { .. } => "text_delta",
+            SessionEvent::Text { .. } => "text",
+            SessionEvent::ToolUse { .. } => "tool_use",
+            SessionEvent::ToolResult { .. } => "tool_result",
+            SessionEvent::TurnEnd { .. } => "turn_end",
+            SessionEvent::RuntimeError { .. } => "runtime_error",
+        })
+        .collect();
+    assert_eq!(kinds.len(), 7);
+}
+
+#[test]
+fn encodes_critical_requests_and_decodes_hub_envelopes() {
+    let hello = encode_client_request(
+        "hello",
+        "a1",
+        &HelloPayload {
+            token: "sec".to_string(),
+            last_seq: Some(41),
+        },
+    )
+    .unwrap();
+    let v: serde_json::Value = serde_json::from_str(&hello).unwrap();
+    assert_eq!(v["type"], "hello");
+    assert_eq!(v["id"], "a1");
+    assert_eq!(v["payload"]["token"], "sec");
+    assert_eq!(v["payload"]["lastSeq"], 41);
+
+    let presence = encode_client_request(
+        "client.presence",
+        "a2",
+        &PresencePayload { foreground: false },
+    )
+    .unwrap();
+    let pv: serde_json::Value = serde_json::from_str(&presence).unwrap();
+    assert_eq!(pv["payload"]["foreground"], false);
+
+    let cfg = session_configure_payload(
+        "s1",
+        &SessionSettings {
+            model: "sonnet".to_string(),
+            effort: None,
+            permission_mode: PermissionMode::Auto,
+        },
+    );
+    assert!(cfg.get("effort").is_some());
+    assert!(cfg["effort"].is_null());
+    assert_eq!(cfg["permissionMode"], "auto");
+
+    let welcome = decode_hub_message(
+        r#"{"type":"welcome","ts":1,"payload":{"hubVersion":"0.24.0","lastSeq":5}}"#,
+    )
+    .unwrap();
+    assert!(matches!(welcome, HubMessage::Welcome { last_seq: 5, .. }));
+}

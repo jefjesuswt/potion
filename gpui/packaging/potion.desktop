@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Potion
+Comment=Equipo de agentes con personas, tablero y terminal
+Exec=potion-gpui
+Icon=potion
+Terminal=false
+Categories=Development;Utility;
+StartupWMClass=Potion

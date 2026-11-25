@@ -12,7 +12,8 @@ Una shell de verdad del equipo del hub dentro de la app (también desde el móvi
 - `app/ui/src/commonMain/kotlin/dev/potion/ui/terminal/ShellSession.kt` — emulador ↔ hub
 - `app/ui/src/commonMain/kotlin/dev/potion/ui/terminal/BackgroundTasks.kt` — sección del sidebar y visor de salida
 - `app/ui/src/commonMain/kotlin/dev/potion/ui/panel/TerminalView.kt` — panel "Terminal"
-- tests: `hub/test/terminal.test.ts`, `app/desktopApp/src/test/kotlin/dev/potion/desktop/TerminalViewTest.kt`, `TerminalLiveTest.kt` (hub y shell reales, con `POTION_TERMINAL_HOME`), `app/ui/src/commonTest/kotlin/dev/potion/ui/TerminalKeysTest.kt`, `app/shared/src/commonTest/kotlin/dev/potion/shared/TerminalTasksRepositoryTest.kt`
+- `gpui/src/ui/panel/terminal.rs`, `gpui/src/ui/panel/ansi.rs`, `gpui/src/ui/sidebar.rs` — emulador `vt100` en GPUI y sección `background_tasks`
+- tests: `hub/test/terminal.test.ts`, `gpui/src/ui/panel/panel_test.rs`, `app/desktopApp/src/test/kotlin/dev/potion/desktop/TerminalViewTest.kt`, `TerminalLiveTest.kt` (hub y shell reales, con `POTION_TERMINAL_HOME`), `app/ui/src/commonTest/kotlin/dev/potion/ui/TerminalKeysTest.kt`, `app/shared/src/commonTest/kotlin/dev/potion/shared/TerminalTasksRepositoryTest.kt`
 
 ## Datos de prueba
 - Hub corriendo y app emparejada. Una sesión abierta (el panel Terminal vive en la vista de sesión).

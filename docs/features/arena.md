@@ -11,7 +11,8 @@ Lanzar 2 o 3 intentos de la misma tarjeta a la vez, cada uno en su worktree. Un 
 - `hub/src/protocol/board.ts`: `Card.arena`, `Arena` y `ArenaAttempt`. Mensajes `card.arena.start`, `.promote` y `.discard`.
 - `app/ui/.../board/ArenaSection.kt`: el botón "Arena…", el diálogo y la sección con los intentos.
 - `app/ui/.../board/CardDetail.kt` y `BoardRoute.kt`: los conectan.
-- Tests: `hub/test/arena.test.ts` y `app/desktopApp/src/test/.../ArenaTest.kt`.
+- `gpui/src/ui/board/arena.rs`, `gpui/src/ui/shell_board_actions.rs`: sección Arena, selector de personas, promote y discard en GPUI.
+- Tests: `hub/test/arena.test.ts`, `app/desktopApp/src/test/.../ArenaTest.kt`, `gpui/src/ui/board/board_test.rs`.
 
 ## Datos de prueba
 - Hub de demo con `gates-proj` y una tarjeta en Ready. Lanza la arena con 2 workers; el juez es la persona con rol `revisor`.

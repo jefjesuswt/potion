@@ -32,3 +32,6 @@ captures/
 # Claude Code: ajustes locales
 .claude/settings.local.json
 .claude/worktrees/
+
+# Rust / GPUI
+gpui/target/

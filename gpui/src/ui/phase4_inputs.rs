@@ -1,0 +1,88 @@
+use gpui_kit::component::input::{InputState, TextareaState};
+use gpui_kit::{AppContext, Context, Entity, Window};
+
+/// Cached text controls used by the Phase 4 screens.
+pub struct Phase4Inputs {
+    pub persona_name: Entity<InputState>,
+    pub persona_role: Entity<InputState>,
+    pub persona_model: Entity<InputState>,
+    pub persona_soul: Entity<TextareaState>,
+    pub persona_memory: Entity<TextareaState>,
+    pub routine_name: Entity<InputState>,
+    pub routine_project: Entity<InputState>,
+    pub routine_persona: Entity<InputState>,
+    pub routine_hour: Entity<InputState>,
+    pub routine_minute: Entity<InputState>,
+    pub routine_every: Entity<InputState>,
+    pub routine_prompt: Entity<TextareaState>,
+    pub user_profile: Entity<TextareaState>,
+    pub pairing_ws: Entity<InputState>,
+    pub pairing_pin: Entity<InputState>,
+}
+
+impl Phase4Inputs {
+    pub fn new<V: 'static>(window: &mut Window, cx: &mut Context<V>) -> Self {
+        Self {
+            persona_name: input(window, cx, "Nombre"),
+            persona_role: input(window, cx, "worker"),
+            persona_model: input(window, cx, "sonnet"),
+            persona_soul: textarea(window, cx, "Quién es y cómo trabaja", 6),
+            persona_memory: textarea(window, cx, "Una línea por recuerdo", 4),
+            routine_name: input(window, cx, "Nombre de la rutina"),
+            routine_project: input(window, cx, "/ruta/al/proyecto"),
+            routine_persona: input(window, cx, "persona-id"),
+            routine_hour: input(window, cx, "9"),
+            routine_minute: input(window, cx, "0"),
+            routine_every: input(window, cx, "60"),
+            routine_prompt: textarea(window, cx, "Qué debe hacer la rutina", 5),
+            user_profile: textarea(window, cx, "Soy…, prefiero…, suelo…", 6),
+            pairing_ws: input(window, cx, "ws://127.0.0.1:7317/ws"),
+            pairing_pin: input(window, cx, "123456"),
+        }
+    }
+}
+
+fn input<V: 'static>(
+    window: &mut Window,
+    cx: &mut Context<V>,
+    placeholder: &'static str,
+) -> Entity<InputState> {
+    cx.new(|cx| InputState::new(window, cx).placeholder(placeholder))
+}
+
+fn textarea<V: 'static>(
+    window: &mut Window,
+    cx: &mut Context<V>,
+    placeholder: &'static str,
+    rows: usize,
+) -> Entity<TextareaState> {
+    cx.new(|cx| TextareaState::new(window, cx).placeholder(placeholder).rows(rows))
+}
+
+pub fn read_input(entity: &Entity<InputState>, cx: &gpui_kit::App) -> String {
+    entity.read(cx).value().to_string()
+}
+
+pub fn read_textarea(entity: &Entity<TextareaState>, cx: &gpui_kit::App) -> String {
+    entity.read(cx).value().to_string()
+}
+
+pub fn write_input<V: 'static>(
+    entity: &Entity<InputState>,
+    text: impl Into<gpui_kit::SharedString>,
+    window: &mut Window,
+    cx: &mut Context<V>,
+) {
+    let text: gpui_kit::SharedString = text.into();
+    entity.update(cx, |state, cx| state.set_value(text, window, cx));
+}
+
+pub fn write_textarea<V: 'static>(
+    entity: &Entity<TextareaState>,
+    text: impl Into<gpui_kit::SharedString>,
+    window: &mut Window,
+    cx: &mut Context<V>,
+) {
+    let text: gpui_kit::SharedString = text.into();
+    entity.update(cx, |state, cx| state.set_value(text, window, cx));
+}
