@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { dirname, join } from "node:path";
 import { createHubBus } from "./hub-events.ts";
 import { Router } from "./api/router.ts";
-import { boardHandlers, changesHandlers, debateHandlers, evalHandlers, harnessHandlers, modelHandlers, personaHandlers, permissionHandlers, routineHandlers, sessionHandlers, taskHandlers, terminalHandlers, workspaceHandlers } from "./api/handlers.ts";
+import { boardHandlers, changesHandlers, debateHandlers, evalHandlers, harnessHandlers, memoryHandlers, modelHandlers, personaHandlers, permissionHandlers, routineHandlers, sessionHandlers, taskHandlers, terminalHandlers, workspaceHandlers } from "./api/handlers.ts";
 import { TerminalService } from "./terminal/terminal-service.ts";
 import { bunPty, type PtySpawn } from "./terminal/pty.ts";
 import { BackgroundTasks } from "./tasks/background-tasks.ts";
@@ -23,7 +23,10 @@ import { DebateService } from "./debates/debate-service.ts";
 import { CardRepository } from "./store/card-repository.ts";
 import { DebateRepository } from "./store/debate-repository.ts";
 import { RoutineRepository } from "./store/routine-repository.ts";
+import { MemoryProposalRepository } from "./store/memory-proposal-repository.ts";
+import { MemoryReflector } from "./personas/memory-reflector.ts";
 import { RoutineService } from "./routines/routine-service.ts";
+import type { AskModel } from "./runtime/cheap-model.ts";
 import { resolveRuntimeLimits } from "./config/config.ts";
 import { startWsServer } from "./api/ws-server.ts";
 import type { TokenStore } from "./api/token-store.ts";
@@ -98,6 +101,8 @@ export type HubOptions = {
   rolesDirs?: string[];
   /** Modelos que generan títulos de sesión, en orden. Sin esto, solo se usa el título que dé el runtime (los tests no generan). */
   titleModels?: TitleModel[];
+  /** Solo tests: mock del modelo para el paso `reflect`. */
+  reflectAsk?: AskModel;
 };
 
 /** Roles que trae el repo (roles/*.yaml), relativos a este archivo. */
@@ -223,15 +228,12 @@ export function createHub(o: HubOptions) {
   });
   arena.start();
   const evals = new EvalRunner({ personas, roles, runtimes, storeDir: join(home, "evals") });
-  const debates = new DebateService({
-    sessions: { start: (i, a) => sessions.start(i, a), send: (id, text, mode, a) => sessions.send(id, text, mode, a) },
-    members: (ids) => ids.flatMap((id) => personas.get(id) ?? []).map((p) => ({ id: p.id, name: p.name, role: p.role })),
-    bus,
-    store: new DebateRepository(db),
-  });
+  const debates = new DebateService({ sessions: { start: (i, a) => sessions.start(i, a), send: (id, text, mode, a) => sessions.send(id, text, mode, a) }, members: (ids) => ids.flatMap((id) => personas.get(id) ?? []).map((p) => ({ id: p.id, name: p.name, role: p.role })), bus, store: new DebateRepository(db) });
   debates.start();
   const routines = new RoutineService({ store: new RoutineRepository(db), personas: { exists: (id) => personas.get(id) !== null }, sessions: { start: (i, a) => sessions.start(i, a) }, bus });
   routines.start();
+  const reflector = new MemoryReflector({ store: new MemoryProposalRepository(db), personas, sessions: sessionsRepo, history: (id) => sessionQueries.history(id), runtimes, bus, models: o.titleModels ?? (o.reflectAsk ? [{ runtime: "claude", model: "haiku" }] : []), ask: o.reflectAsk });
+  bus.on("session.status", ({ sessionId, state }) => state === "stopped" && void reflector.onSessionStopped(sessionId), { deferred: true });
   const evidenceLinks = new EvidenceLinks({ board, secret: randomBytes(32).toString("hex") });
   const pairingPins = new PairingPinStore(o.tokens.token);
   const pairingUrl = () => resolveReachableWsUrl({ host: o.host, port: server?.port ?? o.port, pushHubUrl: o.push?.hubUrl });
@@ -249,6 +251,7 @@ export function createHub(o: HubOptions) {
     .register(taskHandlers(backgroundTasks))
     .register(evalHandlers(evals))
     .register(routineHandlers(routines))
+    .register(memoryHandlers(reflector))
     .register(workspaceHandlers(o.folders ?? new FolderBrowser(), o.github ?? new GithubRepos(), new FileSearch()))
     .register({ "pairing.info": () => ({ wsUrl: pairingUrl().wsUrl, ...pairingPins.create() }) });
 
@@ -272,13 +275,9 @@ export function createHub(o: HubOptions) {
   const server = startWsServer({ router, tokens: o.tokens, bus, events, permissions, quota, presence, routes, helloTimeoutMs: o.helloTimeoutMs }, o.host, o.port);
 
   return {
-    server, sessions, queries: sessionQueries, board, debates, routines, bus,
+    server, sessions, queries: sessionQueries, board, debates, routines, reflector, bus,
     url: `ws://${server.hostname}:${server.port}/ws`,
-    createPairing() {
-      const { wsUrl, isLocalOnly } = pairingUrl();
-      const { pin, expiresAt } = pairingPins.create();
-      return { wsUrl, isLocalOnly, pin, expiresAt };
-    },
+    createPairing: () => ({ ...pairingUrl(), ...pairingPins.create() }),
     async close() {
       routines.stop();
       sessions.stopAll();

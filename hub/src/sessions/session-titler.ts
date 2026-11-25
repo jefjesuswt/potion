@@ -1,31 +1,11 @@
-import { mkdtempSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import type { HubBus } from "../hub-events.ts";
 import type { Persona } from "../personas/persona.ts";
-import type { AgentRuntime } from "../runtime/agent-runtime.ts";
+import { askCheapModel, DEFAULT_CHEAP_MODELS, type AskModel, type CheapModel } from "../runtime/cheap-model.ts";
 import type { RuntimeRegistry } from "../runtime/runtime-registry.ts";
-import { runOnce } from "../runtime/run-once.ts";
 import type { StoredEvent } from "../store/event-repository.ts";
 import type { SessionRecord } from "../store/session-repository.ts";
-import { settingsFor } from "./session-service.ts";
 
-/** Un modelo que puede poner títulos. `model` es el id exacto o un trozo de él ("free", "hydrogen"). */
-export type TitleModel = { runtime: string; model: string };
-
-/**
- * Orden de la cadena: un modelo gratis de opencode, el Gemini "hydrogen" de agy y Haiku.
- * Si un runtime no está instalado o el modelo falla, se pasa al siguiente.
- * ponytail: fija en código; a config.yaml cuando alguien quiera otra.
- */
-export const DEFAULT_TITLE_MODELS: TitleModel[] = [
-  { runtime: "opencode", model: "free" },
-  { runtime: "agy", model: "hydrogen" },
-  { runtime: "claude", model: "haiku" },
-];
-
-/** Pregunta una vez a un modelo y devuelve su texto ("" si falló). */
-export type AskModel = (runtime: AgentRuntime, runtimeName: string, model: string, prompt: string) => Promise<string>;
+export { DEFAULT_CHEAP_MODELS as DEFAULT_TITLE_MODELS, type AskModel, type CheapModel as TitleModel };
 
 export type SessionTitlerDeps = {
   sessions: { get(id: string): SessionRecord | null; claimAutoTitle(id: string): boolean; setTitle(id: string, title: string): void };
@@ -34,13 +14,13 @@ export type SessionTitlerDeps = {
   /** El primer mensaje del usuario en la sesión. */
   firstMessage(sessionId: string): string | undefined;
   bus: Pick<HubBus, "emit">;
-  models?: TitleModel[];
+  models?: CheapModel[];
   ask?: AskModel;
 };
 
 /**
  * El título de una sesión, tras su primer turno: el que le puso su runtime (Claude, opencode) si lo hay;
- * si no, uno de 3 a 5 palabras generado por la cadena [DEFAULT_TITLE_MODELS]. Solo una vez por sesión, y
+ * si no, uno de 3 a 5 palabras generado por la cadena [DEFAULT_CHEAP_MODELS]. Solo una vez por sesión, y
  * nunca si el título lo dio quien la creó. Si todo falla, se queda el del primer mensaje.
  */
 export class SessionTitler {
@@ -72,23 +52,12 @@ export class SessionTitler {
 
   async generate(text?: string): Promise<string | undefined> {
     if (!text?.trim()) return undefined;
-    const ask = this.d.ask ?? askOnce;
-    for (const c of this.d.models ?? DEFAULT_TITLE_MODELS) {
-      const runtime = this.d.runtimes.find(c.runtime);
-      const model = runtime && (await resolveModel(runtime, c.model));
-      if (!runtime || !model) continue;
-      const title = cleanTitle(await ask(runtime, c.runtime, model, titlePrompt(text)).catch(() => ""));
-      if (title) return title;
-    }
-    return undefined;
+    return askCheapModel(this.d.runtimes, titlePrompt(text), {
+      models: this.d.models ?? DEFAULT_CHEAP_MODELS,
+      ask: this.d.ask,
+      parse: cleanTitle,
+    });
   }
-}
-
-/** El id exacto si el runtime lo lista; si no, el primero que contenga el trozo; sin lista, tal cual (alias como "haiku"). */
-async function resolveModel(runtime: AgentRuntime, want: string): Promise<string | undefined> {
-  if (!runtime.listModels) return want;
-  const models = (await runtime.listModels().catch(() => [])).map((m) => m.value);
-  return models.find((m) => m === want) ?? models.find((m) => m.toLowerCase().includes(want.toLowerCase()));
 }
 
 export function titlePrompt(text: string): string {
@@ -113,17 +82,6 @@ export function cleanTitle(raw: string): string | undefined {
     .trim();
   return t && t.split(" ").length <= 8 && t.length <= 60 ? t : undefined;
 }
-
-/** Un turno aislado en una carpeta vacía, sin herramientas útiles ni memoria: solo el texto. */
-const askOnce: AskModel = async (runtime, runtimeName, model, prompt) => {
-  const dir = mkdtempSync(join(tmpdir(), "potion-title-"));
-  const persona = {
-    id: "titler", name: "Titler", role: "worker", runtime: runtimeName, model, permissionMode: "default",
-    tools: { allow: [], deny: [] }, maxTurns: 1, dir, memoryDir: join(dir, ".memory"), soul: "", memoryIndex: "",
-  } as Persona;
-  const r = await runOnce(runtime, { persona, projectDir: dir, settings: settingsFor(persona), systemPromptAppend: "", hubTools: [] }, prompt, { timeoutMs: 45_000 });
-  return r.outcome === "success" ? r.text : "";
-};
 
 /** El texto del primer mensaje del usuario en un historial de eventos. */
 export function firstUserText(history: StoredEvent[]): string | undefined {

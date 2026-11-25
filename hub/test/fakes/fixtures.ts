@@ -39,6 +39,7 @@ export async function startTestHub(
     github?: HubOptions["github"];
     gateSpawn?: HubOptions["gateSpawn"];
     ptySpawn?: HubOptions["ptySpawn"];
+    reflectAsk?: HubOptions["reflectAsk"];
   } = {},
 ) {
   const dirs = opts.reuse?.dirs ?? tempHome();
@@ -62,6 +63,7 @@ export async function startTestHub(
     interruptTurnEndTimeoutMs: opts.interruptTurnEndTimeoutMs,
     folders: opts.folders,
     github: opts.github,
+    reflectAsk: opts.reflectAsk,
   });
   const client = await HubClient.connect(hub.url);
   if (opts.authenticate !== false) await client.request("hello", { token: TOKEN });

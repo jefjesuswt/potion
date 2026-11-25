@@ -91,6 +91,15 @@ class ProtocolFixturesTest {
         )
     }
 
+    @Test fun propuestasDeMemoria() {
+        val list = read("memory-proposals.json", ListSerializer(dev.potion.shared.protocol.MemoryProposal.serializer()))
+        assertEquals(2, list.size)
+        assertEquals(
+            listOf(dev.potion.shared.protocol.MemoryProposalStatus.Pending, dev.potion.shared.protocol.MemoryProposalStatus.Approved),
+            list.map { it.status },
+        )
+    }
+
     @Test fun sessionEventsCubrenTodosLosTipos() {
         val list = read("session-events.json", ListSerializer(SessionEventEnvelope.serializer()))
         val kinds = list.map { it.event::class }.toSet()

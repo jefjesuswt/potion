@@ -24,6 +24,11 @@ Lee [docs/SPEC.md](docs/SPEC.md) antes de programar. Las decisiones tomadas est�
 - Nada se da por terminado sin evidencia: un test que falla y luego pasa, una captura o un log.
 - Cuando un error se repite, súbelo de capa (arquitectura > tipos/lint > test > doc). Ver SPEC §13.
 
+## Paridad Android / GPUI (escritorio)
+
+- El cliente de escritorio migrará de Compose a **GPUI** (`potion-siguiente.md`). No inviertas en pantallas nuevas exclusivas de Compose Desktop.
+- Cada pantalla o estado nuevo entra primero en `docs/features/<feature>.md` (sin acoplarse a la plataforma: propósito, datos de prueba, estados esperados, test tags y textos) y luego lo cumplen Android y GPUI.
+
 ## Recursos de la máquina
 
 - Sigue `~/.claude/rules/ram.md`: `./gradlew --stop` al terminar (si no hay otro build en marcha), nada de `--no-daemon`, y el emulador `emulator-5556` solo por turnos con `kvm-turn`.

@@ -1,5 +1,5 @@
 {
-  "protocolVersion": "0.23.0",
+  "protocolVersion": "0.24.0",
   "messages": {
     "hello": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -390,6 +390,9 @@
             },
             "shape": {
               "type": "string"
+            },
+            "reflect": {
+              "type": "boolean"
             },
             "soul": {
               "type": "string"
@@ -1398,6 +1401,57 @@
       },
       "required": [
         "routineId"
+      ]
+    },
+    "memory.proposals.list": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "personaId": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "pending",
+            "approved",
+            "rejected"
+          ]
+        }
+      }
+    },
+    "memory.proposal.resolve": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "proposalId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "decision": {
+          "type": "string",
+          "enum": [
+            "approve",
+            "reject"
+          ]
+        }
+      },
+      "required": [
+        "proposalId",
+        "decision"
+      ]
+    },
+    "memory.reflect": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "sessionId": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "sessionId"
       ]
     }
   }
