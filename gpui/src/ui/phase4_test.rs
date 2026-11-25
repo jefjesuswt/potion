@@ -1,0 +1,250 @@
+use super::memory::{render_memory_area, MemoryHost};
+use super::personas::{render_personas_area, PersonasHost};
+use super::phase4_inputs::Phase4Inputs;
+use super::routines::{render_routines_area, RoutinesHost};
+use crate::client::ConnectionState;
+use crate::protocol::eval::{EvalOutcome, EvalResult, VariantScore};
+use crate::protocol::memory::{MemoryProposal, MemoryProposalDecision, MemoryProposalStatus};
+use crate::protocol::persona::{PersonaProfile, PersonaSummary, PersonaTools};
+use crate::protocol::routine::{
+    Routine, RoutineDraft, RoutineRun, RoutineRunStatus, RoutineSchedule, RoutineTrigger,
+};
+use crate::state::app_state::AppState;
+use gpui_kit::test::TestWindowExt;
+use gpui_kit::{
+    AppContext, Context, IntoElement, Render, TestAppContext, Window, WindowOptions,
+};
+use std::collections::HashMap;
+
+#[derive(Clone, Copy)]
+enum Mode {
+    Personas,
+    Routines,
+    Memory,
+}
+
+struct Phase4Harness {
+    app: AppState,
+    inputs: Phase4Inputs,
+    mode: Mode,
+}
+
+impl PersonasHost for Phase4Harness {
+    fn persona_inputs(&self) -> &Phase4Inputs { &self.inputs }
+    fn on_new_persona(&mut self, _: &mut Window, _: &mut Context<Self>) {}
+    fn on_edit_persona(&mut self, _: String, _: &mut Context<Self>) {}
+    fn on_toggle_persona_reflect(&mut self, c: bool, cx: &mut Context<Self>) {
+        if let Some(p) = &mut self.app.phase4.editing_persona { p.reflect = c; }
+        cx.notify();
+    }
+    fn on_save_persona(&mut self, _: &mut Window, _: &mut Context<Self>) {}
+}
+
+impl RoutinesHost for Phase4Harness {
+    fn routine_inputs(&self) -> &Phase4Inputs { &self.inputs }
+    fn on_new_routine(&mut self, _: &mut Window, _: &mut Context<Self>) {}
+    fn on_edit_routine(&mut self, _: String, _: &mut Window, _: &mut Context<Self>) {}
+    fn on_toggle_routine(&mut self, _: String, _: bool, _: &mut Context<Self>) {}
+    fn on_run_routine(&mut self, _: String, _: &mut Context<Self>) {}
+    fn on_toggle_routine_runs(&mut self, _: String, _: &mut Context<Self>) {}
+    fn on_save_routine(&mut self, _: &mut Window, _: &mut Context<Self>) {}
+    fn on_close_routine_editor(&mut self, _: &mut Context<Self>) {}
+    fn on_delete_routine(&mut self, _: String, _: &mut Context<Self>) {}
+    fn on_schedule_daily(&mut self, _: &mut Context<Self>) {}
+    fn on_schedule_weekly(&mut self, _: &mut Context<Self>) {}
+    fn on_schedule_interval(&mut self, _: &mut Context<Self>) {}
+    fn on_toggle_routine_editor_enabled(&mut self, _: bool, _: &mut Context<Self>) {}
+}
+
+impl MemoryHost for Phase4Harness {
+    fn on_run_reflect(&mut self, _: &mut Context<Self>) {}
+    fn on_resolve_proposal(&mut self, id: String, _: MemoryProposalDecision, cx: &mut Context<Self>) {
+        self.app.phase4.remove_proposal(&id);
+        cx.notify();
+    }
+}
+
+impl Render for Phase4Harness {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        match self.mode {
+            Mode::Personas => render_personas_area(self, &self.app, cx).into_any_element(),
+            Mode::Routines => render_routines_area(self, &self.app, cx).into_any_element(),
+            Mode::Memory => render_memory_area(self, &self.app, cx).into_any_element(),
+        }
+    }
+}
+
+fn open_p4(cx: &mut TestAppContext, mode: Mode, init_fn: impl FnOnce(&mut AppState)) -> (gpui_kit::AnyWindowHandle, gpui_kit::Entity<Phase4Harness>) {
+    cx.update(gpui_kit::init);
+    let mut app = AppState::new(ConnectionState::NotPaired);
+    init_fn(&mut app);
+    cx.update(|cx| {
+        gpui_kit::open_window(WindowOptions::default(), cx, move |window, cx| {
+            cx.new(|cx| {
+                let inputs = Phase4Inputs::new(window, cx);
+                Phase4Harness { app, inputs, mode }
+            })
+        })
+        .unwrap()
+    })
+}
+
+fn sample_profile(reflect: bool) -> PersonaProfile {
+    PersonaProfile {
+        id: "kai".into(), name: "Kai".into(), role: "worker".into(), runtime: "claude".into(),
+        model: "sonnet".into(), agent: None, effort: None, permission_mode: Default::default(),
+        tools: PersonaTools::default(), max_turns: 60, color: None, shape: None,
+        reflect, soul: String::new(), memory: String::new(),
+    }
+}
+
+fn texts(win: &mut gpui_kit::Window, cx: &mut gpui_kit::App) -> Vec<String> {
+    win.render_frame(cx);
+    gpui_kit::base::test_support::texts(win)
+        .into_iter()
+        .filter(|t| t.visible())
+        .map(|t| t.text().to_string())
+        .collect()
+}
+
+#[gpui_kit::test]
+fn persona_evals_covers_new_loading_empty_runs_and_error(cx: &mut TestAppContext) {
+    let (w, view) = open_p4(cx, Mode::Personas, |app| {
+        app.phase4.creating_persona = true;
+        app.phase4.editing_persona = Some(sample_profile(false));
+    });
+    cx.update_window(w, |_, win, cx| {
+        let t = texts(win, cx);
+        assert!(!t.iter().any(|s| s == "Evals"));
+        assert!(win.try_find("persona_reflect_toggle").is_some());
+    }).unwrap();
+
+    view.update(cx, |v, cx| {
+        v.app.phase4.creating_persona = false;
+        v.app.phase4.begin_evals();
+        cx.notify();
+    });
+    cx.update_window(w, |_, win, cx| {
+        let t = texts(win, cx);
+        assert!(t.iter().any(|s| s == "Evals"));
+        assert!(t.iter().any(|s| s == "Loading evals…"));
+        assert!(win.try_find("persona_evals_loading").is_some());
+    }).unwrap();
+
+    view.update(cx, |v, cx| {
+        v.app.phase4.set_evals(vec![]);
+        cx.notify();
+    });
+    cx.update_window(w, |_, win, cx| {
+        let t = texts(win, cx);
+        assert!(t.iter().any(|s| s == "No evals yet."));
+        assert!(win.try_find("persona_evals_empty").is_some());
+    }).unwrap();
+
+    view.update(cx, |v, cx| {
+        v.app.phase4.set_evals(vec![
+            EvalResult {
+                id: "ev-1".into(), created_at: 1, base_persona_id: Some("kai".into()),
+                judge_persona_id: Some("rex".into()), task: "t".into(), rubric: "r".into(),
+                scores: vec![VariantScore { label: "soul-breve".into(), score: 9.0, reason: "ok".into(), output: "x".into(), outcome: EvalOutcome::Success }],
+                winner: "soul-breve".into(), blind_mapping: HashMap::new(), judge_raw: String::new(),
+            },
+            EvalResult {
+                id: "ev-2".into(), created_at: 2, base_persona_id: Some("kai".into()),
+                judge_persona_id: Some("rex".into()), task: "t2".into(), rubric: "r".into(),
+                scores: vec![], winner: "tie".into(), blind_mapping: HashMap::new(), judge_raw: String::new(),
+            },
+        ]);
+        cx.notify();
+    });
+    cx.update_window(w, |_, win, cx| {
+        let t = texts(win, cx);
+        assert!(t.iter().any(|s| s == "Winner: soul-breve"));
+        assert!(t.iter().any(|s| s == "Tie"));
+        assert!(win.try_find("eval_winner_ev-1").is_some());
+        assert!(win.try_find("eval_winner_ev-2").is_some());
+    }).unwrap();
+
+    view.update(cx, |v, cx| {
+        v.app.phase4.fail_evals("boom".into());
+        cx.notify();
+    });
+    cx.update_window(w, |_, win, cx| {
+        let t = texts(win, cx);
+        assert!(t.iter().any(|s| s == "Couldn't load evals."));
+        assert!(win.try_find("persona_evals_error").is_some());
+    }).unwrap();
+}
+
+#[gpui_kit::test]
+fn routines_covers_empty_list_paused_editor_runs_and_error(cx: &mut TestAppContext) {
+    let (w, view) = open_p4(cx, Mode::Routines, |app| {
+        app.personas.push(PersonaSummary { id: "ada".into(), name: "Ada".into(), role: "coordinador".into(), model: "opus".into(), color: None, shape: None, effort: None, permission_mode: Default::default(), runtime: "claude".into() });
+    });
+    cx.update_window(w, |_, win, cx| {
+        let t = texts(win, cx);
+        assert!(t.iter().any(|s| s == "No routines yet."));
+        assert!(win.try_find("routine_new").is_some());
+    }).unwrap();
+
+    view.update(cx, |v, cx| {
+        v.app.phase4.upsert_routine(Routine {
+            id: "r1".into(), name: "Audit".into(), persona_id: "ada".into(), project_dir: None,
+            prompt: "check".into(), schedule: RoutineSchedule::Daily { hour: 9, minute: 0 },
+            enabled: false, last_run_at: None, next_run_at: None, last_status: None, created_at: 1, updated_at: 1,
+        });
+        v.app.phase4.set_routine_runs("r1".into(), vec![RoutineRun {
+            id: "run1".into(), routine_id: "r1".into(), session_id: Some("s1".into()),
+            trigger: RoutineTrigger::Manual, status: RoutineRunStatus::Success, started_at: 100, ended_at: Some(200), summary: None, error: None,
+        }]);
+        v.app.phase4.selected_routine_runs = Some("r1".into());
+        v.app.phase4.editing_routine = Some(RoutineDraft {
+            id: Some("r1".into()), name: "Audit".into(), persona_id: "ada".into(), project_dir: None,
+            prompt: "check".into(), schedule: RoutineSchedule::Daily { hour: 9, minute: 0 }, enabled: false,
+        });
+        v.app.phase4.routines_error = Some("save failed".into());
+        cx.notify();
+    });
+    cx.update_window(w, |_, win, cx| {
+        let t = texts(win, cx);
+        assert!(t.iter().any(|s| s == "Audit"));
+        assert!(t.iter().any(|s| s == "Paused"));
+        assert!(t.iter().any(|s| s == "save failed"));
+        assert!(win.try_find("routine_toggle_r1").is_some());
+        assert!(win.try_find("routine_run_r1").is_some());
+        assert!(win.try_find("routine_save").is_some());
+        assert!(win.try_find("routines_error").is_some());
+    }).unwrap();
+}
+
+#[gpui_kit::test]
+fn memory_proposals_covers_empty_pending_resolve_and_error(cx: &mut TestAppContext) {
+    let (w, view) = open_p4(cx, Mode::Memory, |_| {});
+    cx.update_window(w, |_, win, cx| {
+        let t = texts(win, cx);
+        assert!(t.iter().any(|s| s == "No pending proposals."));
+        assert!(win.try_find("memory_reflect_run").is_some());
+    }).unwrap();
+
+    view.update(cx, |v, cx| {
+        v.app.phase4.upsert_proposal(MemoryProposal {
+            id: "mp-1".into(), persona_id: "kai".into(), session_id: "s1".into(),
+            line: "- rule".into(), reason: "why".into(), status: MemoryProposalStatus::Pending,
+            created_at: 1, resolved_at: None,
+        });
+        v.app.phase4.memory_error = Some("MEMORY_MAX".into());
+        cx.notify();
+    });
+    cx.update_window(w, |_, win, cx| {
+        let t = texts(win, cx);
+        assert!(t.iter().any(|s| s == "- rule"));
+        assert!(t.iter().any(|s| s == "why"));
+        assert!(t.iter().any(|s| s == "MEMORY_MAX"));
+        assert!(win.try_find("memory_approve_mp-1").is_some());
+        assert!(win.try_find("memory_reject_mp-1").is_some());
+        assert!(win.try_find("memory_proposals_error").is_some());
+        win.click("memory_approve_mp-1", cx);
+        let after = texts(win, cx);
+        assert!(after.iter().any(|s| s == "No pending proposals."));
+    }).unwrap();
+}

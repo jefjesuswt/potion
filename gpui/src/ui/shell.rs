@@ -1,0 +1,284 @@
+use crate::client::ws::HubClient;
+use crate::client::ConnectionState;
+use crate::protocol::models::NoticeLevel;
+use crate::protocol::requests::SessionsListPayload;
+use crate::state::app_state::{AppRoute, AppState};
+use crate::state::panel_state::RightPanelTab;
+use crate::theme::theme_colors;
+use crate::ui::board::render_board_area;
+use crate::ui::chat::composer::ComposerState;
+use crate::ui::chat::render_chat_area;
+use crate::ui::debates::{render_debate_area, DebateDraftState};
+use crate::ui::panel::{render_right_panel, PanelHost};
+use crate::ui::phase4_inputs::Phase4Inputs;
+use crate::ui::sidebar::render_sidebar;
+use gpui_kit::component::button::{Button, ButtonVariants};
+use gpui_kit::component::input::InputState;
+use gpui_kit::component::label::Label;
+use gpui_kit::component::notification::Notification;
+use gpui_kit::component::resizable::{h_resizable, resizable_panel};
+use gpui_kit::component::WindowExt;
+use gpui_kit::prelude::FluentBuilder;
+use gpui_kit::{
+    div, px, AppContext, Context, Entity, FocusHandle, IntoElement, ParentElement, Render, Styled,
+    Subscription, Window,
+};
+use std::sync::Arc;
+
+/// Main application view (Phase 2): resizable 3-pane layout + connection status & presence.
+pub struct ShellView {
+    pub client: Arc<HubClient>,
+    pub state: AppState,
+    pub composer: ComposerState,
+    pub debate_draft: DebateDraftState,
+    pub board_title_input: Entity<InputState>,
+    pub board_comment_input: Entity<InputState>,
+    pub phase4_inputs: Phase4Inputs,
+    pub terminal_focus: FocusHandle,
+    _activation_sub: Subscription,
+}
+
+impl ShellView {
+    pub fn new(client: Arc<HubClient>, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let initial = client.state();
+        let activation_sub = cx.observe_window_activation(window, |this, window, _cx| {
+            this.client.set_foreground(window.is_window_active());
+        });
+
+        let state_rx = client.state_rx.clone();
+        cx.spawn(async move |this, cx| {
+            while let Ok(next) = state_rx.recv().await {
+                let is_connected = matches!(next, ConnectionState::Connected { .. });
+                let updated = this.update(cx, |view, cx| {
+                    view.state.connection = next;
+                    if is_connected {
+                        view.refresh_on_connect(cx);
+                    }
+                    cx.notify();
+                });
+                if updated.is_err() {
+                    break;
+                }
+            }
+        })
+        .detach();
+
+        let msg_rx = client.messages_rx.clone();
+        cx.spawn_in(window, async move |this, cx| {
+            while let Ok(msg) = msg_rx.recv().await {
+                let res = this.update_in(cx, |view, window, cx| {
+                    let eff = view.state.apply_hub_message(msg);
+                    if eff.refresh_sessions {
+                        let client = Arc::clone(&view.client);
+                        cx.spawn(async move |this, cx| {
+                            if let Ok(list) = client
+                                .call::<_, Vec<crate::protocol::models::SessionSummary>>(
+                                    "sessions.list",
+                                    &SessionsListPayload::default(),
+                                )
+                                .await
+                            {
+                                let _ = this.update(cx, |v, cx| {
+                                    v.state.set_sessions(list);
+                                    cx.notify();
+                                });
+                            }
+                        })
+                        .detach();
+                    }
+                    if let Some((lvl, text)) = eff.notice {
+                        let note = match lvl {
+                            NoticeLevel::Info => Notification::info(text),
+                            NoticeLevel::Warning => Notification::warning(text),
+                            NoticeLevel::Error => Notification::error(text),
+                        };
+                        window.push_notification(note, cx);
+                    }
+                    cx.notify();
+                });
+                if res.is_err() {
+                    break;
+                }
+            }
+        })
+        .detach();
+
+        let composer = ComposerState::new(window, cx);
+        let debate_draft = DebateDraftState::new(window, cx);
+        let board_title_input = cx.new(|cx| InputState::new(window, cx).placeholder("Título de la tarjeta..."));
+        let board_comment_input = cx.new(|cx| InputState::new(window, cx).placeholder("Añadir comentario..."));
+        let phase4_inputs = Phase4Inputs::new(window, cx);
+        let view = Self {
+            client,
+            state: AppState::new(initial.clone()),
+            composer,
+            debate_draft,
+            board_title_input,
+            board_comment_input,
+            phase4_inputs,
+            terminal_focus: cx.focus_handle(),
+            _activation_sub: activation_sub,
+        };
+        if matches!(initial, ConnectionState::Connected { .. }) {
+            view.refresh_on_connect(cx);
+        }
+        view
+    }
+
+    fn status_text(&self) -> String {
+        match &self.state.connection {
+            ConnectionState::NotPaired => "Sin hub emparejado".to_string(),
+            ConnectionState::Connecting { attempt } => {
+                format!("Conectando al hub (intento {attempt})...")
+            }
+            ConnectionState::Connected { hub_version } => {
+                format!("Conectado (hub v{hub_version})")
+            }
+            ConnectionState::Disconnected { reason, retry_in_ms } => {
+                format!("Desconectado: {reason} (reintento en {} s)", retry_in_ms / 1000)
+            }
+            ConnectionState::Unauthorized => {
+                "Token rechazado (unauthorized). Revisa el emparejamiento.".to_string()
+            }
+        }
+    }
+}
+
+impl Render for ShellView {
+    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let c = theme_colors(self.state.dark_mode);
+        let is_disconnected = matches!(self.state.connection, ConnectionState::Disconnected { .. });
+        let retry_client = Arc::clone(&self.client);
+        let active_dir = self.state.active_session().map(|s| s.project_dir.clone());
+        let panel_open = self.state.panel.tab != RightPanelTab::Closed;
+
+        let main_pane = match self.state.route.clone() {
+            AppRoute::Chat { .. } => {
+                let session = self.state.active_session();
+                let persona = self.state.active_persona();
+                let transcript = session.and_then(|s| self.state.transcripts.get(&s.id));
+                let perms: Vec<_> = match session {
+                    Some(s) => self
+                        .state
+                        .permissions
+                        .iter()
+                        .filter(|p| p.session_id == s.id)
+                        .cloned()
+                        .collect(),
+                    None => Vec::new(),
+                };
+                render_chat_area(
+                    self,
+                    session,
+                    persona,
+                    transcript,
+                    &perms,
+                    &self.state.models,
+                    self.state.dark_mode,
+                    cx,
+                )
+                .into_any_element()
+            }
+            AppRoute::Debate { .. } => render_debate_area(
+                self,
+                self.state.active_debate(),
+                &self.state.personas,
+                self.state.dark_mode,
+                cx,
+            )
+            .into_any_element(),
+            AppRoute::Board => render_board_area(
+                self,
+                &self.state.board,
+                &self.state.personas,
+                &self.state.sessions,
+                self.state.dark_mode,
+                cx,
+            )
+            .into_any_element(),
+            AppRoute::Personas | AppRoute::Routines | AppRoute::Memory | AppRoute::Settings => {
+                self.render_phase4_route(cx)
+            }
+        };
+
+        let center_column = div()
+            .size_full()
+            .flex()
+            .flex_col()
+            .child(
+                div()
+                    .px(px(14.0))
+                    .py(px(6.0))
+                    .bg(c.surface2)
+                    .border_b_1()
+                    .border_color(c.border)
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .gap(px(8.0))
+                    .child(Label::new(self.status_text()).id("connection_status"))
+                    .child(
+                        div()
+                            .flex()
+                            .items_center()
+                            .gap(px(4.0))
+                            .when(is_disconnected, |this| {
+                                this.child(
+                                    Button::new("retry_now")
+                                        .primary()
+                                        .label("Reintentar")
+                                        .on_click(cx.listener(move |_, _, _, _| {
+                                            retry_client.retry_now();
+                                        })),
+                                )
+                            })
+                            .child(panel_toggle_btn(self, RightPanelTab::Changes, "open_changes_btn", "Cambios", cx))
+                            .child(panel_toggle_btn(self, RightPanelTab::Environment, "open_env_btn", "Entorno", cx))
+                            .child(panel_toggle_btn(self, RightPanelTab::Terminal, "open_term_btn", "Terminal", cx)),
+                    ),
+            )
+            .child(main_pane);
+
+        let mut split = h_resizable("main_split")
+            .child(
+                resizable_panel()
+                    .size(px(268.0))
+                    .size_range(px(220.0)..px(460.0))
+                    .child(render_sidebar(&self.state, cx)),
+            )
+            .child(resizable_panel().child(center_column));
+
+        if panel_open {
+            split = split.child(
+                resizable_panel()
+                    .size(px(400.0))
+                    .size_range(px(280.0)..px(680.0))
+                    .child(render_right_panel(
+                        self,
+                        &self.state.panel,
+                        active_dir.as_deref(),
+                        self.state.dark_mode,
+                        cx,
+                    )),
+            );
+        }
+
+        div().size_full().bg(c.bg).text_color(c.fg).child(split)
+    }
+}
+
+fn panel_toggle_btn(
+    view: &ShellView,
+    tab: RightPanelTab,
+    id: &'static str,
+    label: &'static str,
+    cx: &mut Context<ShellView>,
+) -> impl IntoElement {
+    let active = view.state.panel.tab == tab;
+    let btn = Button::new(id).label(label);
+    let btn = if active { btn.primary() } else { btn.ghost() };
+    btn.on_click(cx.listener(move |v, _, _, cx| {
+        let next = if v.state.panel.tab == tab { RightPanelTab::Closed } else { tab };
+        v.on_select_panel_tab(next, cx);
+    }))
+}

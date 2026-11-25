@@ -11,7 +11,8 @@ Ver si una tarjeta pasó la verificación determinista del harness (`.potion/har
 - `app/ui/src/commonMain/kotlin/dev/potion/ui/chat/ChatScreen.kt` — gates de las tarjetas de la sesión, con re-run y "abrir en terminal"
 - `app/ui/src/commonMain/kotlin/dev/potion/ui/panel/TerminalView.kt` — la salida del gate abierta, arriba (`gate_log`)
 - `app/shared/src/commonMain/kotlin/dev/potion/shared/protocol/Board.kt` — `GateRun`, `GateStep`, `GateStatus`
-- tests: `app/desktopApp/src/test/kotlin/dev/potion/desktop/GateRunViewTest.kt`
+- `gpui/src/state/pipeline.rs`, `gpui/src/ui/board/detail.rs`, `gpui/src/ui/board/tile.rs` — resumen, pasos, re-run e historial de gates en GPUI
+- tests: `app/desktopApp/src/test/kotlin/dev/potion/desktop/GateRunViewTest.kt`, `gpui/src/ui/board/board_test.rs`
 
 ## Datos de prueba
 - Un proyecto con `.potion/harness.json` y una tarjeta en curso con owner. Mover a review lanza los gates.

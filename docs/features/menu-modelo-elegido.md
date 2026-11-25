@@ -6,7 +6,9 @@ Las personas de opencode tienen decenas de modelos. Al abrir el menú de modelos
 ## Archivos
 - `app/ui/src/commonMain/kotlin/dev/potion/ui/chat/ComposerMenus.kt` — `ComposerMenu` (el popup y su scroll) y `MenuOption`.
 - `app/ui/src/commonMain/kotlin/dev/potion/ui/chat/ComposerFooter.kt` — `ModelPicker`, que llena el menú (esfuerzo arriba, modelos por proveedor).
-- tests: `app/desktopApp/src/test/kotlin/dev/potion/desktop/ComposerTest.kt` (`pieDeOpencode` ya abre el menú con muchos modelos).
+- `gpui/src/ui/chat/model_menu.rs` — `ModelPickerState`, menú de modelos/esfuerzo/modo y scroll inicial al modelo elegido.
+- `gpui/src/ui/chat/model_labels.rs` — agrupación por proveedor y etiquetas del pie del compositor.
+- tests: `app/desktopApp/src/test/kotlin/dev/potion/desktop/ComposerTest.kt`, `gpui/src/ui/chat/model_menu_test.rs`.
 
 ## Datos de prueba
 - Hub de demo en `127.0.0.1:7393` con la persona **Nova** (`runtime: opencode`), que tiene unos 40 modelos de opencode.

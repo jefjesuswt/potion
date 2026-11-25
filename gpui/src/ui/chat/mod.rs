@@ -1,0 +1,75 @@
+pub mod composer;
+pub mod feed;
+pub mod model_labels;
+pub mod model_menu;
+
+#[cfg(test)]
+mod model_menu_test;
+
+use crate::protocol::models::{PermissionMode, PermissionRequest, SessionSettings, SessionSummary};
+use crate::protocol::persona::{ModelOption, PersonaSummary, CLAUDE};
+use crate::state::transcript::Transcript;
+use gpui_kit::{div, Context, IntoElement, ParentElement, Styled};
+
+pub trait ChatHost: feed::ChatFeedHost + composer::ComposerHost {}
+impl<T: feed::ChatFeedHost + composer::ComposerHost> ChatHost for T {}
+
+#[allow(clippy::too_many_arguments)]
+pub fn render_chat_area<V: ChatHost>(
+    host: &V,
+    session: Option<&SessionSummary>,
+    persona: Option<&PersonaSummary>,
+    transcript: Option<&Transcript>,
+    permissions: &[PermissionRequest],
+    models: &[ModelOption],
+    dark: bool,
+    cx: &mut Context<V>,
+) -> impl IntoElement {
+    let settings = session
+        .map(|s| SessionSettings {
+            model: s.model.clone(),
+            effort: s.effort,
+            permission_mode: s.permission_mode,
+        })
+        .or_else(|| {
+            persona.map(|p| SessionSettings {
+                model: p.model.clone(),
+                effort: p.effort,
+                permission_mode: p.permission_mode,
+            })
+        })
+        .unwrap_or(SessionSettings {
+            model: "sonnet".to_string(),
+            effort: None,
+            permission_mode: PermissionMode::Default,
+        });
+
+    let runtime = persona.map(|p| p.runtime.as_str()).unwrap_or(CLAUDE);
+    let context_tokens = transcript.map(|t| t.context_tokens()).unwrap_or(0);
+    let is_busy = session.is_some_and(|s| s.state.is_busy());
+
+    div()
+        .flex_1()
+        .h_full()
+        .min_w_0()
+        .flex()
+        .flex_col()
+        .child(feed::render_chat_feed(
+            session,
+            persona,
+            transcript,
+            permissions,
+            dark,
+            cx,
+        ))
+        .child(composer::render_composer(
+            host,
+            &settings,
+            models,
+            runtime,
+            context_tokens,
+            is_busy,
+            dark,
+            cx,
+        ))
+}

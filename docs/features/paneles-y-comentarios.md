@@ -7,6 +7,8 @@ En escritorio, cambiar el ancho del sidebar y de los paneles de la derecha arras
 - `app/ui/src/commonMain/kotlin/dev/potion/ui/components/ResizablePane.kt`: `ResizablePane`, `rememberPaneWidth` (asa `pane_handle`)
 - `app/ui/src/commonMain/kotlin/dev/potion/ui/app/PotionApp.kt`: sidebar (300 dp, 240–480) y panel de persona/debate
 - `app/ui/src/commonMain/kotlin/dev/potion/ui/app/SessionWorkspace.kt`: panel derecho de una sesión (sacado de PotionApp)
+- `gpui/src/ui/shell.rs`: layout de 3 paneles con `h_resizable` (`main_split`)
+- `gpui/src/ui/chat/composer.rs`: `@` y `/` en el compositor de GPUI
 - `app/ui/src/commonMain/kotlin/dev/potion/ui/board/BoardRoute.kt`: detalle de tarjeta (420 dp, hasta 720)
 - `app/ui/src/commonMain/kotlin/dev/potion/ui/components/PromptField.kt`: la caja de escritura del chat y de los comentarios
 - `app/ui/src/commonMain/kotlin/dev/potion/ui/components/Suggestions.kt`: `SuggestingPromptField`, `openToken`, `applySuggestion` (lista `suggestions`)

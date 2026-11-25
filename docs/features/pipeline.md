@@ -8,7 +8,8 @@ Ver de un vistazo, en cada tarjeta del tablero, dónde está su pipeline (Build 
 - `app/ui/.../board/FeedbackLoop.kt`: `pipelineSteps`, `retries`, `retryLevel`; lógica pura.
 - `app/ui/.../board/BoardTile.kt`: `CardTile` y `BoardLive` (sesiones y abrir chat).
 - `app/ui/.../board/BoardRoute.kt` y `app/ui/.../app/NavScreen.kt`: le pasan las sesiones y la navegación al chat.
-- Tests: `app/desktopApp/src/test/.../PipelineTest.kt`.
+- `gpui/src/state/pipeline.rs`, `gpui/src/ui/board/tile.rs`: `pipeline_steps`, `retries_count` y `PipelineStrip` en GPUI.
+- Tests: `app/desktopApp/src/test/.../PipelineTest.kt`, `gpui/src/ui/board/board_test.rs`.
 
 ## Datos de prueba
 - Hub de demo con `gates-proj`. La tarjeta "Login validates the email" tiene su gate `unit tests` (de turno) siempre rojo y `gateFailures = 3`, y su owner es Nova.

@@ -6,6 +6,7 @@ Ver si el repo de una sesión puede detectar trabajo roto por sí mismo y, si le
 ## Archivos
 - `hub/src/workspace/repo-health.ts`: `fs.health`. Solo mira nombres de archivo, en la raíz y un nivel por debajo.
 - `app/ui/src/commonMain/kotlin/dev/potion/ui/panel/RepoHealthSection.kt`: la sección "Repo health" del panel Environment (`repo_health`).
+- `gpui/src/ui/panel/environment.rs`, `gpui/src/state/panel_state.rs`: sección `repo_health` y `harden_repo_card_payload` en GPUI.
 - `app/ui/src/commonMain/kotlin/dev/potion/ui/board/HarnessCards.kt`: `hardenRepoCard`, `ruleCard`, `createCard`.
 - `app/ui/src/commonMain/kotlin/dev/potion/ui/board/CardDetail.kt`: "Turn into rule" en los veredictos FAIL y en los comentarios.
 - tests: `hub/test/repo-health.test.ts`, `app/desktopApp/src/test/kotlin/dev/potion/desktop/HarnessCardsTest.kt`.
