@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { checkAndroidManifest, checkFeatureMap, checkFileSizes, isSourceFile, MAX_LINES, OVERSIZED } from "./invariants.ts";
+import { checkAndroidManifest, checkFeatureMap, checkFeatureMapDocs, checkFileSizes, isSourceFile, MAX_LINES, OVERSIZED } from "./invariants.ts";
 
 const MANIFEST = `<manifest>
   <uses-permission android:name="android.permission.INTERNET" />
@@ -12,10 +12,14 @@ describe("invariantes del repo (capa 3)", () => {
   test("solo cuenta el código de producción", () => {
     expect(isSourceFile("hub/src/board/card-rules.ts")).toBe(true);
     expect(isSourceFile("app/ui/src/commonMain/kotlin/dev/potion/ui/app/PotionApp.kt")).toBe(true);
+    expect(isSourceFile("gpui/src/views/board.rs")).toBe(true);
+    expect(isSourceFile("desktop-gpui/src/app.rs")).toBe(true);
     expect(isSourceFile("hub/test/gates.test.ts")).toBe(false);
     expect(isSourceFile("app/ui/src/commonTest/kotlin/dev/potion/ui/UiLogicTest.kt")).toBe(false);
     expect(isSourceFile("app/desktopApp/src/test/kotlin/dev/potion/desktop/BoardDragTest.kt")).toBe(false);
     expect(isSourceFile("app/ui/build/generated/X.kt")).toBe(false);
+    expect(isSourceFile("gpui/src/views/board_test.rs")).toBe(false);
+    expect(isSourceFile("gpui/target/debug/build/x.rs")).toBe(false);
   });
 
   test("un archivo nuevo no pasa de 300 líneas; los que ya pasaban no pueden crecer", () => {
@@ -43,5 +47,24 @@ describe("invariantes del repo (capa 3)", () => {
     expect(checkFeatureMap([screen, { status: "M", path: "docs/features/_template.md" }])).toHaveLength(1);
     expect(checkFeatureMap([{ ...screen, status: "M" }])).toEqual([]);
     expect(checkFeatureMap([{ status: "A", path: "app/ui/src/commonTest/kotlin/X.kt" }])).toEqual([]);
+
+    const gpuiView = { status: "A", path: "gpui/src/views/routines.rs" };
+    expect(checkFeatureMap([gpuiView])[0]!.message).toContain("views/routines.rs");
+    expect(checkFeatureMap([gpuiView, { status: "A", path: "docs/features/rutinas.md" }])).toEqual([]);
+  });
+
+  test("cada feature map declara Propósito y al menos un estado en Estados esperados", () => {
+    const valid = `# Feature: demo\n\n## Propósito\nAlgo útil.\n\n## Estados esperados\n| # | Estado | Cómo llegar | Qué debe verse |\n|---|---|---|---|\n| 1 | Vacío | Abrir | \`empty\` |\n`;
+    expect(checkFeatureMapDocs([{ path: "docs/features/demo.md", content: valid }])).toEqual([]);
+    expect(checkFeatureMapDocs([{ path: "docs/features/_template.md", content: "" }])).toEqual([]);
+
+    const noPurpose = valid.replace("## Propósito\nAlgo útil.\n\n", "");
+    expect(checkFeatureMapDocs([{ path: "docs/features/demo.md", content: noPurpose }])[0]!.rule).toBe("feature-map-doc");
+
+    const noStates = `# Feature: demo\n\n## Propósito\nAlgo útil.\n`;
+    expect(checkFeatureMapDocs([{ path: "docs/features/demo.md", content: noStates }])[0]!.rule).toBe("feature-map-doc");
+
+    const emptyTable = `# Feature: demo\n\n## Propósito\nAlgo útil.\n\n## Estados esperados\n| # | Estado |\n|---|---|\n\n## Fuera de alcance\nNada.\n`;
+    expect(checkFeatureMapDocs([{ path: "docs/features/demo.md", content: emptyTable }])[0]!.rule).toBe("feature-map-doc");
   });
 });

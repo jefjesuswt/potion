@@ -24,8 +24,12 @@ export const OVERSIZED: Record<string, number> = {
 
 /** Código de producción que cuenta para el límite (los tests y lo generado, no). */
 export function isSourceFile(path: string): boolean {
-  if (/(^|\/)(build|node_modules)\//.test(path) || /\/src\/\w*[Tt]est\//.test(path) || /(Test\.kt|\.test\.ts)$/.test(path)) return false;
-  return (path.startsWith("hub/src/") && path.endsWith(".ts")) || (path.startsWith("app/") && path.endsWith(".kt") && path.includes("/src/"));
+  if (/(^|\/)(build|node_modules|target)\//.test(path) || /\/src\/\w*[Tt]est\//.test(path) || /(Test\.kt|\.test\.ts|_test\.rs)$/.test(path)) return false;
+  return (
+    (path.startsWith("hub/src/") && path.endsWith(".ts")) ||
+    (path.startsWith("app/") && path.endsWith(".kt") && path.includes("/src/")) ||
+    ((path.startsWith("gpui/") || path.startsWith("desktop-gpui/")) && path.includes("/src/") && path.endsWith(".rs"))
+  );
 }
 
 export function checkFileSizes(files: { path: string; lines: number }[]): Problem[] {
@@ -55,23 +59,61 @@ export function checkAndroidManifest(manifest: string, networkConfig: string | n
 /** Un cambio: estado de git (A añadido, M cambiado, D borrado, ? sin seguimiento) y ruta. */
 export type Change = { status: string; path: string };
 
-const UI_SOURCES = "app/ui/src/commonMain/";
+const UI_ROOTS = [
+  { prefix: "app/ui/src/commonMain/", ext: ".kt" },
+  { prefix: "gpui/src/", ext: ".rs" },
+  { prefix: "desktop-gpui/src/", ext: ".rs" },
+];
+
+function uiRelativePath(path: string): string | null {
+  if (path.endsWith("_test.rs")) return null;
+  const root = UI_ROOTS.find((r) => path.startsWith(r.prefix) && path.endsWith(r.ext));
+  return root ? path.slice(root.prefix.length) : null;
+}
 
 /**
  * Pantallas o componentes nuevos de UI tienen que llevar su feature map (docs/features/), para que los
  * verificadores sepan qué estados probar. Editar archivos existentes no lo exige.
  */
 export function checkFeatureMap(changes: Change[]): Problem[] {
-  const added = changes.filter((c) => (c.status === "A" || c.status === "?") && c.path.startsWith(UI_SOURCES) && c.path.endsWith(".kt"));
+  const added = changes
+    .filter((c) => c.status === "A" || c.status === "?")
+    .map((c) => uiRelativePath(c.path))
+    .filter((p): p is string => p !== null);
   if (!added.length) return [];
   const documented = changes.some((c) => c.status !== "D" && /^docs\/features\/(?!_template\.md$)[^/]+\.md$/.test(c.path));
   if (documented) return [];
   return [
     {
       rule: "feature-map",
-      message: `New UI files without a feature map: ${added.map((c) => c.path.slice(UI_SOURCES.length)).join(", ")}. Add or update docs/features/<feature>.md (template: docs/features/_template.md) with its states and test tags.`,
+      message: `New UI files without a feature map: ${added.join(", ")}. Add or update docs/features/<feature>.md (template: docs/features/_template.md) with its states and test tags.`,
     },
   ];
+}
+
+/** Cada feature map en docs/features/ debe declarar propósito y al menos un estado en su tabla (contrato Android/GPUI). */
+export function checkFeatureMapDocs(docs: { path: string; content: string }[]): Problem[] {
+  const problems: Problem[] = [];
+  for (const { path, content } of docs) {
+    if (path.endsWith("/_template.md") || path === "_template.md") continue;
+    if (!/^## Propósito\s*$/m.test(content)) {
+      problems.push({ rule: "feature-map-doc", message: `${path} is missing "## Propósito".` });
+    }
+    const statesMatch = /^## Estados esperados\s*$/m.exec(content);
+    if (!statesMatch) {
+      problems.push({ rule: "feature-map-doc", message: `${path} is missing "## Estados esperados".` });
+      continue;
+    }
+    const after = content.slice(statesMatch.index + statesMatch[0].length);
+    const nextHeading = /^## /m.exec(after);
+    const section = nextHeading ? after.slice(0, nextHeading.index) : after;
+    const rows = section.split("\n").map((l) => l.trim()).filter((l) => /^\|.+\|$/.test(l));
+    const sepIdx = rows.findIndex((r) => /^\|(?:\s*:?-+:?\s*\|)+$/.test(r));
+    if (sepIdx <= 0 || rows.slice(sepIdx + 1).length === 0) {
+      problems.push({ rule: "feature-map-doc", message: `${path} needs at least one state row in the "## Estados esperados" table.` });
+    }
+  }
+  return problems;
 }
 
 function git(args: string[]): string {
@@ -93,15 +135,20 @@ function changesSinceMain(): Change[] {
 function main(): number {
   const files = git(["ls-files", "--cached", "--others", "--exclude-standard"]).split("\n").filter(isSourceFile).filter((p) => existsSync(p));
   const sizes = files.map((path) => ({ path, lines: readFileSync(path, "utf8").split("\n").length - 1 }));
+  const featureDocs = git(["ls-files", "--cached", "--others", "--exclude-standard", "--", "docs/features"])
+    .split("\n")
+    .filter((p) => p.endsWith(".md") && !p.endsWith("/_template.md") && existsSync(p))
+    .map((path) => ({ path, content: readFileSync(path, "utf8") }));
   const android = "app/androidApp/src/main";
   const netConfig = join(android, "res/xml/network_security_config.xml");
   const problems = [
     ...checkFileSizes(sizes),
     ...checkAndroidManifest(readFileSync(join(android, "AndroidManifest.xml"), "utf8"), existsSync(netConfig) ? readFileSync(netConfig, "utf8") : null),
     ...checkFeatureMap(changesSinceMain()),
+    ...checkFeatureMapDocs(featureDocs),
   ];
   for (const p of problems) console.error(`✗ [${p.rule}] ${p.message}`);
-  if (!problems.length) console.log(`✓ invariants: ${sizes.length} source files, Android manifest, feature map`);
+  if (!problems.length) console.log(`✓ invariants: ${sizes.length} source files, ${featureDocs.length} feature maps, Android manifest, feature map gate`);
   return problems.length ? 1 : 0;
 }
 
