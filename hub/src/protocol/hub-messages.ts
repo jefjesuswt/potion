@@ -6,6 +6,7 @@ import { ErrorCode } from "./error-codes.ts";
 import { EffortLevel, PermissionMode, SessionSettings } from "./session-settings.ts";
 import { BackgroundTask } from "./terminal.ts";
 import { Routine } from "./routine.ts";
+import { MemoryProposal } from "./memory.ts";
 
 export const PersonaSummary = z.object({
   id: z.string(),
@@ -93,6 +94,8 @@ export const HubMessages = {
   /** Una rutina se creó, actualizó o cambió su última corrida. */
   "routine.changed": Routine,
   "routine.deleted": z.object({ routineId: z.string() }),
+  /** Una propuesta de memoria (reflect) cambió o se creó. */
+  "memory.proposal.changed": MemoryProposal,
   notice: z.object({ level: z.enum(["info", "warning", "error"]), message: z.string() }),
 } as const;
 

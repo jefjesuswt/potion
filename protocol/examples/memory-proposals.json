@@ -1,0 +1,22 @@
+[
+  {
+    "id": "mp-1",
+    "personaId": "kai",
+    "sessionId": "s-1",
+    "line": "- En Kotlin Compose, los archivos de producción no deben superar las 300 líneas.",
+    "reason": "Evita rechazos del gate de invariantes al editar pantallas.",
+    "status": "pending",
+    "createdAt": 1764001000000,
+    "resolvedAt": null
+  },
+  {
+    "id": "mp-2",
+    "personaId": "kai",
+    "sessionId": "s-0",
+    "line": "- Usar ./gradlew --stop al cerrar cada tanda de builds.",
+    "reason": "Libera RAM en la máquina compartida.",
+    "status": "approved",
+    "createdAt": 1763990000000,
+    "resolvedAt": 1763990500000
+  }
+]

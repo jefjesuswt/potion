@@ -1,5 +1,5 @@
 {
-  "protocolVersion": "0.23.0",
+  "protocolVersion": "0.24.0",
   "messages": {
     "welcome": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -1408,6 +1408,57 @@
       },
       "required": [
         "routineId"
+      ]
+    },
+    "memory.proposal.changed": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "personaId": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "line": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "pending",
+            "approved",
+            "rejected"
+          ]
+        },
+        "createdAt": {
+          "type": "number"
+        },
+        "resolvedAt": {
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "personaId",
+        "sessionId",
+        "line",
+        "reason",
+        "status",
+        "createdAt",
+        "resolvedAt"
       ]
     },
     "notice": {

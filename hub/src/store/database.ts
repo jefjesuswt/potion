@@ -71,6 +71,15 @@ const MIGRATIONS: string[] = [
      data TEXT NOT NULL
    );
    CREATE INDEX routine_runs_routine ON routine_runs(routine_id, started_at DESC);`,
+  `CREATE TABLE memory_proposals (
+     id TEXT PRIMARY KEY,
+     persona_id TEXT NOT NULL,
+     session_id TEXT NOT NULL,
+     status TEXT NOT NULL,
+     data TEXT NOT NULL,
+     created_at INTEGER NOT NULL
+   );
+   CREATE INDEX memory_proposals_persona ON memory_proposals(persona_id, status, created_at DESC);`,
 ];
 
 /** Abre la base (o `:memory:` en tests) y aplica las migraciones pendientes. */

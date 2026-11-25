@@ -23,6 +23,7 @@ import type { TerminalService } from "../terminal/terminal-service.ts";
 import type { BackgroundTasks } from "../tasks/background-tasks.ts";
 import type { EvalRunner } from "../evals/eval-runner.ts";
 import type { RoutineService } from "../routines/routine-service.ts";
+import type { MemoryReflector } from "../personas/memory-reflector.ts";
 import { ApiError, type CommandContext, type HandlerMap } from "./router.ts";
 
 /** Handlers de personas. */
@@ -159,4 +160,11 @@ export const routineHandlers = (routines: RoutineService): HandlerMap => ({
   "routine.delete": ({ routineId }) => routines.delete(routineId),
   "routine.run": ({ routineId }) => routines.runNow(routineId, "manual"),
   "routine.runs": ({ routineId, limit }) => routines.runs(routineId, limit),
+});
+
+/** Propuestas de memoria generadas por el paso reflect (0037). */
+export const memoryHandlers = (reflector: MemoryReflector): HandlerMap => ({
+  "memory.proposals.list": (f) => reflector.list(f),
+  "memory.proposal.resolve": ({ proposalId, decision }, ctx) => (humanOnly(ctx), reflector.resolve(proposalId, decision)),
+  "memory.reflect": ({ sessionId }, ctx) => (humanOnly(ctx), reflector.reflect(sessionId)),
 });

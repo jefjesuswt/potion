@@ -78,6 +78,7 @@ data class PersonaProfile(
     val maxTurns: Int = 60,
     val color: String? = null,
     val shape: String? = null,
+    val reflect: Boolean = false,
     val soul: String = "",
     val memory: String = "",
 )

@@ -1,5 +1,5 @@
 {
-  "protocolVersion": "0.23.0",
+  "protocolVersion": "0.24.0",
   "responses": {
     "hello": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -890,6 +890,9 @@
         },
         "shape": {
           "type": "string"
+        },
+        "reflect": {
+          "type": "boolean"
         },
         "soul": {
           "type": "string"
@@ -9715,6 +9718,168 @@
           "endedAt",
           "summary",
           "error"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "memory.proposals.list": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "personaId": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "line": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 400
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "approved",
+              "rejected"
+            ]
+          },
+          "createdAt": {
+            "type": "number"
+          },
+          "resolvedAt": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "personaId",
+          "sessionId",
+          "line",
+          "reason",
+          "status",
+          "createdAt",
+          "resolvedAt"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "memory.proposal.resolve": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "personaId": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "line": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "pending",
+            "approved",
+            "rejected"
+          ]
+        },
+        "createdAt": {
+          "type": "number"
+        },
+        "resolvedAt": {
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "personaId",
+        "sessionId",
+        "line",
+        "reason",
+        "status",
+        "createdAt",
+        "resolvedAt"
+      ],
+      "additionalProperties": false
+    },
+    "memory.reflect": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "personaId": {
+            "type": "string"
+          },
+          "sessionId": {
+            "type": "string"
+          },
+          "line": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 400
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "approved",
+              "rejected"
+            ]
+          },
+          "createdAt": {
+            "type": "number"
+          },
+          "resolvedAt": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "personaId",
+          "sessionId",
+          "line",
+          "reason",
+          "status",
+          "createdAt",
+          "resolvedAt"
         ],
         "additionalProperties": false
       }

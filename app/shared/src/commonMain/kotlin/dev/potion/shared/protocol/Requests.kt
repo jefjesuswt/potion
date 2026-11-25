@@ -132,6 +132,9 @@ object Requests {
     val RoutineDelete = Request("routine.delete", RoutineIdPayload.serializer(), EmptySerializer)
     val RoutineRunNow = Request("routine.run", RoutineIdPayload.serializer(), RoutineRun.serializer())
     val RoutineRuns = Request("routine.runs", RoutineRunsPayload.serializer(), ListSerializer(RoutineRun.serializer()))
+    val MemoryProposalsList = Request("memory.proposals.list", MemoryProposalsListPayload.serializer(), ListSerializer(MemoryProposal.serializer()))
+    val MemoryProposalResolve = Request("memory.proposal.resolve", MemoryProposalResolvePayload.serializer(), MemoryProposal.serializer())
+    val MemoryReflect = Request("memory.reflect", MemoryReflectPayload.serializer(), ListSerializer(MemoryProposal.serializer()))
 
     val NoPayload: JsonObject = JsonObject(emptyMap())
 }

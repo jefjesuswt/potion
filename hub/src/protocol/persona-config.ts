@@ -20,6 +20,8 @@ export const PersonaConfig = z.object({
   color: z.string().optional(),
   /** Forma de su mascota (flask, circle, cloud…); sin ella, sale de su rol. */
   shape: z.string().optional(),
+  /** Paso reflect al cerrar una sesión: propone recuerdos nuevos para aprobar desde la app (SPEC §6.1). */
+  reflect: z.boolean().optional(),
 });
 export type PersonaConfig = z.infer<typeof PersonaConfig>;
 
