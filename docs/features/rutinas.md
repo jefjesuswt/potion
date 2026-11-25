@@ -1,0 +1,28 @@
+# Feature: rutinas programadas
+
+## Propósito
+Permitir crear, editar, pausar, borrar y ejecutar manualmente rutinas programadas (diarias, semanales o por intervalo) que lanzan sesiones en un proyecto con una persona asignada, y consultar su historial de corridas.
+
+## Archivos
+- `hub/src/protocol/routines.ts` — mensajes `routines.list`, `routine.save`, `routine.delete`, `routine.run`, `routine.runs` y eventos `routine.changed` / `routine.removed`.
+- `hub/src/store/routine-repository.ts`, `hub/src/routines/routine-schedule.ts` y `hub/src/routines/routine-service.ts` — persistencia SQLite (migración #7), cálculo `computeNextRun` y planificador.
+- `hub/src/coordinator/hub-toolset.ts` — herramientas MCP `routines_list`, `routine_save`, `routine_delete`, `routine_run`.
+- `app/shared/src/commonMain/kotlin/dev/potion/shared/protocol/Routine.kt` y `data/RoutineRepository.kt` — contrato y repositorio compartido (listo para Android y cliente GPUI).
+- Tests: `hub/test/routines.test.ts`, `app/shared/src/commonTest/kotlin/dev/potion/shared/RoutineRepositoryTest.kt`.
+
+## Datos de prueba
+- Fixture en `protocol/examples/routines.json` (`rt-daily-audit` diaria 09:00 `success`, `rt-weekly-cleanup` semanal, `rt-interval-ping` por intervalo pausada con `lastStatus: "error"`).
+
+## Estados esperados
+| # | Estado | Cómo llegar | Qué debe verse (test tag / texto) |
+|---|---|---|---|
+| 1 | Vacío | Abrir rutinas sin ninguna creada | `routines_empty`, botón `routine_new` |
+| 2 | Lista con rutinas | Con 1+ rutinas guardadas | `routines_list`, fila `routine_item_<id>` con nombre, persona, horario (`daily`/`weekly`/`interval`), `nextRunAt`, toggle `routine_toggle_<id>` y botón `routine_run_<id>` |
+| 3 | Pausada | Desactivar `routine_toggle_<id>` (`enabled = false`) | Indicador de pausada y `nextRunAt` vacío |
+| 4 | Crear / editar | Tocar `routine_new` o una rutina existente | Formulario `routine_editor` (nombre, proyecto, persona, horario, prompt) que guarda con `routine.save` |
+| 5 | Historial de corridas | Abrir historial de una rutina | `routine_runs_<id>` con estado (`running`/`success`/`error`), hora y enlace a `sessionId` si existe |
+| 6 | Error | Fallo en `routine.save` o `routine.run` | `routines_error` con el detalle del hub |
+
+## Fuera de alcance
+- Expresiones cron arbitrarias (solo `daily`, `weekly`, `interval`).
+- Ejecución retroactiva de corridas perdidas mientras el hub estuvo apagado.
