@@ -18,6 +18,7 @@ use std::sync::Arc;
 impl SidebarHost for ShellView {
     fn on_toggle_theme(&mut self, cx: &mut Context<Self>) {
         self.state.dark_mode = !self.state.dark_mode;
+        crate::theme::apply_component_theme(self.state.dark_mode, cx);
         cx.notify();
     }
 
