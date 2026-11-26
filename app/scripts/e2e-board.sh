@@ -23,7 +23,7 @@ HUB_PID=$!
 trap 'kill $HUB_PID 2>/dev/null || true; wait $HUB_PID 2>/dev/null || true' EXIT
 for _ in $(seq 1 50); do [ -s "$WORK/home/token" ] && grep -q escuchando "$WORK/hub.log" && break; sleep 0.2; done
 
-(cd "$HUB" && bun scripts/seed-board.ts "ws://127.0.0.1:$PORT/ws" "$(cat "$WORK/home/token")" "$WORK/project/potion" "$APP/../design/icon/potion-icon-oscuro-512.png")
+(cd "$HUB" && bun scripts/seed-board.ts "ws://127.0.0.1:$PORT/ws" "$(cat "$WORK/home/token")" "$WORK/project/potion" "$APP/../design/icon/potion-icon-512.png")
 POTION_E2E_HOME="$WORK/home" POTION_E2E_EVIDENCE="$EVIDENCE" \
   "$APP/gradlew" -p "$APP" :desktopApp:test --tests '*BoardE2ETest*' --rerun -q
 echo "Evidencia en $EVIDENCE · log del hub: $WORK/hub.log"
