@@ -10,6 +10,7 @@ use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::base::Disableable;
 use gpui_kit::component::Sizable;
 use gpui_kit::component::label::Label;
+use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::{div, px, AnyElement, Context, FontWeight, InteractiveElement, IntoElement, ParentElement, SharedString, StatefulInteractiveElement, Styled};
 
 pub fn render_plan_document<V: PlanHost>(host: &V, plans: &PlanState, dark: bool, cx: &mut Context<V>) -> AnyElement {
@@ -24,18 +25,21 @@ pub fn render_plan_document<V: PlanHost>(host: &V, plans: &PlanState, dark: bool
     };
     div()
         .id("plan_doc")
-        .size_full()
+        // Fills what the panel's tab row leaves, so the decision bar stays on screen.
+        .flex_1()
+        .min_h_0()
+        .w_full()
         .flex()
         .flex_col()
-        .bg(c.bg)
+        .bg(c.surface)
         .text_color(c.fg)
-        .child(header(review, doc, plans.previous_version(), c, cx))
-        .child(div().id("plan_doc_scroll").flex_1().min_h_0().overflow_y_scroll().px(px(24.0)).py(px(16.0)).child(body))
+        .child(header(review, doc, plans.previous_version(), starts_with_heading(plans.text(&review.id, doc.shown)), c, cx))
+        .child(div().id("plan_doc_scroll").flex_1().min_h_0().overflow_y_scroll().px(px(14.0)).py(px(12.0)).child(body))
         .child(decision_bar(review, doc, plans.error.as_deref(), c, cx))
         .into_any_element()
 }
 
-fn header<V: PlanHost>(review: &PlanReview, doc: &PlanDoc, previous: Option<u32>, c: PotionColors, cx: &mut Context<V>) -> impl IntoElement {
+fn header<V: PlanHost>(review: &PlanReview, doc: &PlanDoc, previous: Option<u32>, has_heading: bool, c: PotionColors, cx: &mut Context<V>) -> impl IntoElement {
     let versions = review.versions.iter().map(|v| {
         let n = v.version;
         let b = Button::new(SharedString::from(format!("plan_version_{n}"))).small().rounded(px(999.0)).label(SharedString::from(format!("v{n}")));
@@ -52,8 +56,8 @@ fn header<V: PlanHost>(review: &PlanReview, doc: &PlanDoc, previous: Option<u32>
     let compare_label = previous.map(|p| fill(tr("Compare with v{}"), &[&p.to_string()])).unwrap_or_else(|| tr("Compare").to_string());
     div()
         .flex_none()
-        .px(px(24.0))
-        .pt(px(12.0))
+        .px(px(16.0))
+        .pt(px(10.0))
         .pb(px(10.0))
         .border_b_1()
         .border_color(c.border)
@@ -65,13 +69,16 @@ fn header<V: PlanHost>(review: &PlanReview, doc: &PlanDoc, previous: Option<u32>
                 .flex()
                 .items_center()
                 .gap(px(10.0))
-                .child(Button::new("plan_back").ghost().rounded(px(999.0)).label(tr("Back to chat")).on_click(cx.listener(|v, _, _, cx| v.on_close_plan(cx))))
-                .child(div().flex_1().min_w_0().text_xl().font_weight(FontWeight::BOLD).truncate().child(review.title.clone()))
+                .child(Button::new("plan_back").ghost().small().rounded(px(999.0)).label(tr("‹ Agent")).on_click(cx.listener(|v, _, _, cx| v.on_close_plan(cx))))
+                .child(div().flex_1())
                 .child(status_pill(review, c)),
         )
+        // The plan's own heading already shows the title.
+        .when(!has_heading, |d| d.child(div().text_lg().font_weight(FontWeight::BOLD).line_clamp(2).child(review.title.clone())))
         .child(
             div()
                 .flex()
+                .flex_wrap()
                 .items_center()
                 .gap(px(6.0))
                 .child(Label::new(tr("Versions")).text_xs().text_color(c.muted))
@@ -93,34 +100,44 @@ fn decision_bar<V: PlanHost>(review: &PlanReview, doc: &PlanDoc, error: Option<&
     } else {
         tr("Request changes sends each commented block, quoted, with your comment.").to_string()
     };
+    let note = match error {
+        Some(e) => div().child(Label::new(SharedString::from(e.to_string())).text_xs().text_color(c.err)),
+        None => div().text_xs().text_color(c.muted).child(hint),
+    };
     div()
         .flex_none()
-        .px(px(24.0))
-        .py(px(12.0))
+        .px(px(16.0))
+        .py(px(10.0))
         .border_t_1()
         .border_color(c.border)
-        .bg(c.surface)
         .flex()
-        .items_center()
-        .gap(px(10.0))
-        .child(match error {
-            Some(e) => div().flex_1().child(Label::new(SharedString::from(e.to_string())).text_xs().text_color(c.err)),
-            None => div().flex_1().text_xs().text_color(c.muted).child(hint),
-        })
+        .flex_col()
+        .gap(px(8.0))
+        .child(note)
         .child(
-            Button::new("plan_request_changes")
-                .outline()
-                .rounded(px(999.0))
-                .label(SharedString::from(changes))
-                .disabled(!review.awaiting)
-                .on_click(cx.listener(|v, _, _, cx| v.on_request_plan_changes(cx))),
+            div()
+                .flex()
+                .justify_end()
+                .gap(px(8.0))
+                .child(
+                    Button::new("plan_request_changes")
+                        .outline()
+                        .rounded(px(999.0))
+                        .label(SharedString::from(changes))
+                        .disabled(!review.awaiting)
+                        .on_click(cx.listener(|v, _, _, cx| v.on_request_plan_changes(cx))),
+                )
+                .child(
+                    Button::new("plan_approve")
+                        .primary()
+                        .rounded(px(999.0))
+                        .label(tr("Approve"))
+                        .disabled(!review.awaiting)
+                        .on_click(cx.listener(|v, _, _, cx| v.on_approve_plan(cx))),
+                ),
         )
-        .child(
-            Button::new("plan_approve")
-                .primary()
-                .rounded(px(999.0))
-                .label(tr("Approve"))
-                .disabled(!review.awaiting)
-                .on_click(cx.listener(|v, _, _, cx| v.on_approve_plan(cx))),
-        )
+}
+
+fn starts_with_heading(text: Option<&str>) -> bool {
+    text.and_then(|t| t.lines().find(|l| !l.trim().is_empty())).is_some_and(|l| l.trim_start().starts_with('#'))
 }

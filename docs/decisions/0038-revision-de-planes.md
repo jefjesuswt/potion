@@ -17,7 +17,7 @@ Un agente en modo plan termina llamando a `ExitPlanMode`. Hasta ahora eso pasaba
 - **Diff entre versiones**: lo calcula el cliente (diff por líneas, LCS) con los dos textos de `plan.version`; el hub no necesita git para esto.
 - **Protocolo `0.25.0`**: `plans.list`, `plan.version`, `plan.comment`, `plan.comment.delete`, `plan.edit`, `plan.approve`, `plan.requestChanges` y el evento `plan.changed`.
 - **Bloques**: encabezados, párrafos, bloques de código y **cada paso de una lista de primer nivel** (con sus subpuntos). Los planes suelen ser una lista numerada sin líneas en blanco; sin esto, todo el plan era un solo bloque comentable.
-- **GPUI**: el documento se abre en el centro en lugar del chat (estado `PlanState.open`, sin ruta nueva para no tocar el sidebar), desde la tarjeta del chat o la pestaña "Plan" del panel derecho. El markdown se pinta por bloques con el mismo `ui/markdown.rs`. Los errores del hub (p. ej. `not_pending`) se ven en la barra de decisión.
+- **GPUI**: el documento se abre en el panel derecho, dentro de la pestaña **Agent** (el resumen de la sesión: estado, entorno, contexto, plan, cambios y tareas; docs/features/panel-agente.md), y el chat sigue a la vista. Los comentarios van **debajo de su bloque** con otra tipografía (cursiva, raya lateral), no en un margen: el panel es estrecho y así se leen en orden. El botón "Comment" solo aparece al pasar el ratón por un bloque sin comentarios. El markdown se pinta por bloques con el mismo `ui/markdown.rs`. Los errores del hub (p. ej. `not_pending`) se ven en la barra de decisión.
 
 ## Alternativas descartadas
 - **Reusar `PermissionBroker`** con un tipo de permiso especial: mezclaría versiones y comentarios en algo que solo sabe "allow/deny".

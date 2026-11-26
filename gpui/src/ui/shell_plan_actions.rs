@@ -76,6 +76,8 @@ impl PlanHost for ShellView {
 
     fn on_open_plan(&mut self, plan_id: String, cx: &mut Context<Self>) {
         self.state.plans.open_plan(&plan_id);
+        // The plan lives in the right panel's Agent tab, next to the chat.
+        self.state.panel.tab = crate::state::panel_state::RightPanelTab::Agent;
         self.load_missing_plan_texts(cx);
         cx.notify();
     }

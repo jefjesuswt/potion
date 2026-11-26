@@ -5,7 +5,7 @@ pub mod body;
 pub mod card;
 pub mod diff;
 pub mod document;
-pub mod margin;
+pub mod comments;
 pub mod status;
 
 #[cfg(test)]

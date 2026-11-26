@@ -100,14 +100,22 @@ fn document_shows_versions_threads_and_decision_buttons(cx: &mut TestAppContext)
     cx.update_window(w, |_, win, cx| {
         let t = texts(win, cx);
         assert!(t.iter().any(|s| s == "Waiting for your review"), "{t:?}");
-        assert!(t.iter().any(|s| s == "We use MIT"), "the v2 thread sits in the margin: {t:?}");
+        assert!(t.iter().any(|s| s == "We use MIT"), "the v2 comment sits under its block: {t:?}");
         assert!(t.iter().any(|s| s == "Say what it is for"), "v1 comments show under From v1: {t:?}");
         assert!(t.iter().any(|s| s == "Write the intro with the purpose."), "blocks render as markdown: {t:?}");
-        for id in ["plan_version_1", "plan_version_2", "plan_request_changes", "plan_compare", "plan_edit", "plan_approve", "plan_comment_btn_3", "plan_comment_delete_c-2"] {
+        for id in ["plan_version_1", "plan_version_2", "plan_request_changes", "plan_compare", "plan_edit", "plan_approve", "plan_comment_btn_1", "plan_comment_add_3", "plan_comment_delete_c-2"] {
             assert!(win.try_find(id).is_some(), "missing {id}");
         }
         assert!(win.try_find("plan_comment_delete_c-1").is_none(), "sent comments can't be deleted");
-        win.click("plan_comment_btn_1", cx);
+        assert!(win.try_find("plan_comment_btn_3").is_none(), "a commented block offers Add comment, not the hover button");
+        assert!(!win.find("plan_comment_btn_1").visible(), "Comment only shows on hover");
+    })
+    .unwrap();
+    // Hover is checked in the real app (docs/evidence/plan-review); here the action is called directly.
+    let v2 = view.clone();
+    cx.update_window(w, |_, win, cx| v2.update(cx, |v, cx| v.on_start_plan_comment(Some(1), win, cx))).unwrap();
+    cx.update_window(w, |_, win, cx| {
+        win.render_frame(cx);
     })
     .unwrap();
     cx.update_window(w, |_, win, cx| {

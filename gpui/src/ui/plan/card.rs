@@ -1,5 +1,5 @@
 //! The plan as a card in the chat and as a row in the right panel's "Plan" tab.
-use super::status::{accent, card_title, status_pill};
+use super::status::{accent, card_title};
 use super::PlanHost;
 use crate::i18n::{fill, tr};
 use crate::protocol::plan::PlanReview;
@@ -50,37 +50,6 @@ pub fn render_plan_card<V: PlanHost>(review: &PlanReview, dark: bool, cx: &mut C
                 .label(tr("Review plan"))
                 .on_click(cx.listener(move |v, _, _, cx| v.on_open_plan(id.clone(), cx))),
         )
-}
-
-/// "Plan" tab of the right panel: the session's plan, if it has one.
-pub fn render_plan_panel<V: PlanHost>(review: Option<&PlanReview>, dark: bool, cx: &mut Context<V>) -> impl IntoElement + use<V> {
-    let c = theme_colors(dark);
-    let Some(review) = review else {
-        return div()
-            .p(px(14.0))
-            .child(Label::new(tr("This session has no plan yet. Plans appear here when an agent in plan mode presents one.")).text_xs().text_color(c.muted))
-            .into_any_element();
-    };
-    let id = review.id.clone();
-    div()
-        .p(px(14.0))
-        .flex()
-        .flex_col()
-        .gap(px(10.0))
-        .child(div().flex().items_center().justify_between().gap(px(8.0)).child(div().text_sm().font_weight(FontWeight::SEMIBOLD).truncate().child(review.title.clone())).child(status_pill(review, c)))
-        .child(div().text_xs().text_color(c.muted).child(summary(review)))
-        .children(review.versions.iter().rev().map(|v| {
-            let who = if v.author == crate::protocol::plan::PlanAuthor::User { tr("you") } else { tr("agent") };
-            div().text_xs().text_color(c.muted).child(format!("v{} · {who}{}", v.version, v.path.as_deref().map(|p| format!(" · {p}")).unwrap_or_default()))
-        }))
-        .child(
-            Button::new(SharedString::from(format!("plan_panel_open_{}", review.id)))
-                .primary()
-                .rounded(px(999.0))
-                .label(tr("Open plan"))
-                .on_click(cx.listener(move |v, _, _, cx| v.on_open_plan(id.clone(), cx))),
-        )
-        .into_any_element()
 }
 
 trait WhenPrimary {

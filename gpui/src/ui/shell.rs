@@ -14,7 +14,7 @@ use crate::ui::panel::render_right_panel;
 use crate::ui::phase4_inputs::Phase4Inputs;
 use crate::ui::icons::icon;
 use crate::ui::phase4_layout::pill_button;
-use crate::ui::plan::document::render_plan_document;
+use crate::ui::panel::agent::AgentOverview;
 use crate::ui::plan::PlanInputs;
 use crate::ui::sidebar::{render_sidebar, SidebarHost};
 use crate::ui::sidebar_state::SidebarUi;
@@ -175,9 +175,6 @@ impl Render for ShellView {
                     )
                     .into_any_element()
             }
-            AppRoute::Chat { .. } if self.state.plans.open.is_some() => {
-                render_plan_document(self, &self.state.plans, self.state.dark_mode, cx)
-            }
             AppRoute::Chat { .. } => {
                 let session = self.state.active_session();
                 let persona = self.state.active_persona();
@@ -271,6 +268,16 @@ impl Render for ShellView {
             .child(resizable_panel().child(center_column));
 
         if panel_open {
+            let session = self.state.active_session();
+            let agent = AgentOverview {
+                session,
+                persona: self.state.active_persona(),
+                models: &self.state.models,
+                context_tokens: session.and_then(|s| self.state.transcripts.get(&s.id)).map_or(0, |t| t.context_tokens()),
+                plans: &self.state.plans,
+                changes: self.state.panel.changes.as_ref(),
+                running_tasks: self.state.panel.tasks.iter().filter(|t| session.is_some_and(|s| s.id == t.session_id) && t.status == crate::protocol::terminal::TaskStatus::Running).count(),
+            };
             split = split.child(
                 resizable_panel()
                     .size(px(400.0))
@@ -278,7 +285,7 @@ impl Render for ShellView {
                     .child(render_right_panel(
                         self,
                         &self.state.panel,
-                        self.state.active_session().and_then(|s| self.state.plans.for_session(&s.id)),
+                        &agent,
                         active_dir.as_deref(),
                         self.state.dark_mode,
                         cx,

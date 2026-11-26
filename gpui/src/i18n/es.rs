@@ -241,6 +241,22 @@ pub const ENTRIES: &[(&str, &str)] = &[
     ("you", "tú"),
     ("You are reading v{}. Approving uses the latest version (v{}).", "Estás leyendo la v{}. Aprobar usa la última versión (v{})."),
     ("Your edit becomes a new version. If you approve it, the agent follows your text.", "Tu edición será una versión nueva. Si la apruebas, el agente sigue tu texto."),
+    // Agent panel (docs/features/panel-agente.md)
+    ("Add comment", "Añadir comentario"),
+    ("‹ Agent", "‹ Agente"),
+    ("Agent", "Agente"),
+    ("Changes", "Cambios"),
+    ("Context", "Contexto"),
+    ("Environment", "Entorno"),
+    ("{} files", "{} archivos"),
+    ("No plan yet", "Aún no hay plan"),
+    ("Now", "Ahora"),
+    ("Open a session to see what its agent is doing.", "Abre una sesión para ver qué está haciendo su agente."),
+    ("Plan", "Plan del agente"),
+    ("{} running", "{} en marcha"),
+    ("Tasks", "Tareas"),
+    ("{} tokens", "{} tokens de contexto"),
+    ("Measured when the first turn ends", "Se mide al terminar el primer turno"),
 ];
 
 pub fn lookup(en: &str) -> Option<&'static str> {
