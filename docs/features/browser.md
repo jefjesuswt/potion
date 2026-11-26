@@ -10,7 +10,8 @@ Un navegador de verdad que comparten el agente y el usuario: el agente navega, p
 - `hub/src/artifacts/` — almacén versionado (`artifact-store.ts`), enlaces firmados y CSP (`artifact-links.ts`), vistas previas (`artifact-thumbnails.ts`)
 - `hub/src/protocol/browser.ts` — mensajes `browser.*`, `artifacts.*` y eventos
 - `gpui/src/ui/panel/browser.rs` (pestaña), `gpui/src/ui/panel/browser_input.rs` (teclas y clics → CDP), `gpui/src/ui/shell_browser_actions.rs` (llamadas al hub y arriendo del watch), `gpui/src/state/browser_state.rs` (estado; decodifica solo el último fotograma, una vez por pintado), `gpui/src/protocol/browser.rs`, `gpui/src/ui/artifacts.rs` + `gpui/src/ui/shell_artifact_actions.rs` + `gpui/src/state/artifacts_state.rs` (galería y visor), `gpui/src/ui/panel/screen.rs` + `gpui/src/ui/shell_screen.rs` (pantalla en vivo que comparten el panel y el visor)
-- `app/shared/src/commonMain/kotlin/dev/potion/shared/protocol/Browser.kt`, `.../data/BrowserRepository.kt` — protocolo y repositorio (Android aún sin pantalla)
+- `app/shared/src/commonMain/kotlin/dev/potion/shared/protocol/Browser.kt`, `.../data/BrowserRepository.kt` (navegador), `.../data/ArtifactRepository.kt` (galería, vistas previas, enlace firmado)
+- Android/Compose: `app/ui/.../browser/LiveScreen.kt` (fotogramas, toque = clic, arrastre = scroll), `.../browser/BrowserView.kt` (pestaña "Browser" de la hoja de la sesión, con barra de URL y "Type into the page"), `.../artifacts/ArtifactsScreen.kt` (galería), `.../artifacts/ArtifactViewer.kt` + `ArtifactWebView` (Android: `WebView` en el enlace firmado; escritorio Compose: el visor del hub)
 - `hub/scripts/browser-demo.ts` — prueba a mano sin agente contra un hub en marcha
 - tests: `hub/test/browser.test.ts`, `hub/test/artifacts.test.ts`, `hub/test/coordinator.test.ts` (el rol recibe el MCP), `gpui/src/ui/panel/browser_test.rs`, `gpui/src/ui/artifacts_test.rs`, `app/shared/src/commonTest/kotlin/dev/potion/shared/BrowserRepositoryTest.kt`
 
@@ -47,11 +48,18 @@ Un navegador de verdad que comparten el agente y el usuario: el agente navega, p
 
 Google y DuckDuckGo responden al Chromium headless con su página anti-bots ("unusual traffic" / "bots use DuckDuckGo too"). El agente se para ahí y no la resuelve; Potion tampoco la esquiva (ni cambiando el user agent ni nada parecido). Con el navegador compartido, el usuario puede resolverla él mismo en el panel si quiere. Por eso la prueba de búsqueda usa el buscador de Wikipedia.
 
+### Android (Pixel en el emulador, mismo hub)
+- `android-1-navegador-en-vivo.png` — pestaña "Browser" de la hoja de la sesión: la página del Chromium compartido, maquetada al ancho del móvil. Un toque en "Talk" navegó, arrastrar desplazó la página.
+- `android-2-escribir-en-la-pagina.png` — toque en el buscador de Wikipedia y "Potion" escrito con "Type into the page" + Enter: resultados.
+- `android-3-galeria.png` — botón "Artifacts" de la barra de arriba de la portada → galería con vistas previas.
+- `android-4-visor-recarga-v5.png` — el visor (WebView en el enlace firmado) pasa solo a la v5 al publicarse.
+
+En el móvil, "Artifacts" es un icono de la barra de arriba de la portada (el móvil no tiene el menú de abajo; lo demás vive en Settings).
+
 ## Seguridad
 - El puerto CDP escucha solo en 127.0.0.1; la app nunca habla CDP: pantalla e input pasan por el WebSocket autenticado del hub.
 - Los artefactos se sirven por enlace firmado en la ruta (como la evidencia) con `Content-Security-Policy: sandbox` y `connect-src 'none'`: la página no puede llamar a la API del hub.
 
 ## Fuera de alcance
-- Pantalla en Android (el repositorio y el protocolo ya están en `app/shared`).
 - opencode y agy: no reciben el MCP del navegador todavía.
 - Descargas, diálogos de archivo, audio.

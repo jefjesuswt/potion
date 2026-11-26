@@ -78,6 +78,8 @@ export const BrowserMessages = {
   "artifact.open": z.object({ ...Project, name: ArtifactName, version: z.number().int().min(1).optional() }),
   /** Lo muestra en el visor de artefactos (`ARTIFACT_VIEWER`), no en el navegador del proyecto. */
   "artifact.view": z.object({ ...Project, name: ArtifactName, version: z.number().int().min(1).optional() }),
+  /** Enlace firmado (ruta relativa al hub) para abrirlo fuera del hub, p. ej. en el WebView de Android. */
+  "artifact.link": z.object({ ...Project, name: ArtifactName, version: z.number().int().min(1).optional() }),
   /** Vista previa PNG de la última versión (se genera la primera vez y se guarda). */
   "artifact.thumbnail": z.object({ ...Project, name: ArtifactName }),
 } as const;
@@ -97,6 +99,8 @@ export const BrowserResponses = {
   "artifact.open": BrowserState,
   /** Estado del visor: `projectDir` es `ARTIFACT_VIEWER`. */
   "artifact.view": BrowserState,
+  /** `path`: `/artifacts/<exp>.<firma>/...`; la app le pone delante el host con el que ya habla. */
+  "artifact.link": z.object({ path: z.string() }),
   /** null: no se pudo generar (Chromium no está o la página falló). `data`: PNG en base64. */
   "artifact.thumbnail": z.object({ version: z.number().int(), data: z.string() }).nullable(),
 } as const;

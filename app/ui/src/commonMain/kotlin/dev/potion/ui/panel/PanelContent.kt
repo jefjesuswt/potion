@@ -23,6 +23,7 @@ import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -30,6 +31,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.unit.dp
 import dev.potion.shared.data.BoardRepository
+import dev.potion.shared.data.BrowserRepository
 import dev.potion.shared.data.EnvironmentRepository
 import dev.potion.shared.data.TerminalRepository
 import dev.potion.shared.data.TranscriptRepository
@@ -50,6 +52,8 @@ class PanelDeps(
     val environments: EnvironmentRepository,
     val board: BoardRepository,
     val terminal: TerminalRepository,
+    /** El navegador compartido del proyecto de la sesión (docs/decisions/0040). */
+    val browser: (projectDir: String) -> BrowserRepository,
 )
 
 /** Lo que el panel muestra: una sesión, su conversación y las sesiones que lanzó. */
@@ -72,6 +76,10 @@ fun PanelBody(view: PanelView, subject: PanelSubject, deps: PanelDeps, onOpenSes
             PanelView.Agent -> AgentScreenView(subject.session, subject.children, subject.personas, deps.transcripts)
             PanelView.Terminal -> TerminalView(deps.terminal, compact, subject.gateLog)
             PanelView.Diff -> DiffView(subject.session.id, deps.workspace, refresh)
+            PanelView.Browser -> {
+                val repo = remember(subject.session.projectDir) { deps.browser(subject.session.projectDir) }
+                dev.potion.ui.browser.BrowserView(repo)
+            }
             PanelView.Environment -> EnvironmentView(
                 subject.session, subject.persona, subject.transcript.contextTokens, subject.children, subject.personas,
                 deps.workspace, refresh, onOpenSession,

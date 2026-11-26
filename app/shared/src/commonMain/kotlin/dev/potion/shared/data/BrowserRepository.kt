@@ -1,7 +1,6 @@
 package dev.potion.shared.data
 
 import dev.potion.shared.client.HubApi
-import dev.potion.shared.protocol.Artifact
 import dev.potion.shared.protocol.ArtifactOpenPayload
 import dev.potion.shared.protocol.BrowserHistoryAction
 import dev.potion.shared.protocol.BrowserHistoryPayload
@@ -30,8 +29,6 @@ class BrowserRepository(private val api: HubApi, val projectDir: String) {
 
     val frames: Flow<HubMessage.BrowserFrame> = api.messages.filterIsInstance<HubMessage.BrowserFrame>().filter { it.projectDir == projectDir }
 
-    val artifactChanges: Flow<Artifact> = api.messages.filterIsInstance<HubMessage.ArtifactChanged>()
-        .filter { it.artifact.projectDir == projectDir }.map { it.artifact }
 
     suspend fun open(start: Boolean = true): BrowserState = api.call(Requests.BrowserOpen, BrowserOpenPayload(projectDir, start))
     suspend fun watch(width: Int, height: Int) { api.call(Requests.BrowserWatch, BrowserWatchPayload(projectDir, width, height)) }
@@ -47,6 +44,5 @@ class BrowserRepository(private val api: HubApi, val projectDir: String) {
 
     suspend fun mouse(payload: BrowserMousePayload) { api.call(Requests.BrowserMouse, payload.copy(projectDir = projectDir)) }
     suspend fun key(key: String, text: String? = null, modifiers: Int = 0) { api.call(Requests.BrowserKey, BrowserKeyPayload(projectDir, key, text, modifiers)) }
-    suspend fun artifacts(): List<Artifact> = api.call(Requests.ArtifactsList, BrowserProjectPayload(projectDir))
     suspend fun openArtifact(name: String, version: Int? = null): BrowserState = api.call(Requests.ArtifactOpen, ArtifactOpenPayload(projectDir, name, version))
 }

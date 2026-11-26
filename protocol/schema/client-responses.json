@@ -10213,6 +10213,19 @@
       ],
       "additionalProperties": false
     },
+    "artifact.link": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "additionalProperties": false
+    },
     "artifact.thumbnail": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "anyOf": [

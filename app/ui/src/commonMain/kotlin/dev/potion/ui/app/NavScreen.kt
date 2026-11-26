@@ -52,6 +52,17 @@ internal fun NavScreen(
                 onOpenSession = onOpenSession, onBack = onBack,
             )
         }
+        NavItem.Artifacts -> {
+            var open by remember { mutableStateOf<dev.potion.shared.protocol.Artifact?>(null) }
+            val dirs = remember(sessions) { sessions.map { it.projectDir }.distinct() }
+            val current = open
+            if (current == null) {
+                dev.potion.ui.artifacts.ArtifactsScreen(graph.artifacts, dirs, onOpen = { open = it }, onBack = onBack)
+            } else {
+                BackHandlerCompat { open = null }
+                dev.potion.ui.artifacts.ArtifactViewer(current, graph.artifacts, graph::browser, onBack = { open = null })
+            }
+        }
         NavItem.Evals, NavItem.Skills, NavItem.Settings -> {
             val endpoint by graph.endpoint.collectAsState()
             val user = remember(graph) { UserProfileAccess(graph.personas::userProfile, graph.personas::saveUserProfile) }
@@ -73,7 +84,7 @@ internal fun NavScreen(
 
 /** La sección del panel de ajustes que abre cada entrada del pie; null = es una pantalla propia. */
 internal fun NavItem.settingsSection(): SettingsSection? = when (this) {
-    NavItem.Board, NavItem.Permissions -> null
+    NavItem.Board, NavItem.Permissions, NavItem.Artifacts -> null
     NavItem.Evals -> SettingsSection.Evals
     NavItem.Skills -> SettingsSection.Skills
     NavItem.Settings -> SettingsSection.General

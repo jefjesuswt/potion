@@ -55,7 +55,7 @@ describe("artefactos (0040)", () => {
   });
 
   test("el enlace sirve la versión y sus recursos con CSP sandbox; firma mala, 403; salir de la carpeta, 404", async () => {
-    const { publish, base } = await withPage();
+    const { t, publish, base } = await withPage();
     const r = (await publish({ name: "demo", entry: "web/index.html", assets: ["app.js"] })) as { url: string };
     expect(r.url.startsWith(`${base}/artifacts/`)).toBe(true);
     const page = await fetch(r.url);
@@ -68,6 +68,10 @@ describe("artefactos (0040)", () => {
     expect((await fetch(r.url.replace(/\.([0-9a-f]{8})/, ".00000000"))).status).toBe(403);
     expect((await fetch(r.url.replace("index.html", "..%2F..%2F..%2Fsecret"))).status).toBe(404);
     expect(ArtifactLinks.parse(r.url)).toMatchObject({ name: "demo", version: 1 });
+    // El mismo enlace, pedido por la app (WebView de Android): ruta relativa al hub.
+    const { path } = (await t.client.request("artifact.link", { projectDir: t.projectDir, name: "demo" })) as { path: string };
+    expect(path.startsWith("/artifacts/")).toBe(true);
+    expect(await (await fetch(base + path)).text()).toContain("<h1>Hola</h1>");
   });
 
   test("artifact.open lo abre en el navegador del proyecto, y una versión nueva recarga esa pestaña", async () => {

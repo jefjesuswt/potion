@@ -59,6 +59,7 @@ export const browserHandlers = ({ browsers, artifacts, links, thumbnails, bus, o
     return browsers.state(ARTIFACT_VIEWER, false);
   },
   "artifact.thumbnail": ({ projectDir, name }) => thumbnails.get(projectDir, name),
+  "artifact.link": ({ projectDir, name, version }) => ({ path: links.link(projectDir, name, version) }),
 });
 
 /** "google.com" → https, "localhost:3000" → http; deja tal cual lo que ya trae esquema. */
