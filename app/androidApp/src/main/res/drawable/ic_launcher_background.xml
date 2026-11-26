@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generado por design/icon/gen-icon.mjs, no editar a mano. Fondo del lanzador: degradado ciruela y brillo rosa detrás del slime. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:pathData="M0 0H108V108H0Z"><aapt:attr name="android:fillColor"><gradient android:type="radial" android:centerX="54" android:centerY="51.12" android:gradientRadius="44.64"><item android:offset="0" android:color="#FF4B1452"/><item android:offset="1" android:color="#FF16061C"/></gradient></aapt:attr></path>
+    <path android:pathData="M0 0H108V108H0Z"><aapt:attr name="android:fillColor"><gradient android:type="radial" android:centerX="54" android:centerY="56.88" android:gradientRadius="31.68"><item android:offset="0" android:color="#57E2479F"/><item android:offset="1" android:color="#00E2479F"/></gradient></aapt:attr></path>
+</vector>
