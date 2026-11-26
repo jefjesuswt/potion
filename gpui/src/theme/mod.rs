@@ -97,6 +97,49 @@ pub fn theme_colors(dark: bool) -> PotionColors {
     }
 }
 
+/// Paints gpui-component widgets (Button, Input, List…) with Potion tokens.
+/// Without this they keep the library's light theme over our dark surfaces.
+pub fn apply_component_theme(dark: bool, cx: &mut App) {
+    use gpui_kit::component::theme::{Theme, ThemeMode};
+    let mode = if dark { ThemeMode::Dark } else { ThemeMode::Light };
+    Theme::change(mode, None, cx);
+    let p = theme_colors(dark);
+    // A second update: `change` reloads the registered palette over any edit made alongside it.
+    Theme::update(cx, |theme| {
+        let t = &mut theme.colors;
+        t.background = p.bg;
+        t.foreground = p.fg;
+        t.border = p.border;
+        t.input = p.border;
+        t.ring = p.focus;
+        t.caret = p.fg;
+        t.muted = p.surface2;
+        t.muted_foreground = p.muted;
+        t.accent = p.surface3;
+        t.accent_foreground = p.fg;
+        t.primary = p.primary;
+        t.primary_hover = p.primary.opacity(0.9);
+        t.primary_active = p.primary.opacity(0.8);
+        t.primary_foreground = p.on_primary;
+        t.secondary = p.surface2;
+        t.secondary_hover = p.surface3;
+        t.secondary_active = p.surface3;
+        t.secondary_foreground = p.fg;
+        t.popover = p.surface;
+        t.popover_foreground = p.fg;
+        t.list = p.surface;
+        t.list_hover = p.surface2;
+        t.list_active = p.surface3;
+        t.sidebar = p.surface;
+        t.sidebar_foreground = p.fg;
+        t.sidebar_border = p.border;
+        t.title_bar = p.surface;
+        t.danger = p.err;
+        t.info = p.info;
+        t.success = p.ok;
+    });
+}
+
 /// Registers Inter, JetBrains Mono, and Nerd Mono bundled fonts into GPUI's text system.
 pub fn register_fonts(cx: &mut App) {
     let fonts = vec![

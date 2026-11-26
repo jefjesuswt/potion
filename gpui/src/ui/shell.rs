@@ -119,6 +119,7 @@ impl ShellView {
             terminal_focus: cx.focus_handle(),
             _activation_sub: activation_sub,
         };
+        crate::theme::apply_component_theme(view.state.dark_mode, cx);
         if matches!(initial, ConnectionState::Connected { .. }) {
             view.refresh_on_connect(cx);
         }
