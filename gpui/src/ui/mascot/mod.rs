@@ -42,7 +42,12 @@ pub fn mascot_avatar(color_id: Option<&str>, size_px: f32, dark: bool, status: O
 
 /// Mascot for a persona: its shape and colour, the role's hat and the coordinator star.
 pub fn persona_mascot(persona: &PersonaSummary, size_px: f32, dark: bool, status: Option<SessionState>) -> impl IntoElement + use<> {
-    mascot_look(&MascotLook::of(Some(persona)), size_px, dark, mascot_state(status))
+    mascot_for(Some(persona), size_px, dark, status)
+}
+
+/// Like [`persona_mascot`], falling back to the default look when the persona isn't known.
+pub fn mascot_for(persona: Option<&PersonaSummary>, size_px: f32, dark: bool, status: Option<SessionState>) -> impl IntoElement + use<> {
+    mascot_look(&MascotLook::of(persona), size_px, dark, mascot_state(status))
 }
 
 /// Mascot from an explicit look and state (pickers, legends, previews).

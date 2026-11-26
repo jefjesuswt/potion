@@ -7,7 +7,7 @@ use crate::state::app_state::{AppRoute, AppState};
 use crate::theme::{theme_colors, PotionColors};
 use crate::ui::chat::model_labels::model_label;
 use crate::ui::icons::icon;
-use crate::ui::mascot::mascot_avatar;
+use crate::ui::mascot::{persona_mascot};
 use crate::ui::menu::{menu_card, menu_option};
 use crate::ui::sidebar_rows::{debate_row, persona_row, section_label, session_row, session_subtitle};
 use crate::ui::sidebar_state::{ago, filter_debates, is_coordinator, persona_groups, session_label, SidebarUi};
@@ -196,7 +196,7 @@ fn list<V: SidebarHost>(host: &V, state: &AppState, c: PotionColors, cx: &mut Co
             out.push(
                 session_row(
                     gpui_kit::ElementId::Name(format!("session_row_{}", s.id).into()),
-                    mascot_avatar(g.persona.color.as_deref(), 18.0, dark, Some(s.state)).into_any_element(),
+                    persona_mascot(g.persona, 18.0, dark, Some(s.state)).into_any_element(),
                     session_label(&s.title),
                     Some(subtitle),
                     active_sid.as_deref() == Some(s.id.as_str()),

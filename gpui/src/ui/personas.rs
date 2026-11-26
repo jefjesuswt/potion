@@ -5,7 +5,7 @@ use crate::theme::theme_colors;
 use crate::ui::personas_evals::eval_section;
 use crate::ui::phase4_inputs::Phase4Inputs;
 use crate::ui::icons::icon;
-use crate::ui::mascot::mascot_avatar;
+use crate::ui::mascot::{persona_mascot};
 use crate::ui::phase4_layout::page_header;
 use crate::ui::sidebar_state::role_label;
 use gpui_kit::prelude::FluentBuilder;
@@ -80,7 +80,7 @@ pub fn render_personas_area<V: PersonasHost>(
                 .when(editing == Some(persona.id.as_str()), |d| d.bg(c.surface3))
                 .hover(move |d| d.bg(c.surface2))
                 .on_click(cx.listener(move |view, _, _, cx| view.on_edit_persona(pid.clone(), cx)))
-                .child(mascot_avatar(persona.color.as_deref(), 36.0, dark, None))
+                .child(persona_mascot(persona, 36.0, dark, None))
                 .child(
                     div()
                         .flex_1()

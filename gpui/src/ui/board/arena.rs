@@ -3,7 +3,7 @@ use crate::protocol::board::{ArenaStatus, Card, CardStatus};
 use crate::protocol::persona::PersonaSummary;
 use crate::state::board_state::BoardState;
 use crate::theme::theme_colors;
-use crate::ui::mascot::mascot_avatar;
+use crate::ui::mascot::{persona_mascot};
 use gpui_kit::base::Disableable;
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::label::Label;
@@ -164,7 +164,7 @@ pub fn render_arena_section<V: ArenaHost>(
                         .items_center()
                         .gap(px(6.0))
                         .on_click(cx.listener(move |v, _, _, cx| v.on_toggle_arena_persona(pid.clone(), cx)))
-                        .child(mascot_avatar(p.color.as_deref(), 16.0, dark, None))
+                        .child(persona_mascot(p, 16.0, dark, None))
                         .child(div().text_xs().text_color(c.fg).child(Label::new(p.name.clone())))
                 })),
             )

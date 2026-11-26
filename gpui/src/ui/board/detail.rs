@@ -10,7 +10,7 @@ use super::tile::{pill, status_style};
 use crate::ui::chat::header::icon_button;
 use crate::ui::icons::icon;
 use crate::ui::phase4_layout::section;
-use crate::ui::mascot::mascot_avatar;
+use crate::ui::mascot::{persona_mascot};
 use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::input::{Input, InputState};
@@ -88,7 +88,7 @@ pub fn render_card_detail<V: CardDetailHost>(
                         .items_center()
                         .gap(px(8.0))
                         .child(div().flex().children(people.iter().enumerate().map(|(i, p)| {
-                            div().when(i > 0, |d| d.ml(px(-6.0))).child(mascot_avatar(p.color.as_deref(), 22.0, dark, None))
+                            div().when(i > 0, |d| d.ml(px(-6.0))).child(persona_mascot(p, 22.0, dark, None))
                         })))
                         .child(div().text_sm().text_color(c.muted).child(people.iter().map(|p| p.name.as_str()).collect::<Vec<_>>().join(", ")))
                 }))

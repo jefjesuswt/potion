@@ -2,7 +2,7 @@ use crate::i18n::tr;
 use crate::protocol::debate::{Debate, DebateStatus, DEBATE_HUMAN_ID};
 use crate::protocol::persona::PersonaSummary;
 use crate::theme::theme_colors;
-use crate::ui::mascot::mascot_avatar;
+use crate::ui::mascot::{persona_mascot, mascot_for};
 use gpui_kit::base::Disableable;
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::input::{Input, InputState};
@@ -101,7 +101,7 @@ fn render_new_debate<V: DebateHost>(
                             }
                             cx.notify();
                         }))
-                        .child(mascot_avatar(p.color.as_deref(), 18.0, dark, None))
+                        .child(persona_mascot(p, 18.0, dark, None))
                         .child(div().text_xs().text_color(c.fg).child(p.name.clone()))
                 })),
         )
@@ -191,7 +191,6 @@ fn render_debate_room<V: DebateHost>(
                     let is_human = t.persona_id == DEBATE_HUMAN_ID;
                     let p = personas.iter().find(|p| p.id == t.persona_id);
                     let name = if is_human { tr("You").to_string() } else { p.map(|x| x.name.clone()).unwrap_or_else(|| t.persona_id.clone()) };
-                    let color = p.and_then(|x| x.color.as_deref());
                     div()
                         .p(px(12.0))
                         .rounded(px(14.0))
@@ -206,8 +205,8 @@ fn render_debate_room<V: DebateHost>(
                                 .flex()
                                 .items_center()
                                 .gap(px(8.0))
-                                .children((!is_human).then(|| mascot_avatar(color, 20.0, dark, None)))
-                                .child(div().text_xs().font_weight(FontWeight::SEMIBOLD).text_color(if is_human { c.on_bubble_me } else { c.fg }).child(format!("{name} · ronda {}", t.round))),
+                                .children((!is_human).then(|| mascot_for(p, 20.0, dark, None)))
+                                .child(div().text_xs().font_weight(FontWeight::SEMIBOLD).text_color(if is_human { c.on_bubble_me } else { c.fg }).child(format!("{name} · {} {}", tr("round"), t.round))),
                         )
                         .child(if t.passed {
                             div().text_xs().text_color(c.muted).child(tr("Passed.")).into_any_element()

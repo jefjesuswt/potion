@@ -5,7 +5,7 @@ use crate::protocol::persona::PersonaSummary;
 use crate::state::panel_state::RightPanelTab;
 use crate::theme::{theme_colors, PotionColors};
 use crate::ui::icons::icon;
-use crate::ui::mascot::mascot_avatar;
+use crate::ui::mascot::{mascot_for};
 use crate::ui::sidebar_state::{session_label, session_state_label};
 use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::{
@@ -59,7 +59,7 @@ pub fn render_chat_header<V: ChatHeaderHost>(
         .flex_none()
         .border_b_1()
         .border_color(c.border)
-        .child(mascot_avatar(persona.and_then(|p| p.color.as_deref()), 28.0, dark, session.map(|s| s.state)))
+        .child(mascot_for(persona, 28.0, dark, session.map(|s| s.state)))
         .child(div().text_base().font_weight(FontWeight::SEMIBOLD).text_color(c.fg).child(name))
         .child(div().text_base().text_color(c.muted).child("/"))
         .child(div().flex_1().min_w_0().truncate().text_base().font_weight(FontWeight::MEDIUM).text_color(c.fg).child(title))

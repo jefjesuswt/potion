@@ -5,7 +5,7 @@ use crate::protocol::models::SessionSummary;
 use crate::protocol::persona::PersonaSummary;
 use crate::theme::PotionColors;
 use crate::ui::icons::icon;
-use crate::ui::mascot::mascot_avatar;
+use crate::ui::mascot::{persona_mascot, mascot_for};
 use crate::ui::sidebar_state::{debate_subtitle, role_label, session_label, session_state_label, PersonaGroup};
 use gpui_kit::component::label::Label;
 use gpui_kit::prelude::FluentBuilder;
@@ -45,18 +45,18 @@ pub fn debate_row(
     c: PotionColors,
     on_click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
 ) -> impl IntoElement {
-    let colors: Vec<Option<&str>> = d
+    let colors: Vec<Option<&PersonaSummary>> = d
         .persona_ids
         .iter()
         .take(2)
-        .map(|id| personas.iter().find(|p| &p.id == id).and_then(|p| p.color.as_deref()))
+        .map(|id| personas.iter().find(|p| &p.id == id))
         .collect();
     let stack = div()
         .relative()
         .size(px(36.0))
         .flex_none()
         .children(colors.iter().enumerate().map(|(i, col)| {
-            div().absolute().left(px(i as f32 * 12.0)).top(px(i as f32 * 10.0)).child(mascot_avatar(*col, 24.0, dark, None))
+            div().absolute().left(px(i as f32 * 12.0)).top(px(i as f32 * 10.0)).child(mascot_for(*col, 24.0, dark, None))
         }));
     row_base(("debate_row", ix), selected, c)
         .gap(px(10.0))
@@ -96,7 +96,7 @@ pub fn persona_row(
         .pr(px(4.0))
         .py(px(8.0))
         .on_click(on_toggle)
-        .child(mascot_avatar(p.color.as_deref(), 36.0, dark, headline))
+        .child(persona_mascot(p, 36.0, dark, headline))
         .child(two_lines(
             div()
                 .flex()

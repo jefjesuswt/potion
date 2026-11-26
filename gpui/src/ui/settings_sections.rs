@@ -5,7 +5,7 @@ use crate::state::app_state::{AppState, SettingsSection};
 use crate::theme::theme_colors;
 use crate::ui::board::tile::pill;
 use crate::ui::chat::model_labels::provider_label;
-use crate::ui::mascot::mascot_avatar;
+use crate::ui::mascot::{persona_mascot};
 use crate::ui::phase4_layout::{page_section, setting_row, soon_tag};
 use crate::ui::settings::SettingsHost;
 use crate::ui::settings_pairing::pairing_section;
@@ -104,7 +104,7 @@ pub fn render_section<V: SettingsHost>(host: &V, state: &AppState, section: Sett
                         .flex()
                         .items_center()
                         .gap(px(12.0))
-                        .child(mascot_avatar(p.color.as_deref(), 32.0, dark, None))
+                        .child(persona_mascot(p, 32.0, dark, None))
                         .child(setting_row(p.name.clone(), Some(format!("{} · {}", role_label(&p.role), p.model).into()), None, dark))
                         .child(
                             Button::new(("settings_edit_persona", ix)).ghost().rounded(px(999.0)).label(tr("Edit"))

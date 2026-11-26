@@ -7,7 +7,7 @@ use crate::state::pipeline::{
 };
 use crate::theme::{theme_colors, PotionColors};
 use crate::ui::icons::icon;
-use crate::ui::mascot::mascot_avatar;
+use crate::ui::mascot::{mascot_for};
 use gpui_kit::component::label::Label;
 use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::{
@@ -130,9 +130,9 @@ pub fn render_card_tile<V: CardTileHost>(
             .flex()
             .items_center()
             .children(card.assignees.iter().enumerate().map(|(i, pid)| {
-                let color = personas.iter().find(|x| &x.id == pid).and_then(|x| x.color.as_deref());
+                let who = personas.iter().find(|x| &x.id == pid);
                 let live: Option<SessionState> = owner_session.filter(|s| &s.persona_id == pid).map(|s| s.state);
-                div().when(i > 0, |d| d.ml(px(-6.0))).child(mascot_avatar(color, 22.0, dark, live))
+                div().when(i > 0, |d| d.ml(px(-6.0))).child(mascot_for(who, 22.0, dark, live))
             }))
             .into_any_element()
     };
