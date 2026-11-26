@@ -20,7 +20,7 @@ const C = {
   body: lin('#5FD3B0'), bodyDeep: lin('#1E8C78'), sheen: lin('#C8FFF0'), rim: lin('#9AFFE0'),
   eye: lin('#073A30'), blush: lin('#FF7A9A'),
   hat: lin('#6A4FD6'), band: lin('#3A2896'), star: lin('#F5C242'),
-  bg: [lin('#0F4A4C'), lin('#03100F')], glow: lin('#1FA08A'),
+  bg: lin('#0C3A3B'), // fondo plano: sin degradado ni halo
 }
 const KEY = unit([-0.55, 0.85, 0.65]), BACK = unit([0.75, 0.25, -0.6])
 const KEY_COLOR = [2.3, 2.15, 2.05]
@@ -191,12 +191,9 @@ function shade(x, y, z, rd, id) {
     alb[i] * (kd * KEY_COLOR[i] + hemi[i] * occ) + back * C.rim[i] * 1.3 + sheen * C.sheen[i] * (0.35 * occ + 0.6 * kd))
 }
 
-/** Fondo en coordenadas del icono cuadrado (x, y en -1..1 para el icono; más allá en el lanzador). */
-function background(x, y) {
-  const r = Math.hypot(x * 0.9, y - 0.12)
-  const c = mixc(C.bg[0], C.bg[1], smooth(0, 1.35, r))
-  const g = Math.exp(-((r / 0.75) ** 2)) * 0.45
-  return [c[0] + C.glow[0] * g, c[1] + C.glow[1] * g, c[2] + C.glow[2] * g]
+/** Fondo del icono: un color plano. */
+function background() {
+  return C.bg
 }
 
 /**
@@ -206,7 +203,6 @@ function background(x, y) {
  */
 export function pixel(px, py, half, mode = 'color') {
   const rd = unit([px * half, py * half, -CAM_Z])
-  const bx = (px * half) / ICON_HALF, by = (py * half) / ICON_HALF
   let t = 4.0, minD = 9, minT = 0
   for (let i = 0; i < 160 && t < 9; i++) {
     const x = rd[0] * t, y = CAM_Y + rd[1] * t, z = CAM_Z + rd[2] * t
@@ -220,7 +216,7 @@ export function pixel(px, py, half, mode = 'color') {
     t += d * 0.6
   }
   if (mode === 'mask') return 0
-  const bg = background(bx, by)
+  const bg = background()
   if (minD < 0.03) { // contorno peludo: el rayo rozó el cuerpo
     const x = rd[0] * minT, y = CAM_Y + rd[1] * minT, z = CAM_Z + rd[2] * minT
     const [lx, ly, lz] = toLocal(x, y, z)
