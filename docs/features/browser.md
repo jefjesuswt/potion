@@ -9,10 +9,10 @@ Un navegador de verdad que comparten el agente y el usuario: el agente navega, p
 - `hub/src/browser/` — Chromium por proyecto (`chromium-process.ts`), cliente CDP (`cdp-client.ts`), pantalla e input (`browser-view.ts`), servicio (`browser-service.ts`), MCP para las sesiones (`browser-mcp.ts`)
 - `hub/src/artifacts/` — almacén versionado (`artifact-store.ts`), enlaces firmados y CSP (`artifact-links.ts`)
 - `hub/src/protocol/browser.ts` — mensajes `browser.*`, `artifacts.*` y eventos
-- `gpui/src/ui/panel/browser.rs` (pestaña), `gpui/src/ui/panel/browser_input.rs` (teclas y clics → CDP), `gpui/src/ui/shell_browser_actions.rs` (llamadas al hub y arriendo del watch), `gpui/src/state/browser_state.rs` (estado; decodifica solo el último fotograma, una vez por pintado), `gpui/src/protocol/browser.rs`
+- `gpui/src/ui/panel/browser.rs` (pestaña), `gpui/src/ui/panel/browser_input.rs` (teclas y clics → CDP), `gpui/src/ui/shell_browser_actions.rs` (llamadas al hub y arriendo del watch), `gpui/src/state/browser_state.rs` (estado; decodifica solo el último fotograma, una vez por pintado), `gpui/src/protocol/browser.rs`, `gpui/src/ui/artifacts.rs` + `gpui/src/ui/shell_artifact_actions.rs` (página de artefactos)
 - `app/shared/src/commonMain/kotlin/dev/potion/shared/protocol/Browser.kt`, `.../data/BrowserRepository.kt` — protocolo y repositorio (Android aún sin pantalla)
 - `hub/scripts/browser-demo.ts` — prueba a mano sin agente contra un hub en marcha
-- tests: `hub/test/browser.test.ts`, `hub/test/artifacts.test.ts`, `hub/test/coordinator.test.ts` (el rol recibe el MCP), `gpui/src/ui/panel/browser_test.rs`, `app/shared/src/commonTest/kotlin/dev/potion/shared/BrowserRepositoryTest.kt`
+- tests: `hub/test/browser.test.ts`, `hub/test/artifacts.test.ts`, `hub/test/coordinator.test.ts` (el rol recibe el MCP), `gpui/src/ui/panel/browser_test.rs`, `gpui/src/ui/artifacts_test.rs`, `app/shared/src/commonTest/kotlin/dev/potion/shared/BrowserRepositoryTest.kt`
 
 ## Datos de prueba
 - Hub corriendo con `chromium` en el PATH (o `POTION_CHROMIUM`). Una sesión de Claude de una persona con rol worker, coordinador o verificador (tienen `browser` en `hubTools`).
@@ -27,7 +27,8 @@ Un navegador de verdad que comparten el agente y el usuario: el agente navega, p
 | 3 | En vivo | El agente navega (o el usuario escribe una URL y pulsa Enter) | `browser_screen` muestra la página y se actualiza sola; la URL y el título de la pestaña cambian |
 | 4 | Pestañas | El agente abre otra página (`new_page`) | Una fila de pestañas `browser_tab:<id>`; la activa resaltada; clic cambia de pestaña |
 | 5 | Clic y teclado del usuario | Clic en `browser_screen` y escribir | El clic llega a la página (mismas coordenadas) y las teclas, al campo enfocado |
-| 6 | Artefactos | Menú de abajo del sidebar → `nav_artifacts` "Artifacts" (con una sesión abierta) | Panel Navegador con la lista `browser_artifacts_list`: `artifact:<name>` con su versión ("v2"); clic la abre en el navegador; `browser_artifacts_close` la cierra. Sin sesión: aviso "Open a session to see its project's artifacts." |
+| 6 | Artefactos | Menú de abajo del sidebar → `nav_artifacts` "Artifacts" | Página `artifacts_list` con los artefactos de todos los proyectos con sesiones (título; "nombre · vN · proyecto") y un botón `artifact_open:<proyecto>/<nombre>` "Open". Sin artefactos: `artifacts_empty` "No artifacts yet" |
+| 6b | Abrir un artefacto | "Open" en la página | Va a la última sesión de ese proyecto, abre el panel Navegador y muestra el artefacto. El panel nunca muestra una lista |
 | 7 | Artefacto nuevo | El agente publica otra versión | Si la pestaña mostraba ese artefacto, se recarga con la nueva versión |
 | 8 | Error | Chromium no está instalado o se cae | Aviso con el error y botón `browser_start` "Open browser" |
 
@@ -38,8 +39,9 @@ Un navegador de verdad que comparten el agente y el usuario: el agente navega, p
 - `2-agente-busca-en-wikipedia.png` — Kai abre en.wikipedia.org, hace clic en el buscador, escribe y pulsa Enter con `mcp__browser__*`; el panel lo enseña en vivo.
 - `3-clic-del-usuario-llega-a-la-pagina.png` — clic del usuario en el enlace "Anthropic" del panel: la página navega (y el agente, al preguntarle, dice que está en "Anthropic - Wikipedia").
 - `4-artefacto-v2-recargado-solo.png` — Kai publica `hola` v1, la abre, publica v2 y la pestaña pasa sola a v2.
-- `5-lista-de-artefactos.png` — lista de artefactos (antes en la barra del navegador; ahora se abre desde el menú de abajo); un clic en "Demo · v2" la abre.
-- `7-menu-con-artefactos.png`, `8-lista-de-artefactos-desde-el-menu.png` — "Artifacts" en el menú de abajo abre el panel Navegador con la lista.
+- `7-menu-con-artefactos.png` — "Artifacts" en el menú de abajo del sidebar.
+- `8-pagina-de-artefactos.png` — la página de artefactos en el área principal.
+- `9-artefacto-abierto-desde-la-pagina.png` — "Open" lleva a la sesión del proyecto y abre el artefacto en el panel Navegador.
 - `6-navbar-sobre-chat-y-panel.png` — la barra de la sesión va encima del chat y del panel; sus iconos cambian el panel sin moverlo.
 
 Google y DuckDuckGo responden al Chromium headless con su página anti-bots ("unusual traffic" / "bots use DuckDuckGo too"). El agente se para ahí y no la resuelve; Potion tampoco la esquiva (ni cambiando el user agent ni nada parecido). Con el navegador compartido, el usuario puede resolverla él mismo en el panel si quiere. Por eso la prueba de búsqueda usa el buscador de Wikipedia.

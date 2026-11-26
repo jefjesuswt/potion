@@ -1,7 +1,7 @@
 //! ShellView side of the Browser pane: talks to the hub (`browser.*`, `artifact.*`) and keeps the watch alive.
 use crate::i18n::tr;
 use crate::protocol::browser::{
-    Artifact, ArtifactOpenPayload, BrowserHistoryPayload, BrowserKeyPayload, BrowserMousePayload, BrowserNavigatePayload,
+    BrowserHistoryPayload, BrowserKeyPayload, BrowserMousePayload, BrowserNavigatePayload,
     BrowserOpenPayload, BrowserProjectPayload, BrowserSelectTabPayload, BrowserState, BrowserWatchPayload, HistoryAction,
 };
 use crate::state::panel_state::RightPanelTab;
@@ -85,37 +85,6 @@ impl BrowserHost for ShellView {
     fn on_browser_key(&mut self, key: String, text: Option<String>, modifiers: u8, cx: &mut Context<Self>) {
         self.browser_call("browser.key", |project_dir| BrowserKeyPayload { project_dir, key, text, modifiers }, cx);
     }
-
-    fn on_toggle_artifacts(&mut self, cx: &mut Context<Self>) {
-        let pane = &mut self.state.panel.browser;
-        pane.artifacts_open = !pane.artifacts_open;
-        if pane.artifacts_open {
-            self.load_artifacts(cx);
-        }
-        cx.notify();
-    }
-
-    fn on_open_artifact(&mut self, name: String, cx: &mut Context<Self>) {
-        self.state.panel.browser.artifacts_open = false;
-        let Some(project_dir) = self.state.panel.browser.project_dir.clone() else { return };
-        let client = Arc::clone(&self.client);
-        cx.spawn(async move |this, cx| {
-            let res = client.call::<_, BrowserState>("artifact.open", &ArtifactOpenPayload { project_dir, name }).await;
-            let _ = this.update(cx, |v, cx| {
-                if let Ok(s) = res {
-                    // `browser.changed` events are newer than this reply: only use it if none came yet.
-                    if v.state.panel.browser.state.as_ref().is_none_or(|cur| !cur.running) {
-                        v.state.panel.browser.apply_state(s);
-                    }
-                    v.browser_ui.renew = None; // the browser may have just started: watch again
-                    v.state.panel.browser.watched_size = None;
-                }
-                cx.notify();
-            });
-        })
-        .detach();
-        cx.notify();
-    }
 }
 
 impl ShellView {
@@ -139,28 +108,13 @@ impl ShellView {
             });
         })
         .detach();
-        self.load_artifacts(cx);
         cx.notify();
     }
 
-    /// Bottom menu → Artifacts: the active session's project artifacts, listed in the Browser panel.
-    pub fn show_artifacts(&mut self, cx: &mut Context<Self>) {
-        if self.state.active_session().is_none_or(|s| s.project_dir.is_empty()) {
-            self.state.apply_hub_message(crate::protocol::HubMessage::Notice {
-                level: crate::protocol::models::NoticeLevel::Info,
-                message: tr("Open a session to see its project's artifacts.").to_string(),
-            });
-            cx.notify();
-            return;
-        }
-        if self.state.panel.tab != RightPanelTab::Browser {
-            self.state.panel.tab = RightPanelTab::Browser;
-            self.open_browser_pane(false, cx);
-        } else {
-            self.load_artifacts(cx);
-        }
-        self.state.panel.browser.artifacts_open = true;
-        cx.notify();
+    /// The browser may have (re)started under the pane: send `browser.watch` again on the next paint.
+    pub fn rewatch_browser(&mut self) {
+        self.browser_ui.renew = None;
+        self.state.panel.browser.watched_size = None;
     }
 
     /// Called on every render: frees replaced frames, keeps the URL bar and the watch in step with the pane.
@@ -201,20 +155,6 @@ impl ShellView {
             let _: Result<serde_json::Value, _> = client.call("browser.watch", &payload).await;
             cx.background_executor().timer(WATCH_RENEW).await;
         })
-    }
-
-    fn load_artifacts(&self, cx: &mut Context<Self>) {
-        let Some(project_dir) = self.state.panel.browser.project_dir.clone() else { return };
-        let client = Arc::clone(&self.client);
-        cx.spawn(async move |this, cx| {
-            if let Ok(list) = client.call::<_, Vec<Artifact>>("artifacts.list", &BrowserProjectPayload { project_dir }).await {
-                let _ = this.update(cx, |v, cx| {
-                    v.state.panel.browser.artifacts = list;
-                    cx.notify();
-                });
-            }
-        })
-        .detach();
     }
 
     /// Fire-and-forget call for the pane's project; failures show in the pane.

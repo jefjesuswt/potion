@@ -23,6 +23,7 @@ pub enum AppRoute {
     Personas,
     Routines,
     Memory,
+    Artifacts,
     Permissions,
     Settings,
 }

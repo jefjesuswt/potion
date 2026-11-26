@@ -8,7 +8,7 @@ use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::input::{Input, InputState};
 use gpui_kit::component::label::Label;
 use gpui_kit::{
-    canvas, div, img, px, Bounds, Context, Entity, FocusHandle, FontWeight, InteractiveElement, IntoElement, KeyDownEvent,
+    canvas, div, img, px, Bounds, Context, Entity, FocusHandle, InteractiveElement, IntoElement, KeyDownEvent,
     MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, ObjectFit, ParentElement, Pixels, ScrollEvent,
     Styled, StyledImage,
 };
@@ -25,8 +25,6 @@ pub trait BrowserHost: Sized + 'static {
     fn on_browser_select_tab(&mut self, target_id: String, cx: &mut Context<Self>);
     fn on_browser_mouse(&mut self, input: BrowserMousePayload, cx: &mut Context<Self>);
     fn on_browser_key(&mut self, key: String, text: Option<String>, modifiers: u8, cx: &mut Context<Self>);
-    fn on_toggle_artifacts(&mut self, cx: &mut Context<Self>);
-    fn on_open_artifact(&mut self, name: String, cx: &mut Context<Self>);
 }
 
 pub fn render_browser_panel<V: BrowserHost>(host: &V, pane: &BrowserPaneState, dark: bool, cx: &mut Context<V>) -> impl IntoElement {
@@ -70,7 +68,6 @@ pub fn render_browser_panel<V: BrowserHost>(host: &V, pane: &BrowserPaneState, d
         .p(px(10.0))
         .child(toolbar)
         .children(tabs)
-        .children(pane.artifacts_open.then(|| render_artifacts(pane, dark, cx)))
         .child(div().flex_1().min_h_0().rounded(px(10.0)).overflow_hidden().border_1().border_color(c.border).bg(c.surface2).child(body))
 }
 
@@ -92,42 +89,6 @@ fn render_idle<V: BrowserHost>(pane: &BrowserPaneState, dark: bool, cx: &mut Con
         .children((!pane.loading).then(|| {
             Button::new("browser_start").primary().label(tr("Open browser")).on_click(cx.listener(|v, _, _, cx| v.on_browser_start(cx)))
         }))
-}
-
-fn render_artifacts<V: BrowserHost>(pane: &BrowserPaneState, dark: bool, cx: &mut Context<V>) -> impl IntoElement {
-    let c = theme_colors(dark);
-    let rows = pane.artifacts.iter().map(|a| {
-        let name = a.name.clone();
-        Button::new(format!("artifact:{}", a.name))
-            .ghost()
-            .label(format!("{} · v{}", a.title, a.latest))
-            .on_click(cx.listener(move |v, _, _, cx| v.on_open_artifact(name.clone(), cx)))
-    });
-    div()
-        .id("browser_artifacts_list")
-        .p(px(6.0))
-        .rounded(px(8.0))
-        .bg(c.surface2)
-        .border_1()
-        .border_color(c.border)
-        .flex()
-        .flex_col()
-        .gap(px(2.0))
-        .child(
-            div()
-                .flex()
-                .items_center()
-                .justify_between()
-                .child(div().text_xs().font_weight(FontWeight::SEMIBOLD).text_color(c.muted).child(Label::new(tr("Artifacts"))))
-                .child(
-                    Button::new("browser_artifacts_close")
-                        .ghost()
-                        .label("✕")
-                        .on_click(cx.listener(|v, _, _, cx| v.on_toggle_artifacts(cx))),
-                ),
-        )
-        .children(pane.artifacts.is_empty().then(|| div().text_xs().text_color(c.muted).child(Label::new(tr("No artifacts yet.")))))
-        .children(rows)
 }
 
 fn render_screen<V: BrowserHost>(host: &V, pane: &BrowserPaneState, _dark: bool, cx: &mut Context<V>) -> impl IntoElement {

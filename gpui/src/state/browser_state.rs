@@ -23,8 +23,9 @@ pub struct BrowserPaneState {
     pending: Option<BrowserFrame>,
     /// Frames replaced since the last paint: their textures must be freed (`App::drop_image`).
     pub stale_frames: Vec<Arc<RenderImage>>,
-    pub artifacts: Vec<Artifact>,
-    pub artifacts_open: bool,
+    /// Artifacts of every project with sessions, for the Artifacts page (bottom menu).
+    pub library: Vec<Artifact>,
+    pub library_loading: bool,
     pub loading: bool,
     pub error: Option<String>,
     /// Size last sent with `browser.watch` (to re-send when the pane resizes).
@@ -49,7 +50,6 @@ impl BrowserPaneState {
         }
         self.project_dir = Some(project_dir);
         self.state = None;
-        self.artifacts.clear();
         self.watched_size = None;
         self.pending = None;
         if let Some(f) = self.frame.take() {
@@ -87,12 +87,10 @@ impl BrowserPaneState {
         }
     }
 
+    /// A new version from `artifact.changed`: newest first, one row per (project, name).
     pub fn upsert_artifact(&mut self, artifact: Artifact) {
-        if !self.is_mine(&artifact.project_dir) {
-            return;
-        }
-        self.artifacts.retain(|a| a.name != artifact.name);
-        self.artifacts.insert(0, artifact);
+        self.library.retain(|a| !(a.project_dir == artifact.project_dir && a.name == artifact.name));
+        self.library.insert(0, artifact);
     }
 
     pub fn active_url(&self) -> Option<&str> {

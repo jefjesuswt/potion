@@ -42,6 +42,7 @@ pub fn nav_footer<V: SidebarHost>(state: &AppState, ui: &SidebarUi, cx: &mut Con
         AppRoute::Permissions => Some(Nav::Permissions),
         AppRoute::Routines => Some(Nav::Routines),
         AppRoute::Memory => Some(Nav::Memory),
+        AppRoute::Artifacts => Some(Nav::Artifacts),
         AppRoute::Settings => Some(Nav::Settings),
         _ => None,
     };

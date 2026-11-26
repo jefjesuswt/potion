@@ -1,6 +1,6 @@
 use super::browser::{render_browser_panel, BrowserHost};
 use super::browser_input::{cdp_modifiers, key_payload, page_point};
-use crate::protocol::browser::{Artifact, ArtifactVersion, BrowserFrame, BrowserMousePayload, BrowserState, BrowserTab, HistoryAction};
+use crate::protocol::browser::{BrowserFrame, BrowserMousePayload, BrowserState, BrowserTab, HistoryAction};
 use crate::state::browser_state::BrowserPaneState;
 use gpui_kit::component::input::InputState;
 use gpui_kit::test::TestWindowExt;
@@ -83,8 +83,6 @@ impl BrowserHost for Harness {
     fn on_browser_select_tab(&mut self, _: String, _: &mut Context<Self>) {}
     fn on_browser_mouse(&mut self, _: BrowserMousePayload, _: &mut Context<Self>) {}
     fn on_browser_key(&mut self, _: String, _: Option<String>, _: u8, _: &mut Context<Self>) {}
-    fn on_toggle_artifacts(&mut self, _: &mut Context<Self>) {}
-    fn on_open_artifact(&mut self, _: String, _: &mut Context<Self>) {}
 }
 
 impl Render for Harness {
@@ -117,15 +115,6 @@ fn browser_pane_renders_idle_live_tabs_and_artifacts(cx: &mut TestAppContext) {
         v.pane.apply_frame(BrowserFrame { project_dir: DIR.into(), target_id: "a".into(), data: JPEG.into(), width: 2.0, height: 2.0 });
         v.pane.decode_pending();
         assert!(v.pane.frame.is_some(), "the fixture JPEG decodes");
-        v.pane.artifacts_open = true;
-        v.pane.upsert_artifact(Artifact {
-            project_dir: DIR.into(),
-            name: "demo".into(),
-            title: "Demo".into(),
-            entry: "index.html".into(),
-            latest: 2,
-            versions: vec![ArtifactVersion { version: 1, created_at: 1, session_id: None }, ArtifactVersion { version: 2, created_at: 2, session_id: None }],
-        });
         cx.notify();
     });
     cx.update_window(window, |_, w, cx| {
@@ -133,9 +122,7 @@ fn browser_pane_renders_idle_live_tabs_and_artifacts(cx: &mut TestAppContext) {
         assert!(w.try_find("browser_start").is_none());
         assert_eq!(w.find("browser_tab:a").label(), Some("Google"));
         assert_eq!(w.find("browser_tab:b").label(), Some("Demo"));
-        assert_eq!(w.find("artifact:demo").label(), Some("Demo · v2"));
-        assert_eq!(w.find("browser_artifacts_close").label(), Some("✕"));
-        assert!(w.try_find("browser_artifacts").is_none(), "Artifacts lives in the bottom menu, not the toolbar");
+        assert!(w.try_find("browser_artifacts").is_none(), "Artifacts is a page in the bottom menu, not part of the panel");
     })
     .unwrap();
 
