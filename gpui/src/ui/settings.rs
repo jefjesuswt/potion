@@ -1,154 +1,92 @@
-use crate::protocol::models::{PermissionDecision, PermissionRequest};
-use crate::state::app_state::AppState;
+//! Settings pane after Compose `SettingsPane`: 232px nav column (title, search, sections) and the
+//! selected section as a page on the right.
+use crate::i18n::{tr, Lang};
+use crate::protocol::models::PermissionDecision;
+use crate::state::app_state::{AppState, SettingsSection};
 use crate::theme::theme_colors;
+use crate::ui::icons::icon;
 use crate::ui::phase4_inputs::Phase4Inputs;
-use crate::ui::phase4_layout::section;
-use crate::ui::settings_pairing::pairing_section;
-use gpui_kit::component::button::{Button, ButtonVariants};
-use gpui_kit::component::input::Textarea;
+use crate::ui::phase4_layout::page_header;
+use crate::ui::settings_sections::render_section;
 use gpui_kit::component::label::Label;
+use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::{
-    div, px, Context, InteractiveElement, IntoElement, ParentElement, SharedString,
+    div, px, Context, FontWeight, InteractiveElement, IntoElement, ParentElement, SharedString,
     StatefulInteractiveElement, Styled, Window,
 };
 
 pub trait SettingsHost: Sized + 'static {
     fn settings_inputs(&self) -> &Phase4Inputs;
+    fn on_toggle_theme(&mut self, cx: &mut Context<Self>);
+    fn on_set_language(&mut self, lang: Lang, cx: &mut Context<Self>);
+    fn on_select_settings_section(&mut self, section: SettingsSection, cx: &mut Context<Self>);
+    fn on_edit_persona_page(&mut self, persona_id: String, cx: &mut Context<Self>);
     fn on_save_user(&mut self, window: &mut Window, cx: &mut Context<Self>);
     fn on_refresh_pairing(&mut self, cx: &mut Context<Self>);
     fn on_pair(&mut self, window: &mut Window, cx: &mut Context<Self>);
-    fn on_respond_permission(
-        &mut self,
-        request_id: String,
-        decision: PermissionDecision,
-        cx: &mut Context<Self>,
-    );
+    fn on_respond_permission(&mut self, request_id: String, decision: PermissionDecision, cx: &mut Context<Self>);
 }
 
-pub fn render_settings_area<V: SettingsHost>(
-    host: &V,
-    state: &AppState,
-    cx: &mut Context<V>,
-) -> impl IntoElement {
+pub fn render_settings_area<V: SettingsHost>(host: &V, state: &AppState, cx: &mut Context<V>) -> impl IntoElement {
     let c = theme_colors(state.dark_mode);
-    let inputs = host.settings_inputs();
+    let current = state.settings_section;
 
-    let mut permission_rows = Vec::with_capacity(state.permissions.len());
-    for permission in &state.permissions {
-        permission_rows.push(permission_row(host, permission, state, cx));
-    }
+    let nav = div()
+        .w(px(232.0))
+        .h_full()
+        .flex_none()
+        .bg(c.surface)
+        .border_r_1()
+        .border_color(c.border)
+        .p(px(12.0))
+        .flex()
+        .flex_col()
+        .gap(px(2.0))
+        .child(div().pl(px(6.0)).py(px(4.0)).child(Label::new(tr("Settings")).text_base().font_weight(FontWeight::SEMIBOLD)))
+        .children(SettingsSection::ALL.into_iter().map(|s| {
+            let (label, glyph) = s.label_icon();
+            let selected = s == current;
+            let tint = if selected { c.fg } else { c.muted };
+            div()
+                .id(SharedString::from(format!("settings_nav_{label}")))
+                .cursor_pointer()
+                .flex()
+                .items_center()
+                .gap(px(10.0))
+                .px(px(10.0))
+                .py(px(8.0))
+                .rounded(px(12.0))
+                .when(selected, |d| d.bg(c.surface3))
+                .hover(move |d| d.bg(c.surface2))
+                .on_click(cx.listener(move |v, _, _, cx| v.on_select_settings_section(s, cx)))
+                .child(icon(glyph, 18.0, tint))
+                .child(div().text_sm().text_color(tint).child(tr(label)))
+        }));
 
     div()
         .size_full()
+        .flex()
         .bg(c.bg)
         .text_color(c.fg)
+        .child(nav)
         .child(
             div()
-                .id("settings_scroll")
-                .size_full()
-                .overflow_y_scroll()
-                .p(px(16.0))
+                .flex_1()
+                .min_w_0()
+                .h_full()
                 .flex()
                 .flex_col()
-                .gap(px(16.0))
+                .child(page_header(tr(current.label_icon().0), None, state.dark_mode))
                 .child(
-                    section("About you (USER.md)", state.dark_mode)
-                        .child(
-                            Label::new(
-                                "Todas las personas leen esto: quién eres y qué prefieres.",
-                            )
-                            .text_color(c.muted),
-                        )
-                        .child(Textarea::new(&inputs.user_profile))
-                        .child(
-                            Button::new("user_save")
-                                .primary()
-                                .label("Guardar")
-                                .on_click(cx.listener(|view, _, window, cx| {
-                                    view.on_save_user(window, cx);
-                                })),
-                        ),
-                )
-                .child(
-                    section("Permisos pendientes", state.dark_mode).child(
-                        if permission_rows.is_empty() {
-                            div()
-                                .id("settings_permissions_empty")
-                                .child(Label::new("No pending permissions."))
-                                .into_any_element()
-                        } else {
-                            div()
-                                .id("settings_permissions")
-                                .flex()
-                                .flex_col()
-                                .gap(px(6.0))
-                                .children(permission_rows)
-                                .into_any_element()
-                        },
-                    ),
-                )
-                .child(pairing_section(host, state, cx)),
-        )
-}
-
-fn permission_row<V: SettingsHost>(
-    _host: &V,
-    permission: &PermissionRequest,
-    state: &AppState,
-    cx: &mut Context<V>,
-) -> impl IntoElement + use<V> {
-    let c = theme_colors(state.dark_mode);
-    let allow_id = permission.request_id.clone();
-    let deny_id = permission.request_id.clone();
-    let tool = permission
-        .display_name
-        .as_deref()
-        .unwrap_or(&permission.tool_name);
-
-    div()
-        .id(SharedString::from(format!(
-            "settings_permission_{}",
-            permission.request_id
-        )))
-        .flex()
-        .flex_col()
-        .gap(px(4.0))
-        .p(px(10.0))
-        .rounded(px(10.0))
-        .bg(c.warn_bg)
-        .child(Label::new(format!("{tool}: {}", permission.input_summary)))
-        .child(
-            div()
-                .flex()
-                .gap(px(6.0))
-                .child(
-                    Button::new(SharedString::from(format!(
-                        "settings_allow_{}",
-                        allow_id
-                    )))
-                    .primary()
-                    .label("Permitir")
-                    .on_click(cx.listener(move |view, _, _, cx| {
-                        view.on_respond_permission(
-                            allow_id.clone(),
-                            PermissionDecision::Allow,
-                            cx,
-                        );
-                    })),
-                )
-                .child(
-                    Button::new(SharedString::from(format!("settings_deny_{}", deny_id)))
-                        .danger()
-                        .label("Denegar")
-                        .on_click(cx.listener(move |view, _, _, cx| {
-                            view.on_respond_permission(
-                                deny_id.clone(),
-                                PermissionDecision::Deny,
-                                cx,
-                            );
-                        })),
+                    div()
+                        .id("settings_scroll")
+                        .flex_1()
+                        .min_h_0()
+                        .overflow_y_scroll()
+                        .px(px(24.0))
+                        .pt(px(4.0))
+                        .pb(px(28.0))
+                        .child(div().max_w(px(760.0)).flex().flex_col().gap(px(24.0)).children(render_section(host, state, current, cx))),
                 ),
         )
 }
-
-

@@ -1,5 +1,6 @@
 pub mod composer;
 pub mod feed;
+pub mod header;
 pub mod model_labels;
 pub mod model_menu;
 
@@ -11,8 +12,8 @@ use crate::protocol::persona::{ModelOption, PersonaSummary, CLAUDE};
 use crate::state::transcript::Transcript;
 use gpui_kit::{div, Context, IntoElement, ParentElement, Styled};
 
-pub trait ChatHost: feed::ChatFeedHost + composer::ComposerHost {}
-impl<T: feed::ChatFeedHost + composer::ComposerHost> ChatHost for T {}
+pub trait ChatHost: feed::ChatFeedHost + composer::ComposerHost + header::ChatHeaderHost {}
+impl<T: feed::ChatFeedHost + composer::ComposerHost + header::ChatHeaderHost> ChatHost for T {}
 
 #[allow(clippy::too_many_arguments)]
 pub fn render_chat_area<V: ChatHost>(
@@ -54,6 +55,7 @@ pub fn render_chat_area<V: ChatHost>(
         .min_w_0()
         .flex()
         .flex_col()
+        .child(header::render_chat_header(host, session, persona, dark, cx))
         .child(feed::render_chat_feed(
             session,
             persona,

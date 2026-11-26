@@ -1,3 +1,4 @@
+use crate::i18n::tr;
 use super::ansi::{keystroke_to_ansi, vt_color};
 use crate::protocol::terminal::TaskStatus;
 use crate::state::panel_state::PanelState;
@@ -116,7 +117,7 @@ pub fn render_terminal_panel<V: TerminalHost>(
                 .border_1()
                 .border_color(c.border)
                 .p(px(8.0))
-                .font_family("Nerd Mono")
+                .font_family(crate::theme::FONT_TERMINAL)
                 .flex()
                 .flex_col()
                 .children(row_elems)
@@ -163,7 +164,7 @@ fn render_task_output<V: TerminalHost>(
         .task_output
         .as_ref()
         .map(|o| o.output.as_str())
-        .unwrap_or(if running { "Cargando salida…" } else { "Sin salida capturada." });
+        .unwrap_or(if running { tr("Loading output…") } else { tr("No output captured.") });
     let sid_stop = sid.clone();
     let tid_stop = tid.clone();
 
@@ -199,7 +200,7 @@ fn render_task_output<V: TerminalHost>(
                     .id("task_output_scroll")
                     .flex_1()
                     .overflow_y_scroll()
-                    .font_family("JetBrains Mono")
+                    .font_family(crate::theme::FONT_MONO)
                     .text_xs()
                     .text_color(c.muted)
                     .child(Label::new(body.to_string())),

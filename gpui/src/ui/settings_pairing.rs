@@ -1,3 +1,4 @@
+use crate::i18n::tr;
 use crate::state::app_state::AppState;
 use crate::theme::theme_colors;
 use crate::ui::phase4_layout::{field, section};
@@ -45,14 +46,14 @@ pub fn pairing_section<V: SettingsHost>(
             )
             .child(Label::new(format!("expira {}", info.expires_at)).text_xs())
             .into_any_element(),
-        None => Label::new("Generando pairing…")
+        None => Label::new(tr("Generating pairing…"))
             .id("pairing_loading")
             .into_any_element(),
     };
 
-    section("Pairing", state.dark_mode)
+    section(tr("Pair a device"), state.dark_mode)
         .child(
-            Label::new("Escanea el QR o introduce la URL WebSocket y el PIN de 6 dígitos.")
+            Label::new(tr("Scan the QR code or enter the WebSocket URL and the 6-digit PIN."))
                 .text_color(c.muted),
         )
         .child(details)
@@ -71,7 +72,7 @@ pub fn pairing_section<V: SettingsHost>(
                 .child(
                     Button::new("pairing_refresh")
                         .ghost()
-                        .label("Generar PIN")
+                        .label(tr("New PIN"))
                         .on_click(cx.listener(|view, _, _, cx| view.on_refresh_pairing(cx))),
                 ),
         )

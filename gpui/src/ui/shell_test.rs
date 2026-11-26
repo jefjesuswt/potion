@@ -181,10 +181,20 @@ fn assert_status(
             "status text was not painted: {texts:?}"
         );
         if retry_visible {
-            assert_eq!(window.find("retry_now").label(), Some("Reintentar"));
+            assert_eq!(window.find("retry_now").label(), Some("Retry now"));
         } else {
             assert!(window.try_find("retry_now").is_none());
         }
+    })
+    .unwrap();
+}
+
+/// Connected: like Compose, nothing about the connection is shown.
+fn assert_connected_quietly(cx: &mut TestAppContext, window: AnyWindowHandle) {
+    cx.update_window(window, |_, window, cx| {
+        window.render_frame(cx);
+        assert!(window.try_find("connection_status").is_none());
+        assert!(window.try_find("retry_now").is_none());
     })
     .unwrap();
 }
@@ -193,7 +203,7 @@ fn assert_status(
 fn shell_shows_not_paired(cx: &mut TestAppContext) {
     let client = client(FakeHubSocket::new(FakeMode::Connected), false);
     let window = open_shell(cx, client);
-    assert_status(cx, window, "Sin hub emparejado", false);
+    assert_status(cx, window, "No hub paired", false);
 }
 
 #[gpui_kit::test]
@@ -201,7 +211,7 @@ fn shell_shows_connecting(cx: &mut TestAppContext) {
     let client = client(FakeHubSocket::new(FakeMode::Pending), true);
     let _task = start(cx, client.clone());
     let window = open_shell(cx, client);
-    assert_status(cx, window, "Conectando al hub (intento 1)...", false);
+    assert_status(cx, window, "Connecting to the hub (attempt 1)…", false);
 }
 
 #[gpui_kit::test]
@@ -217,7 +227,7 @@ async fn shell_shows_connected_after_welcome(cx: &mut TestAppContext) {
     )
     .await;
     cx.run_until_parked();
-    assert_status(cx, window, "Conectado (hub v0.11.0)", false);
+    assert_connected_quietly(cx, window);
 }
 
 #[gpui_kit::test]
@@ -233,13 +243,13 @@ async fn shell_shows_disconnected_and_retry_now_reconnects(cx: &mut TestAppConte
     assert_status(
         cx,
         window,
-        "Desconectado: El hub cerró la conexión. (reintento en 5 s)",
+        "Can't reach the hub: The hub closed the connection. (retrying in 5 s)",
         true,
     );
 
     cx.update_window(window, |_, window, cx| {
         window.render_frame(cx);
-        assert_eq!(window.find("retry_now").label(), Some("Reintentar"));
+        assert_eq!(window.find("retry_now").label(), Some("Retry now"));
         window.click("retry_now", cx);
     })
     .unwrap();
@@ -252,7 +262,7 @@ async fn shell_shows_disconnected_and_retry_now_reconnects(cx: &mut TestAppConte
     )
     .await;
     cx.run_until_parked();
-    assert_status(cx, window, "Conectado (hub v0.11.0)", false);
+    assert_connected_quietly(cx, window);
 }
 
 #[gpui_kit::test]
@@ -268,7 +278,7 @@ async fn shell_shows_unauthorized(cx: &mut TestAppContext) {
     assert_status(
         cx,
         window,
-        "Token rechazado (unauthorized). Revisa el emparejamiento.",
+        "Token rejected (unauthorized). Check the pairing.",
         false,
     );
 }

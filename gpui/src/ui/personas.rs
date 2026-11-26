@@ -1,8 +1,14 @@
+use crate::i18n::tr;
 use crate::protocol::persona::PersonaProfile;
 use crate::state::app_state::AppState;
 use crate::theme::theme_colors;
 use crate::ui::personas_evals::eval_section;
 use crate::ui::phase4_inputs::Phase4Inputs;
+use crate::ui::icons::icon;
+use crate::ui::mascot::{persona_mascot};
+use crate::ui::phase4_layout::page_header;
+use crate::ui::sidebar_state::role_label;
+use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::input::{Input, Textarea};
 use gpui_kit::component::label::Label;
@@ -56,6 +62,8 @@ pub fn render_personas_area<V: PersonasHost>(
     let c = theme_colors(state.dark_mode);
     let phase = &state.phase4;
 
+    let dark = state.dark_mode;
+    let editing = phase.editing_persona.as_ref().map(|p| p.id.as_str());
     let mut rows = Vec::with_capacity(state.personas.len());
     for persona in &state.personas {
         let pid = persona.id.clone();
@@ -63,50 +71,60 @@ pub fn render_personas_area<V: PersonasHost>(
             div()
                 .id(SharedString::from(format!("persona_item_{}", persona.id)))
                 .cursor_pointer()
+                .flex()
+                .items_center()
+                .gap(px(10.0))
                 .px(px(10.0))
-                .py(px(7.0))
-                .rounded(px(8.0))
-                .bg(c.surface2)
-                .on_click(cx.listener(move |view, _, _, cx| {
-                    view.on_edit_persona(pid.clone(), cx);
-                }))
-                .child(Label::new(persona.name.clone()))
-                .child(Label::new(persona.role.clone()).text_xs()),
+                .py(px(8.0))
+                .rounded(px(12.0))
+                .when(editing == Some(persona.id.as_str()), |d| d.bg(c.surface3))
+                .hover(move |d| d.bg(c.surface2))
+                .on_click(cx.listener(move |view, _, _, cx| view.on_edit_persona(pid.clone(), cx)))
+                .child(persona_mascot(persona, 36.0, dark, None))
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .child(div().text_sm().font_weight(FontWeight::SEMIBOLD).child(persona.name.clone()))
+                        .child(div().truncate().text_xs().text_color(c.muted).child(format!("{} · {}", role_label(&persona.role), persona.model))),
+                ),
         );
     }
 
     let list = div()
-        .w(px(240.0))
+        .w(px(320.0))
         .flex_none()
         .flex()
         .flex_col()
-        .gap(px(6.0))
-        .p(px(10.0))
         .border_r_1()
         .border_color(c.border)
         .child(
-            div()
-                .flex()
-                .items_center()
-                .justify_between()
-                .child(Label::new("Personas").font_weight(FontWeight::SEMIBOLD))
-                .child(
-                    Button::new("persona_new")
-                        .primary()
-                        .label("Nueva persona")
-                        .on_click(cx.listener(|view, _, window, cx| {
-                            view.on_new_persona(window, cx);
-                        })),
-                ),
+            page_header(tr("Personas"), None, dark).child(
+                div()
+                    .id("persona_new")
+                    .size(px(44.0))
+                    .rounded_full()
+                    .bg(c.surface2)
+                    .cursor_pointer()
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .hover(move |d| d.bg(c.surface3))
+                    .on_click(cx.listener(|view, _, window, cx| view.on_new_persona(window, cx)))
+                    .child(icon("plus", 18.0, c.fg)),
+            ),
         )
-        .children(rows);
+        .child(div().px(px(22.0)).flex().flex_col().gap(px(2.0)).children(rows));
 
     let editor = match phase.editing_persona.as_ref() {
         Some(profile) => persona_editor(host, profile, phase.creating_persona, state, cx),
         None => div()
             .flex_1()
-            .p(px(16.0))
-            .child(Label::new("Selecciona una persona o crea una nueva."))
+            .flex()
+            .items_center()
+            .justify_center()
+            .text_color(c.muted)
+            .child(Label::new(tr("Pick a persona or create a new one.")))
             .into_any_element(),
     };
 
@@ -161,7 +179,7 @@ fn persona_editor<V: PersonasHost>(
                             });
                         }),
                 )
-                .child(Label::new("Aprender de sesiones cerradas")),
+                .child(Label::new(tr("Learn from closed sessions"))),
         )
         .child(
             div()
@@ -188,9 +206,9 @@ fn persona_editor<V: PersonasHost>(
         .flex_col()
         .gap(px(14.0))
         .child(Label::new(if creating {
-            format!("Nueva persona · {}", profile.name)
+            format!("{} · {}", tr("New persona"), profile.name)
         } else {
-            format!("Editar {}", profile.name)
+            format!("{} {}", tr("Edit"), profile.name)
         }))
         .child(fields);
 

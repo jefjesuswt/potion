@@ -67,6 +67,7 @@ fn vt100_handles_backlog_alt_screen_and_harden_card() {
 
 struct PanelHarness {
     app: AppState,
+    sidebar: crate::ui::sidebar_state::SidebarUi,
     focus: FocusHandle,
     mode: HarnessMode,
 }
@@ -94,12 +95,20 @@ impl TerminalHost for PanelHarness {
 }
 
 impl SidebarHost for PanelHarness {
-    fn on_toggle_theme(&mut self, _: &mut Context<Self>) {}
+    fn sidebar_ui(&self) -> &crate::ui::sidebar_state::SidebarUi { &self.sidebar }
+    fn on_toggle_persona_expanded(&mut self, _: String, _: &mut Context<Self>) {}
+    fn on_toggle_plus_menu(&mut self, _: &mut Context<Self>) {}
+    fn on_nav_row_down(&mut self, _: gpui_kit::Point<gpui_kit::Pixels>, _: &mut Context<Self>) {}
+    fn on_close_nav_menu(&mut self, _: Option<gpui_kit::Point<gpui_kit::Pixels>>, _: &mut Context<Self>) {}
+    fn on_edit_persona_from_sidebar(&mut self, _: String, _: &mut Window, _: &mut Context<Self>) {}
+    fn on_new_persona_from_sidebar(&mut self, _: &mut Window, _: &mut Context<Self>) {}
     fn on_open_board(&mut self, _: &mut Context<Self>) {}
     fn on_open_personas(&mut self, _: &mut Window, _: &mut Context<Self>) {}
     fn on_open_routines(&mut self, _: &mut Window, _: &mut Context<Self>) {}
     fn on_open_memory(&mut self, _: &mut Window, _: &mut Context<Self>) {}
     fn on_open_settings(&mut self, _: &mut Window, _: &mut Context<Self>) {}
+    fn on_open_permissions(&mut self, _: &mut Context<Self>) {}
+    fn on_open_settings_at(&mut self, _: crate::state::app_state::SettingsSection, _: &mut Window, _: &mut Context<Self>) {}
     fn on_select_persona(&mut self, _: String, _: &mut Context<Self>) {}
     fn on_select_session(&mut self, _: String, _: &mut Window, _: &mut Context<Self>) {}
     fn on_new_debate(&mut self, _: &mut Context<Self>) {}
@@ -112,7 +121,7 @@ impl Render for PanelHarness {
         div().size_full().flex().flex_col().child(match self.mode {
             HarnessMode::Env => render_environment_panel(&self.app.panel, Some("/repo"), true, cx).into_any_element(),
             HarnessMode::Term => render_terminal_panel(self, &self.app.panel, true, cx).into_any_element(),
-            HarnessMode::SidebarTasks => render_sidebar(&self.app, cx).into_any_element(),
+            HarnessMode::SidebarTasks => render_sidebar(self, &self.app, String::new(), cx).into_any_element(),
         })
     }
 }
@@ -135,9 +144,9 @@ fn repo_health_renders_loading_gaps_and_complete_states(cx: &mut TestAppContext)
     let (window, view) = cx.update(|cx| {
         let mut app = AppState::new(ConnectionState::NotPaired);
         app.panel.health_loading = true;
-        gpui_kit::open_window(WindowOptions::default(), cx, |_, cx| {
+        gpui_kit::open_window(WindowOptions::default(), cx, |window, cx| {
             let focus = cx.focus_handle();
-            cx.new(|_| PanelHarness { app, focus, mode: HarnessMode::Env })
+            cx.new(|cx| PanelHarness { app, sidebar: crate::ui::sidebar_state::SidebarUi::new(window, cx), focus, mode: HarnessMode::Env })
         })
         .unwrap()
     });
@@ -198,9 +207,9 @@ fn terminal_and_background_tasks_render_expected_states(cx: &mut TestAppContext)
         });
         app.panel.selected_task = Some(("s1".into(), "b1".into()));
         app.panel.task_output = Some(TaskOutput { output: "line-1".into(), truncated: false });
-        gpui_kit::open_window(WindowOptions::default(), cx, |_, cx| {
+        gpui_kit::open_window(WindowOptions::default(), cx, |window, cx| {
             let focus = cx.focus_handle();
-            cx.new(|_| PanelHarness { app, focus, mode: HarnessMode::Term })
+            cx.new(|cx| PanelHarness { app, sidebar: crate::ui::sidebar_state::SidebarUi::new(window, cx), focus, mode: HarnessMode::Term })
         })
         .unwrap()
     });

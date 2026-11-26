@@ -1,0 +1,124 @@
+use crate::state::app_state::AppRoute;
+use crate::ui::personas::PersonasHost;
+use crate::ui::settings::SettingsHost;
+use crate::ui::shell::ShellView;
+use crate::ui::sidebar::SidebarHost;
+use crate::ui::sidebar_state::SidebarUi;
+use gpui_kit::{Context, Window};
+
+impl SidebarHost for ShellView {
+    fn sidebar_ui(&self) -> &SidebarUi {
+        &self.sidebar
+    }
+
+    fn on_toggle_persona_expanded(&mut self, persona_id: String, cx: &mut Context<Self>) {
+        if !self.sidebar.expanded.remove(&persona_id) {
+            self.sidebar.expanded.insert(persona_id);
+        }
+        cx.notify();
+    }
+
+    fn on_open_permissions(&mut self, cx: &mut Context<Self>) {
+        self.state.route = AppRoute::Permissions;
+        cx.notify();
+    }
+
+    fn on_open_settings_at(&mut self, section: crate::state::app_state::SettingsSection, window: &mut Window, cx: &mut Context<Self>) {
+        self.state.settings_section = section;
+        SidebarHost::on_open_settings(self, window, cx);
+    }
+
+    fn on_nav_row_down(&mut self, at: gpui_kit::Point<gpui_kit::Pixels>, cx: &mut Context<Self>) {
+        // The outside-click handler runs first on the same mouse down: if it just closed the menu here, stay closed.
+        if self.sidebar.nav_closed_at.take() != Some(at) {
+            self.sidebar.nav_open = !self.sidebar.nav_open;
+        }
+        cx.notify();
+    }
+
+    fn on_close_nav_menu(&mut self, at: Option<gpui_kit::Point<gpui_kit::Pixels>>, cx: &mut Context<Self>) {
+        self.sidebar.nav_open = false;
+        self.sidebar.nav_closed_at = at;
+        cx.notify();
+    }
+
+    fn on_toggle_plus_menu(&mut self, cx: &mut Context<Self>) {
+        self.sidebar.plus_open = !self.sidebar.plus_open;
+        cx.notify();
+    }
+
+    fn on_edit_persona_from_sidebar(&mut self, persona_id: String, _window: &mut Window, cx: &mut Context<Self>) {
+        self.state.route = AppRoute::Personas;
+        self.on_edit_persona(persona_id, cx);
+    }
+
+    fn on_new_persona_from_sidebar(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.sidebar.plus_open = false;
+        self.state.route = AppRoute::Personas;
+        self.on_new_persona(window, cx);
+    }
+
+    fn on_open_board(&mut self, cx: &mut Context<Self>) {
+        self.state.route = AppRoute::Board;
+        cx.notify();
+        self.load_board(cx);
+    }
+
+    fn on_open_personas(&mut self, _window: &mut Window, cx: &mut Context<Self>) {
+        self.state.route = AppRoute::Personas;
+        cx.notify();
+    }
+
+    fn on_open_routines(&mut self, _window: &mut Window, cx: &mut Context<Self>) {
+        self.state.route = AppRoute::Routines;
+        cx.notify();
+        self.load_routines(cx);
+    }
+
+    fn on_open_memory(&mut self, _window: &mut Window, cx: &mut Context<Self>) {
+        self.state.route = AppRoute::Memory;
+        cx.notify();
+        self.load_memory(cx);
+    }
+
+    fn on_open_settings(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.state.route = AppRoute::Settings;
+        cx.notify();
+        self.load_user_profile(window, cx);
+        SettingsHost::on_refresh_pairing(self, cx);
+    }
+
+    fn on_select_persona(&mut self, persona_id: String, cx: &mut Context<Self>) {
+        self.state.route = AppRoute::Chat {
+            session_id: None,
+            persona_id: Some(persona_id),
+        };
+        cx.notify();
+    }
+
+    fn on_select_session(&mut self, session_id: String, _window: &mut Window, cx: &mut Context<Self>) {
+        self.state.route = AppRoute::Chat {
+            session_id: Some(session_id.clone()),
+            persona_id: None,
+        };
+        cx.notify();
+        self.load_history(session_id, cx);
+    }
+
+    fn on_new_debate(&mut self, cx: &mut Context<Self>) {
+        self.sidebar.plus_open = false;
+        self.state.route = AppRoute::Debate { debate_id: None };
+        cx.notify();
+    }
+
+    fn on_select_debate(&mut self, debate_id: String, cx: &mut Context<Self>) {
+        self.state.route = AppRoute::Debate {
+            debate_id: Some(debate_id),
+        };
+        cx.notify();
+    }
+
+    fn on_select_task(&mut self, session_id: String, task_id: String, cx: &mut Context<Self>) {
+        self.open_task_output(session_id, task_id, cx);
+    }
+}

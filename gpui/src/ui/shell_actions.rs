@@ -8,85 +8,24 @@ use crate::protocol::requests::{
 use crate::state::app_state::AppRoute;
 use crate::ui::chat::composer::{detect_trigger, ComposerHost, ComposerState};
 use crate::ui::chat::feed::ChatFeedHost;
+use crate::ui::chat::header::ChatHeaderHost;
+use crate::ui::panel::PanelHost;
+use crate::state::panel_state::RightPanelTab;
 use crate::ui::chat::model_menu::{ModelMenuHost, ModelPickerState};
-use crate::ui::settings::SettingsHost;
 use crate::ui::shell::ShellView;
-use crate::ui::sidebar::SidebarHost;
 use gpui_kit::{Context, Window};
 use std::sync::Arc;
 
-impl SidebarHost for ShellView {
-    fn on_toggle_theme(&mut self, cx: &mut Context<Self>) {
-        self.state.dark_mode = !self.state.dark_mode;
-        crate::theme::apply_component_theme(self.state.dark_mode, cx);
-        cx.notify();
+impl ChatHeaderHost for ShellView {
+    fn panel_tab(&self) -> RightPanelTab {
+        self.state.panel.tab
     }
 
-    fn on_open_board(&mut self, cx: &mut Context<Self>) {
-        self.state.route = AppRoute::Board;
-        cx.notify();
-        self.load_board(cx);
+    fn on_toggle_panel_tab(&mut self, tab: RightPanelTab, cx: &mut Context<Self>) {
+        let next = if self.state.panel.tab == tab { RightPanelTab::Closed } else { tab };
+        PanelHost::on_select_panel_tab(self, next, cx);
     }
 
-    fn on_open_personas(&mut self, _window: &mut Window, cx: &mut Context<Self>) {
-        self.state.route = AppRoute::Personas;
-        cx.notify();
-    }
-
-    fn on_open_routines(&mut self, _window: &mut Window, cx: &mut Context<Self>) {
-        self.state.route = AppRoute::Routines;
-        cx.notify();
-        self.load_routines(cx);
-    }
-
-    fn on_open_memory(&mut self, _window: &mut Window, cx: &mut Context<Self>) {
-        self.state.route = AppRoute::Memory;
-        cx.notify();
-        self.load_memory(cx);
-    }
-
-    fn on_open_settings(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.state.route = AppRoute::Settings;
-        cx.notify();
-        self.load_user_profile(window, cx);
-        SettingsHost::on_refresh_pairing(self, cx);
-    }
-
-    fn on_select_persona(&mut self, persona_id: String, cx: &mut Context<Self>) {
-        self.state.route = AppRoute::Chat {
-            session_id: None,
-            persona_id: Some(persona_id),
-        };
-        cx.notify();
-    }
-
-    fn on_select_session(&mut self, session_id: String, _window: &mut Window, cx: &mut Context<Self>) {
-        self.state.route = AppRoute::Chat {
-            session_id: Some(session_id.clone()),
-            persona_id: None,
-        };
-        cx.notify();
-        self.load_history(session_id, cx);
-    }
-
-    fn on_new_debate(&mut self, cx: &mut Context<Self>) {
-        self.state.route = AppRoute::Debate { debate_id: None };
-        cx.notify();
-    }
-
-    fn on_select_debate(&mut self, debate_id: String, cx: &mut Context<Self>) {
-        self.state.route = AppRoute::Debate {
-            debate_id: Some(debate_id),
-        };
-        cx.notify();
-    }
-
-    fn on_select_task(&mut self, session_id: String, task_id: String, cx: &mut Context<Self>) {
-        self.open_task_output(session_id, task_id, cx);
-    }
-}
-
-impl ChatFeedHost for ShellView {
     fn on_stop_session(&mut self, session_id: String, cx: &mut Context<Self>) {
         let client = Arc::clone(&self.client);
         cx.spawn(async move |_, _| {
@@ -95,7 +34,9 @@ impl ChatFeedHost for ShellView {
         })
         .detach();
     }
+}
 
+impl ChatFeedHost for ShellView {
     fn on_respond_permission(
         &mut self,
         request_id: String,

@@ -1,18 +1,17 @@
+use crate::i18n::tr;
 use crate::protocol::models::{PermissionDecision, PermissionRequest, SessionSummary};
 use crate::protocol::persona::PersonaSummary;
 use crate::protocol::session::TurnOutcome;
 use crate::state::transcript::{Transcript, TranscriptItem};
 use crate::theme::theme_colors;
-use crate::ui::mascot::mascot_avatar;
 use gpui_kit::component::button::{Button, ButtonVariants};
-use gpui_kit::component::text::TextView;
+use crate::ui::markdown::markdown;
 use gpui_kit::{
     div, px, Context, FontWeight, InteractiveElement, IntoElement, ParentElement,
     StatefulInteractiveElement, Styled,
 };
 
 pub trait ChatFeedHost: Sized + 'static {
-    fn on_stop_session(&mut self, session_id: String, cx: &mut Context<Self>);
     fn on_respond_permission(
         &mut self,
         request_id: String,
@@ -32,86 +31,41 @@ pub fn render_chat_feed<V: ChatFeedHost>(
     cx: &mut Context<V>,
 ) -> impl IntoElement {
     let c = theme_colors(dark);
-    let color_id = persona.and_then(|p| p.color.as_deref());
-    let persona_name = persona.map(|p| p.name.as_str()).unwrap_or("Asistente");
-
-    let header = div()
-        .flex()
-        .items_center()
-        .justify_between()
-        .px(px(16.0))
-        .py(px(10.0))
-        .border_b_1()
-        .border_color(c.border)
-        .bg(c.surface)
-        .child(
-            div()
-                .flex()
-                .items_center()
-                .gap(px(10.0))
-                .child(mascot_avatar(color_id, 28.0, dark, session.map(|s| s.state)))
-                .child(
-                    div()
-                        .flex()
-                        .flex_col()
-                        .child(
-                            div()
-                                .text_sm()
-                                .font_weight(FontWeight::SEMIBOLD)
-                                .text_color(c.fg)
-                                .child(session.map(|s| s.title.clone()).unwrap_or_else(|| format!("Nuevo chat con {persona_name}"))),
-                        )
-                        .child(
-                            div()
-                                .text_xs()
-                                .text_color(c.muted)
-                                .child(session.map(|s| format!("{persona_name} · {:?}", s.state)).unwrap_or_else(|| persona_name.to_string())),
-                        ),
-                ),
-        )
-        .children(session.filter(|s| s.state.is_live()).map(|s| {
-            let sid = s.id.clone();
-            Button::new("stop_session")
-                .danger()
-                .label("Detener")
-                .on_click(cx.listener(move |view, _, _, cx| view.on_stop_session(sid.clone(), cx)))
-        }));
+    let persona_name = persona.map(|p| p.name.as_str()).unwrap_or(tr("Assistant"));
+    let _ = session;
 
     let items = transcript.map(|t| t.items.as_slice()).unwrap_or(&[]);
     let feed = div()
         .id("chat_feed_scroll")
         .flex_1()
         .overflow_y_scroll()
-        .p(px(16.0))
+        .px(px(24.0))
+        .py(px(20.0))
         .flex()
         .flex_col()
-        .gap(px(10.0))
+        .items_center()
+        .child(column()
         .children(items.is_empty().then(|| {
             div()
                 .py(px(32.0))
+                .text_center()
                 .text_sm()
                 .text_color(c.muted)
-                .child(format!("Escribe un mensaje para empezar con {persona_name}."))
+                .child(format!("{} {persona_name}.", tr("Write a message to start with")))
         }))
-        .children(items.iter().enumerate().map(|(idx, item)| render_item(idx, item, dark)));
+        .children(items.iter().enumerate().map(|(idx, item)| render_item(idx, item, dark))));
 
     let mut perm_items = Vec::with_capacity(permissions.len());
     for (ix, p) in permissions.iter().enumerate() {
         perm_items.push(render_permission(ix, p, dark, cx));
     }
-    let perm_cards = div()
-        .flex()
-        .flex_col()
-        .gap(px(6.0))
-        .px(px(16.0))
-        .children(perm_items);
+    let perm_cards = div().px(px(24.0)).flex().justify_center().child(column().children(perm_items));
 
     div()
         .flex_1()
         .min_h_0()
         .flex()
         .flex_col()
-        .child(header)
         .child(feed)
         .child(perm_cards)
 }
@@ -124,12 +78,12 @@ fn render_item(idx: usize, item: &TranscriptItem, dark: bool) -> gpui_kit::AnyEl
             .justify_end()
             .child(
                 div()
-                    .max_w(px(640.0))
-                    .px(px(14.0))
+                    .max_w(px(620.0))
+                    .px(px(16.0))
                     .py(px(10.0))
-                    .rounded(px(18.0))
+                    .rounded(px(20.0))
                     .bg(c.bubble_me)
-                    .text_sm()
+                    .text_base()
                     .text_color(c.on_bubble_me)
                     .child(text.clone()),
             )
@@ -146,18 +100,13 @@ fn render_item(idx: usize, item: &TranscriptItem, dark: bool) -> gpui_kit::AnyEl
                 .justify_start()
                 .child(
                     div()
-                        .max_w(px(720.0))
-                        .px(px(14.0))
-                        .py(px(10.0))
-                        .rounded(px(18.0))
-                        .bg(c.surface)
-                        .border_1()
-                        .border_color(c.border)
+                        .w_full()
+                        .text_size(px(15.0))
                         .flex()
                         .flex_col()
                         .gap(px(4.0))
-                        .child(TextView::markdown(md_id, text.clone()))
-                        .children(streaming.then(|| div().text_xs().text_color(c.muted).child("Escribiendo..."))),
+                        .child(markdown(md_id, text.clone()))
+                        .children(streaming.then(|| div().text_xs().text_color(c.muted).child(tr("Writing…")))),
                 )
                 .into_any_element()
         }
@@ -204,11 +153,13 @@ fn render_item(idx: usize, item: &TranscriptItem, dark: bool) -> gpui_kit::AnyEl
             ..
         } => {
             let label = match outcome {
-                TurnOutcome::Success => "Turno completado",
-                TurnOutcome::Error => "Turno con error",
-                TurnOutcome::Interrupted => "Turno interrumpido",
+                TurnOutcome::Success => tr("Turn finished"),
+                TurnOutcome::Error => tr("Turn failed"),
+                TurnOutcome::Interrupted => tr("Turn interrupted"),
             };
             div()
+                .w_full()
+                .text_center()
                 .text_xs()
                 .text_color(c.muted)
                 .child(format!("{label} · ${cost_usd:.4} · {context_tokens} ctx"))
@@ -247,7 +198,7 @@ fn render_permission<V: ChatFeedHost>(
         .flex()
         .flex_col()
         .gap(px(6.0))
-        .child(div().text_xs().font_weight(FontWeight::SEMIBOLD).text_color(c.warn).child(format!("Permiso requerido: {tool}")))
+        .child(div().text_xs().font_weight(FontWeight::SEMIBOLD).text_color(c.warn).child(format!("{}: {tool}", tr("Permission needed"))))
         .child(div().text_xs().text_color(c.fg).child(p.input_summary.clone()))
         .children(p.decision_reason.as_ref().map(|r| div().text_xs().text_color(c.muted).child(r.clone())))
         .child(
@@ -258,7 +209,7 @@ fn render_permission<V: ChatFeedHost>(
                 .child(
                     Button::new(("perm_allow", ix))
                         .primary()
-                        .label("Permitir")
+                        .label(tr("Allow"))
                         .on_click(cx.listener(move |view, _, _, cx| {
                             view.on_respond_permission(rid_allow.clone(), PermissionDecision::Allow, false, cx);
                         })),
@@ -266,7 +217,7 @@ fn render_permission<V: ChatFeedHost>(
                 .children(p.can_remember.then(|| {
                     Button::new(("perm_remember", ix))
                         .outline()
-                        .label("Permitir siempre")
+                        .label(tr("Always allow"))
                         .on_click(cx.listener(move |view, _, _, cx| {
                             view.on_respond_permission(rid_rem.clone(), PermissionDecision::Allow, true, cx);
                         }))
@@ -274,10 +225,15 @@ fn render_permission<V: ChatFeedHost>(
                 .child(
                     Button::new(("perm_deny", ix))
                         .danger()
-                        .label(if p.default_to_no { "Denegar (recomendado)" } else { "Denegar" })
+                        .label(if p.default_to_no { tr("Deny (recommended)") } else { tr("Deny") })
                         .on_click(cx.listener(move |view, _, _, cx| {
                             view.on_respond_permission(rid_deny.clone(), PermissionDecision::Deny, false, cx);
                         })),
                 ),
         )
+}
+
+/// The centered reading column shared by transcript and permission cards (Compose: 860dp).
+pub fn column() -> gpui_kit::Div {
+    div().w_full().max_w(px(860.0)).flex().flex_col().gap(px(12.0))
 }

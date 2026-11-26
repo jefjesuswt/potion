@@ -1,3 +1,4 @@
+use crate::i18n::tr;
 mod connect;
 
 use super::pending::PendingCalls;
@@ -118,7 +119,7 @@ impl HubClient {
     ) -> Result<R, HubError> {
         let conn = lock(&self.live)
             .clone()
-            .ok_or_else(|| HubError::Unavailable("Sin conexión con el hub.".to_string()))?;
+            .ok_or_else(|| HubError::Unavailable(tr("No connection to the hub.").to_string()))?;
         self.send_raw(&*conn, msg_type, payload).await
     }
 
@@ -185,7 +186,7 @@ impl HubClient {
             async {
                 rx.recv()
                     .await
-                    .unwrap_or_else(|_| Err(HubError::Unavailable("Conexión cerrada.".into())))
+                    .unwrap_or_else(|_| Err(HubError::Unavailable(tr("Connection closed.").into())))
             },
             async {
                 smol::Timer::after(self.call_timeout).await;

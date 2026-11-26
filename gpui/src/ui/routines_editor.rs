@@ -1,3 +1,4 @@
+use crate::i18n::tr;
 use crate::protocol::routine::RoutineSchedule;
 use crate::state::app_state::AppState;
 use crate::theme::theme_colors;
@@ -32,7 +33,7 @@ pub fn routine_editor<V: RoutinesHost>(
             .child(field("Minuto", Input::new(&inputs.routine_minute)))
             .into_any_element(),
         RoutineSchedule::Interval { .. } => {
-            field("Cada N minutos", Input::new(&inputs.routine_every)).into_any_element()
+            field(tr("Every N minutes"), Input::new(&inputs.routine_every)).into_any_element()
         }
     };
 
@@ -44,7 +45,7 @@ pub fn routine_editor<V: RoutinesHost>(
         .flex()
         .flex_col()
         .gap(px(8.0))
-        .child(Label::new("Editor de rutina").font_weight(FontWeight::SEMIBOLD))
+        .child(Label::new(tr("Routine")).font_weight(FontWeight::SEMIBOLD))
         .child(field("Nombre", Input::new(&inputs.routine_name)))
         .child(field("Proyecto", Input::new(&inputs.routine_project)))
         .child(field("Persona", Input::new(&inputs.routine_persona)))

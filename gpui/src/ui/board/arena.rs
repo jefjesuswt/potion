@@ -1,8 +1,9 @@
+use crate::i18n::tr;
 use crate::protocol::board::{ArenaStatus, Card, CardStatus};
 use crate::protocol::persona::PersonaSummary;
 use crate::state::board_state::BoardState;
 use crate::theme::theme_colors;
-use crate::ui::mascot::mascot_avatar;
+use crate::ui::mascot::{persona_mascot};
 use gpui_kit::base::Disableable;
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::label::Label;
@@ -31,14 +32,16 @@ pub fn render_arena_section<V: ArenaHost>(
         && card.arena.as_ref().is_none_or(|a| matches!(a.status, ArenaStatus::Promoted | ArenaStatus::Discarded));
 
     let mut box_el = div()
-        .p(px(12.0))
-        .rounded(px(12.0))
+        .p(px(18.0))
+        .rounded(px(16.0))
         .bg(c.surface2)
-        .border_1()
-        .border_color(c.border)
         .flex()
         .flex_col()
         .gap(px(8.0));
+    // Nothing to show: no arena yet and the card can't start one from its column.
+    if card.arena.is_none() && !can_launch {
+        return div().into_any_element();
+    }
 
     if let Some(arena) = &card.arena {
         let done = arena.attempts.iter().filter(|a| a.status == "done").count();
@@ -143,7 +146,7 @@ pub fn render_arena_section<V: ArenaHost>(
         let cid = card.id.clone();
 
         box_el = box_el
-            .child(div().text_xs().font_weight(FontWeight::SEMIBOLD).text_color(c.fg).child(Label::new("Elige 2 o 3 personas:")))
+            .child(div().text_xs().font_weight(FontWeight::SEMIBOLD).text_color(c.fg).child(Label::new(tr("Pick 2 or 3 personas:"))))
             .child(
                 div().flex().flex_wrap().gap(px(6.0)).children(workers.into_iter().enumerate().map(|(ix, p)| {
                     let pid = p.id.clone();
@@ -161,7 +164,7 @@ pub fn render_arena_section<V: ArenaHost>(
                         .items_center()
                         .gap(px(6.0))
                         .on_click(cx.listener(move |v, _, _, cx| v.on_toggle_arena_persona(pid.clone(), cx)))
-                        .child(mascot_avatar(p.color.as_deref(), 16.0, dark, None))
+                        .child(persona_mascot(p, 16.0, dark, None))
                         .child(div().text_xs().text_color(c.fg).child(Label::new(p.name.clone())))
                 })),
             )
@@ -186,7 +189,7 @@ pub fn render_arena_section<V: ArenaHost>(
             );
     }
 
-    box_el
+    box_el.into_any_element()
 }
 
 fn persona_name<'a>(id: &'a str, personas: &'a [PersonaSummary]) -> &'a str {

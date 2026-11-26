@@ -1,3 +1,4 @@
+use crate::i18n::{fill, tr};
 use crate::client::ws::HubClient;
 use crate::client::ConnectionState;
 use crate::protocol::models::NoticeLevel;
@@ -9,12 +10,14 @@ use crate::ui::board::render_board_area;
 use crate::ui::chat::composer::ComposerState;
 use crate::ui::chat::render_chat_area;
 use crate::ui::debates::{render_debate_area, DebateDraftState};
-use crate::ui::panel::{render_right_panel, PanelHost};
+use crate::ui::panel::render_right_panel;
 use crate::ui::phase4_inputs::Phase4Inputs;
-use crate::ui::sidebar::render_sidebar;
-use gpui_kit::component::button::{Button, ButtonVariants};
+use crate::ui::icons::icon;
+use crate::ui::phase4_layout::pill_button;
+use crate::ui::sidebar::{render_sidebar, SidebarHost};
+use crate::ui::sidebar_state::SidebarUi;
+use gpui_kit::component::button::Button;
 use gpui_kit::component::input::InputState;
-use gpui_kit::component::label::Label;
 use gpui_kit::component::notification::Notification;
 use gpui_kit::component::resizable::{h_resizable, resizable_panel};
 use gpui_kit::component::WindowExt;
@@ -34,6 +37,7 @@ pub struct ShellView {
     pub board_title_input: Entity<InputState>,
     pub board_comment_input: Entity<InputState>,
     pub phase4_inputs: Phase4Inputs,
+    pub sidebar: SidebarUi,
     pub terminal_focus: FocusHandle,
     _activation_sub: Subscription,
 }
@@ -105,8 +109,8 @@ impl ShellView {
 
         let composer = ComposerState::new(window, cx);
         let debate_draft = DebateDraftState::new(window, cx);
-        let board_title_input = cx.new(|cx| InputState::new(window, cx).placeholder("Título de la tarjeta..."));
-        let board_comment_input = cx.new(|cx| InputState::new(window, cx).placeholder("Añadir comentario..."));
+        let board_title_input = cx.new(|cx| InputState::new(window, cx).placeholder(tr("Card title…")));
+        let board_comment_input = cx.new(|cx| InputState::new(window, cx).placeholder(tr("Add a comment…")));
         let phase4_inputs = Phase4Inputs::new(window, cx);
         let view = Self {
             client,
@@ -116,6 +120,7 @@ impl ShellView {
             board_title_input,
             board_comment_input,
             phase4_inputs,
+            sidebar: SidebarUi::new(window, cx),
             terminal_focus: cx.focus_handle(),
             _activation_sub: activation_sub,
         };
@@ -128,19 +133,13 @@ impl ShellView {
 
     fn status_text(&self) -> String {
         match &self.state.connection {
-            ConnectionState::NotPaired => "Sin hub emparejado".to_string(),
-            ConnectionState::Connecting { attempt } => {
-                format!("Conectando al hub (intento {attempt})...")
-            }
-            ConnectionState::Connected { hub_version } => {
-                format!("Conectado (hub v{hub_version})")
-            }
+            ConnectionState::NotPaired => tr("No hub paired").to_string(),
+            ConnectionState::Connecting { attempt } => fill(tr("Connecting to the hub (attempt {})…"), &[&attempt.to_string()]),
+            ConnectionState::Connected { hub_version } => fill(tr("Connected (hub v{})"), &[hub_version]),
             ConnectionState::Disconnected { reason, retry_in_ms } => {
-                format!("Desconectado: {reason} (reintento en {} s)", retry_in_ms / 1000)
+                fill(tr("Can't reach the hub: {} (retrying in {} s)"), &[reason, &(retry_in_ms / 1000).to_string()])
             }
-            ConnectionState::Unauthorized => {
-                "Token rechazado (unauthorized). Revisa el emparejamiento.".to_string()
-            }
+            ConnectionState::Unauthorized => tr("Token rejected (unauthorized). Check the pairing.").to_string(),
         }
     }
 }
@@ -154,6 +153,22 @@ impl Render for ShellView {
         let panel_open = self.state.panel.tab != RightPanelTab::Closed;
 
         let main_pane = match self.state.route.clone() {
+            AppRoute::Chat { session_id: None, persona_id: None } => {
+                let dark = self.state.dark_mode;
+                div()
+                    .size_full()
+                    .flex()
+                    .flex_col()
+                    .items_center()
+                    .justify_center()
+                    .gap(px(14.0))
+                    .child(div().text_base().text_color(c.muted).child(tr("Pick a persona to start a chat or open a debate.")))
+                    .child(
+                        pill_button("home_new_debate", tr("New debate"), false, dark)
+                            .on_click(cx.listener(|v, _, _, cx| SidebarHost::on_new_debate(v, cx))),
+                    )
+                    .into_any_element()
+            }
             AppRoute::Chat { .. } => {
                 let session = self.state.active_session();
                 let persona = self.state.active_persona();
@@ -197,55 +212,51 @@ impl Render for ShellView {
                 cx,
             )
             .into_any_element(),
-            AppRoute::Personas | AppRoute::Routines | AppRoute::Memory | AppRoute::Settings => {
+            AppRoute::Personas | AppRoute::Routines | AppRoute::Memory | AppRoute::Permissions | AppRoute::Settings => {
                 self.render_phase4_route(cx)
             }
         };
 
+        let offline = is_disconnected || matches!(self.state.connection, ConnectionState::Connecting { attempt } if attempt > 1);
         let center_column = div()
             .size_full()
             .flex()
             .flex_col()
-            .child(
-                div()
-                    .px(px(14.0))
-                    .py(px(6.0))
-                    .bg(c.surface2)
-                    .border_b_1()
-                    .border_color(c.border)
-                    .flex()
-                    .items_center()
-                    .justify_between()
-                    .gap(px(8.0))
-                    .child(Label::new(self.status_text()).id("connection_status"))
-                    .child(
+            .when(offline, |this| {
+                this.child(
+                    div().px(px(16.0)).pt(px(12.0)).flex().justify_center().child(
                         div()
+                            .w_full()
+                            .max_w(px(720.0))
                             .flex()
                             .items_center()
-                            .gap(px(4.0))
-                            .when(is_disconnected, |this| {
-                                this.child(
-                                    Button::new("retry_now")
-                                        .primary()
-                                        .label("Reintentar")
-                                        .on_click(cx.listener(move |_, _, _, _| {
-                                            retry_client.retry_now();
-                                        })),
-                                )
-                            })
-                            .child(panel_toggle_btn(self, RightPanelTab::Changes, "open_changes_btn", "Cambios", cx))
-                            .child(panel_toggle_btn(self, RightPanelTab::Environment, "open_env_btn", "Entorno", cx))
-                            .child(panel_toggle_btn(self, RightPanelTab::Terminal, "open_term_btn", "Terminal", cx)),
+                            .gap(px(10.0))
+                            .pl(px(14.0))
+                            .pr(px(8.0))
+                            .py(px(8.0))
+                            .rounded(px(16.0))
+                            .bg(c.err_bg)
+                            .text_sm()
+                            .text_color(c.err)
+                            .child(icon("wifi-off", 18.0, c.err))
+                            .child(div().flex_1().child(self.status_text()))
+                            .child(
+                                Button::new("retry_now")
+                                    .label(tr("Retry now"))
+                                    .rounded(px(999.0))
+                                    .on_click(cx.listener(move |_, _, _, _| retry_client.retry_now())),
+                            ),
                     ),
-            )
+                )
+            })
             .child(main_pane);
 
         let mut split = h_resizable("main_split")
             .child(
                 resizable_panel()
-                    .size(px(268.0))
-                    .size_range(px(220.0)..px(460.0))
-                    .child(render_sidebar(&self.state, cx)),
+                    .size(px(300.0))
+                    .size_range(px(240.0)..px(320.0))
+                    .child(render_sidebar(self, &self.state, self.status_text(), cx)),
             )
             .child(resizable_panel().child(center_column));
 
@@ -264,22 +275,6 @@ impl Render for ShellView {
             );
         }
 
-        div().size_full().bg(c.bg).text_color(c.fg).child(split)
+        div().size_full().font_family(crate::theme::FONT_UI).bg(c.bg).text_color(c.fg).child(split)
     }
-}
-
-fn panel_toggle_btn(
-    view: &ShellView,
-    tab: RightPanelTab,
-    id: &'static str,
-    label: &'static str,
-    cx: &mut Context<ShellView>,
-) -> impl IntoElement {
-    let active = view.state.panel.tab == tab;
-    let btn = Button::new(id).label(label);
-    let btn = if active { btn.primary() } else { btn.ghost() };
-    btn.on_click(cx.listener(move |v, _, _, cx| {
-        let next = if v.state.panel.tab == tab { RightPanelTab::Closed } else { tab };
-        v.on_select_panel_tab(next, cx);
-    }))
 }
