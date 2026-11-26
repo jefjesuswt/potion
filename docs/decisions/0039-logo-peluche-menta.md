@@ -17,7 +17,7 @@ La referencia que gustó sigue siendo Dots: un peluche 3D con un accesorio, ojos
   - Ojos cerrados (‿), boca pequeña y colorete.
   - Está girado 22° hacia la derecha e inclinado 6°.
 - **Accesorio:** sombrero de bruja de fieltro morado, con cinta, estrella dorada y la punta doblada hacia atrás.
-- **Fondo:** verde azulado oscuro (`#0F4A4C` → `#03100F`) con un brillo detrás del personaje.
+- **Fondo:** verde azulado oscuro plano (`#0C3A3B`), sin degradado ni brillo detrás del personaje (2026-11-26: más plano; el personaje sigue en 3D).
 - **Render:** es una escena 3D de verdad, no un vector. Se renderiza con trazado de rayos sobre funciones de distancia (SDF), con sombra suave, oclusión, luz de contorno y supersampling. No usa dependencias ni navegador.
 
 ## Archivos
