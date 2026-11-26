@@ -37,6 +37,12 @@ El cliente de escritorio es GPUI (`gpui/`), que no puede incrustar una vista web
 - Se sirven en el puerto del hub con **firma en la ruta** (como `EvidenceLinks`, pero la firma en la ruta en vez de en la query): `/artifacts/<exp>.<hmac>/<proyecto en base64url>/<name>/v<N>/<archivo>`. Así las rutas relativas del HTML heredan la firma. `HttpRoute` gana `prefix: true` para esto.
 - `artifacts.list`, `artifact.open` (lo abre en el navegador del proyecto). Cuando sale una versión nueva, las pestañas que mostraban ese artefacto pasan a la nueva (`artifact-reload.ts`).
 
+### Visor de artefactos (aparte del navegador)
+- Como en Claude, los artefactos tienen su propia interfaz: galería (menú de abajo → "Artifacts") con vistas previas, y un visor a tamaño completo en el área principal. No usan el navegador del proyecto ni el panel derecho.
+- El visor es otro Chromium del hub, con `projectDir` reservado `ARTIFACT_VIEWER` ("potion:artifact-viewer"): reutiliza `BrowserService`, `browser.watch`/`browser.mouse`/`browser.key` y la recarga con cada versión. El agente nunca recibe su puerto. `artifact.view` lo abre ahí; `artifact.open` sigue mandándolo al navegador del proyecto ("Open in browser" en el visor).
+- Vistas previas: `artifact.thumbnail` devuelve un PNG por versión, hecho con `chromium --screenshot` (proceso corto, perfil propio en `~/.potion/browser/thumbnails`), al publicar y la primera vez que se pide. Se guardan en `<artefacto>/thumbs/v<N>.png`, fuera de las carpetas que se sirven.
+- GPUI: `panel/screen.rs` es la pantalla en vivo (fotogramas + input) que usan el panel y el visor; `shell_screen.rs`, su lado del hub (watch, input, liberar texturas).
+
 ### Seguridad
 - CDP escucha solo en 127.0.0.1 y nunca se expone por el listener de red del hub; la app no habla CDP. Cualquier proceso local del mismo equipo podría conectarse a ese puerto, igual que a cualquier Chrome con depuración remota: es el mismo límite de confianza que la terminal (0032).
 - Los mensajes `browser.*` pasan por el Router tras el `hello` con token, como todo lo demás. Un agente con el navegador puede abrir cualquier URL: es exactamente la capacidad pedida.

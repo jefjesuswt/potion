@@ -1,30 +1,19 @@
 //! "Browser" tab of the right panel: the project's shared browser, live (docs/features/browser.md).
-use super::browser_input::{cdp_button, cdp_modifiers, key_payload, page_point};
+use super::screen::{render_screen, Screen, ScreenHost};
 use crate::i18n::tr;
-use crate::protocol::browser::{BrowserMousePayload, HistoryAction};
+use crate::protocol::browser::HistoryAction;
 use crate::state::browser_state::BrowserPaneState;
 use crate::theme::theme_colors;
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::input::{Input, InputState};
 use gpui_kit::component::label::Label;
-use gpui_kit::{
-    canvas, div, img, px, Bounds, Context, Entity, FocusHandle, InteractiveElement, IntoElement, KeyDownEvent,
-    MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, ObjectFit, ParentElement, Pixels, ScrollEvent,
-    Styled, StyledImage,
-};
-use std::cell::Cell;
-use std::rc::Rc;
+use gpui_kit::{div, px, Context, Entity, InteractiveElement, IntoElement, ParentElement, Styled};
 
-pub trait BrowserHost: Sized + 'static {
-    fn browser_focus(&self) -> &FocusHandle;
+pub trait BrowserHost: ScreenHost {
     fn browser_url_input(&self) -> &Entity<InputState>;
-    /// Where the screen was painted last frame (to map clicks and size the page).
-    fn browser_bounds(&self) -> Rc<Cell<Option<Bounds<Pixels>>>>;
     fn on_browser_start(&mut self, cx: &mut Context<Self>);
     fn on_browser_history(&mut self, action: HistoryAction, cx: &mut Context<Self>);
     fn on_browser_select_tab(&mut self, target_id: String, cx: &mut Context<Self>);
-    fn on_browser_mouse(&mut self, input: BrowserMousePayload, cx: &mut Context<Self>);
-    fn on_browser_key(&mut self, key: String, text: Option<String>, modifiers: u8, cx: &mut Context<Self>);
 }
 
 pub fn render_browser_panel<V: BrowserHost>(host: &V, pane: &BrowserPaneState, dark: bool, cx: &mut Context<V>) -> impl IntoElement {
@@ -54,7 +43,7 @@ pub fn render_browser_panel<V: BrowserHost>(host: &V, pane: &BrowserPaneState, d
     });
 
     let body = if running {
-        render_screen(host, pane, dark, cx).into_any_element()
+        render_screen(host, Screen::Panel, pane.frame.as_ref(), cx).into_any_element()
     } else {
         render_idle(pane, dark, cx).into_any_element()
     };
@@ -91,59 +80,3 @@ fn render_idle<V: BrowserHost>(pane: &BrowserPaneState, dark: bool, cx: &mut Con
         }))
 }
 
-fn render_screen<V: BrowserHost>(host: &V, pane: &BrowserPaneState, _dark: bool, cx: &mut Context<V>) -> impl IntoElement {
-    let bounds = host.browser_bounds();
-    let (pw, ph) = pane.frame.as_ref().map(|f| (f.width, f.height)).unwrap_or((1.0, 1.0));
-    let at = move |b: &Rc<Cell<Option<Bounds<Pixels>>>>, pos| b.get().map(|bb| page_point(pos, bb, pw, ph));
-    let mouse = |kind: &'static str, (x, y): (f64, f64), button: &'static str, clicks: usize, m: &gpui_kit::Modifiers| BrowserMousePayload {
-        project_dir: String::new(),
-        kind,
-        x,
-        y,
-        button,
-        click_count: clicks.min(3) as u8,
-        delta_x: 0.0,
-        delta_y: 0.0,
-        modifiers: cdp_modifiers(m),
-    };
-    let (b_down, b_up, b_move, b_wheel, b_paint) = (bounds.clone(), bounds.clone(), bounds.clone(), bounds.clone(), bounds);
-
-    div()
-        .id("browser_screen")
-        .track_focus(host.browser_focus())
-        .relative()
-        .size_full()
-        .on_mouse_down(MouseButton::Left, cx.listener(move |v, e: &MouseDownEvent, window, cx| {
-            v.browser_focus().focus(window, cx);
-            if let Some(p) = at(&b_down, e.position) {
-                v.on_browser_mouse(mouse("mousePressed", p, cdp_button(e.button), e.click_count, &e.modifiers), cx);
-            }
-        }))
-        .on_mouse_up(MouseButton::Left, cx.listener(move |v, e: &MouseUpEvent, _, cx| {
-            if let Some(p) = at(&b_up, e.position) {
-                v.on_browser_mouse(mouse("mouseReleased", p, cdp_button(e.button), e.click_count, &e.modifiers), cx);
-            }
-        }))
-        .on_mouse_move(cx.listener(move |v, e: &MouseMoveEvent, _, cx| {
-            if let Some(p) = at(&b_move, e.position) {
-                let button = e.pressed_button.map(cdp_button).unwrap_or("none");
-                v.on_browser_mouse(mouse("mouseMoved", p, button, 0, &e.modifiers), cx);
-            }
-        }))
-        .on_scroll(cx.listener(move |v, e: &ScrollEvent, _, cx| {
-            if let Some(p) = at(&b_wheel, e.position) {
-                let d = e.delta.pixel_delta(px(16.0));
-                let mut m = mouse("mouseWheel", p, "none", 0, &e.modifiers);
-                (m.delta_x, m.delta_y) = (-f64::from(f32::from(d.x)), -f64::from(f32::from(d.y)));
-                v.on_browser_mouse(m, cx);
-            }
-        }))
-        .on_key_down(cx.listener(|v, e: &KeyDownEvent, _, cx| {
-            if let Some((key, text)) = key_payload(&e.keystroke) {
-                v.on_browser_key(key, text, cdp_modifiers(&e.keystroke.modifiers), cx);
-                cx.stop_propagation();
-            }
-        }))
-        .child(canvas(move |b, _, _| b_paint.set(Some(b)), |_, _, _, _| {}).absolute().size_full())
-        .children(pane.frame.as_ref().map(|f| img(f.image.clone()).absolute().size_full().object_fit(ObjectFit::Fill)))
-}

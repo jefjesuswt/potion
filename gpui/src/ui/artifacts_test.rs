@@ -1,24 +1,44 @@
-use super::artifacts::{project_name, render_artifacts_area, ArtifactsHost};
+use super::artifacts::{project_name, render_artifact_view, render_artifacts_area, ArtifactsHost};
+use super::panel::screen::{Screen, ScreenHost};
 use crate::client::ConnectionState;
-use crate::protocol::browser::{Artifact, ArtifactVersion};
+use crate::protocol::browser::{Artifact, ArtifactVersion, BrowserMousePayload, BrowserState, ARTIFACT_VIEWER};
 use crate::state::app_state::AppState;
 use gpui_kit::test::TestWindowExt;
-use gpui_kit::{AppContext, Context, IntoElement, Render, TestAppContext, Window, WindowOptions};
+use gpui_kit::{AppContext, Bounds, Context, FocusHandle, IntoElement, Pixels, Render, TestAppContext, Window, WindowOptions};
+use std::cell::Cell;
+use std::rc::Rc;
+
+/// 1×1 PNG, like the hub's previews.
+const PNG: &str = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 
 struct Harness {
     app: AppState,
-    opened: Vec<(String, String)>,
+    viewing: bool,
+    focus: FocusHandle,
+    bounds: Rc<Cell<Option<Bounds<Pixels>>>>,
+    to_browser: Vec<String>,
+}
+
+impl ScreenHost for Harness {
+    fn screen_focus(&self, _: Screen) -> &FocusHandle { &self.focus }
+    fn screen_bounds(&self, _: Screen) -> Rc<Cell<Option<Bounds<Pixels>>>> { self.bounds.clone() }
+    fn on_screen_mouse(&mut self, _: Screen, _: BrowserMousePayload, _: &mut Context<Self>) {}
+    fn on_screen_key(&mut self, _: Screen, _: String, _: Option<String>, _: u8, _: &mut Context<Self>) {}
 }
 
 impl ArtifactsHost for Harness {
-    fn on_open_artifact(&mut self, project_dir: String, name: String, _: &mut Context<Self>) {
-        self.opened.push((project_dir, name));
-    }
+    fn on_view_artifact(&mut self, _: String, _: String, _: &mut Context<Self>) {}
+    fn on_close_artifact(&mut self, _: &mut Context<Self>) { self.viewing = false; }
+    fn on_open_artifact_in_browser(&mut self, _: String, name: String, _: &mut Context<Self>) { self.to_browser.push(name); }
 }
 
 impl Render for Harness {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        render_artifacts_area(self, &self.app, cx)
+        if self.viewing {
+            render_artifact_view(self, &self.app, "/p/potion", "demo", cx).into_any_element()
+        } else {
+            render_artifacts_area(&self.app, 10 * 3_600_000, cx).into_any_element()
+        }
     }
 }
 
@@ -29,7 +49,7 @@ fn artifact(dir: &str, name: &str, title: &str, latest: u32) -> Artifact {
         title: title.into(),
         entry: "index.html".into(),
         latest,
-        versions: (1..=latest).map(|v| ArtifactVersion { version: v, created_at: i64::from(v), session_id: None }).collect(),
+        versions: (1..=latest).map(|v| ArtifactVersion { version: v, created_at: i64::from(v) * 3_600_000, session_id: None }).collect(),
     }
 }
 
@@ -39,12 +59,24 @@ fn project_name_is_the_last_folder() {
     assert_eq!(project_name("potion"), "potion");
 }
 
+#[test]
+fn library_keeps_one_card_per_artifact_and_knows_stale_previews() {
+    let mut app = AppState::new(ConnectionState::NotPaired);
+    app.artifacts.set_library(vec![artifact("/p/web", "landing", "Landing", 1), artifact("/p/potion", "demo", "Demo", 2)]);
+    assert_eq!(app.artifacts.library[0].name, "demo", "newest first");
+    assert!(app.artifacts.set_thumb(("/p/potion".into(), "demo".into()), 2, PNG).is_none());
+    assert_eq!(app.artifacts.stale_thumbs(), vec![("/p/web".to_string(), "landing".to_string())]);
+    app.artifacts.upsert(artifact("/p/potion", "demo", "Demo", 3));
+    assert_eq!(app.artifacts.library.len(), 2);
+    assert!(app.artifacts.stale_thumbs().contains(&("/p/potion".to_string(), "demo".to_string())), "v3 needs a new preview");
+}
+
 #[gpui_kit::test]
-fn artifacts_page_lists_every_project_and_opens_one(cx: &mut TestAppContext) {
+fn gallery_shows_cards_and_the_viewer_shows_the_artifact(cx: &mut TestAppContext) {
     cx.update(gpui_kit::init);
     let (window, view) = cx.update(|cx| {
         gpui_kit::open_window(WindowOptions::default(), cx, |_, cx| {
-            cx.new(|_| Harness { app: AppState::new(ConnectionState::NotPaired), opened: Vec::new() })
+            cx.new(|cx| Harness { app: AppState::new(ConnectionState::NotPaired), viewing: false, focus: cx.focus_handle(), bounds: Rc::default(), to_browser: Vec::new() })
         })
         .unwrap()
     });
@@ -58,19 +90,26 @@ fn artifacts_page_lists_every_project_and_opens_one(cx: &mut TestAppContext) {
     assert!(texts(cx).iter().any(|t| t == "No artifacts yet"));
 
     view.update(cx, |v, cx| {
-        v.app.panel.browser.upsert_artifact(artifact("/p/web", "landing", "Landing", 1));
-        v.app.panel.browser.upsert_artifact(artifact("/p/potion", "demo", "Demo", 2));
-        v.app.panel.browser.upsert_artifact(artifact("/p/potion", "demo", "Demo", 3));
+        v.app.artifacts.set_library(vec![artifact("/p/web", "landing", "Landing", 1), artifact("/p/potion", "demo", "Demo", 2)]);
+        v.app.artifacts.set_thumb(("/p/potion".into(), "demo".into()), 2, PNG);
         cx.notify();
     });
     let t = texts(cx);
-    assert!(t.iter().any(|t| t == "demo · v3 · potion"), "newest version, one row per artifact: {t:?}");
-    assert!(t.iter().any(|t| t == "landing · v1 · web"));
-    assert!(!t.iter().any(|t| t.contains("v2")));
+    assert!(t.iter().any(|t| t == "Demo") && t.iter().any(|t| t == "v2 · potion · 8 h"), "{t:?}");
+    assert!(t.iter().any(|t| t == "No preview yet"), "landing has no preview yet");
+
+    view.update(cx, |v, cx| {
+        v.viewing = true;
+        v.app.sessions = Vec::new();
+        v.app.artifacts.viewer.show_project(ARTIFACT_VIEWER.into());
+        v.app.artifacts.viewer.apply_state(BrowserState { project_dir: ARTIFACT_VIEWER.into(), running: true, tabs: vec![], active_target_id: None, error: None });
+        cx.notify();
+    });
+    assert!(texts(cx).iter().any(|t| t == "Opening…"), "running but no frame yet");
     cx.update_window(window, |_, w, cx| {
-        assert_eq!(w.find("artifact_open:potion/demo").label(), Some("Open"));
-        w.click("artifact_open:potion/demo", cx);
+        assert!(w.try_find("artifact_open_in_browser").is_none(), "no session in that project");
+        w.click("artifact_close", cx);
     })
     .unwrap();
-    view.update(cx, |v, _| assert_eq!(v.opened, vec![("/p/potion".to_string(), "demo".to_string())]));
+    view.update(cx, |v, _| assert!(!v.viewing));
 }

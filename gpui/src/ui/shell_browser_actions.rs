@@ -1,31 +1,19 @@
-//! ShellView side of the Browser pane: talks to the hub (`browser.*`, `artifact.*`) and keeps the watch alive.
+//! ShellView side of the Browser panel: opens the project's shared browser, URL bar and history.
 use crate::i18n::tr;
-use crate::protocol::browser::{
-    BrowserHistoryPayload, BrowserKeyPayload, BrowserMousePayload, BrowserNavigatePayload,
-    BrowserOpenPayload, BrowserProjectPayload, BrowserSelectTabPayload, BrowserState, BrowserWatchPayload, HistoryAction,
-};
+use crate::protocol::browser::{BrowserHistoryPayload, BrowserNavigatePayload, BrowserOpenPayload, BrowserSelectTabPayload, BrowserState, HistoryAction};
 use crate::state::panel_state::RightPanelTab;
 use crate::ui::panel::browser::BrowserHost;
+use crate::ui::panel::screen::Screen;
 use crate::ui::shell::ShellView;
+use crate::ui::shell_screen::ScreenUi;
 use gpui_kit::component::input::{InputEvent, InputState};
-use gpui_kit::{AppContext, Bounds, Context, Entity, FocusHandle, Focusable, Pixels, Subscription, Task, Window};
-use serde::Serialize;
-use std::cell::Cell;
-use std::rc::Rc;
+use gpui_kit::{AppContext, Context, Entity, Focusable, Subscription, Window};
 use std::sync::Arc;
-use std::time::{Duration, Instant};
-
-/// The hub stops frames 60 s after the last `browser.watch`; renew well before.
-const WATCH_RENEW: Duration = Duration::from_secs(20);
-/// Hover moves are throttled; drags (a button held) always go through.
-const MOVE_EVERY: Duration = Duration::from_millis(40);
 
 pub struct BrowserUi {
     pub url: Entity<InputState>,
-    pub focus: FocusHandle,
-    pub bounds: Rc<Cell<Option<Bounds<Pixels>>>>,
-    last_move: Cell<Instant>,
-    renew: Option<Task<()>>,
+    pub panel: ScreenUi,
+    pub viewer: ScreenUi,
     _sub: Subscription,
 }
 
@@ -36,25 +24,17 @@ impl BrowserUi {
             if let InputEvent::PressEnter { .. } = event {
                 let text = state.read(cx).value().trim().to_string();
                 if !text.is_empty() {
-                    view.browser_call("browser.navigate", |project_dir| BrowserNavigatePayload { project_dir, url: text }, cx);
+                    view.screen_call(Screen::Panel, "browser.navigate", |project_dir| BrowserNavigatePayload { project_dir, url: text }, cx);
                 }
             }
         });
-        Self { url, focus: cx.focus_handle(), bounds: Rc::default(), last_move: Cell::new(Instant::now()), renew: None, _sub: sub }
+        Self { url, panel: ScreenUi::new(cx), viewer: ScreenUi::new(cx), _sub: sub }
     }
 }
 
 impl BrowserHost for ShellView {
-    fn browser_focus(&self) -> &FocusHandle {
-        &self.browser_ui.focus
-    }
-
     fn browser_url_input(&self) -> &Entity<InputState> {
         &self.browser_ui.url
-    }
-
-    fn browser_bounds(&self) -> Rc<Cell<Option<Bounds<Pixels>>>> {
-        self.browser_ui.bounds.clone()
     }
 
     fn on_browser_start(&mut self, cx: &mut Context<Self>) {
@@ -62,28 +42,11 @@ impl BrowserHost for ShellView {
     }
 
     fn on_browser_history(&mut self, action: HistoryAction, cx: &mut Context<Self>) {
-        self.browser_call("browser.history", |project_dir| BrowserHistoryPayload { project_dir, action }, cx);
+        self.screen_call(Screen::Panel, "browser.history", |project_dir| BrowserHistoryPayload { project_dir, action }, cx);
     }
 
     fn on_browser_select_tab(&mut self, target_id: String, cx: &mut Context<Self>) {
-        self.browser_call("browser.selectTab", |project_dir| BrowserSelectTabPayload { project_dir, target_id }, cx);
-    }
-
-    fn on_browser_mouse(&mut self, mut input: BrowserMousePayload, cx: &mut Context<Self>) {
-        if input.kind == "mouseMoved" && input.button == "none" {
-            if self.browser_ui.last_move.get().elapsed() < MOVE_EVERY {
-                return;
-            }
-            self.browser_ui.last_move.set(Instant::now());
-        }
-        self.browser_call("browser.mouse", move |project_dir| {
-            input.project_dir = project_dir;
-            input
-        }, cx);
-    }
-
-    fn on_browser_key(&mut self, key: String, text: Option<String>, modifiers: u8, cx: &mut Context<Self>) {
-        self.browser_call("browser.key", |project_dir| BrowserKeyPayload { project_dir, key, text, modifiers }, cx);
+        self.screen_call(Screen::Panel, "browser.selectTab", |project_dir| BrowserSelectTabPayload { project_dir, target_id }, cx);
     }
 }
 
@@ -111,25 +74,13 @@ impl ShellView {
         cx.notify();
     }
 
-    /// The browser may have (re)started under the pane: send `browser.watch` again on the next paint.
-    pub fn rewatch_browser(&mut self) {
-        self.browser_ui.renew = None;
-        self.state.panel.browser.watched_size = None;
-    }
-
-    /// Called on every render: frees replaced frames, keeps the URL bar and the watch in step with the pane.
+    /// Called on every render: both live screens, plus the Browser panel's URL bar.
     pub fn sync_browser(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.state.panel.browser.decode_pending();
-        for stale in self.state.panel.browser.stale_frames.drain(..) {
-            cx.drop_image(stale, Some(window));
-        }
-        let visible = self.state.panel.tab == RightPanelTab::Browser;
-        let running = self.state.panel.browser.state.as_ref().is_some_and(|s| s.running);
-        if !visible || !running {
-            if self.browser_ui.renew.take().is_some() {
-                self.browser_call("browser.unwatch", |project_dir| BrowserProjectPayload { project_dir }, cx);
-                self.state.panel.browser.watched_size = None;
-            }
+        let panel_visible = self.state.panel.tab == RightPanelTab::Browser;
+        let viewer_visible = matches!(self.state.route, crate::state::app_state::AppRoute::ArtifactView { .. });
+        self.sync_screen(Screen::Panel, panel_visible, window, cx);
+        self.sync_screen(Screen::Viewer, viewer_visible, window, cx);
+        if !panel_visible {
             return;
         }
         if let Some(url) = self.state.panel.browser.active_url().map(str::to_string) {
@@ -138,38 +89,5 @@ impl ShellView {
                 self.browser_ui.url.update(cx, |s, cx| s.set_value(url, window, cx));
             }
         }
-        let Some(b) = self.browser_ui.bounds.get() else { return };
-        let size = (f32::from(b.size.width).max(200.0) as u32, f32::from(b.size.height).max(150.0) as u32);
-        if self.state.panel.browser.watched_size != Some(size) || self.browser_ui.renew.is_none() {
-            self.state.panel.browser.watched_size = Some(size);
-            self.browser_ui.renew = Some(self.watch_loop(size, cx));
-        }
-    }
-
-    /// Sends `browser.watch` now and every [`WATCH_RENEW`] until replaced or dropped.
-    fn watch_loop(&self, (width, height): (u32, u32), cx: &mut Context<Self>) -> Task<()> {
-        let Some(project_dir) = self.state.panel.browser.project_dir.clone() else { return Task::ready(()) };
-        let client = Arc::clone(&self.client);
-        cx.spawn(async move |_, cx| loop {
-            let payload = BrowserWatchPayload { project_dir: project_dir.clone(), width, height };
-            let _: Result<serde_json::Value, _> = client.call("browser.watch", &payload).await;
-            cx.background_executor().timer(WATCH_RENEW).await;
-        })
-    }
-
-    /// Fire-and-forget call for the pane's project; failures show in the pane.
-    fn browser_call<P: Serialize + 'static>(&self, method: &'static str, payload: impl FnOnce(String) -> P, cx: &mut Context<Self>) {
-        let Some(project_dir) = self.state.panel.browser.project_dir.clone() else { return };
-        let payload = payload(project_dir);
-        let client = Arc::clone(&self.client);
-        cx.spawn(async move |this, cx| {
-            if let Err(e) = client.call::<_, serde_json::Value>(method, &payload).await {
-                let _ = this.update(cx, |v, cx| {
-                    v.state.panel.browser.error = Some(e.to_string());
-                    cx.notify();
-                });
-            }
-        })
-        .detach();
     }
 }

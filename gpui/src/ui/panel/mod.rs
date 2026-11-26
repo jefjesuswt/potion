@@ -3,6 +3,7 @@ pub mod browser;
 pub mod browser_input;
 pub mod changes;
 pub mod environment;
+pub mod screen;
 pub mod terminal;
 
 #[cfg(test)]

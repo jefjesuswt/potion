@@ -215,7 +215,13 @@ impl Render for ShellView {
                 cx,
             )
             .into_any_element(),
-            AppRoute::Artifacts => crate::ui::artifacts::render_artifacts_area(self, &self.state, cx).into_any_element(),
+            AppRoute::Artifacts => {
+                let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64);
+                crate::ui::artifacts::render_artifacts_area(&self.state, now, cx).into_any_element()
+            }
+            AppRoute::ArtifactView { project_dir, name } => {
+                crate::ui::artifacts::render_artifact_view(self, &self.state, &project_dir, &name, cx).into_any_element()
+            }
             AppRoute::Personas | AppRoute::Routines | AppRoute::Memory | AppRoute::Permissions | AppRoute::Settings => {
                 self.render_phase4_route(cx)
             }

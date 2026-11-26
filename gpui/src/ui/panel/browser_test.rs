@@ -1,4 +1,5 @@
 use super::browser::{render_browser_panel, BrowserHost};
+use super::screen::{Screen, ScreenHost};
 use super::browser_input::{cdp_modifiers, key_payload, page_point};
 use crate::protocol::browser::{BrowserFrame, BrowserMousePayload, BrowserState, BrowserTab, HistoryAction};
 use crate::state::browser_state::BrowserPaneState;
@@ -74,15 +75,18 @@ struct Harness {
     bounds: Rc<Cell<Option<Bounds<Pixels>>>>,
 }
 
+impl ScreenHost for Harness {
+    fn screen_focus(&self, _: Screen) -> &FocusHandle { &self.focus }
+    fn screen_bounds(&self, _: Screen) -> Rc<Cell<Option<Bounds<Pixels>>>> { self.bounds.clone() }
+    fn on_screen_mouse(&mut self, _: Screen, _: BrowserMousePayload, _: &mut Context<Self>) {}
+    fn on_screen_key(&mut self, _: Screen, _: String, _: Option<String>, _: u8, _: &mut Context<Self>) {}
+}
+
 impl BrowserHost for Harness {
-    fn browser_focus(&self) -> &FocusHandle { &self.focus }
     fn browser_url_input(&self) -> &Entity<InputState> { &self.url }
-    fn browser_bounds(&self) -> Rc<Cell<Option<Bounds<Pixels>>>> { self.bounds.clone() }
     fn on_browser_start(&mut self, _: &mut Context<Self>) {}
     fn on_browser_history(&mut self, _: HistoryAction, _: &mut Context<Self>) {}
     fn on_browser_select_tab(&mut self, _: String, _: &mut Context<Self>) {}
-    fn on_browser_mouse(&mut self, _: BrowserMousePayload, _: &mut Context<Self>) {}
-    fn on_browser_key(&mut self, _: String, _: Option<String>, _: u8, _: &mut Context<Self>) {}
 }
 
 impl Render for Harness {

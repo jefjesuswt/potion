@@ -1,4 +1,5 @@
 pub mod app_state;
+pub mod artifacts_state;
 pub mod board_state;
 pub mod browser_state;
 pub mod panel_state;

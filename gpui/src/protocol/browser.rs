@@ -1,6 +1,9 @@
 //! Shared browser and artifacts (`hub/src/protocol/browser.ts`, docs/decisions/0040).
 use serde::{Deserialize, Serialize};
 
+/// `projectDir` reserved by the hub for the artifact viewer's own browser (`hub/src/protocol/browser.ts`).
+pub const ARTIFACT_VIEWER: &str = "potion:artifact-viewer";
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(test, serde(deny_unknown_fields))]
@@ -145,4 +148,19 @@ pub struct BrowserKeyPayload {
 pub struct ArtifactOpenPayload {
     pub project_dir: String,
     pub name: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ArtifactRefPayload {
+    pub project_dir: String,
+    pub name: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ArtifactThumbnail {
+    pub version: u32,
+    /// PNG, base64.
+    pub data: String,
 }

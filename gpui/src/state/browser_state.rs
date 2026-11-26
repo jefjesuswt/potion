@@ -1,5 +1,5 @@
 //! What the Browser pane shows: the project's shared browser (tabs, URL), its last frame and artifacts.
-use crate::protocol::browser::{Artifact, BrowserFrame, BrowserState};
+use crate::protocol::browser::{BrowserFrame, BrowserState};
 use base64::Engine;
 use gpui_kit::RenderImage;
 use std::sync::Arc;
@@ -23,9 +23,6 @@ pub struct BrowserPaneState {
     pending: Option<BrowserFrame>,
     /// Frames replaced since the last paint: their textures must be freed (`App::drop_image`).
     pub stale_frames: Vec<Arc<RenderImage>>,
-    /// Artifacts of every project with sessions, for the Artifacts page (bottom menu).
-    pub library: Vec<Artifact>,
-    pub library_loading: bool,
     pub loading: bool,
     pub error: Option<String>,
     /// Size last sent with `browser.watch` (to re-send when the pane resizes).
@@ -39,7 +36,7 @@ impl std::fmt::Debug for BrowserPaneState {
 }
 
 impl BrowserPaneState {
-    fn is_mine(&self, project_dir: &str) -> bool {
+    pub fn is_mine(&self, project_dir: &str) -> bool {
         self.project_dir.as_deref() == Some(project_dir)
     }
 
@@ -87,12 +84,6 @@ impl BrowserPaneState {
         }
     }
 
-    /// A new version from `artifact.changed`: newest first, one row per (project, name).
-    pub fn upsert_artifact(&mut self, artifact: Artifact) {
-        self.library.retain(|a| !(a.project_dir == artifact.project_dir && a.name == artifact.name));
-        self.library.insert(0, artifact);
-    }
-
     pub fn active_url(&self) -> Option<&str> {
         self.state.as_ref()?.active_tab().map(|t| t.url.as_str())
     }
@@ -100,8 +91,13 @@ impl BrowserPaneState {
 
 /// JPEG (base64) → BGRA frame for GPUI, as `gpui::Image` decodes them.
 pub fn decode_jpeg(b64: &str) -> Option<Arc<RenderImage>> {
+    decode_image(b64, image::ImageFormat::Jpeg)
+}
+
+/// Base64 image (screencast JPEG, preview PNG) → BGRA image for `img()`.
+pub fn decode_image(b64: &str, format: image::ImageFormat) -> Option<Arc<RenderImage>> {
     let bytes = base64::engine::general_purpose::STANDARD.decode(b64).ok()?;
-    let mut rgba = image::load_from_memory_with_format(&bytes, image::ImageFormat::Jpeg).ok()?.into_rgba8();
+    let mut rgba = image::load_from_memory_with_format(&bytes, format).ok()?.into_rgba8();
     for px in rgba.chunks_exact_mut(4) {
         px.swap(0, 2);
     }

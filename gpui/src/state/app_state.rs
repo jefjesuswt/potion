@@ -24,6 +24,11 @@ pub enum AppRoute {
     Routines,
     Memory,
     Artifacts,
+    /// One artifact in the viewer (its own browser, not the project's).
+    ArtifactView {
+        project_dir: String,
+        name: String,
+    },
     Permissions,
     Settings,
 }
@@ -97,6 +102,7 @@ pub struct AppState {
     pub panel: PanelState,
     pub board: BoardState,
     pub phase4: Phase4State,
+    pub artifacts: crate::state::artifacts_state::ArtifactsState,
 }
 
 impl AppState {
@@ -116,6 +122,7 @@ impl AppState {
             panel: PanelState::default(),
             board: BoardState::default(),
             phase4: Phase4State::default(),
+            artifacts: Default::default(),
         }
     }
 
@@ -249,9 +256,16 @@ impl AppState {
             HubMessage::RoutineChanged(routine) => self.phase4.upsert_routine(routine),
             HubMessage::RoutineDeleted { routine_id } => self.phase4.remove_routine(&routine_id),
             HubMessage::MemoryProposalChanged(proposal) => self.phase4.upsert_proposal(proposal),
-            HubMessage::BrowserChanged(state) => self.panel.browser.apply_state(state),
-            HubMessage::BrowserFrame(frame) => self.panel.browser.apply_frame(frame),
-            HubMessage::ArtifactChanged(artifact) => self.panel.browser.upsert_artifact(artifact),
+            HubMessage::BrowserChanged(state) => {
+                self.artifacts.apply_state(&state);
+                self.panel.browser.apply_state(state);
+            }
+            HubMessage::BrowserFrame(frame) => {
+                if !self.artifacts.apply_frame(&frame) {
+                    self.panel.browser.apply_frame(frame);
+                }
+            }
+            HubMessage::ArtifactChanged(artifact) => self.artifacts.upsert(artifact),
             HubMessage::Notice { level, message } => {
                 effects.notice = Some((level, message));
             }
