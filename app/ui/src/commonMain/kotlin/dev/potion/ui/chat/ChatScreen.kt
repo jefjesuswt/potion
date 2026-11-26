@@ -24,6 +24,10 @@ import androidx.compose.ui.unit.dp
 import dev.potion.shared.data.ModelRepository
 import dev.potion.shared.data.QuotaRepository
 import dev.potion.shared.data.PermissionRepository
+import dev.potion.shared.data.QuestionRepository
+import dev.potion.shared.protocol.QuestionSetStatus
+import dev.potion.shared.transcript.TranscriptItem
+import androidx.compose.runtime.LaunchedEffect
 import dev.potion.shared.data.SessionRepository
 import dev.potion.shared.data.TranscriptRepository
 import dev.potion.shared.protocol.CLAUDE
@@ -38,7 +42,7 @@ import dev.potion.ui.panel.GateLog
 import dev.potion.ui.components.LocalActions
 
 /** Lo que el chat necesita del hub. */
-class ChatDeps(val sessions: SessionRepository, val transcripts: TranscriptRepository, val permissions: PermissionRepository, val models: ModelRepository, val quota: QuotaRepository, val board: BoardRepository, val environments: EnvironmentRepository)
+class ChatDeps(val sessions: SessionRepository, val transcripts: TranscriptRepository, val permissions: PermissionRepository, val models: ModelRepository, val quota: QuotaRepository, val board: BoardRepository, val environments: EnvironmentRepository, val questions: QuestionRepository)
 
 @Composable
 fun ChatScreen(
@@ -58,11 +62,19 @@ fun ChatScreen(
     val models by deps.models.models.collectAsState()
     val quota by deps.quota.quota.collectAsState()
     val mine = pending.filter { it.sessionId == session.id }
+    // Preguntas del agente (docs/features/clarify.md): las respondidas van en el sitio de su tool_use; las pendientes, al final.
+    val questionSets by deps.questions.sets.collectAsState()
+    LaunchedEffect(session.id) { runCatching { deps.questions.refresh(sessionId = session.id) } }
+    val asked = questionSets.filter { it.sessionId == session.id }.sortedBy { it.createdAt }
+    val toolIds = transcript.items.mapNotNullTo(HashSet()) { (it as? TranscriptItem.Tool)?.toolUseId }
+    val inline = asked.filter { it.status != QuestionSetStatus.Pending && it.toolUseId in toolIds }.associateBy { it.toolUseId!! }
+    val trailing = asked.filter { it.status == QuestionSetStatus.Pending || it.toolUseId !in toolIds }
+    val answer = { setId: String, answers: Map<String, dev.potion.shared.protocol.QuestionAnswer> -> actions.run { deps.questions.answer(setId, answers) } }
     // Los gates de las tarjetas de esta sesión: el worker ve aquí por qué su tarjeta no entró en review.
     val cards by deps.board.cards.collectAsState()
     val gated = cards.filter { it.ownerSessionId == session.id && it.gateRun != null }
     val list = rememberLazyListState()
-    val stick = rememberStickToBottom(list, session.id, listOf(transcript.items.size, mine.size, gated.size, transcript.items.lastOrNull()))
+    val stick = rememberStickToBottom(list, session.id, listOf(transcript.items.size, mine.size, gated.size, trailing.size, transcript.items.lastOrNull()))
 
     Column(modifier.fillMaxSize()) {
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
@@ -75,7 +87,11 @@ fun ChatScreen(
                 if (transcript.items.isEmpty() && mine.isEmpty()) {
                     item { Text("No messages in this session yet.", style = MaterialTheme.typography.bodySmall) }
                 }
-                items(transcript.items, key = { it.key }) { TranscriptRow(it) }
+                items(transcript.items, key = { it.key }) { item ->
+                    val set = (item as? TranscriptItem.Tool)?.let { inline[it.toolUseId] }
+                    if (set != null) QuestionCard(set, persona, { answer(set.id, it) }) else TranscriptRow(item)
+                }
+                items(trailing, key = { "q:" + it.id }) { set -> QuestionCard(set, persona, { answer(set.id, it) }) }
                 items(mine, key = { "p:" + it.requestId }) { req ->
                     PermissionCard(req, persona = persona, onRespond = { decision, remember ->
                         actions.run { deps.permissions.respond(req.requestId, decision, remember) }

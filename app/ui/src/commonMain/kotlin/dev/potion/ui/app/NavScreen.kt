@@ -46,10 +46,12 @@ internal fun NavScreen(
         NavItem.Board -> BoardRoute(boardDeps, personas, recentFolders, wide, onBack, onOpenSession)
         NavItem.Permissions -> {
             val pending by graph.permissions.pending.collectAsState()
+            val questionSets by graph.questions.sets.collectAsState()
             PermissionsScreen(
                 pending, personas, sessions,
                 onRespond = { req, decision, remember -> actions.run { graph.permissions.respond(req.requestId, decision, remember) } },
                 onOpenSession = onOpenSession, onBack = onBack,
+                questions = questionSets.filter { it.status == dev.potion.shared.protocol.QuestionSetStatus.Pending },
             )
         }
         NavItem.Evals, NavItem.Skills, NavItem.Settings -> {

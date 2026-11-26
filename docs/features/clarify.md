@@ -14,7 +14,8 @@ Decisión: [0038](../decisions/0038-clarify-nativo.md).
   `hub/src/runtime/claude/ask-user-question.ts`, herramienta `clarify` en `hub/src/coordinator/hub-toolset.ts`.
 - GPUI: `gpui/src/protocol/questions.rs`, `gpui/src/state/questions_state.rs`, `gpui/src/ui/chat/questions.rs`.
 - Kotlin `shared`: `protocol/QuestionSet.kt`, `data/QuestionRepository.kt`.
-- Tests: `hub/test/questions.test.ts`, `gpui/src/ui/chat/questions_test.rs`, `app/shared/.../QuestionRepositoryTest.kt`.
+- Compose (Android y escritorio): `app/ui/.../chat/QuestionCard.kt`, `QuestionBlock.kt`, `QuestionForm.kt`; en `ChatScreen`, `PermissionsScreen` y las insignias (`app/Waiting.kt`).
+- Tests: `hub/test/questions.test.ts`, `gpui/src/ui/chat/questions_test.rs`, `app/shared/.../QuestionRepositoryTest.kt`, `app/desktopApp/.../QuestionCardTest.kt`.
 
 ## Datos de prueba
 - Fixture `protocol/examples/question-sets.json`: un set `clarify` pendiente con 8 preguntas (2 grupos, una clave,
@@ -49,5 +50,4 @@ Decisión: [0038](../decisions/0038-clarify-nativo.md).
 - Mientras hay preguntas pendientes, la sesión está en `waiting_permission` (esperándote).
 
 ## Fuera de alcance
-- La pantalla de Android (solo protocolo y repositorio en `app/shared`): queda como seguimiento.
 - Descartar un set sin responder y las vistas previas (`preview`) de las opciones de `AskUserQuestion`.

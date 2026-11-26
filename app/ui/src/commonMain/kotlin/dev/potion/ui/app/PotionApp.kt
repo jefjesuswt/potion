@@ -131,13 +131,13 @@ private fun Workspace(graph: PotionGraph, connection: ConnectionState) {
     var settingsAt by remember { mutableStateOf<SettingsSection?>(null) }
     var drawer by remember { mutableStateOf<SideDrawer?>(null) }
     val debates by graph.debates.debates.collectAsState()
-    val deps = remember(graph) { ChatDeps(graph.sessions, graph.transcripts, graph.permissions, graph.models, graph.quota, graph.board, graph.environments) }
+    val deps = remember(graph) { ChatDeps(graph.sessions, graph.transcripts, graph.permissions, graph.models, graph.quota, graph.board, graph.environments, graph.questions) }
     val boardDeps = remember(graph) { BoardDeps(graph.board, graph.evidence, graph.sessions, graph.environments) }
     val cards by graph.board.cards.collectAsState()
 
     val groups = filterGroups(PersonaGroup.build(personas, sessions.withoutDebateSessions(debates)), search)
     val visibleDebates = filterDebates(debates, personas, search)
-    val pendingBySession = pending.groupingBy { it.sessionId }.eachCount()
+    val pendingBySession = rememberWaitingBySession(pending, graph.questions)
     val connected = connection is ConnectionState.Connected
     fun sessionOf(s: Selection?) = (s as? Selection.Session)?.let { sel -> sessions.firstOrNull { it.id == sel.id } }
     fun draftOf(s: Selection?) = (s as? Selection.Draft)?.let { sel -> personas.firstOrNull { it.id == sel.personaId } }
@@ -157,7 +157,7 @@ private fun Workspace(graph: PotionGraph, connection: ConnectionState) {
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth >= 840.dp
-        val badges = NavBadges(toConfirm = cards.count { it.status == CardStatus.Verified }, permissions = pending.size)
+        val badges = NavBadges(toConfirm = cards.count { it.status == CardStatus.Verified }, permissions = pendingBySession.values.sum())
         // En escritorio todo el pie abre directo en el panel principal; en móvil, Settings abre el diálogo a pantalla completa.
         fun pick(item: NavItem) {
             if (wide) selection = Selection.Nav(item)
