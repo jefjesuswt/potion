@@ -11,6 +11,8 @@ pub enum RightPanelTab {
     Changes,
     Environment,
     Terminal,
+    /// What the agent is doing, and its plan (docs/features/panel-agente.md).
+    Agent,
 }
 
 /// State for right-hand panels (changes/diff, environment + repo health, PTY terminal + tasks).

@@ -48,6 +48,8 @@ sealed interface HubMessage {
     @Serializable data class RoutineDeleted(val routineId: String) : HubMessage
     /** Una propuesta de memoria (reflect) se creó o resolvió. */
     data class MemoryProposalChanged(val proposal: MemoryProposal) : HubMessage
+    /** Un plan cambió: versión nueva, comentario, edición o decisión (docs/decisions/0038). */
+    data class PlanChanged(val plan: PlanReview) : HubMessage
     /** Un tipo que esta versión de la app no conoce: se ignora. */
     data class Unknown(val type: String) : HubMessage
 }
@@ -74,6 +76,7 @@ object HubMessageCodec {
             "routine.changed" -> HubMessage.RoutineChanged(json.decodeFromJsonElement(p))
             "routine.deleted" -> json.decodeFromJsonElement<HubMessage.RoutineDeleted>(p)
             "memory.proposal.changed" -> HubMessage.MemoryProposalChanged(json.decodeFromJsonElement(p))
+            "plan.changed" -> HubMessage.PlanChanged(json.decodeFromJsonElement(p))
             else -> HubMessage.Unknown(raw.type)
         }
     }

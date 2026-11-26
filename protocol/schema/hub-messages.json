@@ -1,5 +1,5 @@
 {
-  "protocolVersion": "0.24.0",
+  "protocolVersion": "0.25.0",
   "messages": {
     "welcome": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -1459,6 +1459,139 @@
         "status",
         "createdAt",
         "resolvedAt"
+      ]
+    },
+    "plan.changed": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "sessionId": {
+          "type": "string"
+        },
+        "personaId": {
+          "type": "string"
+        },
+        "projectDir": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "pending",
+            "changes_requested",
+            "approved",
+            "expired"
+          ]
+        },
+        "awaiting": {
+          "type": "boolean"
+        },
+        "versions": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "version": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "author": {
+                "type": "string",
+                "enum": [
+                  "agent",
+                  "user"
+                ]
+              },
+              "createdAt": {
+                "type": "number"
+              },
+              "path": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "version",
+              "author",
+              "createdAt",
+              "path"
+            ]
+          }
+        },
+        "comments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "version": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "block": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "quote": {
+                "type": "string",
+                "maxLength": 4000
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4000
+              },
+              "createdAt": {
+                "type": "number"
+              },
+              "sent": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "id",
+              "version",
+              "block",
+              "quote",
+              "text",
+              "createdAt",
+              "sent"
+            ]
+          }
+        },
+        "createdAt": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "id",
+        "sessionId",
+        "personaId",
+        "projectDir",
+        "title",
+        "status",
+        "awaiting",
+        "versions",
+        "comments",
+        "createdAt",
+        "updatedAt"
       ]
     },
     "notice": {

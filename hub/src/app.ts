@@ -64,6 +64,9 @@ import { PushDispatcher, type PushDetail } from "./push/push-dispatcher.ts";
 import type { PushNotifier } from "./push/push-notifier.ts";
 import { PairingPinStore, pairRoute } from "./pairing/pairing-pin.ts";
 import { resolveReachableWsUrl } from "./pairing/pairing-url.ts";
+import { startPlanReviews } from "./plans/plan-reviews.ts";
+import type { PlanFiles } from "./plans/plan-files.ts";
+import { planHandlers } from "./api/plan-handlers.ts";
 
 export type PushOptions = { notifier: PushNotifier; secret: string; hubUrl: string; detail: PushDetail };
 
@@ -103,6 +106,8 @@ export type HubOptions = {
   titleModels?: TitleModel[];
   /** Solo tests: mock del modelo para el paso `reflect`. */
   reflectAsk?: AskModel;
+  /** Solo tests: dónde se copian las versiones de los planes (por defecto, `<proyecto>/.potion/plans`). */
+  planFiles?: PlanFiles;
 };
 
 /** Roles que trae el repo (roles/*.yaml), relativos a este archivo. */
@@ -152,6 +157,7 @@ export function createHub(o: HubOptions) {
   const status = new SessionStatus(sessionsRepo, bus);
   const backgroundTasks = new BackgroundTasks(bus);
   const terminals = new TerminalService(o.ptySpawn ?? bunPty, bus);
+  const plans = startPlanReviews(db, bus, sessionsRepo, o.planFiles);
   const sessions = new SessionService({
     sessions: sessionsRepo,
     personas,
@@ -163,7 +169,7 @@ export function createHub(o: HubOptions) {
       new CapacityGuard(resolveRuntimeLimits(o.maxConcurrentSessions, o.runtimeLimits), o.minFreeMemoryMb, o.memoryProbe, o.maxConcurrentSessions),
       bus,
     ),
-    bridge: new RuntimeEventBridge({ status, recorder, sessions: sessionsRepo, quota, permissions, bus, models, tasks: backgroundTasks }),
+    bridge: new RuntimeEventBridge({ status, recorder, sessions: sessionsRepo, quota, permissions, bus, models, tasks: backgroundTasks, plans }),
     specs: new LaunchSpecBuilder(roles, toolset, userProfile),
     interruptTurnEndTimeoutMs: o.interruptTurnEndTimeoutMs,
     chatsDir: join(home, "chats"),
@@ -252,6 +258,7 @@ export function createHub(o: HubOptions) {
     .register(evalHandlers(evals))
     .register(routineHandlers(routines))
     .register(memoryHandlers(reflector))
+    .register(planHandlers(plans))
     .register(workspaceHandlers(o.folders ?? new FolderBrowser(), o.github ?? new GithubRepos(), new FileSearch()))
     .register({ "pairing.info": () => ({ wsUrl: pairingUrl().wsUrl, ...pairingPins.create() }) });
 
@@ -275,7 +282,7 @@ export function createHub(o: HubOptions) {
   const server = startWsServer({ router, tokens: o.tokens, bus, events, permissions, quota, presence, routes, helloTimeoutMs: o.helloTimeoutMs }, o.host, o.port);
 
   return {
-    server, sessions, queries: sessionQueries, board, debates, routines, reflector, bus,
+    server, sessions, queries: sessionQueries, board, debates, routines, reflector, plans, bus,
     url: `ws://${server.hostname}:${server.port}/ws`,
     createPairing: () => ({ ...pairingUrl(), ...pairingPins.create() }),
     async close() {

@@ -49,6 +49,8 @@ fun AgentScreenView(
     personas: List<PersonaSummary>,
     transcripts: TranscriptRepository,
     modifier: Modifier = Modifier,
+    /** Va tras "Now": la sección del plan (docs/features/plan-review.md). */
+    plan: @Composable () -> Unit = {},
 ) {
     var watching by remember(session.id) { mutableStateOf(session.id) }
     val target = (listOf(session) + children).firstOrNull { it.id == watching } ?: session
@@ -67,6 +69,7 @@ fun AgentScreenView(
             }
         }
         PanelSection("Now") { StatusCard(target, persona, transcript) }
+        PanelSection("Plan") { plan() }
         val entries = terminalEntries(transcript).takeLast(3)
         PanelSection("Terminal", "last commands") {
             if (entries.isEmpty()) PanelEmpty("No commands yet.") else TerminalBox { entries.forEach { TerminalEntryLines(it, maxOutputLines = 4) } }

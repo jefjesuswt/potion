@@ -14,6 +14,8 @@ use crate::ui::panel::render_right_panel;
 use crate::ui::phase4_inputs::Phase4Inputs;
 use crate::ui::icons::icon;
 use crate::ui::phase4_layout::pill_button;
+use crate::ui::panel::agent::AgentOverview;
+use crate::ui::plan::PlanInputs;
 use crate::ui::sidebar::{render_sidebar, SidebarHost};
 use crate::ui::sidebar_state::SidebarUi;
 use gpui_kit::component::button::Button;
@@ -37,6 +39,7 @@ pub struct ShellView {
     pub board_title_input: Entity<InputState>,
     pub board_comment_input: Entity<InputState>,
     pub phase4_inputs: Phase4Inputs,
+    pub plan_inputs: PlanInputs,
     pub sidebar: SidebarUi,
     pub terminal_focus: FocusHandle,
     _activation_sub: Subscription,
@@ -72,6 +75,7 @@ impl ShellView {
             while let Ok(msg) = msg_rx.recv().await {
                 let res = this.update_in(cx, |view, window, cx| {
                     let eff = view.state.apply_hub_message(msg);
+                    view.load_missing_plan_texts(cx);
                     if eff.refresh_sessions {
                         let client = Arc::clone(&view.client);
                         cx.spawn(async move |this, cx| {
@@ -112,6 +116,7 @@ impl ShellView {
         let board_title_input = cx.new(|cx| InputState::new(window, cx).placeholder(tr("Card title…")));
         let board_comment_input = cx.new(|cx| InputState::new(window, cx).placeholder(tr("Add a comment…")));
         let phase4_inputs = Phase4Inputs::new(window, cx);
+        let plan_inputs = PlanInputs::new(window, cx);
         let view = Self {
             client,
             state: AppState::new(initial.clone()),
@@ -120,6 +125,7 @@ impl ShellView {
             board_title_input,
             board_comment_input,
             phase4_inputs,
+            plan_inputs,
             sidebar: SidebarUi::new(window, cx),
             terminal_focus: cx.focus_handle(),
             _activation_sub: activation_sub,
@@ -189,6 +195,7 @@ impl Render for ShellView {
                     persona,
                     transcript,
                     &perms,
+                    session.and_then(|s| self.state.plans.for_session(&s.id)),
                     &self.state.models,
                     self.state.dark_mode,
                     cx,
@@ -261,6 +268,16 @@ impl Render for ShellView {
             .child(resizable_panel().child(center_column));
 
         if panel_open {
+            let session = self.state.active_session();
+            let agent = AgentOverview {
+                session,
+                persona: self.state.active_persona(),
+                models: &self.state.models,
+                context_tokens: session.and_then(|s| self.state.transcripts.get(&s.id)).map_or(0, |t| t.context_tokens()),
+                plans: &self.state.plans,
+                changes: self.state.panel.changes.as_ref(),
+                running_tasks: self.state.panel.tasks.iter().filter(|t| session.is_some_and(|s| s.id == t.session_id) && t.status == crate::protocol::terminal::TaskStatus::Running).count(),
+            };
             split = split.child(
                 resizable_panel()
                     .size(px(400.0))
@@ -268,6 +285,7 @@ impl Render for ShellView {
                     .child(render_right_panel(
                         self,
                         &self.state.panel,
+                        &agent,
                         active_dir.as_deref(),
                         self.state.dark_mode,
                         cx,

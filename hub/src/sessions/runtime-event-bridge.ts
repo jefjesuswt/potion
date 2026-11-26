@@ -9,6 +9,7 @@ import type { HubBus } from "../hub-events.ts";
 import type { ModelCatalog } from "../models/model-catalog.ts";
 import { truncate } from "../shared/tool-summary.ts";
 import type { BackgroundTasks } from "../tasks/background-tasks.ts";
+import type { PlanGate } from "../plans/plan-review-service.ts";
 
 const LAST_TEXT_MAX = 600;
 
@@ -27,6 +28,8 @@ export type RuntimeEventBridgeDeps = {
   bus: HubBus;
   models: Pick<ModelCatalog, "update">;
   tasks: Pick<BackgroundTasks, "report" | "sessionEnded">;
+  /** Herramientas que se revisan como plan (ExitPlanMode) en vez de como permiso. */
+  plans?: PlanGate;
 };
 
 const ACTIVITY_KINDS: ReadonlySet<SessionEvent["kind"]> = new Set(["text_delta", "text", "tool_use"]);
@@ -66,6 +69,7 @@ export class RuntimeEventBridge {
       askPermission: async (ask, signal) => {
         this.d.status.signal(sessionId, "permission_wait");
         try {
+          if (this.d.plans?.handles(ask.toolName)) return await this.d.plans.review(sessionId, personaId, ask, signal);
           return await this.d.permissions.request(sessionId, personaId, ask, signal);
         } finally {
           // Con varias herramientas pidiendo permiso a la vez, se vuelve a running cuando no queda ninguno.

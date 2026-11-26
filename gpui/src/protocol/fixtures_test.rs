@@ -6,6 +6,7 @@ use super::models::{
     SessionSummary,
 };
 use super::persona::PersonaSummary;
+use super::plan::{PlanAuthor, PlanReview, PlanStatus, PlanVersion};
 use super::requests::{HelloPayload, PresencePayload, session_configure_payload};
 use super::routine::{Routine, RoutineSchedule};
 use super::session::{SessionEvent, SessionEventEnvelope};
@@ -107,6 +108,13 @@ fn parses_all_15_protocol_examples_strictly() {
             MemoryProposalStatus::Approved
         ]
     );
+
+    let plans: Vec<PlanReview> = read_example("plan-reviews.json");
+    assert_eq!(plans.iter().map(|p| p.status).collect::<Vec<_>>(), vec![PlanStatus::Pending, PlanStatus::Approved]);
+    assert_eq!(plans[0].unsent_comments(), 1);
+    assert_eq!(plans[1].versions[1].author, PlanAuthor::User);
+    let version: PlanVersion = read_example("plan-version.json");
+    assert!(version.text.contains("```bash"));
 
     let events: Vec<SessionEventEnvelope> = read_example("session-events.json");
     let kinds: HashSet<&'static str> = events

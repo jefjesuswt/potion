@@ -1,0 +1,53 @@
+[
+  {
+    "id": "plan-1",
+    "sessionId": "s-1",
+    "personaId": "kai",
+    "projectDir": "/home/user/potion",
+    "title": "Add a README",
+    "status": "pending",
+    "awaiting": true,
+    "versions": [
+      { "version": 1, "author": "agent", "createdAt": 1764001000000, "path": ".potion/plans/s-1-v1.md" },
+      { "version": 2, "author": "agent", "createdAt": 1764001300000, "path": ".potion/plans/s-1-v2.md" }
+    ],
+    "comments": [
+      {
+        "id": "c-1",
+        "version": 1,
+        "block": 1,
+        "quote": "1. Write the intro.",
+        "text": "Say what the project is for, in one sentence.",
+        "createdAt": 1764001100000,
+        "sent": true
+      },
+      {
+        "id": "c-2",
+        "version": 2,
+        "block": 3,
+        "quote": "3. Add a license section.",
+        "text": "Which license? We use MIT.",
+        "createdAt": 1764001400000,
+        "sent": false
+      }
+    ],
+    "createdAt": 1764001000000,
+    "updatedAt": 1764001400000
+  },
+  {
+    "id": "plan-2",
+    "sessionId": "s-2",
+    "personaId": "ada",
+    "projectDir": "/home/user/potion",
+    "title": "Split the board service",
+    "status": "approved",
+    "awaiting": false,
+    "versions": [
+      { "version": 1, "author": "agent", "createdAt": 1763990000000, "path": null },
+      { "version": 2, "author": "user", "createdAt": 1763990200000, "path": ".potion/plans/s-2-v2.md" }
+    ],
+    "comments": [],
+    "createdAt": 1763990000000,
+    "updatedAt": 1763990300000
+  }
+]

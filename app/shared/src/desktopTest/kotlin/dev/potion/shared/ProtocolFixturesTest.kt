@@ -109,4 +109,12 @@ class ProtocolFixturesTest {
         )
         assertEquals(all, kinds, "cada kind del protocolo tiene un fixture")
     }
+
+    @Test fun planesYVersion() {
+        val plans = read("plan-reviews.json", ListSerializer(dev.potion.shared.protocol.PlanReview.serializer()))
+        assertEquals(listOf(dev.potion.shared.protocol.PlanStatus.Pending, dev.potion.shared.protocol.PlanStatus.Approved), plans.map { it.status })
+        assertEquals(dev.potion.shared.protocol.PlanAuthor.User, plans[1].versions.last().author)
+        val v = read("plan-version.json", dev.potion.shared.protocol.PlanVersion.serializer())
+        assertEquals(2, v.version)
+    }
 }

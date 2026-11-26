@@ -80,6 +80,21 @@ const MIGRATIONS: string[] = [
      created_at INTEGER NOT NULL
    );
    CREATE INDEX memory_proposals_persona ON memory_proposals(persona_id, status, created_at DESC);`,
+  // Revisión de planes (docs/decisions/0038): el plan con sus comentarios en `data`, cada versión aparte.
+  `CREATE TABLE plan_reviews (
+     id TEXT PRIMARY KEY,
+     session_id TEXT NOT NULL,
+     data TEXT NOT NULL,
+     updated_at INTEGER NOT NULL
+   );
+   CREATE INDEX plan_reviews_session ON plan_reviews(session_id, updated_at DESC);
+
+   CREATE TABLE plan_versions (
+     plan_id TEXT NOT NULL,
+     version INTEGER NOT NULL,
+     text TEXT NOT NULL,
+     PRIMARY KEY (plan_id, version)
+   );`,
 ];
 
 /** Abre la base (o `:memory:` en tests) y aplica las migraciones pendientes. */

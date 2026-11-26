@@ -7,6 +7,7 @@ import { EffortLevel, PermissionMode, SessionSettings } from "./session-settings
 import { BackgroundTask } from "./terminal.ts";
 import { Routine } from "./routine.ts";
 import { MemoryProposal } from "./memory.ts";
+import { PlanReview } from "./plan.ts";
 
 export const PersonaSummary = z.object({
   id: z.string(),
@@ -96,6 +97,8 @@ export const HubMessages = {
   "routine.deleted": z.object({ routineId: z.string() }),
   /** Una propuesta de memoria (reflect) cambió o se creó. */
   "memory.proposal.changed": MemoryProposal,
+  /** Un plan cambió: versión nueva, comentario, edición, aprobado o devuelto (docs/decisions/0038). */
+  "plan.changed": PlanReview,
   notice: z.object({ level: z.enum(["info", "warning", "error"]), message: z.string() }),
 } as const;
 

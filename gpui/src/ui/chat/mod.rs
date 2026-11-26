@@ -9,11 +9,14 @@ mod model_menu_test;
 
 use crate::protocol::models::{PermissionMode, PermissionRequest, SessionSettings, SessionSummary};
 use crate::protocol::persona::{ModelOption, PersonaSummary, CLAUDE};
+use crate::protocol::plan::PlanReview;
+use crate::ui::plan::card::render_plan_card;
+use crate::ui::plan::PlanHost;
 use crate::state::transcript::Transcript;
-use gpui_kit::{div, Context, IntoElement, ParentElement, Styled};
+use gpui_kit::{div, px, Context, IntoElement, ParentElement, Styled};
 
-pub trait ChatHost: feed::ChatFeedHost + composer::ComposerHost + header::ChatHeaderHost {}
-impl<T: feed::ChatFeedHost + composer::ComposerHost + header::ChatHeaderHost> ChatHost for T {}
+pub trait ChatHost: feed::ChatFeedHost + composer::ComposerHost + header::ChatHeaderHost + PlanHost {}
+impl<T: feed::ChatFeedHost + composer::ComposerHost + header::ChatHeaderHost + PlanHost> ChatHost for T {}
 
 #[allow(clippy::too_many_arguments)]
 pub fn render_chat_area<V: ChatHost>(
@@ -22,6 +25,7 @@ pub fn render_chat_area<V: ChatHost>(
     persona: Option<&PersonaSummary>,
     transcript: Option<&Transcript>,
     permissions: &[PermissionRequest],
+    plan: Option<&PlanReview>,
     models: &[ModelOption],
     dark: bool,
     cx: &mut Context<V>,
@@ -64,6 +68,8 @@ pub fn render_chat_area<V: ChatHost>(
             dark,
             cx,
         ))
+        // The session's plan (docs/features/plan-review.md), just above the composer.
+        .children(plan.map(|p| div().px(px(24.0)).pb(px(8.0)).flex().justify_center().child(render_plan_card(p, dark, cx))))
         .child(composer::render_composer(
             host,
             &settings,

@@ -42,7 +42,8 @@ export type PermissionAsk = {
 };
 
 export type PermissionAnswer =
-  | { behavior: "allow"; remember?: boolean }
+  /** `updatedInput`: la entrada con la que corre la herramienta (p. ej. el plan editado de ExitPlanMode). */
+  | { behavior: "allow"; remember?: boolean; updatedInput?: Record<string, unknown> }
   | { behavior: "deny"; message: string };
 
 /** Un comando en segundo plano que empezó o cambió de estado. Lo que no cambia, se omite. */
