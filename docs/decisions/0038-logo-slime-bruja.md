@@ -1,6 +1,6 @@
 # 0038 · Logo nuevo: slime con sombrero de bruja
 
-**Estado:** aceptada · 2026-11-26 · sustituye a [0033](0033-logo-trio.md)
+**Estado:** sustituida por [0039](0039-logo-peluche-menta.md) · 2026-11-26 · sustituía a [0033](0033-logo-trio.md)
 
 ## Contexto
 
