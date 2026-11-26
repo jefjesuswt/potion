@@ -106,6 +106,7 @@ impl SidebarHost for PanelHarness {
     fn on_open_personas(&mut self, _: &mut Window, _: &mut Context<Self>) {}
     fn on_open_routines(&mut self, _: &mut Window, _: &mut Context<Self>) {}
     fn on_open_memory(&mut self, _: &mut Window, _: &mut Context<Self>) {}
+    fn on_open_artifacts(&mut self, _: &mut Context<Self>) {}
     fn on_open_settings(&mut self, _: &mut Window, _: &mut Context<Self>) {}
     fn on_open_permissions(&mut self, _: &mut Context<Self>) {}
     fn on_open_settings_at(&mut self, _: crate::state::app_state::SettingsSection, _: &mut Window, _: &mut Context<Self>) {}

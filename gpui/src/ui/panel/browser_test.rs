@@ -134,6 +134,8 @@ fn browser_pane_renders_idle_live_tabs_and_artifacts(cx: &mut TestAppContext) {
         assert_eq!(w.find("browser_tab:a").label(), Some("Google"));
         assert_eq!(w.find("browser_tab:b").label(), Some("Demo"));
         assert_eq!(w.find("artifact:demo").label(), Some("Demo · v2"));
+        assert_eq!(w.find("browser_artifacts_close").label(), Some("✕"));
+        assert!(w.try_find("browser_artifacts").is_none(), "Artifacts lives in the bottom menu, not the toolbar");
     })
     .unwrap();
 

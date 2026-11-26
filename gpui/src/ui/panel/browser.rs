@@ -42,13 +42,7 @@ pub fn render_browser_panel<V: BrowserHost>(host: &V, pane: &BrowserPaneState, d
         .child(history("browser_back", "‹", HistoryAction::Back))
         .child(history("browser_forward", "›", HistoryAction::Forward))
         .child(history("browser_reload", "↻", HistoryAction::Reload))
-        .child(div().id("browser_url").flex_1().min_w_0().child(Input::new(host.browser_url_input())))
-        .child(
-            Button::new("browser_artifacts")
-                .ghost()
-                .label(tr("Artifacts"))
-                .on_click(cx.listener(|v, _, _, cx| v.on_toggle_artifacts(cx))),
-        );
+        .child(div().id("browser_url").flex_1().min_w_0().child(Input::new(host.browser_url_input())));
 
     let tabs = pane.state.as_ref().filter(|s| s.tabs.len() > 1).map(|s| {
         div().flex().gap(px(4.0)).overflow_hidden().children(s.tabs.iter().map(|t| {
@@ -119,7 +113,19 @@ fn render_artifacts<V: BrowserHost>(pane: &BrowserPaneState, dark: bool, cx: &mu
         .flex()
         .flex_col()
         .gap(px(2.0))
-        .child(div().text_xs().font_weight(FontWeight::SEMIBOLD).text_color(c.muted).child(Label::new(tr("Artifacts"))))
+        .child(
+            div()
+                .flex()
+                .items_center()
+                .justify_between()
+                .child(div().text_xs().font_weight(FontWeight::SEMIBOLD).text_color(c.muted).child(Label::new(tr("Artifacts"))))
+                .child(
+                    Button::new("browser_artifacts_close")
+                        .ghost()
+                        .label("✕")
+                        .on_click(cx.listener(|v, _, _, cx| v.on_toggle_artifacts(cx))),
+                ),
+        )
         .children(pane.artifacts.is_empty().then(|| div().text_xs().text_color(c.muted).child(Label::new(tr("No artifacts yet.")))))
         .children(rows)
 }

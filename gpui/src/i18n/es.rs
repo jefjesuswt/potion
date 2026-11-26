@@ -211,6 +211,7 @@ pub const ENTRIES: &[(&str, &str)] = &[
     ("No browser open for this project.", "No hay navegador abierto en este proyecto."),
     ("Open browser", "Abrir navegador"),
     ("Address or search", "Dirección o búsqueda"),
+    ("Open a session to see its project's artifacts.", "Abre una sesión para ver los artefactos de su proyecto."),
 ];
 
 pub fn lookup(en: &str) -> Option<&'static str> {

@@ -103,7 +103,10 @@ impl BrowserHost for ShellView {
             let res = client.call::<_, BrowserState>("artifact.open", &ArtifactOpenPayload { project_dir, name }).await;
             let _ = this.update(cx, |v, cx| {
                 if let Ok(s) = res {
-                    v.state.panel.browser.apply_state(s);
+                    // `browser.changed` events are newer than this reply: only use it if none came yet.
+                    if v.state.panel.browser.state.as_ref().is_none_or(|cur| !cur.running) {
+                        v.state.panel.browser.apply_state(s);
+                    }
                     v.browser_ui.renew = None; // the browser may have just started: watch again
                     v.state.panel.browser.watched_size = None;
                 }
@@ -137,6 +140,26 @@ impl ShellView {
         })
         .detach();
         self.load_artifacts(cx);
+        cx.notify();
+    }
+
+    /// Bottom menu → Artifacts: the active session's project artifacts, listed in the Browser panel.
+    pub fn show_artifacts(&mut self, cx: &mut Context<Self>) {
+        if self.state.active_session().is_none_or(|s| s.project_dir.is_empty()) {
+            self.state.apply_hub_message(crate::protocol::HubMessage::Notice {
+                level: crate::protocol::models::NoticeLevel::Info,
+                message: tr("Open a session to see its project's artifacts.").to_string(),
+            });
+            cx.notify();
+            return;
+        }
+        if self.state.panel.tab != RightPanelTab::Browser {
+            self.state.panel.tab = RightPanelTab::Browser;
+            self.open_browser_pane(false, cx);
+        } else {
+            self.load_artifacts(cx);
+        }
+        self.state.panel.browser.artifacts_open = true;
         cx.notify();
     }
 

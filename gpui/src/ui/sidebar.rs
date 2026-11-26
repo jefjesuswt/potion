@@ -31,6 +31,8 @@ pub trait SidebarHost: Sized + 'static {
     fn on_open_personas(&mut self, window: &mut Window, cx: &mut Context<Self>);
     fn on_open_routines(&mut self, window: &mut Window, cx: &mut Context<Self>);
     fn on_open_memory(&mut self, window: &mut Window, cx: &mut Context<Self>);
+    /// The active session's project artifacts, in the Browser panel.
+    fn on_open_artifacts(&mut self, cx: &mut Context<Self>);
     fn on_open_settings(&mut self, window: &mut Window, cx: &mut Context<Self>);
     fn on_open_permissions(&mut self, cx: &mut Context<Self>);
     fn on_open_settings_at(&mut self, section: crate::state::app_state::SettingsSection, window: &mut Window, cx: &mut Context<Self>);

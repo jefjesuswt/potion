@@ -27,7 +27,7 @@ Un navegador de verdad que comparten el agente y el usuario: el agente navega, p
 | 3 | En vivo | El agente navega (o el usuario escribe una URL y pulsa Enter) | `browser_screen` muestra la página y se actualiza sola; la URL y el título de la pestaña cambian |
 | 4 | Pestañas | El agente abre otra página (`new_page`) | Una fila de pestañas `browser_tab:<id>`; la activa resaltada; clic cambia de pestaña |
 | 5 | Clic y teclado del usuario | Clic en `browser_screen` y escribir | El clic llega a la página (mismas coordenadas) y las teclas, al campo enfocado |
-| 6 | Artefactos | Menú `browser_artifacts` "Artifacts" | Lista de artefactos del proyecto `artifact:<name>` con su versión ("v2"); clic la abre en el navegador |
+| 6 | Artefactos | Menú de abajo del sidebar → `nav_artifacts` "Artifacts" (con una sesión abierta) | Panel Navegador con la lista `browser_artifacts_list`: `artifact:<name>` con su versión ("v2"); clic la abre en el navegador; `browser_artifacts_close` la cierra. Sin sesión: aviso "Open a session to see its project's artifacts." |
 | 7 | Artefacto nuevo | El agente publica otra versión | Si la pestaña mostraba ese artefacto, se recarga con la nueva versión |
 | 8 | Error | Chromium no está instalado o se cae | Aviso con el error y botón `browser_start` "Open browser" |
 
@@ -38,7 +38,8 @@ Un navegador de verdad que comparten el agente y el usuario: el agente navega, p
 - `2-agente-busca-en-wikipedia.png` — Kai abre en.wikipedia.org, hace clic en el buscador, escribe y pulsa Enter con `mcp__browser__*`; el panel lo enseña en vivo.
 - `3-clic-del-usuario-llega-a-la-pagina.png` — clic del usuario en el enlace "Anthropic" del panel: la página navega (y el agente, al preguntarle, dice que está en "Anthropic - Wikipedia").
 - `4-artefacto-v2-recargado-solo.png` — Kai publica `hola` v1, la abre, publica v2 y la pestaña pasa sola a v2.
-- `5-lista-de-artefactos.png` — menú `browser_artifacts`; un clic en "Demo · v2" la abre.
+- `5-lista-de-artefactos.png` — lista de artefactos (antes en la barra del navegador; ahora se abre desde el menú de abajo); un clic en "Demo · v2" la abre.
+- `7-menu-con-artefactos.png`, `8-lista-de-artefactos-desde-el-menu.png` — "Artifacts" en el menú de abajo abre el panel Navegador con la lista.
 - `6-navbar-sobre-chat-y-panel.png` — la barra de la sesión va encima del chat y del panel; sus iconos cambian el panel sin moverlo.
 
 Google y DuckDuckGo responden al Chromium headless con su página anti-bots ("unusual traffic" / "bots use DuckDuckGo too"). El agente se para ahí y no la resuelve; Potion tampoco la esquiva (ni cambiando el user agent ni nada parecido). Con el navegador compartido, el usuario puede resolverla él mismo en el panel si quiere. Por eso la prueba de búsqueda usa el buscador de Wikipedia.
