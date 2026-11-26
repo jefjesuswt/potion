@@ -1,7 +1,7 @@
-use super::memory::{render_memory_area, MemoryHost};
+use super::memory::{render_memory_area, MemoryHost, MEMORY_EMPTY_TITLE};
 use super::personas::{render_personas_area, PersonasHost};
 use super::phase4_inputs::Phase4Inputs;
-use super::routines::{render_routines_area, RoutinesHost};
+use super::routines::{render_routines_area, RoutinesHost, ROUTINES_EMPTY_TITLE};
 use crate::client::ConnectionState;
 use crate::protocol::eval::{EvalOutcome, EvalResult, VariantScore};
 use crate::protocol::memory::{MemoryProposal, MemoryProposalDecision, MemoryProposalStatus};
@@ -183,7 +183,7 @@ fn routines_covers_empty_list_paused_editor_runs_and_error(cx: &mut TestAppConte
     });
     cx.update_window(w, |_, win, cx| {
         let t = texts(win, cx);
-        assert!(t.iter().any(|s| s == "No routines yet."));
+        assert!(t.iter().any(|s| s == ROUTINES_EMPTY_TITLE));
         assert!(win.try_find("routine_new").is_some());
     }).unwrap();
 
@@ -222,7 +222,7 @@ fn memory_proposals_covers_empty_pending_resolve_and_error(cx: &mut TestAppConte
     let (w, view) = open_p4(cx, Mode::Memory, |_| {});
     cx.update_window(w, |_, win, cx| {
         let t = texts(win, cx);
-        assert!(t.iter().any(|s| s == "No pending proposals."));
+        assert!(t.iter().any(|s| s == MEMORY_EMPTY_TITLE));
         assert!(win.try_find("memory_reflect_run").is_some());
     }).unwrap();
 
@@ -245,6 +245,6 @@ fn memory_proposals_covers_empty_pending_resolve_and_error(cx: &mut TestAppConte
         assert!(win.try_find("memory_proposals_error").is_some());
         win.click("memory_approve_mp-1", cx);
         let after = texts(win, cx);
-        assert!(after.iter().any(|s| s == "No pending proposals."));
+        assert!(after.iter().any(|s| s == MEMORY_EMPTY_TITLE));
     }).unwrap();
 }

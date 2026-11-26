@@ -17,7 +17,7 @@ Permitir crear, editar, pausar, borrar y ejecutar manualmente rutinas programada
 ## Estados esperados
 | # | Estado | Cómo llegar | Qué debe verse (test tag / texto) |
 |---|---|---|---|
-| 1 | Vacío | Abrir rutinas sin ninguna creada | `routines_empty`, botón `routine_new` |
+| 1 | Vacío | Abrir rutinas sin ninguna creada | `routines_empty` centrado con «Aún no hay rutinas» y una línea que explica qué es una rutina; botón `routine_new` en la cabecera |
 | 2 | Lista con rutinas | Con 1+ rutinas guardadas | `routines_list`, fila `routine_item_<id>` con nombre, persona, horario (`daily`/`weekly`/`interval`), `nextRunAt`, toggle `routine_toggle_<id>` y botón `routine_run_<id>` |
 | 3 | Pausada | Desactivar `routine_toggle_<id>` (`enabled = false`) | Indicador de pausada y `nextRunAt` vacío |
 | 4 | Crear / editar | Tocar `routine_new` o una rutina existente | Formulario `routine_editor` (nombre, proyecto, persona, horario, prompt) que guarda con `routine.save` |

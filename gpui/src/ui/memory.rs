@@ -1,6 +1,7 @@
 use crate::protocol::memory::{MemoryProposal, MemoryProposalDecision};
 use crate::state::app_state::AppState;
 use crate::theme::theme_colors;
+use crate::ui::phase4_layout::empty_state;
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::label::Label;
 use gpui_kit::{
@@ -18,6 +19,8 @@ pub trait MemoryHost: Sized + 'static {
     );
 }
 
+pub const MEMORY_EMPTY_TITLE: &str = "No hay aprendizajes pendientes";
+
 pub fn render_memory_area<V: MemoryHost>(
     host: &V,
     state: &AppState,
@@ -27,11 +30,13 @@ pub fn render_memory_area<V: MemoryHost>(
     let pending: Vec<&MemoryProposal> = state.phase4.pending_proposals().collect();
 
     let list: gpui_kit::AnyElement = if pending.is_empty() {
-        div()
-            .id("memory_proposals_empty")
-            .p(px(16.0))
-            .child(Label::new("No pending proposals."))
-            .into_any_element()
+        empty_state(
+            "memory_proposals_empty",
+            MEMORY_EMPTY_TITLE,
+            "Al terminar una sesión, las personas con «reflect» activado proponen líneas para su MEMORY.md. Aquí apruebas o rechazas cada una antes de guardarla. «Buscar aprendizajes» lo lanza ahora.",
+            state.dark_mode,
+        )
+        .into_any_element()
     } else {
         let mut rows = Vec::with_capacity(pending.len());
         for proposal in pending {
