@@ -39,6 +39,7 @@ pub struct ShellView {
     pub phase4_inputs: Phase4Inputs,
     pub sidebar: SidebarUi,
     pub terminal_focus: FocusHandle,
+    pub browser_ui: crate::ui::shell_browser_actions::BrowserUi,
     _activation_sub: Subscription,
 }
 
@@ -122,6 +123,7 @@ impl ShellView {
             phase4_inputs,
             sidebar: SidebarUi::new(window, cx),
             terminal_focus: cx.focus_handle(),
+            browser_ui: crate::ui::shell_browser_actions::BrowserUi::new(window, cx),
             _activation_sub: activation_sub,
         };
         crate::theme::apply_component_theme(view.state.dark_mode, cx);
@@ -145,7 +147,8 @@ impl ShellView {
 }
 
 impl Render for ShellView {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.sync_browser(window, cx);
         let c = theme_colors(self.state.dark_mode);
         let is_disconnected = matches!(self.state.connection, ConnectionState::Disconnected { .. });
         let retry_client = Arc::clone(&self.client);

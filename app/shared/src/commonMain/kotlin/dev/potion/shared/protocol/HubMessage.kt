@@ -48,6 +48,12 @@ sealed interface HubMessage {
     @Serializable data class RoutineDeleted(val routineId: String) : HubMessage
     /** Una propuesta de memoria (reflect) se creó o resolvió. */
     data class MemoryProposalChanged(val proposal: MemoryProposal) : HubMessage
+    /** El navegador compartido de un proyecto cambió (pestañas, URL, si corre). */
+    data class BrowserChanged(val state: BrowserState) : HubMessage
+    /** Un fotograma JPEG (base64) de la pestaña activa; ancho y alto en px CSS de la página. */
+    @Serializable data class BrowserFrame(val projectDir: String, val targetId: String, val data: String, val width: Double, val height: Double) : HubMessage
+    /** Salió una versión nueva de un artefacto. */
+    data class ArtifactChanged(val artifact: Artifact) : HubMessage
     /** Un tipo que esta versión de la app no conoce: se ignora. */
     data class Unknown(val type: String) : HubMessage
 }
@@ -74,6 +80,9 @@ object HubMessageCodec {
             "routine.changed" -> HubMessage.RoutineChanged(json.decodeFromJsonElement(p))
             "routine.deleted" -> json.decodeFromJsonElement<HubMessage.RoutineDeleted>(p)
             "memory.proposal.changed" -> HubMessage.MemoryProposalChanged(json.decodeFromJsonElement(p))
+            "browser.changed" -> HubMessage.BrowserChanged(json.decodeFromJsonElement(p))
+            "browser.frame" -> json.decodeFromJsonElement<HubMessage.BrowserFrame>(p)
+            "artifact.changed" -> HubMessage.ArtifactChanged(json.decodeFromJsonElement(p))
             else -> HubMessage.Unknown(raw.type)
         }
     }

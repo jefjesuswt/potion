@@ -204,6 +204,13 @@ pub const ENTRIES: &[(&str, &str)] = &[
     ("waiting", "esperando"),
     ("Menu", "Menú"),
     ("Copy", "Copiar"),
+    ("Browser", "Navegador"),
+    ("Artifacts", "Artefactos"),
+    ("No artifacts yet.", "Aún no hay artefactos."),
+    ("Opening browser…", "Abriendo el navegador…"),
+    ("No browser open for this project.", "No hay navegador abierto en este proyecto."),
+    ("Open browser", "Abrir navegador"),
+    ("Address or search", "Dirección o búsqueda"),
 ];
 
 pub fn lookup(en: &str) -> Option<&'static str> {

@@ -1,8 +1,12 @@
 pub mod ansi;
+pub mod browser;
+pub mod browser_input;
 pub mod changes;
 pub mod environment;
 pub mod terminal;
 
+#[cfg(test)]
+mod browser_test;
 #[cfg(test)]
 mod panel_test;
 
@@ -12,7 +16,7 @@ use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::{div, px, Context, IntoElement, ParentElement, Styled};
 
 pub trait PanelHost:
-    changes::ChangesHost + environment::EnvironmentHost + terminal::TerminalHost
+    changes::ChangesHost + environment::EnvironmentHost + terminal::TerminalHost + browser::BrowserHost
 {
     fn on_select_panel_tab(&mut self, tab: RightPanelTab, cx: &mut Context<Self>);
 }
@@ -30,6 +34,7 @@ pub fn render_right_panel<V: PanelHost>(
         (RightPanelTab::Changes, "tab_changes", "Cambios"),
         (RightPanelTab::Environment, "tab_env", "Entorno"),
         (RightPanelTab::Terminal, "tab_term", "Terminal"),
+        (RightPanelTab::Browser, "tab_browser", crate::i18n::tr("Browser")),
     ];
 
     let body = match panel.tab {
@@ -40,6 +45,7 @@ pub fn render_right_panel<V: PanelHost>(
         RightPanelTab::Terminal => {
             terminal::render_terminal_panel(host, panel, dark, cx).into_any_element()
         }
+        RightPanelTab::Browser => browser::render_browser_panel(host, &panel.browser, dark, cx).into_any_element(),
         RightPanelTab::Closed => div().into_any_element(),
     };
 

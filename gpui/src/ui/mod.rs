@@ -22,6 +22,7 @@ pub mod settings_sections;
 pub mod shell;
 pub mod shell_actions;
 pub mod shell_board_actions;
+pub mod shell_browser_actions;
 pub mod shell_panel_actions;
 pub mod shell_phase4_actions;
 pub mod shell_phase4_more_actions;
