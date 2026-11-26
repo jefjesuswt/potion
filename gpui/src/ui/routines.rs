@@ -2,6 +2,7 @@ use crate::protocol::routine::{Routine, RoutineRunStatus, RoutineSchedule};
 use crate::state::app_state::AppState;
 use crate::theme::theme_colors;
 use crate::ui::phase4_inputs::Phase4Inputs;
+use crate::ui::phase4_layout::empty_state;
 use crate::ui::routines_editor::routine_editor;
 use crate::ui::routines_runs::runs_section;
 use gpui_kit::component::button::{Button, ButtonVariants};
@@ -27,6 +28,8 @@ pub trait RoutinesHost: Sized + 'static {
     fn on_schedule_interval(&mut self, cx: &mut Context<Self>);
     fn on_toggle_routine_editor_enabled(&mut self, checked: bool, cx: &mut Context<Self>);
 }
+
+pub const ROUTINES_EMPTY_TITLE: &str = "Aún no hay rutinas";
 
 pub fn schedule_label(schedule: &RoutineSchedule) -> String {
     match schedule {
@@ -63,11 +66,13 @@ pub fn render_routines_area<V: RoutinesHost>(
     }
 
     let list: gpui_kit::AnyElement = if phase.routines.is_empty() {
-        div()
-            .id("routines_empty")
-            .p(px(16.0))
-            .child(Label::new("No routines yet."))
-            .into_any_element()
+        empty_state(
+            "routines_empty",
+            ROUTINES_EMPTY_TITLE,
+            "Una rutina lanza una sesión con una persona a una hora fija: cada día, cada semana o cada pocos minutos. Crea la primera con «Nueva rutina».",
+            state.dark_mode,
+        )
+        .into_any_element()
     } else {
         div()
             .id("routines_list")

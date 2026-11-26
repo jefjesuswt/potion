@@ -18,7 +18,7 @@ Revisar, aprobar o rechazar aprendizajes propuestos automáticamente al terminar
 | # | Estado | Cómo llegar | Qué debe verse (test tag / texto) |
 |---|---|---|---|
 | 1 | Reflect desactivado | Abrir editor de persona sin `reflect: true` | Toggle `persona_reflect_toggle` apagado (por defecto `false`) |
-| 2 | Sin propuestas pendientes | Abrir bandeja de memoria sin propuestas `pending` | `memory_proposals_empty` |
+| 2 | Sin propuestas pendientes | Abrir bandeja de memoria sin propuestas `pending` | `memory_proposals_empty` centrado con «No hay aprendizajes pendientes» y una línea que explica de dónde salen las propuestas; botón `memory_reflect_run` en la cabecera |
 | 3 | Propuestas pendientes | Tras terminar sesión con `reflect: true` o disparar `memory_reflect_run` | `memory_proposals_list`, fila `memory_proposal_<id>` con `line`, `reason`, persona y acciones `memory_approve_<id>` / `memory_reject_<id>` |
 | 4 | Aprobada | Pulsar `memory_approve_<id>` | Sale de pendientes y la línea se añade al `MEMORY.md` de la persona (respetando `MEMORY_MAX`) |
 | 5 | Rechazada | Pulsar `memory_reject_<id>` | Sale de pendientes y `MEMORY.md` no cambia |
