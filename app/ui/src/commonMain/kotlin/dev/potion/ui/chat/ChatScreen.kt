@@ -1,5 +1,7 @@
 package dev.potion.ui.chat
 
+import dev.potion.shared.protocol.PlanReview
+import dev.potion.ui.plan.PlanCard
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -49,6 +51,9 @@ fun ChatScreen(
     modifier: Modifier = Modifier,
     /** Abre la salida de un gate que falló en el panel Terminal. */
     onOpenGateLog: (GateLog) -> Unit = {},
+    /** El plan de la sesión, como tarjeta en el chat; "Review plan" lo abre en el panel. */
+    plan: PlanReview? = null,
+    onOpenPlan: () -> Unit = {},
 ) {
     val actions = LocalActions.current
     val transcript by produceState(Transcript.Empty, session.id) {
@@ -62,7 +67,7 @@ fun ChatScreen(
     val cards by deps.board.cards.collectAsState()
     val gated = cards.filter { it.ownerSessionId == session.id && it.gateRun != null }
     val list = rememberLazyListState()
-    val stick = rememberStickToBottom(list, session.id, listOf(transcript.items.size, mine.size, gated.size, transcript.items.lastOrNull()))
+    val stick = rememberStickToBottom(list, session.id, listOf(transcript.items.size, mine.size, gated.size, transcript.items.lastOrNull(), plan?.status))
 
     Column(modifier.fillMaxSize()) {
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
@@ -81,6 +86,7 @@ fun ChatScreen(
                         actions.run { deps.permissions.respond(req.requestId, decision, remember) }
                     })
                 }
+                plan?.let { p -> item(key = "plan:" + p.id) { PlanCard(p, onOpenPlan) } }
                 items(gated, key = { "g:" + it.id }) { card -> 
                     GateRunCard(
                         card.gateRun!!, title = card.title,

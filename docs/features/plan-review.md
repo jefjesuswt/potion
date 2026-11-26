@@ -20,7 +20,11 @@ Cuando un agente en modo plan termina su plan (`ExitPlanMode`), en vez de un "Pe
   - El plan vive en la pestaña Agent del panel derecho: `docs/features/panel-agente.md`
   - `gpui/src/ui/shell_plan_actions.rs`: llamadas al hub
   - tests: `gpui/src/ui/plan/plan_test.rs`, `blocks.rs`, `diff.rs`
-- Android (pendiente de UI): `app/shared/.../protocol/PlanReview.kt`, `app/shared/.../data/PlanReviewRepository.kt`
+- Android / Compose
+  - `app/shared/.../protocol/PlanReview.kt`, `app/shared/.../data/PlanReviewRepository.kt` (`graph.plans`)
+  - `app/ui/.../plan/`: `PlanBlocks.kt` y `PlanDiff.kt` (lo mismo que `blocks.rs` y `diff.rs`), `PlanCard.kt` (tarjeta en el chat), `PlanReviewView.kt` (documento), `PlanBody.kt` (bloques, comentarios, diff, editor), `PlanSummary.kt` (sección Plan de la vista Agent)
+  - `app/ui/.../panel/PanelContent.kt`: la vista Agent abre el plan; en el móvil es la hoja inferior
+  - tests: `app/ui/src/commonTest/.../PlanBlocksTest.kt`, `app/desktopApp/src/test/.../PlanReviewTest.kt`
 
 ## Datos de prueba
 - Fixture `protocol/examples/plan-reviews.json`: un plan `plan-1` de la sesión `s-1` (Kai) con dos versiones (v1 del agente, v2 del agente tras los comentarios), un comentario enviado en v1 y estado `pending`.
@@ -40,8 +44,31 @@ Cuando un agente en modo plan termina su plan (`ExitPlanMode`), en vez de un "Pe
 | 9 | Caducado | Se detiene la sesión o se interrumpe mientras espera | `plan_status` "Expired"; Aprobar y Pedir cambios desactivados |
 | 10 | Error | Aprobar algo que ya no espera (`not_pending`) | El mensaje del hub, en rojo, en la barra de decisión |
 
-## Evidencia
+## Móvil (Android)
+Los mismos datos y textos; cambia cómo se llega y cómo se comenta, porque no hay ratón:
+
+| # | Estado | Cómo llegar | Qué debe verse |
+|---|---|---|---|
+| M1 | Plan listo | El agente presenta el plan | En el chat, tarjeta `plan_card` con "Plan ready for review", el título, "v1 · 0 comments" y "Review plan" |
+| M2 | Documento | "Review plan" | Se abre la hoja inferior (`PanelSheet`) en la pestaña Agent con el plan (`plan_doc`): "‹ Agent", estado, versiones, Compare / Edit, los bloques y, fijos abajo, "Request changes" y "Approve" |
+| M3 | Elegir bloque | Tocar un bloque sin comentarios | El bloque se resalta y debajo aparece "Comment" (`plan_comment_btn_<i>`); tocarlo abre la caja de comentario (`plan_comment_field`) con "Cancel" y "Comment" |
+| M4 | Comentado | Enviar un comentario | Debajo del bloque, en cursiva con raya lateral, el texto, "Not sent yet" y "Delete"; el bloque ofrece "Add comment" |
+| M5 | Resumen | "‹ Agent" | La vista Agent con la sección "Plan" (`agent_plan_row`): título, estado y "v2 · 2 comments"; tocarla vuelve al documento |
+| M6–M10 | Pedir cambios, v2, diff, aprobar, caducado | Como 5–9 | Igual que en escritorio |
+
+
 Punta a punta con Claude real (Sonnet, modo plan) contra un hub local y GPUI en una salida headless, en `docs/evidence/plan-review/`: 01 tarjeta en el chat → 02 pestaña Agent → 03 plan en el panel → 04 "Comment" al pasar el ratón → 05 caja de comentario y comentarios bajo el bloque → 06 v2 con "From v1" y diff → 07 diff con la barra de decisión → 08 aprobado y resumen del agente → 10 tarjeta "Plan approved".
+
+Android (`emulator-5556`, build de esta rama): `android-01-chat-card` (M1), `android-02-plan-sheet` (M2), `android-03-tap-block-comment` (M3). La caja de comentario fija al pie y M4–M5 quedan cubiertos por `PlanReviewTest` pero sin verificar en el dispositivo (#52).
+
+## Fallos conocidos
+- #45 al aprobar, la sesión sigue en modo "Plan"
+- #46 Android: `not_pending` de un plan dice "That permission was already answered."
+- #47 Android: la Intro del teclado en pantalla no envía en `PromptField`
+- #51 sin push cuando un plan espera
+- #52 verificar en el emulador M3–M5
+- #53 "1 lines added" sin singular
+- #54 pestaña Agent de GPUI sin Outputs ni Connectors
 
 ## Fuera de alcance
 - Comentarios anclados a un rango dentro del bloque (se ancla el bloque entero) y respuestas dentro de un hilo.

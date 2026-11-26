@@ -30,6 +30,5 @@ Un agente en modo plan termina llamando a `ExitPlanMode`. Hasta ahora eso pasaba
 - Punta a punta con Claude real (SDK 0.3.330): el `canUseTool` de `ExitPlanMode` trae `plan` en la entrada; el deny con las citas hizo que el agente rehiciera los dos pasos comentados y volviera a llamar a `ExitPlanMode` (v2); el allow devolvió "User has approved your plan". Capturas en `docs/evidence/plan-review/`.
 
 ## Pendiente
-- Android: pantalla y tarjeta (el modelo y `PlanReviewRepository` ya están en `app/shared`).
-- Push cuando un plan espera (hoy solo cuenta como sesión en `waiting_permission`).
-- Al aprobar, el CLI sale de plan mode pero el `permissionMode` guardado de la sesión sigue en `plan` (pasa igual con el Permitir de antes).
+- **Android / Compose**: hecho en esta rama. Tarjeta en el chat y el plan en la vista Agent (en el móvil, la hoja inferior). Sin hover: tocar un bloque ofrece "Comment", y la caja de comentario va fija al pie, sobre el teclado. `splitPlanBlocks` y `planDiff` replican `blocks.rs` y `diff.rs`, porque el índice de bloque es parte del contrato.
+- Abiertos: #45 (modo tras aprobar), #46, #47, #51 (push), #52 (verificar en el emulador), #53, #54.
