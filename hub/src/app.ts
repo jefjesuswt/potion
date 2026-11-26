@@ -68,6 +68,7 @@ import { createBrowserModule } from "./browser/browser-module.ts";
 import { browserHandlers } from "./api/browser-handlers.ts";
 import type { LaunchChromium } from "./browser/chromium-process.ts";
 import type { Cdp } from "./browser/cdp-client.ts";
+import type { Screenshot } from "./artifacts/artifact-thumbnails.ts";
 
 export type PushOptions = { notifier: PushNotifier; secret: string; hubUrl: string; detail: PushDetail };
 
@@ -108,7 +109,7 @@ export type HubOptions = {
   /** Solo tests: mock del modelo para el paso `reflect`. */
   reflectAsk?: AskModel;
   /** Solo tests: Chromium y CDP falsos para el navegador compartido. */
-  browser?: { launch: LaunchChromium; connect: (port: number) => Promise<Cdp> };
+  browser?: { launch: LaunchChromium; connect: (port: number) => Promise<Cdp>; screenshot?: Screenshot };
 };
 
 /** Roles que trae el repo (roles/*.yaml), relativos a este archivo. */

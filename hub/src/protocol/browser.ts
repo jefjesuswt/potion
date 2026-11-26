@@ -31,6 +31,12 @@ export type Artifact = z.infer<typeof Artifact>;
 export const ArtifactName = z.string().regex(/^[a-z0-9][a-z0-9-]{0,62}$/, "lowercase letters, digits and dashes");
 
 const Project = { projectDir: z.string().min(1) };
+
+/**
+ * `projectDir` reservado del visor de artefactos: un Chromium aparte, solo para ver artefactos (el agente no
+ * lo toca). Sus pestañas, fotogramas e input usan los mismos mensajes `browser.*` con este valor.
+ */
+export const ARTIFACT_VIEWER = "potion:artifact-viewer";
 const Modifiers = z.number().int().min(0).max(15).default(0); // CDP: Alt=1, Ctrl=2, Meta=4, Shift=8
 
 export const BrowserMessages = {
@@ -70,6 +76,10 @@ export const BrowserMessages = {
   }),
   /** Abre el artefacto (la última versión, o `version`) en el navegador del proyecto. */
   "artifact.open": z.object({ ...Project, name: ArtifactName, version: z.number().int().min(1).optional() }),
+  /** Lo muestra en el visor de artefactos (`ARTIFACT_VIEWER`), no en el navegador del proyecto. */
+  "artifact.view": z.object({ ...Project, name: ArtifactName, version: z.number().int().min(1).optional() }),
+  /** Vista previa PNG de la última versión (se genera la primera vez y se guarda). */
+  "artifact.thumbnail": z.object({ ...Project, name: ArtifactName }),
 } as const;
 
 export const BrowserResponses = {
@@ -85,6 +95,10 @@ export const BrowserResponses = {
   /** `url`: dirección local del hub que abre esa versión (vale para el navegador del hub). */
   "artifact.publish": z.object({ artifact: Artifact, url: z.string() }),
   "artifact.open": BrowserState,
+  /** Estado del visor: `projectDir` es `ARTIFACT_VIEWER`. */
+  "artifact.view": BrowserState,
+  /** null: no se pudo generar (Chromium no está o la página falló). `data`: PNG en base64. */
+  "artifact.thumbnail": z.object({ version: z.number().int(), data: z.string() }).nullable(),
 } as const;
 
 export const BrowserEvents = {

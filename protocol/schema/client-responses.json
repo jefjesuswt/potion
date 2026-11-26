@@ -10157,6 +10157,87 @@
         "error"
       ],
       "additionalProperties": false
+    },
+    "artifact.view": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "projectDir": {
+          "type": "string"
+        },
+        "running": {
+          "type": "boolean"
+        },
+        "tabs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "targetId": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "targetId",
+              "url",
+              "title"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "activeTargetId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "error": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "projectDir",
+        "running",
+        "tabs",
+        "activeTargetId",
+        "error"
+      ],
+      "additionalProperties": false
+    },
+    "artifact.thumbnail": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "version": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "data": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "version",
+            "data"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
     }
   }
 }

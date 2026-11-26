@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { HubTool } from "../src/runtime/agent-runtime.ts";
 import { ARTIFACT_CSP, ArtifactLinks } from "../src/artifacts/artifact-links.ts";
+import { ARTIFACT_VIEWER } from "../src/protocol/index.ts";
 import { startTestHub } from "./fakes/fixtures.ts";
 import { rejectionOf } from "./fakes/rejection.ts";
 
@@ -81,6 +82,34 @@ describe("artefactos (0040)", () => {
     const deadline = Date.now() + 2_000;
     while (t.browser.cdp.called("Page.navigate").length < 2 && Date.now() < deadline) await Bun.sleep(10);
     expect(ArtifactLinks.parse(t.browser.cdp.called("Page.navigate").at(-1)!.params.url as string)).toMatchObject({ version: 2 });
+  });
+
+  test("artifact.view lo abre en el visor (un Chromium aparte del del proyecto) y también se recarga con la versión nueva", async () => {
+    const { t, publish } = await withPage();
+    await publish({ name: "demo", entry: "web/index.html" });
+    const before = t.browser.launched.length;
+    const view = (await t.client.request("artifact.view", { projectDir: t.projectDir, name: "demo" })) as { projectDir: string; running: boolean };
+    expect(view).toMatchObject({ projectDir: ARTIFACT_VIEWER, running: true });
+    expect(t.browser.launched.length).toBe(before + 1); // su propio perfil: no es el navegador del agente
+    const first = t.browser.cdp.called("Page.navigate").at(-1)!.params.url as string;
+    expect(ArtifactLinks.parse(first)).toMatchObject({ name: "demo", version: 1 });
+    t.browser.cdp.emit("Target.targetInfoChanged", { targetInfo: { targetId: "T1", type: "page", url: first, title: "Demo" } });
+    await publish({ name: "demo", entry: "web/index.html" });
+    const deadline = Date.now() + 2_000;
+    while (!t.browser.cdp.called("Page.navigate").some((c) => ArtifactLinks.parse(c.params.url as string)?.version === 2) && Date.now() < deadline) await Bun.sleep(10);
+    expect(t.browser.cdp.called("Page.navigate").some((c) => ArtifactLinks.parse(c.params.url as string)?.version === 2)).toBe(true);
+  });
+
+  test("la vista previa se hace al publicar, se guarda por versión y no se sirve con la página", async () => {
+    const { t, publish } = await withPage();
+    await publish({ name: "demo", entry: "web/index.html" });
+    const thumb = (await t.client.request("artifact.thumbnail", { projectDir: t.projectDir, name: "demo" })) as { version: number; data: string };
+    expect(thumb.version).toBe(1);
+    expect(Buffer.from(thumb.data, "base64").subarray(1, 4).toString()).toBe("PNG");
+    expect(existsSync(join(t.projectDir, ".potion/artifacts/demo/thumbs/v1.png"))).toBe(true);
+    await t.client.request("artifact.thumbnail", { projectDir: t.projectDir, name: "demo" });
+    expect(t.browser.shots.length).toBe(1); // en caché
+    expect(ArtifactLinks.parse(t.browser.shots[0]!)).toMatchObject({ name: "demo", version: 1 });
   });
 
   test("un artefacto que no existe", async () => {

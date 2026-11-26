@@ -1,5 +1,7 @@
 import type { ArtifactLinks } from "../artifacts/artifact-links.ts";
 import type { ArtifactStore } from "../artifacts/artifact-store.ts";
+import type { ArtifactThumbnails } from "../artifacts/artifact-thumbnails.ts";
+import { ARTIFACT_VIEWER } from "../protocol/index.ts";
 import type { BrowserService } from "../browser/browser-service.ts";
 import type { BrowserView } from "../browser/browser-view.ts";
 import type { HubBus } from "../hub-events.ts";
@@ -10,6 +12,7 @@ export type BrowserHandlerDeps = {
   browsers: BrowserService;
   artifacts: ArtifactStore;
   links: ArtifactLinks;
+  thumbnails: ArtifactThumbnails;
   bus: HubBus;
   /** Origen HTTP del hub visto desde su propia máquina (lo abre el Chromium local). */
   origin: () => string;
@@ -27,7 +30,7 @@ async function onView(browsers: BrowserService, projectDir: string, fn: (v: Brow
 }
 
 /** Navegador compartido y artefactos (docs/decisions/0040). Los usan la app (humano) y la herramienta de las sesiones. */
-export const browserHandlers = ({ browsers, artifacts, links, bus, origin }: BrowserHandlerDeps): HandlerMap => ({
+export const browserHandlers = ({ browsers, artifacts, links, thumbnails, bus, origin }: BrowserHandlerDeps): HandlerMap => ({
   "browser.open": ({ projectDir, start }) => browsers.state(projectDir, start),
   "browser.watch": ({ projectDir, width, height }) => browsers.watch(projectDir, width, height),
   "browser.unwatch": ({ projectDir }) => browsers.unwatch(projectDir),
@@ -49,6 +52,13 @@ export const browserHandlers = ({ browsers, artifacts, links, bus, origin }: Bro
     await onView(browsers, projectDir, (v) => v.navigate(url));
     return browsers.state(projectDir, false);
   },
+  "artifact.view": async ({ projectDir, name, version }) => {
+    const url = origin() + links.link(projectDir, name, version);
+    browsers.ensure(ARTIFACT_VIEWER);
+    await onView(browsers, ARTIFACT_VIEWER, (v) => v.navigate(url));
+    return browsers.state(ARTIFACT_VIEWER, false);
+  },
+  "artifact.thumbnail": ({ projectDir, name }) => thumbnails.get(projectDir, name),
 });
 
 /** "google.com" → https, "localhost:3000" → http; deja tal cual lo que ya trae esquema. */

@@ -45,5 +45,12 @@ export function fakeBrowser() {
     launched.push(profileDir);
     return { port: 9999, exited: new Promise<number>((r) => (exit = r)), kill: () => exit(0) };
   };
-  return { cdp, launched, launch, connect: async () => cdp, crash: () => exit(1) };
+  const shots: string[] = [];
+  // PNG de 1×1: lo justo para que exista la vista previa.
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
+  const screenshot = async (url: string, out: string) => {
+    shots.push(url);
+    await Bun.write(out, png);
+  };
+  return { cdp, launched, launch, connect: async () => cdp, crash: () => exit(1), screenshot, shots };
 }
