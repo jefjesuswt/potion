@@ -72,7 +72,12 @@ impl ShellView {
         cx.spawn_in(window, async move |this, cx| {
             while let Ok(msg) = msg_rx.recv().await {
                 let res = this.update_in(cx, |view, window, cx| {
+                    // A new artifact version also needs a new preview in the gallery.
+                    let new_artifact = matches!(msg, crate::protocol::HubMessage::ArtifactChanged(_));
                     let eff = view.state.apply_hub_message(msg);
+                    if new_artifact {
+                        view.load_thumbnails(cx);
+                    }
                     if eff.refresh_sessions {
                         let client = Arc::clone(&view.client);
                         cx.spawn(async move |this, cx| {

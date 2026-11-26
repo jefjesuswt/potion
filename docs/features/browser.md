@@ -27,9 +27,9 @@ Un navegador de verdad que comparten el agente y el usuario: el agente navega, p
 | 3 | En vivo | El agente navega (o el usuario escribe una URL y pulsa Enter) | `browser_screen` muestra la página y se actualiza sola; la URL y el título de la pestaña cambian |
 | 4 | Pestañas | El agente abre otra página (`new_page`) | Una fila de pestañas `browser_tab:<id>`; la activa resaltada; clic cambia de pestaña |
 | 5 | Clic y teclado del usuario | Clic en `browser_screen` y escribir | El clic llega a la página (mismas coordenadas) y las teclas, al campo enfocado |
-| 6 | Galería de artefactos | Menú de abajo del sidebar → `nav_artifacts` "Artifacts" | Página con una tarjeta `artifact_card:<proyecto>/<nombre>` por artefacto (de todos los proyectos con sesiones): vista previa, título y "vN · proyecto · hace". Sin vista previa todavía: "No preview yet". Sin artefactos: `artifacts_empty` "No artifacts yet" |
+| 6 | Galería de artefactos | Menú de abajo del sidebar → `nav_artifacts` "Artifacts" | Página con una tarjeta `artifact_card:<proyecto>/<nombre>` por artefacto (de todos los proyectos con sesiones): vista previa, título y "vN · proyecto · 9 h ago" (en español "hace 9 h"). Sin vista previa todavía: "No preview yet". Sin artefactos: `artifacts_empty` "No artifacts yet" |
 | 6b | Visor de artefacto | Clic en una tarjeta | El artefacto a tamaño completo en el área principal (`artifact_screen`, su propio Chromium, no el del agente), cabecera con título y "vN · proyecto", `artifact_open_in_browser` "Open in browser" (si el proyecto tiene sesiones) y `artifact_close` "✕" (vuelve a la galería). Mientras carga: "Opening…" |
-| 7 | Artefacto nuevo | El agente publica otra versión | El visor y cualquier pestaña del navegador que lo mostraban pasan solos a la nueva versión; la vista previa de la galería también |
+| 7 | Artefacto nuevo | El agente publica otra versión | El visor y cualquier pestaña del navegador que lo mostraban pasan solos a la nueva versión; la vista previa de la galería también, aunque la galería esté abierta |
 | 8 | Error | Chromium no está instalado o se cae | Aviso con el error y botón `browser_start` "Open browser" |
 
 ## Evidencia

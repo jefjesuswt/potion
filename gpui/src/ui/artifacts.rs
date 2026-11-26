@@ -7,7 +7,7 @@ use crate::state::artifacts_state::key_of;
 use crate::theme::theme_colors;
 use crate::ui::panel::screen::{render_screen, Screen, ScreenHost};
 use crate::ui::phase4_layout::{empty_state, page_header};
-use crate::ui::sidebar_state::ago;
+use crate::ui::sidebar_state::ago_phrase;
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::label::Label;
 use gpui_kit::{
@@ -68,7 +68,7 @@ fn artifact_card<V: ArtifactsHost>(a: &Artifact, state: &AppState, now: i64, cx:
     let c = theme_colors(state.dark_mode);
     let (dir, name) = (a.project_dir.clone(), a.name.clone());
     let thumb = state.artifacts.thumbs.get(&key_of(a)).map(|(_, image)| image.clone());
-    let when = a.versions.last().map(|v| ago(v.created_at, now)).unwrap_or_default();
+    let when = a.versions.last().map(|v| ago_phrase(v.created_at, now)).unwrap_or_default();
     div()
         .id(SharedString::from(format!("artifact_card:{}", card_key(a))))
         .w(px(320.0))
@@ -82,8 +82,9 @@ fn artifact_card<V: ArtifactsHost>(a: &Artifact, state: &AppState, now: i64, cx:
         .hover(move |d| d.border_color(c.muted))
         .on_click(cx.listener(move |v, _, _, cx| v.on_view_artifact(dir.clone(), name.clone(), cx)))
         .child(
-            div().h(px(190.0)).bg(c.surface3).flex().items_center().justify_center().child(match thumb {
-                Some(image) => img(image).size_full().object_fit(ObjectFit::Cover).into_any_element(),
+            // The image paints over the card's clip, so it carries the card's top corners itself.
+            div().h(px(190.0)).rounded_t(px(13.0)).bg(c.surface3).flex().items_center().justify_center().child(match thumb {
+                Some(image) => img(image).size_full().rounded_t(px(13.0)).object_fit(ObjectFit::Cover).into_any_element(),
                 None => div().text_xs().text_color(c.muted).child(Label::new(tr("No preview yet"))).into_any_element(),
             }),
         )

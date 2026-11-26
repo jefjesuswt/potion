@@ -95,7 +95,7 @@ fn gallery_shows_cards_and_the_viewer_shows_the_artifact(cx: &mut TestAppContext
         cx.notify();
     });
     let t = texts(cx);
-    assert!(t.iter().any(|t| t == "Demo") && t.iter().any(|t| t == "v2 · potion · 8 h"), "{t:?}");
+    assert!(t.iter().any(|t| t == "Demo") && t.iter().any(|t| t == "v2 · potion · 8 h ago"), "{t:?}");
     assert!(t.iter().any(|t| t == "No preview yet"), "landing has no preview yet");
 
     view.update(cx, |v, cx| {
