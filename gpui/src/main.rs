@@ -13,6 +13,7 @@ use std::time::Duration;
 
 fn main() {
     let target = parse_launch_args(std::env::args_os(), default_config_dir());
+    potion_gpui::i18n::load(&target.config_dir.join("lang"));
     let endpoints = FileEndpointStore::new(target.config_dir.join("endpoint.json"));
 
     if let Some(ep) = target.explicit {
@@ -44,7 +45,7 @@ fn main() {
     .detach();
 
     gpui_kit::application()
-        .with_assets(gpui_kit::assets::Assets)
+        .with_assets(potion_gpui::ui::icons::PotionAssets)
         .run(move |cx| {
             gpui_kit::init(cx);
             register_fonts(cx);

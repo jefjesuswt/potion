@@ -106,6 +106,8 @@ pub fn apply_component_theme(dark: bool, cx: &mut App) {
     let p = theme_colors(dark);
     // A second update: `change` reloads the registered palette over any edit made alongside it.
     Theme::update(cx, |theme| {
+        theme.font_family = FONT_UI.into();
+        theme.mono_font_family = FONT_MONO.into();
         let t = &mut theme.colors;
         t.background = p.bg;
         t.foreground = p.fg;
@@ -140,14 +142,27 @@ pub fn apply_component_theme(dark: bool, cx: &mut App) {
     });
 }
 
-/// Registers Inter, JetBrains Mono, and Nerd Mono bundled fonts into GPUI's text system.
+/// UI font: Google Sans, by the user's choice. It isn't redistributable, so it comes from the system;
+/// where it's missing GPUI falls back to the system sans. Mono fonts are bundled (names inside the .ttf).
+pub const FONT_UI: &str = "Google Sans";
+pub const FONT_MONO: &str = "JetBrainsMonoNL Nerd Font";
+pub const FONT_TERMINAL: &str = "JetBrainsMono Nerd Font Mono";
+
+/// Registers the bundled JetBrains Mono and Nerd Mono fonts into GPUI's text system.
 pub fn register_fonts(cx: &mut App) {
     let fonts = vec![
-        Cow::Borrowed(include_bytes!("../../assets/fonts/inter_variable.ttf").as_slice()),
         Cow::Borrowed(include_bytes!("../../assets/fonts/jetbrains_mono.ttf").as_slice()),
         Cow::Borrowed(include_bytes!("../../assets/fonts/nerd_mono.ttf").as_slice()),
     ];
     if let Err(err) = cx.text_system().add_fonts(fonts) {
         eprintln!("Warning: failed to register bundled fonts: {err}");
     }
+    // A wrong family name silently falls back to the system sans (it happened: Google Sans instead of Inter).
+    let names = cx.text_system().all_font_names();
+    for family in [FONT_UI, FONT_MONO, FONT_TERMINAL] {
+        if !names.iter().any(|n| n == family) {
+            eprintln!("Warning: bundled font family {family:?} is not available");
+        }
+    }
 }
+

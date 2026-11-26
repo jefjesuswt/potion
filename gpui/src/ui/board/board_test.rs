@@ -83,6 +83,7 @@ struct BoardHarness {
 }
 
 impl BoardHost for BoardHarness {
+    fn on_set_board_filter(&mut self, _: crate::state::board_state::BoardFilter, _: &mut Context<Self>) {}
     fn new_card_title_input(&self) -> &Entity<InputState> { &self.title_input }
     fn on_refresh_board(&mut self, _: &mut Context<Self>) {}
     fn on_toggle_create_card(&mut self, open: bool, cx: &mut Context<Self>) {

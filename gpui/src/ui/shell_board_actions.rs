@@ -17,6 +17,11 @@ use gpui_kit::{Context, Entity, Window};
 use std::sync::Arc;
 
 impl BoardHost for ShellView {
+    fn on_set_board_filter(&mut self, filter: crate::state::board_state::BoardFilter, cx: &mut Context<Self>) {
+        self.state.board.filter = filter;
+        cx.notify();
+    }
+
     fn new_card_title_input(&self) -> &Entity<InputState> {
         &self.board_title_input
     }

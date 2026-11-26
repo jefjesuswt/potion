@@ -1,3 +1,4 @@
+use crate::i18n::tr;
 use crate::state::panel_state::PanelState;
 use crate::theme::theme_colors;
 use gpui_kit::component::button::{Button, ButtonVariants};
@@ -24,11 +25,11 @@ pub fn render_changes_panel<V: ChangesHost>(
             .flex()
             .flex_col()
             .gap(px(8.0))
-            .child(div().text_xs().text_color(c.muted).child("Sin cambios cargados para esta sesión."))
+            .child(div().text_xs().text_color(c.muted).child(tr("No changes loaded for this session.")))
             .child(
                 Button::new("refresh_changes_btn")
                     .ghost()
-                    .label("Actualizar cambios")
+                    .label(tr("Refresh changes"))
                     .on_click(cx.listener(|v, _, _, cx| v.on_refresh_changes(cx))),
             )
             .into_any_element();
@@ -38,7 +39,7 @@ pub fn render_changes_panel<V: ChangesHost>(
         .branch
         .as_deref()
         .map(|b| format!("Rama: {b}"))
-        .unwrap_or_else(|| if changes.is_git { "Git".into() } else { "Sin repo git".into() });
+        .unwrap_or_else(|| if changes.is_git { "Git".into() } else { tr("Not a git repo").into() });
 
     div()
         .flex_1()
@@ -72,7 +73,7 @@ pub fn render_changes_panel<V: ChangesHost>(
                 .flex_col()
                 .gap(px(4.0))
                 .children(changes.files.is_empty().then(|| {
-                    div().px(px(8.0)).py(px(8.0)).text_xs().text_color(c.muted).child("Sin archivos modificados.")
+                    div().px(px(8.0)).py(px(8.0)).text_xs().text_color(c.muted).child(tr("No modified files."))
                 }))
                 .children(changes.files.iter().enumerate().map(|(ix, f)| {
                     let path = f.path.clone();
@@ -116,12 +117,12 @@ fn render_diff_viewer(panel: &PanelState, dark: bool) -> impl IntoElement {
         .border_color(c.border)
         .bg(c.bg)
         .p(px(10.0))
-        .font_family("JetBrains Mono")
+        .font_family(crate::theme::FONT_MONO)
         .flex()
         .flex_col()
         .gap(px(1.0))
         .children(panel.diff_text.is_none().then(|| {
-            div().text_xs().text_color(c.muted).child("Elige un archivo para ver su diff.")
+            div().text_xs().text_color(c.muted).child(tr("Pick a file to see its diff."))
         }))
         .children(lines.into_iter().map(|line| {
             let color = if line.starts_with('+') && !line.starts_with("+++") {

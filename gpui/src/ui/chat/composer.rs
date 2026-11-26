@@ -1,8 +1,9 @@
+use crate::i18n::tr;
 use super::model_menu::{render_composer_footer, ModelMenuHost, ModelPickerState};
 use crate::protocol::models::SessionSettings;
 use crate::protocol::persona::{ModelOption, SlashCommand};
 use crate::theme::theme_colors;
-use gpui_kit::component::button::{Button, ButtonVariants};
+use crate::ui::icons::icon;
 use gpui_kit::component::input::{InputEvent, Textarea, TextareaState};
 use gpui_kit::{
     div, px, App, AppContext, Context, Entity, InteractiveElement, IntoElement, ParentElement,
@@ -21,7 +22,7 @@ pub struct ComposerState {
 
 impl ComposerState {
     pub fn new<V: ComposerHost>(window: &mut Window, cx: &mut Context<V>) -> Self {
-        let input = cx.new(|cx| TextareaState::new(window, cx).placeholder("Escribe un mensaje (@ archivo, / comando)..."));
+        let input = cx.new(|cx| TextareaState::new(window, cx).placeholder(tr("Message… (@ file, / command)")));
         let sub = cx.subscribe_in(&input, window, |view, state, event, window, cx| match event {
             InputEvent::Change => {
                 let txt = state.read(cx).value().to_string();
@@ -106,37 +107,60 @@ pub fn render_composer<V: ComposerHost>(
     let c = theme_colors(dark);
     let comp = host.composer();
 
-    div()
-        .relative()
-        .px(px(16.0))
-        .pb(px(12.0))
-        .pt(px(8.0))
-        .border_t_1()
+    let round = |id: &'static str, glyph: &'static str, bg: gpui_kit::Hsla, fg: gpui_kit::Hsla| {
+        div()
+            .id(id)
+            .size(px(32.0))
+            .flex_none()
+            .rounded_full()
+            .bg(bg)
+            .cursor_pointer()
+            .flex()
+            .items_center()
+            .justify_center()
+            .child(icon(glyph, 16.0, fg))
+    };
+    let card = div()
+        .w_full()
+        .max_w(px(860.0))
+        .rounded(px(20.0))
+        .bg(c.surface2)
+        .border_1()
         .border_color(c.border)
-        .bg(c.surface)
+        .px(px(8.0))
+        .pt(px(6.0))
+        .pb(px(8.0))
         .flex()
         .flex_col()
-        .children(render_suggestions(comp, dark, cx))
+        .child(Textarea::new(&comp.input).appearance(false).h(px(64.0)))
         .child(
             div()
                 .flex()
-                .items_end()
+                .items_center()
                 .gap(px(8.0))
-                .child(div().flex_1().child(Textarea::new(&comp.input).h(px(76.0))))
+                .px(px(4.0))
+                .child(icon("plus", 18.0, c.muted))
+                .child(div().flex_1())
                 .children(is_busy.then(|| {
-                    Button::new("interrupt_btn")
-                        .danger()
-                        .label("Interrumpir")
-                        .on_click(cx.listener(|v, _, _, cx| v.on_interrupt_session(cx)))
+                    round("interrupt_btn", "stop", c.err_bg, c.err).on_click(cx.listener(|v, _, _, cx| v.on_interrupt_session(cx)))
                 }))
                 .child(
-                    Button::new("send_btn")
-                        .primary()
-                        .label(if is_busy { "Steer" } else { "Enviar" })
+                    round("send_btn", "send", c.primary, c.on_primary)
                         .on_click(cx.listener(|v, _, window, cx| v.on_send_message(window, cx))),
                 ),
-        )
-        .child(render_composer_footer(
+        );
+
+    div()
+        .relative()
+        .px(px(24.0))
+        .pb(px(12.0))
+        .pt(px(8.0))
+        .flex()
+        .flex_col()
+        .items_center()
+        .children(render_suggestions(comp, dark, cx))
+        .child(card)
+        .child(div().w_full().max_w(px(860.0)).pt(px(6.0)).child(render_composer_footer(
             host,
             settings,
             models,
@@ -144,7 +168,7 @@ pub fn render_composer<V: ComposerHost>(
             context_tokens,
             dark,
             cx,
-        ))
+        )))
 }
 
 fn render_suggestions<V: ComposerHost>(

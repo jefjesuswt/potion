@@ -1,3 +1,4 @@
+use crate::i18n::tr;
 use crate::protocol::board_requests::{MemoryProposalResolvePayload, MemoryReflectPayload};
 use crate::protocol::memory::{MemoryProposal, MemoryProposalDecision};
 use crate::protocol::models::PermissionDecision;
@@ -16,7 +17,7 @@ impl MemoryHost for ShellView {
     fn on_run_reflect(&mut self, cx: &mut Context<Self>) {
         let Some(session_id) = self.state.active_session().map(|s| s.id.clone()) else {
             self.state.phase4.memory_error =
-                Some("Abre una sesión con actividad para buscar aprendizajes.".to_string());
+                Some(tr("Open a session with some activity to look for learnings.").to_string());
             cx.notify();
             return;
         };
@@ -79,6 +80,27 @@ impl MemoryHost for ShellView {
 }
 
 impl SettingsHost for ShellView {
+    fn on_set_language(&mut self, lang: crate::i18n::Lang, cx: &mut Context<Self>) {
+        crate::i18n::set_lang(lang);
+        cx.notify();
+    }
+
+    fn on_select_settings_section(&mut self, section: crate::state::app_state::SettingsSection, cx: &mut Context<Self>) {
+        self.state.settings_section = section;
+        cx.notify();
+    }
+
+    fn on_edit_persona_page(&mut self, persona_id: String, cx: &mut Context<Self>) {
+        self.state.route = crate::state::app_state::AppRoute::Personas;
+        crate::ui::personas::PersonasHost::on_edit_persona(self, persona_id, cx);
+    }
+
+    fn on_toggle_theme(&mut self, cx: &mut Context<Self>) {
+        self.state.dark_mode = !self.state.dark_mode;
+        crate::theme::apply_component_theme(self.state.dark_mode, cx);
+        cx.notify();
+    }
+
     fn settings_inputs(&self) -> &crate::ui::phase4_inputs::Phase4Inputs {
         &self.phase4_inputs
     }
@@ -135,7 +157,7 @@ impl SettingsHost for ShellView {
         let pin = read_input(&self.phase4_inputs.pairing_pin, cx);
         if ws_url.trim().is_empty() || pin.trim().is_empty() {
             self.state.phase4.pairing_error =
-                Some("Introduce la URL WebSocket y el PIN.".to_string());
+                Some(tr("Enter the WebSocket URL and the PIN.").to_string());
             cx.notify();
             return;
         }

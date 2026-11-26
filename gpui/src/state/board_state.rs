@@ -1,4 +1,4 @@
-use crate::protocol::board::Card;
+use crate::protocol::board::{Card, CardStatus};
 use gpui_kit::{Image, ImageFormat};
 use std::collections::HashSet;
 use std::sync::Arc;
@@ -44,9 +44,29 @@ impl EvidencePreview {
     }
 }
 
+/// Board filter pills (Compose: All / With verdict / Blocked).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum BoardFilter {
+    #[default]
+    All,
+    WithVerdict,
+    Blocked,
+}
+
+impl BoardFilter {
+    pub fn keeps(self, card: &Card) -> bool {
+        match self {
+            Self::All => true,
+            Self::WithVerdict => !card.verdicts.is_empty(),
+            Self::Blocked => card.status == CardStatus::Blocked,
+        }
+    }
+}
+
 #[derive(Debug, Default)]
 pub struct BoardState {
     pub cards: Vec<Card>,
+    pub filter: BoardFilter,
     pub selected_card_id: Option<String>,
     pub creating_card: bool,
     pub arena_picker_open: bool,

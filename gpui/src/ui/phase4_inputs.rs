@@ -1,3 +1,4 @@
+use crate::i18n::tr;
 use gpui_kit::component::input::{InputState, TextareaState};
 use gpui_kit::{AppContext, Context, Entity, Window};
 
@@ -23,19 +24,19 @@ pub struct Phase4Inputs {
 impl Phase4Inputs {
     pub fn new<V: 'static>(window: &mut Window, cx: &mut Context<V>) -> Self {
         Self {
-            persona_name: input(window, cx, "Nombre"),
+            persona_name: input(window, cx, tr("Name")),
             persona_role: input(window, cx, "worker"),
             persona_model: input(window, cx, "sonnet"),
-            persona_soul: textarea(window, cx, "Quién es y cómo trabaja", 6),
-            persona_memory: textarea(window, cx, "Una línea por recuerdo", 4),
-            routine_name: input(window, cx, "Nombre de la rutina"),
-            routine_project: input(window, cx, "/ruta/al/proyecto"),
+            persona_soul: textarea(window, cx, tr("Who they are and how they work"), 6),
+            persona_memory: textarea(window, cx, tr("One line per memory"), 4),
+            routine_name: input(window, cx, tr("Routine name")),
+            routine_project: input(window, cx, tr("/path/to/project")),
             routine_persona: input(window, cx, "persona-id"),
             routine_hour: input(window, cx, "9"),
             routine_minute: input(window, cx, "0"),
             routine_every: input(window, cx, "60"),
-            routine_prompt: textarea(window, cx, "Qué debe hacer la rutina", 5),
-            user_profile: textarea(window, cx, "Soy…, prefiero…, suelo…", 6),
+            routine_prompt: textarea(window, cx, tr("What the routine should do"), 5),
+            user_profile: textarea(window, cx, tr("I am…, I prefer…, I usually…"), 6),
             pairing_ws: input(window, cx, "ws://127.0.0.1:7317/ws"),
             pairing_pin: input(window, cx, "123456"),
         }

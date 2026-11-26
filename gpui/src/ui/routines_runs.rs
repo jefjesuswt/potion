@@ -1,3 +1,4 @@
+use crate::i18n::tr;
 use crate::protocol::routine::RoutineRun;
 use crate::state::app_state::AppState;
 use crate::theme::theme_colors;
@@ -34,6 +35,6 @@ pub fn runs_section(routine_id: &str, runs: &[RoutineRun], state: &AppState) -> 
         .p(px(10.0))
         .rounded(px(10.0))
         .bg(c.surface3)
-        .child(Label::new("Historial de corridas").font_weight(FontWeight::SEMIBOLD))
+        .child(Label::new(tr("Run history")).font_weight(FontWeight::SEMIBOLD))
         .children(rows)
 }

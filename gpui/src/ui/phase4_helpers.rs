@@ -1,3 +1,4 @@
+use crate::i18n::tr;
 use crate::protocol::persona::{PersonaProfile, CLAUDE};
 use crate::protocol::routine::{Routine, RoutineDraft, RoutineSchedule};
 use crate::state::app_state::AppState;
@@ -74,16 +75,16 @@ pub fn apply_routine_inputs(
 ) -> Result<(), String> {
     let name = read_input(&inputs.routine_name, cx).trim().to_string();
     if name.is_empty() {
-        return Err("El nombre de la rutina es obligatorio.".to_string());
+        return Err(tr("The routine needs a name.").to_string());
     }
     let persona_id = read_input(&inputs.routine_persona, cx).trim().to_string();
     if persona_id.is_empty() {
-        return Err("Elige una persona para la rutina.".to_string());
+        return Err(tr("Pick a persona for the routine.").to_string());
     }
     let project = read_input(&inputs.routine_project, cx).trim().to_string();
     let prompt = read_textarea(&inputs.routine_prompt, cx);
     if prompt.trim().is_empty() {
-        return Err("El prompt de la rutina es obligatorio.".to_string());
+        return Err(tr("The routine needs a prompt.").to_string());
     }
     let hour = parse_u8(&read_input(&inputs.routine_hour, cx), "hora", 23)?;
     let minute = parse_u8(&read_input(&inputs.routine_minute, cx), "minuto", 59)?;
@@ -159,7 +160,7 @@ fn parse_u8(raw: &str, field: &str, max: u8) -> Result<u8, String> {
         .parse::<u8>()
         .ok()
         .filter(|v| *v <= max)
-        .ok_or_else(|| format!("{field} inválido (0–{max})."))
+        .ok_or_else(|| format!("{field}: {} (0–{max}).", tr("invalid")))
 }
 
 fn parse_u32(raw: &str, field: &str, max: u32) -> Result<u32, String> {
@@ -167,5 +168,5 @@ fn parse_u32(raw: &str, field: &str, max: u32) -> Result<u32, String> {
         .parse::<u32>()
         .ok()
         .filter(|v| *v >= 1 && *v <= max)
-        .ok_or_else(|| format!("{field} inválido (1–{max})."))
+        .ok_or_else(|| format!("{field}: {} (1–{max}).", tr("invalid")))
 }

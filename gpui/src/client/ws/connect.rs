@@ -1,5 +1,6 @@
 //! Connection lifecycle: backoff loop, handshake and read loop for [`HubClient`].
 
+use crate::i18n::tr;
 use super::super::{ConnectionState, HubConnection, HubError};
 use super::{HubClient, lock};
 use crate::launch::HubEndpoint;
@@ -62,7 +63,7 @@ impl HubClient {
         )
         .await;
         *lock(&self.live) = None;
-        self.pending.fail_all("Se cortó la conexión con el hub.");
+        self.pending.fail_all(tr("The connection to the hub dropped."));
         conn.close().await;
         result
     }
@@ -119,6 +120,6 @@ impl HubClient {
                 let _ = self.messages_tx.try_send(msg);
             }
         }
-        "El hub cerró la conexión.".to_string()
+        tr("The hub closed the connection.").to_string()
     }
 }

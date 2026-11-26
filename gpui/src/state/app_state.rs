@@ -23,7 +23,45 @@ pub enum AppRoute {
     Personas,
     Routines,
     Memory,
+    Permissions,
     Settings,
+}
+
+/// Sections of the settings pane (same order and names as Compose `SettingsSection`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum SettingsSection {
+    You,
+    #[default]
+    General,
+    Providers,
+    Personas,
+    Sessions,
+    Skills,
+    Evals,
+    Notifications,
+    Hub,
+}
+
+impl SettingsSection {
+    pub const ALL: [SettingsSection; 9] = [
+        Self::You, Self::General, Self::Providers, Self::Personas, Self::Sessions,
+        Self::Skills, Self::Evals, Self::Notifications, Self::Hub,
+    ];
+
+    /// English label and icon name.
+    pub fn label_icon(self) -> (&'static str, &'static str) {
+        match self {
+            Self::You => ("You", "user"),
+            Self::General => ("General", "settings"),
+            Self::Providers => ("Providers", "layers"),
+            Self::Personas => ("Personas", "chat"),
+            Self::Sessions => ("Sessions", "queue"),
+            Self::Skills => ("Skills & MCP", "plug"),
+            Self::Evals => ("Evals", "flask"),
+            Self::Notifications => ("Notifications", "bell"),
+            Self::Hub => ("Hub", "monitor"),
+        }
+    }
 }
 
 impl Default for AppRoute {
@@ -54,6 +92,7 @@ pub struct AppState {
     pub debates: Vec<Debate>,
     pub quota: Option<Quota>,
     pub route: AppRoute,
+    pub settings_section: SettingsSection,
     pub panel: PanelState,
     pub board: BoardState,
     pub phase4: Phase4State,
@@ -72,6 +111,7 @@ impl AppState {
             debates: Vec::new(),
             quota: None,
             route: AppRoute::default(),
+            settings_section: SettingsSection::default(),
             panel: PanelState::default(),
             board: BoardState::default(),
             phase4: Phase4State::default(),

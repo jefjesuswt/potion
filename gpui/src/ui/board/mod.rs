@@ -1,20 +1,22 @@
 pub mod arena;
 pub mod detail;
+pub mod evidence;
 pub mod tile;
 
 #[cfg(test)]
 mod board_test;
 
+use crate::i18n::tr;
 use self::detail::{render_card_detail, CardDetailHost};
-use self::tile::{render_card_tile, CardTileHost, DraggedCard};
+use self::tile::{render_card_tile, status_style, CardTileHost, DraggedCard};
 use crate::protocol::board::CardStatus;
 use crate::protocol::models::SessionSummary;
 use crate::protocol::persona::PersonaSummary;
-use crate::state::board_state::BoardState;
+use crate::state::board_state::{BoardFilter, BoardState};
+use crate::ui::chat::header::icon_button;
 use crate::theme::theme_colors;
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::input::{Input, InputState};
-use gpui_kit::component::label::Label;
 use gpui_kit::{
     div, px, Context, Entity, FontWeight, InteractiveElement, IntoElement, ParentElement,
     StatefulInteractiveElement, Styled, Window,
@@ -25,6 +27,7 @@ pub trait BoardHost: CardTileHost + CardDetailHost {
     fn on_refresh_board(&mut self, cx: &mut Context<Self>);
     fn on_toggle_create_card(&mut self, open: bool, cx: &mut Context<Self>);
     fn on_create_card(&mut self, window: &mut Window, cx: &mut Context<Self>);
+    fn on_set_board_filter(&mut self, filter: BoardFilter, cx: &mut Context<Self>);
 }
 
 pub fn render_board_area<V: BoardHost>(
@@ -37,40 +40,31 @@ pub fn render_board_area<V: BoardHost>(
 ) -> impl IntoElement {
     let c = theme_colors(dark);
     let cols = [
-        (CardStatus::Backlog, "Backlog"),
-        (CardStatus::Ready, "Ready"),
-        (CardStatus::InProgress, "In progress"),
-        (CardStatus::Review, "Review"),
-        (CardStatus::Verified, "Verified"),
-        (CardStatus::Done, "Done"),
-        (CardStatus::Blocked, "Blocked"),
+        CardStatus::Backlog,
+        CardStatus::Ready,
+        CardStatus::InProgress,
+        CardStatus::Review,
+        CardStatus::Verified,
+        CardStatus::Done,
+        CardStatus::Blocked,
     ];
 
     let mut col_elems = Vec::with_capacity(cols.len());
-    for (ix, (status, title)) in cols.into_iter().enumerate() {
-        let cards: Vec<_> = board.cards.iter().filter(|card| card.status == status).collect();
+    for (ix, status) in cols.into_iter().enumerate() {
+        let (title, _, _) = status_style(status, c);
+        let cards: Vec<_> = board.cards.iter().filter(|card| card.status == status && board.filter.keeps(card)).collect();
         let selected_id = board.selected_card_id.as_deref();
         let mut card_elems = Vec::with_capacity(cards.len());
         for card in &cards {
-            card_elems.push(render_card_tile(
-                card,
-                selected_id == Some(card.id.as_str()),
-                personas,
-                sessions,
-                dark,
-                cx,
-            ));
+            card_elems.push(render_card_tile(card, selected_id == Some(card.id.as_str()), personas, sessions, dark, cx));
         }
         col_elems.push(
             div()
                 .id(("board_col", ix))
-                .w(px(260.0))
-                .h_full()
-                .flex_none()
-                .rounded(px(12.0))
-                .bg(c.surface2)
-                .border_1()
-                .border_color(c.border)
+                .flex_grow(1.0)
+                .flex_basis(px(220.0))
+                .min_w(px(220.0))
+                .max_w(px(360.0))
                 .p(px(8.0))
                 .flex()
                 .flex_col()
@@ -81,35 +75,82 @@ pub fn render_board_area<V: BoardHost>(
                 .child(
                     div()
                         .flex()
-                        .items_center()
-                        .justify_between()
-                        .px(px(4.0))
-                        .child(div().text_xs().font_weight(FontWeight::SEMIBOLD).text_color(c.fg).child(Label::new(title)))
-                        .child(div().text_xs().text_color(c.muted).child(Label::new(cards.len().to_string()))),
+                        .items_baseline()
+                        .gap(px(8.0))
+                        .px(px(6.0))
+                        .py(px(4.0))
+                        .child(div().text_sm().font_weight(FontWeight::SEMIBOLD).text_color(c.fg).child(title))
+                        .child(div().text_xs().text_color(c.muted).child(cards.len().to_string())),
                 )
                 .child(
                     div()
                         .id(("col_scroll", ix))
-                        .flex_1()
-                        .min_h_0()
-                        .overflow_y_scroll()
                         .flex()
                         .flex_col()
-                        .gap(px(8.0))
+                        .gap(px(10.0))
                         .children(card_elems),
                 ),
         );
     }
 
+    let filter_pill = |id: &'static str, label: &'static str, f: BoardFilter, cx: &mut Context<V>| {
+        let on = board.filter == f;
+        div()
+            .id(id)
+            .px(px(14.0))
+            .py(px(6.0))
+            .rounded_full()
+            .cursor_pointer()
+            .bg(if on { c.primary } else { c.surface2 })
+            .text_sm()
+            .font_weight(FontWeight::MEDIUM)
+            .text_color(if on { c.on_primary } else { c.fg })
+            .hover(move |s| if on { s } else { s.bg(c.surface3) })
+            .on_click(cx.listener(move |v, _, _, cx| v.on_set_board_filter(f, cx)))
+            .child(label)
+    };
+
+    let header = div()
+        .px(px(24.0))
+        .pt(px(12.0))
+        .pb(px(6.0))
+        .flex()
+        .flex_col()
+        .gap(px(10.0))
+        .child(
+            div()
+                .flex()
+                .items_center()
+                .gap(px(8.0))
+                .child(div().flex_1().min_h(px(44.0)).flex().items_center().text_2xl().font_weight(FontWeight::BOLD).text_color(c.fg).child(tr("Board")))
+                .child(icon_button("refresh_board_btn", "refresh", false, c).on_click(cx.listener(|v, _, _, cx| v.on_refresh_board(cx))))
+                .child(
+                    icon_button("new_card_btn", "plus", false, c)
+                        .size(px(44.0))
+                        .bg(c.surface2)
+                        .on_click(cx.listener(|v, _, _, cx| v.on_toggle_create_card(true, cx))),
+                ),
+        )
+        .child(
+            div()
+                .flex()
+                .gap(px(8.0))
+                .child(filter_pill("board_filter_all", tr("All"), BoardFilter::All, cx))
+                .child(filter_pill("board_filter_verdict", tr("With verdict"), BoardFilter::WithVerdict, cx))
+                .child(filter_pill("board_filter_blocked", tr("Blocked"), BoardFilter::Blocked, cx)),
+        );
+
     let columns_row = div()
         .id("board_columns_scroll")
         .flex_1()
         .min_h_0()
-        .overflow_x_scroll()
-        .p(px(12.0))
+        .overflow_y_scroll()
+        .p(px(16.0))
         .flex()
         .flex_row()
-        .gap(px(10.0))
+        .flex_wrap()
+        .items_start()
+        .gap(px(12.0))
         .children(col_elems);
 
     div()
@@ -123,39 +164,20 @@ pub fn render_board_area<V: BoardHost>(
                 .min_w_0()
                 .flex()
                 .flex_col()
-                .child(
-                    div()
-                        .px(px(14.0))
-                        .py(px(8.0))
-                        .border_b_1()
-                        .border_color(c.border)
-                        .bg(c.surface)
-                        .flex()
-                        .items_center()
-                        .justify_between()
-                        .child(div().text_sm().font_weight(FontWeight::SEMIBOLD).text_color(c.fg).child("Tablero"))
-                        .child(
-                            div()
-                                .flex()
-                                .items_center()
-                                .gap(px(6.0))
-                                .child(Button::new("refresh_board_btn").ghost().label("Refrescar").on_click(cx.listener(|v, _, _, cx| v.on_refresh_board(cx))))
-                                .child(Button::new("new_card_btn").primary().label("+ Nueva tarjeta").on_click(cx.listener(|v, _, _, cx| v.on_toggle_create_card(true, cx)))),
-                        ),
-                )
+                .child(header)
                 .children(board.creating_card.then(|| {
                     div()
-                        .px(px(14.0))
-                        .py(px(8.0))
-                        .border_b_1()
-                        .border_color(c.border)
+                        .mx(px(32.0))
+                        .mb(px(8.0))
+                        .p(px(8.0))
+                        .rounded(px(16.0))
                         .bg(c.surface2)
                         .flex()
                         .items_center()
                         .gap(px(8.0))
-                        .child(div().flex_1().child(Input::new(host.new_card_title_input())))
-                        .child(Button::new("create_card_go").primary().label("Crear").on_click(cx.listener(|v, _, window, cx| v.on_create_card(window, cx))))
-                        .child(Button::new("create_card_cancel").ghost().label("Cancelar").on_click(cx.listener(|v, _, _, cx| v.on_toggle_create_card(false, cx))))
+                        .child(div().flex_1().child(Input::new(host.new_card_title_input()).appearance(false)))
+                        .child(Button::new("create_card_go").primary().rounded(px(999.0)).label(tr("Create")).on_click(cx.listener(|v, _, window, cx| v.on_create_card(window, cx))))
+                        .child(Button::new("create_card_cancel").ghost().rounded(px(999.0)).label(tr("Cancel")).on_click(cx.listener(|v, _, _, cx| v.on_toggle_create_card(false, cx))))
                 }))
                 .child(columns_row),
         )

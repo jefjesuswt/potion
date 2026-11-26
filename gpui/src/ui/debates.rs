@@ -1,3 +1,4 @@
+use crate::i18n::tr;
 use crate::protocol::debate::{Debate, DebateStatus, DEBATE_HUMAN_ID};
 use crate::protocol::persona::PersonaSummary;
 use crate::theme::theme_colors;
@@ -21,8 +22,8 @@ pub struct DebateDraftState {
 
 impl DebateDraftState {
     pub fn new(window: &mut Window, cx: &mut App) -> Self {
-        let topic_input = cx.new(|cx| InputState::new(window, cx).placeholder("Tema del debate..."));
-        let steer_input = cx.new(|cx| InputState::new(window, cx).placeholder("Intervenir o redirigir debate..."));
+        let topic_input = cx.new(|cx| InputState::new(window, cx).placeholder(tr("Debate topic…")));
+        let steer_input = cx.new(|cx| InputState::new(window, cx).placeholder(tr("Write to reopen and steer the debate…")));
         Self {
             topic_input,
             steer_input,
@@ -70,9 +71,9 @@ fn render_new_debate<V: DebateHost>(
         .flex()
         .flex_col()
         .gap(px(16.0))
-        .child(div().text_lg().font_weight(FontWeight::SEMIBOLD).text_color(c.fg).child("Nuevo debate"))
+        .child(div().text_lg().font_weight(FontWeight::SEMIBOLD).text_color(c.fg).child(tr("New debate")))
         .child(Input::new(&draft.topic_input))
-        .child(div().text_xs().text_color(c.muted).child("Elige al menos 2 participantes:"))
+        .child(div().text_xs().text_color(c.muted).child(tr("Pick at least 2 participants:")))
         .child(
             div()
                 .flex()
@@ -109,7 +110,7 @@ fn render_new_debate<V: DebateHost>(
                 .flex()
                 .items_center()
                 .gap(px(10.0))
-                .child(div().text_xs().text_color(c.muted).child(format!("Turnos máximos: {}", draft.max_turns)))
+                .child(div().text_xs().text_color(c.muted).child(format!("{}: {}", tr("Max turns"), draft.max_turns)))
                 .child(Button::new("turns_minus").ghost().label("-2").on_click(cx.listener(|v, _, _, cx| {
                     let d = v.debate_draft_mut();
                     d.max_turns = d.max_turns.saturating_sub(2).max(2);
@@ -125,7 +126,7 @@ fn render_new_debate<V: DebateHost>(
             Button::new("start_debate_btn")
                 .primary()
                 .disabled(!can_start)
-                .label("Iniciar debate")
+                .label(tr("Start debate"))
                 .on_click(cx.listener(|v, _, window, cx| v.on_start_debate(window, cx))),
         )
 }
@@ -166,14 +167,14 @@ fn render_debate_room<V: DebateHost>(
                         .child(div().text_xs().text_color(c.muted).child(format!(
                             "Ronda {} · {} · {}",
                             d.round,
-                            if running { "En curso" } else { "Cerrado" },
+                            if running { tr("Running") } else { tr("Closed") },
                             d.speaking.as_deref().map(|s| format!("hablando: {s}")).unwrap_or_default()
                         ))),
                 )
                 .children(running.then(|| {
                     Button::new("close_debate_btn")
                         .danger()
-                        .label("Cerrar debate")
+                        .label(tr("Close debate"))
                         .on_click(cx.listener(move |v, _, _, cx| v.on_close_debate(did_close.clone(), cx)))
                 })),
         )
@@ -189,7 +190,7 @@ fn render_debate_room<V: DebateHost>(
                 .children(d.turns.iter().enumerate().map(|(ix, t)| {
                     let is_human = t.persona_id == DEBATE_HUMAN_ID;
                     let p = personas.iter().find(|p| p.id == t.persona_id);
-                    let name = if is_human { "Tú".to_string() } else { p.map(|x| x.name.clone()).unwrap_or_else(|| t.persona_id.clone()) };
+                    let name = if is_human { tr("You").to_string() } else { p.map(|x| x.name.clone()).unwrap_or_else(|| t.persona_id.clone()) };
                     let color = p.and_then(|x| x.color.as_deref());
                     div()
                         .p(px(12.0))
@@ -209,7 +210,7 @@ fn render_debate_room<V: DebateHost>(
                                 .child(div().text_xs().font_weight(FontWeight::SEMIBOLD).text_color(if is_human { c.on_bubble_me } else { c.fg }).child(format!("{name} · ronda {}", t.round))),
                         )
                         .child(if t.passed {
-                            div().text_xs().text_color(c.muted).child("Pasó turno.").into_any_element()
+                            div().text_xs().text_color(c.muted).child(tr("Passed.")).into_any_element()
                         } else if is_human {
                             div().text_sm().text_color(c.on_bubble_me).child(t.text.clone()).into_any_element()
                         } else {

@@ -1,8 +1,9 @@
+use crate::i18n::tr;
 use crate::protocol::routine::{Routine, RoutineRunStatus, RoutineSchedule};
 use crate::state::app_state::AppState;
 use crate::theme::theme_colors;
 use crate::ui::phase4_inputs::Phase4Inputs;
-use crate::ui::phase4_layout::empty_state;
+use crate::ui::phase4_layout::{empty_state, page_header, pill_button};
 use crate::ui::routines_editor::routine_editor;
 use crate::ui::routines_runs::runs_section;
 use gpui_kit::component::button::{Button, ButtonVariants};
@@ -29,7 +30,7 @@ pub trait RoutinesHost: Sized + 'static {
     fn on_toggle_routine_editor_enabled(&mut self, checked: bool, cx: &mut Context<Self>);
 }
 
-pub const ROUTINES_EMPTY_TITLE: &str = "Aún no hay rutinas";
+pub const ROUTINES_EMPTY_TITLE: &str = "No routines yet";
 
 pub fn schedule_label(schedule: &RoutineSchedule) -> String {
     match schedule {
@@ -68,8 +69,8 @@ pub fn render_routines_area<V: RoutinesHost>(
     let list: gpui_kit::AnyElement = if phase.routines.is_empty() {
         empty_state(
             "routines_empty",
-            ROUTINES_EMPTY_TITLE,
-            "Una rutina lanza una sesión con una persona a una hora fija: cada día, cada semana o cada pocos minutos. Crea la primera con «Nueva rutina».",
+            tr(ROUTINES_EMPTY_TITLE),
+            tr("A routine starts a session with a persona on a schedule: every day, every week or every few minutes. Create the first one with New routine."),
             state.dark_mode,
         )
         .into_any_element()
@@ -96,23 +97,10 @@ pub fn render_routines_area<V: RoutinesHost>(
         .flex()
         .flex_col()
         .child(
-            div()
-                .flex()
-                .items_center()
-                .justify_between()
-                .px(px(14.0))
-                .py(px(10.0))
-                .border_b_1()
-                .border_color(c.border)
-                .child(Label::new("Rutinas").font_weight(FontWeight::SEMIBOLD))
-                .child(
-                    Button::new("routine_new")
-                        .primary()
-                        .label("Nueva rutina")
-                        .on_click(cx.listener(|view, _, window, cx| {
-                            view.on_new_routine(window, cx);
-                        })),
-                ),
+            page_header(tr("Routines"), None, state.dark_mode).child(
+                pill_button("routine_new", tr("New routine"), true, state.dark_mode)
+                    .on_click(cx.listener(|view, _, window, cx| view.on_new_routine(window, cx))),
+            ),
         )
         .children(
             phase
@@ -126,7 +114,8 @@ pub fn render_routines_area<V: RoutinesHost>(
                 .flex_1()
                 .min_h_0()
                 .overflow_y_scroll()
-                .p(px(14.0))
+                .px(px(32.0))
+                .pb(px(16.0))
                 .flex()
                 .flex_col()
                 .gap(px(10.0))

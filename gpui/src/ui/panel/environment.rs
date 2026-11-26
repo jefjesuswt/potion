@@ -1,3 +1,4 @@
+use crate::i18n::tr;
 use crate::protocol::workspace::RepoHealth;
 use crate::state::panel_state::{harden_repo_card_payload, PanelState};
 use crate::theme::theme_colors;
@@ -80,7 +81,7 @@ fn render_repo_health_section<V: EnvironmentHost>(
             div().text_xs().text_color(c.muted).child(Label::new("Checking…"))
         }))
         .children((!panel.health_loading && panel.repo_health.is_none() && session_dir.is_none()).then(|| {
-            div().text_xs().text_color(c.muted).child("Abre una sesión con carpeta de proyecto.")
+            div().text_xs().text_color(c.muted).child(tr("Open a session with a project folder."))
         }))
         .children(panel.repo_health.as_ref().map(|h| {
             let harden_available = harden_repo_card_payload(h).is_some();
@@ -124,7 +125,7 @@ fn render_folders_section<V: EnvironmentHost>(
             .flex()
             .items_center()
             .justify_between()
-            .child(div().text_xs().text_color(c.muted).child("Carpetas del host"))
+            .child(div().text_xs().text_color(c.muted).child(tr("Host folders")))
             .child(
                 Button::new("load_folders_btn")
                     .ghost()
@@ -156,7 +157,7 @@ fn render_folders_section<V: EnvironmentHost>(
                 .child(
                     Button::new("use_folder_btn")
                         .primary()
-                        .label("Abrir aquí")
+                        .label(tr("Open here"))
                         .on_click(cx.listener(move |v, _, _, cx| v.on_open_session_in_dir(cur.clone(), cx))),
                 ),
         )
@@ -197,7 +198,7 @@ fn render_github_section<V: EnvironmentHost>(
         .gap(px(6.0))
         .child(div().text_xs().font_weight(FontWeight::SEMIBOLD).text_color(c.muted).child("GITHUB"))
         .children(panel.github_repos.is_empty().then(|| {
-            div().text_xs().text_color(c.muted).child("Sin repositorios listados.")
+            div().text_xs().text_color(c.muted).child(tr("No repositories listed."))
         }))
         .children(panel.github_repos.iter().take(8).enumerate().map(|(ix, r)| {
             let name = r.name_with_owner.clone();

@@ -1,3 +1,4 @@
+use crate::i18n::tr;
 pub mod http;
 pub mod pending;
 pub mod transport;
@@ -59,8 +60,8 @@ impl fmt::Display for HubError {
         match self {
             Self::Hub { code, message } => write!(f, "{code}: {message}"),
             Self::Unavailable(msg) => f.write_str(msg),
-            Self::Timeout => f.write_str("La petición al hub expiró."),
-            Self::Codec(msg) => write!(f, "Error de protocolo: {msg}"),
+            Self::Timeout => f.write_str(tr("The request to the hub timed out.")),
+            Self::Codec(msg) => write!(f, "{}: {msg}", tr("Protocol error")),
         }
     }
 }
