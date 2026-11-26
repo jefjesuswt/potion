@@ -15,7 +15,7 @@ use gpui_kit::{
     StatefulInteractiveElement, Styled,
 };
 
-pub fn render_permissions_area<V: SettingsHost>(state: &AppState, cx: &mut Context<V>) -> impl IntoElement {
+pub fn render_permissions_area<V: SettingsHost + crate::ui::chat::questions::QuestionsHost>(state: &AppState, cx: &mut Context<V>) -> impl IntoElement {
     let dark = state.dark_mode;
     let c = theme_colors(dark);
     let waiting: Vec<AnyElement> = if state.permissions.is_empty() {
@@ -56,6 +56,7 @@ pub fn render_permissions_area<V: SettingsHost>(state: &AppState, cx: &mut Conte
                         .gap(px(18.0))
                         .child(div().px(px(4.0)).text_sm().text_color(c.muted).child(if state.permissions.is_empty() { tr("No agent is waiting for you") } else { tr("Agents waiting for your answer") }))
                         .child(page_section("Waiting for you", None, waiting, dark))
+                        .children(crate::ui::chat::questions::questions_waiting_section(state, dark, cx))
                         .child(page_section("Default mode per persona", Some("New sessions start in this mode. You can change it per session from the chat."), modes, dark))
                         .child(page_section("Remembered rules", Some("\"Always allow\" answers become rules the hub applies by itself."), vec![
                             setting_row(tr("Review and revoke remembered rules"), None, Some(soon_tag(dark)), dark),

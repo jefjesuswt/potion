@@ -5538,10 +5538,12 @@ version = "0.1.0"
 dependencies = [
  "async-channel",
  "async-tungstenite",
+ "base64 0.22.1",
  "clap",
  "dirs 6.0.0",
  "futures-lite",
  "gpui-kit",
+ "image",
  "resvg 0.46.0",
  "serde",
  "serde_json",

@@ -30,6 +30,7 @@ import dev.potion.ui.components.PotionIcons
 import dev.potion.shared.protocol.SessionSummary
 import dev.potion.shared.transcript.Transcript
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.collectAsState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.foundation.layout.size
@@ -54,10 +55,13 @@ internal fun SessionWorkspace(
     var panel by remember { mutableStateOf<PanelView?>(null) }
     var sheet by remember { mutableStateOf<PanelView?>(null) }
     var gateLog by remember(session.id) { mutableStateOf<GateLog?>(null) }
-    val panelDeps = remember(graph) { PanelDeps(graph.transcripts, graph.workspace, graph.environments, graph.board, graph.terminal) }
+    val panelDeps = remember(graph) { PanelDeps(graph.transcripts, graph.workspace, graph.environments, graph.board, graph.terminal, graph.plans, graph::browser) }
     val persona = personas.firstOrNull { it.id == session.personaId }
     val transcript by produceState(Transcript.Empty, session.id) { graph.transcripts.open(session.id).collect { value = it } }
-    val subject = PanelSubject(session, persona, transcript, sessions.filter { it.parentSessionId == session.id }, personas, gateLog)
+    val plans by graph.plans.plans.collectAsState()
+    val plan = plans.firstOrNull { it.sessionId == session.id }
+    var planOpen by remember(session.id) { mutableStateOf(false) }
+    val subject = PanelSubject(session, persona, transcript, sessions.filter { it.parentSessionId == session.id }, personas, gateLog, plan, planOpen, { planOpen = it })
 
     Column(Modifier.fillMaxSize()) {
         ChatHeader(
@@ -69,10 +73,16 @@ internal fun SessionWorkspace(
         )
         val panelWidth = rememberPaneWidth(400.dp)
         Row(Modifier.weight(1f)) {
-            ChatScreen(session, persona, deps, connected, Modifier.weight(1f)) { log ->
-                gateLog = log
-                if (wide) panel = PanelView.Terminal else sheet = PanelView.Terminal
-            }
+            ChatScreen(
+                session, persona, deps, connected, Modifier.weight(1f),
+                onOpenGateLog = { log ->
+                    gateLog = log
+                    if (wide) panel = PanelView.Terminal else sheet = PanelView.Terminal
+                },
+                plan = plan,
+                // El plan vive en la vista Agent del panel; en el móvil, en la hoja inferior.
+                onOpenPlan = { planOpen = true; if (wide) panel = PanelView.Agent else sheet = PanelView.Agent },
+            )
             val open = panel
             if (wide && open != null) {
                 ResizablePane(panelWidth, HandleSide.Start) {

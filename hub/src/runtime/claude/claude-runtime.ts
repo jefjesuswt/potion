@@ -12,11 +12,12 @@ import {
 import { InputQueue } from "../../shared/input-queue.ts";
 import type { SessionSettings, SlashCommand } from "../../protocol/index.ts";
 import { claudeSources, scanCommands } from "../slash-commands.ts";
-import type { AgentRuntime, AgentSession, HubTool, RuntimeCallbacks, RuntimeStartSpec } from "../agent-runtime.ts";
+import type { AgentRuntime, AgentSession, HubTool, HubToolCall, RuntimeCallbacks, RuntimeStartSpec } from "../agent-runtime.ts";
 
 /** Nombre del servidor MCP con las herramientas del hub: Claude las ve como `mcp__potion__<nombre>`. */
 const HUB_MCP = "potion";
 import { SdkEventMapper } from "./sdk-event-mapper.ts";
+import { ASK_USER_QUESTION, askDraft, askUpdatedInput } from "./ask-user-question.ts";
 import { TaskEventMapper } from "./task-event-mapper.ts";
 
 type TaskOutputReader = { getTaskOutput(taskId: string): Promise<{ output: string; truncated: boolean }> };
@@ -116,15 +117,20 @@ export class ClaudeRuntime implements AgentRuntime {
   private buildOptions(spec: RuntimeStartSpec, canUseTool: CanUseTool): Options {
     const { persona, settings } = spec;
     const hubTools = spec.hubTools ?? [];
+    const external = spec.mcpServers ?? {};
+    const mcpServers = {
+      ...Object.fromEntries(Object.entries(external).map(([name, m]) => [name, { type: "stdio" as const, ...m }])),
+      ...(hubTools.length ? { [HUB_MCP]: hubMcpServer(hubTools) } : {}),
+    };
     return {
       model: settings.model,
       effort: claudeEffort(settings.effort),
       permissionMode: settings.permissionMode,
       maxTurns: persona.maxTurns,
       // Las herramientas del hub son nuestras: no piden permiso.
-      allowedTools: [...persona.tools.allow, ...hubTools.map((t) => `mcp__${HUB_MCP}__${t.name}`)],
+      allowedTools: [...persona.tools.allow, ...hubTools.map((t) => `mcp__${HUB_MCP}__${t.name}`), ...Object.keys(external).map((n) => `mcp__${n}`)],
       disallowedTools: [...persona.tools.deny, ...(spec.extraDeniedTools ?? [])],
-      mcpServers: hubTools.length ? { [HUB_MCP]: hubMcpServer(hubTools) } : undefined,
+      mcpServers: Object.keys(mcpServers).length ? mcpServers : undefined,
       cwd: spec.projectDir,
       additionalDirectories: [persona.memoryDir],
       systemPrompt: { type: "preset", preset: "claude_code", append: spec.systemPromptAppend, excludeDynamicSections: true },
@@ -139,6 +145,13 @@ export class ClaudeRuntime implements AgentRuntime {
   /** Conecta canUseTool del SDK con RuntimeCallbacks.askPermission. */
   private permissionBridge(cb: RuntimeCallbacks): CanUseTool {
     return async (toolName, input, options) => {
+      // Las preguntas no son un permiso: se contestan con un formulario y vuelven en updatedInput.
+      const draft = toolName === ASK_USER_QUESTION && cb.askQuestions ? askDraft(input, options.toolUseID) : null;
+      if (draft && cb.askQuestions) {
+        const answers = await cb.askQuestions(draft, options.signal);
+        if (!answers) return { behavior: "deny", message: "El usuario no respondió las preguntas (caducaron)." };
+        return { behavior: "allow", updatedInput: askUpdatedInput(input, answers) };
+      }
       const suggestions: PermissionUpdate[] = options.suggestions ?? [];
       const answer = await cb.askPermission(
         {
@@ -155,7 +168,8 @@ export class ClaudeRuntime implements AgentRuntime {
         options.signal,
       );
       if (answer.behavior === "deny") return { behavior: "deny", message: answer.message };
-      return answer.remember && suggestions.length ? { behavior: "allow", updatedPermissions: suggestions } : { behavior: "allow" };
+      const updated = answer.updatedInput ? { updatedInput: answer.updatedInput } : {};
+      return answer.remember && suggestions.length ? { behavior: "allow", updatedPermissions: suggestions, ...updated } : { behavior: "allow", ...updated };
     };
   }
 }
@@ -170,14 +184,21 @@ function hubMcpServer(tools: HubTool[]) {
         t.name,
         t.description,
         t.input,
-        async (args) => {
-          const r = await t.run(args as Record<string, unknown>);
+        async (args, extra) => {
+          const r = await t.run(args as Record<string, unknown>, toolCall(extra));
           return { content: [{ type: "text" as const, text: r.text }], isError: r.isError };
         },
         { alwaysLoad: true },
       ),
     ),
   });
+}
+
+/** Claude Code manda el id del tool_use en `_meta` de la llamada MCP; la señal es la cancelación de MCP. */
+function toolCall(extra: unknown): HubToolCall {
+  const e = (extra ?? {}) as { signal?: AbortSignal; _meta?: Record<string, unknown> };
+  const id = e._meta?.["claudecode/toolUseId"];
+  return { signal: e.signal, toolUseId: typeof id === "string" ? id : undefined };
 }
 
 /** "none" y "minimal" son variantes de opencode: Claude no las tiene y usa el esfuerzo por defecto del modelo. */

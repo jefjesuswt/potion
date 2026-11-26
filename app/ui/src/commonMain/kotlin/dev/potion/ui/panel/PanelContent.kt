@@ -23,6 +23,7 @@ import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -30,6 +31,13 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.unit.dp
 import dev.potion.shared.data.BoardRepository
+import dev.potion.shared.data.PlanReviewRepository
+import dev.potion.shared.protocol.PlanReview
+import dev.potion.ui.plan.PlanReviewView
+import dev.potion.ui.plan.PlanSummary
+import dev.potion.ui.plan.actionsFor
+import androidx.compose.runtime.remember
+import dev.potion.shared.data.BrowserRepository
 import dev.potion.shared.data.EnvironmentRepository
 import dev.potion.shared.data.TerminalRepository
 import dev.potion.shared.data.TranscriptRepository
@@ -50,6 +58,9 @@ class PanelDeps(
     val environments: EnvironmentRepository,
     val board: BoardRepository,
     val terminal: TerminalRepository,
+    val plans: PlanReviewRepository,
+    /** El navegador compartido del proyecto de la sesión (docs/decisions/0042). */
+    val browser: (projectDir: String) -> BrowserRepository,
 )
 
 /** Lo que el panel muestra: una sesión, su conversación y las sesiones que lanzó. */
@@ -61,6 +72,10 @@ data class PanelSubject(
     val personas: List<PersonaSummary>,
     /** Salida de un gate abierta desde el chat (panel Terminal). */
     val gateLog: GateLog? = null,
+    /** El plan de la sesión y si está abierto en la vista Agent (docs/features/plan-review.md). */
+    val plan: PlanReview? = null,
+    val planOpen: Boolean = false,
+    val onPlanOpen: (Boolean) -> Unit = {},
 )
 
 @Composable
@@ -69,9 +84,20 @@ fun PanelBody(view: PanelView, subject: PanelSubject, deps: PanelDeps, onOpenSes
     val actions = LocalActions.current
     Box(modifier) {
         when (view) {
-            PanelView.Agent -> AgentScreenView(subject.session, subject.children, subject.personas, deps.transcripts)
+            PanelView.Agent -> {
+                val plan = subject.plan
+                if (subject.planOpen && plan != null) {
+                    PlanReviewView(plan, remember(plan.id, actions) { deps.plans.actionsFor(plan.id, actions) }, onBack = { subject.onPlanOpen(false) })
+                } else {
+                    AgentScreenView(subject.session, subject.children, subject.personas, deps.transcripts, plan = { PlanSummary(plan) { subject.onPlanOpen(true) } })
+                }
+            }
             PanelView.Terminal -> TerminalView(deps.terminal, compact, subject.gateLog)
             PanelView.Diff -> DiffView(subject.session.id, deps.workspace, refresh)
+            PanelView.Browser -> {
+                val repo = remember(subject.session.projectDir) { deps.browser(subject.session.projectDir) }
+                dev.potion.ui.browser.BrowserView(repo)
+            }
             PanelView.Environment -> EnvironmentView(
                 subject.session, subject.persona, subject.transcript.contextTokens, subject.children, subject.personas,
                 deps.workspace, refresh, onOpenSession,

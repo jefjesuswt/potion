@@ -80,6 +80,7 @@ impl DebateHost for ShellView {
 
 impl ShellView {
     pub fn load_history(&self, session_id: String, cx: &mut Context<Self>) {
+        let session_id_for_questions = session_id.clone();
         let client = Arc::clone(&self.client);
         let after_seq = self.state.transcripts.get(&session_id).map(|t| t.last_seq).filter(|&s| s > 0);
         cx.spawn(async move |this, cx| {
@@ -96,6 +97,7 @@ impl ShellView {
             }
         })
         .detach();
+        self.load_questions(Some(session_id_for_questions), None, cx);
     }
 
     pub fn refresh_on_connect(&self, cx: &mut Context<Self>) {
@@ -117,9 +119,11 @@ impl ShellView {
                 if let Some(r) = perms { v.state.permissions = r; }
                 if let Some(t) = tasks { v.state.panel.tasks = t; }
                 if let Some(c) = cards { v.state.board.cards = c; }
+                v.load_questions(None, Some(crate::protocol::questions::QuestionSetStatus::Pending), cx);
                 if let Some(sid) = v.state.active_session().map(|s| s.id.clone()) {
                     v.load_history(sid, cx);
                 }
+                v.load_plans(cx);
                 cx.notify();
             });
         })

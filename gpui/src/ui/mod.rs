@@ -1,3 +1,4 @@
+pub mod artifacts;
 pub mod board;
 pub mod chat;
 pub mod debates;
@@ -13,6 +14,7 @@ pub mod personas_evals;
 pub mod phase4_helpers;
 pub mod phase4_inputs;
 pub mod phase4_layout;
+pub mod plan;
 pub mod routines;
 pub mod routines_editor;
 pub mod routines_runs;
@@ -21,11 +23,16 @@ pub mod settings_pairing;
 pub mod settings_sections;
 pub mod shell;
 pub mod shell_actions;
+pub mod shell_artifact_actions;
 pub mod shell_board_actions;
+pub mod shell_browser_actions;
 pub mod shell_panel_actions;
 pub mod shell_phase4_actions;
 pub mod shell_phase4_more_actions;
+pub mod shell_plan_actions;
+pub mod shell_question_actions;
 pub mod shell_routine_actions;
+pub mod shell_screen;
 pub mod shell_sidebar_actions;
 pub mod shell_sync;
 pub mod sidebar;
@@ -33,6 +40,8 @@ pub mod sidebar_rows;
 pub mod sidebar_state;
 pub mod sidebar_nav;
 
+#[cfg(test)]
+mod artifacts_test;
 #[cfg(test)]
 mod mascot_test;
 #[cfg(test)]

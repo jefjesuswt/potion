@@ -1,0 +1,109 @@
+[
+  {
+    "id": "qs-clarify-1",
+    "sessionId": "s-1",
+    "personaId": "kai",
+    "source": "clarify",
+    "toolUseId": "toolu_clarify_1",
+    "title": "Clarify: notificaciones push",
+    "subtitle": "Marca una opción por pregunta. La recomendada viene marcada; deja una nota si quieres otra cosa.",
+    "questions": [
+      {
+        "id": "Q1",
+        "group": "A. Alcance",
+        "title": "¿Las notificaciones son solo de permisos o de todo lo que espera al usuario?",
+        "key": true,
+        "context": "Hoy solo `push-dispatcher.ts` avisa de permisos (`permission.requested`).",
+        "options": [
+          { "id": "a", "text": "Todo lo que espera al usuario", "detail": "Permisos, preguntas y tarjetas en review.", "recommended": true },
+          { "id": "b", "text": "Solo permisos" }
+        ]
+      },
+      {
+        "id": "Q2",
+        "group": "A. Alcance",
+        "title": "¿Qué plataformas entran en la primera versión?",
+        "multiple": true,
+        "options": [
+          { "id": "a", "text": "Android", "recommended": true },
+          { "id": "b", "text": "Escritorio (GPUI)" },
+          { "id": "c", "text": "Web" }
+        ]
+      },
+      {
+        "id": "Q3",
+        "group": "A. Alcance",
+        "title": "¿Dónde está la cuenta de ntfy que usa el hub?",
+        "options": []
+      },
+      {
+        "id": "Q4",
+        "group": "B. Diseño",
+        "title": "¿Cuánto espera el hub antes de avisar?",
+        "options": [
+          { "id": "a", "text": "Al momento", "recommended": true },
+          { "id": "b", "text": "30 segundos", "detail": "Evita avisos si respondes desde la app." },
+          { "id": "c", "text": "5 minutos" }
+        ]
+      },
+      {
+        "id": "Q5",
+        "group": "B. Diseño",
+        "title": "¿Se agrupan varios avisos de la misma sesión?",
+        "options": [
+          { "id": "a", "text": "Sí, uno por sesión", "recommended": true },
+          { "id": "b", "text": "No, uno por evento" }
+        ]
+      },
+      {
+        "id": "Q6",
+        "group": "B. Diseño",
+        "title": "¿El aviso incluye el texto de la pregunta?",
+        "key": true,
+        "options": [
+          { "id": "a", "text": "Solo el título", "detail": "No expone detalles en la pantalla de bloqueo.", "recommended": true },
+          { "id": "b", "text": "El texto completo" }
+        ]
+      },
+      {
+        "id": "Q7",
+        "group": "C. Ya decidido",
+        "title": "¿Usamos ntfy o FCM?",
+        "options": [],
+        "decided": "Decidido el 2026-11-20: ntfy (docs/decisions/0005)."
+      },
+      {
+        "id": "Q8",
+        "group": "C. Ya decidido",
+        "title": "¿Algo más que deba saber antes de empezar?",
+        "options": []
+      }
+    ],
+    "status": "pending",
+    "answers": null,
+    "createdAt": 1764062000000,
+    "resolvedAt": null
+  },
+  {
+    "id": "qs-ask-1",
+    "sessionId": "s-1",
+    "personaId": "kai",
+    "source": "ask",
+    "toolUseId": "toolu_ask_1",
+    "questions": [
+      {
+        "id": "q1",
+        "header": "Formato",
+        "title": "¿Cómo te muestro el resultado?",
+        "options": [
+          { "id": "a", "text": "Resumen", "detail": "Lo esencial", "recommended": true },
+          { "id": "b", "text": "Detallado", "detail": "Con ejemplos" }
+        ]
+      }
+    ],
+    "status": "answered",
+    "answers": { "q1": { "options": ["a"], "note": "Con enlaces a los archivos" } },
+    "createdAt": 1764061000000,
+    "resolvedAt": 1764061050000
+  }
+]

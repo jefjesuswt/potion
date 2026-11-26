@@ -1,3 +1,4 @@
+import { fakeBrowser } from "./fake-browser.ts";
 import { cpSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -40,10 +41,12 @@ export async function startTestHub(
     gateSpawn?: HubOptions["gateSpawn"];
     ptySpawn?: HubOptions["ptySpawn"];
     reflectAsk?: HubOptions["reflectAsk"];
+    browser?: ReturnType<typeof fakeBrowser>;
   } = {},
 ) {
   const dirs = opts.reuse?.dirs ?? tempHome();
   const runtime = opts.runtime ?? new FakeRuntime();
+  const browser = opts.browser ?? fakeBrowser();
   const hub = createHub({
     dbPath: opts.reuse?.dbPath ?? ":memory:",
     personasDir: dirs.personasDir,
@@ -64,8 +67,9 @@ export async function startTestHub(
     folders: opts.folders,
     github: opts.github,
     reflectAsk: opts.reflectAsk,
+    browser,
   });
   const client = await HubClient.connect(hub.url);
   if (opts.authenticate !== false) await client.request("hello", { token: TOKEN });
-  return { hub, runtime, client, ...dirs };
+  return { hub, runtime, client, browser, ...dirs };
 }

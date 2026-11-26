@@ -1,0 +1,92 @@
+//! The Agent tab of the right panel inside the real shell (docs/features/panel-agente.md).
+use crate::client::ws::HubClient;
+use crate::client::{Backoff, BoxFuture, HubConnection, HubSocket};
+use crate::protocol::models::{PermissionMode, SessionState, SessionSummary};
+use crate::protocol::persona::PersonaSummary;
+use crate::protocol::plan::PlanReview;
+use crate::protocol::terminal::{BackgroundTask, TaskStatus};
+use crate::protocol::workspace::{ChangedFile, WorkspaceChanges};
+use crate::state::app_state::AppRoute;
+use crate::state::panel_state::RightPanelTab;
+use crate::stores::InMemorySeqStore;
+use crate::ui::shell::ShellView;
+use gpui_kit::test::TestWindowExt;
+use gpui_kit::{AppContext, TestAppContext, WindowOptions};
+use std::sync::Arc;
+use std::time::Duration;
+
+struct NoSocket;
+impl HubSocket for NoSocket {
+    fn connect(&self, _: &str) -> BoxFuture<'_, Result<Box<dyn HubConnection>, String>> {
+        Box::pin(async { Err("offline".to_string()) })
+    }
+}
+
+fn plan() -> PlanReview {
+    let raw = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../protocol/examples/plan-reviews.json")).unwrap();
+    let mut list: Vec<PlanReview> = serde_json::from_str(&raw).unwrap();
+    list.remove(0)
+}
+
+fn session() -> SessionSummary {
+    SessionSummary {
+        id: "s-1".into(), persona_id: "kai".into(), project_dir: "/home/user/potion".into(), title: "README plan".into(),
+        state: SessionState::WaitingPermission, parent_session_id: None, preview: Some("Presenting the plan".into()),
+        model: "sonnet".into(), effort: None, permission_mode: PermissionMode::Plan, created_at: 1, updated_at: 2,
+    }
+}
+
+fn persona() -> PersonaSummary {
+    serde_json::from_value(serde_json::json!({"id": "kai", "name": "Kai", "role": "worker", "model": "sonnet"})).unwrap()
+}
+
+fn texts(win: &mut gpui_kit::Window, cx: &mut gpui_kit::App) -> Vec<String> {
+    win.render_frame(cx);
+    gpui_kit::base::test_support::texts(win).into_iter().filter(|t| t.visible()).map(|t| t.text().to_string()).collect()
+}
+
+#[gpui_kit::test]
+fn agent_tab_summarises_the_session_and_opens_the_plan_in_the_panel(cx: &mut TestAppContext) {
+    cx.update(gpui_kit::init);
+    let client = HubClient::new(Arc::new(NoSocket), None, Arc::new(InMemorySeqStore::new(None)), Backoff::default(), Duration::from_secs(5));
+    let (w, view) = cx.update(|cx| {
+        gpui_kit::open_window(WindowOptions::default(), cx, move |window, cx| cx.new(|cx| ShellView::new(client, window, cx))).unwrap()
+    });
+    view.update(cx, |v, cx| {
+        v.state.personas = vec![persona()];
+        v.state.sessions = vec![session()];
+        v.state.route = AppRoute::Chat { session_id: Some("s-1".into()), persona_id: None };
+        v.state.plans.upsert(plan());
+        v.state.panel.tab = RightPanelTab::Agent;
+        v.state.panel.changes = Some(WorkspaceChanges {
+            project_dir: "/home/user/potion".into(), is_git: true, branch: Some("feat/readme".into()),
+            files: vec![
+                ChangedFile { path: "README.md".into(), status: "A".into(), added: 38, removed: 0 },
+                ChangedFile { path: "math.ts".into(), status: "M".into(), added: 3, removed: 3 },
+            ],
+        });
+        v.state.panel.tasks = vec![BackgroundTask { session_id: "s-1".into(), task_id: "b1".into(), description: "bun test --watch".into(), status: TaskStatus::Running, started_at: 1, ended_at: None }];
+        cx.notify();
+    });
+    cx.update_window(w, |_, win, cx| {
+        let t = texts(win, cx);
+        for want in ["Now", "Environment", "Context", "Plan", "Changes", "Tasks", "Waiting for your review", "+41", "−3"] {
+            assert!(t.iter().any(|s| s == want), "missing {want}: {t:?}");
+        }
+    })
+    .unwrap();
+    // `agent_plan_row` is a clickable row (not a Button), which the test support can't click.
+    view.update(cx, |v, cx| crate::ui::plan::PlanHost::on_open_plan(v, "plan-1".into(), cx));
+    view.read_with(cx, |v, _| {
+        assert_eq!(v.state.plans.open.as_ref().map(|d| d.plan_id.as_str()), Some("plan-1"));
+        assert_eq!(v.state.panel.tab, RightPanelTab::Agent, "the plan opens in the panel, not in the centre");
+    });
+    cx.update_window(w, |_, win, cx| {
+        win.render_frame(cx);
+        assert!(win.try_find("plan_approve").is_some(), "the plan document is in the panel");
+        assert!(win.try_find("plan_open_plan-1").is_some(), "the chat (with its plan card) stays in the centre");
+        win.click("plan_back", cx);
+    })
+    .unwrap();
+    view.read_with(cx, |v, _| assert!(v.state.plans.open.is_none()));
+}

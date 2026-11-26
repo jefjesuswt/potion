@@ -31,6 +31,8 @@ pub trait SidebarHost: Sized + 'static {
     fn on_open_personas(&mut self, window: &mut Window, cx: &mut Context<Self>);
     fn on_open_routines(&mut self, window: &mut Window, cx: &mut Context<Self>);
     fn on_open_memory(&mut self, window: &mut Window, cx: &mut Context<Self>);
+    /// The Artifacts page: what agents published, in every project.
+    fn on_open_artifacts(&mut self, cx: &mut Context<Self>);
     fn on_open_settings(&mut self, window: &mut Window, cx: &mut Context<Self>);
     fn on_open_permissions(&mut self, cx: &mut Context<Self>);
     fn on_open_settings_at(&mut self, section: crate::state::app_state::SettingsSection, window: &mut Window, cx: &mut Context<Self>);
@@ -191,8 +193,15 @@ fn list<V: SidebarHost>(host: &V, state: &AppState, c: PotionColors, cx: &mut Co
         );
         for s in &g.sessions {
             let sid = s.id.clone();
-            let waiting = state.permissions.iter().filter(|p| p.session_id == s.id).count();
-            let subtitle = if waiting > 0 { format!("{} ({waiting})", tr("Waiting for permission")) } else { session_subtitle(s) };
+            let asking = state.questions.pending_for(&s.id);
+            let waiting = state.permissions.iter().filter(|p| p.session_id == s.id).count() + asking;
+            let subtitle = if asking > 0 {
+                format!("{} ({waiting})", tr("Waiting for your answer"))
+            } else if waiting > 0 {
+                format!("{} ({waiting})", tr("Waiting for permission"))
+            } else {
+                session_subtitle(s)
+            };
             out.push(
                 session_row(
                     gpui_kit::ElementId::Name(format!("session_row_{}", s.id).into()),

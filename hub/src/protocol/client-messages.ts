@@ -5,9 +5,12 @@ import { DEBATE_MAX_TURNS } from "./debate.ts";
 import { PersonaProfile, UserProfile } from "./persona-config.ts";
 import { SessionSettings } from "./session-settings.ts";
 import { TaskMessages, TerminalMessages } from "./terminal.ts";
+import { BrowserMessages } from "./browser.ts";
 import { EvalMessages } from "./eval.ts";
 import { RoutineMessages } from "./routine.ts";
 import { MemoryMessages } from "./memory.ts";
+import { PlanMessages } from "./plan.ts";
+import { QuestionMessages } from "./questions.ts";
 
 /** Mensajes app → hub. Cada uno va en un sobre `{ type, id, payload }` y se responde con `ack` o `error`. */
 export const ClientMessages = {
@@ -139,6 +142,9 @@ export const ClientMessages = {
   ...EvalMessages,
   ...RoutineMessages,
   ...MemoryMessages,
+  ...PlanMessages,
+  ...QuestionMessages,
+  ...BrowserMessages,
 } as const;
 
 export type ClientMessageType = keyof typeof ClientMessages;

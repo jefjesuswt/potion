@@ -1,5 +1,7 @@
 package dev.potion.ui.components
 
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -45,6 +47,8 @@ fun PromptField(
     textStyle: TextStyle = MaterialTheme.typography.bodyLarge,
     maxHeight: Dp = 240.dp,
     onKey: (Key) -> Boolean = { false },
+    /** Para darle el foco al abrir (p. ej. la caja de comentario de un plan). */
+    focusRequester: FocusRequester? = null,
     actions: @Composable ColumnScope.() -> Unit,
 ) {
     val c = Potion.colors
@@ -57,7 +61,7 @@ fun PromptField(
                 enabled = enabled,
                 textStyle = textStyle.copy(color = c.fg),
                 cursorBrush = SolidColor(c.fg),
-                modifier = Modifier.fillMaxWidth().testTag(tag).onPreviewKeyEvent { e ->
+                modifier = Modifier.fillMaxWidth().testTag(tag).then(focusRequester?.let { Modifier.focusRequester(it) } ?: Modifier).onPreviewKeyEvent { e ->
                     when {
                         e.type != KeyEventType.KeyDown -> false
                         onKey(e.key) -> true

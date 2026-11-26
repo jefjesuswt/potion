@@ -41,6 +41,8 @@ impl PanelHost for ShellView {
                     self.open_terminal_session(cx);
                 }
             }
+            RightPanelTab::Agent => self.on_refresh_changes(cx),
+            RightPanelTab::Browser => self.open_browser_pane(false, cx),
             RightPanelTab::Closed => {}
         }
         cx.notify();

@@ -46,11 +46,24 @@ internal fun NavScreen(
         NavItem.Board -> BoardRoute(boardDeps, personas, recentFolders, wide, onBack, onOpenSession)
         NavItem.Permissions -> {
             val pending by graph.permissions.pending.collectAsState()
+            val questionSets by graph.questions.sets.collectAsState()
             PermissionsScreen(
                 pending, personas, sessions,
                 onRespond = { req, decision, remember -> actions.run { graph.permissions.respond(req.requestId, decision, remember) } },
                 onOpenSession = onOpenSession, onBack = onBack,
+                questions = questionSets.filter { it.status == dev.potion.shared.protocol.QuestionSetStatus.Pending },
             )
+        }
+        NavItem.Artifacts -> {
+            var open by remember { mutableStateOf<dev.potion.shared.protocol.Artifact?>(null) }
+            val dirs = remember(sessions) { sessions.map { it.projectDir }.distinct() }
+            val current = open
+            if (current == null) {
+                dev.potion.ui.artifacts.ArtifactsScreen(graph.artifacts, dirs, onOpen = { open = it }, onBack = onBack)
+            } else {
+                BackHandlerCompat { open = null }
+                dev.potion.ui.artifacts.ArtifactViewer(current, graph.artifacts, graph::browser, onBack = { open = null })
+            }
         }
         NavItem.Evals, NavItem.Skills, NavItem.Settings -> {
             val endpoint by graph.endpoint.collectAsState()
@@ -73,7 +86,7 @@ internal fun NavScreen(
 
 /** La sección del panel de ajustes que abre cada entrada del pie; null = es una pantalla propia. */
 internal fun NavItem.settingsSection(): SettingsSection? = when (this) {
-    NavItem.Board, NavItem.Permissions -> null
+    NavItem.Board, NavItem.Permissions, NavItem.Artifacts -> null
     NavItem.Evals -> SettingsSection.Evals
     NavItem.Skills -> SettingsSection.Skills
     NavItem.Settings -> SettingsSection.General

@@ -1,6 +1,8 @@
 use super::board_state::BoardState;
 use super::panel_state::PanelState;
 use super::phase4_state::Phase4State;
+use super::plan_state::PlanState;
+use super::questions_state::QuestionsState;
 use super::transcript::Transcript;
 use crate::client::ConnectionState;
 use crate::protocol::debate::Debate;
@@ -23,6 +25,12 @@ pub enum AppRoute {
     Personas,
     Routines,
     Memory,
+    Artifacts,
+    /// One artifact in the viewer (its own browser, not the project's).
+    ArtifactView {
+        project_dir: String,
+        name: String,
+    },
     Permissions,
     Settings,
 }
@@ -96,6 +104,9 @@ pub struct AppState {
     pub panel: PanelState,
     pub board: BoardState,
     pub phase4: Phase4State,
+    pub plans: PlanState,
+    pub questions: QuestionsState,
+    pub artifacts: crate::state::artifacts_state::ArtifactsState,
 }
 
 impl AppState {
@@ -115,6 +126,9 @@ impl AppState {
             panel: PanelState::default(),
             board: BoardState::default(),
             phase4: Phase4State::default(),
+            plans: PlanState::default(),
+            questions: QuestionsState::default(),
+            artifacts: Default::default(),
         }
     }
 
@@ -248,6 +262,18 @@ impl AppState {
             HubMessage::RoutineChanged(routine) => self.phase4.upsert_routine(routine),
             HubMessage::RoutineDeleted { routine_id } => self.phase4.remove_routine(&routine_id),
             HubMessage::MemoryProposalChanged(proposal) => self.phase4.upsert_proposal(proposal),
+            HubMessage::PlanChanged(plan) => self.plans.upsert(plan),
+            HubMessage::QuestionsChanged(set) => self.questions.upsert(set),
+            HubMessage::BrowserChanged(state) => {
+                self.artifacts.apply_state(&state);
+                self.panel.browser.apply_state(state);
+            }
+            HubMessage::BrowserFrame(frame) => {
+                if !self.artifacts.apply_frame(&frame) {
+                    self.panel.browser.apply_frame(frame);
+                }
+            }
+            HubMessage::ArtifactChanged(artifact) => self.artifacts.upsert(artifact),
             HubMessage::Notice { level, message } => {
                 effects.notice = Some((level, message));
             }

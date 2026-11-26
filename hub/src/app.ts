@@ -25,6 +25,8 @@ import { DebateRepository } from "./store/debate-repository.ts";
 import { RoutineRepository } from "./store/routine-repository.ts";
 import { MemoryProposalRepository } from "./store/memory-proposal-repository.ts";
 import { MemoryReflector } from "./personas/memory-reflector.ts";
+import { createQuestions } from "./questions/create-questions.ts";
+import { questionHandlers } from "./api/question-handlers.ts";
 import { RoutineService } from "./routines/routine-service.ts";
 import type { AskModel } from "./runtime/cheap-model.ts";
 import { resolveRuntimeLimits } from "./config/config.ts";
@@ -64,6 +66,14 @@ import { PushDispatcher, type PushDetail } from "./push/push-dispatcher.ts";
 import type { PushNotifier } from "./push/push-notifier.ts";
 import { PairingPinStore, pairRoute } from "./pairing/pairing-pin.ts";
 import { resolveReachableWsUrl } from "./pairing/pairing-url.ts";
+import { startPlanReviews } from "./plans/plan-reviews.ts";
+import type { PlanFiles } from "./plans/plan-files.ts";
+import { planHandlers } from "./api/plan-handlers.ts";
+import { createBrowserModule } from "./browser/browser-module.ts";
+import { browserHandlers } from "./api/browser-handlers.ts";
+import type { LaunchChromium } from "./browser/chromium-process.ts";
+import type { Cdp } from "./browser/cdp-client.ts";
+import type { Screenshot } from "./artifacts/artifact-thumbnails.ts";
 
 export type PushOptions = { notifier: PushNotifier; secret: string; hubUrl: string; detail: PushDetail };
 
@@ -103,6 +113,10 @@ export type HubOptions = {
   titleModels?: TitleModel[];
   /** Solo tests: mock del modelo para el paso `reflect`. */
   reflectAsk?: AskModel;
+  /** Solo tests: dónde se copian las versiones de los planes (por defecto, `<proyecto>/.potion/plans`). */
+  planFiles?: PlanFiles;
+  /** Solo tests: Chromium y CDP falsos para el navegador compartido. */
+  browser?: { launch: LaunchChromium; connect: (port: number) => Promise<Cdp>; screenshot?: Screenshot };
 };
 
 /** Roles que trae el repo (roles/*.yaml), relativos a este archivo. */
@@ -129,6 +143,10 @@ export function createHub(o: HubOptions) {
     return p ? settingsFor(p) : { model: FALLBACK_MODELS[1]!.value, effort: null, permissionMode: "default" };
   });
   const permissions = new PermissionBroker(permissionsRepo, bus);
+  // SessionStatus y SessionService se crean después: el broker los usa por cierre.
+  let sessions: SessionService | undefined;
+  let status: SessionStatus | undefined;
+  const questions = createQuestions({ db, bus, permissions, signal: (id, s) => status?.signal(id, s), send: (id, text) => sessions?.send(id, text, "queue") });
   const quota = new QuotaMeter(bus);
   const home = o.home ?? dirname(o.personasDir);
   const userProfile = new UserProfileFile(join(home, "USER.md"));
@@ -138,7 +156,7 @@ export function createHub(o: HubOptions) {
   let router: Router | undefined;
   const worktrees = new WorktreeManager(join(home, "worktrees"));
   const roles = new RoleRepository(o.rolesDirs ?? [join(home, "roles"), BUNDLED_ROLES_DIR]);
-  const toolset = new HubToolset({ dispatch: (type, payload, ctx) => router!.dispatch(type, payload, ctx), queries: sessionQueries, worktrees });
+  const toolset = new HubToolset({ dispatch: (type, payload, ctx) => router!.dispatch(type, payload, ctx), queries: sessionQueries, worktrees, questions });
   // Los modelos de otros runtimes tardan unos segundos (opencode los lee de su CLI): `models.list` los
   // espera, o la app que se conecta justo al arrancar el hub se quedaría solo con los de Claude.
   // Si fallan, se sigue sin ellos.
@@ -149,10 +167,14 @@ export function createHub(o: HubOptions) {
     )),
   ).then(() => {});
   const runtimes = new RuntimeRegistry({ claude: o.runtime, ...o.extraRuntimes });
-  const status = new SessionStatus(sessionsRepo, bus);
+  status = new SessionStatus(sessionsRepo, bus);
   const backgroundTasks = new BackgroundTasks(bus);
   const terminals = new TerminalService(o.ptySpawn ?? bunPty, bus);
-  const sessions = new SessionService({
+  const plans = startPlanReviews(db, bus, sessionsRepo, o.planFiles);
+  // El Chromium del hub corre en esta máquina: 0.0.0.0 no es una dirección a la que ir.
+  const hubOrigin = () => `http://${["0.0.0.0", "::"].includes(o.host) ? "127.0.0.1" : o.host}:${server.port}`;
+  const browser = createBrowserModule({ home, bus, origin: hubOrigin, ...o.browser });
+  sessions = new SessionService({
     sessions: sessionsRepo,
     personas,
     runtimes,
@@ -163,8 +185,8 @@ export function createHub(o: HubOptions) {
       new CapacityGuard(resolveRuntimeLimits(o.maxConcurrentSessions, o.runtimeLimits), o.minFreeMemoryMb, o.memoryProbe, o.maxConcurrentSessions),
       bus,
     ),
-    bridge: new RuntimeEventBridge({ status, recorder, sessions: sessionsRepo, quota, permissions, bus, models, tasks: backgroundTasks }),
-    specs: new LaunchSpecBuilder(roles, toolset, userProfile),
+    bridge: new RuntimeEventBridge({ status, recorder, sessions: sessionsRepo, quota, permissions, questions, bus, models, tasks: backgroundTasks, plans }),
+    specs: new LaunchSpecBuilder(roles, toolset, userProfile, browser.sessionMcp),
     interruptTurnEndTimeoutMs: o.interruptTurnEndTimeoutMs,
     chatsDir: join(home, "chats"),
   });
@@ -244,6 +266,7 @@ export function createHub(o: HubOptions) {
     .register(modelHandlers(models, runtimes))
     .register(changesHandlers(sessionQueries, git))
     .register(permissionHandlers(permissions))
+    .register(questionHandlers(questions))
     .register(boardHandlers(board, evidenceLinks, review, gates, arena))
     .register(harnessHandlers(gates, harnessFile))
     .register(debateHandlers(debates))
@@ -252,11 +275,13 @@ export function createHub(o: HubOptions) {
     .register(evalHandlers(evals))
     .register(routineHandlers(routines))
     .register(memoryHandlers(reflector))
+    .register(planHandlers(plans))
+    .register(browserHandlers({ ...browser, bus, origin: hubOrigin }))
     .register(workspaceHandlers(o.folders ?? new FolderBrowser(), o.github ?? new GithubRepos(), new FileSearch()))
     .register({ "pairing.info": () => ({ wsUrl: pairingUrl().wsUrl, ...pairingPins.create() }) });
 
   const presence = new Presence();
-  const routes: HttpRoute[] = [evidenceLinks.route(), pairRoute(pairingPins)];
+  const routes: HttpRoute[] = [evidenceLinks.route(), pairRoute(pairingPins), ...browser.routes];
   if (o.push) {
     const signer = new ActionSigner(o.push.secret);
     routes.push(permissionActionRoute(permissions, signer));
@@ -275,13 +300,14 @@ export function createHub(o: HubOptions) {
   const server = startWsServer({ router, tokens: o.tokens, bus, events, permissions, quota, presence, routes, helloTimeoutMs: o.helloTimeoutMs }, o.host, o.port);
 
   return {
-    server, sessions, queries: sessionQueries, board, debates, routines, reflector, bus,
+    server, sessions, queries: sessionQueries, board, debates, routines, reflector, plans, bus,
     url: `ws://${server.hostname}:${server.port}/ws`,
     createPairing: () => ({ ...pairingUrl(), ...pairingPins.create() }),
     async close() {
       routines.stop();
       sessions.stopAll();
       terminals.closeAll();
+      browser.browsers.closeAll();
       // ponytail: tope de espera. En Bun 1.3.14 para Windows, stop() no resuelve nunca si el servidor
       // cerró antes una conexión (4001/4003), aunque el puerto queda libre al momento. Quitar si Bun lo arregla.
       await Promise.race([server.stop(true), Bun.sleep(STOP_TIMEOUT_MS)]);

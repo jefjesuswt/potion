@@ -97,8 +97,12 @@ describe("roles", () => {
 
     await t.client.request("session.start", { personaId: "kai", projectDir: t.projectDir });
     const kai = t.runtime.last.spec;
-    expect(kai.hubTools!.map((h) => h.name).sort()).toEqual(["board_get", "card_comment", "card_move", "evidence_attach", "harness_run", "memory_write", "user_profile_write"]);
+    expect(kai.hubTools!.map((h) => h.name).sort()).toEqual(["artifact_publish", "board_get", "card_comment", "card_move", "clarify", "evidence_attach", "harness_run", "memory_write", "user_profile_write"]);
     expect(kai.systemPromptAppend).toContain("Nunca das tu propio trabajo por verificado");
+    // El rol trae `browser`: chrome-devtools-mcp apuntando al Chromium del proyecto (0042).
+    expect(kai.mcpServers?.browser?.args).toEqual(expect.arrayContaining(["--browserUrl", "http://127.0.0.1:9999"]));
+    expect(kai.systemPromptAppend).toContain("Navegador compartido");
+    expect(ada.mcpServers?.browser).toBeDefined();
   });
 
   test("un override en ~/.potion/roles gana al rol del repo; un rol inválido o desconocido no da herramientas", () => {

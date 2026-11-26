@@ -19,15 +19,17 @@ enum Nav {
     Permissions,
     Routines,
     Memory,
+    Artifacts,
     Settings,
 }
 
-/// Five rows like Compose; Evals and Skills & MCP live inside Settings so the list keeps its height.
-const ITEMS: [(Nav, &str, &str, &str); 5] = [
+/// Compose's five rows plus Artifacts; Evals and Skills & MCP live inside Settings so the list keeps its height.
+const ITEMS: [(Nav, &str, &str, &str); 6] = [
     (Nav::Board, "nav_board", "board", "Board"),
     (Nav::Permissions, "nav_permissions", "shield", "Permissions"),
     (Nav::Routines, "nav_routines", "clock", "Routines"),
     (Nav::Memory, "nav_memory", "brain", "Memory"),
+    (Nav::Artifacts, "nav_artifacts", "file", "Artifacts"),
     (Nav::Settings, "nav_settings", "settings", "Settings"),
 ];
 
@@ -40,11 +42,12 @@ pub fn nav_footer<V: SidebarHost>(state: &AppState, ui: &SidebarUi, cx: &mut Con
         AppRoute::Permissions => Some(Nav::Permissions),
         AppRoute::Routines => Some(Nav::Routines),
         AppRoute::Memory => Some(Nav::Memory),
+        AppRoute::Artifacts | AppRoute::ArtifactView { .. } => Some(Nav::Artifacts),
         AppRoute::Settings => Some(Nav::Settings),
         _ => None,
     };
     let to_confirm = state.board.cards.iter().filter(|card| card.status == CardStatus::Verified).count();
-    let waiting = state.permissions.len();
+    let waiting = state.permissions.len() + state.questions.pending().count();
     let badge = |nav: Nav| match nav {
         Nav::Board if to_confirm > 0 => Some(pill(format!("{to_confirm} {}", tr("to confirm")), c.ok, c.ok_bg)),
         Nav::Permissions if waiting > 0 => Some(pill(format!("{waiting} {}", tr("waiting")), c.warn, c.warn_bg)),
@@ -71,6 +74,7 @@ pub fn nav_footer<V: SidebarHost>(state: &AppState, ui: &SidebarUi, cx: &mut Con
                                     Nav::Permissions => view.on_open_permissions(cx),
                                     Nav::Routines => view.on_open_routines(window, cx),
                                     Nav::Memory => view.on_open_memory(window, cx),
+                                    Nav::Artifacts => view.on_open_artifacts(cx),
                                     Nav::Settings => view.on_open_settings_at(SettingsSection::General, window, cx),
                                 }
                             }))

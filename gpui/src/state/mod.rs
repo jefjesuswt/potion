@@ -1,8 +1,12 @@
 pub mod app_state;
+pub mod artifacts_state;
 pub mod board_state;
+pub mod browser_state;
 pub mod panel_state;
 pub mod phase4_state;
 pub mod pipeline;
+pub mod plan_state;
+pub mod questions_state;
 pub mod transcript;
 
 #[cfg(test)]

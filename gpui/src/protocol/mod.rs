@@ -1,10 +1,13 @@
 pub mod board;
+pub mod browser;
 pub mod board_requests;
 pub mod debate;
 pub mod eval;
 pub mod memory;
 pub mod models;
 pub mod persona;
+pub mod plan;
+pub mod questions;
 pub mod requests;
 pub mod routine;
 pub mod session;
@@ -17,6 +20,8 @@ mod fixtures_test;
 use board::Card;
 use debate::Debate;
 use memory::MemoryProposal;
+use plan::PlanReview;
+use questions::QuestionSet;
 use models::{NoticeLevel, PermissionRequest, PermissionResolution, Quota, SessionState};
 use routine::Routine;
 use serde::{Deserialize, Serialize};
@@ -93,6 +98,11 @@ pub enum HubMessage {
         routine_id: String,
     },
     MemoryProposalChanged(MemoryProposal),
+    PlanChanged(PlanReview),
+    QuestionsChanged(QuestionSet),
+    BrowserChanged(browser::BrowserState),
+    BrowserFrame(browser::BrowserFrame),
+    ArtifactChanged(browser::Artifact),
     Unknown(String),
 }
 
@@ -254,6 +264,11 @@ pub fn decode_hub_message(text: &str) -> Result<HubMessage, serde_json::Error> {
         "memory.proposal.changed" => Ok(HubMessage::MemoryProposalChanged(serde_json::from_value(
             p,
         )?)),
+        "plan.changed" => Ok(HubMessage::PlanChanged(serde_json::from_value(p)?)),
+        "questions.changed" => Ok(HubMessage::QuestionsChanged(serde_json::from_value(p)?)),
+        "browser.changed" => Ok(HubMessage::BrowserChanged(serde_json::from_value(p)?)),
+        "browser.frame" => Ok(HubMessage::BrowserFrame(serde_json::from_value(p)?)),
+        "artifact.changed" => Ok(HubMessage::ArtifactChanged(serde_json::from_value(p)?)),
         other => Ok(HubMessage::Unknown(other.to_string())),
     }
 }

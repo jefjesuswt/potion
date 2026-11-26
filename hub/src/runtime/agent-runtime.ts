@@ -1,5 +1,5 @@
 import type { ZodRawShape } from "zod";
-import type { ModelOption, Quota, RuntimeUsage, SessionEvent, SessionSettings, SlashCommand, TaskOutput } from "../protocol/index.ts";
+import type { ModelOption, QuestionAnswers, QuestionDraft, Quota, RuntimeUsage, SessionEvent, SessionSettings, SlashCommand, TaskOutput } from "../protocol/index.ts";
 import type { Persona } from "../personas/persona.ts";
 
 /**
@@ -10,8 +10,11 @@ export type HubTool = {
   name: string;
   description: string;
   input: ZodRawShape;
-  run(args: Record<string, unknown>): Promise<{ text: string; isError?: boolean }>;
+  run(args: Record<string, unknown>, call?: HubToolCall): Promise<{ text: string; isError?: boolean }>;
 };
+
+/** Lo que el runtime sabe de una llamada: su cancelación y el id del tool_use (si lo da). */
+export type HubToolCall = { signal?: AbortSignal; toolUseId?: string };
 
 /** Lo que el runtime necesita para arrancar una sesión de agente. */
 export type RuntimeStartSpec = {
@@ -26,6 +29,8 @@ export type RuntimeStartSpec = {
   extraDeniedTools?: string[];
   /** Herramientas del hub que el agente puede usar. */
   hubTools?: HubTool[];
+  /** Servidores MCP externos por stdio (p. ej. el navegador compartido), por nombre. No piden permiso. */
+  mcpServers?: Record<string, { command: string; args: string[] }>;
 };
 
 export type PermissionAsk = {
@@ -42,7 +47,8 @@ export type PermissionAsk = {
 };
 
 export type PermissionAnswer =
-  | { behavior: "allow"; remember?: boolean }
+  /** `updatedInput`: la entrada con la que corre la herramienta (p. ej. el plan editado de ExitPlanMode). */
+  | { behavior: "allow"; remember?: boolean; updatedInput?: Record<string, unknown> }
   | { behavior: "deny"; message: string };
 
 /** Un comando en segundo plano que empezó o cambió de estado. Lo que no cambia, se omite. */
@@ -55,6 +61,8 @@ export interface RuntimeCallbacks {
   onQuota(quota: Quota): void;
   onExit(error?: string): void;
   askPermission(ask: PermissionAsk, signal: AbortSignal): Promise<PermissionAnswer>;
+  /** Preguntas al usuario (AskUserQuestion). null: caducaron sin respuesta. Sin esto, van como permiso. */
+  askQuestions?(draft: QuestionDraft, signal: AbortSignal): Promise<QuestionAnswers | null>;
   /** Modelos que el runtime sabe usar (opcional: solo si puede consultarlos). */
   onModels?(models: ModelOption[]): void;
   /** Tareas en segundo plano (opcional), con cómo leer su salida o detenerlas mientras la sesión vive. */
