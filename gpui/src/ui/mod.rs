@@ -27,6 +27,7 @@ pub mod shell_panel_actions;
 pub mod shell_phase4_actions;
 pub mod shell_phase4_more_actions;
 pub mod shell_plan_actions;
+pub mod shell_question_actions;
 pub mod shell_routine_actions;
 pub mod shell_sidebar_actions;
 pub mod shell_sync;

@@ -42,6 +42,7 @@ pub struct ShellView {
     pub plan_inputs: PlanInputs,
     pub sidebar: SidebarUi,
     pub terminal_focus: FocusHandle,
+    pub question_inputs: crate::ui::chat::question_inputs::QuestionInputs,
     _activation_sub: Subscription,
 }
 
@@ -128,6 +129,7 @@ impl ShellView {
             plan_inputs,
             sidebar: SidebarUi::new(window, cx),
             terminal_focus: cx.focus_handle(),
+            question_inputs: Default::default(),
             _activation_sub: activation_sub,
         };
         crate::theme::apply_component_theme(view.state.dark_mode, cx);
@@ -151,7 +153,8 @@ impl ShellView {
 }
 
 impl Render for ShellView {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.question_inputs.ensure(&self.state.questions, window, cx);
         let c = theme_colors(self.state.dark_mode);
         let is_disconnected = matches!(self.state.connection, ConnectionState::Disconnected { .. });
         let retry_client = Arc::clone(&self.client);
@@ -189,6 +192,10 @@ impl Render for ShellView {
                         .collect(),
                     None => Vec::new(),
                 };
+                let questions = match session {
+                    Some(s) => crate::ui::chat::questions::question_cards(&self.state.questions, &self.question_inputs, &s.id, persona, self.state.dark_mode, cx),
+                    None => Default::default(),
+                };
                 render_chat_area(
                     self,
                     session,
@@ -196,6 +203,7 @@ impl Render for ShellView {
                     transcript,
                     &perms,
                     session.and_then(|s| self.state.plans.for_session(&s.id)),
+                    questions,
                     &self.state.models,
                     self.state.dark_mode,
                     cx,

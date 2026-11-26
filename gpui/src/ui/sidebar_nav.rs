@@ -44,7 +44,7 @@ pub fn nav_footer<V: SidebarHost>(state: &AppState, ui: &SidebarUi, cx: &mut Con
         _ => None,
     };
     let to_confirm = state.board.cards.iter().filter(|card| card.status == CardStatus::Verified).count();
-    let waiting = state.permissions.len();
+    let waiting = state.permissions.len() + state.questions.pending().count();
     let badge = |nav: Nav| match nav {
         Nav::Board if to_confirm > 0 => Some(pill(format!("{to_confirm} {}", tr("to confirm")), c.ok, c.ok_bg)),
         Nav::Permissions if waiting > 0 => Some(pill(format!("{waiting} {}", tr("waiting")), c.warn, c.warn_bg)),

@@ -9,6 +9,9 @@ import androidx.compose.ui.unit.dp
 import dev.potion.shared.protocol.PermissionDecision
 import dev.potion.shared.protocol.PermissionRequest
 import dev.potion.shared.protocol.PersonaSummary
+import dev.potion.shared.protocol.QuestionSet
+import dev.potion.ui.components.SecondaryPill
+import androidx.compose.ui.platform.testTag
 import dev.potion.shared.protocol.SessionSummary
 import dev.potion.ui.chat.PermissionCard
 import dev.potion.ui.chat.modeLabel
@@ -32,8 +35,10 @@ fun PermissionsScreen(
     onRespond: (PermissionRequest, PermissionDecision, remember: Boolean) -> Unit,
     onOpenSession: (String) -> Unit,
     onBack: (() -> Unit)?,
+    /** Preguntas del agente pendientes: se responden en su chat (docs/features/clarify.md). */
+    questions: List<QuestionSet> = emptyList(),
 ) {
-    Page("Permissions", waitingLine(pending.size), onBack) {
+    Page("Permissions", waitingLine(pending.size + questions.size), onBack) {
         if (pending.isEmpty()) Text("Nothing is waiting for your approval.", Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.bodyMedium)
         pending.forEach { req ->
             val session = sessions.firstOrNull { it.id == req.sessionId }
@@ -41,6 +46,14 @@ fun PermissionsScreen(
                 req, onRespond = { d, r -> onRespond(req, d, r) }, persona = personas.firstOrNull { it.id == req.personaId },
                 subtitle = session?.let { "${sessionLabel(it)} · open session" }, onSubtitle = session?.let { { onOpenSession(it.id) } },
             )
+        }
+        if (questions.isNotEmpty()) PageSection("Questions waiting") {
+            questions.forEach { set ->
+                val who = personas.firstOrNull { it.id == set.personaId }?.name ?: set.personaId
+                SettingRow(set.title ?: "Questions for you", "$who · ${set.questions.count { it.decided == null }} questions") {
+                    SecondaryPill("Answer", { onOpenSession(set.sessionId) }, Modifier.testTag("open_questions_${set.id}"))
+                }
+            }
         }
         PageSection("Default mode per persona", "New sessions start in this mode. You can change it per session from the chat.") {
             if (personas.isEmpty()) SettingRow("No personas yet", "Create one with + to configure default permission modes.")

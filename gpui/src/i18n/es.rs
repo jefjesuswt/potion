@@ -260,5 +260,24 @@ pub const ENTRIES: &[(&str, &str)] = &[
 ];
 
 pub fn lookup(en: &str) -> Option<&'static str> {
-    ENTRIES.iter().find(|(k, _)| *k == en).map(|(_, v)| *v)
+    ENTRIES.iter().chain(QUESTIONS).find(|(k, _)| *k == en).map(|(_, v)| *v)
 }
+
+/// Agent questions (docs/features/clarify.md); kept apart so parallel branches don't collide in ENTRIES.
+const QUESTIONS: &[(&str, &str)] = &[
+    ("{} has questions for you", "{} tiene preguntas para ti"),
+    ("{} questions", "{} preguntas"),
+    ("Answer", "Responder"),
+    ("Answered", "Respondidas"),
+    ("Decided", "Decidida"),
+    ("Expired", "Caducadas"),
+    ("No answer", "Sin respuesta"),
+    ("Note (optional) or your own answer", "Nota (opcional) u otra respuesta"),
+    ("Other: I'll write it below", "Otra: la escribo abajo"),
+    ("Questions for you", "Preguntas para ti"),
+    ("Questions waiting", "Preguntas esperando"),
+    ("Recommended", "Recomendada"),
+    ("Send answers", "Enviar respuestas"),
+    ("Waiting for your answer", "Esperando tu respuesta"),
+    ("Your answer", "Tu respuesta"),
+];

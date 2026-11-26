@@ -6,6 +6,7 @@ pub mod memory;
 pub mod models;
 pub mod persona;
 pub mod plan;
+pub mod questions;
 pub mod requests;
 pub mod routine;
 pub mod session;
@@ -19,6 +20,7 @@ use board::Card;
 use debate::Debate;
 use memory::MemoryProposal;
 use plan::PlanReview;
+use questions::QuestionSet;
 use models::{NoticeLevel, PermissionRequest, PermissionResolution, Quota, SessionState};
 use routine::Routine;
 use serde::{Deserialize, Serialize};
@@ -96,6 +98,7 @@ pub enum HubMessage {
     },
     MemoryProposalChanged(MemoryProposal),
     PlanChanged(PlanReview),
+    QuestionsChanged(QuestionSet),
     Unknown(String),
 }
 
@@ -258,6 +261,7 @@ pub fn decode_hub_message(text: &str) -> Result<HubMessage, serde_json::Error> {
             p,
         )?)),
         "plan.changed" => Ok(HubMessage::PlanChanged(serde_json::from_value(p)?)),
+        "questions.changed" => Ok(HubMessage::QuestionsChanged(serde_json::from_value(p)?)),
         other => Ok(HubMessage::Unknown(other.to_string())),
     }
 }

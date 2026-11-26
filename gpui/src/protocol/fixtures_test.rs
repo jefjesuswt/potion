@@ -115,6 +115,9 @@ fn parses_all_15_protocol_examples_strictly() {
     assert_eq!(plans[1].versions[1].author, PlanAuthor::User);
     let version: PlanVersion = read_example("plan-version.json");
     assert!(version.text.contains("```bash"));
+    let question_sets: Vec<super::questions::QuestionSet> = read_example("question-sets.json");
+    assert_eq!(question_sets.iter().map(|s| s.questions.len()).collect::<Vec<_>>(), vec![8, 1]);
+    assert_eq!(question_sets[1].answers.as_ref().unwrap()["q1"].note, "Con enlaces a los archivos");
 
     let events: Vec<SessionEventEnvelope> = read_example("session-events.json");
     let kinds: HashSet<&'static str> = events

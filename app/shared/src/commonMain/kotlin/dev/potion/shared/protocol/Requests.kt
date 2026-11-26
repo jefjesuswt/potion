@@ -142,6 +142,8 @@ object Requests {
     val PlanEdit = Request("plan.edit", PlanEditPayload.serializer(), PlanReview.serializer())
     val PlanApprove = Request("plan.approve", PlanIdPayload.serializer(), PlanReview.serializer())
     val PlanRequestChanges = Request("plan.requestChanges", PlanRequestChangesPayload.serializer(), PlanReview.serializer())
+    val QuestionsList = Request("questions.list", QuestionsListPayload.serializer(), ListSerializer(QuestionSet.serializer()))
+    val QuestionsAnswer = Request("questions.answer", QuestionsAnswerPayload.serializer(), QuestionSet.serializer())
 
     val NoPayload: JsonObject = JsonObject(emptyMap())
 }

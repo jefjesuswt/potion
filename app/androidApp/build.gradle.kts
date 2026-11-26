@@ -14,6 +14,18 @@ android {
         versionCode = 1
         versionName = "1.0.0"
     }
+    signingConfigs {
+        // Clave dedicada de Potion en esta máquina (sin pisar ~/.android/debug.keystore de otros proyectos).
+        val potionKeystore = file("${System.getProperty("user.home")}/.android/potion-debug.keystore")
+        if (potionKeystore.exists()) {
+            getByName("debug") {
+                storeFile = potionKeystore
+                storePassword = "android"
+                keyAlias = "androiddebugkey"
+                keyPassword = "android"
+            }
+        }
+    }
     buildTypes {
         // Firmada con la clave de debug para instalarla sobre la de debug sin perder datos. La debug es debuggable
         // y ART no optimiza: abrir una tarjeta tardaba ~1 s. Para probar el rendimiento real, installRelease.

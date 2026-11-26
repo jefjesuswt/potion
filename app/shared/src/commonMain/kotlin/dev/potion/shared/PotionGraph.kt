@@ -9,6 +9,7 @@ import dev.potion.shared.data.EnvironmentRepository
 import dev.potion.shared.data.EvidenceRepository
 import dev.potion.shared.data.MemoryProposalRepository
 import dev.potion.shared.data.PlanReviewRepository
+import dev.potion.shared.data.QuestionRepository
 import dev.potion.shared.data.ModelRepository
 import dev.potion.shared.data.PairingHttp
 import dev.potion.shared.data.PairingRepository
@@ -69,6 +70,7 @@ class PotionGraph(
     val routines = RoutineRepository(hub, scope)
     val memoryProposals = MemoryProposalRepository(hub, scope)
     val plans = PlanReviewRepository(hub, scope)
+    val questions = QuestionRepository(hub, scope)
     val terminal = TerminalRepository(hub)
     val tasks = TaskRepository(hub, scope)
     val pairing = PairingRepository(hub, pairingHttp)

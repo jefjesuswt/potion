@@ -8,6 +8,7 @@ import { BackgroundTask } from "./terminal.ts";
 import { Routine } from "./routine.ts";
 import { MemoryProposal } from "./memory.ts";
 import { PlanReview } from "./plan.ts";
+import { QuestionSet } from "./questions.ts";
 
 export const PersonaSummary = z.object({
   id: z.string(),
@@ -99,6 +100,8 @@ export const HubMessages = {
   "memory.proposal.changed": MemoryProposal,
   /** Un plan cambió: versión nueva, comentario, edición, aprobado o devuelto (docs/decisions/0038). */
   "plan.changed": PlanReview,
+  /** Un set de preguntas del agente se abrió, se respondió o caducó (docs/features/clarify.md). */
+  "questions.changed": QuestionSet,
   notice: z.object({ level: z.enum(["info", "warning", "error"]), message: z.string() }),
 } as const;
 

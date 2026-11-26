@@ -1,0 +1,53 @@
+# Feature: preguntas del agente (clarify nativo)
+
+## Propósito
+Cuando un agente necesita decisiones del usuario, la app muestra sus preguntas como un formulario nativo
+(no HTML) que se responde de una vez. Cubre dos orígenes:
+- `AskUserQuestion` de Claude (1–4 preguntas): antes salía como «Permiso necesario: AskUserQuestion» y no se podía responder.
+- La herramienta del hub `clarify` (MCP `potion`, todos los roles): clarify largo sin el tope de 4 preguntas,
+  con el mismo formato que la skill `clarify-artifact` (grupos, ★ clave, recomendada, «Otra» con nota, abiertas, decididas).
+
+Decisión: [0039](../decisions/0039-clarify-nativo.md).
+
+## Archivos
+- Hub: `hub/src/protocol/questions.ts`, `hub/src/questions/`, `hub/src/store/question-repository.ts`,
+  `hub/src/runtime/claude/ask-user-question.ts`, herramienta `clarify` en `hub/src/coordinator/hub-toolset.ts`.
+- GPUI: `gpui/src/protocol/questions.rs`, `gpui/src/state/questions_state.rs`, `gpui/src/ui/chat/questions.rs`.
+- Kotlin `shared`: `protocol/QuestionSet.kt`, `data/QuestionRepository.kt`.
+- Compose (Android y escritorio): `app/ui/.../chat/QuestionCard.kt`, `QuestionBlock.kt`, `QuestionForm.kt`; en `ChatScreen`, `PermissionsScreen` y las insignias (`app/Waiting.kt`).
+- Tests: `hub/test/questions.test.ts`, `gpui/src/ui/chat/questions_test.rs`, `app/shared/.../QuestionRepositoryTest.kt`, `app/desktopApp/.../QuestionCardTest.kt`.
+
+## Datos de prueba
+- Fixture `protocol/examples/question-sets.json`: un set `clarify` pendiente con 8 preguntas (2 grupos, una clave,
+  una múltiple, una abierta, una decidida) y un set `ask` respondido.
+- Hub local con Claude real (haiku): `cd hub && SMOKE_PORT=4517 bun scripts/smoke-clarify.ts`; el agente llama a `clarify` con esas 8 preguntas.
+  Capturas en `docs/evidence/clarify/`.
+
+## Estados esperados
+| # | Estado | Cómo llegar | Qué debe verse (test tag / texto) |
+|---|---|---|---|
+| 1 | Pendiente en el chat | Abrir la sesión con un set pendiente | Panel fijo sobre el compositor (`questions_pending_scroll`) con `questions_card_<setId>`, título del set, «Waiting for your answer» / «Esperando tu respuesta» |
+| 2 | Grupos | Set con `group` | Etiqueta del grupo en mayúsculas antes de sus preguntas |
+| 3 | Recomendada | Pregunta con opción `recommended` | Chip «Recommended» / «Recomendada»; la opción viene marcada |
+| 4 | Clave | Pregunta con `key: true` | «★» delante del título |
+| 5 | Única / múltiple | `multiple` false / true | Radio (`q_<setId>_<qid>_<optId>`) / casillas |
+| 6 | Otra + nota | Toda pregunta con opciones | Última opción «Other» / «Otra» (`…_other`), campo de nota debajo |
+| 7 | Abierta | `options: []` | Solo el campo de texto «Your answer» / «Tu respuesta» |
+| 8 | Decidida | `decided` | Texto de la decisión, sin controles, chip «Decided» / «Decidida» |
+| 9 | Enviar | Botón `questions_submit_<setId>` «Send answers» / «Enviar respuestas» | Un solo `questions.answer` con todas; la tarjeta pasa a solo lectura |
+| 10 | Respondida | Set `answered` | En el sitio del tool_use que la abrió (o al final): cada pregunta con su respuesta y nota, sin controles; «Answered» / «Respondidas» |
+| 11 | Caducada | Set `expired` (sesión detenida o turno cortado en `AskUserQuestion`) | «Expired» / «Caducadas», sin controles |
+| 12 | Encontrable | Hay sets pendientes | Insignia «n waiting» / «n esperando» del menú; fila de la sesión: «Waiting for your answer (n)»; página Permisos: sección «Questions waiting» con botón `open_questions_<setId>` |
+
+## Comportamiento del hub
+- `AskUserQuestion` (Claude): `canUseTool` lo intercepta y abre un set `ask`. Al responder, el SDK recibe
+  `updatedInput = { questions, answers: { [pregunta]: "etiqueta, etiqueta" | nota }, annotations: { [pregunta]: { notes } } }`.
+- `clarify`: la herramienta bloquea hasta la respuesta y devuelve `{ "<id>": { "opcion" | "opciones", "nota" } }`
+  (`"otra"` cuando eligió Otra: la respuesta es la nota).
+- Persistencia: tabla `question_sets`. Reiniciar la app no pierde nada (`questions.list`). Si el hub se reinicia,
+  los `ask` pendientes caducan (el proceso del SDK ya no existe) y los `clarify` pendientes siguen: al responderlos,
+  las respuestas le llegan a la sesión como mensaje (y la reanudan).
+- Mientras hay preguntas pendientes, la sesión está en `waiting_permission` (esperándote).
+
+## Fuera de alcance
+- Descartar un set sin responder y las vistas previas (`preview`) de las opciones de `AskUserQuestion`.

@@ -16,3 +16,4 @@ export * from "./eval.ts";
 export * from "./routine.ts";
 export * from "./memory.ts";
 export * from "./plan.ts";
+export * from "./questions.ts";

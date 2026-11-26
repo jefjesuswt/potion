@@ -25,6 +25,8 @@ import { DebateRepository } from "./store/debate-repository.ts";
 import { RoutineRepository } from "./store/routine-repository.ts";
 import { MemoryProposalRepository } from "./store/memory-proposal-repository.ts";
 import { MemoryReflector } from "./personas/memory-reflector.ts";
+import { createQuestions } from "./questions/create-questions.ts";
+import { questionHandlers } from "./api/question-handlers.ts";
 import { RoutineService } from "./routines/routine-service.ts";
 import type { AskModel } from "./runtime/cheap-model.ts";
 import { resolveRuntimeLimits } from "./config/config.ts";
@@ -134,6 +136,10 @@ export function createHub(o: HubOptions) {
     return p ? settingsFor(p) : { model: FALLBACK_MODELS[1]!.value, effort: null, permissionMode: "default" };
   });
   const permissions = new PermissionBroker(permissionsRepo, bus);
+  // SessionStatus y SessionService se crean después: el broker los usa por cierre.
+  let sessions: SessionService | undefined;
+  let status: SessionStatus | undefined;
+  const questions = createQuestions({ db, bus, permissions, signal: (id, s) => status?.signal(id, s), send: (id, text) => sessions?.send(id, text, "queue") });
   const quota = new QuotaMeter(bus);
   const home = o.home ?? dirname(o.personasDir);
   const userProfile = new UserProfileFile(join(home, "USER.md"));
@@ -143,7 +149,7 @@ export function createHub(o: HubOptions) {
   let router: Router | undefined;
   const worktrees = new WorktreeManager(join(home, "worktrees"));
   const roles = new RoleRepository(o.rolesDirs ?? [join(home, "roles"), BUNDLED_ROLES_DIR]);
-  const toolset = new HubToolset({ dispatch: (type, payload, ctx) => router!.dispatch(type, payload, ctx), queries: sessionQueries, worktrees });
+  const toolset = new HubToolset({ dispatch: (type, payload, ctx) => router!.dispatch(type, payload, ctx), queries: sessionQueries, worktrees, questions });
   // Los modelos de otros runtimes tardan unos segundos (opencode los lee de su CLI): `models.list` los
   // espera, o la app que se conecta justo al arrancar el hub se quedaría solo con los de Claude.
   // Si fallan, se sigue sin ellos.
@@ -154,11 +160,11 @@ export function createHub(o: HubOptions) {
     )),
   ).then(() => {});
   const runtimes = new RuntimeRegistry({ claude: o.runtime, ...o.extraRuntimes });
-  const status = new SessionStatus(sessionsRepo, bus);
+  status = new SessionStatus(sessionsRepo, bus);
   const backgroundTasks = new BackgroundTasks(bus);
   const terminals = new TerminalService(o.ptySpawn ?? bunPty, bus);
   const plans = startPlanReviews(db, bus, sessionsRepo, o.planFiles);
-  const sessions = new SessionService({
+  sessions = new SessionService({
     sessions: sessionsRepo,
     personas,
     runtimes,
@@ -169,7 +175,7 @@ export function createHub(o: HubOptions) {
       new CapacityGuard(resolveRuntimeLimits(o.maxConcurrentSessions, o.runtimeLimits), o.minFreeMemoryMb, o.memoryProbe, o.maxConcurrentSessions),
       bus,
     ),
-    bridge: new RuntimeEventBridge({ status, recorder, sessions: sessionsRepo, quota, permissions, bus, models, tasks: backgroundTasks, plans }),
+    bridge: new RuntimeEventBridge({ status, recorder, sessions: sessionsRepo, quota, permissions, questions, bus, models, tasks: backgroundTasks, plans }),
     specs: new LaunchSpecBuilder(roles, toolset, userProfile),
     interruptTurnEndTimeoutMs: o.interruptTurnEndTimeoutMs,
     chatsDir: join(home, "chats"),
@@ -250,6 +256,7 @@ export function createHub(o: HubOptions) {
     .register(modelHandlers(models, runtimes))
     .register(changesHandlers(sessionQueries, git))
     .register(permissionHandlers(permissions))
+    .register(questionHandlers(questions))
     .register(boardHandlers(board, evidenceLinks, review, gates, arena))
     .register(harnessHandlers(gates, harnessFile))
     .register(debateHandlers(debates))

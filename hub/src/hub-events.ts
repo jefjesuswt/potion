@@ -21,6 +21,7 @@ export type HubEvents = {
   "routine.deleted": HubPayload<"routine.deleted">;
   "memory.proposal.changed": HubPayload<"memory.proposal.changed">;
   "plan.changed": HubPayload<"plan.changed">;
+  "questions.changed": HubPayload<"questions.changed">;
   // ---- eventos de dominio (no salen hacia la app) ----
   /** Un turno terminó. `lastText` es el último texto del agente en ese turno, recortado. */
   "session.turn_ended": { sessionId: string; outcome: "success" | "error" | "interrupted"; lastText: string };

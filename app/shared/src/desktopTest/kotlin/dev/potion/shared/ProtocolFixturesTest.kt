@@ -100,6 +100,13 @@ class ProtocolFixturesTest {
         )
     }
 
+    @Test fun setsDePreguntas() {
+        val list = read("question-sets.json", ListSerializer(dev.potion.shared.protocol.QuestionSet.serializer()))
+        assertEquals(listOf(8, 1), list.map { it.questions.size })
+        assertEquals("a", list[0].questions[0].options.first { it.recommended == true }.id)
+        assertEquals(listOf("a"), list[1].answers?.get("q1")?.options)
+    }
+
     @Test fun sessionEventsCubrenTodosLosTipos() {
         val list = read("session-events.json", ListSerializer(SessionEventEnvelope.serializer()))
         val kinds = list.map { it.event::class }.toSet()
