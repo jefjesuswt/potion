@@ -1,7 +1,9 @@
 import { z, type ZodRawShape } from "zod";
 import type { CommandContext } from "../api/router.ts";
 import { ClientMessages, MEMORY_MAX, USER_MAX, type Card, type ClientMessageType, type EvalResult, type PersonaProfile, type Routine, type SessionSummary } from "../protocol/index.ts";
-import type { HubTool } from "../runtime/agent-runtime.ts";
+import type { HubTool, HubToolCall } from "../runtime/agent-runtime.ts";
+import type { QuestionBroker } from "../questions/question-broker.ts";
+import { clarifyTool } from "../questions/clarify-tool.ts";
 import type { SessionQueries } from "../sessions/session-queries.ts";
 import { DomainError } from "../shared/domain-error.ts";
 import type { WorktreeManager } from "../workspace/worktree-manager.ts";
@@ -16,14 +18,15 @@ export type HubToolsetDeps = {
   dispatch: Dispatch;
   queries: SessionQueries;
   worktrees: WorktreeManager;
+  questions: Pick<QuestionBroker, "ask">;
   newId?: () => string;
 };
 
-type ToolDef = {
+export type ToolDef = {
   name: string;
   description: string;
   input: ZodRawShape;
-  run(args: Record<string, unknown>, host: ToolHost, ctx: CommandContext): Promise<unknown>;
+  run(args: Record<string, unknown>, host: ToolHost, ctx: CommandContext, call?: HubToolCall): Promise<unknown>;
 };
 
 const BRIEF_MAX = 4_000;
@@ -53,9 +56,9 @@ export class HubToolset {
         name: t.name,
         description: t.description,
         input: t.input,
-        run: async (args) => {
+        run: async (args, call) => {
           try {
-            return { text: JSON.stringify((await t.run(args, host, ctx)) ?? { ok: true }) };
+            return { text: JSON.stringify((await t.run(args, host, ctx, call)) ?? { ok: true }) };
           } catch (err) {
             if (err instanceof DomainError) return { text: `${err.code}: ${err.message}`, isError: true };
             console.error(`[hub-tools] ${t.name} falló`, err);
@@ -72,6 +75,7 @@ export class HubToolset {
     const myChildren = (host: ToolHost) => queries.list().filter((s) => s.parentSessionId === host.sessionId);
 
     return [
+      clarifyTool(this.d.questions),
       {
         name: "personas_list",
         description: "Lista las personas del equipo (id, nombre, rol, modelo).",

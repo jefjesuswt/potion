@@ -9,6 +9,7 @@ import type { HubBus } from "../hub-events.ts";
 import type { ModelCatalog } from "../models/model-catalog.ts";
 import { truncate } from "../shared/tool-summary.ts";
 import type { BackgroundTasks } from "../tasks/background-tasks.ts";
+import type { QuestionBroker } from "../questions/question-broker.ts";
 
 const LAST_TEXT_MAX = 600;
 
@@ -24,6 +25,7 @@ export type RuntimeEventBridgeDeps = {
   sessions: Pick<SessionRepository, "setRuntimeSessionId">;
   quota: QuotaMeter;
   permissions: PermissionBroker;
+  questions: Pick<QuestionBroker, "ask" | "hasPendingFor">;
   bus: HubBus;
   models: Pick<ModelCatalog, "update">;
   tasks: Pick<BackgroundTasks, "report" | "sessionEnded">;
@@ -69,9 +71,11 @@ export class RuntimeEventBridge {
           return await this.d.permissions.request(sessionId, personaId, ask, signal);
         } finally {
           // Con varias herramientas pidiendo permiso a la vez, se vuelve a running cuando no queda ninguno.
-          if (!this.d.permissions.hasPendingFor(sessionId)) this.d.status.signal(sessionId, "permission_done");
+          if (!this.d.permissions.hasPendingFor(sessionId) && !this.d.questions.hasPendingFor(sessionId)) this.d.status.signal(sessionId, "permission_done");
         }
       },
+      // El estado de espera lo lleva el QuestionBroker (también lo usa la herramienta clarify).
+      askQuestions: (draft, signal) => this.d.questions.ask(sessionId, personaId, draft, signal),
     };
   }
 }

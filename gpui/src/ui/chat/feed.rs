@@ -27,6 +27,7 @@ pub fn render_chat_feed<V: ChatFeedHost>(
     persona: Option<&PersonaSummary>,
     transcript: Option<&Transcript>,
     permissions: &[PermissionRequest],
+    mut questions: super::questions::QuestionCards,
     dark: bool,
     cx: &mut Context<V>,
 ) -> impl IntoElement {
@@ -35,6 +36,7 @@ pub fn render_chat_feed<V: ChatFeedHost>(
     let _ = session;
 
     let items = transcript.map(|t| t.items.as_slice()).unwrap_or(&[]);
+    let pending_questions = std::mem::take(&mut questions.pending);
     let feed = div()
         .id("chat_feed_scroll")
         .flex_1()
@@ -53,13 +55,31 @@ pub fn render_chat_feed<V: ChatFeedHost>(
                 .text_color(c.muted)
                 .child(format!("{} {persona_name}.", tr("Write a message to start with")))
         }))
-        .children(items.iter().enumerate().map(|(idx, item)| render_item(idx, item, dark))));
+        .children(items.iter().enumerate().map(|(idx, item)| match item {
+            // A question set replaces the row of the tool_use that opened it (docs/features/clarify.md).
+            TranscriptItem::Tool { tool_use_id, .. } => questions.take(tool_use_id).unwrap_or_else(|| render_item(idx, item, dark)),
+            _ => render_item(idx, item, dark),
+        }))
+        .children(questions.into_trailing()));
 
     let mut perm_items = Vec::with_capacity(permissions.len());
     for (ix, p) in permissions.iter().enumerate() {
         perm_items.push(render_permission(ix, p, dark, cx));
     }
     let perm_cards = div().px(px(24.0)).flex().justify_center().child(column().children(perm_items));
+    // Pending question sets: pinned above the composer with their own scroll (docs/features/clarify.md).
+    let question_panel = (!pending_questions.is_empty()).then(|| {
+        div()
+            .id("questions_pending_scroll")
+            .flex_none()
+            .max_h(px(620.0))
+            .overflow_y_scroll()
+            .px(px(24.0))
+            .pt(px(8.0))
+            .flex()
+            .justify_center()
+            .child(column().children(pending_questions))
+    });
 
     div()
         .flex_1()
@@ -67,6 +87,7 @@ pub fn render_chat_feed<V: ChatFeedHost>(
         .flex()
         .flex_col()
         .child(feed)
+        .children(question_panel)
         .child(perm_cards)
 }
 

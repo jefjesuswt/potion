@@ -1,5 +1,5 @@
 {
-  "protocolVersion": "0.24.0",
+  "protocolVersion": "0.25.0",
   "messages": {
     "hello": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -1452,6 +1452,61 @@
       },
       "required": [
         "sessionId"
+      ]
+    },
+    "questions.list": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "sessionId": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "pending",
+            "answered",
+            "expired"
+          ]
+        }
+      }
+    },
+    "questions.answer": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "setId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "answers": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "options": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "note": {
+                "default": "",
+                "type": "string"
+              }
+            },
+            "required": [
+              "options"
+            ]
+          }
+        }
+      },
+      "required": [
+        "setId",
+        "answers"
       ]
     }
   }

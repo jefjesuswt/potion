@@ -3,6 +3,12 @@ pub mod feed;
 pub mod header;
 pub mod model_labels;
 pub mod model_menu;
+pub mod question_block;
+pub mod question_inputs;
+pub mod questions;
+
+#[cfg(test)]
+mod questions_test;
 
 #[cfg(test)]
 mod model_menu_test;
@@ -12,8 +18,8 @@ use crate::protocol::persona::{ModelOption, PersonaSummary, CLAUDE};
 use crate::state::transcript::Transcript;
 use gpui_kit::{div, Context, IntoElement, ParentElement, Styled};
 
-pub trait ChatHost: feed::ChatFeedHost + composer::ComposerHost + header::ChatHeaderHost {}
-impl<T: feed::ChatFeedHost + composer::ComposerHost + header::ChatHeaderHost> ChatHost for T {}
+pub trait ChatHost: feed::ChatFeedHost + composer::ComposerHost + header::ChatHeaderHost + questions::QuestionsHost {}
+impl<T: feed::ChatFeedHost + composer::ComposerHost + header::ChatHeaderHost + questions::QuestionsHost> ChatHost for T {}
 
 #[allow(clippy::too_many_arguments)]
 pub fn render_chat_area<V: ChatHost>(
@@ -22,6 +28,7 @@ pub fn render_chat_area<V: ChatHost>(
     persona: Option<&PersonaSummary>,
     transcript: Option<&Transcript>,
     permissions: &[PermissionRequest],
+    questions: questions::QuestionCards,
     models: &[ModelOption],
     dark: bool,
     cx: &mut Context<V>,
@@ -61,6 +68,7 @@ pub fn render_chat_area<V: ChatHost>(
             persona,
             transcript,
             permissions,
+            questions,
             dark,
             cx,
         ))

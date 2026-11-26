@@ -191,8 +191,15 @@ fn list<V: SidebarHost>(host: &V, state: &AppState, c: PotionColors, cx: &mut Co
         );
         for s in &g.sessions {
             let sid = s.id.clone();
-            let waiting = state.permissions.iter().filter(|p| p.session_id == s.id).count();
-            let subtitle = if waiting > 0 { format!("{} ({waiting})", tr("Waiting for permission")) } else { session_subtitle(s) };
+            let asking = state.questions.pending_for(&s.id);
+            let waiting = state.permissions.iter().filter(|p| p.session_id == s.id).count() + asking;
+            let subtitle = if asking > 0 {
+                format!("{} ({waiting})", tr("Waiting for your answer"))
+            } else if waiting > 0 {
+                format!("{} ({waiting})", tr("Waiting for permission"))
+            } else {
+                session_subtitle(s)
+            };
             out.push(
                 session_row(
                     gpui_kit::ElementId::Name(format!("session_row_{}", s.id).into()),

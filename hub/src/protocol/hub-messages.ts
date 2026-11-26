@@ -7,6 +7,7 @@ import { EffortLevel, PermissionMode, SessionSettings } from "./session-settings
 import { BackgroundTask } from "./terminal.ts";
 import { Routine } from "./routine.ts";
 import { MemoryProposal } from "./memory.ts";
+import { QuestionSet } from "./questions.ts";
 
 export const PersonaSummary = z.object({
   id: z.string(),
@@ -96,6 +97,8 @@ export const HubMessages = {
   "routine.deleted": z.object({ routineId: z.string() }),
   /** Una propuesta de memoria (reflect) cambió o se creó. */
   "memory.proposal.changed": MemoryProposal,
+  /** Un set de preguntas del agente se abrió, se respondió o caducó (docs/features/clarify.md). */
+  "questions.changed": QuestionSet,
   notice: z.object({ level: z.enum(["info", "warning", "error"]), message: z.string() }),
 } as const;
 

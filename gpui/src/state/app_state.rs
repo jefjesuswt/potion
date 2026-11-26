@@ -1,6 +1,7 @@
 use super::board_state::BoardState;
 use super::panel_state::PanelState;
 use super::phase4_state::Phase4State;
+use super::questions_state::QuestionsState;
 use super::transcript::Transcript;
 use crate::client::ConnectionState;
 use crate::protocol::debate::Debate;
@@ -96,6 +97,7 @@ pub struct AppState {
     pub panel: PanelState,
     pub board: BoardState,
     pub phase4: Phase4State,
+    pub questions: QuestionsState,
 }
 
 impl AppState {
@@ -115,6 +117,7 @@ impl AppState {
             panel: PanelState::default(),
             board: BoardState::default(),
             phase4: Phase4State::default(),
+            questions: QuestionsState::default(),
         }
     }
 
@@ -248,6 +251,7 @@ impl AppState {
             HubMessage::RoutineChanged(routine) => self.phase4.upsert_routine(routine),
             HubMessage::RoutineDeleted { routine_id } => self.phase4.remove_routine(&routine_id),
             HubMessage::MemoryProposalChanged(proposal) => self.phase4.upsert_proposal(proposal),
+            HubMessage::QuestionsChanged(set) => self.questions.upsert(set),
             HubMessage::Notice { level, message } => {
                 effects.notice = Some((level, message));
             }

@@ -80,6 +80,17 @@ const MIGRATIONS: string[] = [
      created_at INTEGER NOT NULL
    );
    CREATE INDEX memory_proposals_persona ON memory_proposals(persona_id, status, created_at DESC);`,
+  // Preguntas del agente (AskUserQuestion y clarify, docs/decisions/0038).
+  `CREATE TABLE question_sets (
+     id TEXT PRIMARY KEY,
+     session_id TEXT NOT NULL,
+     source TEXT NOT NULL,
+     status TEXT NOT NULL,
+     data TEXT NOT NULL,
+     created_at INTEGER NOT NULL
+   );
+   CREATE INDEX question_sets_session ON question_sets(session_id, created_at DESC);
+   CREATE INDEX question_sets_status ON question_sets(status);`,
 ];
 
 /** Abre la base (o `:memory:` en tests) y aplica las migraciones pendientes. */

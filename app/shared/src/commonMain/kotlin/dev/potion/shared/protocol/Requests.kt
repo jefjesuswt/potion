@@ -135,6 +135,8 @@ object Requests {
     val MemoryProposalsList = Request("memory.proposals.list", MemoryProposalsListPayload.serializer(), ListSerializer(MemoryProposal.serializer()))
     val MemoryProposalResolve = Request("memory.proposal.resolve", MemoryProposalResolvePayload.serializer(), MemoryProposal.serializer())
     val MemoryReflect = Request("memory.reflect", MemoryReflectPayload.serializer(), ListSerializer(MemoryProposal.serializer()))
+    val QuestionsList = Request("questions.list", QuestionsListPayload.serializer(), ListSerializer(QuestionSet.serializer()))
+    val QuestionsAnswer = Request("questions.answer", QuestionsAnswerPayload.serializer(), QuestionSet.serializer())
 
     val NoPayload: JsonObject = JsonObject(emptyMap())
 }

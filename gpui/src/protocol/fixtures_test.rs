@@ -108,6 +108,10 @@ fn parses_all_15_protocol_examples_strictly() {
         ]
     );
 
+    let question_sets: Vec<super::questions::QuestionSet> = read_example("question-sets.json");
+    assert_eq!(question_sets.iter().map(|s| s.questions.len()).collect::<Vec<_>>(), vec![8, 1]);
+    assert_eq!(question_sets[1].answers.as_ref().unwrap()["q1"].note, "Con enlaces a los archivos");
+
     let events: Vec<SessionEventEnvelope> = read_example("session-events.json");
     let kinds: HashSet<&'static str> = events
         .iter()
