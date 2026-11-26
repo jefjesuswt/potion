@@ -3,6 +3,7 @@ pub mod chat;
 pub mod debates;
 pub mod icons;
 pub mod mascot;
+pub mod markdown;
 pub mod memory;
 pub mod menu;
 pub mod panel;

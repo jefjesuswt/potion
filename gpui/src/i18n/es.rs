@@ -203,6 +203,7 @@ pub const ENTRIES: &[(&str, &str)] = &[
     ("to confirm", "por confirmar"),
     ("waiting", "esperando"),
     ("Menu", "Menú"),
+    ("Copy", "Copiar"),
 ];
 
 pub fn lookup(en: &str) -> Option<&'static str> {

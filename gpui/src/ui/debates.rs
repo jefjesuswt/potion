@@ -6,7 +6,7 @@ use crate::ui::mascot::{persona_mascot, mascot_for};
 use gpui_kit::base::Disableable;
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::input::{Input, InputState};
-use gpui_kit::component::text::TextView;
+use crate::ui::markdown::markdown;
 use gpui_kit::{
     div, px, App, AppContext, Context, Entity, FontWeight, InteractiveElement, IntoElement,
     ParentElement, StatefulInteractiveElement, Styled, Window,
@@ -213,7 +213,7 @@ fn render_debate_room<V: DebateHost>(
                         } else if is_human {
                             div().text_sm().text_color(c.on_bubble_me).child(t.text.clone()).into_any_element()
                         } else {
-                            TextView::markdown(format!("deb_{}_{ix}", d.id), t.text.clone()).into_any_element()
+                            markdown(format!("deb_{}_{ix}", d.id), t.text.clone()).into_any_element()
                         })
                 })),
         )

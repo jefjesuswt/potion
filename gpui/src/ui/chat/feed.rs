@@ -5,7 +5,7 @@ use crate::protocol::session::TurnOutcome;
 use crate::state::transcript::{Transcript, TranscriptItem};
 use crate::theme::theme_colors;
 use gpui_kit::component::button::{Button, ButtonVariants};
-use gpui_kit::component::text::TextView;
+use crate::ui::markdown::markdown;
 use gpui_kit::{
     div, px, Context, FontWeight, InteractiveElement, IntoElement, ParentElement,
     StatefulInteractiveElement, Styled,
@@ -105,7 +105,7 @@ fn render_item(idx: usize, item: &TranscriptItem, dark: bool) -> gpui_kit::AnyEl
                         .flex()
                         .flex_col()
                         .gap(px(4.0))
-                        .child(TextView::markdown(md_id, text.clone()))
+                        .child(markdown(md_id, text.clone()))
                         .children(streaming.then(|| div().text_xs().text_color(c.muted).child(tr("Writing…")))),
                 )
                 .into_any_element()
