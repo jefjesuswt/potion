@@ -99,7 +99,7 @@ export const HubMessages = {
   "routine.deleted": z.object({ routineId: z.string() }),
   /** Una propuesta de memoria (reflect) cambió o se creó. */
   "memory.proposal.changed": MemoryProposal,
-  /** Un plan cambió: versión nueva, comentario, edición, aprobado o devuelto (docs/decisions/0038). */
+  /** Un plan cambió: versión nueva, comentario, edición, aprobado o devuelto (docs/decisions/0040). */
   "plan.changed": PlanReview,
   /** Un set de preguntas del agente se abrió, se respondió o caducó (docs/features/clarify.md). */
   "questions.changed": QuestionSet,

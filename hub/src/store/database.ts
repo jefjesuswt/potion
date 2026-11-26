@@ -80,7 +80,7 @@ const MIGRATIONS: string[] = [
      created_at INTEGER NOT NULL
    );
    CREATE INDEX memory_proposals_persona ON memory_proposals(persona_id, status, created_at DESC);`,
-  // Revisión de planes (docs/decisions/0038): el plan con sus comentarios en `data`, cada versión aparte.
+  // Revisión de planes (docs/decisions/0040): el plan con sus comentarios en `data`, cada versión aparte.
   `CREATE TABLE plan_reviews (
      id TEXT PRIMARY KEY,
      session_id TEXT NOT NULL,
@@ -95,7 +95,7 @@ const MIGRATIONS: string[] = [
      text TEXT NOT NULL,
      PRIMARY KEY (plan_id, version)
    );`,
-  // Preguntas del agente (AskUserQuestion y clarify, docs/decisions/0039).
+  // Preguntas del agente (AskUserQuestion y clarify, docs/decisions/0041).
   `CREATE TABLE question_sets (
      id TEXT PRIMARY KEY,
      session_id TEXT NOT NULL,

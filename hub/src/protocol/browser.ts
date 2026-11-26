@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-/** Navegador compartido por agente y usuario, uno por carpeta de proyecto (docs/decisions/0040). */
+/** Navegador compartido por agente y usuario, uno por carpeta de proyecto (docs/decisions/0042). */
 export const BrowserTab = z.object({ targetId: z.string(), url: z.string(), title: z.string() });
 export type BrowserTab = z.infer<typeof BrowserTab>;
 

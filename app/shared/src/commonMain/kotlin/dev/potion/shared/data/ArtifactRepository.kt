@@ -15,7 +15,7 @@ import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.map
 
 /**
- * Artefactos de todos los proyectos (docs/decisions/0040): galería, vistas previas y el enlace firmado
+ * Artefactos de todos los proyectos (docs/decisions/0042): galería, vistas previas y el enlace firmado
  * que abre el visor. El navegador compartido de un proyecto es otra cosa: [BrowserRepository].
  */
 class ArtifactRepository(private val api: HubApi, private val hubUrl: () -> String?) {

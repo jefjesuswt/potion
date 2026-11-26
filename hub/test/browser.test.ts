@@ -18,7 +18,7 @@ afterEach(async () => {
 
 const DIR = "/tmp/proyecto";
 
-describe("navegador compartido (0040)", () => {
+describe("navegador compartido (0042)", () => {
   test("browser.open arranca un Chromium por proyecto y lista sus pestañas", async () => {
     const t = await start();
     const s = await t.client.request("browser.open", { projectDir: DIR });

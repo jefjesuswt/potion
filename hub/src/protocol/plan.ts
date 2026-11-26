@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 /**
- * Revisión de planes (docs/decisions/0038): cada `ExitPlanMode` de una sesión en modo plan
+ * Revisión de planes (docs/decisions/0040): cada `ExitPlanMode` de una sesión en modo plan
  * es una versión de su plan, que se comenta, se edita y se aprueba o se devuelve con cambios.
  */
 export const PlanStatus = z.enum(["pending", "changes_requested", "approved", "expired"]);

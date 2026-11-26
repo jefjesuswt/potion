@@ -59,7 +59,7 @@ class PanelDeps(
     val board: BoardRepository,
     val terminal: TerminalRepository,
     val plans: PlanReviewRepository,
-    /** El navegador compartido del proyecto de la sesión (docs/decisions/0040). */
+    /** El navegador compartido del proyecto de la sesión (docs/decisions/0042). */
     val browser: (projectDir: String) -> BrowserRepository,
 )
 

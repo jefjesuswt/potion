@@ -48,7 +48,7 @@ sealed interface HubMessage {
     @Serializable data class RoutineDeleted(val routineId: String) : HubMessage
     /** Una propuesta de memoria (reflect) se creó o resolvió. */
     data class MemoryProposalChanged(val proposal: MemoryProposal) : HubMessage
-    /** Un plan cambió: versión nueva, comentario, edición o decisión (docs/decisions/0038). */
+    /** Un plan cambió: versión nueva, comentario, edición o decisión (docs/decisions/0040). */
     data class PlanChanged(val plan: PlanReview) : HubMessage
     /** Un set de preguntas del agente se abrió, se respondió o caducó. */
     data class QuestionsChanged(val set: QuestionSet) : HubMessage

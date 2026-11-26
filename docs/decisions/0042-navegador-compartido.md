@@ -1,4 +1,4 @@
-# 0040 — Navegador compartido (agente + usuario) y artefactos
+# 0042 — Navegador compartido (agente + usuario) y artefactos
 
 ## Contexto
 

@@ -3,7 +3,7 @@ package dev.potion.shared.protocol
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** Revisión de planes (docs/decisions/0038, `hub/src/protocol/plan.ts`). */
+/** Revisión de planes (docs/decisions/0040, `hub/src/protocol/plan.ts`). */
 @Serializable
 enum class PlanStatus {
     @SerialName("pending") Pending,

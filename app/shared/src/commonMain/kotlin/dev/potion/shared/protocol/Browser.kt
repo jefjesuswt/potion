@@ -3,7 +3,7 @@ package dev.potion.shared.protocol
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** Espejo de hub/src/protocol/browser.ts: navegador compartido por proyecto y artefactos (0040). */
+/** Espejo de hub/src/protocol/browser.ts: navegador compartido por proyecto y artefactos (0042). */
 
 /** projectDir reservado del visor de artefactos del hub (su propio Chromium). */
 const val ARTIFACT_VIEWER = "potion:artifact-viewer"

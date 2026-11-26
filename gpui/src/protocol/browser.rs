@@ -1,4 +1,4 @@
-//! Shared browser and artifacts (`hub/src/protocol/browser.ts`, docs/decisions/0040).
+//! Shared browser and artifacts (`hub/src/protocol/browser.ts`, docs/decisions/0042).
 use serde::{Deserialize, Serialize};
 
 /// `projectDir` reserved by the hub for the artifact viewer's own browser (`hub/src/protocol/browser.ts`).

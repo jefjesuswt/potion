@@ -18,7 +18,7 @@ export type QuestionBrokerDeps = {
 };
 
 /**
- * Fuente de verdad de las preguntas del agente (docs/decisions/0039). Cada set queda pendiente hasta que
+ * Fuente de verdad de las preguntas del agente (docs/decisions/0041). Cada set queda pendiente hasta que
  * el usuario responde; un `ask` caduca si su sesión termina, un `clarify` sobrevive y se entrega después.
  */
 export class QuestionBroker {

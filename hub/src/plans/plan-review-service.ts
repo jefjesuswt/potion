@@ -30,7 +30,7 @@ export type PlanReviewDeps = {
 
 type Waiting = { input: Record<string, unknown>; resolve: (a: PermissionAnswer) => void; detach: () => void };
 
-/** Versiones, comentarios y decisión de los planes (docs/decisions/0038). Un plan por sesión. */
+/** Versiones, comentarios y decisión de los planes (docs/decisions/0040). Un plan por sesión. */
 export class PlanReviewService implements PlanGate {
   private readonly waiting = new Map<string, Waiting>();
   private readonly now: () => number;

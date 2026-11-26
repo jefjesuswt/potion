@@ -39,7 +39,7 @@ private const val WATCH_RENEW_MS = 20_000L
 class LiveFrame(val image: ImageBitmap, val width: Double, val height: Double)
 
 /**
- * La página en vivo de un navegador del hub (docs/decisions/0040): pinta sus fotogramas, pide `browser.watch`
+ * La página en vivo de un navegador del hub (docs/decisions/0042): pinta sus fotogramas, pide `browser.watch`
  * al tamaño de la vista (en dp, que la página usa como px CSS) y manda toques y arrastres (scroll) a la página.
  */
 @OptIn(ExperimentalEncodingApi::class)

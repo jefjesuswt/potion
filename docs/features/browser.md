@@ -1,6 +1,6 @@
 # Feature: Navegador compartido y artefactos
 
-> docs/decisions/0040. Lo usan los verificadores (skill `verify-feature`).
+> docs/decisions/0042. Lo usan los verificadores (skill `verify-feature`).
 
 ## Propósito
 Un navegador de verdad que comparten el agente y el usuario: el agente navega, prueba páginas y las apps del usuario con las herramientas de chrome-devtools-mcp, y el usuario ve la misma página en vivo en la app y puede hacer clic y escribir en ella a la vez. Los artefactos (páginas HTML que publica un agente) son una URL más que se abre en ese navegador.

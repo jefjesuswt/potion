@@ -7,7 +7,7 @@ Cuando un agente necesita decisiones del usuario, la app muestra sus preguntas c
 - La herramienta del hub `clarify` (MCP `potion`, todos los roles): clarify largo sin el tope de 4 preguntas,
   con el mismo formato que la skill `clarify-artifact` (grupos, ★ clave, recomendada, «Otra» con nota, abiertas, decididas).
 
-Decisión: [0039](../decisions/0039-clarify-nativo.md).
+Decisión: [0041](../decisions/0041-clarify-nativo.md).
 
 ## Archivos
 - Hub: `hub/src/protocol/questions.ts`, `hub/src/questions/`, `hub/src/store/question-repository.ts`,

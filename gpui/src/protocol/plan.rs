@@ -1,4 +1,4 @@
-//! Plan review (`hub/src/protocol/plan.ts`, docs/decisions/0038).
+//! Plan review (`hub/src/protocol/plan.ts`, docs/decisions/0040).
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

@@ -29,7 +29,7 @@ async function onView(browsers: BrowserService, projectDir: string, fn: (v: Brow
   }
 }
 
-/** Navegador compartido y artefactos (docs/decisions/0040). Los usan la app (humano) y la herramienta de las sesiones. */
+/** Navegador compartido y artefactos (docs/decisions/0042). Los usan la app (humano) y la herramienta de las sesiones. */
 export const browserHandlers = ({ browsers, artifacts, links, thumbnails, bus, origin }: BrowserHandlerDeps): HandlerMap => ({
   "browser.open": ({ projectDir, start }) => browsers.state(projectDir, start),
   "browser.watch": ({ projectDir, width, height }) => browsers.watch(projectDir, width, height),

@@ -20,7 +20,7 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 
 /**
- * El navegador compartido de un proyecto (docs/decisions/0040): estado, fotogramas JPEG e input.
+ * El navegador compartido de un proyecto (docs/decisions/0042): estado, fotogramas JPEG e input.
  * La pantalla tiene que llamar a [watch] cada ~20 s mientras se ve; el hub corta los fotogramas a los 60 s.
  */
 class BrowserRepository(private val api: HubApi, val projectDir: String) {

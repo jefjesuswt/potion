@@ -99,7 +99,7 @@ describe("roles", () => {
     const kai = t.runtime.last.spec;
     expect(kai.hubTools!.map((h) => h.name).sort()).toEqual(["artifact_publish", "board_get", "card_comment", "card_move", "clarify", "evidence_attach", "harness_run", "memory_write", "user_profile_write"]);
     expect(kai.systemPromptAppend).toContain("Nunca das tu propio trabajo por verificado");
-    // El rol trae `browser`: chrome-devtools-mcp apuntando al Chromium del proyecto (0040).
+    // El rol trae `browser`: chrome-devtools-mcp apuntando al Chromium del proyecto (0042).
     expect(kai.mcpServers?.browser?.args).toEqual(expect.arrayContaining(["--browserUrl", "http://127.0.0.1:9999"]));
     expect(kai.systemPromptAppend).toContain("Navegador compartido");
     expect(ada.mcpServers?.browser).toBeDefined();

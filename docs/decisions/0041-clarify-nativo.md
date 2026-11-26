@@ -1,4 +1,4 @@
-# 0039 — Preguntas del agente como formulario nativo (`AskUserQuestion` y `clarify`)
+# 0041 — Preguntas del agente como formulario nativo (`AskUserQuestion` y `clarify`)
 
 - **Fecha**: 2026-11-25
 - **Estado**: aceptado

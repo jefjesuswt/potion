@@ -6,7 +6,7 @@ import { ClarifyInput, clarifyDraft, clarifyResult } from "./clarify-input.ts";
 /** Herramientas del hub que recibe todo rol, esté o no en su `hubTools`. */
 export const UNIVERSAL_HUB_TOOLS = ["clarify"];
 
-/** `clarify`: preguntas al usuario sin el tope de 4 de AskUserQuestion; espera a que conteste (docs/decisions/0039). */
+/** `clarify`: preguntas al usuario sin el tope de 4 de AskUserQuestion; espera a que conteste (docs/decisions/0041). */
 export const clarifyTool = (questions: Pick<QuestionBroker, "ask">): ToolDef => ({
   name: "clarify",
   description:

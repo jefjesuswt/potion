@@ -30,7 +30,7 @@ async function withPage(html = "<h1>Hola</h1><script src=\"app.js\"></script>") 
   return { t, publish, base: `http://127.0.0.1:${t.hub.server.port}` };
 }
 
-describe("artefactos (0040)", () => {
+describe("artefactos (0042)", () => {
   test("artifact_publish copia la entrada y sus recursos a una versión nueva y avisa con artifact.changed", async () => {
     const { t, publish } = await withPage();
     const changed = t.client.waitFor("artifact.changed", (a) => a.name === "demo");

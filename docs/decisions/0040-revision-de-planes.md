@@ -1,4 +1,4 @@
-# 0038 — Revisión de planes: `ExitPlanMode` como documento con versiones
+# 0040 — Revisión de planes: `ExitPlanMode` como documento con versiones
 
 - **Fecha**: 2026-11-25
 - **Estado**: aceptado
