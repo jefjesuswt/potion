@@ -43,6 +43,7 @@ pub struct ShellView {
     pub sidebar: SidebarUi,
     pub terminal_focus: FocusHandle,
     pub question_inputs: crate::ui::chat::question_inputs::QuestionInputs,
+    pub browser_ui: crate::ui::shell_browser_actions::BrowserUi,
     _activation_sub: Subscription,
 }
 
@@ -75,8 +76,13 @@ impl ShellView {
         cx.spawn_in(window, async move |this, cx| {
             while let Ok(msg) = msg_rx.recv().await {
                 let res = this.update_in(cx, |view, window, cx| {
+                    // A new artifact version also needs a new preview in the gallery.
+                    let new_artifact = matches!(msg, crate::protocol::HubMessage::ArtifactChanged(_));
                     let eff = view.state.apply_hub_message(msg);
                     view.load_missing_plan_texts(cx);
+                    if new_artifact {
+                        view.load_thumbnails(cx);
+                    }
                     if eff.refresh_sessions {
                         let client = Arc::clone(&view.client);
                         cx.spawn(async move |this, cx| {
@@ -130,6 +136,7 @@ impl ShellView {
             sidebar: SidebarUi::new(window, cx),
             terminal_focus: cx.focus_handle(),
             question_inputs: Default::default(),
+            browser_ui: crate::ui::shell_browser_actions::BrowserUi::new(window, cx),
             _activation_sub: activation_sub,
         };
         crate::theme::apply_component_theme(view.state.dark_mode, cx);
@@ -155,6 +162,7 @@ impl ShellView {
 impl Render for ShellView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.question_inputs.ensure(&self.state.questions, window, cx);
+        self.sync_browser(window, cx);
         let c = theme_colors(self.state.dark_mode);
         let is_disconnected = matches!(self.state.connection, ConnectionState::Disconnected { .. });
         let retry_client = Arc::clone(&self.client);
@@ -227,6 +235,13 @@ impl Render for ShellView {
                 cx,
             )
             .into_any_element(),
+            AppRoute::Artifacts => {
+                let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64);
+                crate::ui::artifacts::render_artifacts_area(&self.state, now, cx).into_any_element()
+            }
+            AppRoute::ArtifactView { project_dir, name } => {
+                crate::ui::artifacts::render_artifact_view(self, &self.state, &project_dir, &name, cx).into_any_element()
+            }
             AppRoute::Personas | AppRoute::Routines | AppRoute::Memory | AppRoute::Permissions | AppRoute::Settings => {
                 self.render_phase4_route(cx)
             }
@@ -266,15 +281,15 @@ impl Render for ShellView {
             })
             .child(main_pane);
 
-        let mut split = h_resizable("main_split")
-            .child(
-                resizable_panel()
-                    .size(px(300.0))
-                    .size_range(px(240.0)..px(320.0))
-                    .child(render_sidebar(self, &self.state, self.status_text(), cx)),
-            )
-            .child(resizable_panel().child(center_column));
+        // The navbar spans the chat and the right panel, so its icons switch the panel without
+        // moving it: sidebar | navbar over (main | right panel).
+        let navbar = matches!(self.state.route, AppRoute::Chat { .. })
+            .then(|| (self.state.active_session(), self.state.active_persona()))
+            .filter(|(s, p)| s.is_some() || p.is_some())
+            .map(|(s, p)| crate::ui::chat::header::render_chat_header(self, s, p, self.state.dark_mode, cx).into_any_element());
+        let panel_open = panel_open && navbar.is_some();
 
+        let mut content = h_resizable("content_split").child(resizable_panel().child(center_column));
         if panel_open {
             let session = self.state.active_session();
             let agent = AgentOverview {
@@ -286,7 +301,7 @@ impl Render for ShellView {
                 changes: self.state.panel.changes.as_ref(),
                 running_tasks: self.state.panel.tasks.iter().filter(|t| session.is_some_and(|s| s.id == t.session_id) && t.status == crate::protocol::terminal::TaskStatus::Running).count(),
             };
-            split = split.child(
+            content = content.child(
                 resizable_panel()
                     .size(px(400.0))
                     .size_range(px(280.0)..px(680.0))
@@ -300,6 +315,15 @@ impl Render for ShellView {
                     )),
             );
         }
+
+        let split = h_resizable("main_split")
+            .child(
+                resizable_panel()
+                    .size(px(300.0))
+                    .size_range(px(240.0)..px(320.0))
+                    .child(render_sidebar(self, &self.state, self.status_text(), cx)),
+            )
+            .child(resizable_panel().child(div().size_full().flex().flex_col().children(navbar).child(div().flex_1().min_h_0().child(content))));
 
         div().size_full().font_family(crate::theme::FONT_UI).bg(c.bg).text_color(c.fg).child(split)
     }

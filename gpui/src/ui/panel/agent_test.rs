@@ -73,7 +73,6 @@ fn agent_tab_summarises_the_session_and_opens_the_plan_in_the_panel(cx: &mut Tes
         for want in ["Now", "Environment", "Context", "Plan", "Changes", "Tasks", "Waiting for your review", "+41", "−3"] {
             assert!(t.iter().any(|s| s == want), "missing {want}: {t:?}");
         }
-        assert!(win.try_find("tab_agent").is_some());
     })
     .unwrap();
     // `agent_plan_row` is a clickable row (not a Button), which the test support can't click.

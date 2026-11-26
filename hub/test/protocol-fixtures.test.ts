@@ -29,6 +29,9 @@ describe("protocol/examples", () => {
     ["plan-reviews.json", ClientResponses["plans.list"]],
     ["plan-version.json", ClientResponses["plan.version"]],
     ["question-sets.json", ClientResponses["questions.list"]],
+    ["browser-state.json", ClientResponses["browser.open"]],
+    ["browser-frame.json", HubMessages["browser.frame"]],
+    ["artifacts.json", ClientResponses["artifacts.list"]],
   ] as const)("%s cumple el esquema", (file, schema) => {
     const result = (schema as z.ZodType).safeParse(load(file));
     expect(result.success ? "ok" : JSON.stringify(result.error.issues)).toBe("ok");

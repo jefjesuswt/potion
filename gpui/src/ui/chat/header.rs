@@ -69,6 +69,7 @@ pub fn render_chat_header<V: ChatHeaderHost>(
             icon_button("stop_session", "stop", false, c).on_click(cx.listener(move |v, _, _, cx| v.on_stop_session(sid.clone(), cx)))
         }))
         .child(panel_btn("open_agent_btn", "panel", RightPanelTab::Agent, cx))
+        .child(panel_btn("open_browser_btn", "monitor", RightPanelTab::Browser, cx))
         .child(panel_btn("open_term_btn", "terminal", RightPanelTab::Terminal, cx))
         .child(panel_btn("open_changes_btn", "diff", RightPanelTab::Changes, cx))
         .child(panel_btn("open_env_btn", "layers", RightPanelTab::Environment, cx))

@@ -1637,6 +1637,344 @@
         "setId",
         "answers"
       ]
+    },
+    "browser.open": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "projectDir": {
+          "type": "string",
+          "minLength": 1
+        },
+        "start": {
+          "default": true,
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "projectDir"
+      ]
+    },
+    "browser.watch": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "projectDir": {
+          "type": "string",
+          "minLength": 1
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 200,
+          "maximum": 4096
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 150,
+          "maximum": 4096
+        }
+      },
+      "required": [
+        "projectDir",
+        "width",
+        "height"
+      ]
+    },
+    "browser.unwatch": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "projectDir": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "projectDir"
+      ]
+    },
+    "browser.navigate": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "projectDir": {
+          "type": "string",
+          "minLength": 1
+        },
+        "url": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "projectDir",
+        "url"
+      ]
+    },
+    "browser.history": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "projectDir": {
+          "type": "string",
+          "minLength": 1
+        },
+        "action": {
+          "type": "string",
+          "enum": [
+            "back",
+            "forward",
+            "reload"
+          ]
+        }
+      },
+      "required": [
+        "projectDir",
+        "action"
+      ]
+    },
+    "browser.selectTab": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "projectDir": {
+          "type": "string",
+          "minLength": 1
+        },
+        "targetId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "projectDir",
+        "targetId"
+      ]
+    },
+    "browser.mouse": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "projectDir": {
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "mousePressed",
+            "mouseReleased",
+            "mouseMoved",
+            "mouseWheel"
+          ]
+        },
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        },
+        "button": {
+          "default": "none",
+          "type": "string",
+          "enum": [
+            "none",
+            "left",
+            "middle",
+            "right"
+          ]
+        },
+        "clickCount": {
+          "default": 0,
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3
+        },
+        "deltaX": {
+          "default": 0,
+          "type": "number"
+        },
+        "deltaY": {
+          "default": 0,
+          "type": "number"
+        },
+        "modifiers": {
+          "default": 0,
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 15
+        }
+      },
+      "required": [
+        "projectDir",
+        "type",
+        "x",
+        "y"
+      ]
+    },
+    "browser.key": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "projectDir": {
+          "type": "string",
+          "minLength": 1
+        },
+        "key": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "modifiers": {
+          "default": 0,
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 15
+        }
+      },
+      "required": [
+        "projectDir",
+        "key"
+      ]
+    },
+    "artifacts.list": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "projectDir": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "projectDir"
+      ]
+    },
+    "artifact.publish": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "projectDir": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "entry": {
+          "type": "string",
+          "minLength": 1
+        },
+        "assets": {
+          "default": [],
+          "maxItems": 200,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "required": [
+        "projectDir",
+        "name",
+        "entry"
+      ]
+    },
+    "artifact.open": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "projectDir": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "projectDir",
+        "name"
+      ]
+    },
+    "artifact.view": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "projectDir": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "projectDir",
+        "name"
+      ]
+    },
+    "artifact.link": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "projectDir": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "projectDir",
+        "name"
+      ]
+    },
+    "artifact.thumbnail": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "projectDir": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{0,62}$"
+        }
+      },
+      "required": [
+        "projectDir",
+        "name"
+      ]
     }
   }
 }

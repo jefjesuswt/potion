@@ -11069,6 +11069,374 @@
         "resolvedAt"
       ],
       "additionalProperties": false
+    },
+    "browser.open": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "projectDir": {
+          "type": "string"
+        },
+        "running": {
+          "type": "boolean"
+        },
+        "tabs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "targetId": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "targetId",
+              "url",
+              "title"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "activeTargetId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "error": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "projectDir",
+        "running",
+        "tabs",
+        "activeTargetId",
+        "error"
+      ],
+      "additionalProperties": false
+    },
+    "browser.watch": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "null"
+    },
+    "browser.unwatch": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "null"
+    },
+    "browser.navigate": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "null"
+    },
+    "browser.history": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "null"
+    },
+    "browser.selectTab": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "null"
+    },
+    "browser.mouse": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "null"
+    },
+    "browser.key": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "null"
+    },
+    "artifacts.list": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "projectDir": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "entry": {
+            "type": "string"
+          },
+          "latest": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "versions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "version": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "createdAt": {
+                  "type": "number"
+                },
+                "sessionId": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "version",
+                "createdAt",
+                "sessionId"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "projectDir",
+          "name",
+          "title",
+          "entry",
+          "latest",
+          "versions"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "artifact.publish": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "artifact": {
+          "type": "object",
+          "properties": {
+            "projectDir": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            },
+            "entry": {
+              "type": "string"
+            },
+            "latest": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "versions": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  "createdAt": {
+                    "type": "number"
+                  },
+                  "sessionId": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "version",
+                  "createdAt",
+                  "sessionId"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "projectDir",
+            "name",
+            "title",
+            "entry",
+            "latest",
+            "versions"
+          ],
+          "additionalProperties": false
+        },
+        "url": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "artifact",
+        "url"
+      ],
+      "additionalProperties": false
+    },
+    "artifact.open": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "projectDir": {
+          "type": "string"
+        },
+        "running": {
+          "type": "boolean"
+        },
+        "tabs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "targetId": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "targetId",
+              "url",
+              "title"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "activeTargetId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "error": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "projectDir",
+        "running",
+        "tabs",
+        "activeTargetId",
+        "error"
+      ],
+      "additionalProperties": false
+    },
+    "artifact.view": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "projectDir": {
+          "type": "string"
+        },
+        "running": {
+          "type": "boolean"
+        },
+        "tabs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "targetId": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "targetId",
+              "url",
+              "title"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "activeTargetId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "error": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "projectDir",
+        "running",
+        "tabs",
+        "activeTargetId",
+        "error"
+      ],
+      "additionalProperties": false
+    },
+    "artifact.link": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "additionalProperties": false
+    },
+    "artifact.thumbnail": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "version": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "data": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "version",
+            "data"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
     }
   }
 }

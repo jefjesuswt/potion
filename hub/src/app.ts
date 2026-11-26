@@ -69,6 +69,11 @@ import { resolveReachableWsUrl } from "./pairing/pairing-url.ts";
 import { startPlanReviews } from "./plans/plan-reviews.ts";
 import type { PlanFiles } from "./plans/plan-files.ts";
 import { planHandlers } from "./api/plan-handlers.ts";
+import { createBrowserModule } from "./browser/browser-module.ts";
+import { browserHandlers } from "./api/browser-handlers.ts";
+import type { LaunchChromium } from "./browser/chromium-process.ts";
+import type { Cdp } from "./browser/cdp-client.ts";
+import type { Screenshot } from "./artifacts/artifact-thumbnails.ts";
 
 export type PushOptions = { notifier: PushNotifier; secret: string; hubUrl: string; detail: PushDetail };
 
@@ -110,6 +115,8 @@ export type HubOptions = {
   reflectAsk?: AskModel;
   /** Solo tests: dónde se copian las versiones de los planes (por defecto, `<proyecto>/.potion/plans`). */
   planFiles?: PlanFiles;
+  /** Solo tests: Chromium y CDP falsos para el navegador compartido. */
+  browser?: { launch: LaunchChromium; connect: (port: number) => Promise<Cdp>; screenshot?: Screenshot };
 };
 
 /** Roles que trae el repo (roles/*.yaml), relativos a este archivo. */
@@ -164,6 +171,9 @@ export function createHub(o: HubOptions) {
   const backgroundTasks = new BackgroundTasks(bus);
   const terminals = new TerminalService(o.ptySpawn ?? bunPty, bus);
   const plans = startPlanReviews(db, bus, sessionsRepo, o.planFiles);
+  // El Chromium del hub corre en esta máquina: 0.0.0.0 no es una dirección a la que ir.
+  const hubOrigin = () => `http://${["0.0.0.0", "::"].includes(o.host) ? "127.0.0.1" : o.host}:${server.port}`;
+  const browser = createBrowserModule({ home, bus, origin: hubOrigin, ...o.browser });
   sessions = new SessionService({
     sessions: sessionsRepo,
     personas,
@@ -176,7 +186,7 @@ export function createHub(o: HubOptions) {
       bus,
     ),
     bridge: new RuntimeEventBridge({ status, recorder, sessions: sessionsRepo, quota, permissions, questions, bus, models, tasks: backgroundTasks, plans }),
-    specs: new LaunchSpecBuilder(roles, toolset, userProfile),
+    specs: new LaunchSpecBuilder(roles, toolset, userProfile, browser.sessionMcp),
     interruptTurnEndTimeoutMs: o.interruptTurnEndTimeoutMs,
     chatsDir: join(home, "chats"),
   });
@@ -266,11 +276,12 @@ export function createHub(o: HubOptions) {
     .register(routineHandlers(routines))
     .register(memoryHandlers(reflector))
     .register(planHandlers(plans))
+    .register(browserHandlers({ ...browser, bus, origin: hubOrigin }))
     .register(workspaceHandlers(o.folders ?? new FolderBrowser(), o.github ?? new GithubRepos(), new FileSearch()))
     .register({ "pairing.info": () => ({ wsUrl: pairingUrl().wsUrl, ...pairingPins.create() }) });
 
   const presence = new Presence();
-  const routes: HttpRoute[] = [evidenceLinks.route(), pairRoute(pairingPins)];
+  const routes: HttpRoute[] = [evidenceLinks.route(), pairRoute(pairingPins), ...browser.routes];
   if (o.push) {
     const signer = new ActionSigner(o.push.secret);
     routes.push(permissionActionRoute(permissions, signer));
@@ -296,6 +307,7 @@ export function createHub(o: HubOptions) {
       routines.stop();
       sessions.stopAll();
       terminals.closeAll();
+      browser.browsers.closeAll();
       // ponytail: tope de espera. En Bun 1.3.14 para Windows, stop() no resuelve nunca si el servidor
       // cerró antes una conexión (4001/4003), aunque el puerto queda libre al momento. Quitar si Bun lo arregla.
       await Promise.race([server.stop(true), Bun.sleep(STOP_TIMEOUT_MS)]);

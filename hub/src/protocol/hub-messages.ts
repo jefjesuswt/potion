@@ -5,6 +5,7 @@ import { Debate } from "./debate.ts";
 import { ErrorCode } from "./error-codes.ts";
 import { EffortLevel, PermissionMode, SessionSettings } from "./session-settings.ts";
 import { BackgroundTask } from "./terminal.ts";
+import { BrowserEvents } from "./browser.ts";
 import { Routine } from "./routine.ts";
 import { MemoryProposal } from "./memory.ts";
 import { PlanReview } from "./plan.ts";
@@ -103,6 +104,7 @@ export const HubMessages = {
   /** Un set de preguntas del agente se abrió, se respondió o caducó (docs/features/clarify.md). */
   "questions.changed": QuestionSet,
   notice: z.object({ level: z.enum(["info", "warning", "error"]), message: z.string() }),
+  ...BrowserEvents,
 } as const;
 
 export type HubMessageType = keyof typeof HubMessages;

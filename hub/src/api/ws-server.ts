@@ -44,7 +44,7 @@ export function startWsServer(deps: WsServerDeps, host: string, port: number): S
       const { pathname } = new URL(req.url, "http://localhost");
       if (pathname === "/health") return new Response("ok");
       if (pathname === "/ws" && srv.upgrade(req, { data: { authed: false } })) return undefined;
-      const route = deps.routes?.find((r) => r.method === req.method && r.path === pathname);
+      const route = deps.routes?.find((r) => r.method === req.method && (r.path === pathname || (r.prefix && pathname.startsWith(`${r.path}/`))));
       return route ? route.handle(req) : new Response("Not found", { status: 404 });
     },
     websocket: {

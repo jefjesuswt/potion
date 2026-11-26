@@ -81,6 +81,8 @@ fun MobileHome(
     tasks: @Composable () -> Unit = {},
     /** El botón de arriba a la izquierda: tú, es decir, Settings. */
     onSettings: () -> Unit,
+    /** Galería de artefactos (docs/features/browser.md). */
+    onArtifacts: () -> Unit,
     /** Un chat nuevo con la persona (tocar su mascota). */
     onNewChat: (PersonaSummary) -> Unit,
     /** "+": crear una persona. */
@@ -106,6 +108,10 @@ fun MobileHome(
             Box(Modifier.width(10.dp))
             ExpandingSearch(searching, search, onSearch, { searching = it; if (!it) onSearch("") }, Modifier.weight(1f))
             Box(Modifier.width(10.dp))
+            if (!searching) {
+                CircleButton(PotionIcons.File, "Artifacts", onArtifacts)
+                Box(Modifier.width(10.dp))
+            }
             Box {
                 var plusOpen by remember { mutableStateOf(false) }
                 CircleButton(PotionIcons.Plus, "New", { plusOpen = true })

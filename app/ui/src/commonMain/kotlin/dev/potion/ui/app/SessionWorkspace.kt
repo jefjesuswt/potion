@@ -55,7 +55,7 @@ internal fun SessionWorkspace(
     var panel by remember { mutableStateOf<PanelView?>(null) }
     var sheet by remember { mutableStateOf<PanelView?>(null) }
     var gateLog by remember(session.id) { mutableStateOf<GateLog?>(null) }
-    val panelDeps = remember(graph) { PanelDeps(graph.transcripts, graph.workspace, graph.environments, graph.board, graph.terminal, graph.plans) }
+    val panelDeps = remember(graph) { PanelDeps(graph.transcripts, graph.workspace, graph.environments, graph.board, graph.terminal, graph.plans, graph::browser) }
     val persona = personas.firstOrNull { it.id == session.personaId }
     val transcript by produceState(Transcript.Empty, session.id) { graph.transcripts.open(session.id).collect { value = it } }
     val plans by graph.plans.plans.collectAsState()

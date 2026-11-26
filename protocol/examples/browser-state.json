@@ -1,0 +1,10 @@
+{
+  "projectDir": "/home/user/proyectos/potion",
+  "running": true,
+  "tabs": [
+    { "targetId": "5B1C0E8F3A2D4C6B9E7F1A0D2C3B4A59", "url": "https://www.google.com/search?q=potion+mcp", "title": "potion mcp - Google Search" },
+    { "targetId": "9D2E4F6A8B0C1D3E5F7A9B1C3D5E7F90", "url": "http://127.0.0.1:7777/artifacts/1795746000000.3f9a/L2hvbWUvdXNlci9wcm95ZWN0b3MvcG90aW9u/demo/v2/index.html", "title": "Demo" }
+  ],
+  "activeTargetId": "5B1C0E8F3A2D4C6B9E7F1A0D2C3B4A59",
+  "error": null
+}

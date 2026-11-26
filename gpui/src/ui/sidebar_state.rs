@@ -115,15 +115,24 @@ pub fn debate_subtitle(d: &Debate) -> String {
     format!("{} · {why}", tr("Closed"))
 }
 
-/// "hace 3 min" style age, `now`/`then` in epoch millis.
+/// Short age for tight rows ("now", "3 min", "2 h"), `now`/`then` in epoch millis.
 pub fn ago(then: i64, now: i64) -> String {
     let mins = (now - then).max(0) / 60_000;
     match mins {
-        0 => "ahora".into(),
+        0 => tr("now").into(),
         1..=59 => format!("{mins} min"),
         60..=1439 => format!("{} h", mins / 60),
         _ => format!("{} d", mins / 1440),
     }
+}
+
+/// Age as a phrase ("just now", "9h ago" / "hace 9 h"), like Claude's artifact cards.
+pub fn ago_phrase(then: i64, now: i64) -> String {
+    let mins = (now - then).max(0) / 60_000;
+    if mins == 0 {
+        return tr("just now").into();
+    }
+    tr("{} ago").replace("{}", &ago(then, now))
 }
 
 #[cfg(test)]
@@ -160,7 +169,9 @@ mod tests {
 
     #[test]
     fn ages_and_labels() {
-        assert_eq!(ago(0, 30_000), "ahora");
+        assert_eq!(ago(0, 30_000), "now");
+        assert_eq!(ago_phrase(0, 30_000), "just now");
+        assert_eq!(ago_phrase(0, 9 * 3_600_000), "9 h ago");
         assert_eq!(ago(0, 5 * 60_000), "5 min");
         assert_eq!(ago(0, 3 * 3_600_000), "3 h");
         assert_eq!(ago(0, 2 * 86_400_000), "2 d");

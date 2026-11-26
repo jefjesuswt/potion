@@ -1,4 +1,5 @@
 pub mod board;
+pub mod browser;
 pub mod board_requests;
 pub mod debate;
 pub mod eval;
@@ -99,6 +100,9 @@ pub enum HubMessage {
     MemoryProposalChanged(MemoryProposal),
     PlanChanged(PlanReview),
     QuestionsChanged(QuestionSet),
+    BrowserChanged(browser::BrowserState),
+    BrowserFrame(browser::BrowserFrame),
+    ArtifactChanged(browser::Artifact),
     Unknown(String),
 }
 
@@ -262,6 +266,9 @@ pub fn decode_hub_message(text: &str) -> Result<HubMessage, serde_json::Error> {
         )?)),
         "plan.changed" => Ok(HubMessage::PlanChanged(serde_json::from_value(p)?)),
         "questions.changed" => Ok(HubMessage::QuestionsChanged(serde_json::from_value(p)?)),
+        "browser.changed" => Ok(HubMessage::BrowserChanged(serde_json::from_value(p)?)),
+        "browser.frame" => Ok(HubMessage::BrowserFrame(serde_json::from_value(p)?)),
+        "artifact.changed" => Ok(HubMessage::ArtifactChanged(serde_json::from_value(p)?)),
         other => Ok(HubMessage::Unknown(other.to_string())),
     }
 }

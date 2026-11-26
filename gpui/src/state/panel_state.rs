@@ -13,6 +13,7 @@ pub enum RightPanelTab {
     Terminal,
     /// What the agent is doing, and its plan (docs/features/panel-agente.md).
     Agent,
+    Browser,
 }
 
 /// State for right-hand panels (changes/diff, environment + repo health, PTY terminal + tasks).
@@ -35,6 +36,7 @@ pub struct PanelState {
     pub tasks: Vec<BackgroundTask>,
     pub selected_task: Option<(String, String)>,
     pub task_output: Option<TaskOutput>,
+    pub browser: crate::state::browser_state::BrowserPaneState,
 }
 
 impl std::fmt::Debug for PanelState {
@@ -73,6 +75,7 @@ impl Default for PanelState {
             tasks: Vec::new(),
             selected_task: None,
             task_output: None,
+            browser: Default::default(),
         }
     }
 }

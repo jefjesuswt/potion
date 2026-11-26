@@ -1,0 +1,21 @@
+[
+  {
+    "projectDir": "/home/user/proyectos/potion",
+    "name": "demo",
+    "title": "Demo de Potion",
+    "entry": "index.html",
+    "latest": 2,
+    "versions": [
+      { "version": 1, "createdAt": 1795659000000, "sessionId": "c0ffee00-1111-4222-8333-444455556666" },
+      { "version": 2, "createdAt": 1795659600000, "sessionId": "c0ffee00-1111-4222-8333-444455556666" }
+    ]
+  },
+  {
+    "projectDir": "/home/user/proyectos/potion",
+    "name": "landing",
+    "title": "landing",
+    "entry": "landing.html",
+    "latest": 1,
+    "versions": [{ "version": 1, "createdAt": 1795658000000, "sessionId": null }]
+  }
+]

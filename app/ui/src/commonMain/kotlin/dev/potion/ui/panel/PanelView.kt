@@ -9,6 +9,7 @@ enum class PanelView(val label: String, val icon: ImageVector) {
     Terminal("Terminal", PotionIcons.Terminal),
     Diff("Changes", PotionIcons.Diff),
     Environment("Environment", PotionIcons.Layers),
+    Browser("Browser", PotionIcons.Globe),
 }
 
 /** Tocar el icono de la vista abierta la cierra; tocar otro cambia de vista. */

@@ -66,7 +66,6 @@ pub fn render_chat_area<V: ChatHost>(
         .min_w_0()
         .flex()
         .flex_col()
-        .child(header::render_chat_header(host, session, persona, dark, cx))
         .child(feed::render_chat_feed(
             session,
             persona,

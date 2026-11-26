@@ -20,6 +20,9 @@ const FORWARDED: (keyof HubEvents & HubMessageType)[] = [
   "memory.proposal.changed",
   "plan.changed",
   "questions.changed",
+  "browser.changed",
+  "browser.frame",
+  "artifact.changed",
 ];
 
 /** Reenvía los eventos del bus a todos los clientes autenticados. */

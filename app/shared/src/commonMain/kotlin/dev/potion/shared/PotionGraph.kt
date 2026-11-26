@@ -3,7 +3,9 @@ package dev.potion.shared
 import dev.potion.shared.client.HubClient
 import dev.potion.shared.client.HubEndpoint
 import dev.potion.shared.client.SeqStore
+import dev.potion.shared.data.ArtifactRepository
 import dev.potion.shared.data.BoardRepository
+import dev.potion.shared.data.BrowserRepository
 import dev.potion.shared.data.DebateRepository
 import dev.potion.shared.data.EnvironmentRepository
 import dev.potion.shared.data.EvidenceRepository
@@ -75,6 +77,10 @@ class PotionGraph(
     val tasks = TaskRepository(hub, scope)
     val pairing = PairingRepository(hub, pairingHttp)
     val evidence = EvidenceRepository(hub, files) { endpoint.value?.url }
+    val artifacts = ArtifactRepository(hub) { endpoint.value?.url }
+
+    /** El navegador compartido de un proyecto (o el visor de artefactos con [ARTIFACT_VIEWER]). */
+    fun browser(projectDir: String) = BrowserRepository(hub, projectDir)
 
     init {
         hub.start()

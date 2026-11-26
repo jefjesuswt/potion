@@ -81,6 +81,10 @@ impl SidebarHost for ShellView {
         self.load_memory(cx);
     }
 
+    fn on_open_artifacts(&mut self, cx: &mut Context<Self>) {
+        self.show_artifacts(cx);
+    }
+
     fn on_open_settings(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.state.route = AppRoute::Settings;
         cx.notify();
