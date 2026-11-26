@@ -5,6 +5,8 @@ import type { Cdp, CdpEvent } from "./cdp-client.ts";
 export type BrowserFrame = { targetId: string; data: string; width: number; height: number };
 export type BrowserViewEvents = { changed(): void; frame(f: BrowserFrame): void };
 type Viewport = { width: number; height: number };
+/** Tope de fotogramas hacia la app (~15/s): Chromium puede dar 60 y cada uno viaja en base64 por el WebSocket. */
+const FRAME_INTERVAL_MS = 66;
 type TargetInfo = { targetId: string; type: string; url: string; title: string };
 
 /**
@@ -18,6 +20,9 @@ export class BrowserView {
   private active: string | null = null;
   private viewport: Viewport | null = null;
   private casting: { targetId: string; sessionId: string } | null = null;
+  private lastSent = 0;
+  private pending: BrowserFrame | null = null;
+  private flush: ReturnType<typeof setTimeout> | null = null;
 
   constructor(
     private readonly cdp: Cdp,
@@ -125,6 +130,21 @@ export class BrowserView {
     if (c) await this.cdp.send("Page.stopScreencast", {}, c.sessionId).catch(() => {});
   }
 
+  /** Manda como mucho un fotograma cada FRAME_INTERVAL_MS, y siempre el último (el que deja la página quieta). */
+  private throttle(f: BrowserFrame): void {
+    this.pending = f;
+    if (this.flush) return;
+    const wait = Math.max(0, this.lastSent + FRAME_INTERVAL_MS - Date.now());
+    this.flush = setTimeout(() => {
+      this.flush = null;
+      const next = this.pending;
+      this.pending = null;
+      if (!next) return;
+      this.lastSent = Date.now();
+      this.on.frame(next);
+    }, wait);
+  }
+
   private async handle(e: CdpEvent): Promise<void> {
     const p = e.params as Record<string, never>;
     switch (e.method) {
@@ -133,18 +153,21 @@ export class BrowserView {
         const c = this.casting;
         if (!c || c.sessionId !== e.sessionId) return;
         const meta = p.metadata as { deviceWidth: number; deviceHeight: number };
-        this.on.frame({ targetId: c.targetId, data: p.data, width: meta.deviceWidth, height: meta.deviceHeight });
+        this.throttle({ targetId: c.targetId, data: p.data, width: meta.deviceWidth, height: meta.deviceHeight });
         return;
       }
       case "Target.targetCreated":
       case "Target.targetInfoChanged": {
         const t = p.targetInfo as TargetInfo;
         if (t.type !== "page") return;
-        const isNew = !this.tabs.has(t.targetId);
+        const before = this.tabs.get(t.targetId);
         this.tabs.set(t.targetId, tab(t));
-        if (isNew) this.active = t.targetId; // la pestaña que acaba de abrir alguien pasa al frente
+        if (!before) this.active = t.targetId; // la pestaña que acaba de abrir alguien pasa al frente
         this.on.changed();
-        if (isNew && this.viewport) await this.restartCast();
+        // Al navegar a otro sitio Chromium cambia de proceso de render y el screencast se corta sin avisar
+        // (probado con Chromium 158): se vuelve a pedir en cada cambio de URL de la pestaña que se emite.
+        const navigated = before && before.url !== t.url && this.casting?.targetId === t.targetId;
+        if (this.viewport && (!before || navigated)) await this.restartCast();
         return;
       }
       case "Target.targetDestroyed": {

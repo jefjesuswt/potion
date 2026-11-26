@@ -18,6 +18,9 @@ pub struct BrowserPaneState {
     pub project_dir: Option<String>,
     pub state: Option<BrowserState>,
     pub frame: Option<PaneFrame>,
+    /// Newest frame not decoded yet. Only the latest is kept: decoding happens once per paint, so a fast
+    /// stream can't pile up work or memory on the UI thread.
+    pending: Option<BrowserFrame>,
     /// Frames replaced since the last paint: their textures must be freed (`App::drop_image`).
     pub stale_frames: Vec<Arc<RenderImage>>,
     pub artifacts: Vec<Artifact>,
@@ -48,6 +51,7 @@ impl BrowserPaneState {
         self.state = None;
         self.artifacts.clear();
         self.watched_size = None;
+        self.pending = None;
         if let Some(f) = self.frame.take() {
             self.stale_frames.push(f.image);
         }
@@ -67,11 +71,16 @@ impl BrowserPaneState {
         self.state = Some(state);
     }
 
-    /// Decodes and keeps a frame of the active tab. Bad data is dropped (the next frame replaces it).
-    pub fn apply_frame(&mut self, frame: &BrowserFrame) {
-        if !self.is_mine(&frame.project_dir) {
-            return;
+    /// Keeps the newest frame of the active tab; [`Self::decode_pending`] turns it into an image.
+    pub fn apply_frame(&mut self, frame: BrowserFrame) {
+        if self.is_mine(&frame.project_dir) {
+            self.pending = Some(frame);
         }
+    }
+
+    /// Decodes the newest frame, if any arrived since the last paint. Bad data is dropped.
+    pub fn decode_pending(&mut self) {
+        let Some(frame) = self.pending.take() else { return };
         let Some(image) = decode_jpeg(&frame.data) else { return };
         if let Some(old) = self.frame.replace(PaneFrame { image, width: frame.width as f32, height: frame.height as f32 }) {
             self.stale_frames.push(old.image);

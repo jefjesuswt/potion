@@ -53,11 +53,17 @@ fn pane_state_ignores_other_projects_and_recycles_frames() {
     pane.apply_state(running(&[("a", "A")]));
     assert_eq!(pane.active_url(), Some("https://a.test/"));
     let frame = BrowserFrame { project_dir: DIR.into(), target_id: "a".into(), data: JPEG.into(), width: 800.0, height: 600.0 };
-    pane.apply_frame(&frame);
-    pane.apply_frame(&frame);
+    pane.apply_frame(frame.clone());
+    pane.apply_frame(frame.clone());
+    assert!(pane.frame.is_none(), "frames decode at paint time, not on arrival");
+    pane.decode_pending();
+    pane.apply_frame(frame.clone());
+    pane.decode_pending();
+    pane.decode_pending();
     assert_eq!(pane.frame.as_ref().map(|f| (f.width, f.height)), Some((800.0, 600.0)));
     assert_eq!(pane.stale_frames.len(), 1, "the replaced frame waits to free its texture");
-    pane.apply_frame(&BrowserFrame { data: "not-base64!".into(), ..frame });
+    pane.apply_frame(BrowserFrame { data: "not-base64!".into(), ..frame });
+    pane.decode_pending();
     assert_eq!(pane.stale_frames.len(), 1, "bad frames are dropped");
 }
 
@@ -108,7 +114,8 @@ fn browser_pane_renders_idle_live_tabs_and_artifacts(cx: &mut TestAppContext) {
 
     view.update(cx, |v, cx| {
         v.pane.apply_state(running(&[("a", "Google"), ("b", "Demo")]));
-        v.pane.apply_frame(&BrowserFrame { project_dir: DIR.into(), target_id: "a".into(), data: JPEG.into(), width: 2.0, height: 2.0 });
+        v.pane.apply_frame(BrowserFrame { project_dir: DIR.into(), target_id: "a".into(), data: JPEG.into(), width: 2.0, height: 2.0 });
+        v.pane.decode_pending();
         assert!(v.pane.frame.is_some(), "the fixture JPEG decodes");
         v.pane.artifacts_open = true;
         v.pane.upsert_artifact(Artifact {

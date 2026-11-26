@@ -249,7 +249,7 @@ impl AppState {
             HubMessage::RoutineDeleted { routine_id } => self.phase4.remove_routine(&routine_id),
             HubMessage::MemoryProposalChanged(proposal) => self.phase4.upsert_proposal(proposal),
             HubMessage::BrowserChanged(state) => self.panel.browser.apply_state(state),
-            HubMessage::BrowserFrame(frame) => self.panel.browser.apply_frame(&frame),
+            HubMessage::BrowserFrame(frame) => self.panel.browser.apply_frame(frame),
             HubMessage::ArtifactChanged(artifact) => self.panel.browser.upsert_artifact(artifact),
             HubMessage::Notice { level, message } => {
                 effects.notice = Some((level, message));

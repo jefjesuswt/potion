@@ -42,6 +42,11 @@ El cliente de escritorio es GPUI (`gpui/`), que no puede incrustar una vista web
 - Los mensajes `browser.*` pasan por el Router tras el `hello` con token, como todo lo demás. Un agente con el navegador puede abrir cualquier URL: es exactamente la capacidad pedida.
 - Artefactos: `Content-Security-Policy: sandbox allow-scripts allow-forms allow-modals allow-popups; default-src 'self' 'unsafe-inline' data: blob:; connect-src 'none'; frame-ancestors 'none'; form-action 'none'`. Sin `allow-same-origin` la página tiene origen opaco; `connect-src 'none'` corta fetch/XHR/WebSocket. Comprobado en Chromium real: `fetch("/health")` desde un artefacto falla.
 
+### Lo que salió al probarlo en vivo
+- Al navegar a otro sitio, Chromium cambia de proceso de render y el screencast se corta sin avisar: `BrowserView` lo vuelve a pedir en cada cambio de URL de la pestaña que se emite.
+- Chromium puede dar ~45–60 fotogramas por segundo. El hub los confirma todos pero manda como mucho uno cada 66 ms (~15/s), siempre el último. GPUI guarda solo el último JPEG sin decodificar y lo decodifica una vez por pintado; sin esto, una ráfaga saturaba el hilo de la UI y la memoria crecía (2,3 GB en 6 min). Con los dos cambios se queda en ~225 MB.
+- Google y DuckDuckGo tratan al Chromium headless como bot. No se esquiva: ver docs/features/browser.md.
+
 ## Consecuencias
 - Chromium (~150–300 MB) por proyecto con el navegador abierto. Se cierra con el hub; no hay cierre por inactividad todavía.
 - Los fotogramas se emiten por el bus a todos los clientes conectados (como `terminal.output`), también a los que no miran. Con un móvil conectado por datos esto gasta. Siguiente paso: suscripción por conexión.

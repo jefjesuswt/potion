@@ -12,18 +12,20 @@ mkdirSync(outDir, { recursive: true });
 const client = await HubClient.connect(url);
 await client.request("hello", { token: readFileSync(tokenFile, "utf8").trim() });
 
-let last: { data: string; width: number; height: number } | null = null;
+type Frame = { data: string; width: number; height: number };
+const seen: { last: Frame | null } = { last: null };
 client.onAny((m) => {
-  if (m.type === "browser.frame") last = m.payload as typeof last;
+  if (m.type === "browser.frame") seen.last = m.payload as Frame;
 });
 const snap = async (name: string) => {
-  last = null;
+  seen.last = null;
   const until = Date.now() + 5_000;
   await Bun.sleep(1_200);
-  while (!last && Date.now() < until) await Bun.sleep(100);
-  if (!last) return console.log(`${name}: sin fotograma`);
-  writeFileSync(join(outDir, `${name}.jpg`), Buffer.from(last.data, "base64"));
-  console.log(`${name}: ${last.width}x${last.height} → ${name}.jpg`);
+  while (!seen.last && Date.now() < until) await Bun.sleep(100);
+  const f = seen.last as Frame | null;
+  if (!f) return console.log(`${name}: sin fotograma`);
+  writeFileSync(join(outDir, `${name}.jpg`), Buffer.from(f.data, "base64"));
+  console.log(`${name}: ${f.width}x${f.height} → ${name}.jpg`);
 };
 
 const page = (version: number) =>

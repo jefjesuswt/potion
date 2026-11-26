@@ -42,6 +42,34 @@ describe("navegador compartido (0040)", () => {
     expect(t.browser.cdp.called("Page.stopScreencast").length).toBe(1);
   });
 
+  test("si la pestaña que se emite navega, el screencast se vuelve a pedir (Chromium lo corta al cambiar de proceso)", async () => {
+    const t = await start();
+    await t.client.request("browser.open", { projectDir: DIR });
+    await t.client.request("browser.watch", { projectDir: DIR, width: 800, height: 600 });
+    const changed = t.client.waitFor("browser.changed", (p) => p.tabs[0]?.url === "https://en.wikipedia.org/");
+    t.browser.cdp.emit("Target.targetInfoChanged", { targetInfo: { targetId: "T1", type: "page", url: "https://en.wikipedia.org/", title: "Wikipedia" } });
+    await changed;
+    await Bun.sleep(10);
+    expect(t.browser.cdp.called("Page.startScreencast").length).toBe(2);
+    // Solo cambia el título: no hace falta.
+    t.browser.cdp.emit("Target.targetInfoChanged", { targetInfo: { targetId: "T1", type: "page", url: "https://en.wikipedia.org/", title: "Wikipedia, la enciclopedia" } });
+    await Bun.sleep(10);
+    expect(t.browser.cdp.called("Page.startScreencast").length).toBe(2);
+  });
+
+  test("una ráfaga de fotogramas llega recortada, y el último siempre llega", async () => {
+    const t = await start();
+    await t.client.request("browser.open", { projectDir: DIR });
+    await t.client.request("browser.watch", { projectDir: DIR, width: 800, height: 600 });
+    const got: string[] = [];
+    t.client.onAny((m) => m.type === "browser.frame" && got.push((m.payload as { data: string }).data));
+    for (let i = 0; i < 10; i++) t.browser.cdp.emit("Page.screencastFrame", { data: `F${i}`, sessionId: i, metadata: { deviceWidth: 800, deviceHeight: 600 } }, "S-T1");
+    await Bun.sleep(200);
+    expect(got.length).toBeLessThanOrEqual(2);
+    expect(got.at(-1)).toBe("F9");
+    expect(t.browser.cdp.called("Page.screencastFrameAck").length).toBe(10); // Chromium no se queda esperando
+  });
+
   test("clic y teclas de la app llegan a la página por CDP", async () => {
     const t = await start();
     await t.client.request("browser.open", { projectDir: DIR });

@@ -142,6 +142,7 @@ impl ShellView {
 
     /// Called on every render: frees replaced frames, keeps the URL bar and the watch in step with the pane.
     pub fn sync_browser(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.state.panel.browser.decode_pending();
         for stale in self.state.panel.browser.stale_frames.drain(..) {
             cx.drop_image(stale, Some(window));
         }
