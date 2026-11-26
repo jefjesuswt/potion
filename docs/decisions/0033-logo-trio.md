@@ -1,6 +1,6 @@
 # 0033 · Logo nuevo: el trío de mascotas
 
-**Estado:** aceptada · 2026-11-24
+**Estado:** sustituida por [0038](0038-logo-slime-bruja.md) · 2026-11-24
 
 ## Contexto
 
