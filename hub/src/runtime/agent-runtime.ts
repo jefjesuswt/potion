@@ -26,6 +26,8 @@ export type RuntimeStartSpec = {
   extraDeniedTools?: string[];
   /** Herramientas del hub que el agente puede usar. */
   hubTools?: HubTool[];
+  /** Servidores MCP externos por stdio (p. ej. el navegador compartido), por nombre. No piden permiso. */
+  mcpServers?: Record<string, { command: string; args: string[] }>;
 };
 
 export type PermissionAsk = {

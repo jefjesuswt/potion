@@ -247,6 +247,16 @@ export class HubToolset {
         },
       },
       {
+        name: "artifact_publish",
+        description:
+          "Publica una página web tuya como artefacto del proyecto (versión nueva en .potion/artifacts/<name>/v<N>/). entry: el HTML (ruta del proyecto); assets: archivos o carpetas que usa, relativos a la carpeta del HTML. Devuelve la URL: ábrela con navigate_page del navegador. Si el usuario ya la tenía abierta, se recarga sola.",
+        input: { name: ClientMessages["artifact.publish"].shape.name, title: z.string().max(120).optional(), entry: z.string().min(1), assets: z.array(z.string()).default([]) },
+        run: async (a, host, ctx) => {
+          const r = (await dispatch("artifact.publish", { ...a, projectDir: host.projectDir }, ctx)) as { artifact: { name: string; latest: number }; url: string };
+          return { name: r.artifact.name, version: r.artifact.latest, url: r.url };
+        },
+      },
+      {
         name: "routines_list",
         description: "Lista las rutinas programadas (opcionalmente de una persona).",
         input: ClientMessages["routines.list"].shape,

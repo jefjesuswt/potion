@@ -5,6 +5,7 @@ import { DEBATE_MAX_TURNS } from "./debate.ts";
 import { PersonaProfile, UserProfile } from "./persona-config.ts";
 import { SessionSettings } from "./session-settings.ts";
 import { TaskMessages, TerminalMessages } from "./terminal.ts";
+import { BrowserMessages } from "./browser.ts";
 import { EvalMessages } from "./eval.ts";
 import { RoutineMessages } from "./routine.ts";
 import { MemoryMessages } from "./memory.ts";
@@ -139,6 +140,7 @@ export const ClientMessages = {
   ...EvalMessages,
   ...RoutineMessages,
   ...MemoryMessages,
+  ...BrowserMessages,
 } as const;
 
 export type ClientMessageType = keyof typeof ClientMessages;

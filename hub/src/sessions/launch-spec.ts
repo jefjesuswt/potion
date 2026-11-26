@@ -1,3 +1,4 @@
+import { BROWSER_MCP, BROWSER_PROMPT, BROWSER_TOOL, type StdioMcp } from "../browser/browser-mcp.ts";
 import type { HubToolset } from "../coordinator/hub-toolset.ts";
 import type { Persona } from "../personas/persona.ts";
 import { composePersonaPrompt } from "../personas/prompt-composer.ts";
@@ -14,6 +15,8 @@ export class LaunchSpecBuilder {
     private readonly roles: RoleRepository,
     private readonly tools: HubToolset,
     private readonly user: { read(): string },
+    /** El MCP del navegador compartido del proyecto (lo arranca si hace falta); null si no hay Chromium. */
+    private readonly browser?: (projectDir: string) => StdioMcp | null,
   ) {}
 
   build(record: SessionRecord, persona: Persona, caps: RuntimeCapabilities): RuntimeStartSpec {
@@ -22,14 +25,17 @@ export class LaunchSpecBuilder {
     const hubTools = caps.hubTools
       ? this.tools.forSession({ sessionId: record.id, personaId: persona.id, projectDir: record.projectDir }, role.hubTools)
       : [];
+    const browser = caps.hubTools && role.hubTools.includes(BROWSER_TOOL) ? (this.browser?.(record.projectDir) ?? null) : null;
+    const prompt = composePersonaPrompt(persona, role, hubTools.map((t) => t.name), this.user.read());
     return {
       persona,
       projectDir: record.projectDir,
       settings: { model: record.model || persona.model, effort: record.effort, permissionMode: record.permissionMode },
-      systemPromptAppend: composePersonaPrompt(persona, role, hubTools.map((t) => t.name), this.user.read()),
+      systemPromptAppend: browser ? `${prompt}\n\n${BROWSER_PROMPT}` : prompt,
       resumeId: record.runtimeSessionId ?? undefined,
       extraDeniedTools: role.denyTools,
       hubTools,
+      mcpServers: browser ? { [BROWSER_MCP]: browser } : undefined,
     };
   }
 }

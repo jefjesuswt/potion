@@ -116,15 +116,20 @@ export class ClaudeRuntime implements AgentRuntime {
   private buildOptions(spec: RuntimeStartSpec, canUseTool: CanUseTool): Options {
     const { persona, settings } = spec;
     const hubTools = spec.hubTools ?? [];
+    const external = spec.mcpServers ?? {};
+    const mcpServers = {
+      ...Object.fromEntries(Object.entries(external).map(([name, m]) => [name, { type: "stdio" as const, ...m }])),
+      ...(hubTools.length ? { [HUB_MCP]: hubMcpServer(hubTools) } : {}),
+    };
     return {
       model: settings.model,
       effort: claudeEffort(settings.effort),
       permissionMode: settings.permissionMode,
       maxTurns: persona.maxTurns,
       // Las herramientas del hub son nuestras: no piden permiso.
-      allowedTools: [...persona.tools.allow, ...hubTools.map((t) => `mcp__${HUB_MCP}__${t.name}`)],
+      allowedTools: [...persona.tools.allow, ...hubTools.map((t) => `mcp__${HUB_MCP}__${t.name}`), ...Object.keys(external).map((n) => `mcp__${n}`)],
       disallowedTools: [...persona.tools.deny, ...(spec.extraDeniedTools ?? [])],
-      mcpServers: hubTools.length ? { [HUB_MCP]: hubMcpServer(hubTools) } : undefined,
+      mcpServers: Object.keys(mcpServers).length ? mcpServers : undefined,
       cwd: spec.projectDir,
       additionalDirectories: [persona.memoryDir],
       systemPrompt: { type: "preset", preset: "claude_code", append: spec.systemPromptAppend, excludeDynamicSections: true },
