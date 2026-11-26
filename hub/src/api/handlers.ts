@@ -128,8 +128,8 @@ export const debateHandlers = (debates: DebateService): HandlerMap => ({
 });
 
 /** La terminal es una shell completa del equipo: solo para el humano de la app autenticada, nunca para un agente (0032). */
-function humanOnly({ actor }: CommandContext): void {
-  if (actor.kind !== "human") throw new ApiError("forbidden", "Only the app can use the terminal.");
+export function humanOnly({ actor }: CommandContext): void {
+  if (actor.kind !== "human") throw new ApiError("forbidden", "Only the app can do this.");
 }
 
 /** Shells interactivas del equipo del hub. */

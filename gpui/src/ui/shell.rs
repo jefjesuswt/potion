@@ -14,6 +14,8 @@ use crate::ui::panel::render_right_panel;
 use crate::ui::phase4_inputs::Phase4Inputs;
 use crate::ui::icons::icon;
 use crate::ui::phase4_layout::pill_button;
+use crate::ui::plan::document::render_plan_document;
+use crate::ui::plan::PlanInputs;
 use crate::ui::sidebar::{render_sidebar, SidebarHost};
 use crate::ui::sidebar_state::SidebarUi;
 use gpui_kit::component::button::Button;
@@ -37,6 +39,7 @@ pub struct ShellView {
     pub board_title_input: Entity<InputState>,
     pub board_comment_input: Entity<InputState>,
     pub phase4_inputs: Phase4Inputs,
+    pub plan_inputs: PlanInputs,
     pub sidebar: SidebarUi,
     pub terminal_focus: FocusHandle,
     _activation_sub: Subscription,
@@ -72,6 +75,7 @@ impl ShellView {
             while let Ok(msg) = msg_rx.recv().await {
                 let res = this.update_in(cx, |view, window, cx| {
                     let eff = view.state.apply_hub_message(msg);
+                    view.load_missing_plan_texts(cx);
                     if eff.refresh_sessions {
                         let client = Arc::clone(&view.client);
                         cx.spawn(async move |this, cx| {
@@ -112,6 +116,7 @@ impl ShellView {
         let board_title_input = cx.new(|cx| InputState::new(window, cx).placeholder(tr("Card title…")));
         let board_comment_input = cx.new(|cx| InputState::new(window, cx).placeholder(tr("Add a comment…")));
         let phase4_inputs = Phase4Inputs::new(window, cx);
+        let plan_inputs = PlanInputs::new(window, cx);
         let view = Self {
             client,
             state: AppState::new(initial.clone()),
@@ -120,6 +125,7 @@ impl ShellView {
             board_title_input,
             board_comment_input,
             phase4_inputs,
+            plan_inputs,
             sidebar: SidebarUi::new(window, cx),
             terminal_focus: cx.focus_handle(),
             _activation_sub: activation_sub,
@@ -169,6 +175,9 @@ impl Render for ShellView {
                     )
                     .into_any_element()
             }
+            AppRoute::Chat { .. } if self.state.plans.open.is_some() => {
+                render_plan_document(self, &self.state.plans, self.state.dark_mode, cx)
+            }
             AppRoute::Chat { .. } => {
                 let session = self.state.active_session();
                 let persona = self.state.active_persona();
@@ -189,6 +198,7 @@ impl Render for ShellView {
                     persona,
                     transcript,
                     &perms,
+                    session.and_then(|s| self.state.plans.for_session(&s.id)),
                     &self.state.models,
                     self.state.dark_mode,
                     cx,
@@ -268,6 +278,7 @@ impl Render for ShellView {
                     .child(render_right_panel(
                         self,
                         &self.state.panel,
+                        self.state.active_session().and_then(|s| self.state.plans.for_session(&s.id)),
                         active_dir.as_deref(),
                         self.state.dark_mode,
                         cx,

@@ -135,6 +135,13 @@ object Requests {
     val MemoryProposalsList = Request("memory.proposals.list", MemoryProposalsListPayload.serializer(), ListSerializer(MemoryProposal.serializer()))
     val MemoryProposalResolve = Request("memory.proposal.resolve", MemoryProposalResolvePayload.serializer(), MemoryProposal.serializer())
     val MemoryReflect = Request("memory.reflect", MemoryReflectPayload.serializer(), ListSerializer(MemoryProposal.serializer()))
+    val PlansList = Request("plans.list", PlansListPayload.serializer(), ListSerializer(PlanReview.serializer()))
+    val PlanVersionGet = Request("plan.version", PlanVersionPayload.serializer(), PlanVersion.serializer())
+    val PlanComment = Request("plan.comment", PlanCommentPayload.serializer(), PlanReview.serializer())
+    val PlanCommentDelete = Request("plan.comment.delete", PlanCommentDeletePayload.serializer(), PlanReview.serializer())
+    val PlanEdit = Request("plan.edit", PlanEditPayload.serializer(), PlanReview.serializer())
+    val PlanApprove = Request("plan.approve", PlanIdPayload.serializer(), PlanReview.serializer())
+    val PlanRequestChanges = Request("plan.requestChanges", PlanRequestChangesPayload.serializer(), PlanReview.serializer())
 
     val NoPayload: JsonObject = JsonObject(emptyMap())
 }

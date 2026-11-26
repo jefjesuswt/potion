@@ -120,6 +120,7 @@ impl ShellView {
                 if let Some(sid) = v.state.active_session().map(|s| s.id.clone()) {
                     v.load_history(sid, cx);
                 }
+                v.load_plans(cx);
                 cx.notify();
             });
         })

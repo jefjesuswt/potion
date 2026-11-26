@@ -41,7 +41,7 @@ impl PanelHost for ShellView {
                     self.open_terminal_session(cx);
                 }
             }
-            RightPanelTab::Closed => {}
+            RightPanelTab::Plan | RightPanelTab::Closed => {}
         }
         cx.notify();
     }

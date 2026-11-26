@@ -11,6 +11,8 @@ pub enum RightPanelTab {
     Changes,
     Environment,
     Terminal,
+    /// The session's plan (docs/features/plan-review.md).
+    Plan,
 }
 
 /// State for right-hand panels (changes/diff, environment + repo health, PTY terminal + tasks).

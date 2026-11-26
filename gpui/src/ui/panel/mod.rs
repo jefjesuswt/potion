@@ -6,13 +6,16 @@ pub mod terminal;
 #[cfg(test)]
 mod panel_test;
 
+use crate::protocol::plan::PlanReview;
 use crate::state::panel_state::{PanelState, RightPanelTab};
+use crate::ui::plan::card::render_plan_panel;
+use crate::ui::plan::PlanHost;
 use crate::theme::theme_colors;
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::{div, px, Context, IntoElement, ParentElement, Styled};
 
 pub trait PanelHost:
-    changes::ChangesHost + environment::EnvironmentHost + terminal::TerminalHost
+    changes::ChangesHost + environment::EnvironmentHost + terminal::TerminalHost + PlanHost
 {
     fn on_select_panel_tab(&mut self, tab: RightPanelTab, cx: &mut Context<Self>);
 }
@@ -20,6 +23,7 @@ pub trait PanelHost:
 pub fn render_right_panel<V: PanelHost>(
     host: &V,
     panel: &PanelState,
+    plan: Option<&PlanReview>,
     session_dir: Option<&str>,
     dark: bool,
     cx: &mut Context<V>,
@@ -30,6 +34,7 @@ pub fn render_right_panel<V: PanelHost>(
         (RightPanelTab::Changes, "tab_changes", "Cambios"),
         (RightPanelTab::Environment, "tab_env", "Entorno"),
         (RightPanelTab::Terminal, "tab_term", "Terminal"),
+        (RightPanelTab::Plan, "tab_plan", "Plan"),
     ];
 
     let body = match panel.tab {
@@ -40,6 +45,7 @@ pub fn render_right_panel<V: PanelHost>(
         RightPanelTab::Terminal => {
             terminal::render_terminal_panel(host, panel, dark, cx).into_any_element()
         }
+        RightPanelTab::Plan => render_plan_panel(plan, dark, cx).into_any_element(),
         RightPanelTab::Closed => div().into_any_element(),
     };
 

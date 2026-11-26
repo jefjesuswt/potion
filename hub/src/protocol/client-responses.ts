@@ -9,6 +9,7 @@ import { BackgroundTask, TaskOutput, TerminalInfo } from "./terminal.ts";
 import { EvalResult } from "./eval.ts";
 import { Routine, RoutineRun } from "./routine.ts";
 import { MemoryProposal } from "./memory.ts";
+import { PlanResponses } from "./plan.ts";
 import { FolderListing, GithubRepo, HubMessages, MemoryNote, WorkspaceChanges, PermissionRequest, PersonaSummary, SessionSummary } from "./hub-messages.ts";
 
 /** Respuesta sin contenido: `ack.result` es null. */
@@ -90,6 +91,7 @@ export const ClientResponses = {
   "memory.proposals.list": z.array(MemoryProposal),
   "memory.proposal.resolve": MemoryProposal,
   "memory.reflect": z.array(MemoryProposal),
+  ...PlanResponses,
 } as const satisfies Record<ClientMessageType, z.ZodType>;
 
 export type ClientResponse<T extends ClientMessageType> = z.infer<(typeof ClientResponses)[T]>;

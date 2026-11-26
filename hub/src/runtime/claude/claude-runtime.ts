@@ -155,7 +155,8 @@ export class ClaudeRuntime implements AgentRuntime {
         options.signal,
       );
       if (answer.behavior === "deny") return { behavior: "deny", message: answer.message };
-      return answer.remember && suggestions.length ? { behavior: "allow", updatedPermissions: suggestions } : { behavior: "allow" };
+      const updated = answer.updatedInput ? { updatedInput: answer.updatedInput } : {};
+      return answer.remember && suggestions.length ? { behavior: "allow", updatedPermissions: suggestions, ...updated } : { behavior: "allow", ...updated };
     };
   }
 }

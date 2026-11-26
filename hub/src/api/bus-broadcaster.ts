@@ -18,6 +18,7 @@ const FORWARDED: (keyof HubEvents & HubMessageType)[] = [
   "routine.changed",
   "routine.deleted",
   "memory.proposal.changed",
+  "plan.changed",
 ];
 
 /** Reenvía los eventos del bus a todos los clientes autenticados. */
