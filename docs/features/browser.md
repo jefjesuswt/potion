@@ -22,7 +22,7 @@ Un navegador de verdad que comparten el agente y el usuario: el agente navega, p
 ## Estados esperados
 | # | Estado | Cómo llegar | Qué debe verse (test tag / texto) |
 |---|---|---|---|
-| 1 | Pestaña Navegador | Sesión → icono de monitor `open_browser_btn` de la cabecera, o pestaña `tab_browser` "Browser" del panel derecho | Barra con `browser_back`, `browser_forward`, `browser_reload`, `browser_url` y la pantalla `browser_screen` |
+| 1 | Pestaña Navegador | Sesión → icono de monitor `open_browser_btn` de la barra de la sesión (la barra cubre el chat y el panel derecho; el panel no tiene pestañas propias) | Barra con `browser_back`, `browser_forward`, `browser_reload`, `browser_url` y la pantalla `browser_screen` |
 | 2 | Sin navegador | El proyecto aún no tiene navegador | Texto "No browser open for this project." y botón `browser_start` "Open browser" |
 | 3 | En vivo | El agente navega (o el usuario escribe una URL y pulsa Enter) | `browser_screen` muestra la página y se actualiza sola; la URL y el título de la pestaña cambian |
 | 4 | Pestañas | El agente abre otra página (`new_page`) | Una fila de pestañas `browser_tab:<id>`; la activa resaltada; clic cambia de pestaña |
@@ -39,6 +39,7 @@ Un navegador de verdad que comparten el agente y el usuario: el agente navega, p
 - `3-clic-del-usuario-llega-a-la-pagina.png` — clic del usuario en el enlace "Anthropic" del panel: la página navega (y el agente, al preguntarle, dice que está en "Anthropic - Wikipedia").
 - `4-artefacto-v2-recargado-solo.png` — Kai publica `hola` v1, la abre, publica v2 y la pestaña pasa sola a v2.
 - `5-lista-de-artefactos.png` — menú `browser_artifacts`; un clic en "Demo · v2" la abre.
+- `6-navbar-sobre-chat-y-panel.png` — la barra de la sesión va encima del chat y del panel; sus iconos cambian el panel sin moverlo.
 
 Google y DuckDuckGo responden al Chromium headless con su página anti-bots ("unusual traffic" / "bots use DuckDuckGo too"). El agente se para ahí y no la resuelve; Potion tampoco la esquiva (ni cambiando el user agent ni nada parecido). Con el navegador compartido, el usuario puede resolverla él mismo en el panel si quiere. Por eso la prueba de búsqueda usa el buscador de Wikipedia.
 

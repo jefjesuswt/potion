@@ -254,17 +254,17 @@ impl Render for ShellView {
             })
             .child(main_pane);
 
-        let mut split = h_resizable("main_split")
-            .child(
-                resizable_panel()
-                    .size(px(300.0))
-                    .size_range(px(240.0)..px(320.0))
-                    .child(render_sidebar(self, &self.state, self.status_text(), cx)),
-            )
-            .child(resizable_panel().child(center_column));
+        // The navbar spans the chat and the right panel, so its icons switch the panel without
+        // moving it: sidebar | navbar over (main | right panel).
+        let navbar = matches!(self.state.route, AppRoute::Chat { .. })
+            .then(|| (self.state.active_session(), self.state.active_persona()))
+            .filter(|(s, p)| s.is_some() || p.is_some())
+            .map(|(s, p)| crate::ui::chat::header::render_chat_header(self, s, p, self.state.dark_mode, cx).into_any_element());
+        let panel_open = panel_open && navbar.is_some();
 
+        let mut content = h_resizable("content_split").child(resizable_panel().child(center_column));
         if panel_open {
-            split = split.child(
+            content = content.child(
                 resizable_panel()
                     .size(px(400.0))
                     .size_range(px(280.0)..px(680.0))
@@ -277,6 +277,15 @@ impl Render for ShellView {
                     )),
             );
         }
+
+        let split = h_resizable("main_split")
+            .child(
+                resizable_panel()
+                    .size(px(300.0))
+                    .size_range(px(240.0)..px(320.0))
+                    .child(render_sidebar(self, &self.state, self.status_text(), cx)),
+            )
+            .child(resizable_panel().child(div().size_full().flex().flex_col().children(navbar).child(div().flex_1().min_h_0().child(content))));
 
         div().size_full().font_family(crate::theme::FONT_UI).bg(c.bg).text_color(c.fg).child(split)
     }
