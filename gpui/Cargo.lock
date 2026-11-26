@@ -5542,6 +5542,7 @@ dependencies = [
  "dirs 6.0.0",
  "futures-lite",
  "gpui-kit",
+ "resvg 0.46.0",
  "serde",
  "serde_json",
  "smol",
