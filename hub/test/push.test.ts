@@ -130,6 +130,44 @@ describe("push: qué se notifica", () => {
   });
 });
 
+describe("push: lo que espera tu respuesta", () => {
+  test("un plan esperando avisa una vez, se retira al pedir cambios y vuelve a avisar con la v2", async () => {
+    const { client, runtime, projectDir, notifier } = await startWithPush("full");
+    await client.request("client.presence", { foreground: false });
+    const s = (await client.request("session.start", { personaId: "kai", projectDir, text: "plan it" })) as { id: string };
+    const agent = runtime.last;
+    void agent.ask("ExitPlanMode", { plan: "# Add a README\n\n1. Intro." });
+    const plan = (await client.waitFor("plan.changed")) as { id: string };
+    expect(notifier.sent.map((m) => [m.title, m.sequenceId])).toEqual([["Kai has a plan for you", `plan-${plan.id}`]]);
+    expect(notifier.sent[0]!.message).toContain("Add a README");
+    expect(notifier.sent[0]!.click).toBe(`potion://session/${s.id}`);
+
+    await client.request("plan.comment", { planId: plan.id, version: 1, block: 1, quote: "1. Intro.", text: "more" });
+    expect(notifier.sent).toHaveLength(1);
+    await client.request("plan.requestChanges", { planId: plan.id });
+    expect(notifier.retracted).toEqual([`plan-${plan.id}`]);
+
+    void agent.ask("ExitPlanMode", { plan: "# Add a README\n\n1. Intro with purpose." }, "req-2");
+    await Bun.sleep(20);
+    expect(notifier.sent).toHaveLength(2);
+  });
+
+  test("las preguntas del agente avisan y se retiran al contestarlas desde la app", async () => {
+    const { client, runtime, projectDir, notifier } = await startWithPush("minimal");
+    await client.request("client.presence", { foreground: false });
+    await client.request("session.start", { personaId: "kai", projectDir, text: "x" });
+    void runtime.last.cb.askQuestions!(
+      { source: "clarify", title: "Before I start", questions: [{ id: "q1", title: "Which DB?", options: [{ id: "pg", text: "Postgres" }, { id: "lite", text: "SQLite" }] }] } as never,
+      new AbortController().signal,
+    );
+    const set = (await client.waitFor("questions.changed")) as { id: string };
+    expect(notifier.sent.map((m) => m.title)).toEqual(["Kai has a question for you"]);
+    expect(notifier.sent[0]!.message).not.toContain("Before I start");
+    await client.request("questions.answer", { setId: set.id, answers: { q1: { options: ["pg"], note: "" } } });
+    expect(notifier.retracted).toEqual([`questions-${set.id}`]);
+  });
+});
+
 describe("push: botones de la notificación", () => {
   test("Aprobar desde la notificación desbloquea al agente; pulsar otra vez da 409", async () => {
     const { client, runtime, projectDir, notifier, hub } = await startWithPush("full");

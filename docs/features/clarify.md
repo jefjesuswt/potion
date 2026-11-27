@@ -48,6 +48,7 @@ Decisión: [0041](../decisions/0041-clarify-nativo.md).
   los `ask` pendientes caducan (el proceso del SDK ya no existe) y los `clarify` pendientes siguen: al responderlos,
   las respuestas le llegan a la sesión como mensaje (y la reanudan).
 - Mientras hay preguntas pendientes, la sesión está en `waiting_permission` (esperándote).
+- Push: con la app en segundo plano, un set pendiente avisa «<Persona> has a question for you» o «… has N questions for you», y abre la sesión. En modo `full` lleva el título. Se retira al responderlo o cuando caduca.
 
 ## Fuera de alcance
 - Descartar un set sin responder y las vistas previas (`preview`) de las opciones de `AskUserQuestion`.
