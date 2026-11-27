@@ -61,11 +61,13 @@ Punta a punta con Claude real (Sonnet, modo plan) contra un hub local y GPUI en 
 
 Android (`emulator-5556`, build de esta rama): `android-01-chat-card` (M1), `android-02-plan-sheet` (M2), `android-03-tap-block-comment` (M3). La caja de comentario fija al pie y M4–M5 quedan cubiertos por `PlanReviewTest` pero sin verificar en el dispositivo (#52).
 
+## Push
+Con push configurado y la app en segundo plano, cuando el agente se queda esperando un plan llega «<Persona> has a plan for you». En modo `full` lleva el título del plan, y al tocarla se abre la sesión (`potion://session/<id>`). Se retira al aprobar o pedir cambios, y vuelve a llegar con cada versión nueva que espera. No trae botones: el plan se revisa en la app.
+
 ## Fallos conocidos
 - #45 al aprobar, la sesión sigue en modo "Plan"
 - #46 Android: `not_pending` de un plan dice "That permission was already answered."
 - #47 Android: la Intro del teclado en pantalla no envía en `PromptField`
-- #51 sin push cuando un plan espera
 - #52 verificar en el emulador M3–M5
 - #53 "1 lines added" sin singular
 - #54 pestaña Agent de GPUI sin Outputs ni Connectors
@@ -73,5 +75,4 @@ Android (`emulator-5556`, build de esta rama): `android-01-chat-card` (M1), `and
 ## Fuera de alcance
 - Comentarios anclados a un rango dentro del bloque (se ancla el bloque entero) y respuestas dentro de un hilo.
 - Pantalla de Android (el modelo y el repositorio en `app/shared` ya están).
-- Notificación push del plan (la sesión sí queda en `waiting_permission`).
 - Planes de runtimes sin `ExitPlanMode` (opencode, agy).

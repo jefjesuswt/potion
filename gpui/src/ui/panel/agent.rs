@@ -55,7 +55,9 @@ pub fn render_agent_panel<V: PanelHost>(host: &V, o: &AgentOverview, dark: bool,
         .flex()
         .flex_col()
         .child(section(tr("Now"), c).child(row("user", SharedString::from(name), Some(Label::new(session_state_label(session.state)).text_sm().text_color(c.muted).into_any_element()), c)).children(session.preview.clone().map(|p| {
-            div().pl(px(30.0)).text_sm().text_color(c.muted).line_clamp(3).child(p)
+            // One paragraph: line_clamp counts wrapped lines but a blank line between paragraphs breaks the clip.
+            let p = p.split_whitespace().collect::<Vec<_>>().join(" ");
+            div().pl(px(30.0)).text_sm().text_color(c.muted).line_clamp(3).text_ellipsis().child(p)
         })))
         .child(
             section(tr("Environment"), c)

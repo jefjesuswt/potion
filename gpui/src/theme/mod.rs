@@ -1,3 +1,5 @@
+pub mod pref;
+
 use gpui_kit::{rgb, App, Hsla};
 use std::borrow::Cow;
 

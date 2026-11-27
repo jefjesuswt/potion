@@ -25,5 +25,12 @@ Ventana inicial de escritorio en GPUI (`Potion`, 1280×820) que resuelve el hub 
 ## Idioma
 La UI está en inglés (mismo wording que Compose). El español sale de `gpui/src/i18n/es.rs` y se elige en Ajustes; se guarda en `<config>/lang`.
 
+## Tema
+Ajustes → General → Theme ofrece `theme_choice` con System, Light y Dark (en español: Sistema, Claro y Oscuro). Se guarda en `<config>/theme` y por defecto es System. System sigue al sistema operativo en vivo (`observe_window_appearance`).
+
+## Pantallas al estilo Compose (2026-11-27)
+- **Editor de personas** (`persona_editor.rs`). Arriba la mascota de 128 y el nombre. Debajo, las pestañas `persona_tab_shape` / `persona_tab_color` con las muestras `persona_shape_<id>` / `persona_color_<id>`. Siguen los chips `persona_role_<rol>` y `persona_runtime_<id>`, el botón de modelo `persona_model_btn` con su lista `persona_model_option`, y los chips de esfuerzo y permisos. Al final van agente (solo OpenCode), turnos, herramientas permitidas y prohibidas, soul, memoria, `persona_reflect_toggle` y las evals. «Save» (`persona_save`) queda fijo al pie y `persona_close` cierra el editor. Evidencia en `docs/evidence/gpui-pulido/1-2`.
+- **Debate** (`debate_room.rs`). La cabecera muestra «Debate» con la pastilla «Round N» o «Closed», y «Close» mientras corre. Debajo van el tema, «N personas · x/max turns» y el escenario con las mascotas (quien habla, en `info`). Luego las rondas, con los turnos en burbujas, la pastilla «Passed» y tus intervenciones a la derecha («You · steer»). Cierra con «X is thinking…» o con el motivo del fin. El compositor siempre está: con el debate en marcha lo encauza y cerrado lo reabre (`steer_debate_btn`). Evidencia en `docs/evidence/gpui-pulido/3-4`.
+
 ## Fuera de alcance
 Sidebar, chat, tablero Kanban, terminal PTY y mascotas (fases 1–5 de `docs/gpui-migration.md`).

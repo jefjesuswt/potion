@@ -1,4 +1,4 @@
-import type { Card, PermissionRequest, Verdict } from "../protocol/index.ts";
+import type { Card, PermissionRequest, PlanReview, QuestionSet, Verdict } from "../protocol/index.ts";
 import type { HubBus } from "../hub-events.ts";
 import type { ActionSigner } from "./action-signer.ts";
 import type { PushMessage, PushNotifier } from "./push-notifier.ts";
@@ -24,10 +24,13 @@ export type PushDispatcherDeps = {
 
 /**
  * Decide qué eventos del hub merecen una notificación push y la compone.
- * Notifica: permisos pendientes, sesiones con error, veredictos nuevos y avisos.
+ * Notifica: permisos pendientes, planes y preguntas que esperan tu respuesta, sesiones con error,
+ * veredictos nuevos y avisos. Lo que espera respuesta se retira al responder desde la app.
  */
 export class PushDispatcher {
   private readonly notifiedPermissions = new Set<string>();
+  /** sequenceId de los planes y sets de preguntas notificados mientras esperan. */
+  private readonly waiting = new Set<string>();
 
   constructor(private readonly d: PushDispatcherDeps) {}
 
@@ -38,6 +41,8 @@ export class PushDispatcher {
       this.d.bus.on("session.status", ({ sessionId, state }) => {
         if (state === "error") this.push({ title: "Session error", message: this.d.sessionTitle(sessionId), priority: 4, tags: ["warning"], actions: [], click: deepLink("session", sessionId) });
       }, DEFERRED),
+      this.d.bus.on("plan.changed", (plan) => this.onPlan(plan), DEFERRED),
+      this.d.bus.on("questions.changed", (set) => this.onQuestions(set), DEFERRED),
       this.d.bus.on("verdict.submitted", ({ card, verdict }) => this.onVerdict(card, verdict), DEFERRED),
       this.d.bus.on("notice", (n) => {
         if (n.level !== "info") this.push({ title: "Potion", message: n.message, priority: 3, tags: [n.level === "error" ? "rotating_light" : "warning"], actions: [] });
@@ -70,6 +75,43 @@ export class PushDispatcher {
   private onPermissionResolved(requestId: string): void {
     if (!this.notifiedPermissions.delete(requestId)) return;
     this.d.notifier.retract(requestId).catch((err) => console.warn("[push] no pude retirar la notificación", err));
+  }
+
+  /** Un aviso por cada vez que el agente se queda esperando el plan (v1, y otra vez tras pedir cambios). */
+  private onPlan(plan: PlanReview): void {
+    const where = this.d.sessionTitle(plan.sessionId);
+    this.whileWaiting(`plan-${plan.id}`, plan.status === "pending" && plan.awaiting, () => ({
+      title: `${this.d.personaName(plan.personaId)} has a plan for you`,
+      message: this.d.detail === "full" ? `${plan.title}\n${where}` : `${where}. Open Potion to review it.`,
+      priority: 4,
+      tags: ["memo"],
+      actions: [],
+      click: deepLink("session", plan.sessionId),
+    }));
+  }
+
+  private onQuestions(set: QuestionSet): void {
+    const where = this.d.sessionTitle(set.sessionId);
+    const n = set.questions.length;
+    this.whileWaiting(`questions-${set.id}`, set.status === "pending", () => ({
+      title: `${this.d.personaName(set.personaId)} has ${n === 1 ? "a question" : `${n} questions`} for you`,
+      message: this.d.detail === "full" && set.title ? `${set.title}\n${where}` : `${where}. Open Potion to answer.`,
+      priority: 4,
+      tags: ["question"],
+      actions: [],
+      click: deepLink("session", set.sessionId),
+    }));
+  }
+
+  /** Avisa al pasar a esperar y retira el aviso al dejar de esperar. */
+  private whileWaiting(sequenceId: string, isWaiting: boolean, message: () => Omit<PushMessage, "sequenceId">): void {
+    if (isWaiting && !this.waiting.has(sequenceId)) {
+      if (this.d.isAppInForeground()) return;
+      this.waiting.add(sequenceId);
+      this.push({ ...message(), sequenceId });
+    } else if (!isWaiting && this.waiting.delete(sequenceId)) {
+      this.d.notifier.retract(sequenceId).catch((err) => console.warn("[push] no pude retirar la notificación", err));
+    }
   }
 
   private onVerdict(card: Card, last: Verdict): void {

@@ -14,6 +14,7 @@ use std::time::Duration;
 fn main() {
     let target = parse_launch_args(std::env::args_os(), default_config_dir());
     potion_gpui::i18n::load(&target.config_dir.join("lang"));
+    potion_gpui::theme::pref::load(&target.config_dir.join("theme"));
     let endpoints = FileEndpointStore::new(target.config_dir.join("endpoint.json"));
 
     if let Some(ep) = target.explicit {

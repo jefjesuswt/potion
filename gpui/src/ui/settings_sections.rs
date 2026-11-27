@@ -2,6 +2,7 @@
 //! from the app yet show their value or a "Soon" tag, like in Compose.
 use crate::i18n::{lang, tr, Lang};
 use crate::state::app_state::{AppState, SettingsSection};
+use crate::theme::pref::ThemePref;
 use crate::theme::theme_colors;
 use crate::ui::board::tile::pill;
 use crate::ui::chat::model_labels::provider_label;
@@ -23,10 +24,10 @@ fn detail(text: &'static str) -> Option<SharedString> {
     Some(tr(text).into())
 }
 
-/// Two-option segmented choice (Compose `SettingChoices`).
-fn choices<V: SettingsHost>(
+/// Segmented choice (Compose `SettingChoices`).
+fn choices<V: SettingsHost, const N: usize>(
     id: &'static str,
-    options: [(&'static str, bool); 2],
+    options: [(&'static str, bool); N],
     on_pick: impl Fn(&mut V, usize, &mut Context<V>) + Clone + 'static,
     cx: &mut Context<V>,
 ) -> Option<AnyElement> {
@@ -63,8 +64,9 @@ pub fn render_section<V: SettingsHost>(host: &V, state: &AppState, section: Sett
             .into_any_element()]
         }
         SettingsSection::General => {
-            let theme = choices("theme_choice", [(tr("Light"), !dark), (tr("Dark"), dark)], move |v: &mut V, ix, cx| {
-                if (ix == 1) != dark { v.on_toggle_theme(cx) }
+            let now = crate::theme::pref::current();
+            let theme = choices("theme_choice", ThemePref::ALL.map(|p| (tr(p.label()), p == now)), |v: &mut V, ix, cx| {
+                v.on_set_theme(ThemePref::ALL[ix], cx)
             }, cx);
             let es = lang() == Lang::Es;
             let language = choices("lang_choice", [("English", !es), ("Español", es)], |v: &mut V, ix, cx| {
@@ -72,7 +74,7 @@ pub fn render_section<V: SettingsHost>(host: &V, state: &AppState, section: Sett
             }, cx);
             vec![
                 page_section("Appearance", None, vec![
-                    setting_row(tr("Theme"), detail("Light or dark"), theme, dark),
+                    setting_row(tr("Theme"), detail("Follow the system, or always light or dark"), theme, dark),
                     setting_row(tr("Language"), detail("English, or Spanish as a translation"), language, dark),
                 ], dark).into_any_element(),
                 page_section("Coming soon", None, vec![setting_row(tr("Keyboard shortcuts"), None, Some(soon_tag(dark)), dark)], dark).into_any_element(),

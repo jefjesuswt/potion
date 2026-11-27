@@ -1,18 +1,14 @@
 use crate::i18n::tr;
-use crate::protocol::persona::PersonaProfile;
 use crate::state::app_state::AppState;
 use crate::theme::theme_colors;
-use crate::ui::personas_evals::eval_section;
+use crate::ui::persona_editor::persona_editor;
 use crate::ui::phase4_inputs::Phase4Inputs;
 use crate::ui::icons::icon;
 use crate::ui::mascot::{persona_mascot};
 use crate::ui::phase4_layout::page_header;
 use crate::ui::sidebar_state::role_label;
 use gpui_kit::prelude::FluentBuilder;
-use gpui_kit::component::button::{Button, ButtonVariants};
-use gpui_kit::component::input::{Input, Textarea};
 use gpui_kit::component::label::Label;
-use gpui_kit::component::switch::Switch;
 use gpui_kit::{
     div, px, Context, FontWeight, InteractiveElement, IntoElement, ParentElement, SharedString,
     StatefulInteractiveElement, Styled, Window,
@@ -24,6 +20,7 @@ pub trait PersonasHost: Sized + 'static {
     fn on_edit_persona(&mut self, persona_id: String, cx: &mut Context<Self>);
     fn on_toggle_persona_reflect(&mut self, checked: bool, cx: &mut Context<Self>);
     fn on_save_persona(&mut self, window: &mut Window, cx: &mut Context<Self>);
+    fn on_change_persona(&mut self, change: crate::ui::persona_change::PersonaChange, cx: &mut Context<Self>);
 }
 
 pub fn persona_id_from_name(name: &str) -> String {
@@ -117,7 +114,7 @@ pub fn render_personas_area<V: PersonasHost>(
         .child(div().px(px(22.0)).flex().flex_col().gap(px(2.0)).children(rows));
 
     let editor = match phase.editing_persona.as_ref() {
-        Some(profile) => persona_editor(host, profile, phase.creating_persona, state, cx),
+        Some(profile) => persona_editor(host, profile, state, cx),
         None => div()
             .flex_1()
             .flex()
@@ -136,96 +133,4 @@ pub fn render_personas_area<V: PersonasHost>(
         .text_color(c.fg)
         .child(list)
         .child(editor)
-}
-
-fn persona_editor<V: PersonasHost>(
-    host: &V,
-    profile: &PersonaProfile,
-    creating: bool,
-    state: &AppState,
-    cx: &mut Context<V>,
-) -> gpui_kit::AnyElement {
-    let inputs = host.persona_inputs();
-    let reflect = profile.reflect;
-    let weak = cx.entity().downgrade();
-
-    let fields = div()
-        .flex()
-        .flex_col()
-        .gap(px(10.0))
-        .child(field("Nombre", Input::new(&inputs.persona_name)))
-        .child(field("Rol", Input::new(&inputs.persona_role)))
-        .child(field("Modelo", Input::new(&inputs.persona_model)))
-        .child(field(
-            "Personality (soul.md)",
-            Textarea::new(&inputs.persona_soul),
-        ))
-        .child(field(
-            "Memory (MEMORY.md)",
-            Textarea::new(&inputs.persona_memory),
-        ))
-        .child(
-            div()
-                .flex()
-                .items_center()
-                .gap(px(8.0))
-                .child(
-                    Switch::new("persona_reflect_toggle")
-                        .checked(reflect)
-                        .label("Reflect")
-                        .on_change(move |checked, _, cx| {
-                            let _ = weak.update(cx, |view, cx| {
-                                view.on_toggle_persona_reflect(*checked, cx);
-                            });
-                        }),
-                )
-                .child(Label::new(tr("Learn from closed sessions"))),
-        )
-        .child(
-            div()
-                .flex()
-                .items_center()
-                .gap(px(8.0))
-                .child(
-                    Button::new("persona_save")
-                        .primary()
-                        .label(if creating { "Crear" } else { "Guardar" })
-                        .on_click(cx.listener(|view, _, window, cx| {
-                            view.on_save_persona(window, cx);
-                        })),
-                ),
-        );
-
-    let body = div()
-        .id("persona_editor_scroll")
-        .flex_1()
-        .min_h_0()
-        .overflow_y_scroll()
-        .p(px(16.0))
-        .flex()
-        .flex_col()
-        .gap(px(14.0))
-        .child(Label::new(if creating {
-            format!("{} · {}", tr("New persona"), profile.name)
-        } else {
-            format!("{} {}", tr("Edit"), profile.name)
-        }))
-        .child(fields);
-
-    let with_evals = if creating {
-        body
-    } else {
-        body.child(eval_section(state))
-    };
-
-    with_evals.into_any_element()
-}
-
-fn field(label: &'static str, control: impl IntoElement) -> impl IntoElement {
-    div()
-        .flex()
-        .flex_col()
-        .gap(px(4.0))
-        .child(Label::new(label).text_xs())
-        .child(control)
 }

@@ -1,6 +1,7 @@
 pub mod artifacts;
 pub mod board;
 pub mod chat;
+pub mod debate_room;
 pub mod debates;
 pub mod icons;
 pub mod mascot;
@@ -9,6 +10,8 @@ pub mod memory;
 pub mod menu;
 pub mod panel;
 pub mod permissions;
+pub mod persona_change;
+pub mod persona_editor;
 pub mod personas;
 pub mod personas_evals;
 pub mod phase4_helpers;
@@ -46,5 +49,7 @@ mod artifacts_test;
 mod mascot_test;
 #[cfg(test)]
 mod phase4_test;
+#[cfg(test)]
+mod scroll_rule_test;
 #[cfg(test)]
 mod shell_test;

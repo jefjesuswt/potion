@@ -76,8 +76,10 @@ pub fn render_chat_feed<V: ChatFeedHost>(
             .overflow_y_scroll()
             .px(px(24.0))
             .pt(px(8.0))
+            // A column: in a row, align-items stretch keeps the child as tall as the box and nothing scrolls.
             .flex()
-            .justify_center()
+            .flex_col()
+            .items_center()
             .child(column().children(pending_questions))
     });
 

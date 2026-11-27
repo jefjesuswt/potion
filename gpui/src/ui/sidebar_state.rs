@@ -102,17 +102,23 @@ pub fn debate_subtitle(d: &Debate) -> String {
     if d.status == DebateStatus::Running {
         return format!("{} · {} {}", tr("Running"), tr("round"), d.round);
     }
-    let why = match d.ended_by {
-        Some(DebateEnd::Coordinator) => tr("The coordinator closed it"),
-        Some(DebateEnd::AllPassed) => tr("Everyone passed"),
-        Some(DebateEnd::OthersPassed) => tr("Everyone else passed"),
-        Some(DebateEnd::MaxTurns) => tr("Out of turns"),
-        Some(DebateEnd::User) => tr("You closed it"),
-        Some(DebateEnd::Error) => tr("Error"),
-        Some(DebateEnd::Interrupted) => tr("Interrupted"),
-        None => return tr("Closed").into(),
-    };
-    format!("{} · {why}", tr("Closed"))
+    match d.ended_by {
+        Some(end) => format!("{} · {}", tr("Closed"), debate_end_label(end)),
+        None => tr("Closed").into(),
+    }
+}
+
+/// Why a debate ended (Compose `DebateEnd.label`).
+pub fn debate_end_label(end: DebateEnd) -> &'static str {
+    match end {
+        DebateEnd::Coordinator => tr("The coordinator closed it"),
+        DebateEnd::AllPassed => tr("Everyone passed"),
+        DebateEnd::OthersPassed => tr("Everyone else passed"),
+        DebateEnd::MaxTurns => tr("Out of turns"),
+        DebateEnd::User => tr("You closed it"),
+        DebateEnd::Error => tr("Error"),
+        DebateEnd::Interrupted => tr("Interrupted"),
+    }
 }
 
 /// Short age for tight rows ("now", "3 min", "2 h"), `now`/`then` in epoch millis.

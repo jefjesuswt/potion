@@ -166,7 +166,8 @@ pub const ENTRIES: &[(&str, &str)] = &[
     ("Keyboard shortcuts", "Atajos de teclado"),
     ("Language", "Idioma"),
     ("Light", "Claro"),
-    ("Light or dark", "Claro u oscuro"),
+    ("Follow the system, or always light or dark", "Como el sistema, o siempre claro u oscuro"),
+    ("System", "Sistema"),
     ("Limits", "Límites"),
     ("MCP servers", "Servidores MCP"),
     ("Max turns per session", "Turnos máximos por sesión"),
@@ -274,6 +275,27 @@ pub const ENTRIES: &[(&str, &str)] = &[
     ("No artifacts yet", "Aún no hay artefactos"),
     ("Agents publish web pages with artifact_publish. They show up here and open in the session's browser.", "Los agentes publican páginas web con artifact_publish. Aparecen aquí y se abren en el navegador de la sesión."),
     ("Web pages your agents published", "Páginas web que publicaron tus agentes"),
+    // Persona editor (Compose PersonaForm)
+    ("Shape", "Forma"),
+    ("Role", "Rol"),
+    ("Model", "Modelo"),
+    ("Effort", "Esfuerzo"),
+    ("Model's default", "El del modelo"),
+    ("OpenCode agent", "Agente de OpenCode"),
+    ("Allowed tools", "Herramientas permitidas"),
+    ("Denied tools", "Herramientas prohibidas"),
+    ("Personality (soul.md)", "Personalidad (soul.md)"),
+    ("Memory (MEMORY.md)", "Memoria (MEMORY.md)"),
+    ("The hub hasn't listed models for this runtime", "El hub no ha listado modelos de este runtime"),
+    ("One per line: Read, Bash(git status)…", "Una por línea: Read, Bash(git status)…"),
+    ("One per line: Bash(rm -rf *)…", "Una por línea: Bash(rm -rf *)…"),
+    // Debate room (Compose DebateScreen)
+    ("Round {}", "Ronda {}"),
+    ("Close", "Cerrar"),
+    ("You · steer", "Tú · encauzas"),
+    ("Passed", "Pasó"),
+    ("{} is thinking…", "{} está pensando…"),
+    ("turns", "turnos"),
 ];
 
 pub fn lookup(en: &str) -> Option<&'static str> {

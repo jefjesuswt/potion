@@ -45,6 +45,7 @@ pub struct ShellView {
     pub question_inputs: crate::ui::chat::question_inputs::QuestionInputs,
     pub browser_ui: crate::ui::shell_browser_actions::BrowserUi,
     _activation_sub: Subscription,
+    _appearance_sub: Subscription,
 }
 
 impl ShellView {
@@ -124,7 +125,16 @@ impl ShellView {
         let board_comment_input = cx.new(|cx| InputState::new(window, cx).placeholder(tr("Add a comment…")));
         let phase4_inputs = Phase4Inputs::new(window, cx);
         let plan_inputs = PlanInputs::new(window, cx);
-        let view = Self {
+        // "System" theme: follow the OS while the app runs.
+        let appearance_sub = cx.observe_window_appearance(window, |v, window, cx| {
+            let dark = crate::theme::pref::current().is_dark(window.appearance());
+            if dark != v.state.dark_mode {
+                v.state.dark_mode = dark;
+                crate::theme::apply_component_theme(dark, cx);
+                cx.notify();
+            }
+        });
+        let mut view = Self {
             client,
             state: AppState::new(initial.clone()),
             composer,
@@ -138,7 +148,9 @@ impl ShellView {
             question_inputs: Default::default(),
             browser_ui: crate::ui::shell_browser_actions::BrowserUi::new(window, cx),
             _activation_sub: activation_sub,
+            _appearance_sub: appearance_sub,
         };
+        view.state.dark_mode = crate::theme::pref::current().is_dark(window.appearance());
         crate::theme::apply_component_theme(view.state.dark_mode, cx);
         if matches!(initial, ConnectionState::Connected { .. }) {
             view.refresh_on_connect(cx);
@@ -223,6 +235,7 @@ impl Render for ShellView {
                 self.state.active_debate(),
                 &self.state.personas,
                 self.state.dark_mode,
+                matches!(self.state.connection, ConnectionState::Connected { .. }),
                 cx,
             )
             .into_any_element(),

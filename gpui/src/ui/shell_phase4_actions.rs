@@ -66,6 +66,11 @@ impl PersonasHost for ShellView {
         .detach();
     }
 
+    fn on_change_persona(&mut self, change: crate::ui::persona_change::PersonaChange, cx: &mut Context<Self>) {
+        crate::ui::persona_change::apply(&mut self.state.phase4, change, &self.state.models);
+        cx.notify();
+    }
+
     fn on_toggle_persona_reflect(&mut self, checked: bool, cx: &mut Context<Self>) {
         if let Some(profile) = self.state.phase4.editing_persona.as_mut() {
             profile.reflect = checked;

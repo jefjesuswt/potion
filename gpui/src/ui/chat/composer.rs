@@ -107,19 +107,7 @@ pub fn render_composer<V: ComposerHost>(
     let c = theme_colors(dark);
     let comp = host.composer();
 
-    let round = |id: &'static str, glyph: &'static str, bg: gpui_kit::Hsla, fg: gpui_kit::Hsla| {
-        div()
-            .id(id)
-            .size(px(32.0))
-            .flex_none()
-            .rounded_full()
-            .bg(bg)
-            .cursor_pointer()
-            .flex()
-            .items_center()
-            .justify_center()
-            .child(icon(glyph, 16.0, fg))
-    };
+    let round = crate::ui::icons::round_icon_button;
     let card = div()
         .w_full()
         .max_w(px(860.0))
