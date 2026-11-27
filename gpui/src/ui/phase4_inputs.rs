@@ -5,8 +5,10 @@ use gpui_kit::{AppContext, Context, Entity, Window};
 /// Cached text controls used by the Phase 4 screens.
 pub struct Phase4Inputs {
     pub persona_name: Entity<InputState>,
-    pub persona_role: Entity<InputState>,
-    pub persona_model: Entity<InputState>,
+    pub persona_agent: Entity<InputState>,
+    pub persona_max_turns: Entity<InputState>,
+    pub persona_allow: Entity<TextareaState>,
+    pub persona_deny: Entity<TextareaState>,
     pub persona_soul: Entity<TextareaState>,
     pub persona_memory: Entity<TextareaState>,
     pub routine_name: Entity<InputState>,
@@ -25,8 +27,10 @@ impl Phase4Inputs {
     pub fn new<V: 'static>(window: &mut Window, cx: &mut Context<V>) -> Self {
         Self {
             persona_name: input(window, cx, tr("Name")),
-            persona_role: input(window, cx, "worker"),
-            persona_model: input(window, cx, "sonnet"),
+            persona_agent: input(window, cx, tr("build, plan, revisor…")),
+            persona_max_turns: input(window, cx, "60"),
+            persona_allow: textarea(window, cx, tr("One per line: Read, Bash(git status)…"), 3),
+            persona_deny: textarea(window, cx, tr("One per line: Bash(rm -rf *)…"), 3),
             persona_soul: textarea(window, cx, tr("Who they are and how they work"), 6),
             persona_memory: textarea(window, cx, tr("One line per memory"), 4),
             routine_name: input(window, cx, tr("Routine name")),

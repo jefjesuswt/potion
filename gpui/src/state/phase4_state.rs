@@ -10,6 +10,9 @@ use std::collections::HashMap;
 pub struct Phase4State {
     pub editing_persona: Option<PersonaProfile>,
     pub creating_persona: bool,
+    /// Editor: colour swatches instead of shapes, and the model list unfolded.
+    pub persona_color_tab: bool,
+    pub persona_models_open: bool,
     pub evals: Option<Vec<EvalResult>>,
     pub evals_loading: bool,
     pub evals_error: Option<String>,

@@ -95,8 +95,9 @@ impl SettingsHost for ShellView {
         crate::ui::personas::PersonasHost::on_edit_persona(self, persona_id, cx);
     }
 
-    fn on_toggle_theme(&mut self, cx: &mut Context<Self>) {
-        self.state.dark_mode = !self.state.dark_mode;
+    fn on_set_theme(&mut self, pref: crate::theme::pref::ThemePref, cx: &mut Context<Self>) {
+        crate::theme::pref::set(pref);
+        self.state.dark_mode = pref.is_dark(cx.window_appearance());
         crate::theme::apply_component_theme(self.state.dark_mode, cx);
         cx.notify();
     }

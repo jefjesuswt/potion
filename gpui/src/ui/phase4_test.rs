@@ -38,6 +38,10 @@ impl PersonasHost for Phase4Harness {
         cx.notify();
     }
     fn on_save_persona(&mut self, _: &mut Window, _: &mut Context<Self>) {}
+    fn on_change_persona(&mut self, change: crate::ui::persona_change::PersonaChange, cx: &mut Context<Self>) {
+        crate::ui::persona_change::apply(&mut self.app.phase4, change, &[]);
+        cx.notify();
+    }
 }
 
 impl RoutinesHost for Phase4Harness {
@@ -79,7 +83,9 @@ fn open_p4(cx: &mut TestAppContext, mode: Mode, init_fn: impl FnOnce(&mut AppSta
     let mut app = AppState::new(ConnectionState::NotPaired);
     init_fn(&mut app);
     cx.update(|cx| {
-        gpui_kit::open_window(WindowOptions::default(), cx, move |window, cx| {
+        // Tall enough that the whole persona editor (evals at the bottom) is laid out.
+        let tall = WindowOptions { window_bounds: Some(gpui_kit::WindowBounds::Windowed(gpui_kit::Bounds::new(gpui_kit::point(gpui_kit::px(0.0), gpui_kit::px(0.0)), gpui_kit::size(gpui_kit::px(1280.0), gpui_kit::px(3200.0))))), ..Default::default() };
+        gpui_kit::open_window(tall, cx, move |window, cx| {
             cx.new(|cx| {
                 let inputs = Phase4Inputs::new(window, cx);
                 Phase4Harness { app, inputs, mode }

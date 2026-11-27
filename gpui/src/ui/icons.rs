@@ -86,3 +86,9 @@ mod tests {
         assert!(PotionAssets.list("potion/icons/").unwrap().len() >= ICONS.len());
     }
 }
+
+/// Round 32 px icon button (Compose `RoundIconButton`): send, stop, steer.
+pub fn round_icon_button(id: &'static str, glyph: &'static str, bg: Hsla, fg: Hsla) -> gpui_kit::Stateful<gpui_kit::Div> {
+    use gpui_kit::{div, px, InteractiveElement, ParentElement, Styled};
+    div().id(id).size(px(32.0)).flex_none().rounded_full().bg(bg).cursor_pointer().flex().items_center().justify_center().child(icon(glyph, 16.0, fg))
+}

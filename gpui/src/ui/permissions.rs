@@ -43,7 +43,8 @@ pub fn render_permissions_area<V: SettingsHost + crate::ui::chat::questions::Que
                 .min_h_0()
                 .overflow_y_scroll()
                 .flex()
-                .justify_center()
+                .flex_col()
+                .items_center()
                 .child(
                     div()
                         .w_full()
