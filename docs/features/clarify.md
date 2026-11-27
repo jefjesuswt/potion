@@ -52,3 +52,6 @@ Decisión: [0041](../decisions/0041-clarify-nativo.md).
 
 ## Fuera de alcance
 - Descartar un set sin responder y las vistas previas (`preview`) de las opciones de `AskUserQuestion`.
+
+## Prueba a mano en GPUI (2026-11-27)
+Con `SMOKE_PORT=4517 bun scripts/smoke-clarify.ts` (Claude haiku real) y GPUI contra ese hub, se respondió con clics: Q1 «Solo permisos» y Q2 Android + Escritorio. Luego scroll hasta «Send answers» y enviar. La herramienta devolvió `{"Q1":{"opcion":"b"},"Q2":{"opciones":["a","b"]},…}` y la tarjeta quedó «Answered» (`docs/evidence/clarify/gpui-manual-*.png`). Antes de este arreglo el panel de preguntas pendientes no hacía scroll y «Send answers» quedaba fuera de alcance.

@@ -50,4 +50,6 @@ mod mascot_test;
 #[cfg(test)]
 mod phase4_test;
 #[cfg(test)]
+mod scroll_rule_test;
+#[cfg(test)]
 mod shell_test;
