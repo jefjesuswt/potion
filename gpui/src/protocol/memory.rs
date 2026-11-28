@@ -24,6 +24,8 @@ pub struct MemoryProposal {
     pub session_id: String,
     pub line: String,
     pub reason: String,
+    #[serde(default)]
+    pub replaces: Vec<String>,
     pub status: MemoryProposalStatus,
     pub created_at: i64,
     #[serde(default)]

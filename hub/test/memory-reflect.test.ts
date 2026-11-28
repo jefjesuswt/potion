@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { parseReflectJson } from "../src/personas/memory-reflector.ts";
+import { parseReflectJson, reflectPrompt } from "../src/personas/memory-reflector.ts";
 import { MEMORY_MAX } from "../src/protocol/index.ts";
 import { startTestHub } from "./fakes/fixtures.ts";
 import { rejectionOf } from "./fakes/rejection.ts";
@@ -34,6 +34,40 @@ describe("parseReflectJson", () => {
       { line: "- Tercera", reason: "r3" },
     ]);
     expect(parseReflectJson("sin json")).toBeUndefined();
+  });
+
+  test("acepta replaces y descarta líneas que no estén en la memoria actual", () => {
+    const currentMem = "- Línea vieja A\n- Línea vieja B\n- Conservar esta";
+    const raw = JSON.stringify({
+      proposals: [
+        {
+          line: "- Resumen A+B",
+          reason: "compactar",
+          replaces: ["- Línea vieja A", "- Inventada", "- Línea vieja B", "- Línea vieja A"],
+        },
+        {
+          line: "- Hecho nuevo",
+          reason: "sin reemplazos válidos",
+          replaces: ["- No existe en MEMORY.md"],
+        },
+      ],
+    });
+    expect(parseReflectJson(raw, currentMem)).toEqual([
+      { line: "- Resumen A+B", reason: "compactar", replaces: ["- Línea vieja A", "- Línea vieja B"] },
+      { line: "- Hecho nuevo", reason: "sin reemplazos válidos" },
+    ]);
+  });
+});
+
+describe("reflectPrompt", () => {
+  test("con la memoria al 90 % pide compactar; por debajo del 85 % no", () => {
+    const small = reflectPrompt("Kai", "- Hecho corto", "User: hola\nKai: hola");
+    expect(small).not.toContain("replaces");
+
+    const nearFull = `- ${"a".repeat(Math.floor(MEMORY_MAX * 0.9) - 2)}`;
+    const compact = reflectPrompt("Kai", nearFull, "User: hola\nKai: hola");
+    expect(compact).toContain("replaces");
+    expect(compact).toContain("compaction");
   });
 });
 
@@ -114,7 +148,7 @@ describe("MemoryReflector y protocolo memory.*", () => {
     expect(rej.status).toBe("rejected");
     expect((await t.client.request("persona.get", { personaId: "kai" }) as { memory: string }).memory).toBe(before);
 
-    // Si MEMORY.md no cabe al aprobar, falla con invalid y conserva pending.
+    // Si MEMORY.md no cabe al aprobar, falla con memory_full y conserva pending.
     const s2 = (await t.client.request("session.start", { personaId: "kai", projectDir: t.projectDir, text: "otra" })) as { id: string };
     t.runtime.last.reply("otra");
     await Bun.sleep(10);
@@ -122,7 +156,52 @@ describe("MemoryReflector y protocolo memory.*", () => {
     const fullMem = "x".repeat(MEMORY_MAX - 5);
     const profile = await t.client.request("persona.get", { personaId: "kai" }) as Record<string, unknown>;
     await t.client.request("persona.save", { profile: { ...profile, memory: fullMem }, create: false });
-    expect(await rejectionOf(t.client.request("memory.proposal.resolve", { proposalId: created2[0]!.id, decision: "approve" }))).toMatchObject({ code: "invalid" });
+    expect(await rejectionOf(t.client.request("memory.proposal.resolve", { proposalId: created2[0]!.id, decision: "approve" }))).toMatchObject({ code: "memory_full" });
     expect(((await t.client.request("memory.proposals.list", { status: "pending" })) as { id: string }[]).map((p) => p.id)).toEqual([created2[0]!.id]);
+  });
+
+  test("aprobar una propuesta de compactación quita replaces, añade line y valida MEMORY_MAX sobre el resultado", async () => {
+    const old1 = `- Detalle largo uno: ${"a".repeat(160)}`;
+    const old2 = `- Detalle largo dos: ${"b".repeat(160)}`;
+    const keep = `- Mantener: ${"c".repeat(MEMORY_MAX - old1.length - old2.length - 40)}`;
+    const initialMem = [old1, old2, keep].join("\n");
+    let capturedPrompt = "";
+
+    const t = await startTestHub({
+      reflectAsk: async (_rt, _name, _model, prompt) => {
+        capturedPrompt = prompt;
+        return JSON.stringify({
+          proposals: [
+            {
+              line: "- Detalles uno y dos resumidos",
+              reason: "compactar memoria cerca del límite",
+              replaces: [old1, old2, "- Línea inexistente que debe descartarse"],
+            },
+          ],
+        });
+      },
+    });
+    current = t;
+
+    const profile = await t.client.request("persona.get", { personaId: "kai" }) as Record<string, unknown>;
+    await t.client.request("persona.save", { profile: { ...profile, memory: initialMem }, create: false });
+
+    const s = (await t.client.request("session.start", { personaId: "kai", projectDir: t.projectDir, text: "compacta" })) as { id: string };
+    t.runtime.last.reply("ok");
+    await Bun.sleep(10);
+
+    const created = (await t.client.request("memory.reflect", { sessionId: s.id })) as { id: string; replaces?: string[] }[];
+    expect(capturedPrompt).toContain("replaces");
+    expect(created).toHaveLength(1);
+    expect(created[0]!.replaces).toEqual([old1, old2]);
+
+    const approved = (await t.client.request("memory.proposal.resolve", { proposalId: created[0]!.id, decision: "approve" })) as { status: string };
+    expect(approved.status).toBe("approved");
+
+    const updated = (await t.client.request("persona.get", { personaId: "kai" }) as { memory: string }).memory;
+    expect(updated).not.toContain(old1);
+    expect(updated).not.toContain(old2);
+    expect(updated).toContain(keep);
+    expect(updated).toContain("- Detalles uno y dos resumidos");
   });
 });

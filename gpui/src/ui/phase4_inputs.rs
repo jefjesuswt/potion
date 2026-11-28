@@ -19,6 +19,7 @@ pub struct Phase4Inputs {
     pub routine_every: Entity<InputState>,
     pub routine_prompt: Entity<TextareaState>,
     pub user_profile: Entity<TextareaState>,
+    pub knowledge_memory: Entity<TextareaState>,
     pub pairing_ws: Entity<InputState>,
     pub pairing_pin: Entity<InputState>,
 }
@@ -41,6 +42,7 @@ impl Phase4Inputs {
             routine_every: input(window, cx, "60"),
             routine_prompt: textarea(window, cx, tr("What the routine should do"), 5),
             user_profile: textarea(window, cx, tr("I am…, I prefer…, I usually…"), 6),
+            knowledge_memory: textarea(window, cx, tr("One line per memory"), 6),
             pairing_ws: input(window, cx, "ws://127.0.0.1:7317/ws"),
             pairing_pin: input(window, cx, "123456"),
         }

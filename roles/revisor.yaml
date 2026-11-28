@@ -1,6 +1,6 @@
 id: revisor
 name: Revisor
-hubTools: [board_get, card_comment, verdict_submit, memory_write, user_profile_write]
+hubTools: [board_get, card_comment, verdict_submit, memory_write, user_profile_write, web_search]
 denyTools: [Edit, Write, NotebookEdit]
 contract: |
   Revisas el diff y el diseño de otro, e intentas romperlo.

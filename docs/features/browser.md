@@ -60,6 +60,14 @@ En el móvil, "Artifacts" es un icono de la barra de arriba de la portada (el m�
 - El puerto CDP escucha solo en 127.0.0.1; la app nunca habla CDP: pantalla e input pasan por el WebSocket autenticado del hub.
 - Los artefactos se sirven por enlace firmado en la ruta (como la evidencia) con `Content-Security-Policy: sandbox` y `connect-src 'none'`: la página no puede llamar a la API del hub.
 
+## Búsqueda web
+Para buscar en la web sin chocar con los bloqueos anti-bots de Google o DuckDuckGo en Chromium headless, los cuatro roles (`coordinador`, `revisor`, `verificador` y `worker`) disponen de la herramienta MCP `web_search` en el hub, conectada a un **SearXNG local**.
+
+- **Contenedor Podman:** SearXNG se levanta con `podman start searxng`. Si el contenedor `searxng` existe y no responde al arrancar el hub, el hub lo inicia en segundo plano automáticamente (y la app puede consultar su estado o hacer `start` / `stop` / `restart` con `search.status` y `search.control`).
+- **Configuración (`~/.potion/config.yaml`):**
+  - `search.searxngUrl`: URL del SearXNG local (también vía variable de entorno `POTION_SEARXNG_URL`; por defecto `http://127.0.0.1:8888`).
+  - `search.autostart`: `true` por defecto; ponlo en `false` para que el hub no intente arrancar el contenedor al inicio.
+
 ## Fuera de alcance
 - opencode y agy: no reciben el MCP del navegador todavía.
 - Descargas, diálogos de archivo, audio.

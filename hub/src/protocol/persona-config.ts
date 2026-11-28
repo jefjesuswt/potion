@@ -33,7 +33,8 @@ export const USER_MAX = 1375;
 /** Todo lo que se edita de una persona desde la app: su persona.yaml, su soul.md y su memoria (MEMORY.md). */
 export const PersonaProfile = PersonaConfig.extend({
   soul: z.string(),
-  memory: z.string().max(MEMORY_MAX, `La memoria no cabe: máximo ${MEMORY_MAX} caracteres. Borra lo menos útil.`),
+  /** Tope MEMORY_MAX validado en PersonaRepository.save para devolver `memory_full`. */
+  memory: z.string(),
 });
 
 /** USER.md: quién es el usuario, sus preferencias y hábitos. Lo leen todas las personas. */

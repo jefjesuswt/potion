@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { join } from "node:path";
 import { DomainError } from "../shared/domain-error.ts";
 import { formatIssues } from "../shared/format-issues.ts";
-import type { PersonaProfile } from "../protocol/persona-config.ts";
+import { MEMORY_MAX, type PersonaProfile } from "../protocol/persona-config.ts";
 import { PersonaConfig, type Persona } from "./persona.ts";
 
 /** persona.yaml ilegible, con esquema inválido o con un id que no coincide con su carpeta. */
@@ -58,6 +58,9 @@ export class PersonaRepository {
    */
   save(profile: PersonaProfile, create: boolean): Persona {
     const { soul, memory, ...raw } = profile;
+    if (memory.length > MEMORY_MAX) {
+      throw new DomainError("memory_full", `La memoria no cabe: máximo ${MEMORY_MAX} caracteres. Borra lo menos útil.`);
+    }
     const config = PersonaConfig.parse(raw);
     const dir = join(this.personasDir, config.id);
     const exists = existsSync(join(dir, "persona.yaml"));

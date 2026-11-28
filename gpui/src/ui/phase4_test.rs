@@ -1,4 +1,4 @@
-use super::memory::{render_memory_area, MemoryHost, MEMORY_EMPTY_TITLE};
+use super::memory::{render_proposals_section, MemoryHost, MEMORY_EMPTY_TITLE};
 use super::personas::{render_personas_area, PersonasHost};
 use super::phase4_inputs::Phase4Inputs;
 use super::routines::{render_routines_area, RoutinesHost, ROUTINES_EMPTY_TITLE};
@@ -73,7 +73,7 @@ impl Render for Phase4Harness {
         match self.mode {
             Mode::Personas => render_personas_area(self, &self.app, cx).into_any_element(),
             Mode::Routines => render_routines_area(self, &self.app, cx).into_any_element(),
-            Mode::Memory => render_memory_area(self, &self.app, cx).into_any_element(),
+            Mode::Memory => render_proposals_section(self, &self.app, cx).into_any_element(),
         }
     }
 }
@@ -185,7 +185,7 @@ fn persona_evals_covers_new_loading_empty_runs_and_error(cx: &mut TestAppContext
 #[gpui_kit::test]
 fn routines_covers_empty_list_paused_editor_runs_and_error(cx: &mut TestAppContext) {
     let (w, view) = open_p4(cx, Mode::Routines, |app| {
-        app.personas.push(PersonaSummary { id: "ada".into(), name: "Ada".into(), role: "coordinador".into(), model: "opus".into(), color: None, shape: None, effort: None, permission_mode: Default::default(), runtime: "claude".into() });
+        app.personas.push(PersonaSummary { id: "ada".into(), name: "Ada".into(), role: "coordinador".into(), model: "opus".into(), color: None, shape: None, effort: None, permission_mode: Default::default(), runtime: "claude".into(), memory_chars: None });
     });
     cx.update_window(w, |_, win, cx| {
         let t = texts(win, cx);
@@ -235,7 +235,7 @@ fn memory_proposals_covers_empty_pending_resolve_and_error(cx: &mut TestAppConte
     view.update(cx, |v, cx| {
         v.app.phase4.upsert_proposal(MemoryProposal {
             id: "mp-1".into(), persona_id: "kai".into(), session_id: "s1".into(),
-            line: "- rule".into(), reason: "why".into(), status: MemoryProposalStatus::Pending,
+            line: "- rule".into(), reason: "why".into(), replaces: Vec::new(), status: MemoryProposalStatus::Pending,
             created_at: 1, resolved_at: None,
         });
         v.app.phase4.memory_error = Some("MEMORY_MAX".into());

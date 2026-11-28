@@ -11,6 +11,7 @@ import type { PersonaRepository } from "./persona-repository.ts";
 
 const TRANSCRIPT_MAX = 6_000;
 const MAX_PROPOSALS = 3;
+const COMPACT_RATIO = 0.85;
 
 export type MemoryReflectorDeps = {
   store: MemoryProposalRepository;
@@ -73,7 +74,7 @@ export class MemoryReflector {
       (await askCheapModel(this.d.runtimes, reflectPrompt(p.name, p.memoryIndex, transcript), {
         models: this.d.models ?? DEFAULT_CHEAP_MODELS,
         ask: this.d.ask,
-        parse: parseReflectJson,
+        parse: (raw) => parseReflectJson(raw, p.memoryIndex),
       })) ?? [];
 
     const seen = new Set([
@@ -92,6 +93,7 @@ export class MemoryReflector {
         sessionId,
         line: item.line.slice(0, 300),
         reason: item.reason.slice(0, 400),
+        ...(item.replaces?.length ? { replaces: item.replaces } : {}),
         status: "pending",
         createdAt: this.now(),
         resolvedAt: null,
@@ -115,15 +117,22 @@ export class MemoryReflector {
     if (decision === "approve") {
       const profile = this.d.personas.profile(proposal.personaId);
       if (!profile) throw new DomainError("not_found", `Persona "${proposal.personaId}" not found.`);
-      const existing = new Set(profile.memory.split("\n").map(normLine).filter(Boolean));
-      const trimmed = profile.memory.trim();
+      const toRemove = new Set((proposal.replaces ?? []).map((l) => l.trim()).filter(Boolean));
+      const base = toRemove.size > 0
+        ? profile.memory
+            .split(/\r?\n/)
+            .filter((l) => !toRemove.has(l.trim()))
+            .join("\n")
+            .trim()
+        : profile.memory.trim();
+      const existing = new Set(base.split(/\r?\n/).map(normLine).filter(Boolean));
       const nextMemory = existing.has(normLine(proposal.line))
-        ? trimmed
-        : trimmed
-          ? `${trimmed}\n${proposal.line}`
+        ? base
+        : base
+          ? `${base}\n${proposal.line}`
           : proposal.line;
       if (nextMemory.length > MEMORY_MAX) {
-        throw new DomainError("invalid", `MEMORY.md is full (max ${MEMORY_MAX} chars). Clear space before approving.`);
+        throw new DomainError("memory_full", `MEMORY.md is full (max ${MEMORY_MAX} chars). Clear space before approving.`);
       }
       this.d.personas.save({ ...profile, memory: nextMemory }, false);
     }
@@ -140,10 +149,21 @@ export class MemoryReflector {
 }
 
 export function reflectPrompt(name: string, memoryIndex: string, transcript: string): string {
-  return [
+  const compact = memoryIndex.length > MEMORY_MAX * COMPACT_RATIO;
+  const header = [
     `Extract up to ${MAX_PROPOSALS} durable, reusable facts or user preferences worth remembering for future sessions of "${name}".`,
     "Skip temporary debugging details, greetings, or anything already in MEMORY.md. Return empty list if nothing is worth saving.",
-    'Reply ONLY with JSON: {"proposals":[{"line":"- concise fact","reason":"why useful later"}]}',
+  ];
+  if (compact) {
+    header.push(
+      `MEMORY.md is above 85% capacity (${memoryIndex.length}/${MEMORY_MAX} chars). Also propose a compaction entry: a shorter line that merges or summarizes redundant lines in MEMORY.md, with "replaces" listing the exact existing lines from MEMORY.md to remove.`,
+      'Reply ONLY with JSON: {"proposals":[{"line":"- concise fact","reason":"why useful later","replaces":["- exact old line 1","- exact old line 2"]}]} ("replaces" is optional; use it only for compaction proposals).',
+    );
+  } else {
+    header.push('Reply ONLY with JSON: {"proposals":[{"line":"- concise fact","reason":"why useful later"}]}');
+  }
+  return [
+    ...header,
     "",
     "<memory_md>",
     memoryIndex || "(empty)",
@@ -155,17 +175,27 @@ export function reflectPrompt(name: string, memoryIndex: string, transcript: str
   ].join("\n");
 }
 
-export function parseReflectJson(raw: string): Array<{ line: string; reason: string }> | undefined {
+export type ReflectProposal = { line: string; reason: string; replaces?: string[] };
+
+export function parseReflectJson(raw: string, currentMemory?: string): ReflectProposal[] | undefined {
+  const memLines = currentMemory !== undefined
+    ? new Set(currentMemory.split(/\r?\n/).map((l) => l.trim()).filter(Boolean))
+    : null;
   for (const obj of jsonObjects(raw).reverse()) {
     try {
       const parsed = JSON.parse(obj) as { proposals?: unknown };
       if (!Array.isArray(parsed?.proposals)) continue;
       return parsed.proposals
         .flatMap((p) => {
-          const item = p as { line?: unknown; reason?: unknown };
+          const item = p as { line?: unknown; reason?: unknown; replaces?: unknown };
           const line = typeof item?.line === "string" ? item.line.trim() : "";
           const reason = typeof item?.reason === "string" ? item.reason.trim() : "";
-          return line ? [{ line: line.startsWith("-") || line.startsWith("*") ? line : `- ${line}`, reason }] : [];
+          if (!line) return [];
+          const normalized = line.startsWith("-") || line.startsWith("*") ? line : `- ${line}`;
+          const replaces = Array.isArray(item?.replaces)
+            ? [...new Set(item.replaces.filter((r): r is string => typeof r === "string").map((r) => r.trim()).filter((r) => r.length > 0 && (memLines === null || memLines.has(r))))]
+            : [];
+          return [replaces.length > 0 ? { line: normalized, reason, replaces } : { line: normalized, reason }];
         })
         .slice(0, MAX_PROPOSALS);
     } catch {

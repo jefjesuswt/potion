@@ -10,6 +10,7 @@ pub mod plan;
 pub mod questions;
 pub mod requests;
 pub mod routine;
+pub mod search;
 pub mod session;
 pub mod terminal;
 pub mod workspace;

@@ -374,4 +374,23 @@ pub const KIT: &[(&str, &str)] = &[
     ("expires {}", "expira {}"),
     ("interval", "intervalo"),
     ("weekly", "semanal"),
+    // Settings → Knowledge (docs/features/conocimiento.md)
+    ("Knowledge", "Conocimiento"),
+    ("Every persona reads this: who you are, your preferences and habits. They add to it as they learn; the limit makes them keep only what matters.", "Todas las personas leen esto: quién eres, tus preferencias y hábitos. Lo van completando al aprender; el límite hace que guarden solo lo importante."),
+    ("Memory per persona", "Memoria por persona"),
+    ("What each persona remembers across sessions. Tap a row to edit its MEMORY.md.", "Lo que recuerda cada persona entre sesiones. Pulsa una fila para editar su MEMORY.md."),
+    ("No personas yet.", "Todavía no hay personas."),
+    ("Learnings to review", "Aprendizajes por revisar"),
+    ("No learnings to review", "No hay aprendizajes por revisar"),
+    ("MEMORY.md of {} is full: trim it above first", "El MEMORY.md de {} está lleno: recórtalo arriba primero"),
+    ("MEMORY.md exceeds {} characters. Trim it before saving.", "MEMORY.md supera los {} caracteres. Recórtalo antes de guardar."),
+    ("USER.md exceeds {} characters.", "USER.md supera los {} caracteres."),
+    ("MEMORY.md saved.", "MEMORY.md guardado."),
+    ("USER.md saved.", "USER.md guardado."),
+    // Send modes & expandable tool results
+    ("Send now (steer)", "Enviar ya (redirigir)"),
+    ("Send when the turn ends", "Enviar al terminar el turno"),
+    ("Interrupt", "Interrumpir"),
+    ("Show result", "Ver resultado"),
+    ("Collapse", "Plegar"),
 ];

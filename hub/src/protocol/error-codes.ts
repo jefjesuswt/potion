@@ -24,6 +24,7 @@ export const ErrorCode = z.enum([
   "not_live",
   "not_pending",
   "forbidden",
+  "memory_full",
   /** Una herramienta externa no está disponible o falló (p. ej. `gh` sin sesión). */
   "unavailable",
   // Guardrails del tablero

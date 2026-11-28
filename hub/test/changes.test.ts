@@ -102,10 +102,15 @@ describe("crear y editar personas", () => {
       tools: { allow: ["Read"], deny: [] }, maxTurns: 30, color: "ember", shape: "cloud",
       soul: "Eres Lía, curiosa.", memory: "- [Nota](nota.md) — algo",
     };
-    expect(await current.client.request("persona.save", { profile, create: true })).toMatchObject({ id: "lia", shape: "cloud", color: "ember" });
+    expect(await current.client.request("persona.save", { profile, create: true })).toMatchObject({ id: "lia", shape: "cloud", color: "ember", memoryChars: profile.memory.length });
+    const listed = (await current.client.request("personas.list")) as { id: string; memoryChars?: number }[];
+    const kaiProfile = (await current.client.request("persona.get", { personaId: "kai" })) as { memory: string };
+    expect(listed.find((p) => p.id === "lia")?.memoryChars).toBe(profile.memory.length);
+    expect(listed.find((p) => p.id === "kai")?.memoryChars).toBe(kaiProfile.memory.length);
     expect(await current.client.request("persona.get", { personaId: "lia" })).toMatchObject({ name: "Lía", soul: "Eres Lía, curiosa.", tools: { allow: ["Read"] } });
     expect(await current.client.request("persona.memory", { personaId: "lia" })).toEqual([{ title: "Nota", file: "nota.md", hook: "algo" }]);
     expect(await rejectionOf(current.client.request("persona.save", { profile, create: true }))).toMatchObject({ code: "invalid_persona" });
+    expect(await rejectionOf(current.client.request("persona.save", { profile: { ...profile, memory: "x".repeat(2201) }, create: false }))).toMatchObject({ code: "memory_full" });
     await current.client.request("persona.save", { profile: { ...profile, name: "Lia", soul: "Otra." } });
     expect(await current.client.request("persona.get", { personaId: "lia" })).toMatchObject({ name: "Lia", soul: "Otra." });
     expect(await rejectionOf(current.client.request("persona.get", { personaId: "nadie" }))).toMatchObject({ code: "not_found" });

@@ -24,6 +24,7 @@ import type { BackgroundTasks } from "../tasks/background-tasks.ts";
 import type { EvalRunner } from "../evals/eval-runner.ts";
 import type { RoutineService } from "../routines/routine-service.ts";
 import type { MemoryReflector } from "../personas/memory-reflector.ts";
+import type { SearxngService } from "../search/searxng-autostart.ts";
 import { ApiError, type CommandContext, type HandlerMap } from "./router.ts";
 
 /** Handlers de personas. */
@@ -46,7 +47,7 @@ function notFound(personaId: string): never {
 
 const summary = (p: Persona) => ({
   id: p.id, name: p.name, role: p.role, model: p.model, runtime: p.runtime, color: p.color, shape: p.shape,
-  effort: p.effort ?? null, permissionMode: p.permissionMode,
+  effort: p.effort ?? null, permissionMode: p.permissionMode, memoryChars: p.memoryIndex.length,
 });
 
 /** Handlers de sesiones. */
@@ -167,4 +168,15 @@ export const memoryHandlers = (reflector: MemoryReflector): HandlerMap => ({
   "memory.proposals.list": (f) => reflector.list(f),
   "memory.proposal.resolve": ({ proposalId, decision }, ctx) => (humanOnly(ctx), reflector.resolve(proposalId, decision)),
   "memory.reflect": ({ sessionId }, ctx) => (humanOnly(ctx), reflector.reflect(sessionId)),
+});
+
+/** Estado y control de servicios locales: SearXNG y apagado limpio del hub (docs/features/servicios-locales.md). */
+export const searchHandlers = (search: SearxngService, requestShutdown: () => void): HandlerMap => ({
+  "search.status": () => search.status(),
+  "search.control": ({ action }, ctx) => (humanOnly(ctx), search.control(action)),
+  "hub.shutdown": (_p, ctx) => {
+    humanOnly(ctx);
+    requestShutdown();
+    return {};
+  },
 });

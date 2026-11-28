@@ -1,7 +1,7 @@
 id: coordinador
 name: Coordinador
 # Herramientas del hub (MCP "potion") que puede usar este rol.
-hubTools: [personas_list, persona_get, persona_save, eval_run, routines_list, routine_save, routine_delete, routine_run, sessions_list, session_start, session_send, session_status, session_stop, board_get, card_create, card_move, card_assign, card_comment, card_review, harness_run, harness_save, memory_write, user_profile_write, browser, artifact_publish]
+hubTools: [personas_list, persona_get, persona_save, eval_run, routines_list, routine_save, routine_delete, routine_run, sessions_list, session_start, session_send, session_status, session_stop, board_get, card_create, card_move, card_assign, card_comment, card_review, harness_run, harness_save, memory_write, user_profile_write, browser, artifact_publish, web_search]
 # Herramientas de Claude Code prohibidas: el coordinador no edita código.
 denyTools: [Edit, Write, NotebookEdit]
 contract: |
