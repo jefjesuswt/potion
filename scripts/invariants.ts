@@ -5,6 +5,7 @@
  */
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { checkHarnessMatchesCiFiles } from "./harness-matches-ci.ts";
 
 export type Problem = { rule: string; message: string };
 
@@ -146,9 +147,10 @@ function main(): number {
     ...checkAndroidManifest(readFileSync(join(android, "AndroidManifest.xml"), "utf8"), existsSync(netConfig) ? readFileSync(netConfig, "utf8") : null),
     ...checkFeatureMap(changesSinceMain()),
     ...checkFeatureMapDocs(featureDocs),
+    ...checkHarnessMatchesCiFiles(),
   ];
   for (const p of problems) console.error(`✗ [${p.rule}] ${p.message}`);
-  if (!problems.length) console.log(`✓ invariants: ${sizes.length} source files, ${featureDocs.length} feature maps, Android manifest, feature map gate`);
+  if (!problems.length) console.log(`✓ invariants: ${sizes.length} source files, ${featureDocs.length} feature maps, Android manifest, feature map gate, CI sync`);
   return problems.length ? 1 : 0;
 }
 
