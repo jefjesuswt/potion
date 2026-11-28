@@ -37,6 +37,29 @@ impl ChatHeaderHost for ShellView {
 }
 
 impl ChatFeedHost for ShellView {
+    fn is_tool_expanded(&self, tool_use_id: &str) -> bool {
+        self.expanded_tools.contains(tool_use_id)
+    }
+
+    fn on_toggle_tool(&mut self, tool_use_id: String, cx: &mut Context<Self>) {
+        if !self.expanded_tools.remove(&tool_use_id) {
+            self.expanded_tools.insert(tool_use_id);
+        }
+        cx.notify();
+    }
+
+    fn on_interrupt_with_text(&mut self, text: String, cx: &mut Context<Self>) {
+        if let Some(session) = self.state.active_session() {
+            let client = Arc::clone(&self.client);
+            let sid = session.id.clone();
+            cx.spawn(async move |_, _| {
+                let payload = SessionInterruptPayload { session_id: sid, text: Some(text) };
+                let _: Result<serde_json::Value, _> = client.call("session.interrupt", &payload).await;
+            })
+            .detach();
+        }
+    }
+
     fn on_respond_permission(
         &mut self,
         request_id: String,
@@ -138,7 +161,7 @@ impl ComposerHost for ShellView {
         cx.notify();
     }
 
-    fn on_send_message(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    fn on_send_message(&mut self, mode: SendMode, window: &mut Window, cx: &mut Context<Self>) {
         let text = self.composer.text(cx);
         if text.trim().is_empty() {
             return;
@@ -146,8 +169,9 @@ impl ComposerHost for ShellView {
         self.composer.clear(window, cx);
         let client = Arc::clone(&self.client);
         if let Some(session) = self.state.active_session().cloned() {
+            let mode = if session.state.is_busy() { mode } else { SendMode::Steer };
             cx.spawn(async move |_, _| {
-                let payload = SessionSendPayload { session_id: session.id, text, mode: SendMode::Steer };
+                let payload = SessionSendPayload { session_id: session.id, text, mode };
                 let _: Result<serde_json::Value, _> = client.call("session.send", &payload).await;
             })
             .detach();

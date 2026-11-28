@@ -13,6 +13,9 @@ mod questions_test;
 #[cfg(test)]
 mod model_menu_test;
 
+#[cfg(test)]
+mod send_modes_test;
+
 use crate::protocol::models::{PermissionMode, PermissionRequest, SessionSettings, SessionSummary};
 use crate::protocol::persona::{ModelOption, PersonaSummary, CLAUDE};
 use crate::protocol::plan::PlanReview;
@@ -67,6 +70,7 @@ pub fn render_chat_area<V: ChatHost>(
         .flex()
         .flex_col()
         .child(feed::render_chat_feed(
+            host,
             session,
             persona,
             transcript,

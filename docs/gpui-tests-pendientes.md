@@ -28,7 +28,7 @@ Registro vivo de pruebas omitidas o pendientes por fase de `docs/gpui-migration.
 - [ ] **Tests headless para edición/guardado completo de Persona, `Settings` y emparejamiento manual/QR**: validar validación de `persona_id_from_name`, `pairing_url`/`pairing_token` y escaneo QR.
 
 ## Fase 5 — Mascotas y packaging (Linux completado)
-- [x] **Mascotas animadas/expresivas** (`gpui/src/ui/mascot.rs`, `gpui/src/ui/mascot_test.rs`): animaciones `with_animation` para `Running`/`Starting`/`WaitingPermission` y tests `mascot_fill_differs_between_ink_dark_and_light` + `mascot_renders_animated_and_static_states`.
+- [ ] **Mascotas animadas/expresivas** (`gpui/src/ui/mascot.rs`, `gpui/src/ui/mascot_test.rs`): animaciones `with_animation` para `Running`/`Starting`/`WaitingPermission` y tests `mascot_fill_differs_between_ink_dark_and_light` + `mascot_renders_animated_and_static_states` *(pendiente: hoy son estados estáticos)*.
 - [x] **Packaging Linux básico** (`gpui/packaging/potion.desktop` y [skills/control-desktop/scripts/run.sh](file:///home/jeffrey/coding/proyectos/potion/skills/control-desktop/scripts/run.sh)): entrada `.desktop` creada y `run.sh` migrado para lanzar `potion-gpui` por defecto.
 
 ---

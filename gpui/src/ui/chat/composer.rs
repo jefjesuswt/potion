@@ -1,10 +1,10 @@
 use crate::i18n::tr;
 use super::model_menu::{render_composer_footer, ModelMenuHost, ModelPickerState};
-use crate::protocol::models::SessionSettings;
+use crate::protocol::models::{SendMode, SessionSettings};
 use crate::protocol::persona::{ModelOption, SlashCommand};
 use crate::theme::theme_colors;
 use crate::ui::icons::icon;
-use crate::ui::kit::{composer_shell, icon_button, IconFill, READING_WIDTH};
+use crate::ui::kit::{composer_shell, icon_button, segment, IconFill, SegmentLook, READING_WIDTH};
 use crate::ui::menu::menu_card;
 use gpui_kit::component::input::{InputEvent, Textarea, TextareaState};
 use gpui_kit::{
@@ -19,6 +19,7 @@ pub struct ComposerState {
     pub mention_query: Option<String>,
     pub slash_query: Option<String>,
     pub model_picker: ModelPickerState,
+    pub send_mode: SendMode,
     _sub: Subscription,
 }
 
@@ -31,7 +32,8 @@ impl ComposerState {
                 view.on_composer_text_change(&txt, cx);
             }
             InputEvent::PressEnter { shift: false, .. } => {
-                view.on_send_message(window, cx);
+                let mode = view.composer().send_mode;
+                view.on_send_message(mode, window, cx);
             }
             _ => {}
         });
@@ -42,6 +44,7 @@ impl ComposerState {
             mention_query: None,
             slash_query: None,
             model_picker: ModelPickerState::default(),
+            send_mode: SendMode::Steer,
             _sub: sub,
         }
     }
@@ -56,6 +59,7 @@ impl ComposerState {
         self.command_suggestions.clear();
         self.mention_query = None;
         self.slash_query = None;
+        self.send_mode = SendMode::Steer;
     }
 }
 
@@ -91,7 +95,7 @@ pub trait ComposerHost: ModelMenuHost {
     fn composer(&self) -> &ComposerState;
     fn composer_mut(&mut self) -> &mut ComposerState;
     fn on_composer_text_change(&mut self, text: &str, cx: &mut Context<Self>);
-    fn on_send_message(&mut self, window: &mut Window, cx: &mut Context<Self>);
+    fn on_send_message(&mut self, mode: SendMode, window: &mut Window, cx: &mut Context<Self>);
     fn on_interrupt_session(&mut self, cx: &mut Context<Self>);
 }
 
@@ -123,13 +127,50 @@ pub fn render_composer<V: ComposerHost>(
                 .gap(px(8.0))
                 .px(px(4.0))
                 .child(icon("plus", 18.0, c.muted))
+                .children(is_busy.then(|| {
+                    div()
+                        .flex()
+                        .items_center()
+                        .gap(px(4.0))
+                        .child(
+                            segment(
+                                "send_mode_steer",
+                                tr("Send now (steer)"),
+                                comp.send_mode == SendMode::Steer,
+                                SegmentLook::Ghost,
+                                None,
+                            )
+                            .on_click(cx.listener(|v, _, _, cx| {
+                                v.composer_mut().send_mode = SendMode::Steer;
+                                cx.notify();
+                            })),
+                        )
+                        .child(
+                            segment(
+                                "send_mode_queue",
+                                tr("Send when the turn ends"),
+                                comp.send_mode == SendMode::Queue,
+                                SegmentLook::Ghost,
+                                None,
+                            )
+                            .on_click(cx.listener(|v, _, _, cx| {
+                                v.composer_mut().send_mode = SendMode::Queue;
+                                cx.notify();
+                            })),
+                        )
+                }))
                 .child(div().flex_1())
                 .children(is_busy.then(|| {
-                    icon_button("interrupt_btn", "stop", 32.0, IconFill::Danger, false, c).on_click(cx.listener(|v, _, _, cx| v.on_interrupt_session(cx)))
+                    icon_button("interrupt_btn", "stop", 32.0, IconFill::Danger, false, c)
+                        .on_click(cx.listener(|v, _, _, cx| v.on_interrupt_session(cx)))
                 }))
                 .child(
-                    icon_button("send_btn", "send", 32.0, IconFill::Primary, false, c)
-                        .on_click(cx.listener(|v, _, window, cx| v.on_send_message(window, cx))),
+                    icon_button("send_btn", "send", 32.0, IconFill::Primary, false, c).on_click(
+                        cx.listener(move |v, _, window, cx| {
+                            let mode = if is_busy { v.composer().send_mode } else { SendMode::Steer };
+                            v.on_send_message(mode, window, cx);
+                        }),
+                    ),
                 ),
         );
 
