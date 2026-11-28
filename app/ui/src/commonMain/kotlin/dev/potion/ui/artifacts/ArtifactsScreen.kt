@@ -1,9 +1,9 @@
 package dev.potion.ui.artifacts
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,14 +19,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
@@ -37,8 +34,9 @@ import dev.potion.shared.data.ArtifactRepository
 import dev.potion.shared.protocol.Artifact
 import dev.potion.ui.board.ago
 import dev.potion.ui.components.ScreenHeader
+import dev.potion.ui.components.EmptyState
+import dev.potion.ui.components.InsetCard
 import dev.potion.ui.theme.Potion
-import dev.potion.ui.theme.PotionShapes
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.decodeToImageBitmap
@@ -85,8 +83,8 @@ fun ArtifactsScreen(repo: ArtifactRepository, projectDirs: List<String>, onOpen:
         Text("Web pages your agents published", Modifier.padding(horizontal = 24.dp), style = MaterialTheme.typography.bodyMedium, color = c.muted)
         val list = items
         when {
-            list == null -> Empty("Loading artifacts…", null)
-            list.isEmpty() -> Empty("No artifacts yet", "Agents publish web pages with artifact_publish. They show up here.")
+            list == null -> EmptyState(Modifier.testTag("artifacts_empty"), title = "Loading artifacts…")
+            list.isEmpty() -> EmptyState(Modifier.testTag("artifacts_empty"), title = "No artifacts yet", text = "Agents publish web pages with artifact_publish. They show up here.")
             else -> LazyVerticalGrid(
                 GridCells.Adaptive(260.dp), Modifier.fillMaxSize().testTag("artifacts_grid"),
                 contentPadding = PaddingValues(16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -101,9 +99,9 @@ fun ArtifactsScreen(repo: ArtifactRepository, projectDirs: List<String>, onOpen:
 private fun ArtifactCard(a: Artifact, preview: Preview?, onClick: () -> Unit) {
     val c = Potion.colors
     val now = Clock.System.now().toEpochMilliseconds()
-    Column(
-        Modifier.fillMaxWidth().clip(PotionShapes.md).background(c.surface2).border(1.dp, c.border, PotionShapes.md)
-            .clickable(onClick = onClick).testTag("artifact_card:${projectName(a.projectDir)}/${a.name}"),
+    InsetCard(
+        Modifier.testTag("artifact_card:${projectName(a.projectDir)}/${a.name}"),
+        border = c.border, padding = PaddingValues(0.dp), onClick = onClick,
     ) {
         Box(Modifier.fillMaxWidth().height(160.dp).background(c.surface3), contentAlignment = Alignment.Center) {
             if (preview != null) Image(preview.image, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
@@ -114,13 +112,5 @@ private fun ArtifactCard(a: Artifact, preview: Preview?, onClick: () -> Unit) {
             val time = a.versions.lastOrNull()?.let { ago(it.createdAt, now) }.orEmpty()
             Text("v${a.latest} · ${projectName(a.projectDir)} · $time", style = MaterialTheme.typography.labelSmall, color = c.muted)
         }
-    }
-}
-
-@Composable
-private fun Empty(title: String, body: String?) {
-    Column(Modifier.fillMaxSize().padding(32.dp).testTag("artifacts_empty"), verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(title, style = MaterialTheme.typography.titleSmall)
-        body?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Potion.colors.muted) }
     }
 }

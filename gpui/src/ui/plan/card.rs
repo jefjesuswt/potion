@@ -4,8 +4,7 @@ use super::PlanHost;
 use crate::i18n::{fill, tr};
 use crate::protocol::plan::PlanReview;
 use crate::theme::theme_colors;
-use crate::ui::icons::icon;
-use gpui_kit::component::button::{Button, ButtonVariants};
+use crate::ui::kit::{icon_tile, pill_button, PillVariant, READING_WIDTH};
 use crate::ui::request_card::RequestCard;
 use gpui_kit::{div, px, Context, IntoElement, ParentElement, SharedString, Styled};
 
@@ -20,28 +19,16 @@ pub fn render_plan_card<V: PlanHost>(review: &PlanReview, dark: bool, cx: &mut C
     let c = theme_colors(dark);
     let id = review.id.clone();
     let tint = accent(review, c);
-    let open = Button::new(SharedString::from(format!("plan_open_{}", review.id)))
-        .when_primary(review.awaiting)
-        .rounded(px(999.0))
-        .label(tr("Review plan"))
+    let variant = if review.awaiting { PillVariant::Primary } else { PillVariant::Outline };
+    let open = pill_button(SharedString::from(format!("plan_open_{}", review.id)), tr("Review plan"), variant)
         .on_click(cx.listener(move |v, _, _, cx| v.on_open_plan(id.clone(), cx)));
-    div().w_full().max_w(px(860.0)).child(
+    div().w_full().max_w(px(READING_WIDTH)).child(
         RequestCard::new(format!("plan_card_{}", review.id), card_title(review), review.awaiting)
             .title_color(tint)
-            .leading(div().flex_none().size(px(36.0)).rounded(px(10.0)).bg(c.surface2).flex().items_center().justify_center().child(icon("map", 18.0, tint)))
+            .leading(icon_tile("map", tint, c))
             .subtitle(div().text_sm().text_color(c.fg).truncate().child(review.title.clone()))
             .subtitle(div().text_xs().text_color(c.muted).child(summary(review)))
             .action(open)
             .render(c),
     )
-}
-
-trait WhenPrimary {
-    fn when_primary(self, primary: bool) -> Self;
-}
-
-impl WhenPrimary for Button {
-    fn when_primary(self, primary: bool) -> Self {
-        if primary { self.primary() } else { self.outline() }
-    }
 }

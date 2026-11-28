@@ -1,8 +1,6 @@
 package dev.potion.ui.settings
 
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -16,6 +14,7 @@ import dev.potion.shared.protocol.SessionSummary
 import dev.potion.ui.chat.PermissionCard
 import dev.potion.ui.chat.modeLabel
 import dev.potion.ui.chat.sessionLabel
+import dev.potion.ui.components.EmptyHint
 import dev.potion.ui.components.Page
 import dev.potion.ui.components.PageSection
 import dev.potion.ui.components.SettingRow
@@ -39,7 +38,7 @@ fun PermissionsScreen(
     questions: List<QuestionSet> = emptyList(),
 ) {
     Page("Permissions", waitingLine(pending.size + questions.size), onBack) {
-        if (pending.isEmpty()) Text("Nothing is waiting for your approval.", Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.bodyMedium)
+        if (pending.isEmpty()) EmptyHint("Nothing is waiting for your approval.", Modifier.padding(horizontal = 4.dp))
         pending.forEach { req ->
             val session = sessions.firstOrNull { it.id == req.sessionId }
             PermissionCard(

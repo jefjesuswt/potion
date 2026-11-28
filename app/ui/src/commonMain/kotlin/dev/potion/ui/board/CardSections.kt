@@ -1,9 +1,10 @@
 package dev.potion.ui.board
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.PaddingValues
+import dev.potion.ui.components.InsetCard
+import dev.potion.ui.components.EmptyHint
+import dev.potion.ui.components.CircleBadge
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -11,18 +12,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.potion.shared.protocol.Card
@@ -31,7 +28,6 @@ import dev.potion.shared.protocol.PersonaSummary
 import dev.potion.ui.components.GroupCard
 import dev.potion.ui.components.SectionLabel
 import dev.potion.ui.theme.Potion
-import dev.potion.ui.theme.PotionShapes
 
 /** Build → Verify → Review → Done, con el historial de intentos debajo. */
 @Composable
@@ -51,9 +47,7 @@ internal fun FeedbackLoopCard(card: Card, personas: List<PersonaSummary>) {
                     Modifier.weight(1f).semantics(mergeDescendants = true) { contentDescription = "${step.stage.label}: ${step.state.name.lowercase()}" },
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    Box(Modifier.size(32.dp).background(bg, CircleShape), contentAlignment = Alignment.Center) {
-                        Text(mark, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = fg)
-                    }
+                    CircleBadge(mark, bg, fg, size = 32.dp)
                     Text(step.stage.label, style = MaterialTheme.typography.labelMedium, color = c.muted)
                 }
             }
@@ -78,12 +72,10 @@ internal fun FeatureMapCard(card: Card) {
             Text(card.feature ?: "none", style = MaterialTheme.typography.bodySmall, color = if (card.feature != null) c.info else c.muted)
         }
         val byKind = card.evidence.groupBy { it.kind }
-        if (byKind.isEmpty()) Text("Nothing verified yet.", style = MaterialTheme.typography.bodySmall, color = c.muted)
+        if (byKind.isEmpty()) EmptyHint("Nothing verified yet.")
         byKind.forEach { (kind, list) ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Box(Modifier.size(20.dp).background(c.okBg, CircleShape), contentAlignment = Alignment.Center) {
-                    Text("✓", style = MaterialTheme.typography.labelSmall, color = c.ok)
-                }
+                CircleBadge("✓", c.okBg, c.ok)
                 Text(list.joinToString { it.fileName }, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(kind.name.lowercase(), style = MaterialTheme.typography.bodySmall, color = c.muted)
             }
@@ -97,14 +89,13 @@ internal fun EvidenceGrid(evidence: List<Evidence>, onOpen: (Evidence) -> Unit) 
     val c = Potion.colors
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         SectionLabel("Evidence · ${evidence.size}", Modifier.padding(start = 4.dp))
-        if (evidence.isEmpty()) Text("No evidence. Verified needs some.", style = MaterialTheme.typography.bodySmall, color = c.muted)
+        if (evidence.isEmpty()) EmptyHint("No evidence. Verified needs some.")
         evidence.chunked(3).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { e ->
-                    Column(
-                        Modifier.weight(1f).height(96.dp).clip(PotionShapes.md).background(c.surface2)
-                            .clickable(role = Role.Button, onClickLabel = "Open ${e.fileName}") { onOpen(e) }.padding(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    InsetCard(
+                        Modifier.weight(1f).height(96.dp), padding = PaddingValues(8.dp), spacing = 2.dp,
+                        onClickLabel = "Open ${e.fileName}", onClick = { onOpen(e) },
                     ) {
                         Icon(evidenceIcon(e), null, Modifier.size(18.dp), tint = c.muted)
                         Spacer(Modifier.weight(1f))

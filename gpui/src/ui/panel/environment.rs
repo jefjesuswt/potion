@@ -2,6 +2,7 @@ use crate::i18n::tr;
 use crate::protocol::workspace::RepoHealth;
 use crate::state::panel_state::{harden_repo_card_payload, PanelState};
 use crate::theme::theme_colors;
+use crate::ui::kit::{card, empty_hint, list_row, loading, section_label, Density};
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::label::Label;
 use gpui_kit::{
@@ -52,36 +53,29 @@ fn render_repo_health_section<V: EnvironmentHost>(
         format!("{ok}/{}", h.checks.len())
     });
 
-    div()
+    card(c.surface2, 10.0, 10.0, true, c)
         .id("repo_health")
-        .p(px(10.0))
-        .rounded(px(10.0))
-        .bg(c.surface2)
-        .border_1()
-        .border_color(c.border)
-        .flex()
-        .flex_col()
         .gap(px(8.0))
         .child(
             div()
                 .flex()
                 .items_center()
                 .justify_between()
-                .child(div().text_xs().font_weight(FontWeight::SEMIBOLD).text_color(c.fg).child(Label::new("Repo health")))
+                .child(div().text_xs().font_weight(FontWeight::SEMIBOLD).text_color(c.fg).child(Label::new(tr("Repo health"))))
                 .children(score.map(|s| div().text_xs().text_color(c.muted).child(Label::new(s))))
                 .children(session_dir.map(|d| {
                     let dir = d.to_string();
                     Button::new("refresh_health_btn")
                         .ghost()
-                        .label("Comprobar")
+                        .label(tr("Check"))
                         .on_click(cx.listener(move |v, _, _, cx| v.on_check_health(dir.clone(), cx)))
                 })),
         )
         .children((panel.health_loading || (panel.repo_health.is_none() && session_dir.is_some())).then(|| {
-            div().text_xs().text_color(c.muted).child(Label::new("Checking…"))
+            loading(Some(tr("Checking…")), c).text_xs()
         }))
         .children((!panel.health_loading && panel.repo_health.is_none() && session_dir.is_none()).then(|| {
-            div().text_xs().text_color(c.muted).child(tr("Open a session with a project folder."))
+            empty_hint(tr("Open a session with a project folder."), c)
         }))
         .children(panel.repo_health.as_ref().map(|h| {
             let harden_available = harden_repo_card_payload(h).is_some();
@@ -108,7 +102,7 @@ fn render_repo_health_section<V: EnvironmentHost>(
                 .children(harden_available.then(|| {
                     Button::new("harden_repo_btn")
                         .outline()
-                        .label("Harden repo")
+                        .label(tr("Harden repo"))
                         .on_click(cx.listener(move |v, _, _, cx| v.on_harden_repo(cloned_health.clone(), cx)))
                 }))
         }))
@@ -129,7 +123,7 @@ fn render_folders_section<V: EnvironmentHost>(
             .child(
                 Button::new("load_folders_btn")
                     .ghost()
-                    .label("Explorar")
+                    .label(tr("Browse"))
                     .on_click(cx.listener(|v, _, _, cx| v.on_list_folder(None, cx))),
             )
             .into_any_element();
@@ -163,15 +157,9 @@ fn render_folders_section<V: EnvironmentHost>(
         )
         .children(listing.entries.iter().enumerate().map(|(ix, e)| {
             let p = e.path.clone();
-            div()
-                .id(("folder_entry", ix))
-                .cursor_pointer()
-                .px(px(8.0))
-                .py(px(5.0))
-                .rounded(px(6.0))
+            // Each entry keeps its surface2 tile, so it reads as a tappable folder.
+            list_row(("folder_entry", ix), Density::Compact, false, true, c)
                 .bg(c.surface2)
-                .flex()
-                .items_center()
                 .justify_between()
                 .on_click(cx.listener(move |v, _, _, cx| v.on_list_folder(Some(p.clone()), cx)))
                 .child(div().text_xs().text_color(c.fg).child(e.name.clone()))
@@ -196,10 +184,8 @@ fn render_github_section<V: EnvironmentHost>(
         .flex()
         .flex_col()
         .gap(px(6.0))
-        .child(div().text_xs().font_weight(FontWeight::SEMIBOLD).text_color(c.muted).child("GITHUB"))
-        .children(panel.github_repos.is_empty().then(|| {
-            div().text_xs().text_color(c.muted).child(tr("No repositories listed."))
-        }))
+        .child(section_label("GitHub", true, c))
+        .children(panel.github_repos.is_empty().then(|| empty_hint(tr("No repositories listed."), c)))
         .children(panel.github_repos.iter().take(8).enumerate().map(|(ix, r)| {
             let name = r.name_with_owner.clone();
             let dir = parent_dir.clone();
@@ -216,7 +202,7 @@ fn render_github_section<V: EnvironmentHost>(
                 .child(
                     Button::new(("clone_repo", ix))
                         .outline()
-                        .label("Clonar")
+                        .label(tr("Clone"))
                         .on_click(cx.listener(move |v, _, _, cx| v.on_clone_github(name.clone(), dir.clone(), cx))),
                 )
         }))

@@ -2,7 +2,6 @@ package dev.potion.ui.debate
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,15 +10,12 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,13 +26,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.isShiftPressed
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -44,7 +33,12 @@ import dev.potion.shared.protocol.Debate
 import dev.potion.shared.protocol.DebateStatus
 import dev.potion.shared.protocol.DebateTurn
 import dev.potion.shared.protocol.PersonaSummary
+import dev.potion.ui.components.AgentBubble
 import dev.potion.ui.components.GroupCard
+import dev.potion.ui.components.PromptField
+import dev.potion.ui.components.ReadingWidth
+import dev.potion.ui.components.UserBubble
+import androidx.compose.ui.text.input.TextFieldValue
 import dev.potion.ui.persona.PersonaMascot
 import dev.potion.ui.components.PotionIcons
 import dev.potion.ui.components.RoundIconButton
@@ -53,14 +47,12 @@ import dev.potion.ui.components.SecondaryPill
 import dev.potion.ui.components.SectionLabel
 import dev.potion.ui.components.StatusPill
 import dev.potion.ui.components.Tone
-import dev.potion.ui.markdown.MarkdownText
 import dev.potion.ui.mascot.Mascot
 import dev.potion.ui.mascot.MascotExpression
 import dev.potion.ui.mascot.MascotState
 import dev.potion.ui.persona.PersonaLooks
 import dev.potion.ui.persona.debateMascotPose
 import dev.potion.ui.theme.Potion
-import dev.potion.ui.theme.PotionShapes
 
 /**
  * Un debate: el tema, lo dicho ronda a ronda (o quién pasó), steer humano (en marcha o para reabrir) y cierre.
@@ -94,7 +86,7 @@ fun DebateScreen(
             }
         }
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-            LazyColumn(Modifier.widthIn(max = 760.dp).fillMaxSize(), state = list, contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            LazyColumn(Modifier.widthIn(max = ReadingWidth).fillMaxSize(), state = list, contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 item(key = "topic") {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(debate.topic, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = c.fg)
@@ -128,7 +120,7 @@ fun DebateScreen(
                 running = running,
                 enabled = connected,
                 onSend = onSteer,
-                modifier = Modifier.widthIn(max = 760.dp),
+                modifier = Modifier.widthIn(max = ReadingWidth),
             )
         }
     }
@@ -137,44 +129,24 @@ fun DebateScreen(
 /** Caja para intervenir en el debate (en marcha: llega en el siguiente turno; cerrado: lo reabre y encauza). */
 @Composable
 private fun DebateSteerComposer(running: Boolean, enabled: Boolean, onSend: (String) -> Unit, modifier: Modifier = Modifier) {
-    val c = Potion.colors
-    var text by rememberSaveable { mutableStateOf("") }
-    val canSend = enabled && text.isNotBlank()
+    var text by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue("")) }
+    val canSend = enabled && text.text.isNotBlank()
     fun submit() {
         if (!canSend) return
-        onSend(text.trim())
-        text = ""
+        onSend(text.text.trim())
+        text = TextFieldValue("")
     }
-    Column(
-        modifier.fillMaxWidth()
-            .background(c.surface2, PotionShapes.lg)
-            .border(1.dp, c.border, PotionShapes.lg)
-            .padding(10.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+    PromptField(
+        text, { text = it },
+        placeholder = if (running) "Steer the debate (everyone sees it next turn)…" else "Write to reopen and steer the debate…",
+        onEnter = ::submit,
+        modifier = modifier,
+        enabled = enabled,
+        tag = "debate-composer",
+        textStyle = MaterialTheme.typography.bodyMedium,
+        maxHeight = 160.dp,
     ) {
-        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Box(Modifier.weight(1f).heightIn(min = 36.dp, max = 160.dp).padding(horizontal = 6.dp, vertical = 6.dp)) {
-                if (text.isEmpty()) {
-                    Text(
-                        if (running) "Steer the debate (everyone sees it next turn)…" else "Write to reopen and steer the debate…",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = c.muted,
-                        maxLines = 1,
-                    )
-                }
-                BasicTextField(
-                    value = text,
-                    onValueChange = { text = it },
-                    enabled = enabled,
-                    textStyle = MaterialTheme.typography.bodyMedium.copy(color = c.fg),
-                    cursorBrush = SolidColor(c.fg),
-                    modifier = Modifier.fillMaxWidth().testTag("debate-composer").onPreviewKeyEvent { e ->
-                        if (e.type == KeyEventType.KeyDown && e.key == Key.Enter && !e.isShiftPressed) {
-                            submit(); true
-                        } else false
-                    },
-                )
-            }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             RoundIconButton(
                 PotionIcons.Send,
                 if (running) "Steer debate" else "Reopen debate",
@@ -226,14 +198,7 @@ private fun HumanSteerBubble(t: DebateTurn) {
     val c = Potion.colors
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text("You · steer", style = MaterialTheme.typography.labelSmall, color = c.muted, modifier = Modifier.padding(end = 6.dp))
-        SelectionContainer {
-            Text(
-                t.text,
-                color = c.onBubbleMe,
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.widthIn(max = 560.dp).background(c.bubbleMe, PotionShapes.lg).padding(horizontal = 14.dp, vertical = 10.dp),
-            )
-        }
+        UserBubble(t.text, style = MaterialTheme.typography.bodyMedium)
     }
 }
 
@@ -249,9 +214,7 @@ private fun TurnRow(t: DebateTurn, persona: PersonaSummary?) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(persona?.name ?: t.personaId, style = MaterialTheme.typography.labelLarge, color = c.muted)
             if (t.passed) StatusPill("Passed", Tone.Neutral)
-            else Box(Modifier.fillMaxWidth().background(c.surface, PotionShapes.lg).padding(horizontal = 14.dp, vertical = 10.dp)) {
-                MarkdownText(t.text, style = MaterialTheme.typography.bodyMedium)
-            }
+            else AgentBubble(t.text)
         }
     }
 }
@@ -272,9 +235,7 @@ private fun Speaking(p: PersonaSummary, draft: String?) {
         PersonaMascot(look, MascotState.Running, 32.dp, primary = look.primary, expression = MascotExpression.Focused)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(p.name, style = MaterialTheme.typography.labelLarge, color = c.muted)
-            Box(Modifier.fillMaxWidth().background(c.surface, PotionShapes.lg).padding(horizontal = 14.dp, vertical = 10.dp).testTag("debate-draft")) {
-                MarkdownText(draft, style = MaterialTheme.typography.bodyMedium, streaming = true)
-            }
+            AgentBubble(draft, Modifier.testTag("debate-draft"), streaming = true)
         }
     }
 }

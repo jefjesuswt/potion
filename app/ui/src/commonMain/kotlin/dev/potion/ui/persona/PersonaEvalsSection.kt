@@ -1,7 +1,5 @@
 package dev.potion.ui.persona
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,10 +20,11 @@ import androidx.compose.ui.unit.dp
 import dev.potion.shared.protocol.EvalOutcome
 import dev.potion.shared.protocol.EvalResult
 import dev.potion.shared.protocol.VariantScore
+import dev.potion.ui.components.EmptyHint
+import dev.potion.ui.components.InsetCard
 import dev.potion.ui.components.StatusPill
 import dev.potion.ui.components.Tone
 import dev.potion.ui.theme.Potion
-import dev.potion.ui.theme.PotionShapes
 
 private sealed interface EvalsLoadState {
     data object Loading : EvalsLoadState
@@ -61,12 +60,7 @@ internal fun PersonaEvalsSection(
     Column(modifier.fillMaxWidth().testTag("persona_evals_section"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Evals", style = MaterialTheme.typography.labelLarge)
         when (val s = state) {
-            EvalsLoadState.Loading -> Text(
-                "Loading evals…",
-                style = MaterialTheme.typography.bodySmall,
-                color = c.muted,
-                modifier = Modifier.testTag("persona_evals_loading"),
-            )
+            EvalsLoadState.Loading -> EmptyHint("Loading evals…", Modifier.testTag("persona_evals_loading"))
             EvalsLoadState.Failed -> Text(
                 "Couldn't load evals.",
                 style = MaterialTheme.typography.bodySmall,
@@ -74,12 +68,7 @@ internal fun PersonaEvalsSection(
                 modifier = Modifier.testTag("persona_evals_error"),
             )
             is EvalsLoadState.Loaded -> if (s.runs.isEmpty()) {
-                Text(
-                    "No evals yet.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = c.muted,
-                    modifier = Modifier.testTag("persona_evals_empty"),
-                )
+                EmptyHint("No evals yet.", Modifier.testTag("persona_evals_empty"))
             } else {
                 s.runs.take(10).forEach { eval -> EvalRunCard(eval) }
             }
@@ -90,14 +79,7 @@ internal fun PersonaEvalsSection(
 @Composable
 private fun EvalRunCard(eval: EvalResult) {
     val c = Potion.colors
-    Column(
-        Modifier.fillMaxWidth()
-            .background(c.surface2, PotionShapes.md)
-            .border(1.dp, c.border, PotionShapes.md)
-            .padding(12.dp)
-            .testTag("eval_run_${eval.id}"),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
+    InsetCard(Modifier.testTag("eval_run_${eval.id}"), border = c.border, spacing = 8.dp) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 eval.task,

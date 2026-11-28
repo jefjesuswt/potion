@@ -2,6 +2,7 @@
 //! skeleton (Compose `RequestCard`): leading mascot or icon, title and subtitle, state pill, body, and the
 //! buttons on the right. While it waits for you the border is the warning colour.
 use crate::theme::PotionColors;
+use crate::ui::kit::card;
 use gpui_kit::component::label::Label;
 use gpui_kit::{div, px, AnyElement, FontWeight, Hsla, InteractiveElement, IntoElement, ParentElement, SharedString, Styled};
 
@@ -56,16 +57,10 @@ impl RequestCard {
             .child(div().flex_1().min_w_0().flex().flex_col().gap(px(2.0)).child(title).children(self.subtitle))
             .children(self.status);
         let actions = (!self.actions.is_empty()).then(|| div().pt(px(4.0)).flex().justify_end().items_center().gap(px(8.0)).children(self.actions));
-        div()
+        card(c.surface, 20.0, 16.0, true, c)
             .id(self.id)
             .w_full()
-            .flex()
-            .flex_col()
             .gap(px(10.0))
-            .p(px(16.0))
-            .rounded(px(20.0))
-            .bg(c.surface)
-            .border_1()
             .border_color(if self.waiting { c.warn } else { c.border })
             .child(header)
             .children(self.body)

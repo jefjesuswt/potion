@@ -1,8 +1,12 @@
 package dev.potion.ui.board
 
+import dev.potion.ui.components.Tone
+import dev.potion.ui.components.Banner
+import dev.potion.ui.components.MenuOption
+import dev.potion.ui.components.ComposerMenu
+import dev.potion.ui.components.EmptyState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,17 +18,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -35,7 +35,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -44,10 +43,7 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.potion.shared.protocol.Card
 import dev.potion.shared.protocol.CardStatus
@@ -94,12 +90,7 @@ fun BoardScreen(
         BoardHeader(projectsOf(cards), query, onQuery, onNewCard, onBack, filters = wide)
         rejection?.let { RejectionBanner(it, onDismissRejection) }
         if (cards.isEmpty()) {
-            Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
-                Text(
-                    "No cards yet. The coordinator adds them as it splits the work, or create one with New card.",
-                    style = MaterialTheme.typography.bodyMedium, color = Potion.colors.muted,
-                )
-            }
+            EmptyState(text = "No cards yet. The coordinator adds them as it splits the work, or create one with New card.")
             return@Column
         }
         if (!wide) {
@@ -167,26 +158,20 @@ private fun ProjectPicker(projects: List<String>, selected: String?, onSelect: (
             Text(selected?.let(::projectName) ?: "All projects", maxLines = 1)
             Icon(PotionIcons.ChevronDown, null, Modifier.padding(start = 4.dp).size(14.dp))
         }
-        DropdownMenu(open, { open = false }) {
-            DropdownMenuItem({ Text("All projects") }, { onSelect(null); open = false })
-            projects.forEach { p -> DropdownMenuItem({ Text(projectName(p)) }, { onSelect(p); open = false }) }
+        ComposerMenu(open, { open = false }) {
+            MenuOption("All projects", selected = selected == null) { onSelect(null); open = false }
+            projects.forEach { p -> MenuOption(projectName(p), selected = p == selected) { onSelect(p); open = false } }
         }
     }
 }
 
 @Composable
 private fun RejectionBanner(r: MoveRejection, onDismiss: () -> Unit) {
-    val c = Potion.colors
-    Row(
-        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp).background(c.errBg, PotionShapes.md).padding(start = 14.dp, top = 10.dp, bottom = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    Banner(
+        Tone.Err, Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp),
+        title = "Can't move «${r.cardTitle}» to ${r.to.label()}", text = r.message, onDismiss = onDismiss,
     ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text("Can't move «${r.cardTitle}» to ${r.to.label()}", style = MaterialTheme.typography.titleSmall, color = c.err)
-            Text(r.message, style = MaterialTheme.typography.bodyMedium)
-            Text("Hub code: ${r.code}", style = MaterialTheme.typography.bodySmall.copy(fontFamily = monoFamily()), color = c.muted)
-        }
-        IconButton(onDismiss) { Icon(PotionIcons.Close, "Dismiss", Modifier.size(18.dp)) }
+        Text("Hub code: ${r.code}", style = MaterialTheme.typography.bodySmall.copy(fontFamily = monoFamily()), color = Potion.colors.muted)
     }
 }
 

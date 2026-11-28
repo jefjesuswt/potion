@@ -7,12 +7,13 @@ use crate::state::pipeline::{
 };
 use crate::theme::{theme_colors, PotionColors};
 use crate::ui::icons::icon;
-use crate::ui::mascot::{mascot_for};
+use crate::ui::kit::{pill, PillSize, Tone};
+use crate::ui::mascot::mascot_for;
 use gpui_kit::component::label::Label;
 use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::{
-    div, px, AppContext, Context, Div, FontWeight, Hsla, InteractiveElement, IntoElement, ParentElement,
-    Render, SharedString, StatefulInteractiveElement, Styled, Window,
+    div, px, AppContext, Context, FontWeight, InteractiveElement, IntoElement, ParentElement, Render,
+    SharedString, StatefulInteractiveElement, Styled, Window,
 };
 
 #[derive(Clone)]
@@ -37,21 +38,23 @@ pub trait CardTileHost: Sized + 'static {
     fn on_open_owner_chat(&mut self, session_id: String, window: &mut Window, cx: &mut Context<Self>);
 }
 
-/// Column title and status chip colors (Compose `BoardBits`): label, text, background.
-pub fn status_style(status: CardStatus, c: PotionColors) -> (&'static str, Hsla, Hsla) {
+/// Column title and status pill tone (Compose `BoardBits`).
+pub fn status_style(status: CardStatus) -> (&'static str, Tone) {
     match status {
-        CardStatus::Backlog => (tr("Backlog"), c.fg, c.surface3),
-        CardStatus::Ready => (tr("Ready"), c.fg, c.surface3),
-        CardStatus::InProgress => (tr("In progress"), c.fg, c.surface3),
-        CardStatus::Review => (tr("Review"), c.info, c.info_bg),
-        CardStatus::Verified => (tr("Verified"), c.ok, c.ok_bg),
-        CardStatus::Done => (tr("Done"), c.ok, c.ok_bg),
-        CardStatus::Blocked => (tr("Blocked"), c.err, c.err_bg),
+        CardStatus::Backlog => (tr("Backlog"), Tone::Neutral),
+        CardStatus::Ready => (tr("Ready"), Tone::Neutral),
+        CardStatus::InProgress => (tr("In progress"), Tone::Neutral),
+        CardStatus::Review => (tr("Review"), Tone::Info),
+        CardStatus::Verified => (tr("Verified"), Tone::Ok),
+        CardStatus::Done => (tr("Done"), Tone::Ok),
+        CardStatus::Blocked => (tr("Blocked"), Tone::Err),
     }
 }
 
-pub fn pill(text: impl Into<SharedString>, fg: Hsla, bg: Hsla) -> Div {
-    div().flex_none().px(px(8.0)).py(px(2.0)).rounded_full().bg(bg).child(Label::new(text.into()).text_size(px(11.0)).font_weight(FontWeight::SEMIBOLD).text_color(fg))
+/// The card's status as a small pill.
+pub fn status_pill(status: CardStatus, c: PotionColors) -> gpui_kit::Div {
+    let (label, tone) = status_style(status);
+    pill(label, tone, PillSize::Small, c)
 }
 
 fn evidence_note(card: &Card) -> String {
@@ -82,15 +85,14 @@ pub fn render_card_tile<V: CardTileHost>(
     let cid_drag = card.id.clone();
     let retries = retries_count(card);
     let r_lvl = retry_level(retries);
-    let (status_label, status_fg, status_bg) = status_style(card.status, c);
     let owner_session = card
         .owner_session_id
         .as_deref()
         .and_then(|oid| sessions.iter().find(|s| s.id == oid));
 
     let retry_chip = (r_lvl != RetryLevel::None).then(|| {
-        let (fg, bg) = if r_lvl == RetryLevel::Alert { (c.err, c.err_bg) } else { (c.warn, c.warn_bg) };
-        pill(format!("↻{retries}"), fg, bg).id("retries")
+        let tone = if r_lvl == RetryLevel::Alert { Tone::Err } else { Tone::Warn };
+        pill(format!("↻{retries}"), tone, PillSize::Small, c).id("retries")
     });
 
     let pipeline = pipeline_steps(card).map(|steps| {
@@ -160,7 +162,7 @@ pub fn render_card_tile<V: CardTileHost>(
                 .items_start()
                 .gap(px(8.0))
                 .child(div().flex_1().min_w_0().text_sm().font_weight(FontWeight::SEMIBOLD).text_color(c.fg).child(card.title.clone()))
-                .child(pill(status_label, status_fg, status_bg)),
+                .child(status_pill(card.status, c)),
         )
         .children(card.feature.as_ref().map(|f| {
             div().flex().items_center().gap(px(6.0)).text_xs().text_color(c.muted).child(icon("map", 14.0, c.muted)).child(f.clone())

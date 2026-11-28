@@ -6,7 +6,7 @@ use crate::protocol::persona::PersonaSummary;
 use crate::protocol::session::TurnOutcome;
 use crate::state::transcript::{Transcript, TranscriptItem};
 use crate::theme::theme_colors;
-use gpui_kit::component::button::{Button, ButtonVariants};
+use crate::ui::kit::{agent_bubble, page_column, pill_button, user_bubble, PillVariant, READING_WIDTH};
 use crate::ui::markdown::markdown;
 use gpui_kit::{
     div, px, Context, FontWeight, InteractiveElement, IntoElement, ParentElement,
@@ -98,21 +98,7 @@ pub fn render_chat_feed<V: ChatFeedHost>(
 fn render_item(idx: usize, item: &TranscriptItem, dark: bool) -> gpui_kit::AnyElement {
     let c = theme_colors(dark);
     match item {
-        TranscriptItem::User { text, .. } => div()
-            .flex()
-            .justify_end()
-            .child(
-                div()
-                    .max_w(px(620.0))
-                    .px(px(16.0))
-                    .py(px(10.0))
-                    .rounded(px(20.0))
-                    .bg(c.bubble_me)
-                    .text_base()
-                    .text_color(c.on_bubble_me)
-                    .child(text.clone()),
-            )
-            .into_any_element(),
+        TranscriptItem::User { text, .. } => user_bubble(text.clone(), 620.0, c).text_base().into_any_element(),
         TranscriptItem::Agent {
             message_id,
             text,
@@ -120,19 +106,9 @@ fn render_item(idx: usize, item: &TranscriptItem, dark: bool) -> gpui_kit::AnyEl
             ..
         } => {
             let md_id = format!("md_{message_id}_{idx}");
-            div()
-                .flex()
-                .justify_start()
-                .child(
-                    div()
-                        .w_full()
-                        .text_size(px(15.0))
-                        .flex()
-                        .flex_col()
-                        .gap(px(4.0))
-                        .child(markdown(md_id, text.clone()))
-                        .children(streaming.then(|| div().text_xs().text_color(c.muted).child(tr("Writing…")))),
-                )
+            agent_bubble(markdown(md_id, text.clone()), false, c)
+                .text_size(px(15.0))
+                .children(streaming.then(|| div().text_xs().text_color(c.muted).child(tr("Writing…"))))
                 .into_any_element()
         }
         TranscriptItem::Tool {
@@ -231,27 +207,27 @@ fn render_permission<V: ChatFeedHost>(
         body.push(div().text_xs().child(format!("{}: {path}", tr("Path"))).into_any_element());
     }
 
-    let allow = Button::new(("perm_allow", ix)).rounded(px(999.0)).label(tr("Allow")).on_click(cx.listener(move |view, _, _, cx| {
+    // The safe choice is the primary one: Deny when the hub recommends saying no.
+    let (allow_v, deny_v) = if p.default_to_no { (PillVariant::Outline, PillVariant::Primary) } else { (PillVariant::Primary, PillVariant::Outline) };
+    let allow = pill_button(("perm_allow", ix), tr("Allow"), allow_v).on_click(cx.listener(move |view, _, _, cx| {
         view.on_respond_permission(rid_allow.clone(), PermissionDecision::Allow, false, cx);
     }));
-    let deny = Button::new(("perm_deny", ix)).rounded(px(999.0)).label(if p.default_to_no { tr("Deny (recommended)") } else { tr("Deny") }).on_click(cx.listener(move |view, _, _, cx| {
+    let deny = pill_button(("perm_deny", ix), if p.default_to_no { tr("Deny (recommended)") } else { tr("Deny") }, deny_v).on_click(cx.listener(move |view, _, _, cx| {
         view.on_respond_permission(rid_deny.clone(), PermissionDecision::Deny, false, cx);
     }));
-    // The safe choice is the primary one: Deny when the hub recommends saying no.
-    let (allow, deny) = if p.default_to_no { (allow.outline(), deny.primary()) } else { (allow.primary(), deny.outline()) };
     let mut card = RequestCard::new(format!("permission_card_{}", p.request_id), title, true)
         .leading(mascot_for(persona, 36.0, dark, Some(SessionState::WaitingPermission)))
         .body(body)
         .action(allow);
     if p.can_remember {
-        card = card.action(Button::new(("perm_remember", ix)).outline().rounded(px(999.0)).label(tr("Always allow")).on_click(cx.listener(move |view, _, _, cx| {
+        card = card.action(pill_button(("perm_remember", ix), tr("Always allow"), PillVariant::Outline).on_click(cx.listener(move |view, _, _, cx| {
             view.on_respond_permission(rid_rem.clone(), PermissionDecision::Allow, true, cx);
         })));
     }
     card.action(deny).render(c)
 }
 
-/// The centered reading column shared by transcript and permission cards (Compose: 860dp).
+/// The centered reading column shared by transcript and permission cards.
 pub fn column() -> gpui_kit::Div {
-    div().w_full().max_w(px(860.0)).flex().flex_col().gap(px(12.0))
+    page_column(READING_WIDTH).gap(px(12.0))
 }

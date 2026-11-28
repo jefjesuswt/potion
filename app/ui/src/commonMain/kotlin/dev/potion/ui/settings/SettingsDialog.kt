@@ -1,7 +1,6 @@
 package dev.potion.ui.settings
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -18,7 +17,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
@@ -36,6 +34,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import dev.potion.ui.components.IconAction
+import dev.potion.ui.components.ListRow
 import dev.potion.ui.components.PotionIcons
 import dev.potion.ui.components.ScreenHeader
 import dev.potion.ui.components.SearchBox
@@ -133,20 +133,13 @@ private fun AllSettings(onDismiss: () -> Unit, section: @Composable ColumnScope.
 }
 
 @Composable
-private fun CloseButton(onClick: () -> Unit) =
-    IconButton(onClick) { Icon(PotionIcons.Close, "Close settings", Modifier.size(18.dp), tint = Potion.colors.muted) }
+private fun CloseButton(onClick: () -> Unit) = IconAction(PotionIcons.Close, "Close settings", onClick, size = 44.dp)
 
 @Composable
 private fun NavRow(s: SettingsSection, selected: Boolean, onClick: () -> Unit) {
     val c = Potion.colors
-    Row(
-        Modifier.fillMaxWidth().clip(PotionShapes.sm)
-            .background(if (selected) c.surface3 else c.surface)
-            .clickable(role = Role.Tab, onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Icon(s.icon, null, Modifier.size(16.dp), tint = if (selected) c.fg else c.muted)
-        Text(s.label, style = MaterialTheme.typography.bodyMedium, color = if (selected) c.fg else c.muted)
-    }
+    ListRow(
+        s.label, onClick, selected = selected, role = Role.Tab, titleColor = if (selected) c.fg else c.muted,
+        leading = { Icon(s.icon, null, Modifier.size(16.dp), tint = if (selected) c.fg else c.muted) },
+    )
 }

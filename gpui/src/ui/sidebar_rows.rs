@@ -5,34 +5,23 @@ use crate::protocol::models::SessionSummary;
 use crate::protocol::persona::PersonaSummary;
 use crate::theme::PotionColors;
 use crate::ui::icons::icon;
+use crate::ui::kit::{icon_button, list_row, row_text, section_label, Density, IconFill};
+use gpui_kit::base::ObservedElement;
 use crate::ui::mascot::{persona_mascot, mascot_for};
 use crate::ui::sidebar_state::{debate_subtitle, role_label, session_label, session_state_label, PersonaGroup};
-use gpui_kit::component::label::Label;
-use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::{
-    div, px, AnyElement, ClickEvent, Div, ElementId, FontWeight, InteractiveElement, IntoElement,
-    ParentElement, Stateful, StatefulInteractiveElement, Styled, Window, App,
+    div, px, AnyElement, ClickEvent, Div, ElementId, FontWeight, IntoElement, ParentElement, Stateful,
+    StatefulInteractiveElement, Styled, Window, App,
 };
 
-/// Clickable row shell shared by every sidebar row.
-pub fn row_base(id: impl Into<ElementId>, selected: bool, c: PotionColors) -> Stateful<Div> {
-    div()
-        .id(id)
-        .mx(px(8.0))
-        .rounded(px(12.0))
-        .cursor_pointer()
-        .flex()
-        .items_center()
-        .when(selected, |s| s.bg(c.surface3))
-        .hover(move |s| s.bg(c.surface2))
+/// Row shell of the sidebar: a list row inset 8 px from the edges.
+pub fn sidebar_row(id: impl Into<ElementId>, density: Density, selected: bool, c: PotionColors) -> ObservedElement<Stateful<Div>> {
+    list_row(id, density, selected, false, c).mx(px(8.0))
 }
 
-pub fn section_label(text: String, c: PotionColors) -> impl IntoElement {
-    div().pl(px(16.0)).pt(px(12.0)).pb(px(4.0)).child(Label::new(text).text_xs().font_weight(FontWeight::MEDIUM).text_color(c.muted))
-}
-
-fn two_lines(title: impl IntoElement, subtitle: Option<AnyElement>) -> Div {
-    div().flex_1().min_w_0().flex().flex_col().child(title).children(subtitle)
+/// Group title of the sidebar ("Debates · 2", "Team · 3").
+pub fn group_label(text: String, c: PotionColors) -> Div {
+    section_label(text, false, c).pl(px(16.0)).pt(px(12.0)).pb(px(4.0))
 }
 
 pub fn debate_row(
@@ -58,14 +47,10 @@ pub fn debate_row(
         .children(colors.iter().enumerate().map(|(i, col)| {
             div().absolute().left(px(i as f32 * 12.0)).top(px(i as f32 * 10.0)).child(mascot_for(*col, 24.0, dark, None))
         }));
-    row_base(("debate_row", ix), selected, c)
-        .gap(px(10.0))
-        .pl(px(8.0))
-        .pr(px(10.0))
-        .py(px(8.0))
+    sidebar_row(("debate_row", ix), Density::Media, selected, c)
         .on_click(on_click)
         .child(stack)
-        .child(two_lines(
+        .child(row_text(
             div()
                 .flex()
                 .gap(px(8.0))
@@ -90,14 +75,11 @@ pub fn persona_row(
     let latest = g.sessions.first();
     let subtitle = latest.map_or_else(|| tr("No sessions yet").to_string(), |s| session_label(&s.title));
     let headline = g.sessions.iter().map(|s| s.state).find(|s| s.is_busy());
-    row_base(("persona_row", ix), false, c)
-        .gap(px(10.0))
-        .pl(px(8.0))
+    sidebar_row(("persona_row", ix), Density::Media, false, c)
         .pr(px(4.0))
-        .py(px(8.0))
         .on_click(on_toggle)
         .child(persona_mascot(p, 36.0, dark, headline))
-        .child(two_lines(
+        .child(row_text(
             div()
                 .flex()
                 .items_baseline()
@@ -106,22 +88,10 @@ pub fn persona_row(
                 .child(div().min_w_0().truncate().text_xs().text_color(c.muted).child(format!("{} · {model}", role_label(&p.role)))),
             Some(div().truncate().text_xs().text_color(c.muted).child(subtitle).into_any_element()),
         ))
-        .child(
-            div()
-                .id(("persona_edit", ix))
-                .size(px(28.0))
-                .flex_none()
-                .rounded_full()
-                .flex()
-                .items_center()
-                .justify_center()
-                .hover(move |s| s.bg(c.surface3))
-                .on_click(move |e, w, cx| {
-                    cx.stop_propagation();
-                    on_edit(e, w, cx)
-                })
-                .child(icon("edit", 14.0, c.muted)),
-        )
+        .child(icon_button(("persona_edit", ix), "edit", 28.0, IconFill::Ghost, false, c).on_click(move |e, w, cx| {
+            cx.stop_propagation();
+            on_edit(e, w, cx)
+        }))
         .child(icon(if open { "chevron-down" } else { "chevron-right" }, 14.0, c.muted))
 }
 
@@ -136,14 +106,11 @@ pub fn session_row(
     c: PotionColors,
     on_click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
 ) -> impl IntoElement {
-    row_base(id, selected, c)
-        .gap(px(8.0))
+    sidebar_row(id, Density::Normal, selected, c)
         .pl(px(30.0))
-        .pr(px(10.0))
-        .py(px(7.0))
         .on_click(on_click)
         .child(leading)
-        .child(two_lines(
+        .child(row_text(
             div().truncate().text_sm().text_color(c.fg).child(title),
             subtitle.map(|s| div().truncate().text_xs().text_color(if warn { c.warn } else { c.muted }).child(s).into_any_element()),
         ))

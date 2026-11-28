@@ -3,7 +3,7 @@ use crate::protocol::routine::{Routine, RoutineRunStatus, RoutineSchedule};
 use crate::state::app_state::AppState;
 use crate::theme::theme_colors;
 use crate::ui::phase4_inputs::Phase4Inputs;
-use crate::ui::phase4_layout::{empty_state, page_header, pill_button};
+use crate::ui::kit::{card, empty_state, page, page_header, page_scroll, pill_button, PillVariant};
 use crate::ui::routines_editor::routine_editor;
 use crate::ui::routines_runs::runs_section;
 use gpui_kit::component::button::{Button, ButtonVariants};
@@ -69,9 +69,9 @@ pub fn render_routines_area<V: RoutinesHost>(
     let list: gpui_kit::AnyElement = if phase.routines.is_empty() {
         empty_state(
             "routines_empty",
-            tr(ROUTINES_EMPTY_TITLE),
+            Some(tr(ROUTINES_EMPTY_TITLE)),
             tr("A routine starts a session with a persona on a schedule: every day, every week or every few minutes. Create the first one with New routine."),
-            state.dark_mode,
+            c,
         )
         .into_any_element()
     } else {
@@ -90,15 +90,11 @@ pub fn render_routines_area<V: RoutinesHost>(
         .and_then(|id| phase.routine_runs.get(id).map(|runs| (id, runs)))
         .map(|(id, runs)| runs_section(id, runs, state));
 
-    div()
-        .size_full()
-        .bg(c.bg)
-        .text_color(c.fg)
-        .flex()
-        .flex_col()
+    page(c)
         .child(
-            page_header(tr("Routines"), None, state.dark_mode).child(
-                pill_button("routine_new", tr("New routine"), true, state.dark_mode)
+            page_header(tr("Routines"), None, c).child(
+                pill_button("routine_new", tr("New routine"), PillVariant::Primary)
+                    .px(px(16.0))
                     .on_click(cx.listener(|view, _, window, cx| view.on_new_routine(window, cx))),
             ),
         )
@@ -109,15 +105,9 @@ pub fn render_routines_area<V: RoutinesHost>(
                 .map(|error| Label::new(error.clone()).id("routines_error").text_color(c.err)),
         )
         .child(
-            div()
-                .id("routines_scroll")
-                .flex_1()
-                .min_h_0()
-                .overflow_y_scroll()
+            page_scroll("routines_scroll")
                 .px(px(32.0))
                 .pb(px(16.0))
-                .flex()
-                .flex_col()
                 .gap(px(10.0))
                 .child(list)
                 .children(runs),
@@ -150,16 +140,9 @@ fn routine_row<V: RoutinesHost>(
         .unwrap_or_else(|| routine.persona_id.clone());
     let paused = !routine.enabled;
 
-    div()
+    card(c.surface2, 10.0, 10.0, true, c)
         .id(SharedString::from(format!("routine_item_{}", routine.id)))
-        .flex()
-        .flex_col()
         .gap(px(5.0))
-        .p(px(10.0))
-        .rounded(px(10.0))
-        .bg(c.surface2)
-        .border_1()
-        .border_color(c.border)
         .cursor_pointer()
         .on_click(cx.listener(move |view, _, window, cx| {
             view.on_edit_routine(id.clone(), window, cx);
@@ -185,7 +168,7 @@ fn routine_row<V: RoutinesHost>(
         )
         .child(Label::new(format!("{persona} · {}", schedule_label(&routine.schedule))))
         .child(if paused {
-            Label::new("Paused").text_color(c.warn)
+            Label::new(tr("Paused")).text_color(c.warn)
         } else {
             Label::new(
                 routine
@@ -200,19 +183,13 @@ fn routine_row<V: RoutinesHost>(
                 .items_center()
                 .gap(px(6.0))
                 .child(
-                    Button::new(SharedString::from(format!("routine_run_{}", run_id)))
-                        .label("Ejecutar")
+                    Button::new(SharedString::from(format!("routine_run_{run_id}"))).label(tr("Run"))
                         .on_click(cx.listener(move |view, _, _, cx| {
                             view.on_run_routine(run_id.clone(), cx);
                         })),
                 )
                 .child(
-                    Button::new(SharedString::from(format!(
-                        "routine_runs_toggle_{}",
-                        runs_id
-                    )))
-                    .ghost()
-                    .label("Historial")
+                    Button::new(SharedString::from(format!("routine_runs_toggle_{runs_id}"))).ghost().label(tr("History"))
                     .on_click(cx.listener(move |view, _, _, cx| {
                         view.on_toggle_routine_runs(runs_id.clone(), cx);
                     })),

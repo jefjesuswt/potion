@@ -1,5 +1,6 @@
 package dev.potion.ui.evidence
 
+import dev.potion.ui.components.InsetCard
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -75,10 +76,7 @@ private fun TsvRecords(rows: List<List<String>>) {
     SelectionContainer {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             rows.drop(1).forEach { row ->
-                Column(
-                    Modifier.fillMaxWidth().background(c.surface, PotionShapes.lg).border(1.dp, c.border, PotionShapes.lg).padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
+                InsetCard(color = c.surface, shape = PotionShapes.lg, border = c.border, spacing = 6.dp) {
                     row.forEachIndexed { i, cell ->
                         if (cell.isBlank()) return@forEachIndexed
                         Column {

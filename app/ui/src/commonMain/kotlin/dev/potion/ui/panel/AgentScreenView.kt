@@ -1,41 +1,34 @@
 package dev.potion.ui.panel
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import dev.potion.ui.components.InsetCard
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.potion.shared.data.TranscriptRepository
 import dev.potion.shared.protocol.PersonaSummary
 import dev.potion.shared.protocol.SessionSummary
 import dev.potion.shared.transcript.Transcript
-import dev.potion.ui.mascot.Mascot
 import dev.potion.ui.persona.PersonaMascot
 import dev.potion.ui.persona.PersonaLooks
 import dev.potion.ui.persona.label
 import dev.potion.ui.persona.toMascot
 import dev.potion.ui.components.SegmentChip
-import dev.potion.ui.theme.Potion
-import dev.potion.ui.theme.PotionShapes
 import dev.potion.ui.theme.monoFamily
 
 /**
@@ -82,8 +75,7 @@ private fun StatusCard(s: SessionSummary, persona: PersonaSummary?, transcript: 
     val look = PersonaLooks.of(persona)
     val now = currentTool(transcript)
     val last = lastTool(transcript)
-    Row(
-        Modifier.fillMaxWidth().background(Potion.colors.surface2, PotionShapes.md).padding(12.dp),
+    InsetCard { Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -97,5 +89,5 @@ private fun StatusCard(s: SessionSummary, persona: PersonaSummary?, transcript: 
             }
             Text(line, style = MaterialTheme.typography.bodySmall.copy(fontFamily = monoFamily()), maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
-    }
+    } }
 }

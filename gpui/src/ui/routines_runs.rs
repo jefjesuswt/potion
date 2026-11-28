@@ -2,6 +2,7 @@ use crate::i18n::tr;
 use crate::protocol::routine::RoutineRun;
 use crate::state::app_state::AppState;
 use crate::theme::theme_colors;
+use crate::ui::kit::card;
 use crate::ui::routines::run_status_label;
 use gpui_kit::component::label::Label;
 use gpui_kit::{
@@ -27,14 +28,9 @@ pub fn runs_section(routine_id: &str, runs: &[RoutineRun], state: &AppState) -> 
                 .children(run.error.as_ref().map(|error| Label::new(error.clone()))),
         );
     }
-    div()
+    card(c.surface3, 10.0, 10.0, false, c)
         .id(SharedString::from(format!("routine_runs_{routine_id}")))
-        .flex()
-        .flex_col()
         .gap(px(4.0))
-        .p(px(10.0))
-        .rounded(px(10.0))
-        .bg(c.surface3)
         .child(Label::new(tr("Run history")).font_weight(FontWeight::SEMIBOLD))
         .children(rows)
 }

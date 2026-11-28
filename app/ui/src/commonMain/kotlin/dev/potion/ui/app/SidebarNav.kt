@@ -5,30 +5,27 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import dev.potion.ui.components.ListRow
+import dev.potion.ui.components.PillSize
+import dev.potion.ui.components.SegmentChip
 import dev.potion.ui.components.StatusPill
 import dev.potion.ui.components.Tone
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.width
 import androidx.compose.ui.draw.clip
 import dev.potion.ui.components.PotionIcons
 import dev.potion.ui.theme.Potion
-import dev.potion.ui.theme.PotionShapes
 import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.platform.testTag
@@ -69,19 +66,11 @@ fun SidebarNav(selected: NavItem?, badges: NavBadges, onSelect: (NavItem) -> Uni
 @Composable
 private fun NavRow(item: NavItem, selected: Boolean, badge: Pair<String, Boolean>?, onClick: () -> Unit) {
     val c = Potion.colors
-    Row(
-        Modifier.fillMaxWidth()
-            .clip(PotionShapes.sm)
-            .background(if (selected) c.surface3 else Color.Transparent, PotionShapes.sm)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Icon(item.icon, null, Modifier.size(18.dp), tint = if (selected) c.fg else c.muted)
-        Text(item.label, style = MaterialTheme.typography.bodyMedium, color = if (selected) c.fg else c.muted, modifier = Modifier.weight(1f))
-        badge?.let { (text, ok) -> StatusPill(text, if (ok) Tone.Ok else Tone.Warn) }
-    }
+    ListRow(
+        item.label, onClick, selected = selected, titleColor = if (selected) c.fg else c.muted,
+        leading = { Icon(item.icon, null, Modifier.size(18.dp), tint = if (selected) c.fg else c.muted) },
+        trailing = if (badge == null) null else { { StatusPill(badge.first, if (badge.second) Tone.Ok else Tone.Warn) } },
+    )
 }
 
 /**
@@ -105,23 +94,17 @@ fun BoardFab(toConfirm: Int, onClick: () -> Unit, modifier: Modifier = Modifier)
                 .clickable(role = Role.Button, onClickLabel = "Open board") { onClick() }.testTag("board_fab"),
             contentAlignment = Alignment.Center,
         ) { Icon(NavItem.Board.icon, "Board", Modifier.size(24.dp), tint = c.onPrimary) }
-        if (toConfirm > 0) Text(
-            "$toConfirm", Modifier.align(Alignment.TopEnd).clip(CircleShape).background(c.ok).padding(horizontal = 6.dp, vertical = 1.dp)
-                .semantics { contentDescription = "$toConfirm to confirm" },
-            style = MaterialTheme.typography.labelSmall, color = c.bg,
+        if (toConfirm > 0) StatusPill(
+            "$toConfirm", Tone.Ok, Modifier.align(Alignment.TopEnd).semantics { contentDescription = "$toConfirm to confirm" }, size = PillSize.Small,
         )
     }
 }
 
 @Composable
 private fun AttentionPill(item: NavItem, detail: String?, tone: Tone, onSelect: (NavItem) -> Unit) {
-    val c = Potion.colors
-    Row(
-        Modifier.clip(PotionShapes.pill).background(c.surface2).clickable(role = Role.Button) { onSelect(item) }.padding(start = 12.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Icon(item.icon, null, Modifier.size(16.dp), tint = c.fg)
-        Text(item.label, style = MaterialTheme.typography.labelLarge, color = c.fg)
-        if (detail != null) StatusPill(detail, tone) else Box(Modifier.width(6.dp))
-    }
+    SegmentChip(
+        item.label, selected = false, role = Role.Button,
+        leading = { Icon(item.icon, null, Modifier.size(16.dp), tint = Potion.colors.fg) },
+        trailing = if (detail == null) null else { { StatusPill(detail, tone) } },
+    ) { onSelect(item) }
 }

@@ -1,5 +1,7 @@
 package dev.potion.ui.chat
 
+import dev.potion.ui.components.ComposerMenu
+import dev.potion.ui.components.ProgressBar
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -86,7 +88,7 @@ fun UsageRing(quota: Quota?, contextTokens: Long) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     val ctx = contextFraction(contextTokens)
                     MeterHeader("Context", "${contextTokens / 1000}k of ${CONTEXT_WINDOW_TOKENS / 1000}k tokens", pct(ctx.toDouble()))
-                    Bar(ctx, if (ctx > 0.8f) c.warnFill else c.fg)
+                    ProgressBar(ctx, if (ctx > 0.8f) c.warnFill else c.fg)
                 }
             }
         }
@@ -137,7 +139,7 @@ fun RuntimeUsageRing(usage: (suspend () -> RuntimeUsage?)?, contextTokens: Long)
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     val ctx = contextFraction(contextTokens)
                     MeterHeader("Context", "${contextTokens / 1000}k of ${CONTEXT_WINDOW_TOKENS / 1000}k tokens", pct(ctx.toDouble()))
-                    Bar(ctx, if (ctx > 0.8f) c.warnFill else c.fg)
+                    ProgressBar(ctx, if (ctx > 0.8f) c.warnFill else c.fg)
                 }
             }
         }
@@ -160,7 +162,7 @@ private fun UsageRow(title: String, window: QuotaWindow?, now: Long) {
             MeterHeader(title, "Not reported", "–")
         } else {
             MeterHeader(title, resetsIn(window.resetsAt, now), pct(window.utilization))
-            Bar(window.utilization.toFloat(), if (window.utilization >= QUOTA_WARN) c.warnFill else c.fg)
+            ProgressBar(window.utilization.toFloat(), if (window.utilization >= QUOTA_WARN) c.warnFill else c.fg)
         }
     }
 }
@@ -173,13 +175,6 @@ private fun MeterHeader(title: String, detail: String, value: String) {
             Text(detail, style = MaterialTheme.typography.bodySmall, color = Potion.colors.muted)
         }
         Text(value, style = MaterialTheme.typography.bodyMedium, color = Potion.colors.muted)
-    }
-}
-
-@Composable
-private fun Bar(fraction: Float, color: Color) {
-    Box(Modifier.fillMaxWidth().height(6.dp).clip(PotionShapes.pill).background(Potion.colors.surface3)) {
-        Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).height(6.dp).clip(PotionShapes.pill).background(color))
     }
 }
 

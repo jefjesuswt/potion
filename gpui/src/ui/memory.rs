@@ -2,12 +2,12 @@ use crate::i18n::tr;
 use crate::protocol::memory::{MemoryProposal, MemoryProposalDecision};
 use crate::state::app_state::AppState;
 use crate::theme::theme_colors;
-use crate::ui::phase4_layout::{empty_state, page_header, pill_button};
+use crate::ui::kit::{card, empty_state, page, page_header, page_scroll, pill_button, PillVariant};
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::label::Label;
 use gpui_kit::{
     div, px, Context, FontWeight, InteractiveElement, IntoElement, ParentElement, SharedString,
-    StatefulInteractiveElement, Styled,
+    Styled,
 };
 
 pub trait MemoryHost: Sized + 'static {
@@ -33,9 +33,9 @@ pub fn render_memory_area<V: MemoryHost>(
     let list: gpui_kit::AnyElement = if pending.is_empty() {
         empty_state(
             "memory_proposals_empty",
-            tr(MEMORY_EMPTY_TITLE),
+            Some(tr(MEMORY_EMPTY_TITLE)),
             tr("When a session ends, personas with reflect turned on propose lines for their MEMORY.md. Approve or reject each one here before it's saved. Look for learnings runs it now."),
-            state.dark_mode,
+            c,
         )
         .into_any_element()
     } else {
@@ -52,15 +52,11 @@ pub fn render_memory_area<V: MemoryHost>(
             .into_any_element()
     };
 
-    div()
-        .size_full()
-        .bg(c.bg)
-        .text_color(c.fg)
-        .flex()
-        .flex_col()
+    page(c)
         .child(
-            page_header(tr("Memory"), Some(tr("Proposals for each persona's MEMORY.md")), state.dark_mode).child(
-                pill_button("memory_reflect_run", tr("Look for learnings"), true, state.dark_mode)
+            page_header(tr("Memory"), Some(tr("Proposals for each persona's MEMORY.md")), c).child(
+                pill_button("memory_reflect_run", tr("Look for learnings"), PillVariant::Primary)
+                    .px(px(16.0))
                     .on_click(cx.listener(|view, _, _, cx| view.on_run_reflect(cx))),
             ),
         )
@@ -72,11 +68,7 @@ pub fn render_memory_area<V: MemoryHost>(
                 .map(|error| Label::new(error.clone()).id("memory_proposals_error").text_color(c.err)),
         )
         .child(
-            div()
-                .id("memory_scroll")
-                .flex_1()
-                .min_h_0()
-                .overflow_y_scroll()
+            page_scroll("memory_scroll")
                 .px(px(32.0))
                 .pb(px(16.0))
                 .child(list),
@@ -99,30 +91,18 @@ fn proposal_row<V: MemoryHost>(
         .map(|p| p.name.clone())
         .unwrap_or_else(|| proposal.persona_id.clone());
 
-    div()
+    card(c.surface2, 10.0, 10.0, true, c)
         .id(SharedString::from(format!("memory_proposal_{}", proposal.id)))
-        .flex()
-        .flex_col()
         .gap(px(5.0))
-        .p(px(10.0))
-        .rounded(px(10.0))
-        .bg(c.surface2)
-        .border_1()
-        .border_color(c.border)
         .child(Label::new(proposal.line.clone()).font_weight(FontWeight::MEDIUM))
         .child(Label::new(proposal.reason.clone()).text_color(c.muted))
-        .child(Label::new(format!("Persona: {persona}")).text_xs())
+        .child(Label::new(format!("{}: {persona}", tr("Persona"))).text_xs())
         .child(
             div()
                 .flex()
                 .gap(px(6.0))
                 .child(
-                    Button::new(SharedString::from(format!(
-                        "memory_approve_{}",
-                        approve_id
-                    )))
-                    .primary()
-                    .label("Aprobar")
+                    Button::new(SharedString::from(format!("memory_approve_{approve_id}"))).primary().label(tr("Approve"))
                     .on_click(cx.listener(move |view, _, _, cx| {
                         view.on_resolve_proposal(
                             approve_id.clone(),
@@ -132,9 +112,7 @@ fn proposal_row<V: MemoryHost>(
                     })),
                 )
                 .child(
-                    Button::new(SharedString::from(format!("memory_reject_{}", reject_id)))
-                        .danger()
-                        .label("Rechazar")
+                    Button::new(SharedString::from(format!("memory_reject_{reject_id}"))).danger().label(tr("Reject"))
                         .on_click(cx.listener(move |view, _, _, cx| {
                             view.on_resolve_proposal(
                                 reject_id.clone(),

@@ -1,5 +1,9 @@
 package dev.potion.ui.board
 
+import dev.potion.ui.components.PillSize
+import dev.potion.ui.components.Tone
+import dev.potion.ui.components.StatusPill
+import dev.potion.ui.components.StatusDot
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -8,7 +12,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
@@ -22,7 +25,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.potion.shared.protocol.Card
 import dev.potion.ui.theme.Potion
@@ -73,7 +75,7 @@ private fun Node(step: PipeStep, showLabel: Boolean, onNode: (PipeNode) -> Unit)
             .padding(horizontal = if (showLabel) 6.dp else 5.dp, vertical = if (showLabel) 4.dp else 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(8.dp).background(fg, CircleShape))
+        StatusDot(fg)
         if (showLabel) {
             Spacer(Modifier.width(5.dp))
             Text(step.node.label, style = MaterialTheme.typography.labelMedium, color = if (step.state == StepState.Todo) Potion.colors.muted else Potion.colors.fg, maxLines = 1, softWrap = false)
@@ -83,15 +85,10 @@ private fun Node(step: PipeStep, showLabel: Boolean, onNode: (PipeNode) -> Unit)
 
 @Composable
 private fun RetryBadge(n: Int) {
-    val c = Potion.colors
-    val (bg, fg) = when (retryLevel(n)) {
+    val tone = when (retryLevel(n)) {
         RetryLevel.None -> return
-        RetryLevel.Warn -> c.warnBg to c.warn
-        RetryLevel.Alert -> c.errBg to c.err
+        RetryLevel.Warn -> Tone.Warn
+        RetryLevel.Alert -> Tone.Err
     }
-    Text(
-        "↻$n", Modifier.clip(CircleShape).background(bg).padding(horizontal = 8.dp, vertical = 2.dp)
-            .semantics { contentDescription = "$n retries" }.testTag("retries"),
-        style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = fg, maxLines = 1, softWrap = false,
-    )
+    StatusPill("↻$n", tone, Modifier.semantics { contentDescription = "$n retries" }.testTag("retries"), size = PillSize.Small)
 }

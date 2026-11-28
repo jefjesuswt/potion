@@ -1,0 +1,59 @@
+//! Empty, loading, banner and progress states (Compose `EmptyState`, `EmptyHint`, `LoadingBox`, `Banner`,
+//! `ProgressBar`).
+use super::pill::Tone;
+use crate::i18n::tr;
+use crate::theme::PotionColors;
+use crate::ui::icons::icon;
+use gpui_kit::component::label::Label;
+use gpui_kit::{div, px, Div, ElementId, FontWeight, Hsla, InteractiveElement, IntoElement, ParentElement, SharedString, Stateful, Styled};
+
+/// Centred placeholder for a screen with nothing to show yet: what it is for and how to start.
+/// Callers chain the actions as children.
+pub fn empty_state(id: impl Into<ElementId>, title: Option<&'static str>, body: impl Into<SharedString>, c: PotionColors) -> Stateful<Div> {
+    div()
+        .id(id)
+        .size_full()
+        .min_h(px(240.0))
+        .flex()
+        .flex_col()
+        .items_center()
+        .justify_center()
+        .gap(px(6.0))
+        .children(title.map(|t| Label::new(t).font_weight(FontWeight::SEMIBOLD)))
+        .child(div().max_w(px(440.0)).text_center().text_sm().text_color(c.muted).child(body.into()))
+}
+
+/// One muted line where a list or a panel has nothing (12 px; chain `.text_sm()` for more).
+pub fn empty_hint(text: impl Into<SharedString>, c: PotionColors) -> Label {
+    Label::new(text.into()).text_xs().text_color(c.muted)
+}
+
+/// Muted "Loading…" line, or `text` when given.
+pub fn loading(text: Option<&'static str>, c: PotionColors) -> Label {
+    Label::new(text.unwrap_or(tr("Loading…"))).text_sm().text_color(c.muted)
+}
+
+/// Rounded notice in `tone` with an icon; callers chain the action (retry, dismiss) as a child.
+pub fn banner(tone: Tone, glyph: &'static str, text: impl IntoElement, c: PotionColors) -> Div {
+    let (fg, bg) = tone.colors(c);
+    div()
+        .w_full()
+        .flex()
+        .items_center()
+        .gap(px(10.0))
+        .pl(px(14.0))
+        .pr(px(8.0))
+        .py(px(8.0))
+        .rounded(px(16.0))
+        .bg(bg)
+        .text_sm()
+        .text_color(fg)
+        .child(icon(glyph, 18.0, fg))
+        .child(div().flex_1().child(text))
+}
+
+/// Horizontal bar `width`×`height` filled to `fraction` (0..=1) with `color`.
+pub fn progress(fraction: f32, width: f32, height: f32, color: Hsla, c: PotionColors) -> Div {
+    let fill = width * fraction.clamp(0.0, 1.0);
+    div().w(px(width)).h(px(height)).rounded_full().bg(c.surface3).child(div().h_full().rounded_full().bg(color).w(px(fill)))
+}

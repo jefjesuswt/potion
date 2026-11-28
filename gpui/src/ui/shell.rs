@@ -12,13 +12,11 @@ use crate::ui::chat::render_chat_area;
 use crate::ui::debates::{render_debate_area, DebateDraftState};
 use crate::ui::panel::render_right_panel;
 use crate::ui::phase4_inputs::Phase4Inputs;
-use crate::ui::icons::icon;
-use crate::ui::phase4_layout::pill_button;
+use crate::ui::kit::{banner, empty_state, pill_button, PillVariant, Tone};
 use crate::ui::panel::agent::AgentOverview;
 use crate::ui::plan::PlanInputs;
 use crate::ui::sidebar::{render_sidebar, SidebarHost};
 use crate::ui::sidebar_state::SidebarUi;
-use gpui_kit::component::button::Button;
 use gpui_kit::component::input::InputState;
 use gpui_kit::component::notification::Notification;
 use gpui_kit::component::resizable::{h_resizable, resizable_panel};
@@ -183,17 +181,11 @@ impl Render for ShellView {
 
         let main_pane = match self.state.route.clone() {
             AppRoute::Chat { session_id: None, persona_id: None } => {
-                let dark = self.state.dark_mode;
-                div()
-                    .size_full()
-                    .flex()
-                    .flex_col()
-                    .items_center()
-                    .justify_center()
+                empty_state("home_empty", None, tr("Pick a persona to start a chat or open a debate."), c)
                     .gap(px(14.0))
-                    .child(div().text_base().text_color(c.muted).child(tr("Pick a persona to start a chat or open a debate.")))
                     .child(
-                        pill_button("home_new_debate", tr("New debate"), false, dark)
+                        pill_button("home_new_debate", tr("New debate"), PillVariant::Ghost)
+                            .px(px(16.0))
                             .on_click(cx.listener(|v, _, _, cx| SidebarHost::on_new_debate(v, cx))),
                     )
                     .into_any_element()
@@ -268,27 +260,10 @@ impl Render for ShellView {
             .when(offline, |this| {
                 this.child(
                     div().px(px(16.0)).pt(px(12.0)).flex().justify_center().child(
-                        div()
-                            .w_full()
-                            .max_w(px(720.0))
-                            .flex()
-                            .items_center()
-                            .gap(px(10.0))
-                            .pl(px(14.0))
-                            .pr(px(8.0))
-                            .py(px(8.0))
-                            .rounded(px(16.0))
-                            .bg(c.err_bg)
-                            .text_sm()
-                            .text_color(c.err)
-                            .child(icon("wifi-off", 18.0, c.err))
-                            .child(div().flex_1().child(self.status_text()))
-                            .child(
-                                Button::new("retry_now")
-                                    .label(tr("Retry now"))
-                                    .rounded(px(999.0))
-                                    .on_click(cx.listener(move |_, _, _, _| retry_client.retry_now())),
-                            ),
+                        banner(Tone::Err, "wifi-off", self.status_text(), c).max_w(px(720.0)).child(
+                            pill_button("retry_now", tr("Retry now"), PillVariant::Plain)
+                                .on_click(cx.listener(move |_, _, _, _| retry_client.retry_now())),
+                        ),
                     ),
                 )
             })

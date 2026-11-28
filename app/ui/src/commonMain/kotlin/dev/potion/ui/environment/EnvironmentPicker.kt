@@ -16,7 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.potion.shared.data.EnvironmentRepository
-import dev.potion.ui.chat.MenuOption
+import dev.potion.ui.components.MenuOption
 import dev.potion.ui.components.PotionIcons
 import dev.potion.ui.theme.Potion
 import dev.potion.ui.theme.PotionShapes

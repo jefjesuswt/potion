@@ -10,9 +10,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,9 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import dev.potion.shared.data.BrowserRepository
@@ -37,6 +32,7 @@ import dev.potion.ui.components.PotionIcons
 import dev.potion.ui.components.PrimaryPill
 import dev.potion.ui.components.RoundIconButton
 import dev.potion.ui.components.SecondaryPill
+import dev.potion.ui.components.SearchBox
 import dev.potion.ui.theme.Potion
 import dev.potion.ui.theme.PotionShapes
 import kotlinx.coroutines.launch
@@ -90,7 +86,7 @@ private fun Toolbar(s: BrowserState, onHistory: (BrowserHistoryAction) -> Unit, 
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         RoundIconButton(PotionIcons.Back, "Back", { onHistory(BrowserHistoryAction.Back) }, Modifier.testTag("browser_back"))
         RoundIconButton(PotionIcons.Refresh, "Reload", { onHistory(BrowserHistoryAction.Reload) }, Modifier.testTag("browser_reload"))
-        Field(url, { url = it }, "Address or search", Modifier.weight(1f).testTag("browser_url"), KeyboardType.Uri) { onGo(url) }
+        SearchBox(url, { url = it }, null, Modifier.weight(1f).testTag("browser_url"), "Address or search", icon = false, clearable = false, keyboardType = KeyboardType.Uri, onGo = { onGo(url) })
     }
 }
 
@@ -99,21 +95,7 @@ private fun Toolbar(s: BrowserState, onHistory: (BrowserHistoryAction) -> Unit, 
 private fun TypeBar(onSend: (String, Boolean) -> Unit) {
     var text by remember { mutableStateOf("") }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        Field(text, { text = it }, "Type into the page", Modifier.weight(1f).testTag("browser_type"), KeyboardType.Text) { onSend(text, true); text = "" }
+        SearchBox(text, { text = it }, null, Modifier.weight(1f).testTag("browser_type"), "Type into the page", icon = false, clearable = false, onGo = { onSend(text, true); text = "" })
         SecondaryPill("Send", { onSend(text, false); text = "" }, Modifier.testTag("browser_type_send"), enabled = text.isNotEmpty())
-    }
-}
-
-@Composable
-private fun Field(value: String, onChange: (String) -> Unit, placeholder: String, modifier: Modifier, type: KeyboardType, onGo: () -> Unit) {
-    val c = Potion.colors
-    Box(modifier.background(c.surface2, PotionShapes.pill).padding(horizontal = 14.dp, vertical = 9.dp)) {
-        if (value.isEmpty()) Text(placeholder, style = MaterialTheme.typography.bodyMedium, color = c.muted)
-        BasicTextField(
-            value, onChange, Modifier.fillMaxWidth(), singleLine = true,
-            textStyle = MaterialTheme.typography.bodyMedium.copy(color = c.fg), cursorBrush = SolidColor(c.fg),
-            keyboardOptions = KeyboardOptions(keyboardType = type, imeAction = ImeAction.Go),
-            keyboardActions = KeyboardActions(onGo = { onGo() }),
-        )
     }
 }

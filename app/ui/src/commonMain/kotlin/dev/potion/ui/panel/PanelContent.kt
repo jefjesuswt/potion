@@ -13,14 +13,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Text
 import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -48,6 +45,8 @@ import dev.potion.shared.transcript.Transcript
 import dev.potion.ui.board.createCard
 import dev.potion.ui.components.LocalActions
 import dev.potion.ui.components.PotionIcons
+import dev.potion.ui.components.IconAction
+import dev.potion.ui.components.PotionSheet
 import dev.potion.ui.theme.Potion
 import dev.potion.ui.theme.PotionShapes
 
@@ -113,7 +112,7 @@ fun RightPanel(view: PanelView, subject: PanelSubject, deps: PanelDeps, onClose:
     Column(Modifier.fillMaxSize().padding(start = 16.dp, end = 8.dp, top = 8.dp)) {
         Row(Modifier.fillMaxWidth().height(40.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(view.label, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-            IconButton(onClose) { Icon(PotionIcons.Close, "Close panel", Modifier.size(16.dp)) }
+            IconAction(PotionIcons.Close, "Close panel", onClose, tint = Potion.colors.fg)
         }
         PanelBody(view, subject, deps, onOpenSession, Modifier.weight(1f).fillMaxWidth().padding(end = 8.dp))
     }
@@ -123,7 +122,7 @@ fun RightPanel(view: PanelView, subject: PanelSubject, deps: PanelDeps, onClose:
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PanelSheet(view: PanelView, subject: PanelSubject, deps: PanelDeps, onView: (PanelView) -> Unit, onDismiss: () -> Unit, onOpenSession: (String) -> Unit) {
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = Potion.colors.surface) {
+    PotionSheet(onDismiss) {
         Column(Modifier.fillMaxWidth().fillMaxHeight(0.85f).navigationBarsPadding().padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
             Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 PanelView.entries.forEach { v -> PanelTab(v, selected = v == view) { onView(v) } }
@@ -154,14 +153,10 @@ private fun androidx.compose.foundation.layout.RowScope.PanelTab(v: PanelView, s
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PanelToggles(current: PanelView?, onToggle: (PanelView) -> Unit) {
-    val c = Potion.colors
     Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         PanelView.entries.forEach { v ->
             TooltipBox(TooltipDefaults.rememberTooltipPositionProvider(), { PlainTooltip { Text(v.label) } }, rememberTooltipState()) {
-                IconButton(
-                    { onToggle(v) },
-                    modifier = Modifier.size(34.dp).then(if (v == current) Modifier.clip(PotionShapes.xs).background(c.surface3) else Modifier),
-                ) { Icon(v.icon, v.label, Modifier.size(18.dp), tint = if (v == current) c.fg else c.muted) }
+                IconAction(v.icon, v.label, { onToggle(v) }, size = 34.dp, active = v == current)
             }
         }
     }

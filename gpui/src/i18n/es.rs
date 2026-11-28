@@ -304,11 +304,11 @@ pub const ENTRIES: &[(&str, &str)] = &[
 ];
 
 pub fn lookup(en: &str) -> Option<&'static str> {
-    ENTRIES.iter().chain(QUESTIONS).find(|(k, _)| *k == en).map(|(_, v)| *v)
+    ENTRIES.iter().chain(QUESTIONS).chain(KIT).find(|(k, _)| *k == en).map(|(_, v)| *v)
 }
 
 /// Agent questions (docs/features/clarify.md); kept apart so parallel branches don't collide in ENTRIES.
-const QUESTIONS: &[(&str, &str)] = &[
+pub const QUESTIONS: &[(&str, &str)] = &[
     ("{} has questions for you", "{} tiene preguntas para ti"),
     ("{} questions", "{} preguntas"),
     ("Answer", "Responder"),
@@ -323,4 +323,55 @@ const QUESTIONS: &[(&str, &str)] = &[
     ("Send answers", "Enviar respuestas"),
     ("Waiting for your answer", "Esperando tu respuesta"),
     ("Your answer", "Tu respuesta"),
+];
+
+/// Labels that were hard-coded (some in Spanish) before the screens moved to `ui::kit`; kept apart like QUESTIONS.
+pub const KIT: &[(&str, &str)] = &[
+    ("Agent review", "Revisión del agente"),
+    ("Arena · decided", "Arena · decidida"),
+    ("Arena · discarded", "Arena · descartada"),
+    ("Arena · judge picks {}", "Arena · el juez elige a {}"),
+    ("Arena · judging…", "Arena · juzgando…"),
+    ("Arena · kept", "Arena · conservada"),
+    ("Arena · kept {}", "Arena · se queda {}"),
+    ("Arena · {}/{} done", "Arena · {}/{} hechos"),
+    ("Branch", "Rama"),
+    ("Couldn't load evals.", "No se pudieron cargar los evals."),
+    ("Evals", "Evaluaciones"),
+    ("Loading evals…", "Cargando evals…"),
+    ("No evals yet.", "Todavía no hay evals."),
+    ("Tie", "Empate"),
+    ("Winner: {}", "Gana: {}"),
+    ("Browse", "Explorar"),
+    ("Check", "Comprobar"),
+    ("Checking…", "Comprobando…"),
+    ("Clone", "Clonar"),
+    ("Comments", "Comentarios"),
+    ("Discard all", "Descartar todos"),
+    ("Enabled", "Activa"),
+    ("Evidence", "Evidencia"),
+    ("Gates · deterministic", "Puertas · deterministas"),
+    ("Harden repo", "Blindar el repo"),
+    ("History", "Historial"),
+    ("Hour", "Hora"),
+    ("Keep this one", "Quedarme con este"),
+    ("Launch", "Lanzar"),
+    ("Loading…", "Cargando…"),
+    ("Minute", "Minuto"),
+    ("Pair", "Emparejar"),
+    ("Paused", "En pausa"),
+    ("Previous runs ({})", "Ejecuciones anteriores ({})"),
+    ("Project", "Proyecto"),
+    ("Refresh", "Refrescar"),
+    ("Reject", "Rechazar"),
+    ("Repo health", "Salud del repo"),
+    ("Run", "Ejecutar"),
+    ("Stop", "Detener"),
+    ("The judge didn't answer", "El juez no respondió"),
+    ("Working…", "Trabajando…"),
+    ("daily", "diaria"),
+    ("done", "hecho"),
+    ("expires {}", "expira {}"),
+    ("interval", "intervalo"),
+    ("weekly", "semanal"),
 ];

@@ -1,5 +1,6 @@
 package dev.potion.ui.plan
 
+import dev.potion.ui.components.InsetCard
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -177,13 +178,14 @@ internal fun PlanEditor(doc: PlanDocState, actions: PlanActions) {
         if (t.isNotBlank()) { actions.edit(t); doc.mode = PlanMode.Read }
     }
     val c = Potion.colors
-    BasicTextField(
-        doc.editor, { doc.editor = it },
-        textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = monoFamily(), color = c.fg),
-        cursorBrush = SolidColor(c.fg),
-        modifier = Modifier.fillMaxWidth().heightIn(min = 240.dp).testTag("plan_editor")
-            .background(c.surface2, PotionShapes.md).border(1.dp, c.border, PotionShapes.md).padding(12.dp),
-    )
+    InsetCard(border = c.border) {
+        BasicTextField(
+            doc.editor, { doc.editor = it },
+            textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = monoFamily(), color = c.fg),
+            cursorBrush = SolidColor(c.fg),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 216.dp).testTag("plan_editor"),
+        )
+    }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
         SecondaryPill("Cancel", { doc.mode = PlanMode.Read })
         PrimaryPill("Save as new version", save, Modifier.testTag("plan_edit_save"))

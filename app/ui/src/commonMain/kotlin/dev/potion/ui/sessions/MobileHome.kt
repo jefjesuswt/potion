@@ -52,7 +52,11 @@ import dev.potion.ui.chat.sessionLabel
 import dev.potion.ui.components.CircleButton
 import dev.potion.shared.protocol.Debate
 import dev.potion.ui.debate.DebateItem
+import dev.potion.ui.components.EmptyHint
+import dev.potion.ui.components.ListRow
 import dev.potion.ui.components.PotionIcons
+import dev.potion.ui.components.RowDensity
+import androidx.compose.ui.graphics.RectangleShape
 import dev.potion.ui.mascot.Mascot
 import dev.potion.ui.mascot.MascotState
 import dev.potion.ui.persona.PersonaLooks
@@ -127,7 +131,7 @@ fun MobileHome(
             }
             item(key = "attention") { Box(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) { attention() } }
             item(key = "tasks") { tasks() }
-            if (groups.isEmpty() && debates.isEmpty()) item { Text("No personas yet. Create one with +.", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(16.dp)) }
+            if (groups.isEmpty() && debates.isEmpty()) item { EmptyHint("No personas yet. Create one with +.", Modifier.padding(16.dp)) }
             items(debates, key = { "d:" + it.id }) { d -> DebateItem(d, personas, ago(d.updatedAt, now)) { onOpenDebate(d) } }
             items(sessions, key = { it.id }) { s ->
                 val persona = byId[s.personaId] ?: return@items
@@ -186,24 +190,15 @@ private fun PersonaBubble(g: PersonaGroup, onClick: () -> Unit, onLongClick: () 
 private fun SessionItem(s: SessionSummary, persona: PersonaSummary, pending: Int, time: String, onClick: () -> Unit) {
     val c = Potion.colors
     val look = PersonaLooks.of(persona)
-    Row(
-        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        PersonaMascot(look, s.state.listMascot(), 44.dp)
-        Column(Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(sessionLabel(s), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                Text(time, style = MaterialTheme.typography.bodySmall, color = c.muted, modifier = Modifier.padding(start = 8.dp))
-            }
-            Text(
-                if (pending > 0) "${persona.name} · Waiting for permission" else rowPreview(s, persona),
-                style = MaterialTheme.typography.bodyMedium, color = if (pending > 0) c.warn else c.muted,
-                maxLines = 1, overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
+    ListRow(
+        sessionLabel(s), onClick,
+        subtitle = if (pending > 0) "${persona.name} · Waiting for permission" else rowPreview(s, persona),
+        subtitleColor = if (pending > 0) c.warn else c.muted,
+        meta = time,
+        leading = { PersonaMascot(look, s.state.listMascot(), 44.dp) },
+        density = RowDensity.Media,
+        shape = RectangleShape,
+    )
 }
 
 /** Debajo del título, como en un chat de mensajería: el comienzo del último mensaje; sin mensajes, el estado. */

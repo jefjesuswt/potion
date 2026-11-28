@@ -45,6 +45,7 @@ import dev.potion.ui.chat.ChatDeps
 import androidx.compose.runtime.produceState
 import androidx.compose.foundation.layout.size
 import dev.potion.ui.components.LocalActions
+import dev.potion.ui.components.EmptyState
 import dev.potion.ui.components.PrimaryPill
 import dev.potion.ui.components.SecondaryPill
 import dev.potion.ui.settings.SettingsSection
@@ -250,18 +251,13 @@ private fun Workspace(graph: PotionGraph, connection: ConnectionState) {
                             onNewSession = { selection = Selection.Draft(selectedSession.personaId) },
                             onBack = onBack,
                         )
-                        else -> Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(12.dp)) {
-                                Text(
-                                    if (personas.isEmpty()) "No personas in this hub yet." else "Pick a persona to start a chat or open a debate.",
-                                    style = MaterialTheme.typography.bodyMedium, color = Potion.colors.muted,
-                                )
-                                Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
-                                    if (personas.isEmpty()) PrimaryPill("New persona", { drawer = SideDrawer.Persona(null) })
-                                    else if (personas.size >= 2) SecondaryPill("New debate", { drawer = SideDrawer.NewDebate })
-                                }
-                            }
-                        }
+                        else -> EmptyState(
+                            text = if (personas.isEmpty()) "No personas in this hub yet." else "Pick a persona to start a chat or open a debate.",
+                            actions = {
+                                if (personas.isEmpty()) PrimaryPill("New persona", { drawer = SideDrawer.Persona(null) })
+                                else if (personas.size >= 2) SecondaryPill("New debate", { drawer = SideDrawer.NewDebate })
+                            },
+                        )
                     }
                 }
             }

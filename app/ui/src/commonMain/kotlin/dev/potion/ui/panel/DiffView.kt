@@ -1,5 +1,10 @@
 package dev.potion.ui.panel
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.foundation.layout.PaddingValues
+import dev.potion.ui.components.InsetCard
+import dev.potion.ui.components.EmptyHint
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -17,10 +22,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
@@ -76,7 +79,7 @@ fun DiffView(sessionId: String, workspace: WorkspaceRepository, refreshKey: Int,
 @Composable
 private fun FileRow(f: ChangedFile, sessionId: String, workspace: WorkspaceRepository, expanded: Boolean, refreshKey: Int, onToggle: () -> Unit) {
     val c = Potion.colors
-    Column(Modifier.fillMaxWidth().background(c.surface2, PotionShapes.sm).animateContentSize()) {
+    InsetCard(Modifier.animateContentSize(), shape = PotionShapes.sm, padding = PaddingValues(0.dp)) {
         Row(
             Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = if (expanded) "Hide diff" else "Show diff", onClick = onToggle).padding(horizontal = 12.dp, vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -99,7 +102,7 @@ private fun FileDiffBody(sessionId: String, path: String, workspace: WorkspaceRe
     val c = Potion.colors
     var diff by remember(path) { mutableStateOf<String?>(null) }
     LaunchedEffect(path, refreshKey) { diff = runCatching { workspace.diff(sessionId, path) }.getOrElse { it.message ?: "Couldn't load the diff." } }
-    val text = diff ?: return Text("Loading…", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(12.dp))
+    val text = diff ?: return EmptyHint("Loading…", Modifier.padding(12.dp))
     val lines = diffBody(text)
     if (lines.isEmpty()) return Text("No textual changes (binary or mode change).", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(12.dp))
     Column(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 8.dp)) {
