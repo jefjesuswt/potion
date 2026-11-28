@@ -37,6 +37,8 @@ pub struct PersonaSummary {
     pub permission_mode: PermissionMode,
     #[serde(default = "default_claude")]
     pub runtime: String,
+    #[serde(default)]
+    pub memory_chars: Option<usize>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

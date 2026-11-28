@@ -398,8 +398,7 @@
               "type": "string"
             },
             "memory": {
-              "type": "string",
-              "maxLength": 2200
+              "type": "string"
             }
           },
           "required": [

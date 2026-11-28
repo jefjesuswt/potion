@@ -25,6 +25,7 @@ enum class MemoryProposalDecision {
     val status: MemoryProposalStatus,
     val createdAt: Long,
     val resolvedAt: Long? = null,
+    val replaces: List<String> = emptyList(),
 )
 
 @Serializable data class MemoryProposalsListPayload(

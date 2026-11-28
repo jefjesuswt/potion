@@ -148,7 +148,7 @@ mod tests {
     fn persona(id: &str, role: &str) -> PersonaSummary {
         PersonaSummary {
             id: id.into(), name: id.into(), role: role.into(), model: "sonnet".into(), color: None, shape: None,
-            effort: None, permission_mode: Default::default(), runtime: "claude".into(),
+            effort: None, permission_mode: Default::default(), runtime: "claude".into(), memory_chars: None,
         }
     }
 

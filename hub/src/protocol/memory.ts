@@ -10,6 +10,8 @@ export const MemoryProposal = z.object({
   sessionId: z.string(),
   line: z.string().min(1).max(300),
   reason: z.string().max(400),
+  /** Líneas exactas de MEMORY.md que desaparecen al aprobar esta propuesta (compactación). */
+  replaces: z.array(z.string()).optional(),
   status: MemoryProposalStatus,
   createdAt: z.number(),
   resolvedAt: z.number().nullable(),

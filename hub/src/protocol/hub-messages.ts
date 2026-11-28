@@ -23,6 +23,8 @@ export const PersonaSummary = z.object({
   /** Ajustes por defecto de sus sesiones nuevas (el modelo es `model`). */
   effort: EffortLevel.nullable().optional(),
   permissionMode: PermissionMode.optional(),
+  /** Caracteres actuales de MEMORY.md (sobre MEMORY_MAX). */
+  memoryChars: z.number().int().nonnegative().optional(),
 });
 
 export const SessionSummary = SessionSettings.extend({
