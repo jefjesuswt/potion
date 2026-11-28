@@ -46,7 +46,7 @@ function notFound(personaId: string): never {
 
 const summary = (p: Persona) => ({
   id: p.id, name: p.name, role: p.role, model: p.model, runtime: p.runtime, color: p.color, shape: p.shape,
-  effort: p.effort ?? null, permissionMode: p.permissionMode,
+  effort: p.effort ?? null, permissionMode: p.permissionMode, memoryChars: p.memoryIndex.length,
 });
 
 /** Handlers de sesiones. */

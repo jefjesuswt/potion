@@ -15,6 +15,10 @@
     "sessionId": "s-0",
     "line": "- Usar ./gradlew --stop al cerrar cada tanda de builds.",
     "reason": "Libera RAM en la máquina compartida.",
+    "replaces": [
+      "- Parar Gradle después de compilar.",
+      "- Cerrar daemons de Gradle para liberar memoria."
+    ],
     "status": "approved",
     "createdAt": 1763990000000,
     "resolvedAt": 1763990500000

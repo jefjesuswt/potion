@@ -153,9 +153,9 @@ fn texts(cx: &mut TestAppContext, w: gpui_kit::AnyWindowHandle) -> Vec<String> {
 
 fn sample_personas() -> Vec<PersonaSummary> {
     vec![
-        PersonaSummary { id: "ada".into(), name: "Ada".into(), role: "coordinador".into(), model: "opus".into(), color: None, shape: None, effort: None, permission_mode: Default::default(), runtime: "claude".into() },
-        PersonaSummary { id: "kai".into(), name: "Kai".into(), role: "worker".into(), model: "sonnet".into(), color: Some("teal".into()), shape: None, effort: None, permission_mode: Default::default(), runtime: "claude".into() },
-        PersonaSummary { id: "nova".into(), name: "Nova".into(), role: "worker".into(), model: "sonnet".into(), color: Some("azure".into()), shape: None, effort: None, permission_mode: Default::default(), runtime: "claude".into() },
+        PersonaSummary { id: "ada".into(), name: "Ada".into(), role: "coordinador".into(), model: "opus".into(), color: None, shape: None, effort: None, permission_mode: Default::default(), runtime: "claude".into(), memory_chars: None },
+        PersonaSummary { id: "kai".into(), name: "Kai".into(), role: "worker".into(), model: "sonnet".into(), color: Some("teal".into()), shape: None, effort: None, permission_mode: Default::default(), runtime: "claude".into(), memory_chars: None },
+        PersonaSummary { id: "nova".into(), name: "Nova".into(), role: "worker".into(), model: "sonnet".into(), color: Some("azure".into()), shape: None, effort: None, permission_mode: Default::default(), runtime: "claude".into(), memory_chars: None },
     ]
 }
 

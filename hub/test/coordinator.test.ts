@@ -57,6 +57,7 @@ describe("memoria, USER.md y personas desde el coordinador", () => {
     expect(await call(kai, "memory_write", { content: "- usa el TextField de shared" })).toMatchObject({ json: { ok: true, max: 2200 } });
     const tooLong = await call(kai, "memory_write", { content: "x".repeat(2201) });
     expect(tooLong.isError).toBe(true);
+    expect(tooLong.text).toStartWith("memory_full:");
     expect(tooLong.text).toContain("2200");
     await t.client.request("session.start", { personaId: "kai", projectDir: t.projectDir });
     expect(t.runtime.last.spec.systemPromptAppend).toContain("MEMORY.md: 28/2200 caracteres)");

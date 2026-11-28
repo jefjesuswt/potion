@@ -38,6 +38,7 @@ data class PersonaSummary(
     val permissionMode: PermissionMode = PermissionMode.Default,
     /** Qué runtime la ejecuta: decide modelos, modos y cuota de sus sesiones. */
     val runtime: String = CLAUDE,
+    val memoryChars: Int? = null,
 ) {
     val defaultSettings: SessionSettings get() = SessionSettings(model, effort, permissionMode)
 }

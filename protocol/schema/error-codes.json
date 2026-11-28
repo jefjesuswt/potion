@@ -21,6 +21,7 @@
       "not_live",
       "not_pending",
       "forbidden",
+      "memory_full",
       "unavailable",
       "transition",
       "needs_pass",

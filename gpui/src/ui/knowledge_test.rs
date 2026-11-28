@@ -119,6 +119,7 @@ fn persona_summary(id: &str, name: &str) -> PersonaSummary {
         effort: None,
         permission_mode: Default::default(),
         runtime: "claude".into(),
+        memory_chars: None,
     }
 }
 
@@ -260,6 +261,7 @@ fn knowledge_shows_pending_proposal_and_expands_persona_when_full(cx: &mut TestA
             status: MemoryProposalStatus::Pending,
             created_at: 1,
             resolved_at: None,
+            replaces: Vec::new(),
         });
     });
 
