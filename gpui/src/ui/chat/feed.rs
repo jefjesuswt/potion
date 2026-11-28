@@ -1,19 +1,28 @@
 use crate::i18n::tr;
 use crate::protocol::models::{PermissionDecision, PermissionRequest, SessionState, SessionSummary};
-use crate::ui::mascot::mascot_for;
-use crate::ui::request_card::RequestCard;
 use crate::protocol::persona::PersonaSummary;
-use crate::protocol::session::TurnOutcome;
+use crate::protocol::session::{TurnOutcome, UserMessageMode};
 use crate::state::transcript::{Transcript, TranscriptItem};
 use crate::theme::theme_colors;
-use crate::ui::kit::{agent_bubble, page_column, pill_button, user_bubble, PillVariant, READING_WIDTH};
+use crate::ui::kit::{
+    agent_bubble, card, list_row, page_column, pill, pill_button, user_bubble, Density, PillSize,
+    PillVariant, Tone, READING_WIDTH,
+};
 use crate::ui::markdown::markdown;
+use crate::ui::mascot::mascot_for;
+use crate::ui::request_card::RequestCard;
+use gpui_kit::component::label::Label;
+use gpui_kit::component::Sizable;
+use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::{
-    div, px, Context, FontWeight, InteractiveElement, IntoElement, ParentElement,
+    div, px, Context, FontWeight, InteractiveElement, IntoElement, ParentElement, SharedString,
     StatefulInteractiveElement, Styled,
 };
 
 pub trait ChatFeedHost: Sized + 'static {
+    fn is_tool_expanded(&self, tool_use_id: &str) -> bool;
+    fn on_toggle_tool(&mut self, tool_use_id: String, cx: &mut Context<Self>);
+    fn on_interrupt_with_text(&mut self, text: String, cx: &mut Context<Self>);
     fn on_respond_permission(
         &mut self,
         request_id: String,
@@ -25,6 +34,7 @@ pub trait ChatFeedHost: Sized + 'static {
 
 #[allow(clippy::too_many_arguments)]
 pub fn render_chat_feed<V: ChatFeedHost>(
+    host: &V,
     session: Option<&SessionSummary>,
     persona: Option<&PersonaSummary>,
     transcript: Option<&Transcript>,
@@ -35,7 +45,7 @@ pub fn render_chat_feed<V: ChatFeedHost>(
 ) -> impl IntoElement {
     let c = theme_colors(dark);
     let persona_name = persona.map(|p| p.name.as_str()).unwrap_or(tr("Assistant"));
-    let _ = session;
+    let is_busy = session.is_some_and(|s| s.state.is_busy());
 
     let items = transcript.map(|t| t.items.as_slice()).unwrap_or(&[]);
     let pending_questions = std::mem::take(&mut questions.pending);
@@ -57,10 +67,15 @@ pub fn render_chat_feed<V: ChatFeedHost>(
                 .text_color(c.muted)
                 .child(format!("{} {persona_name}.", tr("Write a message to start with")))
         }))
-        .children(items.iter().enumerate().map(|(idx, item)| match item {
-            // A question set replaces the row of the tool_use that opened it (docs/features/clarify.md).
-            TranscriptItem::Tool { tool_use_id, .. } => questions.take(tool_use_id).unwrap_or_else(|| render_item(idx, item, dark)),
-            _ => render_item(idx, item, dark),
+        .children(items.iter().enumerate().map(|(idx, item)| {
+            let turn_ended_after = items[idx + 1..].iter().any(|i| matches!(i, TranscriptItem::TurnEnded { .. }));
+            match item {
+                // A question set replaces the row of the tool_use that opened it (docs/features/clarify.md).
+                TranscriptItem::Tool { tool_use_id, .. } => questions
+                    .take(tool_use_id)
+                    .unwrap_or_else(|| render_item(host, idx, item, is_busy, turn_ended_after, dark, cx)),
+                _ => render_item(host, idx, item, is_busy, turn_ended_after, dark, cx),
+            }
         }))
         .children(questions.into_trailing()));
 
@@ -95,64 +110,49 @@ pub fn render_chat_feed<V: ChatFeedHost>(
         .child(perm_cards)
 }
 
-fn render_item(idx: usize, item: &TranscriptItem, dark: bool) -> gpui_kit::AnyElement {
+fn render_item<V: ChatFeedHost>(
+    host: &V,
+    idx: usize,
+    item: &TranscriptItem,
+    is_busy: bool,
+    turn_ended_after: bool,
+    dark: bool,
+    cx: &mut Context<V>,
+) -> gpui_kit::AnyElement {
     let c = theme_colors(dark);
     match item {
-        TranscriptItem::User { text, .. } => user_bubble(text.clone(), 620.0, c).text_base().into_any_element(),
-        TranscriptItem::Agent {
-            message_id,
-            text,
-            streaming,
-            ..
-        } => {
+        TranscriptItem::User { text, mode, .. } => {
+            let bubble = user_bubble(text.clone(), 620.0, c).text_base();
+            // A queued message stops being "Queued" once a turn has ended after it: the hub has delivered it.
+            if *mode == UserMessageMode::Steer || (*mode == UserMessageMode::Queue && turn_ended_after) {
+                return bubble.into_any_element();
+            }
+            let can_interrupt = *mode == UserMessageMode::Queue && is_busy && !turn_ended_after;
+            let (badge, tone) = if *mode == UserMessageMode::Queue { (tr("Queued"), Tone::Warn) } else { (tr("Interrupt"), Tone::Neutral) };
+            let queued_text = text.clone();
+            let header = div()
+                .flex()
+                .items_center()
+                .gap(px(6.0))
+                .child(pill(badge, tone, PillSize::Small, c))
+                .children(can_interrupt.then(|| {
+                    pill_button(("interrupt_queued", idx), tr("Interrupt"), PillVariant::Outline)
+                        .small()
+                        .on_click(cx.listener(move |v, _, _, cx| v.on_interrupt_with_text(queued_text.clone(), cx)))
+                }));
+            div().w_full().flex().flex_col().items_end().gap(px(4.0)).child(header).child(bubble).into_any_element()
+        }
+        TranscriptItem::Agent { message_id, text, streaming, .. } => {
             let md_id = format!("md_{message_id}_{idx}");
             agent_bubble(markdown(md_id, text.clone()), false, c)
                 .text_size(px(15.0))
                 .children(streaming.then(|| div().text_xs().text_color(c.muted).child(tr("Writing…"))))
                 .into_any_element()
         }
-        TranscriptItem::Tool {
-            name,
-            summary,
-            result,
-            is_error,
-            ..
-        } => {
-            let badge_c = if *is_error {
-                c.err
-            } else if result.is_some() {
-                c.ok
-            } else {
-                c.warn
-            };
-            let badge_lbl = if *is_error {
-                "Error"
-            } else if result.is_some() {
-                "OK"
-            } else {
-                "..."
-            };
-            div()
-                .px(px(10.0))
-                .py(px(6.0))
-                .rounded(px(10.0))
-                .bg(c.surface2)
-                .border_1()
-                .border_color(c.border)
-                .flex()
-                .items_center()
-                .justify_between()
-                .gap(px(8.0))
-                .child(div().text_xs().text_color(c.fg).truncate().child(format!("{name} · {summary}")))
-                .child(div().text_xs().font_weight(FontWeight::MEDIUM).text_color(badge_c).child(badge_lbl))
-                .into_any_element()
+        TranscriptItem::Tool { tool_use_id, name, summary, result, is_error, output, .. } => {
+            render_tool_row(host, tool_use_id, name, summary, result.as_deref(), output.as_deref(), *is_error, dark, cx)
         }
-        TranscriptItem::TurnEnded {
-            outcome,
-            cost_usd,
-            context_tokens,
-            ..
-        } => {
+        TranscriptItem::TurnEnded { outcome, cost_usd, context_tokens, .. } => {
             let label = match outcome {
                 TurnOutcome::Success => tr("Turn finished"),
                 TurnOutcome::Error => tr("Turn failed"),
@@ -176,6 +176,68 @@ fn render_item(idx: usize, item: &TranscriptItem, dark: bool) -> gpui_kit::AnyEl
             .child(message.clone())
             .into_any_element(),
     }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn render_tool_row<V: ChatFeedHost>(
+    host: &V,
+    tool_use_id: &str,
+    name: &str,
+    summary: &str,
+    result: Option<&str>,
+    output: Option<&str>,
+    is_error: bool,
+    dark: bool,
+    cx: &mut Context<V>,
+) -> gpui_kit::AnyElement {
+    let c = theme_colors(dark);
+    let expanded = host.is_tool_expanded(tool_use_id);
+    let body = output.or(result);
+    let (badge_c, badge_lbl) = if is_error {
+        (c.err, "Error")
+    } else if body.is_some() {
+        (c.ok, "OK")
+    } else {
+        (c.info, tr("running"))
+    };
+    let toggle_lbl = tr(if expanded { "Collapse" } else { "Show result" });
+    let id_toggle = tool_use_id.to_string();
+    let header = list_row(SharedString::from(format!("tool_row_{tool_use_id}")), Density::Compact, false, true, c)
+        .on_click(cx.listener(move |v, _, _, cx| v.on_toggle_tool(id_toggle.clone(), cx)))
+        .child(div().size(px(8.0)).flex_none().rounded_full().bg(badge_c))
+        .child(
+            div().flex_1().min_w_0().when(!expanded, |d| d.truncate()).child(
+                Label::new(SharedString::from(format!("{name} · {summary}")))
+                    .font_family(crate::theme::FONT_MONO)
+                    .text_xs()
+                    .text_color(c.fg),
+            ),
+        )
+        .child(Label::new(badge_lbl).text_xs().font_weight(FontWeight::MEDIUM).text_color(badge_c))
+        .children(body.is_some().then(|| Label::new(toggle_lbl).text_xs().text_color(c.muted)));
+
+    let out_c = if is_error { c.err } else { c.muted };
+    card(c.surface2, 10.0, 4.0, true, c)
+        .child(header)
+        .children(expanded.then_some(body).flatten().map(|text| {
+            div()
+                .id(SharedString::from(format!("tool_output_{tool_use_id}")))
+                .max_h(px(240.0))
+                .overflow_y_scroll()
+                .flex()
+                .flex_col()
+                .mt(px(4.0))
+                .mx(px(4.0))
+                .mb(px(4.0))
+                .p(px(8.0))
+                .rounded(px(8.0))
+                .bg(c.bg)
+                .font_family(crate::theme::FONT_MONO)
+                .text_xs()
+                .text_color(out_c)
+                .child(Label::new(SharedString::from(text.to_string())).font_family(crate::theme::FONT_MONO).text_xs().text_color(out_c))
+        }))
+        .into_any_element()
 }
 
 fn render_permission<V: ChatFeedHost>(

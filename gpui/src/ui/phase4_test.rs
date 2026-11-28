@@ -1,4 +1,4 @@
-use super::memory::{render_memory_area, MemoryHost, MEMORY_EMPTY_TITLE};
+use super::memory::{render_proposals_section, MemoryHost, MEMORY_EMPTY_TITLE};
 use super::personas::{render_personas_area, PersonasHost};
 use super::phase4_inputs::Phase4Inputs;
 use super::routines::{render_routines_area, RoutinesHost, ROUTINES_EMPTY_TITLE};
@@ -73,7 +73,7 @@ impl Render for Phase4Harness {
         match self.mode {
             Mode::Personas => render_personas_area(self, &self.app, cx).into_any_element(),
             Mode::Routines => render_routines_area(self, &self.app, cx).into_any_element(),
-            Mode::Memory => render_memory_area(self, &self.app, cx).into_any_element(),
+            Mode::Memory => render_proposals_section(self, &self.app, cx).into_any_element(),
         }
     }
 }

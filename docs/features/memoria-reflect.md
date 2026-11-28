@@ -10,8 +10,8 @@ Revisar, aprobar o rechazar aprendizajes propuestos automáticamente al terminar
 - `hub/src/protocol/persona-config.ts` — campo opcional `reflect: boolean`.
 - `hub/src/personas/memory-reflector.ts` y `hub/src/store/memory-proposal-repository.ts` — extracción con modelo barato (`hub/src/runtime/cheap-model.ts`), compactación (> 85 % de `MEMORY_MAX`), filtrado de `replaces` contra la memoria actual, deduplicación y persistencia SQLite (migración #8).
 - `app/shared/src/commonMain/kotlin/dev/potion/shared/protocol/MemoryProposal.kt` y `data/MemoryProposalRepository.kt` — contrato y repositorio compartido (listo para Android y cliente GPUI).
-- `gpui/src/ui/memory.rs`, `gpui/src/ui/personas.rs` — bandeja `memory_proposals_*` y toggle `persona_reflect_toggle` en GPUI.
-- Tests: `hub/test/memory-reflect.test.ts`, `app/shared/src/commonTest/kotlin/dev/potion/shared/MemoryProposalRepositoryTest.kt`, `gpui/src/ui/phase4_test.rs`.
+- `gpui/src/ui/memory.rs`, `gpui/src/ui/settings_knowledge.rs`, `gpui/src/ui/personas.rs` — bandeja `memory_proposals_*` dentro de Ajustes → Knowledge (`docs/features/conocimiento.md`) y toggle `persona_reflect_toggle` en GPUI.
+- Tests: `hub/test/memory-reflect.test.ts`, `app/shared/src/commonTest/kotlin/dev/potion/shared/MemoryProposalRepositoryTest.kt`, `gpui/src/ui/phase4_test.rs`, `gpui/src/ui/knowledge_test.rs`.
 
 ## Datos de prueba
 - Fixture en `protocol/examples/memory-proposals.json` (`mp-1` pendiente y `mp-2` aprobada con `replaces` para `kai`).
@@ -20,11 +20,11 @@ Revisar, aprobar o rechazar aprendizajes propuestos automáticamente al terminar
 | # | Estado | Cómo llegar | Qué debe verse (test tag / texto) |
 |---|---|---|---|
 | 1 | Reflect desactivado | Abrir editor de persona sin `reflect: true` | Toggle `persona_reflect_toggle` apagado (por defecto `false`) |
-| 2 | Sin propuestas pendientes | Abrir bandeja de memoria sin propuestas `pending` | `memory_proposals_empty` centrado con «No hay aprendizajes pendientes» y una línea que explica de dónde salen las propuestas; botón `memory_reflect_run` en la cabecera |
-| 3 | Propuestas pendientes | Tras terminar sesión con `reflect: true` o disparar `memory_reflect_run` | `memory_proposals_list`, fila `memory_proposal_<id>` con `line`, `reason`, persona y acciones `memory_approve_<id>` / `memory_reject_<id>` (y líneas en `replaces` si es compactación) |
+| 2 | Sin propuestas pendientes | Abrir Ajustes → Knowledge (`settings_nav_Knowledge`) sin propuestas `pending` | `memory_proposals_empty` con «No learnings to review» (`empty_hint`); botón `memory_reflect_run` («Look for learnings») en la sección |
+| 3 | Propuestas pendientes | Tras terminar sesión con `reflect: true` o disparar `memory_reflect_run` | `memory_proposals_list`, fila `memory_proposal_<id>` con `line`, `reason`, persona y acciones `memory_approve_<id>` / `memory_reject_<id>` |
 | 4 | Aprobada | Pulsar `memory_approve_<id>` | Sale de pendientes; si tiene `replaces`, primero elimina esas líneas de `MEMORY.md` y después añade `line` (comprobando `MEMORY_MAX` sobre el resultado) |
 | 5 | Rechazada | Pulsar `memory_reject_<id>` | Sale de pendientes y `MEMORY.md` no cambia |
-| 6 | Error | `memory.proposal.resolve` o `memory.reflect` falla (p. ej. código `memory_full` por límite `MEMORY_MAX` o sin red) | `memory_proposals_error` con el detalle del hub |
+| 6 | Error | `memory.proposal.resolve` o `memory.reflect` falla (p. ej. código `memory_full` por el límite `MEMORY_MAX` o sin red) | `memory_proposals_error` con el detalle del hub; si falla por `MEMORY_MAX`, muestra «MEMORY.md of <persona> is full: trim it above first» y despliega esa persona arriba |
 
 ## Fuera de alcance
 - Auto-escritura directa en `MEMORY.md` sin aprobación humana (`humanOnly`).

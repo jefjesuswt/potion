@@ -24,7 +24,6 @@ pub enum AppRoute {
     Board,
     Personas,
     Routines,
-    Memory,
     Artifacts,
     /// One artifact in the viewer (its own browser, not the project's).
     ArtifactView {
@@ -32,15 +31,14 @@ pub enum AppRoute {
         name: String,
     },
     Permissions,
-    Settings,
 }
 
 /// Sections of the settings pane (same order and names as Compose `SettingsSection`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum SettingsSection {
-    You,
     #[default]
     General,
+    Knowledge,
     Providers,
     Personas,
     Sessions,
@@ -52,15 +50,15 @@ pub enum SettingsSection {
 
 impl SettingsSection {
     pub const ALL: [SettingsSection; 9] = [
-        Self::You, Self::General, Self::Providers, Self::Personas, Self::Sessions,
+        Self::General, Self::Knowledge, Self::Providers, Self::Personas, Self::Sessions,
         Self::Skills, Self::Evals, Self::Notifications, Self::Hub,
     ];
 
     /// English label and icon name.
     pub fn label_icon(self) -> (&'static str, &'static str) {
         match self {
-            Self::You => ("You", "user"),
             Self::General => ("General", "settings"),
+            Self::Knowledge => ("Knowledge", "brain"),
             Self::Providers => ("Providers", "layers"),
             Self::Personas => ("Personas", "chat"),
             Self::Sessions => ("Sessions", "queue"),
@@ -100,6 +98,7 @@ pub struct AppState {
     pub debates: Vec<Debate>,
     pub quota: Option<Quota>,
     pub route: AppRoute,
+    pub settings_open: bool,
     pub settings_section: SettingsSection,
     pub panel: PanelState,
     pub board: BoardState,
@@ -122,6 +121,7 @@ impl AppState {
             debates: Vec::new(),
             quota: None,
             route: AppRoute::default(),
+            settings_open: false,
             settings_section: SettingsSection::default(),
             panel: PanelState::default(),
             board: BoardState::default(),
