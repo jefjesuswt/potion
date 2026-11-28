@@ -1,10 +1,10 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { gatesPassed } from "../src/board/card-rules.ts";
 import { commandOf, OUTPUT_TAIL, runGates, type Spawn, type SpawnResult } from "../src/gates/gate-runner.ts";
-import { harnessFile, parseHarness, type Harness } from "../src/gates/harness.ts";
+import { HARNESS_PATH, harnessFile, parseHarness, type Harness } from "../src/gates/harness.ts";
 import { workspaceFingerprint } from "../src/gates/workspace-fingerprint.ts";
 import type { Card, HarnessRunResult } from "../src/protocol/index.ts";
 import { runCommand } from "../src/shared/run-command.ts";
@@ -69,6 +69,29 @@ describe("harness.json", () => {
     expect(() => parseHarness('{"gates":[]}', "h.json")).toThrow(/gates/);
     expect(() => parseHarness("{", "h.json")).toThrow(/valid JSON/);
     expect(parseHarness('{"gates":[{"name":"t","run":"bun test"}]}', "h.json").gates[0]!.timeoutSec).toBe(600);
+  });
+
+  test("el .potion/harness.json del repo es válido e incluye los gates funcionales E2E sin cuota", () => {
+    const repoRoot = resolve(import.meta.dir, "../..");
+    const file = join(repoRoot, HARNESS_PATH);
+    const parsed = parseHarness(readFileSync(file, "utf8"), file);
+
+    const smoke = parsed.gates.find((g) => g.name === "e2e hub smoke");
+    expect(smoke).toBeDefined();
+    expect(smoke!.on).toEqual(["review"]);
+    expect(smoke!.cwd).toBe("hub");
+    expect(typeof smoke!.run === "string" && smoke!.run.includes("scripts/smoke-noclaude.ts")).toBe(true);
+    expect(existsSync(join(repoRoot, "hub/scripts/smoke-noclaude.ts"))).toBe(true);
+
+    const board = parsed.gates.find((g) => g.name === "e2e board");
+    expect(board).toBeDefined();
+    expect(board!.on).toEqual(["review"]);
+    expect(board!.timeoutSec).toBe(1800);
+    expect(typeof board!.run === "string" && board!.run.includes("app/scripts/e2e-board.sh")).toBe(true);
+    expect(existsSync(join(repoRoot, "app/scripts/e2e-board.sh"))).toBe(true);
+
+    // e2e-desktop.sh gasta cuota (Claude Haiku) y no debe estar en el harness.
+    expect(parsed.gates.some((g) => String(g.run).includes("e2e-desktop.sh"))).toBe(false);
   });
 });
 

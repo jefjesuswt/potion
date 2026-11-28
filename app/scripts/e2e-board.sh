@@ -16,7 +16,7 @@ for p in ada:coordinador:purple kai:worker:teal vera:verificador:amber; do
   echo "Persona de prueba." > "$WORK/home/personas/$id/soul.md"
 done
 mkdir -p "$WORK/project/potion"
-echo "port: $PORT" > "$WORK/home/config.yaml"
+printf 'port: %s\nclaudeExecutable: unused\nsearch:\n  autostart: false\n' "$PORT" > "$WORK/home/config.yaml"
 
 (cd "$HUB" && POTION_HOME="$WORK/home" exec bun src/main.ts) > "$WORK/hub.log" 2>&1 &
 HUB_PID=$!
