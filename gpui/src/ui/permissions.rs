@@ -5,7 +5,7 @@ use crate::protocol::models::{PermissionDecision, PermissionRequest};
 use crate::state::app_state::AppState;
 use crate::theme::theme_colors;
 use crate::ui::chat::model_labels::mode_label;
-use crate::ui::kit::{empty_hint, page, page_column, page_header, page_scroll, page_section, pill_button, setting_row, soon_tag, PillVariant, FORM_WIDTH};
+use crate::ui::kit::{empty_hint, page, page_header, page_scroll, page_section, pill_button, setting_row, soon_tag, PillVariant};
 use crate::ui::settings::SettingsHost;
 use crate::ui::sidebar_state::role_label;
 use gpui_kit::component::label::Label;
@@ -31,8 +31,8 @@ pub fn render_permissions_area<V: SettingsHost + crate::ui::chat::questions::Que
     page(c)
         .child(page_header(tr("Permissions"), None, c))
         .child(
-            page_scroll("permissions_scroll").items_center().child(
-                page_column(FORM_WIDTH)
+            page_scroll("permissions_scroll").child(
+                div().w_full().flex().flex_col()
                     .px(px(24.0))
                     .pt(px(4.0))
                     .pb(px(28.0))

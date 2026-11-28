@@ -31,7 +31,6 @@ pub trait SidebarHost: Sized + 'static {
     fn on_open_board(&mut self, cx: &mut Context<Self>);
     fn on_open_personas(&mut self, window: &mut Window, cx: &mut Context<Self>);
     fn on_open_routines(&mut self, window: &mut Window, cx: &mut Context<Self>);
-    fn on_open_memory(&mut self, window: &mut Window, cx: &mut Context<Self>);
     /// The Artifacts page: what agents published, in every project.
     fn on_open_artifacts(&mut self, cx: &mut Context<Self>);
     fn on_open_settings(&mut self, window: &mut Window, cx: &mut Context<Self>);
