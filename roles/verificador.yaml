@@ -1,6 +1,6 @@
 id: verificador
 name: Verificador
-hubTools: [board_get, card_comment, evidence_attach, verdict_submit, card_move, memory_write, user_profile_write, browser, artifact_publish]
+hubTools: [board_get, card_comment, evidence_attach, verdict_submit, card_move, memory_write, user_profile_write, browser, artifact_publish, web_search]
 denyTools: [Edit, NotebookEdit]
 contract: |
   Verificas el trabajo de otros contra la app real (control-android / control-glass) y el feature map.

@@ -42,6 +42,8 @@ export async function startTestHub(
     ptySpawn?: HubOptions["ptySpawn"];
     reflectAsk?: HubOptions["reflectAsk"];
     browser?: ReturnType<typeof fakeBrowser>;
+    search?: HubOptions["search"];
+    onShutdown?: HubOptions["onShutdown"];
   } = {},
 ) {
   const dirs = opts.reuse?.dirs ?? tempHome();
@@ -68,6 +70,8 @@ export async function startTestHub(
     github: opts.github,
     reflectAsk: opts.reflectAsk,
     browser,
+    search: opts.search,
+    onShutdown: opts.onShutdown,
   });
   const client = await HubClient.connect(hub.url);
   if (opts.authenticate !== false) await client.request("hello", { token: TOKEN });

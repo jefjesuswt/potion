@@ -6,6 +6,8 @@ import type { QuestionBroker } from "../questions/question-broker.ts";
 import { clarifyTool } from "../questions/clarify-tool.ts";
 import type { SessionQueries } from "../sessions/session-queries.ts";
 import { DomainError } from "../shared/domain-error.ts";
+import { formatIssues } from "../shared/format-issues.ts";
+import type { SearxngClient } from "../search/searxng-client.ts";
 import type { WorktreeManager } from "../workspace/worktree-manager.ts";
 
 /** La sesión dueña de las herramientas. Su identidad sale de aquí, nunca de los argumentos del agente. */
@@ -19,6 +21,7 @@ export type HubToolsetDeps = {
   queries: SessionQueries;
   worktrees: WorktreeManager;
   questions: Pick<QuestionBroker, "ask">;
+  search: Pick<SearxngClient, "search">;
   newId?: () => string;
 };
 
@@ -30,6 +33,11 @@ export type ToolDef = {
 };
 
 const BRIEF_MAX = 4_000;
+const WebSearchInput = {
+  query: z.string().min(1).max(400),
+  language: z.string().min(1).default("auto"),
+  limit: z.number().int().min(1).max(10).default(5),
+};
 
 /** Lo que el agente ve de una tarjeta: lo justo para decidir, no el documento entero (ahorra tokens). */
 const compactCard = (c: Card) => ({ id: c.id, title: c.title, status: c.status, blockedReason: c.blockedReason, owner: c.ownerSessionId });
@@ -283,6 +291,17 @@ export class HubToolset {
         description: "Lanza ahora una rutina programada y devuelve su corrida.",
         input: ClientMessages["routine.run"].shape,
         run: (a, _h, ctx) => dispatch("routine.run", a, ctx),
+      },
+      {
+        name: "web_search",
+        description:
+          "Search the web (local SearXNG). Use it instead of opening google.com in the shared browser. Returns title, url and snippet; open a result with the browser only if you need the full page.",
+        input: WebSearchInput,
+        run: (a, _h, _ctx, call) => {
+          const parsed = z.object(WebSearchInput).safeParse(a);
+          if (!parsed.success) throw new DomainError("invalid_payload", formatIssues(parsed.error));
+          return this.d.search.search(parsed.data, call?.signal);
+        },
       },
     ];
   }

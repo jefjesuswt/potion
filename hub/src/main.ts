@@ -30,12 +30,21 @@ if (opencode) extraRuntimes.opencode = new OpencodeRuntime({ executable: opencod
 if (agy) extraRuntimes.agy = new AgyRuntime({ executable: agy });
 
 const tokens = TokenStore.loadOrCreate(config.tokenPath);
+let shuttingDown = false;
+const shutdown = async () => {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  console.log("Cerrando hub…");
+  await hub.close();
+  process.exit(0);
+};
 const hub = createHub({
   ...config,
   runtime: new ClaudeRuntime({ executable, settingSources: ["user", "project", "local"] }),
   extraRuntimes,
   tokens,
   titleModels: DEFAULT_TITLE_MODELS,
+  onShutdown: () => void shutdown(),
   push: config.push && {
     notifier: new NtfyNotifier({ serverUrl: config.push.ntfyUrl, topic: config.push.topic, accessToken: config.push.accessToken }),
     secret: TokenStore.loadOrCreate(config.pushSecretPath).token,
@@ -58,10 +67,5 @@ if (pairing.isLocalOnly) {
   console.log(`Nota: el hub escucha solo en 127.0.0.1; para conectar el móvil por red pon host: 0.0.0.0 en ${config.home}/config.yaml (o usa adb reverse tcp:${config.port} tcp:${config.port}).`);
 }
 
-const shutdown = async () => {
-  console.log("Cerrando hub…");
-  await hub.close();
-  process.exit(0);
-};
 process.on("SIGINT", shutdown);
 process.on("SIGTERM", shutdown);

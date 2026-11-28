@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import { dirname, join } from "node:path";
 import { createHubBus } from "./hub-events.ts";
 import { Router } from "./api/router.ts";
-import { boardHandlers, changesHandlers, debateHandlers, evalHandlers, harnessHandlers, memoryHandlers, modelHandlers, personaHandlers, permissionHandlers, routineHandlers, sessionHandlers, taskHandlers, terminalHandlers, workspaceHandlers } from "./api/handlers.ts";
+import { boardHandlers, changesHandlers, debateHandlers, evalHandlers, harnessHandlers, memoryHandlers, modelHandlers, personaHandlers, permissionHandlers, routineHandlers, searchHandlers, sessionHandlers, taskHandlers, terminalHandlers, workspaceHandlers } from "./api/handlers.ts";
 import { TerminalService } from "./terminal/terminal-service.ts";
 import { bunPty, type PtySpawn } from "./terminal/pty.ts";
 import { BackgroundTasks } from "./tasks/background-tasks.ts";
@@ -14,7 +14,7 @@ import { GitChanges } from "./workspace/git-changes.ts";
 import { BoardService } from "./board/board-service.ts";
 import { EvidenceLinks } from "./board/evidence-links.ts";
 import { CardReview } from "./board/card-review.ts";
-import { runCommand } from "./shared/run-command.ts";
+import { runCommand, type AsyncRunCommand } from "./shared/run-command.ts";
 import { bunSpawn, type Spawn } from "./gates/gate-runner.ts";
 import { GateService } from "./gates/gate-service.ts";
 import { harnessFile } from "./gates/harness.ts";
@@ -29,7 +29,7 @@ import { createQuestions } from "./questions/create-questions.ts";
 import { questionHandlers } from "./api/question-handlers.ts";
 import { RoutineService } from "./routines/routine-service.ts";
 import type { AskModel } from "./runtime/cheap-model.ts";
-import { resolveRuntimeLimits } from "./config/config.ts";
+import { DEFAULT_SEARXNG_URL, resolveRuntimeLimits } from "./config/config.ts";
 import { startWsServer } from "./api/ws-server.ts";
 import type { TokenStore } from "./api/token-store.ts";
 import { PersonaRepository } from "./personas/persona-repository.ts";
@@ -74,8 +74,19 @@ import { browserHandlers } from "./api/browser-handlers.ts";
 import type { LaunchChromium } from "./browser/chromium-process.ts";
 import type { Cdp } from "./browser/cdp-client.ts";
 import type { Screenshot } from "./artifacts/artifact-thumbnails.ts";
+import { SearxngClient, type FetchLike } from "./search/searxng-client.ts";
+import { SearxngService } from "./search/searxng-autostart.ts";
 
 export type PushOptions = { notifier: PushNotifier; secret: string; hubUrl: string; detail: PushDetail };
+
+export type SearchOptions = {
+  searxngUrl?: string;
+  autostart?: boolean;
+  fetch?: FetchLike;
+  run?: AsyncRunCommand;
+  which?: (bin: string) => string | null;
+  warn?: (message: string) => void;
+};
 
 export type HubOptions = {
   dbPath: string;
@@ -117,6 +128,10 @@ export type HubOptions = {
   planFiles?: PlanFiles;
   /** Solo tests: Chromium y CDP falsos para el navegador compartido. */
   browser?: { launch: LaunchChromium; connect: (port: number) => Promise<Cdp>; screenshot?: Screenshot };
+  /** Configuración y dependencias inyectables de búsqueda web (SearXNG local). */
+  search?: SearchOptions;
+  /** Cierre limpio invocado por `hub.shutdown` (en producción, el mismo camino que SIGTERM). */
+  onShutdown?: () => void | Promise<void>;
 };
 
 /** Roles que trae el repo (roles/*.yaml), relativos a este archivo. */
@@ -156,7 +171,24 @@ export function createHub(o: HubOptions) {
   let router: Router | undefined;
   const worktrees = new WorktreeManager(join(home, "worktrees"));
   const roles = new RoleRepository(o.rolesDirs ?? [join(home, "roles"), BUNDLED_ROLES_DIR]);
-  const toolset = new HubToolset({ dispatch: (type, payload, ctx) => router!.dispatch(type, payload, ctx), queries: sessionQueries, worktrees, questions });
+  const searxngUrl = o.search?.searxngUrl ?? DEFAULT_SEARXNG_URL;
+  const searchAutostart = o.search?.autostart ?? false;
+  const searchClient = new SearxngClient({ baseUrl: searxngUrl, fetch: o.search?.fetch });
+  const searchService = new SearxngService({
+    baseUrl: searxngUrl,
+    autostart: searchAutostart,
+    fetch: o.search?.fetch,
+    run: o.search?.run,
+    which: o.search?.which,
+    warn: o.search?.warn,
+  });
+  const toolset = new HubToolset({
+    dispatch: (type, payload, ctx) => router!.dispatch(type, payload, ctx),
+    queries: sessionQueries,
+    worktrees,
+    questions,
+    search: searchClient,
+  });
   // Los modelos de otros runtimes tardan unos segundos (opencode los lee de su CLI): `models.list` los
   // espera, o la app que se conecta justo al arrancar el hub se quedaría solo con los de Claude.
   // Si fallan, se sigue sin ellos.
@@ -260,6 +292,15 @@ export function createHub(o: HubOptions) {
   const pairingPins = new PairingPinStore(o.tokens.token);
   const pairingUrl = () => resolveReachableWsUrl({ host: o.host, port: server?.port ?? o.port, pushHubUrl: o.push?.hubUrl });
 
+  let shutdownRequested = false;
+  let closeHub = async () => {};
+  const requestShutdown = () => {
+    if (shutdownRequested) return;
+    shutdownRequested = true;
+    // Deja salir el ack de `hub.shutdown` antes de cerrar el servidor WebSocket.
+    setTimeout(() => void (o.onShutdown ? o.onShutdown() : closeHub()), 20);
+  };
+
   router = new Router()
     .register(personaHandlers(personas, userProfile))
     .register(sessionHandlers(sessions, sessionQueries))
@@ -277,6 +318,7 @@ export function createHub(o: HubOptions) {
     .register(memoryHandlers(reflector))
     .register(planHandlers(plans))
     .register(browserHandlers({ ...browser, bus, origin: hubOrigin }))
+    .register(searchHandlers(searchService, requestShutdown))
     .register(workspaceHandlers(o.folders ?? new FolderBrowser(), o.github ?? new GithubRepos(), new FileSearch()))
     .register({ "pairing.info": () => ({ wsUrl: pairingUrl().wsUrl, ...pairingPins.create() }) });
 
@@ -298,21 +340,24 @@ export function createHub(o: HubOptions) {
   }
 
   const server = startWsServer({ router, tokens: o.tokens, bus, events, permissions, quota, presence, routes, helloTimeoutMs: o.helloTimeoutMs }, o.host, o.port);
+  if (searchAutostart) void searchService.autostart();
+
+  closeHub = async () => {
+    routines.stop();
+    sessions.stopAll();
+    terminals.closeAll();
+    browser.browsers.closeAll();
+    // ponytail: tope de espera. En Bun 1.3.14 para Windows, stop() no resuelve nunca si el servidor
+    // cerró antes una conexión (4001/4003), aunque el puerto queda libre al momento. Quitar si Bun lo arregla.
+    await Promise.race([server.stop(true), Bun.sleep(STOP_TIMEOUT_MS)]);
+    db.close();
+  };
 
   return {
     server, sessions, queries: sessionQueries, board, debates, routines, reflector, plans, bus,
     url: `ws://${server.hostname}:${server.port}/ws`,
     createPairing: () => ({ ...pairingUrl(), ...pairingPins.create() }),
-    async close() {
-      routines.stop();
-      sessions.stopAll();
-      terminals.closeAll();
-      browser.browsers.closeAll();
-      // ponytail: tope de espera. En Bun 1.3.14 para Windows, stop() no resuelve nunca si el servidor
-      // cerró antes una conexión (4001/4003), aunque el puerto queda libre al momento. Quitar si Bun lo arregla.
-      await Promise.race([server.stop(true), Bun.sleep(STOP_TIMEOUT_MS)]);
-      db.close();
-    },
+    close: closeHub,
   };
 }
 

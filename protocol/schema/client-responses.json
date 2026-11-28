@@ -11464,6 +11464,64 @@
           "type": "null"
         }
       ]
+    },
+    "search.status": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "url": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "running",
+            "stopped",
+            "not_installed"
+          ]
+        },
+        "autostart": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "url",
+        "state",
+        "autostart"
+      ],
+      "additionalProperties": false
+    },
+    "search.control": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "url": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "running",
+            "stopped",
+            "not_installed"
+          ]
+        },
+        "autostart": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "url",
+        "state",
+        "autostart"
+      ],
+      "additionalProperties": false
+    },
+    "hub.shutdown": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
     }
   }
 }

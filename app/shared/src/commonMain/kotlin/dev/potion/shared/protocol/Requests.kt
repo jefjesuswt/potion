@@ -157,6 +157,9 @@ object Requests {
     val PlanRequestChanges = Request("plan.requestChanges", PlanRequestChangesPayload.serializer(), PlanReview.serializer())
     val QuestionsList = Request("questions.list", QuestionsListPayload.serializer(), ListSerializer(QuestionSet.serializer()))
     val QuestionsAnswer = Request("questions.answer", QuestionsAnswerPayload.serializer(), QuestionSet.serializer())
+    val SearchStatus = Request("search.status", none, dev.potion.shared.protocol.SearchStatus.serializer())
+    val SearchControl = Request("search.control", SearchControlPayload.serializer(), dev.potion.shared.protocol.SearchStatus.serializer())
+    val HubShutdown = Request("hub.shutdown", none, EmptySerializer)
 
     val NoPayload: JsonObject = JsonObject(emptyMap())
 }
