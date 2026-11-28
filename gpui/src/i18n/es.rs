@@ -296,6 +296,11 @@ pub const ENTRIES: &[(&str, &str)] = &[
     ("Passed", "Pasó"),
     ("{} is thinking…", "{} está pensando…"),
     ("turns", "turnos"),
+    // Permission card (RequestCard)
+    ("The agent", "El agente"),
+    ("{} wants to use {}", "{} quiere usar {}"),
+    ("Reason", "Motivo"),
+    ("Path", "Ruta"),
 ];
 
 pub fn lookup(en: &str) -> Option<&'static str> {

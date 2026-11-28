@@ -1,7 +1,6 @@
 package dev.potion.ui.plan
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,7 +22,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.potion.shared.protocol.PlanReview
 import dev.potion.shared.protocol.PlanStatus
-import dev.potion.ui.components.GroupCard
+import dev.potion.ui.components.RequestCard
 import dev.potion.ui.components.PotionIcons
 import dev.potion.ui.components.PrimaryPill
 import dev.potion.ui.components.SecondaryPill
@@ -59,24 +58,27 @@ fun planMeta(p: PlanReview): String = "v${p.versions.lastOrNull()?.version ?: 1}
 @Composable
 fun PlanStatusPill(p: PlanReview, modifier: Modifier = Modifier) = StatusPill(planStatusText(p), planTone(p), modifier)
 
-/** Tarjeta del plan en el chat (`plan_card`): qué pasa con el plan y "Review plan". */
+/** Tarjeta del plan en el chat (`plan_card`): qué pasa con el plan y "Review plan", a la derecha. */
 @Composable
 fun PlanCard(plan: PlanReview, onOpen: () -> Unit, modifier: Modifier = Modifier) {
     val c = Potion.colors
     val tint = when (planTone(plan)) { Tone.Warn -> c.warn; Tone.Info -> c.info; Tone.Ok -> c.ok; else -> c.muted }
-    GroupCard(modifier.testTag("plan_card").then(if (plan.awaiting) Modifier.border(1.dp, c.warnFill.copy(alpha = 0.5f), PotionShapes.lg) else Modifier)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    RequestCard(
+        title = planCardTitle(plan),
+        waiting = plan.awaiting,
+        modifier = modifier.testTag("plan_card"),
+        titleColor = tint,
+        leading = {
             Box(Modifier.size(36.dp).background(c.surface2, PotionShapes.sm), contentAlignment = Alignment.Center) {
                 Icon(PotionIcons.Map, null, Modifier.size(18.dp), tint = tint)
             }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(planCardTitle(plan), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = tint)
-                Text(plan.title, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(planMeta(plan), style = MaterialTheme.typography.bodySmall, color = c.muted)
-            }
-        }
-        if (plan.awaiting) PrimaryPill("Review plan", onOpen) else SecondaryPill("Review plan", onOpen)
-    }
+        },
+        subtitle = {
+            Text(plan.title, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(planMeta(plan), style = MaterialTheme.typography.bodySmall, color = c.muted)
+        },
+        actions = { if (plan.awaiting) PrimaryPill("Review plan", onOpen) else SecondaryPill("Review plan", onOpen) },
+    )
 }
 
 /** Contenido de la sección "Plan" de la vista Agent (`agent_plan_row`): tocarla abre el documento. */
