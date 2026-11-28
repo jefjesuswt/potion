@@ -247,7 +247,7 @@ impl Render for ShellView {
             AppRoute::ArtifactView { project_dir, name } => {
                 crate::ui::artifacts::render_artifact_view(self, &self.state, &project_dir, &name, cx).into_any_element()
             }
-            AppRoute::Personas | AppRoute::Routines | AppRoute::Memory | AppRoute::Permissions | AppRoute::Settings => {
+            AppRoute::Personas | AppRoute::Routines | AppRoute::Permissions | AppRoute::Settings => {
                 self.render_phase4_route(cx)
             }
         };

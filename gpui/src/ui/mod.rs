@@ -23,6 +23,7 @@ pub mod routines;
 pub mod routines_editor;
 pub mod routines_runs;
 pub mod settings;
+pub mod settings_knowledge;
 pub mod settings_pairing;
 pub mod settings_sections;
 pub mod shell;
@@ -48,6 +49,8 @@ pub mod sidebar_nav;
 mod artifacts_test;
 #[cfg(test)]
 mod kit_rule_test;
+#[cfg(test)]
+mod knowledge_test;
 #[cfg(test)]
 mod mascot_test;
 #[cfg(test)]

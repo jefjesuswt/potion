@@ -24,6 +24,11 @@ pub struct Phase4State {
     pub memory_proposals: Vec<MemoryProposal>,
     pub memory_error: Option<String>,
     pub user_profile: String,
+    pub user_error: Option<String>,
+    pub persona_profiles: HashMap<String, PersonaProfile>,
+    pub knowledge_expanded: Option<String>,
+    pub knowledge_loading: Option<String>,
+    pub knowledge_memory_error: Option<String>,
     pub pairing_info: Option<PairingInfo>,
     pub pairing_error: Option<String>,
 }

@@ -75,12 +75,6 @@ impl SidebarHost for ShellView {
         self.load_routines(cx);
     }
 
-    fn on_open_memory(&mut self, _window: &mut Window, cx: &mut Context<Self>) {
-        self.state.route = AppRoute::Memory;
-        cx.notify();
-        self.load_memory(cx);
-    }
-
     fn on_open_artifacts(&mut self, cx: &mut Context<Self>) {
         self.show_artifacts(cx);
     }
@@ -89,6 +83,7 @@ impl SidebarHost for ShellView {
         self.state.route = AppRoute::Settings;
         cx.notify();
         self.load_user_profile(window, cx);
+        self.load_memory(cx);
         SettingsHost::on_refresh_pairing(self, cx);
     }
 

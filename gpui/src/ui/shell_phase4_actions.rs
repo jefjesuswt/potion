@@ -87,6 +87,7 @@ impl PersonasHost for ShellView {
         if profile.id.is_empty() || profile.model.is_empty() {
             return;
         }
+        let saved_profile = profile.clone();
         let client = Arc::clone(&self.client);
         cx.spawn_in(window, async move |this, cx| {
             let payload = PersonaSavePayload { profile, create };
@@ -96,6 +97,7 @@ impl PersonasHost for ShellView {
             let _ = this.update_in(cx, |view, window, cx| {
                 match result {
                     Ok(summary) => {
+                        view.state.phase4.persona_profiles.insert(summary.id.clone(), saved_profile);
                         view.state.personas.retain(|p| p.id != summary.id);
                         view.state.personas.push(summary);
                         view.state.phase4.editing_persona = None;
@@ -121,9 +123,6 @@ impl ShellView {
             }
             crate::state::app_state::AppRoute::Routines => {
                 render_routines_area(self, &self.state, cx).into_any_element()
-            }
-            crate::state::app_state::AppRoute::Memory => {
-                crate::ui::memory::render_memory_area(self, &self.state, cx).into_any_element()
             }
             crate::state::app_state::AppRoute::Permissions => {
                 crate::ui::permissions::render_permissions_area::<Self>(&self.state, cx).into_any_element()

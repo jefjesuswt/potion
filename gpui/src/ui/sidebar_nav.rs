@@ -18,20 +18,23 @@ enum Nav {
     Board,
     Permissions,
     Routines,
-    Memory,
     Artifacts,
     Settings,
 }
 
-/// Compose's five rows plus Artifacts; Evals and Skills & MCP live inside Settings so the list keeps its height.
-const ITEMS: [(Nav, &str, &str, &str); 6] = [
+/// Top-level navigation pages; Knowledge (USER.md, MEMORY.md, proposals), Evals and Skills & MCP live in Settings.
+const ITEMS: [(Nav, &str, &str, &str); 5] = [
     (Nav::Board, "nav_board", "board", "Board"),
     (Nav::Permissions, "nav_permissions", "shield", "Permissions"),
     (Nav::Routines, "nav_routines", "clock", "Routines"),
-    (Nav::Memory, "nav_memory", "brain", "Memory"),
     (Nav::Artifacts, "nav_artifacts", "file", "Artifacts"),
     (Nav::Settings, "nav_settings", "settings", "Settings"),
 ];
+
+#[cfg(test)]
+pub fn nav_item_ids() -> Vec<&'static str> {
+    ITEMS.iter().map(|(_, id, _, _)| *id).collect()
+}
 
 /// Sidebar footer: one row (current section, attention badge, chevron) that opens the five
 /// sections upward, like the account menu in Claude Code.
@@ -41,7 +44,6 @@ pub fn nav_footer<V: SidebarHost>(state: &AppState, ui: &SidebarUi, cx: &mut Con
         AppRoute::Board => Some(Nav::Board),
         AppRoute::Permissions => Some(Nav::Permissions),
         AppRoute::Routines => Some(Nav::Routines),
-        AppRoute::Memory => Some(Nav::Memory),
         AppRoute::Artifacts | AppRoute::ArtifactView { .. } => Some(Nav::Artifacts),
         AppRoute::Settings => Some(Nav::Settings),
         _ => None,
@@ -73,7 +75,6 @@ pub fn nav_footer<V: SidebarHost>(state: &AppState, ui: &SidebarUi, cx: &mut Con
                                     Nav::Board => view.on_open_board(cx),
                                     Nav::Permissions => view.on_open_permissions(cx),
                                     Nav::Routines => view.on_open_routines(window, cx),
-                                    Nav::Memory => view.on_open_memory(window, cx),
                                     Nav::Artifacts => view.on_open_artifacts(cx),
                                     Nav::Settings => view.on_open_settings_at(SettingsSection::General, window, cx),
                                 }

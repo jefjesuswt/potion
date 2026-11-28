@@ -14,13 +14,15 @@ use gpui_kit::{
     Window,
 };
 
-pub trait SettingsHost: Sized + 'static {
+pub trait SettingsHost: crate::ui::memory::MemoryHost + Sized + 'static {
     fn settings_inputs(&self) -> &Phase4Inputs;
     fn on_set_theme(&mut self, pref: crate::theme::pref::ThemePref, cx: &mut Context<Self>);
     fn on_set_language(&mut self, lang: Lang, cx: &mut Context<Self>);
     fn on_select_settings_section(&mut self, section: SettingsSection, cx: &mut Context<Self>);
     fn on_edit_persona_page(&mut self, persona_id: String, cx: &mut Context<Self>);
     fn on_save_user(&mut self, window: &mut Window, cx: &mut Context<Self>);
+    fn on_toggle_persona_memory(&mut self, persona_id: String, window: &mut Window, cx: &mut Context<Self>);
+    fn on_save_persona_memory(&mut self, persona_id: String, window: &mut Window, cx: &mut Context<Self>);
     fn on_refresh_pairing(&mut self, cx: &mut Context<Self>);
     fn on_pair(&mut self, window: &mut Window, cx: &mut Context<Self>);
     fn on_respond_permission(&mut self, request_id: String, decision: PermissionDecision, cx: &mut Context<Self>);
