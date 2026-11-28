@@ -19,12 +19,15 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.potion.shared.client.HubError
+import dev.potion.shared.client.HubUnavailable
 import dev.potion.shared.data.SessionRepository
 import dev.potion.shared.data.TaskRepository
 import dev.potion.shared.protocol.BackgroundTask
@@ -32,11 +35,13 @@ import dev.potion.shared.protocol.TaskOutput
 import dev.potion.shared.protocol.TaskStatus
 import dev.potion.ui.board.ago
 import dev.potion.ui.components.PotionDialog
+import dev.potion.ui.components.SecondaryPill
 import dev.potion.ui.components.StatusPill
 import dev.potion.ui.components.Tone
 import dev.potion.ui.theme.Potion
 import dev.potion.ui.theme.monoFamily
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlin.time.Clock
 
 /** Cuántas terminadas se ven en el sidebar, además de todas las que siguen corriendo. */
@@ -69,7 +74,7 @@ fun BackgroundTasksSection(tasks: TaskRepository, sessions: SessionRepository) {
     }
     open?.let { t ->
         val live = all.firstOrNull { it.sessionId == t.sessionId && it.taskId == t.taskId } ?: t
-        TaskOutputDialog(live, { tasks.output(live) }) { open = null }
+        TaskOutputDialog(live, { tasks.output(live) }, onStop = { tasks.stop(live) }) { open = null }
     }
 }
 
@@ -91,9 +96,17 @@ private fun TaskRow(t: BackgroundTask, sessionTitle: String?, when_: String, onC
 
 /** La salida de una tarea, refrescada cada segundo mientras corre. */
 @Composable
-fun TaskOutputDialog(task: BackgroundTask, read: suspend () -> TaskOutput?, onDismiss: () -> Unit) {
+fun TaskOutputDialog(
+    task: BackgroundTask,
+    read: suspend () -> TaskOutput?,
+    onStop: (suspend () -> Unit)? = null,
+    onDismiss: () -> Unit,
+) {
+    val scope = rememberCoroutineScope()
     var output by remember { mutableStateOf<TaskOutput?>(null) }
     var gone by remember { mutableStateOf(false) }
+    var stopping by remember(task.sessionId, task.taskId) { mutableStateOf(false) }
+    var stopError by remember(task.sessionId, task.taskId) { mutableStateOf<String?>(null) }
     LaunchedEffect(task.status) {
         do {
             runCatching { read() }.onSuccess { if (it == null) gone = true else output = it }
@@ -104,18 +117,45 @@ fun TaskOutputDialog(task: BackgroundTask, read: suspend () -> TaskOutput?, onDi
     PotionDialog(
         title = task.description,
         onDismiss = onDismiss,
-        actions = { TextButton(onDismiss) { Text("Close") } },
+        actions = {
+            if (task.status == TaskStatus.Running && onStop != null) {
+                SecondaryPill(
+                    "Stop",
+                    onClick = {
+                        stopping = true
+                        stopError = null
+                        scope.launch {
+                            try {
+                                onStop()
+                            } catch (e: HubError) {
+                                stopError = e.message
+                            } catch (e: HubUnavailable) {
+                                stopError = e.message ?: "Can't reach the hub."
+                            } finally {
+                                stopping = false
+                            }
+                        }
+                    },
+                    modifier = Modifier.testTag("stop_task_btn"),
+                    enabled = !stopping,
+                )
+            }
+            TextButton(onDismiss) { Text("Close") }
+        },
         titleAction = { StatusPill(task.status.label(), task.status.tone()) },
     ) { mod ->
-        Box(mod.testTag("task_output")) {
-            val o = output
-            when {
-                o != null -> Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    if (o.truncated) Text("Showing the last 8 KB.", style = MaterialTheme.typography.labelSmall)
-                    ReadOnlyTerminal(o.output, Modifier.weight(1f).fillMaxWidth())
+        Column(mod.testTag("task_output"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            stopError?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = Potion.colors.err) }
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                val o = output
+                when {
+                    o != null -> Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        if (o.truncated) Text("Showing the last 8 KB.", style = MaterialTheme.typography.labelSmall)
+                        ReadOnlyTerminal(o.output, Modifier.weight(1f).fillMaxWidth())
+                    }
+                    gone -> Text("The session that ran it has ended, so its output can't be read anymore.", style = MaterialTheme.typography.bodySmall)
+                    else -> Text("Loading…", style = MaterialTheme.typography.bodySmall)
                 }
-                gone -> Text("The session that ran it has ended, so its output can't be read anymore.", style = MaterialTheme.typography.bodySmall)
-                else -> Text("Loading…", style = MaterialTheme.typography.bodySmall)
             }
         }
     }

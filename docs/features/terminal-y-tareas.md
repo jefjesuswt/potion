@@ -13,7 +13,7 @@ Una shell de verdad del equipo del hub dentro de la app (también desde el móvi
 - `app/ui/src/commonMain/kotlin/dev/potion/ui/terminal/BackgroundTasks.kt` — sección del sidebar y visor de salida
 - `app/ui/src/commonMain/kotlin/dev/potion/ui/panel/TerminalView.kt` — panel "Terminal"
 - `gpui/src/ui/panel/terminal.rs`, `gpui/src/ui/panel/ansi.rs`, `gpui/src/ui/sidebar.rs` — emulador `vt100` en GPUI y sección `background_tasks`
-- tests: `hub/test/terminal.test.ts`, `gpui/src/ui/panel/panel_test.rs`, `app/desktopApp/src/test/kotlin/dev/potion/desktop/TerminalViewTest.kt`, `TerminalLiveTest.kt` (hub y shell reales, con `POTION_TERMINAL_HOME`), `app/ui/src/commonTest/kotlin/dev/potion/ui/TerminalKeysTest.kt`, `app/shared/src/commonTest/kotlin/dev/potion/shared/TerminalTasksRepositoryTest.kt`
+- tests: `hub/test/terminal.test.ts`, `gpui/src/ui/panel/panel_test.rs`, `app/desktopApp/src/test/kotlin/dev/potion/desktop/TerminalViewTest.kt`, `StopActionsTest.kt`, `TerminalLiveTest.kt` (hub y shell reales, con `POTION_TERMINAL_HOME`), `app/ui/src/commonTest/kotlin/dev/potion/ui/TerminalKeysTest.kt`, `app/shared/src/commonTest/kotlin/dev/potion/shared/TerminalTasksRepositoryTest.kt`
 
 ## Datos de prueba
 - Hub corriendo y app emparejada. Una sesión abierta (el panel Terminal vive en la vista de sesión).
@@ -32,6 +32,7 @@ Una shell de verdad del equipo del hub dentro de la app (también desde el móvi
 | 8 | Tareas en el sidebar | Un agente lanza un Bash en segundo plano | `background_tasks`: "Background tasks · N running", una fila `task:<id>` por tarea con su estado |
 | 9 | Salida de una tarea | Tocar una fila | Diálogo `task_output` con la salida en vivo (cada segundo mientras corre) y la píldora de estado |
 | 10 | Sesión muerta | La sesión de la tarea se detuvo | La tarea pasa a "stopped"; el diálogo dice que ya no se puede leer |
+| 11 | Detener tarea | Abrir la salida de una tarea `Running` y pulsar `stop_task_btn` | En `task_output`, botón `stop_task_btn` "Stop" visible solo si está `Running`; al pulsarlo envía `task.stop` y la tarea pasa a "stopped" (el botón desaparece) |
 
 ## Evidencia
 `docs/evidence/terminal/`: `terminal-escritorio-real.png` (pwsh real por ConPTY: 16/256/truecolor y glifos), `terminal-pixel9.png` (la misma shell en el Pixel 9, build release, con la barra de teclas), `terminal-movil.png`, `tareas-sidebar.png`, `tarea-salida.png`.
@@ -41,4 +42,3 @@ Nota: si el hub hereda `NO_COLOR=1`, la shell también lo hereda y pwsh deja de 
 ## Fuera de alcance
 - Varias pestañas de terminal (el hub las soporta; la app usa una).
 - Tareas de opencode/agy (solo Claude informa de tareas en segundo plano).
-- Matar una tarea desde la app.

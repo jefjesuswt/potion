@@ -16,11 +16,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.potion.shared.protocol.PersonaSummary
 import dev.potion.shared.protocol.SessionState
 import dev.potion.shared.protocol.SessionSummary
+import dev.potion.ui.components.IconAction
 import dev.potion.ui.components.PotionIcons
 import dev.potion.ui.components.ComposerMenu
 import dev.potion.ui.components.MenuDivider
@@ -46,6 +48,7 @@ fun ChatHeader(
     onSelectSession: (String) -> Unit,
     onNewSession: () -> Unit,
     onBack: (() -> Unit)?,
+    onStopSession: (() -> Unit)? = null,
     trailing: @Composable () -> Unit = {},
 ) {
     val c = Potion.colors
@@ -90,6 +93,9 @@ fun ChatHeader(
         },
     ) {
         Text(session.state.label(), style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(end = 8.dp))
+        if (session.state.isLive && onStopSession != null) {
+            IconAction(PotionIcons.Stop, "Stop session", onStopSession, Modifier.testTag("stop_session"))
+        }
         trailing()
     }
 }
