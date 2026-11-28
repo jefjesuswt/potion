@@ -27,6 +27,7 @@ import dev.potion.ui.panel.PanelView
 import dev.potion.ui.panel.RightPanel
 import dev.potion.ui.panel.togglePanel
 import dev.potion.ui.components.IconAction
+import dev.potion.ui.components.LocalActions
 import dev.potion.ui.theme.Potion
 import dev.potion.ui.components.PotionIcons
 import dev.potion.shared.protocol.SessionSummary
@@ -51,6 +52,7 @@ internal fun SessionWorkspace(
     onNewSession: () -> Unit,
     onBack: (() -> Unit)?,
 ) {
+    val actions = LocalActions.current
     var panel by remember { mutableStateOf<PanelView?>(null) }
     var sheet by remember { mutableStateOf<PanelView?>(null) }
     var gateLog by remember(session.id) { mutableStateOf<GateLog?>(null) }
@@ -65,6 +67,7 @@ internal fun SessionWorkspace(
     Column(Modifier.fillMaxSize()) {
         ChatHeader(
             session, persona, sessions.filter { it.personaId == session.personaId }, onSelectSession, onNewSession, onBack,
+            onStopSession = { actions.run { graph.sessions.stop(session.id) } },
             trailing = {
                 if (wide) PanelToggles(panel) { panel = togglePanel(panel, it) }
                 else IconAction(PotionIcons.Panel, "Open panel", { sheet = PanelView.Agent }, size = 44.dp, tint = Potion.colors.fg)
