@@ -6,7 +6,7 @@ use crate::state::app_state::{AppState, SettingsSection};
 use crate::theme::theme_colors;
 use crate::ui::icons::icon;
 use crate::ui::phase4_inputs::Phase4Inputs;
-use crate::ui::kit::{list_row, page_header, page_scroll, Density, FORM_WIDTH};
+use crate::ui::kit::{centered_header, list_row, page_column, page_header, page_scroll, Density, FORM_WIDTH};
 use crate::ui::settings_sections::render_section;
 use gpui_kit::component::label::Label;
 use gpui_kit::{
@@ -67,13 +67,14 @@ pub fn render_settings_area<V: SettingsHost>(host: &V, state: &AppState, cx: &mu
                 .h_full()
                 .flex()
                 .flex_col()
-                .child(page_header(tr(current.label_icon().0), None, c))
+                .child(centered_header(page_header(tr(current.label_icon().0), None, c), FORM_WIDTH))
                 .child(
+                    // Centred, so the free space is shared on both sides instead of piling up on the right.
                     page_scroll("settings_scroll")
-                        .px(px(24.0))
+                        .items_center()
                         .pt(px(4.0))
                         .pb(px(28.0))
-                        .child(div().max_w(px(FORM_WIDTH)).flex().flex_col().gap(px(24.0)).children(render_section(host, state, current, cx))),
+                        .child(page_column(FORM_WIDTH).px(px(24.0)).gap(px(24.0)).children(render_section(host, state, current, cx))),
                 ),
         )
 }

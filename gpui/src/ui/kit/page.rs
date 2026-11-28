@@ -25,6 +25,12 @@ pub fn page_column(max_w: f32) -> Div {
     div().w_full().max_w(px(max_w)).flex().flex_col()
 }
 
+/// A page header kept over a centred `page_column(max_w)`, so the title lines up with the content
+/// instead of staying at the far left while the column sits in the middle.
+pub fn centered_header(header: Div, max_w: f32) -> Div {
+    div().flex_none().w_full().flex().justify_center().child(header.w_full().max_w(px(max_w)))
+}
+
 /// Page title row: large title, optional subtitle; callers chain the actions.
 pub fn page_header(title: impl Into<SharedString>, subtitle: Option<&'static str>, c: PotionColors) -> Div {
     div()
