@@ -7,9 +7,10 @@ use crate::protocol::questions::{QuestionSet, QuestionSetStatus};
 use crate::state::questions_state::QuestionsState;
 use crate::theme::theme_colors;
 use crate::ui::mascot::persona_mascot;
+use crate::ui::request_card::RequestCard;
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::label::Label;
-use gpui_kit::{div, px, AnyElement, Context, FontWeight, InteractiveElement, IntoElement, ParentElement, SharedString, Styled, Window};
+use gpui_kit::{div, px, AnyElement, Context, FontWeight, IntoElement, ParentElement, SharedString, Styled, Window};
 use std::collections::HashMap;
 
 pub trait QuestionsHost: Sized + 'static {
@@ -125,41 +126,25 @@ pub fn question_card<V: QuestionsHost>(
         });
     }
 
-    let header = div()
-        .flex()
-        .items_center()
-        .gap(px(10.0))
-        .pt(px(6.0))
-        .children(persona.map(|p| persona_mascot(p, 28.0, dark, None)))
-        .child(div().flex_1().min_w_0().child(Label::new(SharedString::from(title)).text_base().font_weight(FontWeight::SEMIBOLD)))
-        .child(status_chip(set.status, dark));
     let summary = fill(tr("{} questions"), &[&open.to_string()]);
-
-    let set_id = set.id.clone();
-    div()
-        .id(SharedString::from(format!("questions_card_{}", set.id)))
-        .w_full()
-        .flex()
-        .flex_col()
-        .gap(px(10.0))
-        .p(px(16.0))
-        .rounded(px(20.0))
-        .bg(c.surface)
-        .border_1()
-        .border_color(if pending { c.warn } else { c.border })
-        .child(header)
-        .children(set.subtitle.as_ref().map(|s| Label::new(SharedString::from(s.clone())).text_sm().text_color(c.muted)))
-        .child(Label::new(SharedString::from(summary)).text_xs().text_color(c.muted))
-        .children(body)
-        .children(pending.then(|| {
-            div().pt(px(4.0)).flex().justify_end().child(
-                Button::new(SharedString::from(format!("questions_submit_{set_id}")))
-                    .primary()
-                    .rounded(px(999.0))
-                    .px(px(16.0))
-                    .label(tr("Send answers"))
-                    .on_click(cx.listener(move |v, _, window, cx| v.on_submit_questions(set_id.clone(), window, cx))),
-            )
-        }))
-        .into_any_element()
+    let mut card = RequestCard::new(format!("questions_card_{}", set.id), title, pending).status(status_chip(set.status, dark));
+    if let Some(p) = persona {
+        card = card.leading(persona_mascot(p, 28.0, dark, None));
+    }
+    if let Some(s) = &set.subtitle {
+        card = card.subtitle(Label::new(SharedString::from(s.clone())).text_sm().text_color(c.muted));
+    }
+    card = card.subtitle(Label::new(SharedString::from(summary)).text_xs().text_color(c.muted)).body(body);
+    if pending {
+        let set_id = set.id.clone();
+        card = card.action(
+            Button::new(SharedString::from(format!("questions_submit_{set_id}")))
+                .primary()
+                .rounded(px(999.0))
+                .px(px(16.0))
+                .label(tr("Send answers"))
+                .on_click(cx.listener(move |v, _, window, cx| v.on_submit_questions(set_id.clone(), window, cx))),
+        );
+    }
+    card.render(c)
 }

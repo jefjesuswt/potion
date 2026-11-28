@@ -1,5 +1,7 @@
 use crate::i18n::tr;
-use crate::protocol::models::{PermissionDecision, PermissionRequest, SessionSummary};
+use crate::protocol::models::{PermissionDecision, PermissionRequest, SessionState, SessionSummary};
+use crate::ui::mascot::mascot_for;
+use crate::ui::request_card::RequestCard;
 use crate::protocol::persona::PersonaSummary;
 use crate::protocol::session::TurnOutcome;
 use crate::state::transcript::{Transcript, TranscriptItem};
@@ -64,7 +66,7 @@ pub fn render_chat_feed<V: ChatFeedHost>(
 
     let mut perm_items = Vec::with_capacity(permissions.len());
     for (ix, p) in permissions.iter().enumerate() {
-        perm_items.push(render_permission(ix, p, dark, cx));
+        perm_items.push(render_permission(ix, p, persona, dark, cx));
     }
     let perm_cards = div().px(px(24.0)).flex().justify_center().child(column().children(perm_items));
     // Pending question sets: pinned above the composer with their own scroll (docs/features/clarify.md).
@@ -203,6 +205,7 @@ fn render_item(idx: usize, item: &TranscriptItem, dark: bool) -> gpui_kit::AnyEl
 fn render_permission<V: ChatFeedHost>(
     ix: usize,
     p: &PermissionRequest,
+    persona: Option<&PersonaSummary>,
     dark: bool,
     cx: &mut Context<V>,
 ) -> impl IntoElement + use<V> {
@@ -211,49 +214,41 @@ fn render_permission<V: ChatFeedHost>(
     let rid_rem = p.request_id.clone();
     let rid_deny = p.request_id.clone();
     let tool = p.display_name.as_deref().unwrap_or(&p.tool_name);
+    let who = persona.map_or(tr("The agent"), |p| p.name.as_str());
+    let title = crate::i18n::fill(tr("{} wants to use {}"), &[who, tool]);
 
-    div()
-        .p(px(12.0))
-        .rounded(px(12.0))
-        .bg(c.warn_bg)
-        .border_1()
-        .border_color(c.warn)
-        .flex()
-        .flex_col()
-        .gap(px(6.0))
-        .child(div().text_xs().font_weight(FontWeight::SEMIBOLD).text_color(c.warn).child(format!("{}: {tool}", tr("Permission needed"))))
-        .child(div().text_xs().text_color(c.fg).child(p.input_summary.clone()))
-        .children(p.decision_reason.as_ref().map(|r| div().text_xs().text_color(c.muted).child(r.clone())))
-        .child(
-            div()
-                .flex()
-                .items_center()
-                .gap(px(8.0))
-                .child(
-                    Button::new(("perm_allow", ix))
-                        .primary()
-                        .label(tr("Allow"))
-                        .on_click(cx.listener(move |view, _, _, cx| {
-                            view.on_respond_permission(rid_allow.clone(), PermissionDecision::Allow, false, cx);
-                        })),
-                )
-                .children(p.can_remember.then(|| {
-                    Button::new(("perm_remember", ix))
-                        .outline()
-                        .label(tr("Always allow"))
-                        .on_click(cx.listener(move |view, _, _, cx| {
-                            view.on_respond_permission(rid_rem.clone(), PermissionDecision::Allow, true, cx);
-                        }))
-                }))
-                .child(
-                    Button::new(("perm_deny", ix))
-                        .danger()
-                        .label(if p.default_to_no { tr("Deny (recommended)") } else { tr("Deny") })
-                        .on_click(cx.listener(move |view, _, _, cx| {
-                            view.on_respond_permission(rid_deny.clone(), PermissionDecision::Deny, false, cx);
-                        })),
-                ),
-        )
+    let mut body: Vec<gpui_kit::AnyElement> = Vec::new();
+    if let Some(d) = &p.description {
+        body.push(div().text_sm().child(d.clone()).into_any_element());
+    }
+    body.push(
+        div().w_full().px(px(12.0)).py(px(10.0)).rounded(px(10.0)).bg(c.bg).font_family(crate::theme::FONT_MONO).text_sm().child(p.input_summary.clone()).into_any_element(),
+    );
+    if let Some(r) = &p.decision_reason {
+        body.push(div().text_xs().font_weight(FontWeight::MEDIUM).child(format!("{}: {r}", tr("Reason"))).into_any_element());
+    }
+    if let Some(path) = &p.blocked_path {
+        body.push(div().text_xs().child(format!("{}: {path}", tr("Path"))).into_any_element());
+    }
+
+    let allow = Button::new(("perm_allow", ix)).rounded(px(999.0)).label(tr("Allow")).on_click(cx.listener(move |view, _, _, cx| {
+        view.on_respond_permission(rid_allow.clone(), PermissionDecision::Allow, false, cx);
+    }));
+    let deny = Button::new(("perm_deny", ix)).rounded(px(999.0)).label(if p.default_to_no { tr("Deny (recommended)") } else { tr("Deny") }).on_click(cx.listener(move |view, _, _, cx| {
+        view.on_respond_permission(rid_deny.clone(), PermissionDecision::Deny, false, cx);
+    }));
+    // The safe choice is the primary one: Deny when the hub recommends saying no.
+    let (allow, deny) = if p.default_to_no { (allow.outline(), deny.primary()) } else { (allow.primary(), deny.outline()) };
+    let mut card = RequestCard::new(format!("permission_card_{}", p.request_id), title, true)
+        .leading(mascot_for(persona, 36.0, dark, Some(SessionState::WaitingPermission)))
+        .body(body)
+        .action(allow);
+    if p.can_remember {
+        card = card.action(Button::new(("perm_remember", ix)).outline().rounded(px(999.0)).label(tr("Always allow")).on_click(cx.listener(move |view, _, _, cx| {
+            view.on_respond_permission(rid_rem.clone(), PermissionDecision::Allow, true, cx);
+        })));
+    }
+    card.action(deny).render(c)
 }
 
 /// The centered reading column shared by transcript and permission cards (Compose: 860dp).

@@ -25,7 +25,7 @@ import dev.potion.shared.protocol.PersonaSummary
 import dev.potion.shared.protocol.QuestionAnswer
 import dev.potion.shared.protocol.QuestionSet
 import dev.potion.shared.protocol.QuestionSetStatus
-import dev.potion.ui.components.GroupCard
+import dev.potion.ui.components.RequestCard
 import dev.potion.ui.components.PrimaryPill
 import dev.potion.ui.components.SectionLabel
 import dev.potion.ui.components.StatusPill
@@ -50,21 +50,22 @@ fun QuestionCard(
     val c = Potion.colors
     val pending = set.status == QuestionSetStatus.Pending
     var form by remember(set.id) { mutableStateOf(QuestionForm()) }
-    val border = if (pending) Modifier.border(1.dp, c.warnFill.copy(alpha = 0.5f), PotionShapes.lg) else Modifier
-    GroupCard(modifier.then(border).testTag("questions_card_${set.id}").semantics { if (pending) liveRegion = LiveRegionMode.Polite }) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            val look = PersonaLooks.of(persona)
-            PersonaMascot(look, if (pending) MascotState.WaitingPermission else MascotState.Idle, 32.dp, primary = look.primary)
-            Text(
-                set.title ?: persona?.let { "${it.name} has questions for you" } ?: "Questions for you",
-                Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold,
-            )
+    val look = PersonaLooks.of(persona)
+    RequestCard(
+        title = set.title ?: persona?.let { "${it.name} has questions for you" } ?: "Questions for you",
+        waiting = pending,
+        modifier = modifier.testTag("questions_card_${set.id}"),
+        leading = { PersonaMascot(look, if (pending) MascotState.WaitingPermission else MascotState.Idle, 32.dp, primary = look.primary) },
+        status = {
             when (set.status) {
                 QuestionSetStatus.Pending -> StatusPill("Waiting for your answer", Tone.Warn)
                 QuestionSetStatus.Answered -> StatusPill("Answered", Tone.Ok)
                 QuestionSetStatus.Expired -> StatusPill("Expired", Tone.Neutral)
             }
-        }
+        },
+        // Si el hub lo rechaza, el error sale como aviso y el formulario sigue aquí para corregirlo.
+        actions = if (pending) ({ PrimaryPill("Send answers", { onSubmit(form.answers(set)) }, Modifier.height(44.dp).testTag("questions_submit_${set.id}")) }) else null,
+    ) {
         set.subtitle?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = c.muted) }
         Text("${set.questions.count { it.decided == null }} questions", style = MaterialTheme.typography.bodySmall, color = c.muted)
         var group: String? = null
@@ -75,12 +76,6 @@ fun QuestionCard(
             }
             if (pending && q.decided == null) PendingQuestion(set.id, q, form) { form = it }
             else ReadOnlyQuestion(q, set.answers?.get(q.id))
-        }
-        if (pending) {
-            Column(Modifier.align(Alignment.End)) {
-                // Si el hub lo rechaza, el error sale como aviso y el formulario sigue aquí para corregirlo.
-                PrimaryPill("Send answers", { onSubmit(form.answers(set)) }, Modifier.height(44.dp).testTag("questions_submit_${set.id}"))
-            }
         }
     }
 }

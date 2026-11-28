@@ -28,7 +28,7 @@ import androidx.compose.ui.unit.dp
 import dev.potion.shared.protocol.PermissionDecision
 import dev.potion.shared.protocol.PermissionRequest
 import dev.potion.shared.protocol.PersonaSummary
-import dev.potion.ui.components.GroupCard
+import dev.potion.ui.components.RequestCard
 import dev.potion.ui.persona.PersonaMascot
 import dev.potion.ui.components.PrimaryPill
 import dev.potion.ui.components.SecondaryPill
@@ -59,34 +59,28 @@ fun PermissionCard(
 ) {
     val c = Potion.colors
     var confirming by remember(request.requestId) { mutableStateOf(false) }
-    GroupCard(modifier.border(1.dp, c.warnFill.copy(alpha = 0.5f), PotionShapes.lg).semantics { liveRegion = LiveRegionMode.Polite }) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            val look = PersonaLooks.of(persona)
+    val look = PersonaLooks.of(persona)
+    RequestCard(
+        title = "${persona?.name ?: "The agent"} wants to use ${request.displayName ?: request.toolName}",
+        waiting = true,
+        modifier = modifier,
+        leading = {
             PersonaMascot(
                 look, MascotState.WaitingPermission, 36.dp,
                 primary = look.primary,
                 expression = MascotExpression.Surprised,
                 cue = MascotCue(MascotAction.Jump, request.requestId.hashCode().toLong()),
             )
-            Column(Modifier.weight(1f)) {
-                Text("${persona?.name ?: "The agent"} wants to use ${request.displayName ?: request.toolName}", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                subtitle?.let {
-                    Text(
-                        it, style = MaterialTheme.typography.bodySmall, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        modifier = onSubtitle?.let { open -> Modifier.clickable(role = Role.Button, onClick = open) } ?: Modifier,
-                    )
-                }
+        },
+        subtitle = subtitle?.let { s ->
+            {
+                Text(
+                    s, style = MaterialTheme.typography.bodySmall, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = onSubtitle?.let { open -> Modifier.clickable(role = Role.Button, onClick = open) } ?: Modifier,
+                )
             }
-        }
-        request.description?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-        Text(
-            request.inputSummary,
-            style = MaterialTheme.typography.bodyMedium.copy(fontFamily = monoFamily()),
-            modifier = Modifier.fillMaxWidth().background(c.bg, PotionShapes.sm).padding(horizontal = 12.dp, vertical = 10.dp),
-        )
-        request.decisionReason?.let { Text("Reason: $it", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium) }
-        request.blockedPath?.let { Text("Path: $it", style = MaterialTheme.typography.bodySmall) }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        },
+        actions = {
             val b = Modifier.weight(1f).height(44.dp)
             if (request.defaultToNo) {
                 PrimaryPill("Deny", { onRespond(PermissionDecision.Deny, false) }, b)
@@ -98,6 +92,15 @@ fun PermissionCard(
                 if (request.canRemember) SecondaryPill("Always", { onRespond(PermissionDecision.Allow, true) }, b)
                 SecondaryPill("Deny", { onRespond(PermissionDecision.Deny, false) }, b)
             }
-        }
+        },
+    ) {
+        request.description?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+        Text(
+            request.inputSummary,
+            style = MaterialTheme.typography.bodyMedium.copy(fontFamily = monoFamily()),
+            modifier = Modifier.fillMaxWidth().background(c.bg, PotionShapes.sm).padding(horizontal = 12.dp, vertical = 10.dp),
+        )
+        request.decisionReason?.let { Text("Reason: $it", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium) }
+        request.blockedPath?.let { Text("Path: $it", style = MaterialTheme.typography.bodySmall) }
     }
 }

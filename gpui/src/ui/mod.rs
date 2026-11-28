@@ -1,3 +1,4 @@
+pub mod request_card;
 pub mod artifacts;
 pub mod board;
 pub mod chat;
