@@ -69,16 +69,22 @@ export function clarifyDraft(args: ClarifyArgs, toolUseId?: string): QuestionDra
   return { source: "clarify", toolUseId, title: args.titulo, subtitle: args.subtitulo, questions };
 }
 
-/** Salida de la herramienta: `{ id: { opcion | opciones, nota } }`; «Otra» sale como "otra" (la respuesta es la nota). */
+/**
+ * Salida de la herramienta: `{ id: { opcion, texto, nota } }`, o `{ opciones, textos, nota }` si es múltiple.
+ * El texto va junto al id para que el agente no tenga que adivinar qué era "a" o "b".
+ * «Otra» sale como id "otra" y texto "Otra": la respuesta es la nota.
+ */
 export function clarifyResult(draft: Pick<QuestionDraft, "questions">, answers: QuestionAnswers): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const q of openQuestions(draft)) {
     const a = answers[q.id];
-    const ids = (a?.options ?? []).map((o) => (o === OTHER_OPTION_ID ? OTRA : o));
+    const chosen = a?.options ?? [];
+    const ids = chosen.map((o) => (o === OTHER_OPTION_ID ? OTRA : o));
+    const texts = chosen.map((o) => (o === OTHER_OPTION_ID ? "Otra" : (q.options.find((opt) => opt.id === o)?.text ?? o)));
     const nota = a?.note ?? "";
     if (q.options.length === 0) out[q.id] = { nota };
-    else if (q.multiple) out[q.id] = { opciones: ids, nota };
-    else out[q.id] = { opcion: ids[0] ?? null, nota };
+    else if (q.multiple) out[q.id] = { opciones: ids, textos: texts, nota };
+    else out[q.id] = { opcion: ids[0] ?? null, texto: texts[0] ?? null, nota };
   }
   return out;
 }

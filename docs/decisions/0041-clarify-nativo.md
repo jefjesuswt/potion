@@ -22,7 +22,7 @@ base del artifact); Potion tiene su propia UI, así que el equivalente es un for
   (claves = texto de la pregunta, valores = etiquetas separadas por «, », la nota en `annotations[...].notes`).
   Las etiquetas terminadas en «(Recommended)» se marcan como recomendadas.
 - **Herramienta `clarify`** en `HubToolset`, para todos los roles (`LaunchSpecBuilder` la añade siempre). Bloquea hasta
-  la respuesta y devuelve `{id: {opcion | opciones, nota}}`. Recibe la señal de cancelación de MCP y el id del
+  la respuesta y devuelve `{id: {opcion, texto, nota}}` (o `opciones, textos` si es múltiple). Recibe la señal de cancelación de MCP y el id del
   tool_use (`_meta["claudecode/toolUseId"]`), con el que la app coloca la tarjeta en su sitio del chat.
 - **Persistencia** en `question_sets` (migración 9). Al arrancar el hub, los `ask` pendientes caducan (su proceso ya no
   existe); los `clarify` siguen pendientes y, si se responden sin nadie esperando, la respuesta entra a la sesión como

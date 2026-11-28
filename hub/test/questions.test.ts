@@ -93,7 +93,7 @@ describe("clarifyDraft (formato de la skill clarify-artifact)", () => {
 });
 
 describe("herramienta clarify y questions.*", () => {
-  test("bloquea hasta la respuesta y devuelve { id: { opcion | opciones, nota } }; la sesión espera mientras tanto", async () => {
+  test("bloquea hasta la respuesta y devuelve { id: { opcion, texto | opciones, textos, nota } }; la sesión espera mientras tanto", async () => {
     const h = await start();
     const s = (await h.client.request("session.start", { personaId: "kai", projectDir: h.projectDir, text: "hola" })) as { id: string };
     const result = clarifyOf(h).run(CLARIFY_ARGS, { toolUseId: "toolu_9" });
@@ -108,8 +108,8 @@ describe("herramienta clarify y questions.*", () => {
     })) as QuestionSet;
     expect(answered.status).toBe("answered");
     expect(JSON.parse((await result).text)).toEqual({
-      Q1: { opcion: "a", nota: "" },
-      Q2: { opciones: ["b", "otra"], nota: "W también" },
+      Q1: { opcion: "a", texto: "Uno", nota: "" },
+      Q2: { opciones: ["b", "otra"], textos: ["Y", "Otra"], nota: "W también" },
       Q3: { nota: "En ~/.potion" },
     });
     await h.client.waitFor("session.status", (p) => p.state === "running");
