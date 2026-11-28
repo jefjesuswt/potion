@@ -42,7 +42,7 @@ Decisión: [0041](../decisions/0041-clarify-nativo.md).
 ## Comportamiento del hub
 - `AskUserQuestion` (Claude): `canUseTool` lo intercepta y abre un set `ask`. Al responder, el SDK recibe
   `updatedInput = { questions, answers: { [pregunta]: "etiqueta, etiqueta" | nota }, annotations: { [pregunta]: { notes } } }`.
-- `clarify`: la herramienta bloquea hasta la respuesta y devuelve `{ "<id>": { "opcion" | "opciones", "nota" } }`
+- `clarify`: la herramienta bloquea hasta la respuesta y devuelve `{ "<id>": { "opcion", "texto", "nota" } }` (o `"opciones", "textos"` si es múltiple; el texto acompaña al id para que el agente no adivine)
   (`"otra"` cuando eligió Otra: la respuesta es la nota).
 - Persistencia: tabla `question_sets`. Reiniciar la app no pierde nada (`questions.list`). Si el hub se reinicia,
   los `ask` pendientes caducan (el proceso del SDK ya no existe) y los `clarify` pendientes siguen: al responderlos,

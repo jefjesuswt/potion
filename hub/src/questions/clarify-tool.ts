@@ -10,7 +10,7 @@ export const UNIVERSAL_HUB_TOOLS = ["clarify"];
 export const clarifyTool = (questions: Pick<QuestionBroker, "ask">): ToolDef => ({
   name: "clarify",
   description:
-    "Pregunta al usuario y espera su respuesta en un formulario de la app, sin límite de preguntas. Úsala cuando tengas más de 4 preguntas o necesites grupos, contexto, preguntas abiertas (opciones: []) o ya decididas (decidida). 2 a 4 opciones por pregunta, la recomendada primera con recomendada: true; la app añade «Otra» con nota. Devuelve { id: { opcion | opciones, nota } }; \"otra\" significa que la respuesta es la nota.",
+    "Pregunta al usuario y espera su respuesta en un formulario de la app, sin límite de preguntas. Úsala cuando tengas más de 4 preguntas o necesites grupos, contexto, preguntas abiertas (opciones: []) o ya decididas (decidida). 2 a 4 opciones por pregunta, la recomendada primera con recomendada: true; la app añade «Otra» con nota. Devuelve { id: { opcion, texto, nota } } (o { opciones, textos, nota } si es múltiple); \"otra\" significa que la respuesta es la nota.",
   input: ClarifyInput,
   run: async (a, host, _ctx, call) => {
     const draft = clarifyDraft(z.object(ClarifyInput).parse(a), call?.toolUseId);
