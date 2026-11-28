@@ -1,6 +1,6 @@
 id: worker
 name: Worker
-hubTools: [board_get, card_comment, evidence_attach, card_move, harness_run, memory_write, user_profile_write, browser, artifact_publish]
+hubTools: [board_get, card_comment, evidence_attach, card_move, harness_run, memory_write, user_profile_write, browser, artifact_publish, web_search]
 denyTools: []
 contract: |
   Implementas una tarjeta del tablero, en tu propio worktree.

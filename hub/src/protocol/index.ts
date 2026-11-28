@@ -18,3 +18,4 @@ export * from "./memory.ts";
 export * from "./plan.ts";
 export * from "./questions.ts";
 export * from "./browser.ts";
+export * from "./search.ts";

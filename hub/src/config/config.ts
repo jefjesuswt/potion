@@ -17,6 +17,14 @@ const PushConfig = z.object({
 });
 export type PushConfig = z.infer<typeof PushConfig>;
 
+export const DEFAULT_SEARXNG_URL = "http://127.0.0.1:8888";
+
+const SearchConfigFile = z.object({
+  searxngUrl: z.string().url().optional(),
+  autostart: z.boolean().default(true),
+});
+export type SearchConfig = { searxngUrl: string; autostart: boolean };
+
 /** Límites de concurrencia por defecto para cada runtime si no se especifican en config.yaml. */
 export const DEFAULT_RUNTIME_LIMITS: Readonly<Record<string, number>> = {
   claude: 2,
@@ -38,6 +46,7 @@ const ConfigFile = z.object({
   /** agy (Antigravity CLI, para personas con runtime: agy / Gemini). Por defecto, el del PATH si existe. */
   agyExecutable: z.string().optional(),
   push: PushConfig.optional(),
+  search: SearchConfigFile.default({ autostart: true }),
 });
 
 /** Combina `maxConcurrentSessions`, los valores por defecto por runtime y los overrides de `runtimeLimits`. */
@@ -49,7 +58,8 @@ export function resolveRuntimeLimits(maxConcurrentSessions: number, overrides: R
   };
 }
 
-export type HubConfig = z.infer<typeof ConfigFile> & {
+export type HubConfig = Omit<z.infer<typeof ConfigFile>, "search"> & {
+  search: SearchConfig;
   home: string;
   personasDir: string;
   dbPath: string;
@@ -68,8 +78,17 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
   const home = env.POTION_HOME ?? join(homedir(), ".potion");
   const file = join(home, "config.yaml");
   const parsed = parseConfigFile(file);
+  const envSearxngUrl = env.POTION_SEARXNG_URL?.trim();
+  if (envSearxngUrl) {
+    const checked = z.string().url().safeParse(envSearxngUrl);
+    if (!checked.success) throw new ConfigError(`POTION_SEARXNG_URL inválida: ${formatIssues(checked.error)}`);
+  }
   return {
     ...parsed,
+    search: {
+      searxngUrl: envSearxngUrl || parsed.search.searxngUrl || DEFAULT_SEARXNG_URL,
+      autostart: parsed.search.autostart,
+    },
     home,
     personasDir: join(home, "personas"),
     dbPath: join(home, "hub.sqlite"),
