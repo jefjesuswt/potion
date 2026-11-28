@@ -1,16 +1,14 @@
-//! Settings pane after Compose `SettingsPane`: 232px nav column (title, search, sections) and the
-//! selected section as a page on the right.
+//! Settings pane after Compose `SettingsPane`: 232px nav column and the selected section on the right.
 use crate::i18n::{tr, Lang};
 use crate::protocol::models::PermissionDecision;
 use crate::state::app_state::{AppState, SettingsSection};
 use crate::theme::theme_colors;
 use crate::ui::icons::icon;
-use crate::ui::phase4_inputs::Phase4Inputs;
 use crate::ui::kit::{list_row, page_header, page_scroll, Density};
+use crate::ui::phase4_inputs::Phase4Inputs;
 use crate::ui::settings_sections::render_section;
-use gpui_kit::component::label::Label;
 use gpui_kit::{
-    div, px, Context, FontWeight, IntoElement, ParentElement, SharedString, StatefulInteractiveElement, Styled,
+    div, px, Context, IntoElement, ParentElement, SharedString, StatefulInteractiveElement, Styled,
     Window,
 };
 
@@ -19,6 +17,7 @@ pub trait SettingsHost: crate::ui::memory::MemoryHost + Sized + 'static {
     fn on_set_theme(&mut self, pref: crate::theme::pref::ThemePref, cx: &mut Context<Self>);
     fn on_set_language(&mut self, lang: Lang, cx: &mut Context<Self>);
     fn on_select_settings_section(&mut self, section: SettingsSection, cx: &mut Context<Self>);
+    fn on_close_settings(&mut self, cx: &mut Context<Self>);
     fn on_edit_persona_page(&mut self, persona_id: String, cx: &mut Context<Self>);
     fn on_save_user(&mut self, window: &mut Window, cx: &mut Context<Self>);
     fn on_toggle_persona_memory(&mut self, persona_id: String, window: &mut Window, cx: &mut Context<Self>);
@@ -28,11 +27,11 @@ pub trait SettingsHost: crate::ui::memory::MemoryHost + Sized + 'static {
     fn on_respond_permission(&mut self, request_id: String, decision: PermissionDecision, cx: &mut Context<Self>);
 }
 
-pub fn render_settings_area<V: SettingsHost>(host: &V, state: &AppState, cx: &mut Context<V>) -> impl IntoElement {
+pub fn render_settings_nav<V: SettingsHost>(state: &AppState, cx: &mut Context<V>) -> impl IntoElement {
     let c = theme_colors(state.dark_mode);
     let current = state.settings_section;
 
-    let nav = div()
+    div()
         .w(px(232.0))
         .h_full()
         .flex_none()
@@ -43,7 +42,6 @@ pub fn render_settings_area<V: SettingsHost>(host: &V, state: &AppState, cx: &mu
         .flex()
         .flex_col()
         .gap(px(2.0))
-        .child(div().pl(px(6.0)).py(px(4.0)).child(Label::new(tr("Settings")).text_base().font_weight(FontWeight::SEMIBOLD)))
         .children(SettingsSection::ALL.into_iter().map(|s| {
             let (label, glyph) = s.label_icon();
             let selected = s == current;
@@ -52,30 +50,40 @@ pub fn render_settings_area<V: SettingsHost>(host: &V, state: &AppState, cx: &mu
                 .on_click(cx.listener(move |v, _, _, cx| v.on_select_settings_section(s, cx)))
                 .child(icon(glyph, 18.0, tint))
                 .child(div().text_sm().text_color(tint).child(tr(label)))
-        }));
+        }))
+}
 
+pub fn render_settings_content<V: SettingsHost>(host: &V, state: &AppState, cx: &mut Context<V>) -> impl IntoElement {
+    let c = theme_colors(state.dark_mode);
+    let current = state.settings_section;
+
+    div()
+        .flex_1()
+        .min_w_0()
+        .h_full()
+        .bg(c.bg)
+        .text_color(c.fg)
+        .flex()
+        .flex_col()
+        .child(page_header(tr(current.label_icon().0), None, c))
+        .child(
+            // Full width: no max width, so there's no empty band beside the content.
+            page_scroll("settings_scroll")
+                .px(px(24.0))
+                .pt(px(4.0))
+                .pb(px(28.0))
+                .gap(px(24.0))
+                .children(render_section(host, state, current, cx)),
+        )
+}
+
+pub fn render_settings_area<V: SettingsHost>(host: &V, state: &AppState, cx: &mut Context<V>) -> impl IntoElement {
+    let c = theme_colors(state.dark_mode);
     div()
         .size_full()
         .flex()
         .bg(c.bg)
         .text_color(c.fg)
-        .child(nav)
-        .child(
-            div()
-                .flex_1()
-                .min_w_0()
-                .h_full()
-                .flex()
-                .flex_col()
-                .child(page_header(tr(current.label_icon().0), None, c))
-                .child(
-                    // Full width: no max width, so there's no empty band beside the content.
-                    page_scroll("settings_scroll")
-                        .px(px(24.0))
-                        .pt(px(4.0))
-                        .pb(px(28.0))
-                        .gap(px(24.0))
-                        .children(render_section(host, state, current, cx)),
-                ),
-        )
+        .child(render_settings_nav(state, cx))
+        .child(render_settings_content(host, state, cx))
 }

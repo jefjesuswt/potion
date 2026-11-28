@@ -64,6 +64,7 @@ impl SettingsHost for KnowledgeHarness {
         self.app.settings_section = section;
         cx.notify();
     }
+    fn on_close_settings(&mut self, _: &mut Context<Self>) {}
     fn on_edit_persona_page(&mut self, _: String, _: &mut Context<Self>) {}
     fn on_save_user(&mut self, _: &mut Window, _: &mut Context<Self>) {}
     fn on_toggle_persona_memory(&mut self, persona_id: String, window: &mut Window, cx: &mut Context<Self>) {

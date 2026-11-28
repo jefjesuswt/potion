@@ -80,7 +80,8 @@ impl SidebarHost for ShellView {
     }
 
     fn on_open_settings(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.state.route = AppRoute::Settings;
+        self.state.settings_open = true;
+        self.settings_focus.focus(window, cx);
         cx.notify();
         self.load_user_profile(window, cx);
         self.load_memory(cx);

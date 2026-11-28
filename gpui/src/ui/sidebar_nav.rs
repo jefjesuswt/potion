@@ -45,7 +45,6 @@ pub fn nav_footer<V: SidebarHost>(state: &AppState, ui: &SidebarUi, cx: &mut Con
         AppRoute::Permissions => Some(Nav::Permissions),
         AppRoute::Routines => Some(Nav::Routines),
         AppRoute::Artifacts | AppRoute::ArtifactView { .. } => Some(Nav::Artifacts),
-        AppRoute::Settings => Some(Nav::Settings),
         _ => None,
     };
     let to_confirm = state.board.cards.iter().filter(|card| card.status == CardStatus::Verified).count();

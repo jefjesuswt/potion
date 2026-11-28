@@ -40,6 +40,7 @@ pub struct ShellView {
     pub plan_inputs: PlanInputs,
     pub sidebar: SidebarUi,
     pub terminal_focus: FocusHandle,
+    pub settings_focus: FocusHandle,
     pub question_inputs: crate::ui::chat::question_inputs::QuestionInputs,
     pub browser_ui: crate::ui::shell_browser_actions::BrowserUi,
     _activation_sub: Subscription,
@@ -143,6 +144,7 @@ impl ShellView {
             plan_inputs,
             sidebar: SidebarUi::new(window, cx),
             terminal_focus: cx.focus_handle(),
+            settings_focus: cx.focus_handle(),
             question_inputs: Default::default(),
             browser_ui: crate::ui::shell_browser_actions::BrowserUi::new(window, cx),
             _activation_sub: activation_sub,
@@ -247,7 +249,7 @@ impl Render for ShellView {
             AppRoute::ArtifactView { project_dir, name } => {
                 crate::ui::artifacts::render_artifact_view(self, &self.state, &project_dir, &name, cx).into_any_element()
             }
-            AppRoute::Personas | AppRoute::Routines | AppRoute::Permissions | AppRoute::Settings => {
+            AppRoute::Personas | AppRoute::Routines | AppRoute::Permissions => {
                 self.render_phase4_route(cx)
             }
         };
@@ -313,6 +315,20 @@ impl Render for ShellView {
             )
             .child(resizable_panel().child(div().size_full().flex().flex_col().children(navbar).child(div().flex_1().min_h_0().child(content))));
 
-        div().size_full().font_family(crate::theme::FONT_UI).bg(c.bg).text_color(c.fg).child(split)
+        div()
+            .relative()
+            .size_full()
+            .font_family(crate::theme::FONT_UI)
+            .bg(c.bg)
+            .text_color(c.fg)
+            .child(split)
+            .when(self.state.settings_open, |d| {
+                d.child(crate::ui::settings_modal::render_settings_modal(
+                    self,
+                    &self.state,
+                    &self.settings_focus,
+                    cx,
+                ))
+            })
     }
 }

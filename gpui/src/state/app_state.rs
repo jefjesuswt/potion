@@ -31,7 +31,6 @@ pub enum AppRoute {
         name: String,
     },
     Permissions,
-    Settings,
 }
 
 /// Sections of the settings pane (same order and names as Compose `SettingsSection`).
@@ -99,6 +98,7 @@ pub struct AppState {
     pub debates: Vec<Debate>,
     pub quota: Option<Quota>,
     pub route: AppRoute,
+    pub settings_open: bool,
     pub settings_section: SettingsSection,
     pub panel: PanelState,
     pub board: BoardState,
@@ -121,6 +121,7 @@ impl AppState {
             debates: Vec::new(),
             quota: None,
             route: AppRoute::default(),
+            settings_open: false,
             settings_section: SettingsSection::default(),
             panel: PanelState::default(),
             board: BoardState::default(),

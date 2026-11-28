@@ -127,8 +127,7 @@ impl ShellView {
             crate::state::app_state::AppRoute::Permissions => {
                 crate::ui::permissions::render_permissions_area::<Self>(&self.state, cx).into_any_element()
             }
-            _ => crate::ui::settings::render_settings_area(self, &self.state, cx)
-                .into_any_element(),
+            _ => gpui_kit::div().into_any_element(),
         }
     }
 
