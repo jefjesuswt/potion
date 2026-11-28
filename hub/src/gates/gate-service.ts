@@ -1,14 +1,14 @@
-import { mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { basename, dirname, join, resolve } from "node:path";
 import type { Actor, Card, GateRun, GateStage, GateStep } from "../protocol/index.ts";
 import type { BoardService } from "../board/board-service.ts";
 import { BoardError } from "../board/board-service.ts";
 import { canMove, gatesPassed, type RuleResult } from "../board/card-rules.ts";
-import { runGates, type Spawn } from "./gate-runner.ts";
+import { runGates, type GateLogEntry, type Spawn } from "./gate-runner.ts";
 import type { Harness } from "./harness.ts";
 
 export type GateServiceDeps = {
-  board: Pick<BoardService, "get" | "list" | "move" | "setGateRun" | "comment" | "attachEvidence">;
+  board: Pick<BoardService, "get" | "list" | "move" | "setGateRun" | "comment" | "attachEvidence" | "removeEvidence">;
   /** Carpeta donde trabajó el owner de la tarjeta (su worktree), o la del proyecto si no tiene. */
   workDir(card: Card): string;
   harness: { load(dir: string): Harness | null };
@@ -16,7 +16,7 @@ export type GateServiceDeps = {
   fingerprint(dir: string): string | undefined;
   /** Devuelve el fallo al worker en su siguiente turno. */
   tellOwner(sessionId: string, text: string): void;
-  /** Dónde se guarda la salida de un gate que falla, como evidencia de la tarjeta (dentro de ~/.potion). */
+  /** Dónde se guardan los logs de gates (fallos y pasadas verdes) como evidencia de la tarjeta (dentro de ~/.potion). */
   evidenceDir: string;
   now?: () => number;
 };
@@ -25,6 +25,11 @@ const HUB: Actor = { kind: "human" };
 
 /** Fallos seguidos tras los que los gates de fin de turno dejan de correr solos: el worker no avanza. */
 export const MAX_TURN_FAILURES = 3;
+
+/** Máximo de pasadas verdes que se conservan como evidencia por tarjeta; las anteriores se borran. */
+export const MAX_PASSED_LOGS = 3;
+
+const PASSED_LOG_PREFIX = "gates-passed-";
 
 /**
  * Gates deterministas (0024). Pedir review lanza todos los comandos del harness en la carpeta del owner;
@@ -92,7 +97,8 @@ export class GateService {
 
   /** Para `harness_run`: prueba un harness (el propuesto o el guardado) sin tocar ninguna tarjeta. */
   async tryHarness(dir: string, harness: Harness): Promise<{ passed: boolean; steps: GateStep[] }> {
-    return runGates(harness, dir, this.d.spawn, () => {}, this.now);
+    const { passed, steps } = await runGates(harness, dir, this.d.spawn, () => {}, this.now);
+    return { passed, steps };
   }
 
   /** Los gates completos en [dir] sin tocar la tarjeta (los intentos de la arena). undefined si no hay harness. */
@@ -121,6 +127,7 @@ export class GateService {
     const status = result.passed ? "passed" : "failed";
     const saved = this.d.board.setGateRun(card.id, { status, stage, only, steps: result.steps, fingerprint, startedAt, finishedAt: this.now() });
     if (result.passed) {
+      this.attachPassedLog(card.id, result.logs, startedAt);
       if (stage === "review" && !only) this.enterReview(card.id, actor);
       return;
     }
@@ -145,7 +152,7 @@ export class GateService {
   /** La salida del gate que falló, como evidencia "log": sobrevive a la siguiente pasada y la ve el revisor. */
   private attachLog(cardId: string, step: GateStep, startedAt: number): void {
     try {
-      const dir = join(this.d.evidenceDir, cardId);
+      const dir = resolve(this.d.evidenceDir, cardId);
       mkdirSync(dir, { recursive: true });
       const path = join(dir, `gate-${step.name.replace(/[^\w.-]+/g, "_")}-${startedAt}.log`);
       writeFileSync(path, step.output ?? "(no output)");
@@ -155,9 +162,51 @@ export class GateService {
     }
   }
 
+  /**
+   * Un único log por pasada verde con todos los gates (nombre, comando, exitCode, duración y final de salida).
+   * Conserva como mucho las últimas [MAX_PASSED_LOGS] pasadas verdes de la tarjeta y borra las anteriores.
+   */
+  private attachPassedLog(cardId: string, logs: GateLogEntry[], startedAt: number): void {
+    try {
+      const dir = resolve(this.d.evidenceDir, cardId);
+      mkdirSync(dir, { recursive: true });
+      let path = join(dir, `${PASSED_LOG_PREFIX}${startedAt}.log`);
+      for (let n = 2; existsSync(path); n++) path = join(dir, `${PASSED_LOG_PREFIX}${startedAt}-${n}.log`);
+      writeFileSync(path, formatPassedLog(logs));
+      const updated = this.d.board.attachEvidence(cardId, { path, kind: "log" }, HUB);
+      const passed = updated.evidence.filter((e) => {
+        if (e.kind !== "log") return false;
+        const name = basename(e.path);
+        return resolve(dirname(e.path)) === dir && name.startsWith(PASSED_LOG_PREFIX) && name.endsWith(".log");
+      });
+      if (passed.length > MAX_PASSED_LOGS) {
+        const stale = passed.slice(0, passed.length - MAX_PASSED_LOGS);
+        const after = this.d.board.removeEvidence(cardId, stale.map((e) => e.id));
+        const keptPaths = new Set(after.evidence.map((e) => e.path));
+        for (const e of stale) {
+          if (!keptPaths.has(e.path)) rmSync(e.path, { force: true });
+        }
+      }
+    } catch (err) {
+      console.error(`[gates] no se pudo guardar el log de la pasada verde:`, (err as Error).message);
+    }
+  }
+
   private harnessFor(card: Card, dir: string): Harness | null {
     return this.d.harness.load(dir) ?? (dir === card.projectDir ? null : this.d.harness.load(card.projectDir));
   }
+}
+
+/** Formato de un log de pasada verde: una sección por gate con su comando, exitCode, duración y salida. */
+export function formatPassedLog(entries: GateLogEntry[]): string {
+  return (
+    entries
+      .map((e) => {
+        const body = e.output.trimEnd() || "(no output)";
+        return [`=== ${e.name} ===`, `command: ${e.command}`, `exitCode: ${e.exitCode}`, `durationMs: ${e.durationMs}`, "", body].join("\n");
+      })
+      .join("\n\n") + "\n"
+  );
 }
 
 /** Lo que recibe el worker cuando un gate falla: qué tarjeta, qué gate y el final de la salida. */

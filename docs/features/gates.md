@@ -4,6 +4,7 @@
 Ver si una tarjeta pasó la verificación determinista del harness (`.potion/harness.json`, decisión 0024) antes de la revisión del agente: qué gate corre, cuál falló y su salida.
 
 ## Archivos
+- `hub/src/gates/gate-runner.ts`, `hub/src/gates/gate-service.ts` — ejecución de gates y evidencia `log` (fallos y últimas 3 pasadas verdes por tarjeta)
 - `app/ui/src/commonMain/kotlin/dev/potion/ui/board/GateRunView.kt` — `GateDots`, `GateRunCard`, `gateSummary`, `gateDuration`
 - `app/ui/src/commonMain/kotlin/dev/potion/ui/board/BoardTile.kt` — puntos + resumen en la tarjeta
 - `app/ui/src/commonMain/kotlin/dev/potion/ui/board/CardDetail.kt` — `GateRunCard` antes del feedback loop; los veredictos van en "Agent review"
@@ -30,9 +31,9 @@ Además de los gates estáticos (`invariants`, `hub typecheck`, `hub tests`, `ap
 |---|---|---|---|
 | 1 | Sin harness | Tarjeta sin `gateRun` | Nada de gates en tarjeta ni detalle |
 | 2 | Corriendo | Mover a review | Tarjeta: puntos + "Gates n/total…"; detalle: spinner en el gate actual |
-| 3 | Pasó | Todos en verde | "Gates n/n ✓"; la tarjeta pasa a review |
-| 4 | Falló | Un gate sale ≠ 0 | Tarjeta: "✕ <gate>"; detalle: salida del gate abierta (clic en la fila la cierra) |
-| 5 | Fin de turno | El worker acaba un turno con código cambiado y hay gates `on: ["turn"]` | "Turn · Gates n/total…"; si falla, "Turn · ✕ <gate>", la salida va a Evidence como log y al worker |
+| 3 | Pasó | Todos en verde | "Gates n/n ✓"; la tarjeta pasa a review y se adjunta en Evidence un log `gates-passed-<startedAt>.log` con cada gate (nombre, comando, `exitCode`, duración y final de su salida); se conservan como mucho las 3 últimas pasadas verdes por tarjeta |
+| 4 | Falló | Un gate sale ≠ 0 | Tarjeta: "✕ <gate>"; detalle: salida del gate abierta (clic en la fila la cierra); solo el gate que falló se adjunta como log en Evidence |
+| 5 | Fin de turno | El worker acaba un turno con código cambiado y hay gates `on: ["turn"]` | "Turn · Gates n/total…"; si pasa, se adjunta `gates-passed-<startedAt>.log` en Evidence (máx. 3 verdes por tarjeta); si falla, "Turn · ✕ <gate>", la salida del gate fallido va a Evidence como log y al worker |
 | 7 | Re-run | Icono ↻ de una fila (detalle o chat) | Corre solo ese gate: "Re-ran <gate> · …"; la tarjeta no se mueve (review exige todos) |
 | 8 | Historial | Más de una pasada | "Previous runs (n)" plegado; abierto: puntos, hace cuánto, tipo (turn / only x) y qué cambió ("unit ✕→✓") |
 | 9 | Log en terminal | Icono de terminal en un gate con salida, en el chat | Se abre el panel Terminal con la salida del gate arriba |
