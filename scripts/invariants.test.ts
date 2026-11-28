@@ -1,5 +1,17 @@
 import { describe, expect, test } from "bun:test";
-import { checkAndroidManifest, checkFeatureMap, checkFeatureMapDocs, checkFileSizes, isSourceFile, MAX_LINES, OVERSIZED } from "./invariants.ts";
+import {
+  checkAndroidManifest,
+  checkFeatureMap,
+  checkFeatureMapDocs,
+  checkFileSizes,
+  checkImports,
+  IMPORT_RULES,
+  isSourceFile,
+  MAX_LINES,
+  OVERSIZED,
+} from "./invariants.ts";
+
+const rule = (id: string) => IMPORT_RULES.find((r) => r.id === id)!;
 
 const MANIFEST = `<manifest>
   <uses-permission android:name="android.permission.INTERNET" />
@@ -66,5 +78,116 @@ describe("invariantes del repo (capa 3)", () => {
 
     const emptyTable = `# Feature: demo\n\n## Propósito\nAlgo útil.\n\n## Estados esperados\n| # | Estado |\n|---|---|\n\n## Fuera de alcance\nNada.\n`;
     expect(checkFeatureMapDocs([{ path: "docs/features/demo.md", content: emptyTable }])[0]!.rule).toBe("feature-map-doc");
+  });
+
+  test("Kotlin shared no importa dev.potion.ui.", () => {
+    const r = rule("kotlin-shared-no-ui");
+    const ok = {
+      path: "app/shared/src/commonMain/kotlin/dev/potion/shared/Client.kt",
+      content: "package dev.potion.shared\n// dev.potion.ui.Theme\nimport dev.potion.shared.protocol.Card\n",
+    };
+    const bad = {
+      path: "app/shared/src/commonMain/kotlin/dev/potion/shared/Client.kt",
+      content: "package dev.potion.shared\nimport dev.potion.ui.app.PotionApp\n",
+    };
+    expect(checkImports([ok], r)).toEqual([]);
+    const [p] = checkImports([bad], r);
+    expect(p!.rule).toBe("kotlin-shared-no-ui");
+    expect(p!.message).toContain(bad.path);
+    expect(p!.message).toContain("dev.potion.ui.app.PotionApp");
+    expect(p!.message).toContain("Move shared types");
+  });
+
+  test("Kotlin UI común no importa dev.potion.desktop. ni dev.potion.android.", () => {
+    const r = rule("kotlin-ui-no-platform");
+    const ok = {
+      path: "app/ui/src/commonMain/kotlin/dev/potion/ui/Board.kt",
+      content: "package dev.potion.ui\nimport dev.potion.shared.client.HubClient\n",
+    };
+    const badDesktop = {
+      path: "app/ui/src/commonMain/kotlin/dev/potion/ui/Board.kt",
+      content: "import dev.potion.desktop.DesktopHost\n",
+    };
+    const badAndroid = {
+      path: "app/ui/src/commonMain/kotlin/dev/potion/ui/Board.kt",
+      content: "import dev.potion.android.MainActivity\n",
+    };
+    expect(checkImports([ok], r)).toEqual([]);
+    const problems = checkImports([badDesktop, badAndroid], r);
+    expect(problems).toHaveLength(2);
+    expect(problems[0]!.message).toContain("dev.potion.desktop.DesktopHost");
+    expect(problems[1]!.message).toContain("dev.potion.android.MainActivity");
+    expect(problems[0]!.message).toContain("interface");
+  });
+
+  test("hub/src/protocol solo importa de protocol/ o zod", () => {
+    const r = rule("hub-protocol-boundary");
+    const ok = {
+      path: "hub/src/protocol/client-messages.ts",
+      content: 'import { z } from "zod";\nimport { Card } from "./board.ts";\nexport * from "./harness.ts";\n',
+    };
+    const badOutside = {
+      path: "hub/src/protocol/board.ts",
+      content: 'import { z } from "zod";\nimport { DomainError } from "../shared/domain-error.ts";\n',
+    };
+    const badPkg = {
+      path: "hub/src/protocol/board.ts",
+      content: 'import { readFileSync } from "node:fs";\n',
+    };
+    expect(checkImports([ok], r)).toEqual([]);
+    const [p1, p2] = checkImports([badOutside, badPkg], r);
+    expect(p1!.message).toContain(badOutside.path);
+    expect(p1!.message).toContain("../shared/domain-error.ts");
+    expect(p1!.message).toContain("protocol/");
+    expect(p2!.message).toContain("node:fs");
+  });
+
+  test("hub domain (board, gates, personas, questions) no importa de hub/src/api/ salvo excepciones", () => {
+    const r = rule("hub-domain-no-api");
+    const ok = {
+      path: "hub/src/gates/gate-service.ts",
+      content: 'import type { Card } from "../protocol/index.ts";\nimport { runGates } from "./gate-runner.ts";\n',
+    };
+    const bad = {
+      path: "hub/src/questions/question-broker.ts",
+      content: 'import type {\n  HttpRoute,\n} from "../api/http-route.ts";\n',
+    };
+    const exempted = {
+      path: "hub/src/board/evidence-links.ts",
+      content: 'import type { HttpRoute } from "../api/http-route.ts";\n',
+    };
+    const unexemptedInSameFile = {
+      path: "hub/src/board/evidence-links.ts",
+      content: 'import type { HttpRoute } from "../api/http-route.ts";\nimport { startServer } from "../api/server.ts";\n',
+    };
+    expect(checkImports([ok, exempted], r)).toEqual([]);
+    const [p] = checkImports([bad], r);
+    expect(p!.message).toContain(bad.path);
+    expect(p!.message).toContain("../api/http-route.ts");
+    expect(p!.message).toContain("hub/src/api/");
+    const [p2] = checkImports([unexemptedInSameFile], r);
+    expect(p2!.message).toContain("../api/server.ts");
+  });
+
+  test("gpui/src/protocol no usa crate::ui ni crate::state", () => {
+    const r = rule("gpui-protocol-boundary");
+    const ok = {
+      path: "gpui/src/protocol/board.rs",
+      content: "// independent from crate::ui and crate::state\nuse super::models::Usage;\nuse crate::protocol::{ui};\nuse serde::Deserialize;\n",
+    };
+    const badDirect = {
+      path: "gpui/src/protocol/board.rs",
+      content: "use crate::ui::theme::Color;\n",
+    };
+    const badGrouped = {
+      path: "gpui/src/protocol/mod.rs",
+      content: "use crate::{\n    protocol::Card,\n    state::AppState,\n};\n",
+    };
+    expect(checkImports([ok], r)).toEqual([]);
+    const [p1, p2] = checkImports([badDirect, badGrouped], r);
+    expect(p1!.message).toContain(badDirect.path);
+    expect(p1!.message).toContain("crate::ui::theme::Color");
+    expect(p1!.message).toContain("Move UI/state logic");
+    expect(p2!.message).toContain("crate::state::AppState");
   });
 });
