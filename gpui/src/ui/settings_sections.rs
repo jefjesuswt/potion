@@ -9,9 +9,9 @@ use crate::ui::chat::model_labels::provider_label;
 use crate::ui::kit::{page_section, pill, pill_button, segment, setting_row, soon_tag, PillSize, PillVariant, SegmentLook, Tone};
 use crate::ui::mascot::persona_mascot;
 use crate::ui::settings::SettingsHost;
+use crate::ui::settings_knowledge::render_knowledge_section;
 use crate::ui::settings_pairing::pairing_section;
 use crate::ui::sidebar_state::role_label;
-use gpui_kit::component::input::Textarea;
 use gpui_kit::{div, px, AnyElement, Context, IntoElement, ParentElement, SharedString, Styled};
 
 fn value(text: impl Into<SharedString>, c: PotionColors) -> Option<AnyElement> {
@@ -40,26 +40,7 @@ pub fn render_section<V: SettingsHost>(host: &V, state: &AppState, section: Sett
     let dark = state.dark_mode;
     let c = theme_colors(dark);
     match section {
-        SettingsSection::You => {
-            let inputs = host.settings_inputs();
-            vec![page_section(
-                "About you (USER.md)",
-                Some("Every persona reads this: who you are, your preferences and habits. They add to it as they learn; the limit makes them keep only what matters."),
-                vec![div()
-                    .py(px(12.0))
-                    .flex()
-                    .flex_col()
-                    .gap(px(10.0))
-                    .child(Textarea::new(&inputs.user_profile).h(px(180.0)))
-                    .child(div().flex().justify_end().child(
-                        pill_button("save_user_btn", tr("Save"), PillVariant::Primary)
-                            .on_click(cx.listener(|v, _, w, cx| v.on_save_user(w, cx))),
-                    ))
-                    .into_any_element()],
-                c,
-            )
-            .into_any_element()]
-        }
+        SettingsSection::Knowledge => render_knowledge_section(host, state, cx),
         SettingsSection::General => {
             let now = crate::theme::pref::current();
             let theme = choices("theme_choice", ThemePref::ALL.map(|p| (tr(p.label()), p == now)), |v: &mut V, ix, cx| {

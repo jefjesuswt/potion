@@ -2,12 +2,12 @@ use crate::i18n::tr;
 use crate::protocol::memory::{MemoryProposal, MemoryProposalDecision};
 use crate::state::app_state::AppState;
 use crate::theme::theme_colors;
-use crate::ui::kit::{card, empty_state, page, page_header, page_scroll, pill_button, PillVariant};
-use gpui_kit::component::button::{Button, ButtonVariants};
+use crate::ui::kit::{card, empty_hint, pill_button, section_label, PillVariant};
 use gpui_kit::component::label::Label;
+use gpui_kit::component::Sizable;
 use gpui_kit::{
-    div, px, Context, FontWeight, InteractiveElement, IntoElement, ParentElement, SharedString,
-    Styled,
+    div, px, AnyElement, Context, FontWeight, InteractiveElement, IntoElement, ParentElement,
+    SharedString, Styled,
 };
 
 pub trait MemoryHost: Sized + 'static {
@@ -20,9 +20,18 @@ pub trait MemoryHost: Sized + 'static {
     );
 }
 
-pub const MEMORY_EMPTY_TITLE: &str = "No pending learnings";
+pub const MEMORY_EMPTY_TITLE: &str = "No learnings to review";
 
-pub fn render_memory_area<V: MemoryHost>(
+/// True when the hub rejected an approval because the persona's MEMORY.md hit `MEMORY_MAX`.
+pub fn is_memory_full_error(msg: &str) -> bool {
+    let low = msg.to_lowercase();
+    low.contains("memory.md is full")
+        || low.contains("memory_max")
+        || low.contains("la memoria no cabe")
+}
+
+/// "Learnings to review" section embedded in Settings → Knowledge.
+pub fn render_proposals_section<V: MemoryHost>(
     host: &V,
     state: &AppState,
     cx: &mut Context<V>,
@@ -30,14 +39,11 @@ pub fn render_memory_area<V: MemoryHost>(
     let c = theme_colors(state.dark_mode);
     let pending: Vec<&MemoryProposal> = state.phase4.pending_proposals().collect();
 
-    let list: gpui_kit::AnyElement = if pending.is_empty() {
-        empty_state(
-            "memory_proposals_empty",
-            Some(tr(MEMORY_EMPTY_TITLE)),
-            tr("When a session ends, personas with reflect turned on propose lines for their MEMORY.md. Approve or reject each one here before it's saved. Look for learnings runs it now."),
-            c,
-        )
-        .into_any_element()
+    let body: AnyElement = if pending.is_empty() {
+        div()
+            .py(px(12.0))
+            .child(empty_hint(tr(MEMORY_EMPTY_TITLE), c).text_sm().id("memory_proposals_empty"))
+            .into_any_element()
     } else {
         let mut rows = Vec::with_capacity(pending.len());
         for proposal in pending {
@@ -45,6 +51,7 @@ pub fn render_memory_area<V: MemoryHost>(
         }
         div()
             .id("memory_proposals_list")
+            .py(px(8.0))
             .flex()
             .flex_col()
             .gap(px(8.0))
@@ -52,26 +59,37 @@ pub fn render_memory_area<V: MemoryHost>(
             .into_any_element()
     };
 
-    page(c)
+    let header = div()
+        .flex()
+        .items_center()
+        .justify_between()
+        .gap(px(8.0))
+        .px(px(4.0))
+        .child(section_label(tr("Learnings to review"), true, c))
         .child(
-            page_header(tr("Memory"), Some(tr("Proposals for each persona's MEMORY.md")), c).child(
-                pill_button("memory_reflect_run", tr("Look for learnings"), PillVariant::Primary)
-                    .px(px(16.0))
-                    .on_click(cx.listener(|view, _, _, cx| view.on_run_reflect(cx))),
-            ),
-        )
-        .children(
-            state
-                .phase4
-                .memory_error
-                .as_ref()
-                .map(|error| Label::new(error.clone()).id("memory_proposals_error").text_color(c.err)),
-        )
+            pill_button("memory_reflect_run", tr("Look for learnings"), PillVariant::Outline)
+                .small()
+                .on_click(cx.listener(|view, _, _, cx| view.on_run_reflect(cx))),
+        );
+
+    div()
+        .flex()
+        .flex_col()
+        .gap(px(8.0))
+        .child(header)
         .child(
-            page_scroll("memory_scroll")
-                .px(px(32.0))
-                .pb(px(16.0))
-                .child(list),
+            card(c.surface, 20.0, 16.0, false, c)
+                .py(px(4.0))
+                .gap(px(8.0))
+                .children(state.phase4.memory_error.as_ref().map(|error| {
+                    div().pt(px(8.0)).child(
+                        Label::new(error.clone())
+                            .id("memory_proposals_error")
+                            .text_sm()
+                            .text_color(c.err),
+                    )
+                }))
+                .child(body),
         )
 }
 
@@ -102,7 +120,12 @@ fn proposal_row<V: MemoryHost>(
                 .flex()
                 .gap(px(6.0))
                 .child(
-                    Button::new(SharedString::from(format!("memory_approve_{approve_id}"))).primary().label(tr("Approve"))
+                    pill_button(
+                        SharedString::from(format!("memory_approve_{approve_id}")),
+                        tr("Approve"),
+                        PillVariant::Primary,
+                    )
+                    .small()
                     .on_click(cx.listener(move |view, _, _, cx| {
                         view.on_resolve_proposal(
                             approve_id.clone(),
@@ -112,14 +135,19 @@ fn proposal_row<V: MemoryHost>(
                     })),
                 )
                 .child(
-                    Button::new(SharedString::from(format!("memory_reject_{reject_id}"))).danger().label(tr("Reject"))
-                        .on_click(cx.listener(move |view, _, _, cx| {
-                            view.on_resolve_proposal(
-                                reject_id.clone(),
-                                MemoryProposalDecision::Reject,
-                                cx,
-                            );
-                        })),
+                    pill_button(
+                        SharedString::from(format!("memory_reject_{reject_id}")),
+                        tr("Reject"),
+                        PillVariant::Danger,
+                    )
+                    .small()
+                    .on_click(cx.listener(move |view, _, _, cx| {
+                        view.on_resolve_proposal(
+                            reject_id.clone(),
+                            MemoryProposalDecision::Reject,
+                            cx,
+                        );
+                    })),
                 ),
         )
 }
