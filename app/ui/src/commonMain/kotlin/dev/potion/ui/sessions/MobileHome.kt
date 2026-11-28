@@ -85,6 +85,8 @@ fun MobileHome(
     tasks: @Composable () -> Unit = {},
     /** El botón de arriba a la izquierda: tú, es decir, Settings. */
     onSettings: () -> Unit,
+    /** Rutinas programadas (docs/features/rutinas.md). */
+    onRoutines: () -> Unit = {},
     /** Galería de artefactos (docs/features/browser.md). */
     onArtifacts: () -> Unit,
     /** Un chat nuevo con la persona (tocar su mascota). */
@@ -113,6 +115,8 @@ fun MobileHome(
             ExpandingSearch(searching, search, onSearch, { searching = it; if (!it) onSearch("") }, Modifier.weight(1f))
             Box(Modifier.width(10.dp))
             if (!searching) {
+                CircleButton(PotionIcons.Clock, "Routines", onRoutines)
+                Box(Modifier.width(10.dp))
                 CircleButton(PotionIcons.File, "Artifacts", onArtifacts)
                 Box(Modifier.width(10.dp))
             }

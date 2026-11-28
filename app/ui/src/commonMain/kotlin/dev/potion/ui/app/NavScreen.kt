@@ -15,6 +15,7 @@ import dev.potion.ui.board.BoardRoute
 import dev.potion.ui.components.LocalActions
 import dev.potion.shared.protocol.ModelOption
 import dev.potion.ui.pairing.PairDeviceDialog
+import dev.potion.ui.routines.RoutinesScreen
 import dev.potion.ui.settings.HubInfo
 import dev.potion.ui.settings.PermissionsScreen
 import dev.potion.ui.settings.SettingsDialog
@@ -54,6 +55,14 @@ internal fun NavScreen(
                 questions = questionSets.filter { it.status == dev.potion.shared.protocol.QuestionSetStatus.Pending },
             )
         }
+        NavItem.Routines -> RoutinesScreen(
+            repo = graph.routines,
+            personas = personas,
+            recentFolders = recentFolders,
+            wide = wide,
+            onOpenSession = onOpenSession,
+            onBack = onBack,
+        )
         NavItem.Artifacts -> {
             var open by remember { mutableStateOf<dev.potion.shared.protocol.Artifact?>(null) }
             val dirs = remember(sessions) { sessions.map { it.projectDir }.distinct() }
@@ -86,7 +95,7 @@ internal fun NavScreen(
 
 /** La sección del panel de ajustes que abre cada entrada del pie; null = es una pantalla propia. */
 internal fun NavItem.settingsSection(): SettingsSection? = when (this) {
-    NavItem.Board, NavItem.Permissions, NavItem.Artifacts -> null
+    NavItem.Board, NavItem.Permissions, NavItem.Routines, NavItem.Artifacts -> null
     NavItem.Evals -> SettingsSection.Evals
     NavItem.Skills -> SettingsSection.Skills
     NavItem.Settings -> SettingsSection.General

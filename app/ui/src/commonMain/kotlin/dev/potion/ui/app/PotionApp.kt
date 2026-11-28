@@ -313,6 +313,7 @@ private fun Workspace(graph: PotionGraph, connection: ConnectionState) {
                     groups, personas, search, { search = it }, pendingBySession,
                     attention = { AttentionStrip(badges, ::pick) }, fab = { BoardFab(badges.toConfirm, { pick(NavItem.Board) }) }, tasks = { dev.potion.ui.terminal.BackgroundTasksSection(graph.tasks, graph.sessions) },
                     onSettings = { pick(NavItem.Settings) },
+                    onRoutines = { pick(NavItem.Routines) },
                     onArtifacts = { pick(NavItem.Artifacts) },
                     onNewChat = { selection = Selection.Draft(it.id) },
                     onNewPersona = { drawer = SideDrawer.Persona(null) },

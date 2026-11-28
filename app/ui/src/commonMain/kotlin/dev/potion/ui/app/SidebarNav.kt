@@ -36,6 +36,7 @@ import androidx.compose.ui.semantics.contentDescription
 enum class NavItem(val label: String, val icon: ImageVector) {
     Board("Board", PotionIcons.Board),
     Permissions("Permissions", PotionIcons.Shield),
+    Routines("Routines", PotionIcons.Clock),
     Artifacts("Artifacts", PotionIcons.File),
     Evals("Evals", PotionIcons.Flask),
     Skills("Skills & MCP", PotionIcons.Plug),

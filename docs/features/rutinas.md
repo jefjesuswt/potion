@@ -7,9 +7,10 @@ Permitir crear, editar, pausar, borrar y ejecutar manualmente rutinas programada
 - `hub/src/protocol/routines.ts` — mensajes `routines.list`, `routine.save`, `routine.delete`, `routine.run`, `routine.runs` y eventos `routine.changed` / `routine.removed`.
 - `hub/src/store/routine-repository.ts`, `hub/src/routines/routine-schedule.ts` y `hub/src/routines/routine-service.ts` — persistencia SQLite (migración #7), cálculo `computeNextRun` y planificador.
 - `hub/src/coordinator/hub-toolset.ts` — herramientas MCP `routines_list`, `routine_save`, `routine_delete`, `routine_run`.
-- `app/shared/src/commonMain/kotlin/dev/potion/shared/protocol/Routine.kt` y `data/RoutineRepository.kt` — contrato y repositorio compartido (listo para Android y cliente GPUI).
+- `app/shared/src/commonMain/kotlin/dev/potion/shared/protocol/Routine.kt` y `data/RoutineRepository.kt` — contrato y repositorio compartido (Android, Compose Desktop y GPUI).
+- `app/ui/src/commonMain/kotlin/dev/potion/ui/routines/RoutinesScreen.kt`, `RoutineEditor.kt` y `RoutineRunsSection.kt` — lista, editor y corridas de rutinas en Compose Multiplatform (Android y escritorio).
 - `gpui/src/ui/routines.rs`, `gpui/src/ui/routines_editor.rs`, `gpui/src/ui/routines_runs.rs` — lista, editor y corridas de rutinas en GPUI.
-- Tests: `hub/test/routines.test.ts`, `app/shared/src/commonTest/kotlin/dev/potion/shared/RoutineRepositoryTest.kt`, `gpui/src/ui/phase4_test.rs`.
+- Tests: `hub/test/routines.test.ts`, `app/shared/src/commonTest/kotlin/dev/potion/shared/RoutineRepositoryTest.kt`, `app/desktopApp/src/test/kotlin/dev/potion/desktop/RoutinesScreenTest.kt`, `gpui/src/ui/phase4_test.rs`.
 
 ## Datos de prueba
 - Fixture en `protocol/examples/routines.json` (`rt-daily-audit` diaria 09:00 `success`, `rt-weekly-cleanup` semanal, `rt-interval-ping` por intervalo pausada con `lastStatus: "error"`).
