@@ -11,6 +11,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.isDialog
@@ -65,7 +66,7 @@ class BoardE2ETest {
                 // Arrastrar: Ready → In progress. Soltar pide el movimiento al hub.
                 val tile = onNodeWithText("Pantalla de ajustes")
                 val from = tile.fetchSemanticsNode().boundsInRoot.center
-                val to = onNodeWithText("In progress").fetchSemanticsNode().boundsInRoot.center + Offset(0f, 40f)
+                val to = onAllNodesWithText("In progress").onFirst().fetchSemanticsNode().boundsInRoot.center + Offset(0f, 40f)
                 tile.performMouseInput {
                     moveTo(center)
                     press()
@@ -76,16 +77,16 @@ class BoardE2ETest {
                 waitUntil(timeoutMillis = 10_000) { graph.board.cards.value.any { it.title == "Pantalla de ajustes" && it.status == CardStatus.InProgress } }
 
                 // El guardrail del hub: sin un PASS ajeno, Revisión → Verificado se rechaza y se explica.
-                onNodeWithText("Review").performScrollTo()
+                onAllNodesWithText("Review").onFirst().performScrollTo()
                 onNodeWithText("Drawer de personas").performClick()
-                waitText("Verdict history", 10)
+                waitText("Agent review", 10)
                 onNodeWithText("Move to…").performClick()
                 onAllNodesWithText("Verified").onLast().performClick() // el menú es otra raíz, después de la ventana
                 waitText("needs_pass", 10)
                 shot(evidence, "2-guardrail-needs_pass")
 
                 // Visor: la captura (PNG servido por el enlace firmado) y el log de decisiones como texto.
-                onNodeWithText("login-after.png").performClick()
+                onNode(hasText("login-after.png") and hasClickAction()).performClick()
                 waitDescription("login-after.png", 20)
                 shot(evidence, "3-evidencia-imagen")
                 onNodeWithText("decisions.tsv").performClick()
@@ -109,15 +110,15 @@ class BoardE2ETest {
                 onNodeWithContentDescription("Close card").performClick()
 
                 // Hecho solo lo confirmas tú: Verificado → Hecho desde la app.
-                onNodeWithText("Verified").performScrollTo()
-                onNodeWithText("ViewModel del login").performClick()
+                onNodeWithText("ViewModel del login").performScrollTo().performClick()
+                waitText("Move to…", 10)
                 onNodeWithText("Move to…").performClick()
                 onAllNodesWithText("Done").onLast().performClick()
                 waitUntil(timeoutMillis = 10_000) { graph.board.cards.value.any { it.title == "ViewModel del login" && it.status == CardStatus.Done } }
                 onNodeWithContentDescription("Close card").performClick()
 
                 // Nueva tarjeta: nace en Backlog.
-                onNodeWithText("New card").performClick()
+                onNodeWithContentDescription("New card").performClick()
                 waitText("What has to be done", 10)
                 onAllNodes(hasSetTextAction() and hasAnyAncestor(isDialog())).onFirst().performTextInput("Visor de evidencia en el móvil")
                 shotDialog(evidence, "6-nueva-tarjeta")
@@ -131,21 +132,19 @@ class BoardE2ETest {
                 onNodeWithText("Permissions").performClick()
                 waitText("Nothing is waiting for your approval.", 10)
                 shot(evidence, "7b-permisos")
-                // Evals, Skills & MCP y Settings abren el panel de ajustes, como el de Claude.
+                // Evals, Skills & MCP y Settings abren el panel de ajustes en el área principal de escritorio.
                 onNodeWithText("Evals").performClick()
-                waitText("Blind soul evals", 10)
-                onAllNodes(hasText("Skills & MCP") and hasAnyAncestor(isDialog())).onFirst().performClick()
-                waitText("MCP servers", 10)
-                shotDialog(evidence, "7c-skills-mcp")
-                onAllNodes(hasText("Personas") and hasAnyAncestor(isDialog())).onFirst().performClick()
+                waitText("BLIND SOUL EVALS", 10)
+                onAllNodesWithText("Skills & MCP").onLast().performClick()
+                waitText("MCP SERVERS", 10)
+                shot(evidence, "7c-skills-mcp")
+                onAllNodesWithText("Personas").onLast().performClick()
                 waitText("Permission mode", 10)
-                shotDialog(evidence, "7d-ajustes-personas")
-                onNodeWithContentDescription("Close settings").performClick()
-                onNodeWithText("Settings").performClick()
+                shot(evidence, "7d-ajustes-personas")
+                onAllNodesWithText("General").onLast().performClick()
                 waitText("Theme", 10)
-                shotDialog(evidence, "7d-ajustes")
-                onNodeWithContentDescription("Close settings").performClick()
-                onNode(hasSetTextAction()).performTextInput("verif")
+                shot(evidence, "7d-ajustes")
+                onAllNodes(hasSetTextAction()).onFirst().performTextInput("verif")
                 waitUntil(timeoutMillis = 5_000) { onAllNodesWithText("Kai").fetchSemanticsNodes().none { it.boundsInRoot.left < 300f } }
                 shot(evidence, "7e-busqueda")
                 onNodeWithContentDescription("Clear search").performClick()
@@ -156,7 +155,7 @@ class BoardE2ETest {
                 waitForIdle()
                 shot(evidence, "8-movil-tablero")
                 onNodeWithText("Drawer de personas").performScrollTo().performClick()
-                waitText("Verdict history", 10)
+                waitText("Agent review", 10)
                 shot(evidence, "9-movil-detalle")
             }
 

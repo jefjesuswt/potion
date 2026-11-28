@@ -13,10 +13,18 @@ Ver si una tarjeta pasó la verificación determinista del harness (`.potion/har
 - `app/ui/src/commonMain/kotlin/dev/potion/ui/panel/TerminalView.kt` — la salida del gate abierta, arriba (`gate_log`)
 - `app/shared/src/commonMain/kotlin/dev/potion/shared/protocol/Board.kt` — `GateRun`, `GateStep`, `GateStatus`
 - `gpui/src/state/pipeline.rs`, `gpui/src/ui/board/detail.rs`, `gpui/src/ui/board/tile.rs` — resumen, pasos, re-run e historial de gates en GPUI
-- tests: `app/desktopApp/src/test/kotlin/dev/potion/desktop/GateRunViewTest.kt`, `gpui/src/ui/board/board_test.rs`
+- tests: `app/desktopApp/src/test/kotlin/dev/potion/desktop/GateRunViewTest.kt`, `gpui/src/ui/board/board_test.rs`, `hub/test/gates.test.ts`
+- harness y scripts E2E del repo: `.potion/harness.json`, `hub/scripts/smoke-noclaude.ts`, `app/scripts/e2e-board.sh`
 
 ## Datos de prueba
 - Un proyecto con `.potion/harness.json` y una tarjeta en curso con owner. Mover a review lanza los gates.
+
+## Gates funcionales (E2E) en Potion
+Además de los gates estáticos (`invariants`, `hub typecheck`, `hub tests`, `app tests`, `gpui tests`), `.potion/harness.json` incluye dos gates funcionales con `on: ["review"]` que levantan el hub real **sin Claude** (sin consumo de cuota):
+- `e2e hub smoke` (`hub/scripts/smoke-noclaude.ts`): arranca `hub/src/main.ts` con un `POTION_HOME` temporal y comprueba por WebSocket `hello`, `personas.list`, `card.create`, `card.move` y `search.status`.
+- `e2e board` (`app/scripts/e2e-board.sh`, timeout `1800s`): levanta el hub real sin Claude, siembra un tablero y ejecuta `BoardE2ETest` de Compose en escritorio.
+
+`app/scripts/e2e-desktop.sh` usa Claude Haiku y consume cuota, por lo que **no** forma parte de `.potion/harness.json` y se lanza a mano cuando hace falta verificar una sesión real contra Claude.
 
 ## Estados esperados
 | # | Estado | Cómo llegar | Qué debe verse |
