@@ -123,7 +123,8 @@ fn render_item<V: ChatFeedHost>(
     match item {
         TranscriptItem::User { text, mode, .. } => {
             let bubble = user_bubble(text.clone(), 620.0, c).text_base();
-            if *mode == UserMessageMode::Steer {
+            // A queued message stops being "Queued" once a turn has ended after it: the hub has delivered it.
+            if *mode == UserMessageMode::Steer || (*mode == UserMessageMode::Queue && turn_ended_after) {
                 return bubble.into_any_element();
             }
             let can_interrupt = *mode == UserMessageMode::Queue && is_busy && !turn_ended_after;

@@ -263,3 +263,19 @@ fn tool_row_expands_shows_output_and_collapses_on_click(cx: &mut TestAppContext)
 
     assert!(view.read_with(cx, |v, _| v.expanded_tools.is_empty()));
 }
+
+#[gpui_kit::test]
+fn a_queued_message_stops_being_queued_once_a_turn_ends_after_it(cx: &mut TestAppContext) {
+    // Seen in a real session: the answer arrived but the bubble still said "Queued".
+    let items = vec![
+        TranscriptItem::User { key: "s:1".into(), text: "2+2?".into(), mode: UserMessageMode::Queue, ts: 1 },
+        TranscriptItem::TurnEnded { key: "t:1".into(), outcome: crate::protocol::session::TurnOutcome::Success, cost_usd: 0.0, ts: 2, context_tokens: 0 },
+    ];
+    let (w, _view) = open(cx, SessionState::Idle, items);
+    cx.update_window(w, |_, win, cx| {
+        let t = texts(win, cx);
+        assert!(!t.iter().any(|s| s == "Queued"), "a delivered message must not say Queued: {t:?}");
+        assert!(win.try_find(("interrupt_queued", 0usize)).is_none());
+    })
+    .unwrap();
+}
