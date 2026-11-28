@@ -4,7 +4,7 @@
  * Uso: `bun scripts/invariants.ts` desde la raíz. Sale con 1 si alguno falla.
  */
 import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, posix } from "node:path";
 import { checkHarnessMatchesCiFiles } from "./harness-matches-ci.ts";
 
 export type Problem = { rule: string; message: string };
@@ -117,6 +117,132 @@ export function checkFeatureMapDocs(docs: { path: string; content: string }[]): 
   return problems;
 }
 
+export type SourceFile = { path: string; content: string };
+
+export type ImportLang = "kotlin" | "ts" | "rust";
+
+export type ImportRule = {
+  id: string;
+  prefixes: string[];
+  lang: ImportLang;
+  isForbidden: (imp: string, filePath: string) => boolean;
+  advice: string;
+  exceptions?: Record<string, string[]>;
+};
+
+const LANG_EXT: Record<ImportLang, string> = { kotlin: ".kt", ts: ".ts", rust: ".rs" };
+
+function resolveTsImport(filePath: string, spec: string): string {
+  return spec.startsWith(".") ? posix.normalize(posix.join(posix.dirname(filePath), spec)) : spec;
+}
+
+/**
+ * Excepciones conocidas de fronteras de módulos que ya existían al activar la regla.
+ * No añadir entradas nuevas: arreglar el acoplamiento o extraer el tipo compartido.
+ */
+export const HUB_DOMAIN_API_EXCEPTIONS: Record<string, string[]> = {
+  // EvidenceLinks construye un HttpRoute del servidor HTTP (pendiente de mover el handler a hub/src/api/ o el tipo a hub/src/shared/).
+  "hub/src/board/evidence-links.ts": ["../api/http-route.ts"],
+};
+
+export const IMPORT_RULES: ImportRule[] = [
+  {
+    id: "kotlin-shared-no-ui",
+    prefixes: ["app/shared/src/"],
+    lang: "kotlin",
+    isForbidden: (imp) => /^dev\.potion\.ui(\.|$)/.test(imp),
+    advice: "app/shared/ must not depend on UI. Move shared types or logic to app/shared/ or invert the dependency.",
+  },
+  {
+    id: "kotlin-ui-no-platform",
+    prefixes: ["app/ui/src/"],
+    lang: "kotlin",
+    isForbidden: (imp) => /^dev\.potion\.(desktop|android)(\.|$)/.test(imp),
+    advice: "Common UI (app/ui/) must not depend on dev.potion.desktop or dev.potion.android. Inject platform behavior via an interface or expect/actual.",
+  },
+  {
+    id: "hub-protocol-boundary",
+    prefixes: ["hub/src/protocol/"],
+    lang: "ts",
+    isForbidden: (imp, filePath) =>
+      imp !== "zod" && !(imp.startsWith(".") && resolveTsImport(filePath, imp).startsWith("hub/src/protocol/")),
+    advice: 'hub/src/protocol/ is the wire contract and may only import from hub/src/protocol/ or "zod". Move implementation dependencies out of protocol/.',
+  },
+  {
+    id: "hub-domain-no-api",
+    prefixes: ["hub/src/board/", "hub/src/gates/", "hub/src/personas/", "hub/src/questions/"],
+    lang: "ts",
+    isForbidden: (imp, filePath) => {
+      const target = resolveTsImport(filePath, imp);
+      return target === "hub/src/api" || target.startsWith("hub/src/api/");
+    },
+    exceptions: HUB_DOMAIN_API_EXCEPTIONS,
+    advice: "Domain modules (board, gates, personas, questions) must not depend on hub/src/api/. Depend on domain interfaces or move transport wiring to hub/src/api/.",
+  },
+  {
+    id: "gpui-protocol-boundary",
+    prefixes: ["gpui/src/protocol/"],
+    lang: "rust",
+    isForbidden: (imp) => /^crate::(ui|state)(::|$)/.test(imp),
+    advice: "gpui/src/protocol/ must stay independent from crate::ui and crate::state. Move UI/state logic out of protocol/.",
+  },
+];
+
+function stripComments(content: string, includeSingleQuotes: boolean): string {
+  const re = includeSingleQuotes
+    ? /("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`)|\/\*[\s\S]*?\*\/|\/\/.*/g
+    : /("(?:\\.|[^"\\])*")|\/\*[\s\S]*?\*\/|\/\/.*/g;
+  return content.replace(re, (_, str) => str ?? "");
+}
+
+function extractImports(content: string, lang: ImportLang): string[] {
+  const clean = stripComments(content, lang === "ts");
+  const found = new Set<string>();
+  if (lang === "kotlin") {
+    for (const m of clean.matchAll(/(?:^|[;\n])\s*import\s+([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*(?:\.\*)?)/g)) found.add(m[1]!);
+  } else if (lang === "ts") {
+    for (const m of clean.matchAll(/(?:^|[;\n])\s*(?:import|export)\s+[^;="'()]+?\s+from\s*["']([^"']+)["']/g)) found.add(m[1]!);
+    for (const m of clean.matchAll(/(?:^|[;\n])\s*import\s*["']([^"']+)["']/g)) found.add(m[1]!);
+    for (const m of clean.matchAll(/\b(?:import|require)\s*\(\s*["']([^"']+)["']\s*\)/g)) found.add(m[1]!);
+  } else {
+    for (const m of clean.matchAll(/\bcrate::([A-Za-z_]\w*(?:::[A-Za-z_]\w*)*)/g)) found.add(`crate::${m[1]}`);
+    for (let i = 0; (i = clean.indexOf("crate::{", i)) !== -1; ) {
+      const boundary = i === 0 || !/\w/.test(clean[i - 1]!);
+      i += "crate::{".length;
+      if (!boundary) continue;
+      let depth = 1, top = "";
+      for (; i < clean.length && depth > 0; i++) {
+        const ch = clean[i]!;
+        if (ch === "{") depth++;
+        else if (ch === "}") depth--;
+        else if (depth === 1) top += ch;
+      }
+      for (const part of top.split(",")) {
+        const m = /^\s*([A-Za-z_]\w*(?:::[A-Za-z_]\w*)*)/.exec(part);
+        if (m) found.add(`crate::${m[1]}`);
+      }
+    }
+  }
+  return [...found];
+}
+
+/** Comprueba una regla de frontera de imports sobre los archivos fuente. */
+export function checkImports(files: SourceFile[], rule: ImportRule): Problem[] {
+  const ext = LANG_EXT[rule.lang];
+  const problems: Problem[] = [];
+  for (const file of files) {
+    if (!file.path.endsWith(ext) || !rule.prefixes.some((p) => file.path.startsWith(p))) continue;
+    const allowed = rule.exceptions?.[file.path];
+    for (const imp of extractImports(file.content, rule.lang)) {
+      if (allowed?.includes(imp)) continue;
+      if (rule.isForbidden(imp, file.path)) {
+        problems.push({ rule: rule.id, message: `${file.path} imports "${imp}". ${rule.advice}` });
+      }
+    }
+  }
+  return problems;
+}
+
 function git(args: string[]): string {
   const r = Bun.spawnSync(["git", ...args], { stdout: "pipe", stderr: "pipe" });
   return r.exitCode === 0 ? r.stdout.toString() : "";
@@ -135,7 +261,8 @@ function changesSinceMain(): Change[] {
 
 function main(): number {
   const files = git(["ls-files", "--cached", "--others", "--exclude-standard"]).split("\n").filter(isSourceFile).filter((p) => existsSync(p));
-  const sizes = files.map((path) => ({ path, lines: readFileSync(path, "utf8").split("\n").length - 1 }));
+  const sources = files.map((path) => ({ path, content: readFileSync(path, "utf8") }));
+  const sizes = sources.map(({ path, content }) => ({ path, lines: content.split("\n").length - 1 }));
   const featureDocs = git(["ls-files", "--cached", "--others", "--exclude-standard", "--", "docs/features"])
     .split("\n")
     .filter((p) => p.endsWith(".md") && !p.endsWith("/_template.md") && existsSync(p))
@@ -144,13 +271,14 @@ function main(): number {
   const netConfig = join(android, "res/xml/network_security_config.xml");
   const problems = [
     ...checkFileSizes(sizes),
+    ...IMPORT_RULES.flatMap((rule) => checkImports(sources, rule)),
     ...checkAndroidManifest(readFileSync(join(android, "AndroidManifest.xml"), "utf8"), existsSync(netConfig) ? readFileSync(netConfig, "utf8") : null),
     ...checkFeatureMap(changesSinceMain()),
     ...checkFeatureMapDocs(featureDocs),
     ...checkHarnessMatchesCiFiles(),
   ];
   for (const p of problems) console.error(`✗ [${p.rule}] ${p.message}`);
-  if (!problems.length) console.log(`✓ invariants: ${sizes.length} source files, ${featureDocs.length} feature maps, Android manifest, feature map gate, CI sync`);
+  if (!problems.length) console.log(`✓ invariants: ${sizes.length} source files, ${IMPORT_RULES.length} boundary rules, ${featureDocs.length} feature maps, Android manifest, feature map gate, CI sync`);
   return problems.length ? 1 : 0;
 }
 
