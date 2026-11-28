@@ -5,6 +5,15 @@ import type { Gate, Harness } from "./harness.ts";
 /** Lo que devuelve un comando: código de salida (null si se mató por tiempo) y su salida mezclada. */
 export type SpawnResult = { exitCode: number | null; output: string };
 
+/** Registro de un gate ejecutado, para construir el log de evidencia de la pasada. */
+export type GateLogEntry = {
+  name: string;
+  command: string;
+  exitCode: number | null;
+  durationMs: number;
+  output: string;
+};
+
 /** Lanza un comando y espera, sin bloquear el hub. Es un borde: los tests pasan uno falso. */
 export type Spawn = (cmd: string[], cwd: string, timeoutMs: number) => Promise<SpawnResult>;
 
@@ -45,14 +54,17 @@ export async function runGates(
   spawn: Spawn,
   onStep: (steps: GateStep[]) => void = () => {},
   now: () => number = Date.now,
-): Promise<{ passed: boolean; steps: GateStep[] }> {
+): Promise<{ passed: boolean; steps: GateStep[]; logs: GateLogEntry[] }> {
   const steps: GateStep[] = harness.gates.map((g) => ({ name: g.name, status: "pending" }));
+  const logs: GateLogEntry[] = [];
   for (const [i, gate] of harness.gates.entries()) {
     steps[i] = { name: gate.name, status: "running" };
     onStep([...steps]);
     const started = now();
     const r = await spawn(commandOf(gate), resolve(projectDir, gate.cwd ?? "."), gate.timeoutSec * 1000);
     const durationMs = now() - started;
+    const command = Array.isArray(gate.run) ? gate.run.join(" ") : gate.run;
+    logs.push({ name: gate.name, command, exitCode: r.exitCode, durationMs, output: r.output.slice(-OUTPUT_TAIL) });
     if (r.exitCode === 0) {
       steps[i] = { name: gate.name, status: "passed", durationMs };
       onStep([...steps]);
@@ -61,7 +73,7 @@ export async function runGates(
     const why = r.exitCode === null ? `Timed out after ${gate.timeoutSec}s.\n` : `Exit code ${r.exitCode}.\n`;
     steps[i] = { name: gate.name, status: "failed", durationMs, output: why + r.output.slice(-OUTPUT_TAIL) };
     onStep([...steps]);
-    return { passed: false, steps };
+    return { passed: false, steps, logs };
   }
-  return { passed: true, steps };
+  return { passed: true, steps, logs };
 }

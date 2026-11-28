@@ -1,13 +1,13 @@
 import { describe, expect, test } from "bun:test";
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { BoardService, GATE_HISTORY } from "../src/board/board-service.ts";
 import { reviewPrompt } from "../src/board/card-review.ts";
 import { canMove } from "../src/board/card-rules.ts";
 import { rejectionPrompt, verdictFeedback } from "../src/board/verdict-feedback.ts";
-import { GateService, MAX_TURN_FAILURES } from "../src/gates/gate-service.ts";
-import type { Spawn, SpawnResult } from "../src/gates/gate-runner.ts";
+import { GateService, MAX_PASSED_LOGS, MAX_TURN_FAILURES } from "../src/gates/gate-service.ts";
+import { OUTPUT_TAIL, type Spawn, type SpawnResult } from "../src/gates/gate-runner.ts";
 import type { Harness } from "../src/gates/harness.ts";
 import { createHubBus } from "../src/hub-events.ts";
 import type { Card } from "../src/protocol/index.ts";
@@ -18,7 +18,7 @@ const OWNER = "s-owner";
 const HUMAN = { kind: "human" } as const;
 
 /** Tablero real en memoria + GateService con huella y spawn controlados. */
-function setup(harness: Harness) {
+function setup(harness: Harness, now?: () => number) {
   const home = mkdtempSync(join(tmpdir(), "potion-stages-"));
   const bus = createHubBus();
   let fingerprint = "f1";
@@ -47,6 +47,7 @@ function setup(harness: Harness) {
     fingerprint: () => fingerprint,
     tellOwner: (sessionId, text) => told.push({ sessionId, text }),
     evidenceDir: join(home, "evidence"),
+    now,
   });
   const card = board.create({ projectDir: home, title: "Login", body: "" });
   board.assign(card.id, { ownerSessionId: OWNER });
@@ -175,6 +176,88 @@ describe("volver a correr un gate e historial", () => {
     expect(history).toHaveLength(GATE_HISTORY);
     expect(history.every((r) => r.status !== "running")).toBe(true);
     expect(history.at(-1)!.only).toBe("e2e");
+  });
+});
+
+describe("evidencia de pasadas de gates", () => {
+  test("una pasada verde adjunta un único log con todos los gates, su comando, exitCode 0, duración y final de salida", async () => {
+    let clock = 1_000;
+    const s = setup(H, () => (clock += 50));
+    s.answers.typecheck = { exitCode: 0, output: "x".repeat(OUTPUT_TAIL) + "0 type errors" };
+    s.answers.e2e = { exitCode: 0, output: "12 passed" };
+
+    await s.gates.requestReview(s.card.id, HUMAN).done;
+
+    const card = s.board.get(s.card.id);
+    expect(card.status).toBe("review");
+    expect(card.evidence).toHaveLength(1);
+    const ev = card.evidence[0]!;
+    expect(ev.kind).toBe("log");
+    expect(basename(ev.path)).toBe(`gates-passed-${card.gateRun!.startedAt}.log`);
+    expect(existsSync(ev.path)).toBe(true);
+
+    const content = readFileSync(ev.path, "utf8");
+    expect(content).toContain("=== typecheck ===");
+    expect(content).toContain("command: echo typecheck");
+    expect(content).toContain("=== e2e ===");
+    expect(content).toContain("command: echo e2e");
+    expect(content.match(/exitCode: 0/g)).toHaveLength(2);
+    expect(content.match(/durationMs: 50/g)).toHaveLength(2);
+    expect(content).toContain("0 type errors");
+    expect(content).toContain("12 passed");
+    // El principio de la salida larga queda recortado a OUTPUT_TAIL.
+    expect(content.length).toBeLessThan(OUTPUT_TAIL + 500);
+  });
+
+  test(`con ${MAX_PASSED_LOGS + 1} pasadas verdes quedan ${MAX_PASSED_LOGS} y se borran las anteriores (los fallos no se tocan)`, async () => {
+    let clock = 10_000;
+    const s = setup(H, () => (clock += 100));
+
+    // Primero un fallo: su log debe sobrevivir a la rotación de pasadas verdes.
+    s.answers.e2e = { exitCode: 1, output: "e2e boom" };
+    await s.gates.requestReview(s.card.id, HUMAN).done;
+    const failLog = s.board.get(s.card.id).evidence[0]!;
+    expect(basename(failLog.path)).toStartWith("gate-e2e-");
+
+    // Ahora 4 pasadas verdes distintas.
+    s.answers.e2e = { exitCode: 0, output: "e2e ok" };
+    const passedPaths: string[] = [];
+    for (let i = 1; i <= MAX_PASSED_LOGS + 1; i++) {
+      s.setFingerprint(`f-pass-${i}`);
+      if (s.board.get(s.card.id).status === "review") s.board.move(s.card.id, "in_progress", HUMAN);
+      await s.gates.requestReview(s.card.id, HUMAN).done;
+      passedPaths.push(s.board.get(s.card.id).evidence.at(-1)!.path);
+    }
+
+    const card = s.board.get(s.card.id);
+    const passedEvidence = card.evidence.filter((e) => basename(e.path).startsWith("gates-passed-"));
+    expect(passedEvidence).toHaveLength(MAX_PASSED_LOGS);
+    expect(passedEvidence.map((e) => e.path)).toEqual(passedPaths.slice(1));
+    expect(existsSync(passedPaths[0]!)).toBe(false);
+    for (const kept of passedPaths.slice(1)) expect(existsSync(kept)).toBe(true);
+
+    // El log del fallo sigue en la tarjeta y en disco.
+    expect(card.evidence.some((e) => e.id === failLog.id)).toBe(true);
+    expect(existsSync(failLog.path)).toBe(true);
+  });
+
+  test("una pasada fallida sigue adjuntando solo el log del gate que falló", async () => {
+    const s = setup(H);
+    s.answers.typecheck = { exitCode: 0, output: "typecheck ok" };
+    s.answers.e2e = { exitCode: 2, output: "AssertionError in e2e" };
+
+    await s.gates.requestReview(s.card.id, HUMAN).done;
+
+    const card = s.board.get(s.card.id);
+    expect(card.status).toBe("in_progress");
+    expect(card.evidence).toHaveLength(1);
+    const ev = card.evidence[0]!;
+    expect(ev.kind).toBe("log");
+    expect(basename(ev.path)).toStartWith("gate-e2e-");
+    expect(basename(ev.path)).not.toStartWith("gates-passed-");
+    const content = readFileSync(ev.path, "utf8");
+    expect(content).toContain("AssertionError in e2e");
+    expect(content).not.toContain("typecheck ok");
   });
 });
 

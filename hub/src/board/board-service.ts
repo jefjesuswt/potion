@@ -119,6 +119,15 @@ export class BoardService {
     return this.commit({ ...card, evidence: [...card.evidence, evidence] });
   }
 
+  /** Quita evidencias concretas de la tarjeta (p. ej. al rotar pasadas verdes antiguas). */
+  removeEvidence(cardId: string, evidenceIds: string[]): Card {
+    if (evidenceIds.length === 0) return this.require(cardId);
+    const card = this.require(cardId);
+    const drop = new Set(evidenceIds);
+    const evidence = card.evidence.filter((e) => !drop.has(e.id));
+    return evidence.length === card.evidence.length ? card : this.commit({ ...card, evidence });
+  }
+
   /**
    * Ruta real del archivo de una evidencia, para servirlo. Se vuelve a comprobar: el archivo
    * pudo cambiar (o volverse un enlace a otra parte) después de adjuntarlo.
