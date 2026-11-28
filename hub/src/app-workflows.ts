@@ -1,0 +1,159 @@
+import { randomBytes } from "node:crypto";
+import { join } from "node:path";
+import type { Database } from "bun:sqlite";
+import type { HubOptions } from "./app-options.ts";
+import { ArenaService } from "./board/arena-service.ts";
+import { BoardService } from "./board/board-service.ts";
+import { CardReview } from "./board/card-review.ts";
+import { EvidenceLinks } from "./board/evidence-links.ts";
+import { verdictFeedback } from "./board/verdict-feedback.ts";
+import { DebateService } from "./debates/debate-service.ts";
+import { askPersona, EvalRunner } from "./evals/eval-runner.ts";
+import { bunSpawn } from "./gates/gate-runner.ts";
+import { GateService } from "./gates/gate-service.ts";
+import { harnessFile } from "./gates/harness.ts";
+import { workspaceFingerprint } from "./gates/workspace-fingerprint.ts";
+import type { HubBus } from "./hub-events.ts";
+import { MemoryReflector } from "./personas/memory-reflector.ts";
+import type { PersonaRepository } from "./personas/persona-repository.ts";
+import type { RoleRepository } from "./roles/role-repository.ts";
+import { RoutineService } from "./routines/routine-service.ts";
+import type { RuntimeRegistry } from "./runtime/runtime-registry.ts";
+import type { SessionQueries } from "./sessions/session-queries.ts";
+import type { SessionService } from "./sessions/session-service.ts";
+import { firstUserText, SessionTitler } from "./sessions/session-titler.ts";
+import { runCommand } from "./shared/run-command.ts";
+import { CardRepository } from "./store/card-repository.ts";
+import { DebateRepository } from "./store/debate-repository.ts";
+import { MemoryProposalRepository } from "./store/memory-proposal-repository.ts";
+import { RoutineRepository } from "./store/routine-repository.ts";
+import type { SessionRepository } from "./store/session-repository.ts";
+import type { GitChanges } from "./workspace/git-changes.ts";
+import type { WorktreeManager } from "./workspace/worktree-manager.ts";
+
+export type BoardStackDeps = {
+  db: Database;
+  home: string;
+  bus: HubBus;
+  personas: PersonaRepository;
+  roles: RoleRepository;
+  runtimes: RuntimeRegistry;
+  sessionsRepo: SessionRepository;
+  sessions: SessionService;
+  sessionQueries: SessionQueries;
+  worktrees: WorktreeManager;
+  git: GitChanges;
+  gateSpawn: HubOptions["gateSpawn"];
+};
+
+/** Tablero, gates de verificación, revisión de tarjetas, arena y enlaces de evidencia. */
+export function createBoardStack(d: BoardStackDeps) {
+  const board = new BoardService({
+    cards: new CardRepository(d.db),
+    sessions: { exists: (id) => d.sessionsRepo.get(id) !== null },
+    personas: { exists: (id) => d.personas.get(id) !== null },
+    evidenceRoots: [d.home],
+    bus: d.bus,
+    gates: { check: (card) => gates.check(card) },
+  });
+  /** Encola un mensaje para el worker de una tarjeta (gate que falla, FAIL del revisor). */
+  const tellOwner = (sessionId: string, text: string) => {
+    try {
+      d.sessions.send(sessionId, text, "queue");
+    } catch (err) {
+      console.error(`[board] no se pudo avisar a la sesión ${sessionId}:`, (err as Error).message);
+    }
+  };
+  const gates = new GateService({
+    board,
+    workDir: (card) => {
+      try {
+        return card.ownerSessionId ? d.sessionQueries.projectDir(card.ownerSessionId) : card.projectDir;
+      } catch {
+        return card.projectDir; // la sesión ya no existe
+      }
+    },
+    harness: harnessFile,
+    spawn: d.gateSpawn ?? bunSpawn,
+    fingerprint: (dir) => workspaceFingerprint(dir, runCommand),
+    tellOwner,
+    evidenceDir: join(d.home, "evidence", "gates"),
+  });
+  d.bus.on("session.event", ({ sessionId, event }) => event.kind === "turn_end" && void gates.onTurnEnd(sessionId), { deferred: true });
+  verdictFeedback(d.bus, tellOwner);
+  const review = new CardReview({
+    board,
+    sessions: { start: (i, a) => d.sessions.start(i, a), projectDir: (id) => d.sessionQueries.projectDir(id) },
+    git: d.git,
+    bus: d.bus,
+  });
+  review.start();
+  const arena = new ArenaService({
+    board,
+    sessions: { start: (i, a) => d.sessions.start(i, a), stop: (id) => d.sessions.stop(id) },
+    worktrees: d.worktrees,
+    gates: (dir, card) => gates.probe(card, dir),
+    git: d.git,
+    ask: (judgeId, prompt) => askPersona(d.personas.get(judgeId), prompt, d.runtimes, d.roles),
+    defaultJudge: () => d.personas.list().find((p) => p.role === "revisor")?.id,
+    bus: d.bus,
+  });
+  arena.start();
+  // ponytail: secreto por proceso; al reiniciar el hub caducan los enlaces (duran 15 min de todos modos).
+  const evidenceLinks = new EvidenceLinks({ board, secret: randomBytes(32).toString("hex") });
+  return { board, gates, review, arena, evidenceLinks };
+}
+
+export type TeamServicesDeps = {
+  db: Database;
+  home: string;
+  bus: HubBus;
+  personas: PersonaRepository;
+  roles: RoleRepository;
+  runtimes: RuntimeRegistry;
+  sessionsRepo: SessionRepository;
+  sessions: SessionService;
+  sessionQueries: SessionQueries;
+  titleModels: HubOptions["titleModels"];
+  reflectAsk: HubOptions["reflectAsk"];
+};
+
+/** Titulador de sesiones, evals, debates, rutinas programadas y reflector de memoria. */
+export function createTeamServices(d: TeamServicesDeps) {
+  const titler = new SessionTitler({
+    sessions: d.sessionsRepo,
+    runtimes: d.runtimes,
+    personas: d.personas,
+    firstMessage: (id) => firstUserText(d.sessionQueries.history(id)),
+    bus: d.bus,
+    models: d.titleModels ?? [],
+  });
+  d.bus.on("session.event", ({ sessionId, event }) => event.kind === "turn_end" && void titler.onTurnEnd(sessionId), { deferred: true });
+  const evals = new EvalRunner({ personas: d.personas, roles: d.roles, runtimes: d.runtimes, storeDir: join(d.home, "evals") });
+  const debates = new DebateService({
+    sessions: { start: (i, a) => d.sessions.start(i, a), send: (id, text, mode, a) => d.sessions.send(id, text, mode, a) },
+    members: (ids) => ids.flatMap((id) => d.personas.get(id) ?? []).map((p) => ({ id: p.id, name: p.name, role: p.role })),
+    bus: d.bus,
+    store: new DebateRepository(d.db),
+  });
+  debates.start();
+  const routines = new RoutineService({
+    store: new RoutineRepository(d.db),
+    personas: { exists: (id) => d.personas.get(id) !== null },
+    sessions: { start: (i, a) => d.sessions.start(i, a) },
+    bus: d.bus,
+  });
+  routines.start();
+  const reflector = new MemoryReflector({
+    store: new MemoryProposalRepository(d.db),
+    personas: d.personas,
+    sessions: d.sessionsRepo,
+    history: (id) => d.sessionQueries.history(id),
+    runtimes: d.runtimes,
+    bus: d.bus,
+    models: d.titleModels ?? (d.reflectAsk ? [{ runtime: "claude", model: "haiku" }] : []),
+    ask: d.reflectAsk,
+  });
+  d.bus.on("session.status", ({ sessionId, state }) => state === "stopped" && void reflector.onSessionStopped(sessionId), { deferred: true });
+  return { evals, debates, routines, reflector };
+}

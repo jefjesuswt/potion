@@ -89,7 +89,7 @@ mod tests {
 
     #[test]
     fn every_spanish_entry_differs_from_its_key() {
-        for (en, es) in es::ENTRIES.iter().chain(es::QUESTIONS).chain(es::KIT) {
+        for (en, es) in es::all() {
             assert_ne!(en, es, "untranslated entry: {en}");
         }
     }
@@ -97,7 +97,7 @@ mod tests {
     #[test]
     fn every_key_is_translated_once() {
         let mut seen = std::collections::HashSet::new();
-        for (en, _) in es::ENTRIES.iter().chain(es::QUESTIONS).chain(es::KIT) {
+        for (en, _) in es::all() {
             assert!(seen.insert(*en), "key listed twice: {en}");
         }
     }
