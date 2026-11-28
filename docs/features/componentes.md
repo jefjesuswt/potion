@@ -39,6 +39,14 @@ Cada cliente tiene un test que lee el código fuente y falla si reaparecen los p
 | Burbujas del chat | `UserBubble`, `AgentBubble` | `kit::user_bubble`, `kit::agent_bubble` | texto o markdown, ancho máximo |
 | Barra de progreso | `ProgressBar` | `kit::progress` | fracción, color, alto |
 
+## Estados esperados
+| # | Estado | Cómo llegar | Qué debe verse (test tag / texto) |
+|---|---|---|---|
+| 1 | Pantallas conformes | Todas las pantallas usan componentes de `components/` (Compose) y `ui::kit` (GPUI) | `ComponentRuleTest` y `kit_rule_test` pasan en verde sin violaciones |
+| 2 | Componente a mano en Compose | Dibujar a mano un patrón cubierto (`DropdownMenu`, `OutlinedTextField`, `ModalBottomSheet`, `IconButton`, `bubbleMe`, fondo de tono, tarjeta interior, pastilla o ancho `760.dp`) fuera de `components/` y `theme/` | `ComponentRuleTest.screensUseTheSharedComponents` falla indicando archivo, línea y el componente compartido que debe usarse |
+| 3 | Componente a mano en GPUI | Dibujar a mano un patrón cubierto (`rounded(px(999.0))`, `fn pill(`, `fn chip(`, `fn icon_button(`, `fn empty_state(`, `max_w(px(860.0))`, `bg(c.bubble_me)`, `.label("✕")`) fuera de `ui/kit/` | `kit_rule_test::screens_use_the_kit_instead_of_hand_made_components` falla indicando archivo, línea y la función de `ui::kit` que debe usarse |
+| 4 | Regla descalibrada | Una regex de `ComponentRuleTest` deja de detectar su ejemplo manual o genera falso positivo con el componente compartido | `ComponentRuleTest.everyRuleCatchesItsPattern` falla señalando la regla rota |
+
 ## Textos
 Todo texto visible pasa por `tr()` en GPUI. Ninguna pantalla lleva el español escrito a mano.
 
