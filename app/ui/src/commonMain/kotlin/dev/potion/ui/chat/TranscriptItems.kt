@@ -1,5 +1,8 @@
 package dev.potion.ui.chat
 
+import dev.potion.ui.components.Tone
+import dev.potion.ui.components.Banner
+import dev.potion.ui.components.UserBubble
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -10,8 +13,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -30,6 +31,7 @@ import dev.potion.shared.protocol.SessionEvent.TurnEnd.Outcome
 import dev.potion.shared.protocol.SessionEvent.UserMessage.Mode
 import dev.potion.shared.transcript.TranscriptItem
 import dev.potion.ui.markdown.MarkdownText
+import dev.potion.ui.components.StatusDot
 import dev.potion.ui.theme.Potion
 import dev.potion.ui.theme.PotionShapes
 import dev.potion.ui.theme.monoFamily
@@ -38,7 +40,7 @@ import dev.potion.ui.theme.monoFamily
 @Composable
 fun TranscriptRow(item: TranscriptItem) {
     when (item) {
-        is TranscriptItem.User -> UserBubble(item)
+        is TranscriptItem.User -> UserMessage(item)
         is TranscriptItem.Agent -> AgentText(item)
         is TranscriptItem.Tool -> ToolRow(item)
         is TranscriptItem.TurnEnded -> TurnEndRow(item)
@@ -47,21 +49,12 @@ fun TranscriptRow(item: TranscriptItem) {
 }
 
 @Composable
-private fun UserBubble(item: TranscriptItem.User) {
-    val c = Potion.colors
+private fun UserMessage(item: TranscriptItem.User) {
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
         if (item.mode != Mode.Steer) {
             Text(if (item.mode == Mode.Queue) "Queued" else "Interrupt", style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(end = 6.dp, bottom = 2.dp))
         }
-        SelectionContainer {
-            MarkdownText(
-                item.text,
-                color = c.onBubbleMe,
-                style = MaterialTheme.typography.bodyLarge,
-                fillWidth = false,
-                modifier = Modifier.widthIn(max = 560.dp).background(c.bubbleMe, PotionShapes.lg).padding(horizontal = 14.dp, vertical = 10.dp),
-            )
-        }
+        UserBubble(item.text, markdown = true)
     }
 }
 
@@ -136,18 +129,7 @@ private fun TurnEndRow(item: TranscriptItem.TurnEnded) {
 
 @Composable
 private fun FailureRow(item: TranscriptItem.Failure) {
-    val c = Potion.colors
-    Text(
-        "Error: ${item.message}",
-        color = c.err,
-        style = MaterialTheme.typography.bodyMedium,
-        modifier = Modifier.fillMaxWidth().background(c.errBg, PotionShapes.sm).padding(12.dp),
-    )
-}
-
-@Composable
-fun StatusDot(color: androidx.compose.ui.graphics.Color, modifier: Modifier = Modifier) {
-    Box(modifier.size(8.dp).background(color, CircleShape))
+    Banner(Tone.Err, text = "Error: ${item.message}")
 }
 
 /** "$0.12"; por debajo de un céntimo, "<$0.01". */

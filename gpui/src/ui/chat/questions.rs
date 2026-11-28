@@ -1,16 +1,16 @@
 //! Agent question sets in the chat (docs/features/clarify.md): a native form while pending, read-only after.
-use super::question_block::{chip, pending_question, readonly_question};
+use super::question_block::{pending_question, readonly_question};
 use super::question_inputs::QuestionInputs;
 use crate::i18n::{fill, tr};
 use crate::protocol::persona::PersonaSummary;
 use crate::protocol::questions::{QuestionSet, QuestionSetStatus};
 use crate::state::questions_state::QuestionsState;
 use crate::theme::theme_colors;
+use crate::ui::kit::{page_section, pill, pill_button, section_label, setting_row, PillSize, PillVariant, Tone};
 use crate::ui::mascot::persona_mascot;
 use crate::ui::request_card::RequestCard;
-use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::label::Label;
-use gpui_kit::{div, px, AnyElement, Context, FontWeight, IntoElement, ParentElement, SharedString, Styled, Window};
+use gpui_kit::{px, AnyElement, Context, IntoElement, SharedString, Styled, Window};
 use std::collections::HashMap;
 
 pub trait QuestionsHost: Sized + 'static {
@@ -22,6 +22,7 @@ pub trait QuestionsHost: Sized + 'static {
 
 /// Permissions page: every pending set, with a button to its chat (so questions are findable from anywhere).
 pub fn questions_waiting_section<V: QuestionsHost>(state: &crate::state::app_state::AppState, dark: bool, cx: &mut Context<V>) -> Option<gpui_kit::Div> {
+    let c = theme_colors(dark);
     let rows: Vec<AnyElement> = state
         .questions
         .pending()
@@ -30,15 +31,12 @@ pub fn questions_waiting_section<V: QuestionsHost>(state: &crate::state::app_sta
             let detail = format!("{persona} · {}", fill(tr("{} questions"), &[&set.open_questions().count().to_string()]));
             let title = set.title.clone().unwrap_or_else(|| tr("Questions for you").to_string());
             let id = set.id.clone();
-            let open = Button::new(SharedString::from(format!("open_questions_{}", set.id)))
-                .outline()
-                .rounded(px(999.0))
-                .label(tr("Answer"))
+            let open = pill_button(SharedString::from(format!("open_questions_{}", set.id)), tr("Answer"), PillVariant::Outline)
                 .on_click(cx.listener(move |v, _, window, cx| v.on_open_questions(id.clone(), window, cx)));
-            crate::ui::phase4_layout::setting_row(title, Some(detail.into()), Some(open.into_any_element()), dark)
+            setting_row(title, Some(detail.into()), Some(open.into_any_element()), c)
         })
         .collect();
-    (!rows.is_empty()).then(|| crate::ui::phase4_layout::page_section("Questions waiting", None, rows, dark))
+    (!rows.is_empty()).then(|| page_section("Questions waiting", None, rows, c))
 }
 
 /// The cards of one session. Pending ones are pinned above the composer (they need you now, like permissions);
@@ -87,13 +85,13 @@ pub fn question_cards<V: QuestionsHost>(
     cards
 }
 
-fn status_chip(status: QuestionSetStatus, dark: bool) -> gpui_kit::Div {
-    let c = theme_colors(dark);
-    match status {
-        QuestionSetStatus::Pending => chip("Waiting for your answer", c.warn, c.warn_bg),
-        QuestionSetStatus::Answered => chip("Answered", c.ok, c.ok_bg),
-        QuestionSetStatus::Expired => chip("Expired", c.muted, c.surface3),
-    }
+fn status_pill(status: QuestionSetStatus, dark: bool) -> gpui_kit::Div {
+    let (text, tone) = match status {
+        QuestionSetStatus::Pending => ("Waiting for your answer", Tone::Warn),
+        QuestionSetStatus::Answered => ("Answered", Tone::Ok),
+        QuestionSetStatus::Expired => ("Expired", Tone::Neutral),
+    };
+    pill(tr(text), tone, PillSize::Small, theme_colors(dark))
 }
 
 pub fn question_card<V: QuestionsHost>(
@@ -117,7 +115,7 @@ pub fn question_card<V: QuestionsHost>(
     for q in &set.questions {
         if let Some(g) = q.group.as_deref().filter(|g| Some(*g) != group) {
             group = Some(g);
-            body.push(div().pt(px(6.0)).pl(px(4.0)).child(Label::new(SharedString::from(g.to_uppercase())).text_xs().font_weight(FontWeight::SEMIBOLD).text_color(c.muted)).into_any_element());
+            body.push(section_label(g.to_string(), true, c).pt(px(6.0)).pl(px(4.0)).into_any_element());
         }
         body.push(if pending && q.decided.is_none() {
             pending_question(&set.id, q, &state.chosen(&set.id, q), inputs, dark, cx)
@@ -127,7 +125,7 @@ pub fn question_card<V: QuestionsHost>(
     }
 
     let summary = fill(tr("{} questions"), &[&open.to_string()]);
-    let mut card = RequestCard::new(format!("questions_card_{}", set.id), title, pending).status(status_chip(set.status, dark));
+    let mut card = RequestCard::new(format!("questions_card_{}", set.id), title, pending).status(status_pill(set.status, dark));
     if let Some(p) = persona {
         card = card.leading(persona_mascot(p, 28.0, dark, None));
     }
@@ -138,11 +136,8 @@ pub fn question_card<V: QuestionsHost>(
     if pending {
         let set_id = set.id.clone();
         card = card.action(
-            Button::new(SharedString::from(format!("questions_submit_{set_id}")))
-                .primary()
-                .rounded(px(999.0))
+            pill_button(SharedString::from(format!("questions_submit_{set_id}")), tr("Send answers"), PillVariant::Primary)
                 .px(px(16.0))
-                .label(tr("Send answers"))
                 .on_click(cx.listener(move |v, _, window, cx| v.on_submit_questions(set_id.clone(), window, cx))),
         );
     }

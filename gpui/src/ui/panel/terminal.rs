@@ -3,6 +3,7 @@ use super::ansi::{keystroke_to_ansi, vt_color};
 use crate::protocol::terminal::TaskStatus;
 use crate::state::panel_state::PanelState;
 use crate::theme::theme_colors;
+use crate::ui::kit::card;
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::label::Label;
 use gpui_kit::{
@@ -169,16 +170,9 @@ fn render_task_output<V: TerminalHost>(
     let tid_stop = tid.clone();
 
     Some(
-        div()
+        card(c.surface2, 10.0, 10.0, true, c)
             .id("task_output")
             .max_h(px(200.0))
-            .p(px(10.0))
-            .rounded(px(10.0))
-            .bg(c.surface2)
-            .border_1()
-            .border_color(c.border)
-            .flex()
-            .flex_col()
             .gap(px(6.0))
             .child(
                 div()
@@ -189,7 +183,7 @@ fn render_task_output<V: TerminalHost>(
                     .children(running.then(|| {
                         Button::new("stop_task_btn")
                             .danger()
-                            .label("Detener")
+                            .label(tr("Stop"))
                             .on_click(cx.listener(move |v, _, _, cx| {
                                 v.on_stop_task(sid_stop.clone(), tid_stop.clone(), cx);
                             }))

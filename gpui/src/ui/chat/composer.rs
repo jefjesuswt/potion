@@ -4,6 +4,8 @@ use crate::protocol::models::SessionSettings;
 use crate::protocol::persona::{ModelOption, SlashCommand};
 use crate::theme::theme_colors;
 use crate::ui::icons::icon;
+use crate::ui::kit::{composer_shell, icon_button, IconFill, READING_WIDTH};
+use crate::ui::menu::menu_card;
 use gpui_kit::component::input::{InputEvent, Textarea, TextareaState};
 use gpui_kit::{
     div, px, App, AppContext, Context, Entity, InteractiveElement, IntoElement, ParentElement,
@@ -107,14 +109,7 @@ pub fn render_composer<V: ComposerHost>(
     let c = theme_colors(dark);
     let comp = host.composer();
 
-    let round = crate::ui::icons::round_icon_button;
-    let card = div()
-        .w_full()
-        .max_w(px(860.0))
-        .rounded(px(20.0))
-        .bg(c.surface2)
-        .border_1()
-        .border_color(c.border)
+    let card = composer_shell(READING_WIDTH, c)
         .px(px(8.0))
         .pt(px(6.0))
         .pb(px(8.0))
@@ -130,10 +125,10 @@ pub fn render_composer<V: ComposerHost>(
                 .child(icon("plus", 18.0, c.muted))
                 .child(div().flex_1())
                 .children(is_busy.then(|| {
-                    round("interrupt_btn", "stop", c.err_bg, c.err).on_click(cx.listener(|v, _, _, cx| v.on_interrupt_session(cx)))
+                    icon_button("interrupt_btn", "stop", 32.0, IconFill::Danger, false, c).on_click(cx.listener(|v, _, _, cx| v.on_interrupt_session(cx)))
                 }))
                 .child(
-                    round("send_btn", "send", c.primary, c.on_primary)
+                    icon_button("send_btn", "send", 32.0, IconFill::Primary, false, c)
                         .on_click(cx.listener(|v, _, window, cx| v.on_send_message(window, cx))),
                 ),
         );
@@ -148,7 +143,7 @@ pub fn render_composer<V: ComposerHost>(
         .items_center()
         .children(render_suggestions(comp, dark, cx))
         .child(card)
-        .child(div().w_full().max_w(px(860.0)).pt(px(6.0)).child(render_composer_footer(
+        .child(div().w_full().max_w(px(READING_WIDTH)).pt(px(6.0)).child(render_composer_footer(
             host,
             settings,
             models,
@@ -167,16 +162,8 @@ fn render_suggestions<V: ComposerHost>(
     let c = theme_colors(dark);
     if comp.mention_query.is_some() && !comp.file_suggestions.is_empty() {
         return Some(
-            div()
+            menu_card(c)
                 .mb(px(6.0))
-                .p(px(6.0))
-                .rounded(px(10.0))
-                .bg(c.surface2)
-                .border_1()
-                .border_color(c.border)
-                .flex()
-                .flex_col()
-                .gap(px(2.0))
                 .children(comp.file_suggestions.iter().take(6).enumerate().map(|(ix, path)| {
                     let p = path.clone();
                     div()
@@ -200,16 +187,8 @@ fn render_suggestions<V: ComposerHost>(
     }
     if comp.slash_query.is_some() && !comp.command_suggestions.is_empty() {
         return Some(
-            div()
+            menu_card(c)
                 .mb(px(6.0))
-                .p(px(6.0))
-                .rounded(px(10.0))
-                .bg(c.surface2)
-                .border_1()
-                .border_color(c.border)
-                .flex()
-                .flex_col()
-                .gap(px(2.0))
                 .children(comp.command_suggestions.iter().take(6).enumerate().map(|(ix, cmd)| {
                     let name = cmd.name.clone();
                     div()

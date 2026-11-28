@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,6 +28,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import dev.potion.shared.protocol.SendMode
 import dev.potion.ui.components.LocalActions
+import dev.potion.ui.components.IconAction
 import dev.potion.ui.components.PotionIcons
 import dev.potion.ui.components.RoundIconButton
 import dev.potion.ui.theme.Potion
@@ -68,9 +68,7 @@ fun Composer(
     SuggestingPromptField(value, { value = it }, triggers, placeholder, onEnter = { send(SendMode.Steer) }, modifier, enabled) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             // ponytail: adjuntar aún no existe en el protocolo; el botón tiene su sitio y avisa.
-            IconButton({ actions.notify("Attaching files is coming soon.") }, Modifier.size(32.dp), enabled = enabled) {
-                Icon(PotionIcons.Plus, "Attach", Modifier.size(18.dp), tint = c.muted)
-            }
+            IconAction(PotionIcons.Plus, "Attach", { actions.notify("Attaching files is coming soon.") }, size = 32.dp, enabled = enabled)
             Box(Modifier.weight(1f)) {
                 if (busy && enabled) {
                     Text(

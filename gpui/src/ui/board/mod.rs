@@ -13,9 +13,8 @@ use crate::protocol::board::CardStatus;
 use crate::protocol::models::SessionSummary;
 use crate::protocol::persona::PersonaSummary;
 use crate::state::board_state::{BoardFilter, BoardState};
-use crate::ui::chat::header::icon_button;
 use crate::theme::theme_colors;
-use gpui_kit::component::button::{Button, ButtonVariants};
+use crate::ui::kit::{card, icon_button, pill_button, segment, IconFill, PillVariant, SegmentLook};
 use gpui_kit::component::input::{Input, InputState};
 use gpui_kit::{
     div, px, Context, Entity, FontWeight, InteractiveElement, IntoElement, ParentElement,
@@ -51,7 +50,7 @@ pub fn render_board_area<V: BoardHost>(
 
     let mut col_elems = Vec::with_capacity(cols.len());
     for (ix, status) in cols.into_iter().enumerate() {
-        let (title, _, _) = status_style(status, c);
+        let (title, _) = status_style(status);
         let cards: Vec<_> = board.cards.iter().filter(|card| card.status == status && board.filter.keeps(card)).collect();
         let selected_id = board.selected_card_id.as_deref();
         let mut card_elems = Vec::with_capacity(cards.len());
@@ -94,20 +93,7 @@ pub fn render_board_area<V: BoardHost>(
     }
 
     let filter_pill = |id: &'static str, label: &'static str, f: BoardFilter, cx: &mut Context<V>| {
-        let on = board.filter == f;
-        div()
-            .id(id)
-            .px(px(14.0))
-            .py(px(6.0))
-            .rounded_full()
-            .cursor_pointer()
-            .bg(if on { c.primary } else { c.surface2 })
-            .text_sm()
-            .font_weight(FontWeight::MEDIUM)
-            .text_color(if on { c.on_primary } else { c.fg })
-            .hover(move |s| if on { s } else { s.bg(c.surface3) })
-            .on_click(cx.listener(move |v, _, _, cx| v.on_set_board_filter(f, cx)))
-            .child(label)
+        segment(id, label, board.filter == f, SegmentLook::Filled, None).on_click(cx.listener(move |v, _, _, cx| v.on_set_board_filter(f, cx)))
     };
 
     let header = div()
@@ -123,11 +109,9 @@ pub fn render_board_area<V: BoardHost>(
                 .items_center()
                 .gap(px(8.0))
                 .child(div().flex_1().min_h(px(44.0)).flex().items_center().text_2xl().font_weight(FontWeight::BOLD).text_color(c.fg).child(tr("Board")))
-                .child(icon_button("refresh_board_btn", "refresh", false, c).on_click(cx.listener(|v, _, _, cx| v.on_refresh_board(cx))))
+                .child(icon_button("refresh_board_btn", "refresh", 32.0, IconFill::Ghost, false, c).on_click(cx.listener(|v, _, _, cx| v.on_refresh_board(cx))))
                 .child(
-                    icon_button("new_card_btn", "plus", false, c)
-                        .size(px(44.0))
-                        .bg(c.surface2)
+                    icon_button("new_card_btn", "plus", 44.0, IconFill::Surface, false, c)
                         .on_click(cx.listener(|v, _, _, cx| v.on_toggle_create_card(true, cx))),
                 ),
         )
@@ -166,18 +150,15 @@ pub fn render_board_area<V: BoardHost>(
                 .flex_col()
                 .child(header)
                 .children(board.creating_card.then(|| {
-                    div()
+                    card(c.surface2, 16.0, 8.0, false, c)
                         .mx(px(32.0))
                         .mb(px(8.0))
-                        .p(px(8.0))
-                        .rounded(px(16.0))
-                        .bg(c.surface2)
-                        .flex()
+                        .flex_row()
                         .items_center()
                         .gap(px(8.0))
                         .child(div().flex_1().child(Input::new(host.new_card_title_input()).appearance(false)))
-                        .child(Button::new("create_card_go").primary().rounded(px(999.0)).label(tr("Create")).on_click(cx.listener(|v, _, window, cx| v.on_create_card(window, cx))))
-                        .child(Button::new("create_card_cancel").ghost().rounded(px(999.0)).label(tr("Cancel")).on_click(cx.listener(|v, _, _, cx| v.on_toggle_create_card(false, cx))))
+                        .child(pill_button("create_card_go", tr("Create"), PillVariant::Primary).on_click(cx.listener(|v, _, window, cx| v.on_create_card(window, cx))))
+                        .child(pill_button("create_card_cancel", tr("Cancel"), PillVariant::Ghost).on_click(cx.listener(|v, _, _, cx| v.on_toggle_create_card(false, cx))))
                 }))
                 .child(columns_row),
         )

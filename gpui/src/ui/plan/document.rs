@@ -6,12 +6,12 @@ use crate::i18n::{fill, tr};
 use crate::protocol::plan::PlanReview;
 use crate::state::plan_state::{PlanDoc, PlanMode, PlanState};
 use crate::theme::{theme_colors, PotionColors};
-use gpui_kit::component::button::{Button, ButtonVariants};
+use crate::ui::kit::{page_scroll, pill_button, segment, PillVariant, SegmentLook};
 use gpui_kit::base::Disableable;
 use gpui_kit::component::Sizable;
 use gpui_kit::component::label::Label;
 use gpui_kit::prelude::FluentBuilder;
-use gpui_kit::{div, px, AnyElement, Context, FontWeight, InteractiveElement, IntoElement, ParentElement, SharedString, StatefulInteractiveElement, Styled};
+use gpui_kit::{div, px, AnyElement, Context, FontWeight, InteractiveElement, IntoElement, ParentElement, SharedString, Styled};
 
 pub fn render_plan_document<V: PlanHost>(host: &V, plans: &PlanState, dark: bool, cx: &mut Context<V>) -> AnyElement {
     let c = theme_colors(dark);
@@ -34,7 +34,7 @@ pub fn render_plan_document<V: PlanHost>(host: &V, plans: &PlanState, dark: bool
         .bg(c.surface)
         .text_color(c.fg)
         .child(header(review, doc, plans.previous_version(), starts_with_heading(plans.text(&review.id, doc.shown)), c, cx))
-        .child(div().id("plan_doc_scroll").flex_1().min_h_0().overflow_y_scroll().px(px(14.0)).py(px(12.0)).child(body))
+        .child(page_scroll("plan_doc_scroll").px(px(14.0)).py(px(12.0)).child(body))
         .child(decision_bar(review, doc, plans.error.as_deref(), c, cx))
         .into_any_element()
 }
@@ -42,16 +42,12 @@ pub fn render_plan_document<V: PlanHost>(host: &V, plans: &PlanState, dark: bool
 fn header<V: PlanHost>(review: &PlanReview, doc: &PlanDoc, previous: Option<u32>, has_heading: bool, c: PotionColors, cx: &mut Context<V>) -> impl IntoElement {
     let versions = review.versions.iter().map(|v| {
         let n = v.version;
-        let b = Button::new(SharedString::from(format!("plan_version_{n}"))).small().rounded(px(999.0)).label(SharedString::from(format!("v{n}")));
-        let b = if n == doc.shown { b.primary() } else { b.ghost() };
-        b.on_click(cx.listener(move |v, _, _, cx| v.on_show_plan_version(n, cx)))
+        segment(SharedString::from(format!("plan_version_{n}")), SharedString::from(format!("v{n}")), n == doc.shown, SegmentLook::Ghost, None).on_click(cx.listener(move |v, _, _, cx| v.on_show_plan_version(n, cx)))
     });
     let mode_btn = |id: &'static str, label: SharedString, mode: PlanMode, enabled: bool, cx: &mut Context<V>| {
         let active = doc.mode == mode;
         let target = if active { PlanMode::Read } else { mode };
-        let b = Button::new(id).small().rounded(px(999.0)).label(label).disabled(!enabled);
-        let b = if active { b.primary() } else { b.outline() };
-        b.on_click(cx.listener(move |v, _, w, cx| v.on_set_plan_mode(target, w, cx)))
+        segment(id, label, active, SegmentLook::Outline, None).disabled(!enabled).on_click(cx.listener(move |v, _, w, cx| v.on_set_plan_mode(target, w, cx)))
     };
     let compare_label = previous.map(|p| fill(tr("Compare with v{}"), &[&p.to_string()])).unwrap_or_else(|| tr("Compare").to_string());
     div()
@@ -69,7 +65,7 @@ fn header<V: PlanHost>(review: &PlanReview, doc: &PlanDoc, previous: Option<u32>
                 .flex()
                 .items_center()
                 .gap(px(10.0))
-                .child(Button::new("plan_back").ghost().small().rounded(px(999.0)).label(tr("‹ Agent")).on_click(cx.listener(|v, _, _, cx| v.on_close_plan(cx))))
+                .child(pill_button("plan_back", tr("‹ Agent"), PillVariant::Ghost).small().on_click(cx.listener(|v, _, _, cx| v.on_close_plan(cx))))
                 .child(div().flex_1())
                 .child(status_pill(review, c)),
         )
@@ -120,18 +116,12 @@ fn decision_bar<V: PlanHost>(review: &PlanReview, doc: &PlanDoc, error: Option<&
                 .justify_end()
                 .gap(px(8.0))
                 .child(
-                    Button::new("plan_request_changes")
-                        .outline()
-                        .rounded(px(999.0))
-                        .label(SharedString::from(changes))
+                    pill_button("plan_request_changes", SharedString::from(changes), PillVariant::Outline)
                         .disabled(!review.awaiting)
                         .on_click(cx.listener(|v, _, _, cx| v.on_request_plan_changes(cx))),
                 )
                 .child(
-                    Button::new("plan_approve")
-                        .primary()
-                        .rounded(px(999.0))
-                        .label(tr("Approve"))
+                    pill_button("plan_approve", tr("Approve"), PillVariant::Primary)
                         .disabled(!review.awaiting)
                         .on_click(cx.listener(|v, _, _, cx| v.on_approve_plan(cx))),
                 ),

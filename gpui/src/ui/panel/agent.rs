@@ -11,6 +11,7 @@ use crate::state::plan_state::PlanState;
 use crate::theme::{theme_colors, PotionColors};
 use crate::ui::chat::model_labels::{mode_label, model_label, CONTEXT_WINDOW_TOKENS};
 use crate::ui::icons::icon;
+use crate::ui::kit::{card, empty_hint, progress};
 use crate::ui::plan::document::render_plan_document;
 use crate::ui::plan::status::status_pill;
 use crate::ui::sidebar_state::session_state_label;
@@ -41,7 +42,7 @@ pub fn render_agent_panel<V: PanelHost>(host: &V, o: &AgentOverview, dark: bool,
     }
     let c = theme_colors(dark);
     let Some(session) = o.session else {
-        return div().p(px(18.0)).child(Label::new(tr("Open a session to see what its agent is doing.")).text_sm().text_color(c.muted)).into_any_element();
+        return div().p(px(18.0)).child(empty_hint(tr("Open a session to see what its agent is doing."), c).text_sm()).into_any_element();
     };
     let name = o.persona.map_or(tr("Assistant"), |p| p.name.as_str()).to_string();
     let percent = (o.context_tokens * 100 / CONTEXT_WINDOW_TOKENS).min(100);
@@ -104,7 +105,7 @@ fn meter(percent: u64, c: PotionColors) -> AnyElement {
         .items_center()
         .gap(px(8.0))
         .child(Label::new(SharedString::from(format!("{percent} %"))).text_sm().text_color(c.muted))
-        .child(div().w(px(36.0)).h(px(6.0)).rounded_full().bg(c.surface3).child(div().h_full().rounded_full().bg(c.info).w(px(36.0 * percent as f32 / 100.0))))
+        .child(progress(percent as f32 / 100.0, 36.0, 6.0, c.info, c))
         .into_any_element()
 }
 
@@ -114,15 +115,10 @@ fn plan_row<V: PanelHost>(plan: Option<&PlanReview>, c: PotionColors, cx: &mut C
     };
     let id = plan.id.clone();
     let meta = fill(tr("v{} · {} comments"), &[&plan.latest_version().to_string(), &plan.comments.len().to_string()]);
-    div()
+    card(c.surface2, 12.0, 10.0, false, c)
         .id("agent_plan_row")
-        .p(px(10.0))
-        .rounded(px(12.0))
-        .bg(c.surface2)
         .cursor_pointer()
         .hover(move |d| d.bg(c.surface3))
-        .flex()
-        .flex_col()
         .gap(px(6.0))
         .child(div().flex().items_center().gap(px(10.0)).child(icon("map", 18.0, c.fg)).child(div().flex_1().min_w_0().text_sm().font_weight(FontWeight::MEDIUM).line_clamp(2).child(plan.title.clone())).child(icon("chevron-right", 16.0, c.muted)))
         .child(div().pl(px(28.0)).flex().items_center().gap(px(8.0)).child(status_pill(plan, c)).child(div().text_xs().text_color(c.muted).child(meta)))

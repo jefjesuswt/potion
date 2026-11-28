@@ -1,20 +1,15 @@
 package dev.potion.ui.chat
 
+import dev.potion.ui.components.ScreenHeader
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,7 +27,6 @@ import dev.potion.shared.protocol.PersonaSummary
 import dev.potion.shared.protocol.Quota
 import dev.potion.shared.protocol.RuntimeUsage
 import dev.potion.shared.protocol.SessionSettings
-import dev.potion.ui.components.PotionIcons
 import dev.potion.ui.persona.PersonaMascot
 import dev.potion.ui.environment.Environment
 import dev.potion.ui.environment.EnvironmentPicker
@@ -68,14 +62,11 @@ fun NewChatScreen(
     // Modelo, esfuerzo y modo de la sesión que se va a crear: los de la persona, salvo que los cambies aquí.
     var settings by remember(persona.id) { mutableStateOf(persona.defaultSettings) }
     Column(modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().height(52.dp).padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (onBack != null) IconButton(onBack) { Icon(PotionIcons.Back, "Back", Modifier.size(20.dp)) }
-            PersonaMascot(look, MascotState.Idle, 28.dp, primary = look.primary, modifier = Modifier.padding(start = if (onBack == null) 8.dp else 0.dp))
-            Text(persona.name, style = MaterialTheme.typography.titleSmall)
-            Text("/", color = Potion.colors.muted)
-            Text("New session", style = MaterialTheme.typography.bodyMedium, color = Potion.colors.muted)
-        }
-        HorizontalDivider(color = Potion.colors.border)
+        ScreenHeader(
+            persona.name, onBack, compact = true,
+            leading = { PersonaMascot(look, MascotState.Idle, 28.dp, primary = look.primary) },
+            subtitle = { Text("New session", style = MaterialTheme.typography.bodyMedium, color = Potion.colors.muted) },
+        )
         Box(Modifier.weight(1f).fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
             // Con el teclado abierto en el móvil no cabe todo: se desplaza.
             Column(Modifier.verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {

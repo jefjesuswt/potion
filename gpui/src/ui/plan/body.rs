@@ -7,6 +7,7 @@ use crate::i18n::{fill, tr};
 use crate::protocol::plan::PlanReview;
 use crate::state::plan_state::{PlanDoc, PlanMode, PlanState};
 use crate::theme::PotionColors;
+use crate::ui::kit::{loading, pill_button, PillVariant};
 use crate::ui::markdown::markdown;
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::input::Textarea;
@@ -15,13 +16,13 @@ use gpui_kit::component::Sizable;
 use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::{div, px, AnyElement, Context, FontWeight, InteractiveElement, IntoElement, ParentElement, SharedString, Styled};
 
-fn loading(c: PotionColors) -> AnyElement {
-    div().py(px(24.0)).text_sm().text_color(c.muted).child(tr("Loading the plan…")).into_any_element()
+fn loading_plan(c: PotionColors) -> AnyElement {
+    div().py(px(24.0)).child(loading(Some(tr("Loading the plan…")), c)).into_any_element()
 }
 
 /// Read mode: each block; "Comment" shows on hover only while the block has no comments.
 pub fn render_read<V: PlanHost>(host: &V, review: &PlanReview, doc: &PlanDoc, plans: &PlanState, c: PotionColors, cx: &mut Context<V>) -> AnyElement {
-    let Some(text) = plans.text(&review.id, doc.shown) else { return loading(c) };
+    let Some(text) = plans.text(&review.id, doc.shown) else { return loading_plan(c) };
     let rows = split_blocks(text).into_iter().enumerate().map(|(i, block)| {
         let threads: Vec<_> = review.comments.iter().filter(|m| m.version == doc.shown && m.block == i).collect();
         let commenting = doc.commenting == Some(i);
@@ -72,8 +73,8 @@ pub fn render_read<V: PlanHost>(host: &V, review: &PlanReview, doc: &PlanDoc, pl
 
 /// Compare mode (`plan_diff`): what changed since the previous version, then that version's comments.
 pub fn render_compare<V: PlanHost>(review: &PlanReview, doc: &PlanDoc, plans: &PlanState, c: PotionColors, cx: &mut Context<V>) -> AnyElement {
-    let Some(prev) = plans.previous_version() else { return loading(c) };
-    let (Some(old), Some(new)) = (plans.text(&review.id, prev), plans.text(&review.id, doc.shown)) else { return loading(c) };
+    let Some(prev) = plans.previous_version() else { return loading_plan(c) };
+    let (Some(old), Some(new)) = (plans.text(&review.id, prev), plans.text(&review.id, doc.shown)) else { return loading_plan(c) };
     let lines = diff_lines(old, new);
     let (added, removed) = diff_stats(&lines);
     let rows = lines.into_iter().map(|l| {
@@ -118,8 +119,8 @@ pub fn render_editor<V: PlanHost>(host: &V, c: PotionColors, cx: &mut Context<V>
                 .flex()
                 .justify_end()
                 .gap(px(8.0))
-                .child(Button::new("plan_edit_cancel").ghost().rounded(px(999.0)).label(tr("Cancel")).on_click(cx.listener(|v, _, w, cx| v.on_set_plan_mode(PlanMode::Read, w, cx))))
-                .child(Button::new("plan_edit_save").primary().rounded(px(999.0)).label(tr("Save as new version")).on_click(cx.listener(|v, _, w, cx| v.on_save_plan_edit(w, cx)))),
+                .child(pill_button("plan_edit_cancel", tr("Cancel"), PillVariant::Ghost).on_click(cx.listener(|v, _, w, cx| v.on_set_plan_mode(PlanMode::Read, w, cx))))
+                .child(pill_button("plan_edit_save", tr("Save as new version"), PillVariant::Primary).on_click(cx.listener(|v, _, w, cx| v.on_save_plan_edit(w, cx)))),
         )
         .into_any_element()
 }

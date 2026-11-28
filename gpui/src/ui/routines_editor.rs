@@ -2,7 +2,7 @@ use crate::i18n::tr;
 use crate::protocol::routine::RoutineSchedule;
 use crate::state::app_state::AppState;
 use crate::theme::theme_colors;
-use crate::ui::phase4_layout::field;
+use crate::ui::kit::field;
 use crate::ui::routines::{RoutinesHost, schedule_label};
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::input::{Input, Textarea};
@@ -29,11 +29,11 @@ pub fn routine_editor<V: RoutinesHost>(
         RoutineSchedule::Daily { .. } | RoutineSchedule::Weekly { .. } => div()
             .flex()
             .gap(px(8.0))
-            .child(field("Hora", Input::new(&inputs.routine_hour)))
-            .child(field("Minuto", Input::new(&inputs.routine_minute)))
+            .child(field("Hour", Input::new(&inputs.routine_hour)))
+            .child(field("Minute", Input::new(&inputs.routine_minute)))
             .into_any_element(),
         RoutineSchedule::Interval { .. } => {
-            field(tr("Every N minutes"), Input::new(&inputs.routine_every)).into_any_element()
+            field("Every N minutes", Input::new(&inputs.routine_every)).into_any_element()
         }
     };
 
@@ -46,8 +46,8 @@ pub fn routine_editor<V: RoutinesHost>(
         .flex_col()
         .gap(px(8.0))
         .child(Label::new(tr("Routine")).font_weight(FontWeight::SEMIBOLD))
-        .child(field("Nombre", Input::new(&inputs.routine_name)))
-        .child(field("Proyecto", Input::new(&inputs.routine_project)))
+        .child(field("Name", Input::new(&inputs.routine_name)))
+        .child(field("Project", Input::new(&inputs.routine_project)))
         .child(field("Persona", Input::new(&inputs.routine_persona)))
         .child(field("Prompt", Textarea::new(&inputs.routine_prompt)))
         .child(
@@ -56,17 +56,17 @@ pub fn routine_editor<V: RoutinesHost>(
                 .gap(px(6.0))
                 .child(
                     Button::new("routine_kind_daily")
-                        .label("daily")
+                        .label(tr("daily"))
                         .on_click(cx.listener(|view, _, _, cx| view.on_schedule_daily(cx))),
                 )
                 .child(
                     Button::new("routine_kind_weekly")
-                        .label("weekly")
+                        .label(tr("weekly"))
                         .on_click(cx.listener(|view, _, _, cx| view.on_schedule_weekly(cx))),
                 )
                 .child(
                     Button::new("routine_kind_interval")
-                        .label("interval")
+                        .label(tr("interval"))
                         .on_click(cx.listener(|view, _, _, cx| view.on_schedule_interval(cx))),
                 ),
         )
@@ -79,7 +79,7 @@ pub fn routine_editor<V: RoutinesHost>(
                 .child(
                     Switch::new("routine_editor_enabled")
                         .checked(enabled)
-                        .label("Activa")
+                        .label(tr("Enabled"))
                         .on_change(move |checked, _, cx| {
                             let _ = weak.update(cx, |view, cx| {
                                 view.on_toggle_routine_editor_enabled(*checked, cx);
@@ -95,7 +95,7 @@ pub fn routine_editor<V: RoutinesHost>(
                 .child(
                     Button::new("routine_save")
                         .primary()
-                        .label("Guardar")
+                        .label(tr("Save"))
                         .on_click(cx.listener(|view, _, window, cx| {
                             view.on_save_routine(window, cx);
                         })),
@@ -103,7 +103,7 @@ pub fn routine_editor<V: RoutinesHost>(
                 .child(
                     Button::new("routine_editor_cancel")
                         .ghost()
-                        .label("Cerrar")
+                        .label(tr("Close"))
                         .on_click(cx.listener(|view, _, _, cx| view.on_close_routine_editor(cx))),
                 ),
         )
@@ -111,7 +111,7 @@ pub fn routine_editor<V: RoutinesHost>(
             let route = id.clone();
             Button::new("routine_delete")
                 .danger()
-                .label("Borrar")
+                .label(tr("Delete"))
                 .on_click(cx.listener(move |view, _, _, cx| {
                     view.on_delete_routine(route.clone(), cx);
                 }))

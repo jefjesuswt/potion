@@ -1,8 +1,5 @@
 package dev.potion.ui.settings
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -19,7 +16,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -32,7 +28,11 @@ import dev.potion.ui.persona.PersonaMascot
 import dev.potion.ui.chat.modeLabel
 import dev.potion.ui.chat.modelLabel
 import dev.potion.ui.chat.runtimeLabel
+import dev.potion.ui.components.EmptyHint
+import dev.potion.ui.components.LabeledField
 import dev.potion.ui.components.PrimaryPill
+import dev.potion.ui.components.SegmentChip
+import dev.potion.ui.components.SegmentStyle
 import dev.potion.ui.components.SecondaryPill
 import dev.potion.ui.components.SettingRow
 import dev.potion.ui.components.SettingSwitch
@@ -41,7 +41,6 @@ import dev.potion.ui.mascot.MascotState
 import dev.potion.ui.persona.PersonaLooks
 import dev.potion.ui.persona.roleLabel
 import dev.potion.ui.theme.Potion
-import dev.potion.ui.theme.PotionShapes
 
 /**
  * Personas, como la ficha de un bot en Grok: arriba eliges a quién; debajo, su mascota grande, sus
@@ -56,7 +55,7 @@ internal fun PersonaSettings(
 ) {
     if (personas.isEmpty()) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("This hub has no personas yet.", style = MaterialTheme.typography.bodyMedium, color = Potion.colors.muted)
+            EmptyHint("This hub has no personas yet.")
             PrimaryPill("New persona", onNewPersona)
         }
         return
@@ -77,15 +76,15 @@ internal fun PersonaSettings(
         }
     }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Field("Name", p.name)
-        Field("Role", roleLabel(p.role))
+        LabeledField("Name", p.name, readOnly = true)
+        LabeledField("Role", roleLabel(p.role), readOnly = true)
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Field("Runtime", runtimeLabel(p.runtime), Modifier.weight(1f))
-            Field("Model", modelLabel(p.model, models), Modifier.weight(1f))
+            LabeledField("Runtime", runtimeLabel(p.runtime), readOnly = true, modifier = Modifier.weight(1f))
+            LabeledField("Model", modelLabel(p.model, models), readOnly = true, modifier = Modifier.weight(1f))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Field("Effort", effortLabel(p.effort), Modifier.weight(1f))
-            Field("Permission mode", modeLabel(p.permissionMode), Modifier.weight(1f))
+            LabeledField("Effort", effortLabel(p.effort), readOnly = true, modifier = Modifier.weight(1f))
+            LabeledField("Permission mode", modeLabel(p.permissionMode), readOnly = true, modifier = Modifier.weight(1f))
         }
     }
     Column {
@@ -95,31 +94,6 @@ internal fun PersonaSettings(
 
 @Composable
 private fun PersonaChip(p: PersonaSummary, selected: Boolean, onClick: () -> Unit) {
-    val c = Potion.colors
     val look = PersonaLooks.of(p)
-    Row(
-        Modifier.clip(PotionShapes.pill)
-            .background(if (selected) c.surface3 else c.surface)
-            .border(1.dp, if (selected) c.fg.copy(alpha = 0.3f) else c.border, PotionShapes.pill)
-            .clickable(role = Role.Tab, onClick = onClick)
-            .padding(start = 4.dp, end = 12.dp, top = 4.dp, bottom = 4.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        PersonaMascot(look, MascotState.Idle, 22.dp, primary = look.primary)
-        Text(p.name, style = MaterialTheme.typography.labelLarge, color = if (selected) c.fg else c.muted)
-    }
-}
-
-/** Un campo con su etiqueta encima, como en un formulario (aquí de solo lectura). */
-@Composable
-private fun Field(label: String, value: String, modifier: Modifier = Modifier) {
-    val c = Potion.colors
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(label, style = MaterialTheme.typography.labelLarge, color = c.fg)
-        Text(
-            value, style = MaterialTheme.typography.bodyMedium, color = c.fg,
-            modifier = Modifier.fillMaxWidth().background(c.surface2, PotionShapes.sm).border(1.dp, c.border, PotionShapes.sm)
-                .padding(horizontal = 12.dp, vertical = 10.dp),
-        )
-    }
+    SegmentChip(p.name, selected, style = SegmentStyle.Outline, leading = { PersonaMascot(look, MascotState.Idle, 22.dp, primary = look.primary) }, onClick = onClick)
 }

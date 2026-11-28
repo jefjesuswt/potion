@@ -1,0 +1,20 @@
+//! Shared, parameterised UI pieces: the GPUI column of `docs/features/componentes.md`. Screens build
+//! rows, cards, pills, buttons and page scaffolds with these instead of drawing them by hand;
+//! `kit_rule_test.rs` fails when the hand-made patterns come back. Missing something? Add a parameter.
+mod bubbles;
+mod buttons;
+mod card;
+mod fields;
+mod page;
+mod pill;
+mod row;
+mod states;
+
+pub use bubbles::{agent_bubble, user_bubble};
+pub use buttons::{icon_button, pill_button, segment, IconFill, PillVariant, SegmentLook};
+pub use card::{card, icon_tile};
+pub use fields::{composer_shell, field, labeled, pill_input};
+pub use page::{page, page_column, page_header, page_scroll, page_section, section, section_label, setting_row, FORM_WIDTH, READING_WIDTH};
+pub use pill::{pill, soon_tag, PillSize, Tone};
+pub use row::{list_row, row_text, Density};
+pub use states::{banner, empty_hint, empty_state, loading, progress};

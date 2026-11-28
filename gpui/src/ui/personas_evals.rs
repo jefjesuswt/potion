@@ -1,6 +1,8 @@
+use crate::i18n::{fill, tr};
 use crate::protocol::eval::EvalResult;
 use crate::state::app_state::AppState;
 use crate::theme::theme_colors;
+use crate::ui::kit::{card, empty_hint, loading};
 use gpui_kit::component::label::Label;
 use gpui_kit::{
     div, px, FontWeight, InteractiveElement, IntoElement, ParentElement, SharedString, Styled,
@@ -8,9 +10,9 @@ use gpui_kit::{
 
 pub fn eval_winner_label(eval: &EvalResult) -> String {
     if eval.winner == "tie" {
-        "Tie".to_string()
+        tr("Tie").to_string()
     } else {
-        format!("Winner: {}", eval.winner)
+        fill(tr("Winner: {}"), &[&eval.winner])
     }
 }
 
@@ -24,19 +26,16 @@ pub fn format_eval_score(score: f64) -> String {
 
 pub fn eval_section(state: &AppState) -> impl IntoElement {
     let phase = &state.phase4;
+    let c = theme_colors(state.dark_mode);
     let inner: gpui_kit::AnyElement = if phase.evals_error.is_some() {
-        Label::new("Couldn't load evals.")
+        Label::new(tr("Couldn't load evals."))
             .id("persona_evals_error")
-            .text_color(theme_colors(state.dark_mode).err)
+            .text_color(c.err)
             .into_any_element()
     } else if phase.evals_loading || phase.evals.is_none() {
-        Label::new("Loading evals…")
-            .id("persona_evals_loading")
-            .into_any_element()
+        loading(Some(tr("Loading evals…")), c).id("persona_evals_loading").into_any_element()
     } else if phase.evals.as_ref().is_some_and(|list| list.is_empty()) {
-        Label::new("No evals yet.")
-            .id("persona_evals_empty")
-            .into_any_element()
+        empty_hint(tr("No evals yet."), c).text_sm().id("persona_evals_empty").into_any_element()
     } else {
         let mut runs = Vec::new();
         for eval in phase.evals.iter().flatten().take(10) {
@@ -55,7 +54,7 @@ pub fn eval_section(state: &AppState) -> impl IntoElement {
         .flex()
         .flex_col()
         .gap(px(6.0))
-        .child(Label::new("Evals").font_weight(FontWeight::SEMIBOLD))
+        .child(Label::new(tr("Evals")).font_weight(FontWeight::SEMIBOLD))
         .child(inner)
 }
 
@@ -81,14 +80,10 @@ fn eval_run(eval: &EvalResult, dark: bool) -> impl IntoElement {
         );
     }
 
-    div()
+    let c = theme_colors(dark);
+    card(c.surface2, 10.0, 10.0, false, c)
         .id(SharedString::from(format!("eval_run_{}", eval.id)))
-        .flex()
-        .flex_col()
         .gap(px(6.0))
-        .p(px(10.0))
-        .rounded(px(10.0))
-        .bg(theme_colors(dark).surface2)
         .child(
             div()
                 .flex()

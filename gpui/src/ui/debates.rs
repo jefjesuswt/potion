@@ -2,13 +2,13 @@ use crate::i18n::tr;
 use crate::protocol::debate::Debate;
 use crate::protocol::persona::PersonaSummary;
 use crate::theme::theme_colors;
+use crate::ui::kit::{segment, SegmentLook};
 use crate::ui::mascot::persona_mascot;
 use gpui_kit::base::Disableable;
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::input::{Input, InputState};
 use gpui_kit::{
-    div, px, App, AppContext, Context, Entity, FontWeight, InteractiveElement, IntoElement,
-    ParentElement, StatefulInteractiveElement, Styled, Window,
+    div, px, App, AppContext, Context, Entity, FontWeight, IntoElement, ParentElement, Styled, Window,
 };
 use std::collections::HashSet;
 
@@ -82,18 +82,7 @@ fn render_new_debate<V: DebateHost>(
                 .children(personas.iter().enumerate().map(|(ix, p)| {
                     let pid = p.id.clone();
                     let active = draft.selected_personas.contains(&p.id);
-                    div()
-                        .id(("debate_pick", ix))
-                        .cursor_pointer()
-                        .flex()
-                        .items_center()
-                        .gap(px(6.0))
-                        .px(px(10.0))
-                        .py(px(6.0))
-                        .rounded(px(999.0))
-                        .bg(if active { c.info_bg } else { c.surface2 })
-                        .border_1()
-                        .border_color(if active { c.info } else { c.border })
+                    segment(("debate_pick", ix), p.name.clone(), active, SegmentLook::Toggle, Some(persona_mascot(p, 18.0, dark, None).into_any_element()))
                         .on_click(cx.listener(move |v, _, _, cx| {
                             let set = &mut v.debate_draft_mut().selected_personas;
                             if !set.remove(&pid) {
@@ -101,8 +90,6 @@ fn render_new_debate<V: DebateHost>(
                             }
                             cx.notify();
                         }))
-                        .child(persona_mascot(p, 18.0, dark, None))
-                        .child(div().text_xs().text_color(c.fg).child(p.name.clone()))
                 })),
         )
         .child(

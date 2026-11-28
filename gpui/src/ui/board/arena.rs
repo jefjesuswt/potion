@@ -1,16 +1,14 @@
-use crate::i18n::tr;
+use crate::i18n::{fill, tr};
 use crate::protocol::board::{ArenaStatus, Card, CardStatus};
 use crate::protocol::persona::PersonaSummary;
 use crate::state::board_state::BoardState;
 use crate::theme::theme_colors;
-use crate::ui::mascot::{persona_mascot};
+use crate::ui::kit::{self, segment, SegmentLook};
+use crate::ui::mascot::persona_mascot;
 use gpui_kit::base::Disableable;
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::label::Label;
-use gpui_kit::{
-    div, px, Context, FontWeight, InteractiveElement, IntoElement, ParentElement,
-    StatefulInteractiveElement, Styled,
-};
+use gpui_kit::{div, px, Context, FontWeight, InteractiveElement, IntoElement, ParentElement, Styled};
 
 pub trait ArenaHost: Sized + 'static {
     fn on_toggle_arena_picker(&mut self, open: bool, cx: &mut Context<Self>);
@@ -31,13 +29,7 @@ pub fn render_arena_section<V: ArenaHost>(
     let can_launch = matches!(card.status, CardStatus::Backlog | CardStatus::Ready)
         && card.arena.as_ref().is_none_or(|a| matches!(a.status, ArenaStatus::Promoted | ArenaStatus::Discarded));
 
-    let mut box_el = div()
-        .p(px(18.0))
-        .rounded(px(16.0))
-        .bg(c.surface2)
-        .flex()
-        .flex_col()
-        .gap(px(8.0));
+    let mut box_el = kit::card(c.surface2, 16.0, 18.0, false, c).gap(px(8.0));
     // Nothing to show: no arena yet and the card can't start one from its column.
     if card.arena.is_none() && !can_launch {
         return div().into_any_element();
@@ -47,21 +39,21 @@ pub fn render_arena_section<V: ArenaHost>(
         let done = arena.attempts.iter().filter(|a| a.status == "done").count();
         let total = arena.attempts.len();
         let header = match arena.status {
-            ArenaStatus::Running => format!("Arena · {done}/{total} done"),
-            ArenaStatus::Judging => "Arena · judging…".to_string(),
+            ArenaStatus::Running => fill(tr("Arena · {}/{} done"), &[&done.to_string(), &total.to_string()]),
+            ArenaStatus::Judging => tr("Arena · judging…").to_string(),
             ArenaStatus::Decided => arena
                 .winner_id
                 .as_deref()
                 .and_then(|wid| arena.attempts.iter().find(|a| a.id == wid))
-                .map(|w| format!("Arena · judge picks {}", persona_name(&w.persona_id, personas)))
-                .unwrap_or_else(|| "Arena · decided".to_string()),
+                .map(|w| fill(tr("Arena · judge picks {}"), &[persona_name(&w.persona_id, personas)]))
+                .unwrap_or_else(|| tr("Arena · decided").to_string()),
             ArenaStatus::Promoted => arena
                 .promoted_id
                 .as_deref()
                 .and_then(|pid| arena.attempts.iter().find(|a| a.id == pid))
-                .map(|w| format!("Arena · kept {}", persona_name(&w.persona_id, personas)))
-                .unwrap_or_else(|| "Arena · kept".to_string()),
-            ArenaStatus::Discarded => "Arena · discarded".to_string(),
+                .map(|w| fill(tr("Arena · kept {}"), &[persona_name(&w.persona_id, personas)]))
+                .unwrap_or_else(|| tr("Arena · kept").to_string()),
+            ArenaStatus::Discarded => tr("Arena · discarded").to_string(),
         };
         let open = !matches!(arena.status, ArenaStatus::Promoted | ArenaStatus::Discarded);
         let card_id_discard = card.id.clone();
@@ -76,23 +68,23 @@ pub fn render_arena_section<V: ArenaHost>(
                     .children(open.then(|| {
                         Button::new("arena_discard")
                             .danger()
-                            .label("Discard all")
+                            .label(tr("Discard all"))
                             .on_click(cx.listener(move |v, _, _, cx| v.on_discard_arena(card_id_discard.clone(), cx)))
                     })),
             )
             .children(arena.error.as_ref().map(|e| {
-                div().text_xs().text_color(c.warn).child(Label::new(format!("The judge didn't answer: {e}")))
+                div().text_xs().text_color(c.warn).child(Label::new(format!("{}: {e}", tr("The judge didn't answer"))))
             }))
             .children(arena.attempts.iter().map(|a| {
                 let is_winner = arena.winner_id.as_deref() == Some(a.id.as_str());
                 let cid = card.id.clone();
                 let aid = a.id.clone();
                 let gates_txt = if a.status != "done" {
-                    "Working…".to_string()
+                    tr("Working…").to_string()
                 } else if let Some(gr) = &a.gate_run {
                     crate::state::pipeline::gate_summary(gr, 0)
                 } else {
-                    "done".to_string()
+                    tr("done").to_string()
                 };
                 let diff_txt = match (a.added, a.removed) {
                     (Some(add), Some(rem)) => format!(" · +{add} −{rem}"),
@@ -100,15 +92,9 @@ pub fn render_arena_section<V: ArenaHost>(
                 };
                 let score_txt = a.score.map(|s| format!("{s:.0}/10")).unwrap_or_default();
 
-                div()
+                kit::card(c.surface, 8.0, 8.0, true, c)
                     .id(gpui_kit::SharedString::from(format!("arena_attempt_{}", a.id)))
-                    .p(px(8.0))
-                    .rounded(px(8.0))
-                    .bg(c.surface)
-                    .border_1()
                     .border_color(if is_winner { c.ok } else { c.border })
-                    .flex()
-                    .flex_col()
                     .gap(px(4.0))
                     .child(
                         div()
@@ -123,7 +109,7 @@ pub fn render_arena_section<V: ArenaHost>(
                     .children(open.then(|| {
                         Button::new(gpui_kit::SharedString::from(format!("promote_{}", a.id)))
                             .outline()
-                            .label("Keep this one")
+                            .label(tr("Keep this one"))
                             .on_click(cx.listener(move |v, _, _, cx| v.on_promote_attempt(cid.clone(), aid.clone(), cx)))
                     }))
             }));
@@ -133,7 +119,7 @@ pub fn render_arena_section<V: ArenaHost>(
         box_el = box_el.child(
             Button::new("arena_start")
                 .outline()
-                .label("Arena…")
+                .label(tr("Arena…"))
                 .on_click(cx.listener(|v, _, _, cx| v.on_toggle_arena_picker(true, cx))),
         );
     } else if can_launch && board.arena_picker_open {
@@ -151,21 +137,8 @@ pub fn render_arena_section<V: ArenaHost>(
                 div().flex().flex_wrap().gap(px(6.0)).children(workers.into_iter().enumerate().map(|(ix, p)| {
                     let pid = p.id.clone();
                     let active = board.arena_selected_personas.contains(&p.id);
-                    div()
-                        .id(("arena_pick", ix))
-                        .cursor_pointer()
-                        .px(px(8.0))
-                        .py(px(4.0))
-                        .rounded(px(999.0))
-                        .bg(if active { c.info_bg } else { c.surface })
-                        .border_1()
-                        .border_color(if active { c.info } else { c.border })
-                        .flex()
-                        .items_center()
-                        .gap(px(6.0))
+                    segment(("arena_pick", ix), p.name.clone(), active, SegmentLook::Toggle, Some(persona_mascot(p, 16.0, dark, None).into_any_element()))
                         .on_click(cx.listener(move |v, _, _, cx| v.on_toggle_arena_persona(pid.clone(), cx)))
-                        .child(persona_mascot(p, 16.0, dark, None))
-                        .child(div().text_xs().text_color(c.fg).child(Label::new(p.name.clone())))
                 })),
             )
             .child(
@@ -177,13 +150,13 @@ pub fn render_arena_section<V: ArenaHost>(
                         Button::new("arena_go")
                             .primary()
                             .disabled(!can_go)
-                            .label("Lanzar")
+                            .label(tr("Launch"))
                             .on_click(cx.listener(move |v, _, _, cx| v.on_start_arena(cid.clone(), cx))),
                     )
                     .child(
                         Button::new("arena_cancel")
                             .ghost()
-                            .label("Cancelar")
+                            .label(tr("Cancel"))
                             .on_click(cx.listener(|v, _, _, cx| v.on_toggle_arena_picker(false, cx))),
                     ),
             );

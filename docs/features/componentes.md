@@ -1,0 +1,46 @@
+# Componentes de UI compartidos
+
+## Propósito
+Las piezas que se repiten en varias pantallas son componentes con parámetros. Este es el contrato y lo cumplen los dos clientes: Android/Compose en `app/ui/.../components/` y GPUI en `gpui/src/ui/kit/`. Antes de dibujar a mano una fila, una tarjeta, una pastilla o un botón de icono, se usa uno de estos componentes. Si a un componente le falta algo, se le añade un parámetro.
+
+Cada cliente tiene un test que lee el código fuente y falla si reaparecen los patrones hechos a mano. En GPUI es `kit_rule_test.rs`; en Compose, `ComponentRuleTest`.
+
+## Grupo 1: filas, tarjetas, pastillas y botones de icono
+
+| Componente | Compose | GPUI | Parámetros |
+|---|---|---|---|
+| Fila de lista | `ListRow` | `kit::list_row` | inicio (mascota o icono), título, subtítulo opcional (con su color), final, `selected`, `onClick`, densidad (`compact` / `normal` / `media`), sangría |
+| Tarjeta interior | `InsetCard` (`GroupCard` es su caso por defecto) | `kit::card` | color (`surface` / `surface2` / `surface3`), radio, borde opcional, padding, `onClick`, `selected` |
+| Pastilla de estado o etiqueta | `StatusPill(text, tone, size)` | `kit::pill(text, Tone, size)` | `Tone` = Neutral, Ok, Info, Warn, Err; tamaño `Normal` (10×4) o `Small` (8×2) |
+| Botón de icono | `IconAction` | `kit::icon_button` | icono, descripción, tamaño (28 / 32 / 38 / 44), relleno (`Ghost` / `Surface` / `Primary`), `active` |
+| Tesela de icono | `IconTile` | `kit::icon_tile` | icono, color; caja redondeada de 36 con el icono a 18 |
+
+## Grupo 2: estructura de pantalla
+
+| Componente | Compose | GPUI | Parámetros |
+|---|---|---|---|
+| Estado vacío | `EmptyState` (grande) y `EmptyHint` (una línea en `muted`) | `kit::empty_state`, `kit::empty_hint` | título, texto, acciones |
+| Cargando | `LoadingBox` | `kit::loading` | texto opcional |
+| Aviso (banner) | `Banner` | `kit::banner` | `Tone`, icono, título, texto, acción, `onDismiss` |
+| Cabecera de pantalla | `ScreenHeader` con hueco de inicio y subtítulo | `kit::page_header` | título, subtítulo, inicio, acciones |
+| Página | — | `kit::page` | cabecera + scroll + columna centrada con `max_w` |
+| Hoja inferior | `PotionSheet(title, onDismiss)` | — | título con ✕ |
+| Etiqueta de sección | `SectionLabel` | `kit::section_label` | `uppercase` sí/no |
+| Ancho de lectura | `ReadingWidth` (860) | `kit::READING_WIDTH` | — |
+
+## Grupo 3: controles
+
+| Componente | Compose | GPUI | Parámetros |
+|---|---|---|---|
+| Botón píldora | `PrimaryPill`, `SecondaryPill` | `kit::pill_button` | id dinámico, texto, variante (`Primary` / `Ghost` / `Outline` / `Danger`), tamaño, `disabled` |
+| Elección segmentada | `SegmentChip` con hueco de inicio | `kit::segment` | id, texto, `selected`, inicio opcional (mascota), estilo cuando no está elegido |
+| Campo de texto | `LabeledField`, `SearchBox` y `PromptField` | `kit::pill_input`, `kit::field` | — |
+| Menú | `ComposerMenu` + `MenuOption` (en `components/`) | `menu_card` + `menu_option` | — |
+| Burbujas del chat | `UserBubble`, `AgentBubble` | `kit::user_bubble`, `kit::agent_bubble` | texto o markdown, ancho máximo |
+| Barra de progreso | `ProgressBar` | `kit::progress` | fracción, color, alto |
+
+## Textos
+Todo texto visible pasa por `tr()` en GPUI. Ninguna pantalla lleva el español escrito a mano.
+
+## Evidencia
+Capturas en `docs/evidence/componentes/`. En GPUI: chat con permiso, tablero, permisos, rutinas, memoria, ajustes, editor de personas y debate. En Android: inicio, tablero, detalle de tarjeta, ajustes y chat con permiso.

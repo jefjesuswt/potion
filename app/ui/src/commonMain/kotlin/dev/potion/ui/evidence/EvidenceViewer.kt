@@ -1,5 +1,10 @@
 package dev.potion.ui.evidence
 
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.layout.PaddingValues
+import dev.potion.ui.components.InsetCard
+import dev.potion.ui.components.EmptyState
+import dev.potion.ui.components.ScreenHeader
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -9,13 +14,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
@@ -24,7 +25,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.potion.shared.data.EvidenceRepository
@@ -45,7 +45,6 @@ import dev.potion.ui.board.reverifyTarget
 import dev.potion.ui.board.takesVerdict
 import dev.potion.ui.components.PrimaryPill
 import dev.potion.ui.components.SecondaryPill
-import dev.potion.ui.components.PotionIcons
 import dev.potion.ui.theme.Potion
 import dev.potion.ui.theme.PotionShapes
 import kotlin.time.Clock
@@ -71,19 +70,17 @@ fun EvidenceViewer(
     var giving by remember { mutableStateOf<VerdictValue?>(null) }
     val panel = @Composable { evId: String -> SidePanel(card, evId, personas, onSelect, onGive = { giving = it }, onReverify) }
     Column(Modifier.fillMaxSize().background(Potion.colors.bg)) {
-        Row(Modifier.fillMaxWidth().background(Potion.colors.surface).padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onBack) { Icon(PotionIcons.Back, "Back to the card", Modifier.size(20.dp)) }
-            Column(Modifier.weight(1f)) {
-                Text(card.title, style = MaterialTheme.typography.titleSmall, maxLines = 1)
+        ScreenHeader(
+            card.title, onBack, Modifier.fillMaxWidth().background(Potion.colors.surface), compact = true, backLabel = "Back to the card",
+            subtitle = {
                 Text(
                     listOfNotNull(card.id.take(8), card.status.label(), projectName(card.projectDir), card.feature?.let { "feature $it" }).joinToString(" · "),
-                    style = MaterialTheme.typography.bodySmall, color = Potion.colors.muted, maxLines = 1,
+                    style = MaterialTheme.typography.bodySmall, color = Potion.colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
-            }
-        }
-        HorizontalDivider(color = Potion.colors.border)
+            },
+        )
         if (ev == null) {
-            Text("This card has no evidence.", Modifier.padding(24.dp), color = Potion.colors.muted)
+            EmptyState(text = "This card has no evidence.")
             return@Column
         }
         if (wide) {
@@ -125,7 +122,7 @@ private fun SidePanel(
         card.verdicts.lastOrNull()?.let { v ->
             SectionTitle("Verdict") {
                 val bg = when (v.verdict) { VerdictValue.PASS -> c.okBg; VerdictValue.FAIL -> c.errBg; VerdictValue.BLOCKED -> c.warnBg }
-                Column(Modifier.fillMaxWidth().background(bg, PotionShapes.lg).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                InsetCard(color = bg, shape = PotionShapes.lg, padding = PaddingValues(16.dp), spacing = 8.dp) {
                     VerdictChip(v.verdict)
                     Text(v.reason, style = MaterialTheme.typography.bodyLarge)
                     Text(

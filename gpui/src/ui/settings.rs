@@ -6,13 +6,12 @@ use crate::state::app_state::{AppState, SettingsSection};
 use crate::theme::theme_colors;
 use crate::ui::icons::icon;
 use crate::ui::phase4_inputs::Phase4Inputs;
-use crate::ui::phase4_layout::page_header;
+use crate::ui::kit::{list_row, page_header, page_scroll, Density, FORM_WIDTH};
 use crate::ui::settings_sections::render_section;
 use gpui_kit::component::label::Label;
-use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::{
-    div, px, Context, FontWeight, InteractiveElement, IntoElement, ParentElement, SharedString,
-    StatefulInteractiveElement, Styled, Window,
+    div, px, Context, FontWeight, IntoElement, ParentElement, SharedString, StatefulInteractiveElement, Styled,
+    Window,
 };
 
 pub trait SettingsHost: Sized + 'static {
@@ -47,17 +46,7 @@ pub fn render_settings_area<V: SettingsHost>(host: &V, state: &AppState, cx: &mu
             let (label, glyph) = s.label_icon();
             let selected = s == current;
             let tint = if selected { c.fg } else { c.muted };
-            div()
-                .id(SharedString::from(format!("settings_nav_{label}")))
-                .cursor_pointer()
-                .flex()
-                .items_center()
-                .gap(px(10.0))
-                .px(px(10.0))
-                .py(px(8.0))
-                .rounded(px(12.0))
-                .when(selected, |d| d.bg(c.surface3))
-                .hover(move |d| d.bg(c.surface2))
+            list_row(SharedString::from(format!("settings_nav_{label}")), Density::Normal, selected, false, c)
                 .on_click(cx.listener(move |v, _, _, cx| v.on_select_settings_section(s, cx)))
                 .child(icon(glyph, 18.0, tint))
                 .child(div().text_sm().text_color(tint).child(tr(label)))
@@ -76,17 +65,13 @@ pub fn render_settings_area<V: SettingsHost>(host: &V, state: &AppState, cx: &mu
                 .h_full()
                 .flex()
                 .flex_col()
-                .child(page_header(tr(current.label_icon().0), None, state.dark_mode))
+                .child(page_header(tr(current.label_icon().0), None, c))
                 .child(
-                    div()
-                        .id("settings_scroll")
-                        .flex_1()
-                        .min_h_0()
-                        .overflow_y_scroll()
+                    page_scroll("settings_scroll")
                         .px(px(24.0))
                         .pt(px(4.0))
                         .pb(px(28.0))
-                        .child(div().max_w(px(760.0)).flex().flex_col().gap(px(24.0)).children(render_section(host, state, current, cx))),
+                        .child(div().max_w(px(FORM_WIDTH)).flex().flex_col().gap(px(24.0)).children(render_section(host, state, current, cx))),
                 ),
         )
 }

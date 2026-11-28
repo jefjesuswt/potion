@@ -26,14 +26,13 @@ import dev.potion.ui.panel.PanelToggles
 import dev.potion.ui.panel.PanelView
 import dev.potion.ui.panel.RightPanel
 import dev.potion.ui.panel.togglePanel
+import dev.potion.ui.components.IconAction
+import dev.potion.ui.theme.Potion
 import dev.potion.ui.components.PotionIcons
 import dev.potion.shared.protocol.SessionSummary
 import dev.potion.shared.transcript.Transcript
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.collectAsState
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.foundation.layout.size
 
 /**
  * Una sesión abierta: barra superior (persona, sesión y, en escritorio, los iconos del panel) sobre
@@ -68,7 +67,7 @@ internal fun SessionWorkspace(
             session, persona, sessions.filter { it.personaId == session.personaId }, onSelectSession, onNewSession, onBack,
             trailing = {
                 if (wide) PanelToggles(panel) { panel = togglePanel(panel, it) }
-                else IconButton({ sheet = PanelView.Agent }) { Icon(PotionIcons.Panel, "Open panel", Modifier.size(20.dp)) }
+                else IconAction(PotionIcons.Panel, "Open panel", { sheet = PanelView.Agent }, size = 44.dp, tint = Potion.colors.fg)
             },
         )
         val panelWidth = rememberPaneWidth(400.dp)

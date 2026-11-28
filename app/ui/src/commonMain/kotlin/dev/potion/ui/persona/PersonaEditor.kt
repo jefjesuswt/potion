@@ -17,14 +17,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -51,15 +46,20 @@ import dev.potion.shared.protocol.ModelOption
 import dev.potion.shared.protocol.OPENCODE
 import dev.potion.shared.protocol.PermissionMode
 import dev.potion.shared.protocol.PersonaProfile
-import dev.potion.ui.chat.ComposerMenu
-import dev.potion.ui.chat.MenuOption
+import dev.potion.ui.components.ComposerMenu
+import dev.potion.ui.components.MenuOption
 import dev.potion.ui.chat.effortLabel
 import dev.potion.ui.chat.modeLabel
 import dev.potion.ui.chat.modelLabel
 import dev.potion.ui.chat.runtimeLabel
 import dev.potion.ui.components.BottomAction
 import dev.potion.ui.components.LabeledField
+import dev.potion.ui.components.LoadingBox
+import dev.potion.ui.components.PotionSheet
+import dev.potion.ui.components.SheetHeader
 import dev.potion.ui.components.PotionIcons
+import androidx.compose.foundation.layout.PaddingValues
+import dev.potion.ui.components.InsetCard
 import dev.potion.ui.components.SegmentChip
 import dev.potion.ui.mascot.Mascot
 import dev.potion.ui.mascot.MascotAction
@@ -103,12 +103,11 @@ fun PersonaEditorContent(
         value = if (load == null) newPersona(models) else load()
     }
     val start = loaded
-    if (start == null) Box(modifier.fillMaxWidth().height(240.dp), contentAlignment = Alignment.Center) { Text("Loading…", color = Potion.colors.muted) }
+    if (start == null) LoadingBox(modifier.fillMaxWidth().height(240.dp))
     else PersonaForm(start, create = load == null, models, onSave, onDismiss, modifier, loadEvals)
 }
 
 /** Hoja inferior en móvil para crear o editar una persona. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PersonaEditorSheet(
     load: (suspend () -> PersonaProfile)?,
@@ -117,9 +116,7 @@ fun PersonaEditorSheet(
     onDismiss: () -> Unit,
     loadEvals: (suspend () -> List<EvalResult>)? = null,
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = Potion.colors.surface) {
-        PersonaEditorContent(load, models, onSave, onDismiss, loadEvals = loadEvals)
-    }
+    PotionSheet(onDismiss) { PersonaEditorContent(load, models, onSave, onDismiss, loadEvals = loadEvals) }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -133,7 +130,6 @@ private fun PersonaForm(
     modifier: Modifier = Modifier,
     loadEvals: (suspend () -> List<EvalResult>)? = null,
 ) {
-    val c = Potion.colors
     var p by remember(start) { mutableStateOf(start) }
     val look = PersonaLooks.of(p)
     val runtimeModels = models.filter { it.runtime == p.runtime }
@@ -143,13 +139,7 @@ private fun PersonaForm(
     var previewCue by remember { mutableStateOf<MascotCue?>(null) }
     var cueId by remember { mutableLongStateOf(1L) }
     Column(modifier.fillMaxWidth()) {
-        Row(
-            Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 12.dp, bottom = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(if (create) "New persona" else "Edit ${start.name}", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-            IconButton(onDismiss) { Icon(PotionIcons.Close, "Close", Modifier.size(18.dp), tint = c.muted) }
-        }
+        SheetHeader(if (create) "New persona" else "Edit ${start.name}", onDismiss)
         Column(
             Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(top = 8.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp),
@@ -175,10 +165,10 @@ private fun PersonaForm(
                     },
                 contentAlignment = Alignment.Center,
             ) { PersonaMascot(look, MascotState.Idle, 128.dp, primary = look.primary, gaze = gaze, cue = previewCue) }
-            OutlinedTextField(
-                p.name, { p = p.copy(name = it) }, placeholder = { Text("Name", Modifier.fillMaxWidth(), textAlign = TextAlign.Center) }, singleLine = true,
-                textStyle = MaterialTheme.typography.titleLarge.copy(textAlign = TextAlign.Center, fontWeight = FontWeight.Medium), modifier = Modifier.fillMaxWidth(),
-            )
+            LabeledField(
+                null, p.name, placeholder = "Name",
+                textStyle = MaterialTheme.typography.titleLarge.copy(textAlign = TextAlign.Center, fontWeight = FontWeight.Medium),
+            ) { p = p.copy(name = it) }
             // Forma o color, uno a la vez: los dos juntos eran demasiadas bolitas.
             var colorTab by remember { mutableStateOf(false) }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)) {
@@ -259,12 +249,11 @@ private fun ModelPicker(model: String, options: List<ModelOption>, onPick: (Stri
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Model", style = MaterialTheme.typography.labelLarge)
         Box {
-            Row(
-                Modifier.fillMaxWidth().clip(PotionShapes.md).background(Potion.colors.surface2).clickable(role = Role.Button) { open = true }.padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(modelLabel(model, options), Modifier.weight(1f))
-                Icon(PotionIcons.ChevronDown, null, Modifier.size(16.dp), tint = Potion.colors.muted)
+            InsetCard(padding = PaddingValues(horizontal = 14.dp, vertical = 12.dp), onClick = { open = true }) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(modelLabel(model, options), Modifier.weight(1f))
+                    Icon(PotionIcons.ChevronDown, null, Modifier.size(16.dp), tint = Potion.colors.muted)
+                }
             }
             ComposerMenu(open, { open = false }, width = 300.dp, maxHeight = 360.dp) {
                 if (options.isEmpty()) MenuOption("The hub hasn't listed models for this runtime", enabled = false) {}

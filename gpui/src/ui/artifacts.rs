@@ -6,7 +6,7 @@ use crate::state::app_state::AppState;
 use crate::state::artifacts_state::key_of;
 use crate::theme::theme_colors;
 use crate::ui::panel::screen::{render_screen, Screen, ScreenHost};
-use crate::ui::phase4_layout::{empty_state, page_header};
+use crate::ui::kit::{card, empty_state, icon_button, page, page_header, page_scroll, IconFill};
 use crate::ui::sidebar_state::ago_phrase;
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::label::Label;
@@ -40,9 +40,9 @@ pub fn render_artifacts_area<V: ArtifactsHost>(state: &AppState, now: i64, cx: &
         let title = if lib.loading { tr("Loading artifacts…") } else { tr("No artifacts yet") };
         empty_state(
             "artifacts_empty",
-            title,
+            Some(title),
             tr("Agents publish web pages with artifact_publish. They show up here and open in the session's browser."),
-            state.dark_mode,
+            c,
         )
         .into_any_element()
     } else {
@@ -54,14 +54,9 @@ pub fn render_artifacts_area<V: ArtifactsHost>(state: &AppState, now: i64, cx: &
             .children(lib.library.iter().map(|a| artifact_card(a, state, now, cx)))
             .into_any_element()
     };
-    div()
-        .size_full()
-        .bg(c.bg)
-        .text_color(c.fg)
-        .flex()
-        .flex_col()
-        .child(page_header(tr("Artifacts"), Some(tr("Web pages your agents published")), state.dark_mode))
-        .child(div().id("artifacts_scroll").flex_1().min_h_0().overflow_y_scroll().px(px(32.0)).pb(px(24.0)).child(body))
+    page(c)
+        .child(page_header(tr("Artifacts"), Some(tr("Web pages your agents published")), c))
+        .child(page_scroll("artifacts_scroll").px(px(32.0)).pb(px(24.0)).child(body))
 }
 
 fn artifact_card<V: ArtifactsHost>(a: &Artifact, state: &AppState, now: i64, cx: &mut Context<V>) -> impl IntoElement + use<V> {
@@ -69,15 +64,11 @@ fn artifact_card<V: ArtifactsHost>(a: &Artifact, state: &AppState, now: i64, cx:
     let (dir, name) = (a.project_dir.clone(), a.name.clone());
     let thumb = state.artifacts.thumbs.get(&key_of(a)).map(|(_, image)| image.clone());
     let when = a.versions.last().map(|v| ago_phrase(v.created_at, now)).unwrap_or_default();
-    div()
+    card(c.surface2, 14.0, 0.0, true, c)
         .id(SharedString::from(format!("artifact_card:{}", card_key(a))))
         .w(px(320.0))
         .flex_none()
-        .rounded(px(14.0))
         .overflow_hidden()
-        .bg(c.surface2)
-        .border_1()
-        .border_color(c.border)
         .cursor_pointer()
         .hover(move |d| d.border_color(c.muted))
         .on_click(cx.listener(move |v, _, _, cx| v.on_view_artifact(dir.clone(), name.clone(), cx)))
@@ -129,7 +120,7 @@ pub fn render_artifact_view<V: ArtifactsHost>(host: &V, state: &AppState, projec
                 .label(tr("Open in browser"))
                 .on_click(cx.listener(move |v, _, _, cx| v.on_open_artifact_in_browser(dir.clone(), nm.clone(), cx)))
         }))
-        .child(Button::new("artifact_close").ghost().label("✕").on_click(cx.listener(|v, _, _, cx| v.on_close_artifact(cx))));
+        .child(icon_button("artifact_close", "close", 32.0, IconFill::Ghost, false, c).on_click(cx.listener(|v, _, _, cx| v.on_close_artifact(cx))));
 
     // The screen is laid out as soon as the viewer runs: its size is what asks the hub for frames.
     let waiting = (!running || viewer.frame.is_none()).then(|| {

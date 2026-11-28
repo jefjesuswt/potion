@@ -5,6 +5,7 @@ pub mod chat;
 pub mod debate_room;
 pub mod debates;
 pub mod icons;
+pub mod kit;
 pub mod mascot;
 pub mod markdown;
 pub mod memory;
@@ -17,7 +18,6 @@ pub mod personas;
 pub mod personas_evals;
 pub mod phase4_helpers;
 pub mod phase4_inputs;
-pub mod phase4_layout;
 pub mod plan;
 pub mod routines;
 pub mod routines_editor;
@@ -46,6 +46,8 @@ pub mod sidebar_nav;
 
 #[cfg(test)]
 mod artifacts_test;
+#[cfg(test)]
+mod kit_rule_test;
 #[cfg(test)]
 mod mascot_test;
 #[cfg(test)]

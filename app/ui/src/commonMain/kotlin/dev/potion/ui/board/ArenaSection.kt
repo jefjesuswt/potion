@@ -1,14 +1,11 @@
 package dev.potion.ui.board
 
-import androidx.compose.foundation.border
-import androidx.compose.foundation.background
+import dev.potion.ui.components.InsetCard
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,7 +34,6 @@ import dev.potion.ui.mascot.MascotState
 import dev.potion.ui.persona.PersonaLooks
 import dev.potion.ui.persona.PersonaMascot
 import dev.potion.ui.theme.Potion
-import dev.potion.ui.theme.PotionShapes
 import dev.potion.ui.theme.monoFamily
 
 /** Lo que el detalle de una tarjeta hace con su arena. */
@@ -101,12 +97,7 @@ fun ArenaSection(arena: Arena, personas: List<PersonaSummary>, onPromote: (Arena
 private fun AttemptCard(arena: Arena, a: ArenaAttempt, persona: PersonaSummary?, onPromote: (ArenaAttempt) -> Unit, onOpenSession: (String) -> Unit) {
     val c = Potion.colors
     val winner = a.id == (arena.promotedId ?: arena.winnerId)
-    Column(
-        Modifier.fillMaxWidth().background(c.surface, PotionShapes.md)
-            .then(if (winner) Modifier.border(1.dp, c.ok, PotionShapes.md) else Modifier)
-            .padding(12.dp).testTag("arena_attempt_${a.id}"),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
+    InsetCard(Modifier.testTag("arena_attempt_${a.id}"), color = c.surface, border = if (winner) c.ok else null, spacing = 6.dp) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             persona?.let { val look = PersonaLooks.of(it); PersonaMascot(look, if (a.done) MascotState.Idle else MascotState.Running, 32.dp, primary = look.primary) }
             Column(Modifier.weight(1f)) {

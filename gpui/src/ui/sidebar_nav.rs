@@ -1,9 +1,9 @@
 use crate::i18n::tr;
 use crate::protocol::board::CardStatus;
 use crate::state::app_state::{AppRoute, AppState, SettingsSection};
-use crate::ui::board::tile::pill;
 use crate::theme::theme_colors;
 use crate::ui::icons::icon;
+use crate::ui::kit::{pill, PillSize, Tone};
 use crate::ui::menu::{menu_card, menu_option};
 use crate::ui::sidebar::SidebarHost;
 use crate::ui::sidebar_state::SidebarUi;
@@ -49,8 +49,8 @@ pub fn nav_footer<V: SidebarHost>(state: &AppState, ui: &SidebarUi, cx: &mut Con
     let to_confirm = state.board.cards.iter().filter(|card| card.status == CardStatus::Verified).count();
     let waiting = state.permissions.len() + state.questions.pending().count();
     let badge = |nav: Nav| match nav {
-        Nav::Board if to_confirm > 0 => Some(pill(format!("{to_confirm} {}", tr("to confirm")), c.ok, c.ok_bg)),
-        Nav::Permissions if waiting > 0 => Some(pill(format!("{waiting} {}", tr("waiting")), c.warn, c.warn_bg)),
+        Nav::Board if to_confirm > 0 => Some(pill(format!("{to_confirm} {}", tr("to confirm")), Tone::Ok, PillSize::Small, c)),
+        Nav::Permissions if waiting > 0 => Some(pill(format!("{waiting} {}", tr("waiting")), Tone::Warn, PillSize::Small, c)),
         _ => None,
     };
     let (glyph, label) = current
@@ -90,20 +90,12 @@ pub fn nav_footer<V: SidebarHost>(state: &AppState, ui: &SidebarUi, cx: &mut Con
         .p(px(8.0))
         .children(menu)
         .child(
-            div()
-                .id("nav_menu_row")
-                .cursor_pointer()
-                .flex()
-                .items_center()
-                .gap(px(10.0))
-                .px(px(10.0))
-                .py(px(8.0))
+            // The menu's own option row, opened upward from here.
+            menu_option("nav_menu_row", glyph, tr(label), false, c)
                 .rounded(px(12.0))
+                .px(px(10.0))
                 .when(ui.nav_open, |d| d.bg(c.surface2))
-                .hover(move |d| d.bg(c.surface2))
                 .on_mouse_down(MouseButton::Left, cx.listener(|v, e: &MouseDownEvent, _, cx| v.on_nav_row_down(e.position, cx)))
-                .child(icon(glyph, 18.0, c.fg))
-                .child(div().flex_1().text_sm().text_color(c.fg).child(tr(label)))
                 .children(summary)
                 .child(icon(if ui.nav_open { "chevron-down" } else { "chevron-up" }, 14.0, c.muted)),
         )

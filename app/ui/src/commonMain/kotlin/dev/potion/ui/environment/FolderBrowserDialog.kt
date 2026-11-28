@@ -1,5 +1,7 @@
 package dev.potion.ui.environment
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -15,27 +17,29 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.potion.shared.client.HubError
 import dev.potion.shared.client.HubUnavailable
 import dev.potion.shared.data.EnvironmentRepository
 import dev.potion.shared.protocol.FolderListing
 import dev.potion.ui.components.PotionDialog
+import dev.potion.ui.components.EmptyHint
+import dev.potion.ui.components.ListRow
+import dev.potion.ui.components.LoadingBox
+import dev.potion.ui.components.RowDensity
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.graphics.RectangleShape
 import dev.potion.ui.components.PotionIcons
 import dev.potion.ui.components.PrimaryPill
 import dev.potion.ui.theme.Potion
@@ -91,7 +95,7 @@ fun FolderBrowserDialog(
             error?.let { Text(it, color = Potion.colors.err, style = MaterialTheme.typography.bodyMedium) }
             Box(Modifier.weight(1f).fillMaxWidth().background(Potion.colors.surface2, PotionShapes.md)) {
                 when {
-                    current == null && error == null -> CircularProgressIndicator(Modifier.align(Alignment.Center))
+                    current == null && error == null -> LoadingBox(Modifier.fillMaxSize())
                     current != null -> FolderList(current, onOpen = { path = it })
                 }
             }
@@ -125,7 +129,7 @@ private fun FolderList(listing: FolderListing, onOpen: (String) -> Unit) {
             item(key = "..") { FolderRow("..", "Up one level", isGit = false) { onOpen(parent) } }
         }
         if (listing.entries.isEmpty()) {
-            item { Text("No folders here.", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(16.dp)) }
+            item { EmptyHint("No folders here.", Modifier.padding(16.dp)) }
         }
         items(listing.entries, key = { it.path }) { e -> FolderRow(e.name, null, e.isGit) { onOpen(e.path) } }
     }
@@ -133,19 +137,18 @@ private fun FolderList(listing: FolderListing, onOpen: (String) -> Unit) {
 
 @Composable
 private fun FolderRow(name: String, hint: String?, isGit: Boolean, onClick: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = "Open $name", onClick = onClick).padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Icon(PotionIcons.Folder, null, Modifier.size(18.dp), tint = Potion.colors.muted)
-        Text(name, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-        if (hint != null) Text(hint, style = MaterialTheme.typography.bodySmall)
-        if (isGit) {
-            Text(
-                "git", style = MaterialTheme.typography.labelSmall,
-                modifier = Modifier.background(Potion.colors.surface3, PotionShapes.pill).padding(horizontal = 8.dp, vertical = 2.dp),
-            )
-        }
-    }
+    ListRow(
+        name, onClick, density = RowDensity.Normal, shape = RectangleShape, onClickLabel = "Open $name",
+        leading = { Icon(PotionIcons.Folder, null, Modifier.size(18.dp), tint = Potion.colors.muted) },
+        trailing = {
+            if (hint != null) Text(hint, style = MaterialTheme.typography.bodySmall)
+            // Sobre la lista (surface2) una píldora Neutral no se vería: va en surface3.
+            if (isGit) {
+                Text(
+                    "git", style = MaterialTheme.typography.labelSmall,
+                    modifier = Modifier.background(Potion.colors.surface3, PotionShapes.pill).padding(horizontal = 8.dp, vertical = 2.dp),
+                )
+            }
+        },
+    )
 }

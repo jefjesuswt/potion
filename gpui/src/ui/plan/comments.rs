@@ -4,11 +4,12 @@ use crate::i18n::{fill, tr};
 use crate::protocol::plan::PlanComment;
 use crate::theme::PotionColors;
 use crate::ui::icons::icon;
+use crate::ui::kit::section_label;
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::input::Input;
 use gpui_kit::component::label::Label;
 use gpui_kit::component::Sizable;
-use gpui_kit::{div, px, AnyElement, Context, FontWeight, IntoElement, ParentElement, SharedString, Styled};
+use gpui_kit::{div, px, AnyElement, Context, IntoElement, ParentElement, SharedString, Styled};
 
 /// One comment (`plan_comment_<id>`): italic text with a side rule (amber while unsent).
 pub fn comment<V: PlanHost>(comment: &PlanComment, show_quote: bool, c: PotionColors, cx: &mut Context<V>) -> AnyElement {
@@ -82,7 +83,7 @@ pub fn earlier<V: PlanHost>(comments: &[&crate::protocol::plan::PlanComment], c:
         if last != Some(item.version) {
             last = Some(item.version);
             let head = fill(tr("From v{}"), &[&item.version.to_string()]);
-            out.push(div().pt(px(10.0)).text_xs().font_weight(FontWeight::SEMIBOLD).text_color(c.muted).child(head).into_any_element());
+            out.push(section_label(head, false, c).pt(px(10.0)).into_any_element());
         }
         out.push(comment(item, true, c, cx));
     }

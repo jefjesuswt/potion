@@ -1,13 +1,12 @@
 package dev.potion.ui.board
 
+import dev.potion.ui.components.LabeledField
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -38,10 +37,10 @@ fun NewCardDialog(projects: List<String>, initialProject: String?, onCreate: (Ne
         },
     ) { mod ->
         Column(mod.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            OutlinedTextField(title, { title = it }, label = { Text("Title") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(body, { body = it }, label = { Text("What has to be done") }, minLines = 3, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(feature, { feature = it }, label = { Text("Feature (optional, docs/features/<name>.md)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(project, { project = it }, label = { Text("Project folder (on the hub)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            LabeledField("Title", title) { title = it }
+            LabeledField("What has to be done", body, lines = 3) { body = it }
+            LabeledField("Feature (optional, docs/features/<name>.md)", feature) { feature = it }
+            LabeledField("Project folder (on the hub)", project) { project = it }
             if (projects.isNotEmpty()) {
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     projects.forEach { p -> SegmentChip(projectName(p), selected = p == project) { project = p } }
@@ -65,6 +64,6 @@ fun ReasonDialog(title: String, question: String, confirm: String, onConfirm: (S
             PrimaryPill(confirm, { onConfirm(reason.trim()) }, enabled = reason.isNotBlank())
         },
     ) { mod ->
-        OutlinedTextField(reason, { reason = it }, label = { Text(question) }, minLines = 3, modifier = mod)
+        LabeledField(question, reason, lines = 3, modifier = mod) { reason = it }
     }
 }

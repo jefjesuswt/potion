@@ -1,6 +1,7 @@
 use crate::i18n::tr;
 use crate::state::panel_state::PanelState;
 use crate::theme::theme_colors;
+use crate::ui::kit::{empty_hint, list_row, Density};
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::{
     div, px, Context, FontWeight, InteractiveElement, IntoElement, ParentElement,
@@ -25,7 +26,7 @@ pub fn render_changes_panel<V: ChangesHost>(
             .flex()
             .flex_col()
             .gap(px(8.0))
-            .child(div().text_xs().text_color(c.muted).child(tr("No changes loaded for this session.")))
+            .child(empty_hint(tr("No changes loaded for this session."), c))
             .child(
                 Button::new("refresh_changes_btn")
                     .ghost()
@@ -38,7 +39,7 @@ pub fn render_changes_panel<V: ChangesHost>(
     let branch_label = changes
         .branch
         .as_deref()
-        .map(|b| format!("Rama: {b}"))
+        .map(|b| format!("{}: {b}", tr("Branch")))
         .unwrap_or_else(|| if changes.is_git { "Git".into() } else { tr("Not a git repo").into() });
 
     div()
@@ -59,7 +60,7 @@ pub fn render_changes_panel<V: ChangesHost>(
                 .child(
                     Button::new("refresh_changes_btn")
                         .ghost()
-                        .label("Refrescar")
+                        .label(tr("Refresh"))
                         .on_click(cx.listener(|v, _, _, cx| v.on_refresh_changes(cx))),
                 ),
         )
@@ -73,22 +74,13 @@ pub fn render_changes_panel<V: ChangesHost>(
                 .flex_col()
                 .gap(px(4.0))
                 .children(changes.files.is_empty().then(|| {
-                    div().px(px(8.0)).py(px(8.0)).text_xs().text_color(c.muted).child(tr("No modified files."))
+                    div().px(px(8.0)).py(px(8.0)).child(empty_hint(tr("No modified files."), c))
                 }))
                 .children(changes.files.iter().enumerate().map(|(ix, f)| {
                     let path = f.path.clone();
                     let selected = panel.selected_diff_path.as_deref() == Some(f.path.as_str());
-                    div()
-                        .id(("changed_file", ix))
-                        .cursor_pointer()
-                        .px(px(8.0))
-                        .py(px(6.0))
-                        .rounded(px(8.0))
-                        .bg(if selected { c.surface3 } else { c.surface })
-                        .flex()
-                        .items_center()
+                    list_row(("changed_file", ix), Density::Compact, selected, false, c)
                         .justify_between()
-                        .gap(px(8.0))
                         .on_click(cx.listener(move |v, _, _, cx| v.on_select_diff(path.clone(), cx)))
                         .child(div().flex_1().min_w_0().text_xs().text_color(c.fg).truncate().child(format!("{}  {}", f.status, f.path)))
                         .child(div().text_xs().text_color(c.muted).child(format!("+{} -{}", f.added, f.removed)))
@@ -122,7 +114,7 @@ fn render_diff_viewer(panel: &PanelState, dark: bool) -> impl IntoElement {
         .flex_col()
         .gap(px(1.0))
         .children(panel.diff_text.is_none().then(|| {
-            div().text_xs().text_color(c.muted).child(tr("Pick a file to see its diff."))
+            empty_hint(tr("Pick a file to see its diff."), c)
         }))
         .children(lines.into_iter().map(|line| {
             let color = if line.starts_with('+') && !line.starts_with("+++") {

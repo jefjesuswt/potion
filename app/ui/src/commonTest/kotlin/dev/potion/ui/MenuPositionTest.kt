@@ -4,7 +4,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
-import dev.potion.ui.chat.AnchoredMenuPosition
+import dev.potion.ui.components.AnchoredMenuPosition
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

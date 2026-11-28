@@ -7,9 +7,10 @@ use crate::state::app_state::{AppRoute, AppState};
 use crate::theme::{theme_colors, PotionColors};
 use crate::ui::chat::model_labels::model_label;
 use crate::ui::icons::icon;
-use crate::ui::mascot::{persona_mascot};
+use crate::ui::kit::{icon_button, pill_input, row_text, Density, IconFill};
+use crate::ui::mascot::persona_mascot;
 use crate::ui::menu::{menu_card, menu_option};
-use crate::ui::sidebar_rows::{debate_row, persona_row, section_label, session_row, session_subtitle};
+use crate::ui::sidebar_rows::{debate_row, group_label, persona_row, session_row, session_subtitle, sidebar_row};
 use crate::ui::sidebar_state::{ago, filter_debates, is_coordinator, persona_groups, session_label, SidebarUi};
 use gpui_kit::component::input::Input;
 use gpui_kit::component::label::Label;
@@ -72,38 +73,14 @@ pub fn render_sidebar<V: SidebarHost>(host: &V, state: &AppState, status: String
 
 fn header<V: SidebarHost>(host: &V, c: PotionColors, cx: &mut Context<V>) -> impl IntoElement {
     let ui = host.sidebar_ui();
-    let plus = div()
-        .id("sidebar_plus")
-        .size(px(38.0))
-        .flex_none()
-        .rounded_full()
-        .bg(c.surface2)
-        .cursor_pointer()
-        .hover(move |s| s.bg(c.surface3))
-        .flex()
-        .items_center()
-        .justify_center()
-        .on_click(cx.listener(|v, _, _, cx| v.on_toggle_plus_menu(cx)))
-        .child(icon("plus", 18.0, c.fg));
+    let plus = icon_button("sidebar_plus", "plus", 38.0, IconFill::Surface, false, c).on_click(cx.listener(|v, _, _, cx| v.on_toggle_plus_menu(cx)));
 
     div()
         .flex()
         .items_center()
         .gap(px(8.0))
         .p(px(12.0))
-        .child(
-            div()
-                .flex_1()
-                .h(px(38.0))
-                .px(px(12.0))
-                .rounded_full()
-                .bg(c.surface2)
-                .flex()
-                .items_center()
-                .gap(px(6.0))
-                .child(icon("search", 16.0, c.muted))
-                .child(div().flex_1().child(Input::new(&ui.search).appearance(false).cleanable(true))),
-        )
+        .child(pill_input(Input::new(&ui.search).cleanable(true), 38.0, Some("search"), c).flex_1())
         .child(div().relative().child(plus).when(ui.plus_open, |s| s.child(plus_menu(c, cx))))
 }
 
@@ -136,7 +113,7 @@ fn list<V: SidebarHost>(host: &V, state: &AppState, c: PotionColors, cx: &mut Co
 
     let debates = filter_debates(&state.debates, &query);
     if !debates.is_empty() {
-        out.push(section_label(format!("{} · {}", tr("Debates"), debates.len()), c).into_any_element());
+        out.push(group_label(format!("{} · {}", tr("Debates"), debates.len()), c).into_any_element());
         for (ix, d) in debates.into_iter().enumerate() {
             let did = d.id.clone();
             let selected = active_did.as_deref() == Some(d.id.as_str());
@@ -153,10 +130,10 @@ fn list<V: SidebarHost>(host: &V, state: &AppState, c: PotionColors, cx: &mut Co
     for (ix, g) in groups.iter().enumerate() {
         let coordinator = is_coordinator(g.persona);
         if ix == 0 && coordinator {
-            out.push(section_label(tr("Coordinator").into(), c).into_any_element());
+            out.push(group_label(tr("Coordinator").into(), c).into_any_element());
         }
         if !coordinator && (ix == 0 || is_coordinator(groups[ix - 1].persona)) {
-            out.push(section_label(format!("{} · {team}", tr("Team")), c).into_any_element());
+            out.push(group_label(format!("{} · {team}", tr("Team")), c).into_any_element());
         }
         let pid = g.persona.id.clone();
         let open = ui.expanded.contains(&pid) || !query.trim().is_empty();
@@ -258,7 +235,7 @@ fn tasks_section<V: SidebarHost>(state: &AppState, c: PotionColors, cx: &mut Con
             .flex()
             .flex_col()
             .gap(px(2.0))
-            .child(section_label(format!("{} · {running} {}", tr("Background tasks"), tr("running")), c))
+            .child(group_label(format!("{} · {running} {}", tr("Background tasks"), tr("running")), c))
             .children(state.panel.tasks.iter().enumerate().map(|(ix, t)| {
                 let (sid, tid) = (t.session_id.clone(), t.task_id.clone());
                 let st_lbl = match t.status {
@@ -267,19 +244,13 @@ fn tasks_section<V: SidebarHost>(state: &AppState, c: PotionColors, cx: &mut Con
                     TaskStatus::Failed => tr("failed"),
                     TaskStatus::Stopped => tr("stopped"),
                 };
-                crate::ui::sidebar_rows::row_base(("task_row", ix), false, c)
-                    .gap(px(8.0))
-                    .px(px(10.0))
-                    .py(px(7.0))
+                sidebar_row(("task_row", ix), Density::Normal, false, c)
                     .on_click(cx.listener(move |v, _, _, cx| v.on_select_task(sid.clone(), tid.clone(), cx)))
                     .child(icon("terminal", 16.0, c.muted))
-                    .child(
-                        div()
-                            .flex_1()
-                            .min_w_0()
-                            .child(div().truncate().text_sm().text_color(c.fg).child(t.description.clone()))
-                            .child(div().text_xs().text_color(c.muted).child(st_lbl)),
-                    )
+                    .child(row_text(
+                        div().truncate().text_sm().text_color(c.fg).child(t.description.clone()),
+                        Some(div().text_xs().text_color(c.muted).child(st_lbl).into_any_element()),
+                    ))
             })),
     )
 }

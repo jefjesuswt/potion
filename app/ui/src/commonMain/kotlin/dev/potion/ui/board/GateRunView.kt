@@ -1,8 +1,10 @@
 package dev.potion.ui.board
 
+import dev.potion.ui.components.IconAction
+import dev.potion.ui.components.StatusDot
+import dev.potion.ui.components.ListRow
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,7 +15,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
@@ -21,9 +22,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import dev.potion.ui.components.PotionIcons
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -32,7 +30,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -82,7 +79,7 @@ fun GateDots(run: GateRun, modifier: Modifier = Modifier) {
         modifier.semantics { contentDescription = gateSummary(run) },
         horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
-        run.steps.forEach { Box(Modifier.size(7.dp).background(it.status.color(), CircleShape)) }
+        run.steps.forEach { StatusDot(it.status.color(), size = 7.dp) }
     }
 }
 
@@ -125,25 +122,26 @@ private fun GateStepRow(step: GateStep, onRerun: (() -> Unit)?, onOpenLog: (() -
     var open by remember(step.status) { mutableStateOf(step.status == GateStatus.Failed) }
     val canOpen = step.output != null
     Column(Modifier.fillMaxWidth()) {
-        Row(
-            Modifier.fillMaxWidth().clip(PotionShapes.sm)
-                .then(if (canOpen) Modifier.clickable(role = Role.Button, onClickLabel = if (open) "Hide output" else "Show output") { open = !open } else Modifier)
-                .padding(horizontal = 8.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Box(Modifier.size(18.dp), contentAlignment = Alignment.Center) {
-                when (step.status) {
-                    GateStatus.Running -> CircularProgressIndicator(Modifier.size(14.dp), color = c.info, strokeWidth = 2.dp)
-                    GateStatus.Passed -> Text("✓", color = c.ok, fontWeight = FontWeight.Bold)
-                    GateStatus.Failed -> Text("✕", color = c.err, fontWeight = FontWeight.Bold)
-                    GateStatus.Pending -> Box(Modifier.size(7.dp).background(c.muted, CircleShape))
+        ListRow(
+            step.name, onClick = if (canOpen) ({ open = !open }) else null,
+            onClickLabel = if (open) "Hide output" else "Show output",
+            titleColor = if (step.status == GateStatus.Pending) c.muted else c.fg,
+            leading = {
+                Box(Modifier.size(18.dp), contentAlignment = Alignment.Center) {
+                    when (step.status) {
+                        GateStatus.Running -> CircularProgressIndicator(Modifier.size(14.dp), color = c.info, strokeWidth = 2.dp)
+                        GateStatus.Passed -> Text("✓", color = c.ok, fontWeight = FontWeight.Bold)
+                        GateStatus.Failed -> Text("✕", color = c.err, fontWeight = FontWeight.Bold)
+                        GateStatus.Pending -> StatusDot(c.muted)
+                    }
                 }
-            }
-            Text(step.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = if (step.status == GateStatus.Pending) c.muted else c.fg)
-            step.durationMs?.let { Text(gateDuration(it), style = MaterialTheme.typography.labelMedium, color = c.muted) }
-            onOpenLog?.let { RowIcon(PotionIcons.Terminal, "Open ${step.name} output in terminal", it) }
-            onRerun?.let { RowIcon(PotionIcons.Refresh, "Re-run ${step.name}", it) }
-        }
+            },
+            trailing = {
+                step.durationMs?.let { Text(gateDuration(it), style = MaterialTheme.typography.labelMedium, color = c.muted) }
+                onOpenLog?.let { IconAction(PotionIcons.Terminal, "Open ${step.name} output in terminal", it, size = 24.dp) }
+                onRerun?.let { IconAction(PotionIcons.Refresh, "Re-run ${step.name}", it, size = 24.dp) }
+            },
+        )
         AnimatedVisibility(open && canOpen) {
             SelectionContainer(Modifier.padding(start = 8.dp, end = 8.dp, top = 2.dp, bottom = 8.dp)) {
                 Box(
@@ -155,9 +153,4 @@ private fun GateStepRow(step: GateStep, onRerun: (() -> Unit)?, onOpenLog: (() -
             }
         }
     }
-}
-
-@Composable
-private fun RowIcon(icon: ImageVector, label: String, onClick: () -> Unit) {
-    IconButton(onClick, Modifier.size(24.dp)) { Icon(icon, label, Modifier.size(14.dp), tint = Potion.colors.muted) }
 }

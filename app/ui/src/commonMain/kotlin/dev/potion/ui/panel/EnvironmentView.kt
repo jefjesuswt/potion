@@ -1,12 +1,13 @@
 package dev.potion.ui.panel
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.runtime.getValue
+import androidx.compose.foundation.layout.PaddingValues
+import dev.potion.ui.components.ProgressBar
+import dev.potion.ui.components.ListRow
+import dev.potion.ui.components.InsetCard
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -15,11 +16,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.potion.shared.data.WorkspaceRepository
@@ -34,7 +32,6 @@ import dev.potion.ui.chat.effortLabel
 import dev.potion.ui.chat.modeLabel
 import dev.potion.ui.chat.modelLabel
 import dev.potion.ui.chat.sessionLabel
-import dev.potion.ui.mascot.Mascot
 import dev.potion.ui.persona.PersonaLooks
 import dev.potion.ui.persona.label
 import dev.potion.ui.persona.toMascot
@@ -101,14 +98,12 @@ private fun Fact(label: String, value: String, detail: String? = null) {
 @Composable
 private fun ContextBar(fraction: Float) {
     val c = Potion.colors
-    Box(Modifier.fillMaxWidth().height(8.dp).background(c.surface3, PotionShapes.pill)) {
-        Box(Modifier.fillMaxWidth(fraction.coerceAtLeast(0.01f)).fillMaxHeight().background(if (fraction > 0.8f) c.warnFill else c.fg, PotionShapes.pill))
-    }
+    ProgressBar(fraction, if (fraction > 0.8f) c.warnFill else c.fg, height = 8.dp, minFraction = 0.01f)
 }
 
 @Composable
 private fun NoteRow(n: MemoryNote) {
-    Column(Modifier.fillMaxWidth().background(Potion.colors.surface2, PotionShapes.sm).padding(horizontal = 12.dp, vertical = 8.dp)) {
+    InsetCard(shape = PotionShapes.sm, padding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)) {
         Text(n.title, style = MaterialTheme.typography.bodyMedium)
         if (n.hook.isNotBlank()) Text(n.hook, style = MaterialTheme.typography.bodySmall)
     }
@@ -117,16 +112,11 @@ private fun NoteRow(n: MemoryNote) {
 @Composable
 private fun ChildRow(s: SessionSummary, persona: PersonaSummary?, onClick: () -> Unit) {
     val look = PersonaLooks.of(persona)
-    Row(
-        Modifier.fillMaxWidth().background(Potion.colors.surface2, PotionShapes.sm).clickable(role = Role.Button, onClickLabel = "Open session", onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        PersonaMascot(look, s.state.toMascot(), 22.dp)
-        Column(Modifier.weight(1f)) {
-            Text(sessionLabel(s), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text("${persona?.name ?: s.personaId} · ${s.state.label()}", style = MaterialTheme.typography.bodySmall)
-        }
-    }
+    ListRow(
+        sessionLabel(s), onClick,
+        subtitle = "${persona?.name ?: s.personaId} · ${s.state.label()}",
+        leading = { PersonaMascot(look, s.state.toMascot(), 22.dp) },
+        color = Potion.colors.surface2, onClickLabel = "Open session",
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+    )
 }

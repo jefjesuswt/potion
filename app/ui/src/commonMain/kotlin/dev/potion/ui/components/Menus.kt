@@ -1,4 +1,4 @@
-package dev.potion.ui.chat
+package dev.potion.ui.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -44,12 +44,11 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
-import dev.potion.ui.components.PotionIcons
 import dev.potion.ui.theme.Potion
 import dev.potion.ui.theme.PotionShapes
 
-// Menús del pie del compositor, con el aspecto de los de Claude Code: caja redondeada, título pequeño
-// y opciones con su explicación debajo y la marca a la derecha.
+// Los menús de la app (pie del compositor, mover una tarjeta, cambiar de sesión…), con el aspecto de los
+// de Claude Code: caja redondeada, título pequeño y opciones con su explicación debajo y la marca a la derecha.
 
 /**
  * Un menú desplegable con el estilo de los del compositor, alineado al borde derecho de su botón.
@@ -111,7 +110,8 @@ fun MenuTitle(text: String, onBack: (() -> Unit)? = null) {
 
 /**
  * Una opción: etiqueta, explicación opcional, una etiqueta a la derecha (`tag`), y la marca si está
- * elegida. Con [submenu] lleva "›" y el valor actual en vez de la marca.
+ * elegida. Con [submenu] lleva "›" y el valor actual en vez de la marca. Al inicio, [icon] o [leading]
+ * (p. ej. una mascota); al final, si no está elegida, [trailingIcon] (con [trailingDescription]).
  */
 @Composable
 fun MenuOption(
@@ -122,6 +122,9 @@ fun MenuOption(
     submenu: String? = null,
     enabled: Boolean = true,
     icon: ImageVector? = null,
+    leading: (@Composable () -> Unit)? = null,
+    trailingIcon: ImageVector? = null,
+    trailingDescription: String? = null,
     onClick: () -> Unit,
 ) {
     val c = Potion.colors
@@ -133,9 +136,10 @@ fun MenuOption(
         Modifier.bringIntoViewRequester(visible).fillMaxWidth().clip(PotionShapes.xs).clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .alpha(if (enabled) 1f else 0.4f).padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(if (icon != null) 10.dp else 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (icon != null || leading != null) 10.dp else 8.dp),
     ) {
         icon?.let { Icon(it, null, Modifier.size(16.dp), tint = c.fg) }
+        leading?.invoke()
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
@@ -152,6 +156,7 @@ fun MenuOption(
                 Icon(PotionIcons.ChevronRight, null, Modifier.size(14.dp), tint = c.muted)
             }
             selected -> Icon(PotionIcons.Check, "Selected", Modifier.size(16.dp), tint = c.fg)
+            trailingIcon != null -> Icon(trailingIcon, trailingDescription, Modifier.size(14.dp), tint = c.muted)
             else -> Spacer(Modifier.size(16.dp))
         }
     }

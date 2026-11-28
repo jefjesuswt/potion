@@ -1,8 +1,6 @@
 package dev.potion.ui.sessions
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -14,7 +12,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,10 +19,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.potion.shared.protocol.Debate
@@ -36,6 +30,9 @@ import dev.potion.ui.board.ago
 import dev.potion.ui.persona.PersonaMascot
 import dev.potion.ui.chat.modelLabel
 import dev.potion.ui.chat.sessionLabel
+import dev.potion.ui.components.EmptyHint
+import dev.potion.ui.components.IconAction
+import dev.potion.ui.components.ListRow
 import dev.potion.ui.components.PotionIcons
 import dev.potion.ui.debate.DebateItem
 import dev.potion.ui.mascot.Mascot
@@ -45,7 +42,6 @@ import dev.potion.ui.persona.listMascot
 import dev.potion.ui.persona.roleLabel
 import dev.potion.ui.persona.toMascot
 import dev.potion.ui.theme.Potion
-import dev.potion.ui.theme.PotionShapes
 import kotlin.time.Clock
 
 /** Una persona con sus sesiones (las más recientes primero). */
@@ -123,7 +119,7 @@ fun SessionList(
             }
         }
         if (groups.isEmpty() && debates.isEmpty()) {
-            item { Text("No personas yet. Create one with +.", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(16.dp)) }
+            item { EmptyHint("No personas yet. Create one with +.", Modifier.padding(16.dp)) }
         }
         groups.forEachIndexed { i, g ->
             if (i == 0 && debates.isNotEmpty()) {
@@ -173,37 +169,33 @@ private fun PersonaRow(g: PersonaGroup, open: Boolean, pending: Int, onEdit: () 
     val look = PersonaLooks.of(g.persona)
     val turn by animateFloatAsState(if (open) 0f else -90f)
     val latest = g.sessions.firstOrNull()
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = 8.dp).clip(PotionShapes.sm)
-            .clickable(role = Role.Button, onClickLabel = if (open) "Hide ${g.persona.name}'s sessions" else "Show ${g.persona.name}'s sessions", onClick = onClick)
-            .padding(start = 8.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ListRow(
+        onClick, Modifier.padding(horizontal = 8.dp),
+        leading = { PersonaMascot(look, g.headline.toMascot(), 36.dp, primary = look.primary) },
+        trailing = {
+            IconAction(PotionIcons.Edit, "Edit ${g.persona.name}", onEdit, size = 28.dp)
+            Icon(PotionIcons.ChevronDown, null, Modifier.size(14.dp).rotate(turn), tint = c.muted)
+        },
+        onClickLabel = if (open) "Hide ${g.persona.name}'s sessions" else "Show ${g.persona.name}'s sessions",
+        contentPadding = PaddingValues(start = 8.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
     ) {
-        PersonaMascot(look, g.headline.toMascot(), 36.dp, primary = look.primary)
-        Column(Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(g.persona.name, style = MaterialTheme.typography.titleSmall, maxLines = 1)
-                Text(
-                    "${roleLabel(g.persona.role)} · ${modelLabel(g.persona.model)}", style = MaterialTheme.typography.bodySmall, color = c.muted,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis,
-                )
-            }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(g.persona.name, style = MaterialTheme.typography.titleSmall, maxLines = 1)
             Text(
-                when {
-                    pending > 0 -> "Waiting for permission"
-                    latest != null -> sessionLabel(latest)
-                    else -> "No sessions yet"
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = if (pending > 0) c.warn else c.muted,
+                "${roleLabel(g.persona.role)} · ${modelLabel(g.persona.model)}", style = MaterialTheme.typography.bodySmall, color = c.muted,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         }
-        IconButton(onEdit, Modifier.size(28.dp)) {
-            Icon(PotionIcons.Edit, "Edit ${g.persona.name}", Modifier.size(14.dp), tint = c.muted)
-        }
-        Icon(PotionIcons.ChevronDown, null, Modifier.size(14.dp).rotate(turn), tint = c.muted)
+        Text(
+            when {
+                pending > 0 -> "Waiting for permission"
+                latest != null -> sessionLabel(latest)
+                else -> "No sessions yet"
+            },
+            style = MaterialTheme.typography.bodySmall,
+            color = if (pending > 0) c.warn else c.muted,
+            maxLines = 1, overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
@@ -221,21 +213,9 @@ private fun SessionRow(s: SessionSummary, persona: PersonaSummary, selected: Boo
 /** Fila bajo una persona: una sesión o "New session". */
 @Composable
 private fun SubRow(leading: @Composable () -> Unit, title: String, subtitle: String?, selected: Boolean, warn: Boolean, onClick: () -> Unit) {
-    val c = Potion.colors
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = 8.dp).clip(PotionShapes.sm)
-            .background(if (selected) c.surface3 else Color.Transparent, PotionShapes.sm)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(start = 30.dp, end = 10.dp, top = 7.dp, bottom = 7.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        leading()
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            subtitle?.let {
-                Text(it, style = MaterialTheme.typography.bodySmall, color = if (warn) c.warn else c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-        }
-    }
+    ListRow(
+        title, onClick, Modifier.padding(horizontal = 8.dp),
+        subtitle = subtitle, subtitleColor = if (warn) Potion.colors.warn else Potion.colors.muted,
+        leading = leading, selected = selected, indent = 20.dp,
+    )
 }

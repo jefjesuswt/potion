@@ -1,5 +1,7 @@
 package dev.potion.ui.chat
 
+import dev.potion.ui.components.ReadingWidth
+import dev.potion.ui.components.EmptyHint
 import dev.potion.shared.protocol.PlanReview
 import dev.potion.ui.plan.PlanCard
 import androidx.compose.foundation.layout.Arrangement
@@ -85,12 +87,12 @@ fun ChatScreen(
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
             LazyColumn(
                 state = list,
-                modifier = Modifier.widthIn(max = 760.dp).fillMaxSize(),
+                modifier = Modifier.widthIn(max = ReadingWidth).fillMaxSize(),
                 contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 if (transcript.items.isEmpty() && mine.isEmpty()) {
-                    item { Text("No messages in this session yet.", style = MaterialTheme.typography.bodySmall) }
+                    item { EmptyHint("No messages in this session yet.") }
                 }
                 items(transcript.items, key = { it.key }) { item ->
                     val set = (item as? TranscriptItem.Tool)?.let { inline[it.toolUseId] }

@@ -1,7 +1,7 @@
-use crate::i18n::tr;
+use crate::i18n::{fill, tr};
 use crate::state::app_state::AppState;
 use crate::theme::theme_colors;
-use crate::ui::phase4_layout::{field, section};
+use crate::ui::kit::{field, section};
 use crate::ui::settings::SettingsHost;
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::input::Input;
@@ -44,14 +44,14 @@ pub fn pairing_section<V: SettingsHost>(
                     .id("pairing_pin")
                     .font_weight(FontWeight::MEDIUM),
             )
-            .child(Label::new(format!("expira {}", info.expires_at)).text_xs())
+            .child(Label::new(fill(tr("expires {}"), &[&info.expires_at.to_string()])).text_xs())
             .into_any_element(),
         None => Label::new(tr("Generating pairing…"))
             .id("pairing_loading")
             .into_any_element(),
     };
 
-    section(tr("Pair a device"), state.dark_mode)
+    section(tr("Pair a device"), c)
         .child(
             Label::new(tr("Scan the QR code or enter the WebSocket URL and the 6-digit PIN."))
                 .text_color(c.muted),
@@ -86,7 +86,7 @@ pub fn pairing_section<V: SettingsHost>(
         .child(
             Button::new("pairing_pair")
                 .primary()
-                .label("Emparejar")
+                .label(tr("Pair"))
                 .on_click(cx.listener(|view, _, window, cx| view.on_pair(window, cx))),
         )
 }

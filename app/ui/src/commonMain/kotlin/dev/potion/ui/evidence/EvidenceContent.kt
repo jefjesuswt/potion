@@ -1,5 +1,6 @@
 package dev.potion.ui.evidence
 
+import dev.potion.ui.components.LoadingBox
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -12,7 +13,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -83,7 +83,7 @@ private fun Inline(cardId: String, ev: Evidence, view: EvidenceView, repo: Evide
         }
     }
     when (val l = loaded) {
-        Loaded.Loading -> CircularProgressIndicator()
+        Loaded.Loading -> LoadingBox(Modifier.fillMaxSize())
         is Loaded.Picture -> Image(l.bitmap, ev.fileName, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
         is Loaded.Plain -> SelectionContainer(Modifier.fillMaxSize()) {
             Text(

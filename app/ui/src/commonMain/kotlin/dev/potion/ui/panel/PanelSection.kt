@@ -1,6 +1,7 @@
 package dev.potion.ui.panel
 
-import androidx.compose.foundation.background
+import dev.potion.ui.components.InsetCard
+import dev.potion.ui.components.EmptyHint
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -30,15 +31,12 @@ fun PanelSection(title: String, trailing: String? = null, content: @Composable (
 
 /** Texto vacío de una sección ("Nothing yet…"). */
 @Composable
-fun PanelEmpty(text: String) = Text(text, style = MaterialTheme.typography.bodySmall)
+fun PanelEmpty(text: String) = EmptyHint(text)
 
 /** Caja de terminal: fondo de superficie, monoespaciada. */
 @Composable
 fun TerminalBox(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    Column(
-        modifier.fillMaxWidth().background(Potion.colors.surface2, PotionShapes.sm).padding(12.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
-    ) { content() }
+    InsetCard(modifier, shape = PotionShapes.sm, spacing = 2.dp) { content() }
 }
 
 @Composable

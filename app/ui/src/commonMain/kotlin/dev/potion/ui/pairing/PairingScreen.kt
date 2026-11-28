@@ -1,27 +1,25 @@
 package dev.potion.ui.pairing
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import dev.potion.ui.components.LabeledField
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import dev.potion.shared.client.HubEndpoint
 import dev.potion.shared.client.normalizeHubUrl
@@ -94,23 +92,8 @@ fun PairingScreen(
             error?.let {
                 Text(it, color = Potion.colors.err, style = MaterialTheme.typography.bodyMedium)
             }
-            OutlinedTextField(
-                value = url,
-                onValueChange = { handleInput(it) { v -> url = v } },
-                label = { Text("Hub URL") },
-                placeholder = { Text("ws://100.x.y.z:7317/ws") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            OutlinedTextField(
-                value = secret,
-                onValueChange = { handleInput(it) { v -> secret = v.trim() } },
-                label = { Text("6-digit PIN or token") },
-                placeholder = { Text("482915") },
-                singleLine = true,
-                visualTransformation = if (isToken) PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
-                modifier = Modifier.fillMaxWidth(),
-            )
+            LabeledField("Hub URL", url, placeholder = "ws://100.x.y.z:7317/ws") { handleInput(it) { v -> url = v } }
+            LabeledField("6-digit PIN or token", secret, placeholder = "482915", password = isToken) { handleInput(it) { v -> secret = v.trim() } }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 PrimaryPill(
                     text = if (busy) "Connecting…" else "Connect",

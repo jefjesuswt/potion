@@ -6,14 +6,14 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import dev.potion.shared.protocol.USER_MAX
+import dev.potion.ui.components.Banner
+import dev.potion.ui.components.EmptyHint
 import dev.potion.ui.components.LabeledField
+import dev.potion.ui.components.Tone
 import dev.potion.ui.components.LocalActions
 import dev.potion.ui.components.PrimaryPill
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -34,7 +34,6 @@ import dev.potion.ui.components.SettingValue
 import dev.potion.ui.components.SoonTag
 import dev.potion.ui.components.StatusTag
 import dev.potion.ui.theme.Potion
-import dev.potion.ui.theme.PotionShapes
 
 /** Lo que el panel de ajustes sabe del hub. */
 data class HubInfo(
@@ -82,7 +81,7 @@ private fun UserProfileSection(user: UserProfileAccess) {
     val loaded by produceState<String?>(null, user) { value = runCatching { user.load() }.getOrDefault("") }
     var text by remember(loaded) { mutableStateOf(loaded.orEmpty()) }
     PageSection("About you (USER.md)", "Every persona reads this: who you are, your preferences and habits. They add to it as they learn; the limit makes them keep only what matters.") {
-        if (loaded == null) Text("Loading…", color = Potion.colors.muted)
+        if (loaded == null) EmptyHint("Loading…")
         else {
             LabeledField("Profile", text, "I'm…, I prefer…, I usually…", lines = 6, max = USER_MAX) { text = it }
             PrimaryPill("Save", { actions.run { user.save(text) } }, enabled = text != loaded)
@@ -93,12 +92,7 @@ private fun UserProfileSection(user: UserProfileAccess) {
 /** Aviso de que la sección es de solo lectura y dónde se cambia hoy. */
 @Composable
 fun ReadOnlyNote(where: String) {
-    val c = Potion.colors
-    Text(
-        "Editing from the app is coming soon. Today this lives in $where.",
-        style = MaterialTheme.typography.bodySmall, color = c.info,
-        modifier = Modifier.fillMaxWidth().background(c.infoBg, PotionShapes.sm).padding(horizontal = 12.dp, vertical = 8.dp),
-    )
+    Banner(Tone.Info, text = "Editing from the app is coming soon. Today this lives in $where.", compact = true)
 }
 
 @Composable

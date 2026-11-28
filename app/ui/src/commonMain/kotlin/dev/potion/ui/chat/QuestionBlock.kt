@@ -1,6 +1,8 @@
 package dev.potion.ui.chat
 
-import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.PaddingValues
+import dev.potion.ui.components.LabeledField
+import dev.potion.ui.components.InsetCard
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,7 +12,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,7 +28,6 @@ import dev.potion.shared.protocol.QuestionOption
 import dev.potion.ui.components.StatusPill
 import dev.potion.ui.components.Tone
 import dev.potion.ui.theme.Potion
-import dev.potion.ui.theme.PotionShapes
 
 private val OTHER = QuestionOption(OTHER_OPTION_ID, "Other: I'll write it below")
 
@@ -35,10 +35,7 @@ private val OTHER = QuestionOption(OTHER_OPTION_ID, "Other: I'll write it below"
 @Composable
 private fun QuestionShell(q: Question, content: @Composable () -> Unit) {
     val c = Potion.colors
-    Column(
-        Modifier.fillMaxWidth().background(c.surface2, PotionShapes.md).padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
+    InsetCard(padding = PaddingValues(14.dp), spacing = 8.dp) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
             Text(q.id, style = MaterialTheme.typography.labelMedium, color = c.muted, fontWeight = FontWeight.SemiBold)
             Text(
@@ -84,11 +81,10 @@ fun PendingQuestion(setId: String, q: Question, form: QuestionForm, onForm: (Que
                 OptionText(o)
             }
         }
-        OutlinedTextField(
-            form.note(q), { onForm(form.withNote(q, it)) },
-            placeholder = { Text(if (q.options.isEmpty()) "Your answer" else "Note (optional) or your own answer") },
-            modifier = Modifier.fillMaxWidth().testTag("q_note_${setId}_${q.id}"),
-        )
+        LabeledField(
+            null, form.note(q), placeholder = if (q.options.isEmpty()) "Your answer" else "Note (optional) or your own answer",
+            singleLine = false, fieldModifier = Modifier.testTag("q_note_${setId}_${q.id}"),
+        ) { onForm(form.withNote(q, it)) }
     }
 }
 

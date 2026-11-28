@@ -1,5 +1,11 @@
 package dev.potion.ui.board
 
+import androidx.compose.foundation.layout.PaddingValues
+import dev.potion.ui.components.IconTile
+import dev.potion.ui.components.ListRow
+import dev.potion.ui.components.InsetCard
+import dev.potion.ui.components.MenuOption
+import dev.potion.ui.components.ComposerMenu
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import dev.potion.shared.protocol.VerdictValue
@@ -11,12 +17,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -114,10 +116,8 @@ private fun ReviewMenu(reviewers: List<PersonaSummary>, onReview: (PersonaSummar
     var open by remember { mutableStateOf(false) }
     Box {
         SecondaryPill("Ask for review…", { open = true })
-        DropdownMenu(open, { open = false }) {
-            reviewers.forEach { p ->
-                DropdownMenuItem({ Text("${p.name} · ${roleLabel(p.role)}") }, { open = false; onReview(p) })
-            }
+        ComposerMenu(open, { open = false }) {
+            reviewers.forEach { p -> MenuOption("${p.name} · ${roleLabel(p.role)}") { open = false; onReview(p) } }
         }
     }
 }
@@ -127,12 +127,9 @@ private fun MoveMenu(current: CardStatus, onMove: (CardStatus) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
         SecondaryPill("Move to…", { open = true })
-        DropdownMenu(open, { open = false }) {
+        ComposerMenu(open, { open = false }) {
             CardStatus.entries.filter { it != current }.forEach { s ->
-                DropdownMenuItem(
-                    { Text(s.label()) }, { open = false; onMove(s) },
-                    trailingIcon = s.lockHint()?.let { hint -> { Icon(PotionIcons.Lock, hint, Modifier.size(14.dp)) } },
-                )
+                MenuOption(s.label(), trailingIcon = s.lockHint()?.let { PotionIcons.Lock }, trailingDescription = s.lockHint()) { open = false; onMove(s) }
             }
         }
     }
@@ -141,10 +138,7 @@ private fun MoveMenu(current: CardStatus, onMove: (CardStatus) -> Unit) {
 @Composable
 private fun VerdictRow(v: Verdict, personas: List<PersonaSummary>, now: Long, onMakeRule: ((String) -> Unit)?) {
     val by = actorName(v.by, personas) + ((v.by as? dev.potion.shared.protocol.Actor.Session)?.let { " · ${it.sessionId}" } ?: "")
-    Column(
-        Modifier.fillMaxWidth().background(Potion.colors.surface, PotionShapes.md).padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
+    InsetCard(color = Potion.colors.surface, padding = PaddingValues(horizontal = 12.dp, vertical = 10.dp), spacing = 4.dp) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             VerdictChip(v.verdict)
             Text("$by · ${ago(v.createdAt, now)}", style = MaterialTheme.typography.bodySmall, color = Potion.colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -157,19 +151,13 @@ private fun VerdictRow(v: Verdict, personas: List<PersonaSummary>, now: Long, on
 @Composable
 fun EvidenceRow(e: Evidence, personas: List<PersonaSummary>, now: Long, selected: Boolean = false, onClick: () -> Unit) {
     val c = Potion.colors
-    Row(
-        Modifier.fillMaxWidth().background(if (selected) c.surface3 else c.surface, PotionShapes.md)
-            .clickable(role = Role.Button, onClickLabel = "Open ${e.fileName}", onClick = onClick).padding(8.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Box(Modifier.size(36.dp).background(c.surface, PotionShapes.xs), contentAlignment = Alignment.Center) {
-            Icon(evidenceIcon(e), null, Modifier.size(18.dp), tint = c.muted)
-        }
-        Column(Modifier.weight(1f)) {
-            Text(e.fileName, style = MaterialTheme.typography.bodyMedium.copy(fontFamily = monoFamily()), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text("${e.kind.name.lowercase()} · ${actorName(e.addedBy, personas)} · ${ago(e.addedAt, now)}", style = MaterialTheme.typography.bodySmall, color = c.muted, maxLines = 1)
-        }
-    }
+    ListRow(
+        e.fileName, onClick, selected = selected, color = c.surface, shape = PotionShapes.md,
+        onClickLabel = "Open ${e.fileName}", contentPadding = PaddingValues(8.dp),
+        titleStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = monoFamily()),
+        subtitle = "${e.kind.name.lowercase()} · ${actorName(e.addedBy, personas)} · ${ago(e.addedAt, now)}",
+        leading = { IconTile(evidenceIcon(e), background = c.surface) },
+    )
 }
 
 fun evidenceIcon(e: Evidence): ImageVector = when (evidenceView(e.fileName)) {
@@ -180,7 +168,7 @@ fun evidenceIcon(e: Evidence): ImageVector = when (evidenceView(e.fileName)) {
 
 @Composable
 private fun Note(header: String, text: String, onMakeRule: (String) -> Unit) {
-    Column(Modifier.fillMaxWidth().background(Potion.colors.surface, PotionShapes.md).padding(horizontal = 12.dp, vertical = 10.dp)) {
+    InsetCard(color = Potion.colors.surface, padding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)) {
         Text(header, style = MaterialTheme.typography.bodySmall, color = Potion.colors.muted)
         MarkdownText(text, style = MaterialTheme.typography.bodyMedium)
         RuleLink { onMakeRule(text) }

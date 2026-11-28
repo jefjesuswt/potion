@@ -5,64 +5,46 @@ use crate::protocol::models::{PermissionDecision, PermissionRequest};
 use crate::state::app_state::AppState;
 use crate::theme::theme_colors;
 use crate::ui::chat::model_labels::mode_label;
-use crate::ui::phase4_layout::{page_header, page_section, setting_row, soon_tag};
+use crate::ui::kit::{empty_hint, page, page_column, page_header, page_scroll, page_section, pill_button, setting_row, soon_tag, PillVariant, FORM_WIDTH};
 use crate::ui::settings::SettingsHost;
 use crate::ui::sidebar_state::role_label;
-use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::label::Label;
 use gpui_kit::{
     div, px, AnyElement, Context, InteractiveElement, IntoElement, ParentElement, SharedString,
-    StatefulInteractiveElement, Styled,
+    Styled,
 };
 
 pub fn render_permissions_area<V: SettingsHost + crate::ui::chat::questions::QuestionsHost>(state: &AppState, cx: &mut Context<V>) -> impl IntoElement {
     let dark = state.dark_mode;
     let c = theme_colors(dark);
     let waiting: Vec<AnyElement> = if state.permissions.is_empty() {
-        vec![setting_row(tr("Nothing is waiting for your approval."), None, None, dark)]
+        vec![div().py(px(14.0)).child(empty_hint(tr("Nothing is waiting for your approval."), c).text_sm()).into_any_element()]
     } else {
         state.permissions.iter().map(|p| permission_row(p, state, cx).into_any_element()).collect()
     };
     let modes = state
         .personas
         .iter()
-        .map(|p| setting_row(p.name.clone(), Some(role_label(&p.role).into()), Some(div().text_sm().text_color(c.muted).child(mode_label(p.permission_mode)).into_any_element()), dark))
+        .map(|p| setting_row(p.name.clone(), Some(role_label(&p.role).into()), Some(div().text_sm().text_color(c.muted).child(mode_label(p.permission_mode)).into_any_element()), c))
         .collect();
 
-    div()
-        .size_full()
-        .flex()
-        .flex_col()
-        .bg(c.bg)
-        .text_color(c.fg)
-        .child(page_header(tr("Permissions"), None, dark))
+    page(c)
+        .child(page_header(tr("Permissions"), None, c))
         .child(
-            div()
-                .id("permissions_scroll")
-                .flex_1()
-                .min_h_0()
-                .overflow_y_scroll()
-                .flex()
-                .flex_col()
-                .items_center()
-                .child(
-                    div()
-                        .w_full()
-                        .max_w(px(760.0))
-                        .px(px(24.0))
-                        .pt(px(4.0))
-                        .pb(px(28.0))
-                        .flex()
-                        .flex_col()
-                        .gap(px(18.0))
-                        .child(div().px(px(4.0)).text_sm().text_color(c.muted).child(if state.permissions.is_empty() { tr("No agent is waiting for you") } else { tr("Agents waiting for your answer") }))
-                        .child(page_section("Waiting for you", None, waiting, dark))
-                        .children(crate::ui::chat::questions::questions_waiting_section(state, dark, cx))
-                        .child(page_section("Default mode per persona", Some("New sessions start in this mode. You can change it per session from the chat."), modes, dark))
-                        .child(page_section("Remembered rules", Some("\"Always allow\" answers become rules the hub applies by itself."), vec![
-                            setting_row(tr("Review and revoke remembered rules"), None, Some(soon_tag(dark)), dark),
-                        ], dark)),
-                ),
+            page_scroll("permissions_scroll").items_center().child(
+                page_column(FORM_WIDTH)
+                    .px(px(24.0))
+                    .pt(px(4.0))
+                    .pb(px(28.0))
+                    .gap(px(18.0))
+                    .child(div().px(px(4.0)).text_sm().text_color(c.muted).child(if state.permissions.is_empty() { tr("No agent is waiting for you") } else { tr("Agents waiting for your answer") }))
+                    .child(page_section("Waiting for you", None, waiting, c))
+                    .children(crate::ui::chat::questions::questions_waiting_section(state, dark, cx))
+                    .child(page_section("Default mode per persona", Some("New sessions start in this mode. You can change it per session from the chat."), modes, c))
+                    .child(page_section("Remembered rules", Some("\"Always allow\" answers become rules the hub applies by itself."), vec![
+                        setting_row(tr("Review and revoke remembered rules"), None, Some(soon_tag(c).into_any_element()), c),
+                    ], c)),
+            ),
         )
 }
 
@@ -84,17 +66,12 @@ fn permission_row<V: SettingsHost>(permission: &PermissionRequest, state: &AppSt
                 .flex()
                 .gap(px(6.0))
                 .child(
-                    Button::new(SharedString::from(format!("settings_allow_{allow_id}")))
-                        .primary()
-                        .rounded(px(999.0))
-                        .label(tr("Allow"))
+                    pill_button(SharedString::from(format!("settings_allow_{allow_id}")), tr("Allow"), PillVariant::Primary)
                         .on_click(cx.listener(move |v, _, _, cx| v.on_respond_permission(allow_id.clone(), PermissionDecision::Allow, cx))),
                 )
                 .child(
-                    Button::new(SharedString::from(format!("settings_deny_{deny_id}")))
-                        .ghost()
-                        .rounded(px(999.0))
-                        .label(tr("Deny"))
+                    // Ghost with the error colour, not `Danger`: the outlined tint is too loud next to Allow.
+                    pill_button(SharedString::from(format!("settings_deny_{deny_id}")), tr("Deny"), PillVariant::Ghost)
                         .text_color(c.err)
                         .on_click(cx.listener(move |v, _, _, cx| v.on_respond_permission(deny_id.clone(), PermissionDecision::Deny, cx))),
                 ),

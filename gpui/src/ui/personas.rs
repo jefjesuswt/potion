@@ -3,15 +3,12 @@ use crate::state::app_state::AppState;
 use crate::theme::theme_colors;
 use crate::ui::persona_editor::persona_editor;
 use crate::ui::phase4_inputs::Phase4Inputs;
-use crate::ui::icons::icon;
-use crate::ui::mascot::{persona_mascot};
-use crate::ui::phase4_layout::page_header;
+use crate::ui::kit::{empty_hint, icon_button, list_row, page_header, row_text, Density, IconFill};
+use crate::ui::mascot::persona_mascot;
 use crate::ui::sidebar_state::role_label;
-use gpui_kit::prelude::FluentBuilder;
-use gpui_kit::component::label::Label;
 use gpui_kit::{
-    div, px, Context, FontWeight, InteractiveElement, IntoElement, ParentElement, SharedString,
-    StatefulInteractiveElement, Styled, Window,
+    div, px, Context, FontWeight, IntoElement, ParentElement, SharedString, StatefulInteractiveElement, Styled,
+    Window,
 };
 
 pub trait PersonasHost: Sized + 'static {
@@ -65,26 +62,13 @@ pub fn render_personas_area<V: PersonasHost>(
     for persona in &state.personas {
         let pid = persona.id.clone();
         rows.push(
-            div()
-                .id(SharedString::from(format!("persona_item_{}", persona.id)))
-                .cursor_pointer()
-                .flex()
-                .items_center()
-                .gap(px(10.0))
-                .px(px(10.0))
-                .py(px(8.0))
-                .rounded(px(12.0))
-                .when(editing == Some(persona.id.as_str()), |d| d.bg(c.surface3))
-                .hover(move |d| d.bg(c.surface2))
+            list_row(SharedString::from(format!("persona_item_{}", persona.id)), Density::Normal, editing == Some(persona.id.as_str()), false, c)
                 .on_click(cx.listener(move |view, _, _, cx| view.on_edit_persona(pid.clone(), cx)))
                 .child(persona_mascot(persona, 36.0, dark, None))
-                .child(
-                    div()
-                        .flex_1()
-                        .min_w_0()
-                        .child(div().text_sm().font_weight(FontWeight::SEMIBOLD).child(persona.name.clone()))
-                        .child(div().truncate().text_xs().text_color(c.muted).child(format!("{} · {}", role_label(&persona.role), persona.model))),
-                ),
+                .child(row_text(
+                    div().text_sm().font_weight(FontWeight::SEMIBOLD).child(persona.name.clone()),
+                    Some(div().truncate().text_xs().text_color(c.muted).child(format!("{} · {}", role_label(&persona.role), persona.model)).into_any_element()),
+                )),
         );
     }
 
@@ -96,19 +80,9 @@ pub fn render_personas_area<V: PersonasHost>(
         .border_r_1()
         .border_color(c.border)
         .child(
-            page_header(tr("Personas"), None, dark).child(
-                div()
-                    .id("persona_new")
-                    .size(px(44.0))
-                    .rounded_full()
-                    .bg(c.surface2)
-                    .cursor_pointer()
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .hover(move |d| d.bg(c.surface3))
-                    .on_click(cx.listener(|view, _, window, cx| view.on_new_persona(window, cx)))
-                    .child(icon("plus", 18.0, c.fg)),
+            page_header(tr("Personas"), None, c).child(
+                icon_button("persona_new", "plus", 44.0, IconFill::Surface, false, c)
+                    .on_click(cx.listener(|view, _, window, cx| view.on_new_persona(window, cx))),
             ),
         )
         .child(div().px(px(22.0)).flex().flex_col().gap(px(2.0)).children(rows));
@@ -120,8 +94,7 @@ pub fn render_personas_area<V: PersonasHost>(
             .flex()
             .items_center()
             .justify_center()
-            .text_color(c.muted)
-            .child(Label::new(tr("Pick a persona or create a new one.")))
+            .child(empty_hint(tr("Pick a persona or create a new one."), c).text_base())
             .into_any_element(),
     };
 

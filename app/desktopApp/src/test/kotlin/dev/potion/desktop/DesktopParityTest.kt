@@ -160,7 +160,7 @@ class DesktopParityTest {
                                         )
                                     }
                                 }
-                                    NavItem.Board -> Unit
+                                    NavItem.Board, NavItem.Artifacts -> Unit
                                 }
                             }
                             if (showNewDebate || showNewPersona) {

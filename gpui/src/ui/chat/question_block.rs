@@ -4,16 +4,12 @@ use super::questions::QuestionsHost;
 use crate::i18n::tr;
 use crate::protocol::questions::{OTHER_OPTION_ID, Question, QuestionAnswer, QuestionOption};
 use crate::theme::{theme_colors, PotionColors};
+use crate::ui::kit::{card, pill, PillSize, Tone};
 use gpui_kit::component::checkbox::Checkbox;
 use gpui_kit::component::input::Input;
 use gpui_kit::component::label::Label;
 use gpui_kit::component::radio::Radio;
 use gpui_kit::{div, px, AnyElement, Context, Div, FontWeight, IntoElement, ParentElement, SharedString, Styled};
-
-/// Small rounded tag (Compose `Chip`).
-pub fn chip(text: &'static str, fg: gpui_kit::Hsla, bg: gpui_kit::Hsla) -> Div {
-    div().flex_none().px(px(8.0)).py(px(1.0)).rounded_full().bg(bg).child(Label::new(tr(text)).text_size(px(11.0)).font_weight(FontWeight::SEMIBOLD).text_color(fg))
-}
 
 fn heading(q: &Question, c: &PotionColors) -> Div {
     let title = if q.is_key() { format!("★ {}", q.title) } else { q.title.clone() };
@@ -23,18 +19,13 @@ fn heading(q: &Question, c: &PotionColors) -> Div {
         .gap(px(8.0))
         .child(div().flex_none().pt(px(1.0)).child(Label::new(SharedString::from(q.id.clone())).text_xs().font_weight(FontWeight::SEMIBOLD).text_color(c.muted)))
         .child(div().flex_1().min_w_0().child(Label::new(SharedString::from(title)).text_sm().font_weight(FontWeight::SEMIBOLD)))
-        .children(q.header.as_ref().map(|h| div().flex_none().px(px(8.0)).py(px(1.0)).rounded_full().bg(c.surface3).child(Label::new(SharedString::from(h.clone())).text_size(px(11.0)).text_color(c.muted))))
-        .children(q.decided.is_some().then(|| chip("Decided", c.ok, c.ok_bg)))
+        .children(q.header.as_ref().map(|h| pill(h.clone(), Tone::Neutral, PillSize::Small, *c)))
+        .children(q.decided.is_some().then(|| pill(tr("Decided"), Tone::Ok, PillSize::Small, *c)))
 }
 
 fn shell(q: &Question, c: &PotionColors) -> Div {
-    div()
-        .flex()
-        .flex_col()
+    card(c.surface2, 16.0, 14.0, false, *c)
         .gap(px(8.0))
-        .p(px(14.0))
-        .rounded(px(16.0))
-        .bg(c.surface2)
         .child(heading(q, c))
         .children(q.context.as_ref().map(|t| div().pl(px(4.0)).text_xs().text_color(c.muted).whitespace_normal().child(t.clone())))
 }
@@ -50,7 +41,7 @@ fn option_body(o: &QuestionOption, c: &PotionColors) -> Div {
                 .items_center()
                 .gap(px(6.0))
                 .child(Label::new(SharedString::from(o.text.clone())).text_sm())
-                .children((o.recommended == Some(true)).then(|| chip("Recommended", c.info, c.info_bg))),
+                .children((o.recommended == Some(true)).then(|| pill(tr("Recommended"), Tone::Info, PillSize::Small, *c))),
         )
         .children(o.detail.as_ref().map(|d| div().text_xs().text_color(c.muted).child(d.clone())))
 }
