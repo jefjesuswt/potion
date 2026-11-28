@@ -387,4 +387,10 @@ pub const KIT: &[(&str, &str)] = &[
     ("USER.md exceeds {} characters.", "USER.md supera los {} caracteres."),
     ("MEMORY.md saved.", "MEMORY.md guardado."),
     ("USER.md saved.", "USER.md guardado."),
+    // Send modes & expandable tool results
+    ("Send now (steer)", "Enviar ya (redirigir)"),
+    ("Send when the turn ends", "Enviar al terminar el turno"),
+    ("Interrupt", "Interrumpir"),
+    ("Show result", "Ver resultado"),
+    ("Collapse", "Plegar"),
 ];
