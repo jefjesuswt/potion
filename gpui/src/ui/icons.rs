@@ -24,6 +24,7 @@ pub const ICONS: &[(&str, &[u8])] = &[
     ("file", include_bytes!("../../assets/icons/file.svg")),
     ("flask", include_bytes!("../../assets/icons/flask.svg")),
     ("folder", include_bytes!("../../assets/icons/folder.svg")),
+    ("git-branch", include_bytes!("../../assets/icons/git-branch.svg")),
     ("image", include_bytes!("../../assets/icons/image.svg")),
     ("layers", include_bytes!("../../assets/icons/layers.svg")),
     ("lock", include_bytes!("../../assets/icons/lock.svg")),
@@ -39,11 +40,13 @@ pub const ICONS: &[(&str, &[u8])] = &[
     ("send", include_bytes!("../../assets/icons/send.svg")),
     ("settings", include_bytes!("../../assets/icons/settings.svg")),
     ("shield", include_bytes!("../../assets/icons/shield.svg")),
+    ("spinner-arc", include_bytes!("../../assets/icons/spinner-arc.svg")),
     ("stop", include_bytes!("../../assets/icons/stop.svg")),
     ("terminal", include_bytes!("../../assets/icons/terminal.svg")),
     ("user", include_bytes!("../../assets/icons/user.svg")),
     ("video", include_bytes!("../../assets/icons/video.svg")),
     ("wifi-off", include_bytes!("../../assets/icons/wifi-off.svg")),
+    ("worktree", include_bytes!("../../assets/icons/worktree.svg")),
 ];
 
 /// A Potion icon tinted with `color`; `name` is one of [`ICONS`].

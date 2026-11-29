@@ -19,6 +19,8 @@ pub struct WorkspaceChanges {
     #[serde(default)]
     pub branch: Option<String>,
     #[serde(default)]
+    pub worktree: Option<bool>,
+    #[serde(default)]
     pub files: Vec<ChangedFile>,
 }
 

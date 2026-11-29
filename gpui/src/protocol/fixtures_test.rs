@@ -174,8 +174,21 @@ fn encodes_critical_requests_and_decodes_hub_envelopes() {
     assert_eq!(cfg["permissionMode"], "auto");
 
     let welcome = decode_hub_message(
-        r#"{"type":"welcome","ts":1,"payload":{"hubVersion":"0.24.0","lastSeq":5}}"#,
+        r#"{"type":"welcome","ts":1,"payload":{"hubVersion":"0.26.0","potionVersion":"0.1.0","lastSeq":5}}"#,
     )
     .unwrap();
-    assert!(matches!(welcome, HubMessage::Welcome { last_seq: 5, .. }));
+    assert!(matches!(
+        welcome,
+        HubMessage::Welcome {
+            last_seq: 5,
+            ref potion_version,
+            ..
+        } if potion_version.as_deref() == Some("0.1.0")
+    ));
+
+    let wt_changes: WorkspaceChanges = serde_json::from_str(
+        r#"{"projectDir":"/repo-wt","isGit":true,"branch":"potion/c1","worktree":true,"files":[]}"#,
+    )
+    .unwrap();
+    assert_eq!(wt_changes.worktree, Some(true));
 }

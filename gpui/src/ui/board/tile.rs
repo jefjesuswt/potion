@@ -1,19 +1,20 @@
+use super::pipeline_strip::render_pipeline_strip;
 use crate::i18n::tr;
 use crate::protocol::board::{Card, CardStatus, VerdictValue};
-use crate::protocol::models::{SessionState, SessionSummary};
+use crate::protocol::models::{PermissionRequest, SessionState, SessionSummary};
 use crate::protocol::persona::PersonaSummary;
-use crate::state::pipeline::{
-    gate_summary, pipeline_steps, retries_count, retry_level, RetryLevel, StepState,
-};
+use crate::state::pipeline::{card_needs_you, gate_summary, StepState};
+use crate::state::questions_state::QuestionsState;
 use crate::theme::{theme_colors, PotionColors};
 use crate::ui::icons::icon;
-use crate::ui::kit::{pill, PillSize, Tone};
+use crate::ui::kit::{breathing_glow, pill, PillSize, Tone};
 use crate::ui::mascot::mascot_for;
+use gpui_kit::base::TestSupportExt;
 use gpui_kit::component::label::Label;
 use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::{
-    div, px, AppContext, Context, FontWeight, InteractiveElement, IntoElement, ParentElement, Render,
-    SharedString, StatefulInteractiveElement, Styled, Window,
+    div, px, AnyElement, AppContext, Context, FontWeight, InteractiveElement, IntoElement,
+    ParentElement, Render, SharedString, StatefulInteractiveElement, Styled, Window,
 };
 
 #[derive(Clone)]
@@ -72,58 +73,39 @@ fn evidence_note(card: &Card) -> String {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 pub fn render_card_tile<V: CardTileHost>(
     card: &Card,
     selected: bool,
     personas: &[PersonaSummary],
     sessions: &[SessionSummary],
+    permissions: &[PermissionRequest],
+    questions: &QuestionsState,
+    prev_steps: Option<[StepState; 4]>,
+    step_gens: [u32; 4],
+    compact_strip: bool,
     dark: bool,
     cx: &mut Context<V>,
-) -> impl IntoElement + use<V> {
+) -> AnyElement {
     let c = theme_colors(dark);
     let cid_click = card.id.clone();
     let cid_drag = card.id.clone();
-    let retries = retries_count(card);
-    let r_lvl = retry_level(retries);
     let owner_session = card
         .owner_session_id
         .as_deref()
         .and_then(|oid| sessions.iter().find(|s| s.id == oid));
+    let needs_you = card_needs_you(card, sessions, permissions, questions);
 
-    let retry_chip = (r_lvl != RetryLevel::None).then(|| {
-        let tone = if r_lvl == RetryLevel::Alert { Tone::Err } else { Tone::Warn };
-        pill(format!("↻{retries}"), tone, PillSize::Small, c).id("retries")
-    });
-
-    let pipeline = pipeline_steps(card).map(|steps| {
-        let current = steps.iter().find(|(_, st)| matches!(st, StepState::Current | StepState::Failed)).map(|(l, _)| *l);
-        let oid = card.owner_session_id.clone();
-        let cid_pipe = card.id.clone();
-        div()
-            .id(SharedString::from(format!("pipeline_{}", card.id)))
-            .flex()
-            .items_center()
-            .gap(px(4.0))
-            .cursor_pointer()
-            .on_click(cx.listener(move |v, _, window, cx| match oid.clone() {
-                Some(sid) => v.on_open_owner_chat(sid, window, cx),
-                None => v.on_select_card(cid_pipe.clone(), cx),
-            }))
-            .children(steps.iter().enumerate().flat_map(|(ix, (_, st))| {
-                let color = match st {
-                    StepState::Done => c.ok,
-                    StepState::Current => c.info,
-                    StepState::Failed => c.err,
-                    StepState::Todo => c.muted,
-                };
-                let dot = div().size(px(8.0)).rounded_full().bg(color).into_any_element();
-                let line = (ix > 0).then(|| div().w(px(10.0)).h(px(1.0)).bg(c.border).into_any_element());
-                line.into_iter().chain(std::iter::once(dot))
-            }))
-            .children(current.map(|l| div().pl(px(6.0)).text_xs().font_weight(FontWeight::MEDIUM).text_color(c.info).child(l)))
-            .child(div().flex_1())
-            .children(retry_chip)
-    });
+    let pipeline = render_pipeline_strip(
+        card,
+        personas,
+        sessions,
+        prev_steps,
+        step_gens,
+        compact_strip,
+        c,
+        cx,
+    );
 
     let people = if card.assignees.is_empty() {
         div().text_xs().text_color(c.muted).child(tr("Unassigned")).into_any_element()
@@ -139,18 +121,17 @@ pub fn render_card_tile<V: CardTileHost>(
             .into_any_element()
     };
 
-    div()
+    let mut tile = div()
         .id(SharedString::from(format!("card_tile_{}", card.id)))
+        .w_full()
+        .min_w_0()
         .cursor_pointer()
-        .p(px(16.0))
+        .p(px(14.0))
         .rounded(px(20.0))
         .bg(if selected { c.surface3 } else { c.surface2 })
-        .border_1()
-        .border_color(if selected { c.focus } else { c.surface2 })
-        .hover(move |s| s.border_color(c.border))
         .flex()
         .flex_col()
-        .gap(px(12.0))
+        .gap(px(10.0))
         .on_drag(DraggedCard(cid_drag), move |d, _, _, cx| {
             let title = d.0.clone();
             cx.new(|_| DragGhost(title))
@@ -158,24 +139,51 @@ pub fn render_card_tile<V: CardTileHost>(
         .on_click(cx.listener(move |v, _, _, cx| v.on_select_card(cid_click.clone(), cx)))
         .child(
             div()
+                .w_full()
+                .min_w_0()
                 .flex()
                 .items_start()
                 .gap(px(8.0))
                 .child(div().flex_1().min_w_0().text_sm().font_weight(FontWeight::SEMIBOLD).text_color(c.fg).child(card.title.clone()))
                 .child(status_pill(card.status, c)),
         )
+        .children(needs_you.map(|reason| {
+            div()
+                .flex()
+                .items_center()
+                .child(
+                    pill(reason.label(), Tone::Warn, PillSize::Small, c)
+                        .id("card_needs_you")
+                        .test_support(),
+                )
+        }))
         .children(card.feature.as_ref().map(|f| {
-            div().flex().items_center().gap(px(6.0)).text_xs().text_color(c.muted).child(icon("map", 14.0, c.muted)).child(f.clone())
+            div().min_w_0().flex().items_center().gap(px(6.0)).text_xs().text_color(c.muted).child(icon("map", 14.0, c.muted)).child(div().min_w_0().truncate().child(f.clone()))
         }))
         .children(pipeline)
-        .children(card.gate_run.as_ref().map(|gr| Label::new(gate_summary(gr, card.gate_failures)).text_xs().text_color(c.muted)))
+        .children(card.gate_run.as_ref().map(|gr| {
+            div().min_w_0().overflow_hidden().child(Label::new(gate_summary(gr, card.gate_failures)).text_xs().text_color(c.muted))
+        }))
         .child(
             div()
+                .w_full()
+                .min_w_0()
                 .flex()
                 .items_center()
                 .justify_between()
                 .gap(px(8.0))
                 .child(people)
                 .child(div().min_w_0().truncate().text_xs().text_color(c.muted).child(evidence_note(card))),
-        )
+        );
+
+    if needs_you.is_some() {
+        tile = tile.border(px(1.5)).border_color(c.warn);
+        let glow_id = SharedString::from(format!("card_needs_glow_{}", card.id));
+        breathing_glow(glow_id, tile, c.warn).into_any_element()
+    } else {
+        tile.border_1()
+            .border_color(if selected { c.focus } else { c.surface2 })
+            .hover(move |s| s.border_color(c.border))
+            .into_any_element()
+    }
 }

@@ -11,6 +11,8 @@ Todos los cambios que notan los usuarios de Potion. Formato [Keep a Changelog](h
 
 ### Changed
 - Hub: `session.changes` dice si la carpeta es un worktree, y `welcome` trae la versión de Potion (protocolo 0.26.0).
+- GPUI: menú «+» pegado al botón, menú de navegación del pie desplegado desde la propia fila «Menu», tarjeta de emparejamiento con QR a la izquierda y renovación automática del PIN al reconectar o caducar, y versión «Potion X.Y.Z» en la fila del hub.
+- GPUI: tira de pipeline del tablero a ancho completo con tooltips y animaciones compartidas por actividad del paso, contorno/brillo y pastilla «te necesita», tablero usable en ventanas pequeñas (columnas ≥ 260 px y detalle superpuesto) y entorno (carpeta, rama y worktree) en el pie del compositor.
 
 ## [0.1.0] - 2026-11-29
 

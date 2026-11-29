@@ -12,12 +12,13 @@ use crate::ui::mascot::persona_mascot;
 use crate::ui::menu::menu_option;
 use crate::ui::sidebar_rows::{debate_row, group_label, persona_row, session_row, session_subtitle, sidebar_row};
 use crate::ui::sidebar_state::{ago, filter_debates, is_coordinator, persona_groups, session_label, SidebarUi};
+use gpui_kit::base::TestSupportExt;
 use gpui_kit::component::input::Input;
 use gpui_kit::component::label::Label;
 use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::{
-    anchored, deferred, div, px, AnyElement, Context, InteractiveElement, IntoElement, MouseButton,
-    MouseDownEvent, ParentElement, StatefulInteractiveElement, Styled, Window,
+    anchored, deferred, div, px, Anchor, AnyElement, Context, InteractiveElement, IntoElement,
+    MouseButton, MouseDownEvent, ParentElement, StatefulInteractiveElement, Styled, Window,
 };
 
 pub trait SidebarHost: Sized + 'static {
@@ -86,15 +87,17 @@ fn header<V: SidebarHost>(host: &V, c: PotionColors, cx: &mut Context<V>) -> imp
 }
 
 fn plus_menu<V: SidebarHost>(ui: &SidebarUi, c: PotionColors, cx: &mut Context<V>) -> impl IntoElement {
-    deferred(
-        anchored().child(
+    // 38 px trigger + 4 px gap = 42 px; TopRight aligns the menu's right edge with the "+" button.
+    div().absolute().top(px(42.0)).right_0().child(deferred(
+        anchored().anchor(Anchor::TopRight).child(
             popover_card(&ui.plus.focus, c, |v: &mut V, at, cx| v.on_close_plus_menu(at, cx), cx)
-                .mt(px(44.0))
+                .id("sidebar_plus_menu")
                 .w(px(220.0))
                 .child(menu_option("plus_new_persona", "user", tr("New persona"), false, c).on_click(cx.listener(|v, _, w, cx| v.on_new_persona_from_sidebar(w, cx))))
-                .child(menu_option("new_debate", "chat", tr("New debate"), false, c).on_click(cx.listener(|v, _, _, cx| v.on_new_debate(cx)))),
+                .child(menu_option("new_debate", "chat", tr("New debate"), false, c).on_click(cx.listener(|v, _, _, cx| v.on_new_debate(cx))))
+                .test_support(),
         ),
-    )
+    ))
 }
 
 fn list<V: SidebarHost>(host: &V, state: &AppState, c: PotionColors, cx: &mut Context<V>) -> Vec<AnyElement> {

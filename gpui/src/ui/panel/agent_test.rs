@@ -60,6 +60,7 @@ fn agent_tab_summarises_the_session_and_opens_the_plan_in_the_panel(cx: &mut Tes
         v.state.panel.tab = RightPanelTab::Agent;
         v.state.panel.changes = Some(WorkspaceChanges {
             project_dir: "/home/user/potion".into(), is_git: true, branch: Some("feat/readme".into()),
+            worktree: None,
             files: vec![
                 ChangedFile { path: "README.md".into(), status: "A".into(), added: 38, removed: 0 },
                 ChangedFile { path: "math.ts".into(), status: "M".into(), added: 3, removed: 3 },

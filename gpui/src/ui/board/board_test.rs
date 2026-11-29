@@ -1,21 +1,25 @@
 use super::arena::ArenaHost;
 use super::detail::CardDetailHost;
 use super::inputs::BoardInputs;
-use super::render_board_area;
 use super::tile::CardTileHost;
-use super::BoardHost;
+use super::{render_board_area, should_overlay_detail, BoardHost, MIN_COLUMN_WIDTH};
 use crate::client::http::http_base_of;
 use crate::protocol::board::{
     Actor, Arena, ArenaAttempt, ArenaStatus, Card, CardStatus, Evidence, EvidenceKind, GateRun,
     GateStage, GateStatus, GateStep, Verdict, VerdictValue,
 };
-use crate::protocol::models::SessionSummary;
+use crate::protocol::models::{PermissionRequest, SessionState, SessionSummary};
 use crate::protocol::persona::PersonaSummary;
+use crate::protocol::questions::{Question, QuestionSet, QuestionSetStatus, QuestionSource};
 use crate::state::board_state::{
     evidence_view_kind, parse_tsv, reviewers, rule_card_payload, BoardFilter, BoardState,
     EvidencePreview, EvidenceViewKind, MoveRejection,
 };
-use crate::state::pipeline::{gate_summary, pipeline_steps, retries_count, StepState};
+use crate::state::pipeline::{
+    card_needs_you, gate_summary, pipeline_steps, retries_count, step_activity, step_tooltip,
+    CardNeedsYou, StepActivity, StepState,
+};
+use crate::state::questions_state::QuestionsState;
 use gpui_kit::test::TestWindowExt;
 use gpui_kit::{
     point, px, size, AppContext, Bounds, Context, IntoElement, Render, TestAppContext, Window,
@@ -99,6 +103,8 @@ struct BoardHarness {
     board: BoardState,
     personas: Vec<PersonaSummary>,
     sessions: Vec<SessionSummary>,
+    permissions: Vec<PermissionRequest>,
+    questions: QuestionsState,
     inputs: BoardInputs,
     moved: Vec<(String, CardStatus)>,
     assigned: Vec<(String, String)>,
@@ -254,8 +260,19 @@ impl ArenaHost for BoardHarness {
 }
 
 impl Render for BoardHarness {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        render_board_area(self, &self.board, &self.personas, &self.sessions, true, cx)
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let board_w = f32::from(window.viewport_size().width);
+        render_board_area(
+            self,
+            &self.board,
+            &self.personas,
+            &self.sessions,
+            &self.permissions,
+            &self.questions,
+            board_w,
+            true,
+            cx,
+        )
     }
 }
 
@@ -281,11 +298,20 @@ fn sample_personas() -> Vec<PersonaSummary> {
 }
 
 fn open_board(cx: &mut TestAppContext, board: BoardState) -> (gpui_kit::AnyWindowHandle, gpui_kit::Entity<BoardHarness>) {
+    open_board_sized(cx, board, 1280.0, 900.0)
+}
+
+fn open_board_sized(
+    cx: &mut TestAppContext,
+    board: BoardState,
+    width: f32,
+    height: f32,
+) -> (gpui_kit::AnyWindowHandle, gpui_kit::Entity<BoardHarness>) {
     cx.update(gpui_kit::init);
     let opts = WindowOptions {
         window_bounds: Some(WindowBounds::Windowed(Bounds::new(
             point(px(0.0), px(0.0)),
-            size(px(1280.0), px(900.0)),
+            size(px(width), px(height)),
         ))),
         ..Default::default()
     };
@@ -295,6 +321,8 @@ fn open_board(cx: &mut TestAppContext, board: BoardState) -> (gpui_kit::AnyWindo
                 board,
                 personas: sample_personas(),
                 sessions: vec![],
+                permissions: vec![],
+                questions: QuestionsState::default(),
                 inputs: BoardInputs::new(window, cx),
                 moved: vec![],
                 assigned: vec![],
@@ -506,4 +534,256 @@ fn evidence_viewer_displays_images_scrollable_logs_tsv_and_verdict_controls(cx: 
     view.read_with(cx, |v, _| {
         assert_eq!(v.verdicts_sent, vec![("e1".into(), VerdictValue::PASS, "ev-tsv".into())]);
     });
+}
+
+fn session(id: &str, persona_id: &str, state: SessionState) -> SessionSummary {
+    SessionSummary {
+        id: id.into(),
+        persona_id: persona_id.into(),
+        project_dir: "/repo".into(),
+        title: "Work".into(),
+        state,
+        parent_session_id: None,
+        preview: None,
+        model: "sonnet".into(),
+        effort: None,
+        permission_mode: Default::default(),
+        created_at: 1,
+        updated_at: 2,
+    }
+}
+
+#[test]
+fn step_activity_tooltips_and_card_needs_you_cover_all_contract_states() {
+    let ps = sample_personas();
+    let mut c = card("c1", CardStatus::InProgress);
+
+    // Build Running when owner session is Running; Waiting when Queued.
+    let running_owner = vec![session("s1", "kai", SessionState::Running)];
+    assert_eq!(
+        step_activity(&c, 0, StepState::Current, None, &running_owner, &ps),
+        StepActivity::Running
+    );
+    assert_eq!(
+        step_tooltip(0, &c, StepState::Current, StepActivity::Running),
+        "Build · in progress"
+    );
+
+    let queued_owner = vec![session("s1", "kai", SessionState::Queued)];
+    assert_eq!(
+        step_activity(&c, 0, StepState::Current, None, &queued_owner, &ps),
+        StepActivity::Waiting
+    );
+
+    // Gates Running vs Pending vs Failed (3 failed).
+    c.gate_run = Some(GateRun {
+        status: GateStatus::Running,
+        stage: Some(GateStage::Turn),
+        only: None,
+        steps: vec![],
+        fingerprint: None,
+        started_at: 1,
+        finished_at: None,
+    });
+    assert_eq!(
+        step_activity(&c, 1, StepState::Current, None, &running_owner, &ps),
+        StepActivity::Running
+    );
+    c.gate_failures = 3;
+    c.gate_run.as_mut().unwrap().status = GateStatus::Failed;
+    // On initial load (prev_state = None), Failed does NOT trigger one-shot shake.
+    assert_eq!(
+        step_activity(&c, 1, StepState::Failed, None, &running_owner, &ps),
+        StepActivity::Idle
+    );
+    // On observed transition Current -> Failed, triggers one-shot Failed shake.
+    assert_eq!(
+        step_activity(&c, 1, StepState::Failed, Some(StepState::Current), &running_owner, &ps),
+        StepActivity::Failed
+    );
+    assert_eq!(
+        step_tooltip(1, &c, StepState::Failed, StepActivity::Idle),
+        "Gates · 3 failed"
+    );
+
+    // Observed transition Current -> Done triggers one-shot Passed pop; None stays Idle.
+    assert_eq!(
+        step_activity(&c, 1, StepState::Done, Some(StepState::Current), &running_owner, &ps),
+        StepActivity::Passed
+    );
+    assert_eq!(
+        step_activity(&c, 1, StepState::Done, None, &running_owner, &ps),
+        StepActivity::Idle
+    );
+
+    // Review: Waiting when no reviewer running, Running when reviewer is Running.
+    let review = card("c2", CardStatus::Review);
+    assert_eq!(
+        step_activity(&review, 2, StepState::Current, None, &[], &ps),
+        StepActivity::Waiting
+    );
+    assert_eq!(
+        step_tooltip(2, &review, StepState::Current, StepActivity::Waiting),
+        "Review · waiting for a reviewer"
+    );
+    assert_eq!(
+        step_tooltip(3, &review, StepState::Todo, StepActivity::Idle),
+        "Done · pending"
+    );
+    let rev_running = vec![session("s-rev", "rex", SessionState::Running)];
+    assert_eq!(
+        step_activity(&review, 2, StepState::Current, None, &rev_running, &ps),
+        StepActivity::Running
+    );
+
+    // Ready -> Ready pulse on Build; Blocked -> Waiting on Build.
+    let ready = card("c3", CardStatus::Ready);
+    assert_eq!(
+        step_activity(&ready, 0, StepState::Todo, None, &[], &ps),
+        StepActivity::Ready
+    );
+    let blocked = card("c4", CardStatus::Blocked);
+    assert_eq!(
+        step_activity(&blocked, 0, StepState::Failed, None, &[], &ps),
+        StepActivity::Waiting
+    );
+
+    // card_needs_you: Verified, Permission, Question, and None when resolved.
+    let empty_q = QuestionsState::default();
+    let verified = card("v1", CardStatus::Verified);
+    assert_eq!(card_needs_you(&verified, &[], &[], &empty_q), Some(CardNeedsYou::ConfirmDone));
+    assert_eq!(CardNeedsYou::ConfirmDone.label(), "Confirm it's done");
+
+    let done = card("v1", CardStatus::Done);
+    assert_eq!(card_needs_you(&done, &[], &[], &empty_q), None);
+
+    let in_prog = card("p1", CardStatus::InProgress);
+    let perm = vec![PermissionRequest {
+        request_id: "r1".into(),
+        session_id: "s1".into(),
+        persona_id: "kai".into(),
+        tool_name: "Bash".into(),
+        display_name: None,
+        description: None,
+        input_summary: "ls".into(),
+        blocked_path: None,
+        decision_reason: None,
+        default_to_no: false,
+        can_remember: true,
+        created_at: 1,
+    }];
+    assert_eq!(card_needs_you(&in_prog, &[], &perm, &empty_q), Some(CardNeedsYou::Permission));
+    assert_eq!(CardNeedsYou::Permission.label(), "Permission pending");
+
+    let mut qs = QuestionsState::default();
+    qs.upsert(QuestionSet {
+        id: "qs1".into(),
+        session_id: "s1".into(),
+        persona_id: "kai".into(),
+        source: QuestionSource::Ask,
+        tool_use_id: None,
+        title: None,
+        subtitle: None,
+        status: QuestionSetStatus::Pending,
+        questions: vec![Question {
+            id: "q1".into(),
+            title: "Which?".into(),
+            group: None,
+            header: None,
+            context: None,
+            key: None,
+            multiple: None,
+            options: vec![],
+            decided: None,
+        }],
+        answers: None,
+        created_at: 1,
+        resolved_at: None,
+    });
+    assert_eq!(card_needs_you(&in_prog, &[], &[], &qs), Some(CardNeedsYou::Question));
+    assert_eq!(CardNeedsYou::Question.label(), "Question for you");
+
+    assert!(should_overlay_detail(600.0));
+    assert!(should_overlay_detail(800.0));
+    assert!(!should_overlay_detail(980.0));
+}
+
+#[gpui_kit::test]
+fn pipeline_strip_spans_full_width_and_card_needs_you_updates_live(cx: &mut TestAppContext) {
+    let mut board = BoardState::default();
+    board.cards = vec![card("v1", CardStatus::Verified)];
+    let (w, view) = open_board(cx, board);
+
+    let t = texts(cx, w);
+    assert!(t.iter().any(|s| s == "Confirm it's done"), "texts: {t:?}");
+    cx.update_window(w, |_, win, cx| {
+        win.render_frame(cx);
+        assert!(win.try_find("card_needs_you").is_some());
+
+        let strip_b = win.find("pipeline_v1").bounds();
+        let first_b = win.find("pipeline_step_build").bounds();
+        let last_b = win.find("pipeline_step_done").bounds();
+        assert!(
+            (first_b.left() - strip_b.left()).abs() <= px(2.0),
+            "first step should touch left edge: strip={strip_b:?}, first={first_b:?}"
+        );
+        assert!(
+            (last_b.right() - strip_b.right()).abs() <= px(2.0),
+            "last step should touch right edge (no empty gap on right): strip={strip_b:?}, last={last_b:?}"
+        );
+    })
+    .unwrap();
+
+    // Moving card to Done clears card_needs_you.
+    view.update(cx, |v, cx| {
+        v.board.upsert_card(card("v1", CardStatus::Done));
+        cx.notify();
+    });
+    cx.update_window(w, |_, win, cx| {
+        win.render_frame(cx);
+        assert!(win.try_find("card_needs_you").is_none());
+    })
+    .unwrap();
+}
+
+#[gpui_kit::test]
+fn board_in_small_windows_keeps_column_min_width_and_overlays_detail(cx: &mut TestAppContext) {
+    for (w_px, h_px) in [(900.0_f32, 700.0_f32), (1100.0_f32, 800.0_f32)] {
+        let mut board = BoardState::default();
+        board.cards = vec![card("c1", CardStatus::InProgress), card("c2", CardStatus::Verified)];
+        // Simulate real shell board width (window minus 300px sidebar).
+        let board_w = w_px - 300.0;
+        let (w, view) = open_board_sized(cx, board, board_w, h_px);
+
+        // Without detail open: columns keep >= 260px width.
+        cx.update_window(w, |_, win, cx| {
+            win.render_frame(cx);
+            let col0 = win.find(("board_col", 0usize)).bounds();
+            assert!(
+                col0.size.width >= px(MIN_COLUMN_WIDTH),
+                "column squashed at {w_px}x{h_px} without detail: {col0:?}"
+            );
+            assert!(win.try_find("card_detail_overlay").is_none());
+        })
+        .unwrap();
+
+        // With detail open at small width: detail overlays and columns STILL keep >= 260px!
+        view.update(cx, |v, cx| {
+            v.board.select_card(Some("c1".into()));
+            cx.notify();
+        });
+        cx.update_window(w, |_, win, cx| {
+            win.render_frame(cx);
+            assert!(
+                win.try_find("card_detail_overlay").is_some(),
+                "detail should overlay at {w_px}x{h_px} (board_w={board_w})"
+            );
+            let col0 = win.find(("board_col", 0usize)).bounds();
+            assert!(
+                col0.size.width >= px(MIN_COLUMN_WIDTH),
+                "column compressed when detail opened at {w_px}x{h_px}: {col0:?}"
+            );
+        })
+        .unwrap();
+    }
 }

@@ -23,6 +23,8 @@ const RULES: &[(&str, &str)] = &[
     ("bg(c.bubble_me)", "kit::user_bubble"),
     // A text cross as a button: use the close icon.
     (".label(\"✕\")", "kit::icon_button(.., \"close\", ..)"),
+    // Reusable animations live in ui/kit/anim.rs so screens don't hand-roll animation loops.
+    (".with_animation(", "kit::spinner_ring / kit::pulse_ring / kit::waiting_dots / kit::pop_dot / kit::shake_box / kit::breathing_glow"),
 ];
 
 fn rust_files(dir: &Path, out: &mut Vec<PathBuf>) {

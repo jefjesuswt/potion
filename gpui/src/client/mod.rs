@@ -18,7 +18,10 @@ pub type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
 pub enum ConnectionState {
     NotPaired,
     Connecting { attempt: u32 },
-    Connected { hub_version: String },
+    Connected {
+        hub_version: String,
+        potion_version: Option<String>,
+    },
     Disconnected { reason: String, retry_in_ms: u64 },
     Unauthorized,
 }

@@ -54,19 +54,7 @@ impl ChangesHost for ShellView {
         let Some(sid) = self.state.active_session().map(|s| s.id.clone()) else {
             return;
         };
-        let client = Arc::clone(&self.client);
-        cx.spawn(async move |this, cx| {
-            if let Ok(ch) = client
-                .call::<_, WorkspaceChanges>("session.changes", &SessionIdPayload { session_id: sid })
-                .await
-            {
-                let _ = this.update(cx, |v, cx| {
-                    v.state.panel.changes = Some(ch);
-                    cx.notify();
-                });
-            }
-        })
-        .detach();
+        self.load_session_changes(sid, cx);
     }
 
     fn on_select_diff(&mut self, path: String, cx: &mut Context<Self>) {
@@ -173,8 +161,10 @@ impl EnvironmentHost for ShellView {
             };
             if let Ok(s) = client.call::<_, SessionSummary>("session.start", &payload).await {
                 let _ = this.update(cx, |v, cx| {
-                    v.state.route = AppRoute::Chat { session_id: Some(s.id.clone()), persona_id: None };
+                    let sid = s.id.clone();
+                    v.state.route = AppRoute::Chat { session_id: Some(sid.clone()), persona_id: None };
                     v.state.upsert_session(s);
+                    v.load_session_changes(sid, cx);
                     cx.notify();
                 });
             }
@@ -220,6 +210,23 @@ impl TerminalHost for ShellView {
 }
 
 impl ShellView {
+    /// Fetches `session.changes` for `session_id` and stores it only if that session is still active.
+    pub fn load_session_changes(&self, session_id: String, cx: &mut Context<Self>) {
+        let client = Arc::clone(&self.client);
+        cx.spawn(async move |this, cx| {
+            let payload = SessionIdPayload { session_id: session_id.clone() };
+            if let Ok(ch) = client.call::<_, WorkspaceChanges>("session.changes", &payload).await {
+                let _ = this.update(cx, |v, cx| {
+                    if v.state.active_session().is_some_and(|s| s.id == session_id) {
+                        v.state.panel.changes = Some(ch);
+                        cx.notify();
+                    }
+                });
+            }
+        })
+        .detach();
+    }
+
     pub fn load_github_repos(&self, cx: &mut Context<Self>) {
         let client = Arc::clone(&self.client);
         cx.spawn(async move |this, cx| {

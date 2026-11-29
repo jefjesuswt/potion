@@ -57,6 +57,9 @@ impl SettingsHost for ServicesHarness {
     fn on_control_search(&mut self, action: SearchControlAction, _: &mut Context<Self>) {
         self.search_actions.push(action);
     }
+    fn pairing_token(&self) -> Option<String> {
+        Some("tok_test_1234567890".into())
+    }
 }
 
 impl Render for ServicesHarness {
@@ -72,6 +75,7 @@ fn open_hub_settings(
     cx.update(gpui_kit::init);
     let mut app = AppState::new(ConnectionState::Connected {
         hub_version: "0.11.0".into(),
+        potion_version: None,
     });
     app.settings_section = SettingsSection::Hub;
     app.services.endpoint_url = Some("ws://127.0.0.1:7317/ws".into());
@@ -288,6 +292,72 @@ fn disconnected_hub_shows_searxng_unknown_without_buttons_even_with_stale_status
         assert!(win.try_find("service_search_start").is_none());
         assert!(win.try_find("service_search_stop").is_none());
         assert!(win.try_find("service_search_restart").is_none());
+    })
+    .unwrap();
+}
+
+/// Hub row displays "Potion <potionVersion> · :<port>" and puts protocol in tooltip.
+#[gpui_kit::test]
+fn hub_row_shows_potion_version_with_protocol_tooltip(cx: &mut TestAppContext) {
+    let (w, _) = open_hub_settings(cx, |app| {
+        app.connection = ConnectionState::Connected {
+            hub_version: "0.26.0".into(),
+            potion_version: Some("0.1.0".into()),
+        };
+        app.services.endpoint_url = Some("ws://127.0.0.1:7418/ws".into());
+        app.services.search = Some(search_status(SearchServiceState::Running));
+        let (text, tip) = super::settings_services::hub_meta(app);
+        assert_eq!(text.as_deref(), Some("Potion 0.1.0 · :7418"));
+        assert_eq!(tip.as_deref(), Some("Protocol v0.26.0"));
+    });
+
+    cx.update_window(w, |_, win, cx| {
+        let t = visible_texts(win, cx);
+        assert!(t.iter().any(|s| s == "Potion 0.1.0 · :7418"), "texts: {t:?}");
+    })
+    .unwrap();
+}
+
+/// Pairing layout: QR sits on the left, URL / PIN / expiry / New PIN column on its right, manual form below.
+#[gpui_kit::test]
+fn pairing_places_qr_left_details_right_and_manual_form_below(cx: &mut TestAppContext) {
+    use crate::protocol::workspace::PairingInfo;
+    use super::settings_pairing::pairing_needs_refresh;
+
+    let now_ms = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_millis() as i64;
+    let info = PairingInfo {
+        ws_url: "ws://100.88.12.5:7418/ws".into(),
+        pin: "482913".into(),
+        expires_at: now_ms + 300_000,
+    };
+    assert!(pairing_needs_refresh(None, now_ms));
+    assert!(!pairing_needs_refresh(Some(&info), now_ms));
+    assert!(pairing_needs_refresh(Some(&info), info.expires_at));
+
+    let (w, _) = open_hub_settings(cx, |app| {
+        app.phase4.pairing_info = Some(info);
+    });
+
+    cx.update_window(w, |_, win, cx| {
+        let t = visible_texts(win, cx);
+        assert!(t.iter().any(|s| s == "482 913"), "texts: {t:?}");
+        assert!(t.iter().any(|s| s == "ws://100.88.12.5:7418/ws"), "texts: {t:?}");
+
+        let qr_b = win.find("pairing_qr").bounds();
+        let info_b = win.find("pairing_info_col").bounds();
+        let form_b = win.find("pairing_manual_form").bounds();
+
+        assert!(
+            qr_b.right() <= info_b.left() + px(1.0),
+            "QR should be to the left of pairing details: qr={qr_b:?}, info={info_b:?}"
+        );
+        assert!(
+            form_b.top() >= qr_b.bottom() && form_b.top() >= info_b.bottom(),
+            "manual form should sit below QR and details: qr={qr_b:?}, info={info_b:?}, form={form_b:?}"
+        );
     })
     .unwrap();
 }

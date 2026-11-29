@@ -1,3 +1,4 @@
+use super::environment_chip::{render_environment_chip, should_use_compact_env, EnvironmentLabel};
 use super::model_labels::{
     build_model_rows, effort_label, mode_label, model_label, runtime_modes, ModelMenuRow,
     CONTEXT_WINDOW_TOKENS,
@@ -36,12 +37,15 @@ pub trait ModelMenuHost: Sized + 'static {
     fn on_settings_change(&mut self, next: SessionSettings, cx: &mut Context<Self>);
 }
 
+#[allow(clippy::too_many_arguments)]
 pub fn render_composer_footer<V: ModelMenuHost>(
     host: &V,
     settings: &SessionSettings,
     models: &[ModelOption],
     runtime: &str,
     context_tokens: u64,
+    env: Option<&EnvironmentLabel>,
+    footer_width: f32,
     dark: bool,
     cx: &mut Context<V>,
 ) -> impl IntoElement {
@@ -60,14 +64,14 @@ pub fn render_composer_footer<V: ModelMenuHost>(
         .map(|(_, l, _)| (*l).to_string())
         .unwrap_or_else(|| mode_label(settings.permission_mode).to_string());
     let ctx_pct = ((context_tokens as f64 / CONTEXT_WINDOW_TOKENS as f64) * 100.0).min(100.0) as u64;
+    let right_est = ((chip_label.chars().count() + mode_text.chars().count()) as f32) * 7.2 + 125.0;
+    let icon_only = env.is_some_and(|e| should_use_compact_env(footer_width, e, right_est));
 
-    div()
-        .relative()
+    let right_controls = div()
+        .flex_none()
         .flex()
         .items_center()
-        .justify_end()
         .gap(px(6.0))
-        .pt(px(6.0))
         .child(
             Button::new("model_effort_btn")
                 .ghost()
@@ -96,7 +100,25 @@ pub fn render_composer_footer<V: ModelMenuHost>(
                     cx.notify();
                 })),
         )
-        .child(div().text_xs().text_color(c.muted).child(format!("{ctx_pct}% ctx")))
+        .child(div().flex_none().text_xs().text_color(c.muted).child(format!("{ctx_pct}% ctx")));
+
+    div()
+        .relative()
+        .w_full()
+        .flex()
+        .items_center()
+        .justify_between()
+        .gap(px(8.0))
+        .pt(px(6.0))
+        .child(
+            div()
+                .min_w_0()
+                .flex_1()
+                .flex()
+                .items_center()
+                .children(env.map(|e| render_environment_chip(e, icon_only, c))),
+        )
+        .child(right_controls)
         .children(picker.model_open.then(|| render_model_popup(picker, settings, &rows, &efforts, runtime, dark, cx)))
         .children(picker.mode_open.then(|| render_mode_popup(settings, runtime, dark, cx)))
 }

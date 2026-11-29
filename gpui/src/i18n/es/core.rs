@@ -183,4 +183,17 @@ pub const ENTRIES: &[(&str, &str)] = &[
     ("{} is reviewing «{}». The verdict lands on the card.", "{} está revisando «{}». El veredicto llegará a la tarjeta."),
     ("Added to Backlog: «{}»", "Añadida a Pendiente: «{}»"),
     ("Asked {} to verify «{}» again.", "Se pidió a {} que verifique «{}» otra vez."),
+    // Board pipeline tooltips & card attention
+    ("ready to start", "listo para empezar"),
+    ("pending", "pendiente"),
+    ("blocked", "bloqueado"),
+    ("{} failed", "{} fallos"),
+    ("queued", "en cola"),
+    ("in progress", "en curso"),
+    ("reviewing", "en revisión"),
+    ("waiting for a reviewer", "esperando revisor"),
+    ("in review", "en revisión"),
+    ("Permission pending", "Permiso pendiente"),
+    ("Question for you", "Pregunta para ti"),
+    ("Confirm it's done", "Confirmar hecha"),
 ];
