@@ -79,16 +79,21 @@ pub fn default_config_dir() -> PathBuf {
         .join("potion")
 }
 
-/// Discovers a local hub from `POTION_HOME` (or `~/.potion`): reads `token` and `config.yaml` port.
-pub fn discover_local_hub(potion_home_env: Option<&Path>) -> Option<HubEndpoint> {
-    let home = potion_home_env
+/// Resolves `POTION_HOME`: explicit override, `POTION_HOME` env var, or `~/.potion`.
+pub fn resolve_potion_home(potion_home_env: Option<&Path>) -> PathBuf {
+    potion_home_env
         .map(PathBuf::from)
         .or_else(|| std::env::var_os("POTION_HOME").map(PathBuf::from))
         .unwrap_or_else(|| {
             dirs::home_dir()
                 .unwrap_or_else(|| PathBuf::from("."))
                 .join(".potion")
-        });
+        })
+}
+
+/// Discovers a local hub from `POTION_HOME` (or `~/.potion`): reads `token` and `config.yaml` port.
+pub fn discover_local_hub(potion_home_env: Option<&Path>) -> Option<HubEndpoint> {
+    let home = resolve_potion_home(potion_home_env);
 
     let token_raw = std::fs::read_to_string(home.join("token")).ok()?;
     let token = token_raw.trim().to_string();

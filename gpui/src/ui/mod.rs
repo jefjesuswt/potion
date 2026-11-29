@@ -27,6 +27,7 @@ pub mod settings_knowledge;
 pub mod settings_modal;
 pub mod settings_pairing;
 pub mod settings_sections;
+pub mod settings_services;
 pub mod shell;
 pub mod shell_actions;
 pub mod shell_artifact_actions;
@@ -41,6 +42,7 @@ pub mod shell_question_actions;
 pub mod shell_render;
 pub mod shell_routine_actions;
 pub mod shell_screen;
+pub mod shell_services_actions;
 pub mod shell_settings_actions;
 pub mod shell_sidebar_actions;
 pub mod shell_sync;
@@ -63,5 +65,7 @@ mod phase4_test;
 mod scroll_rule_test;
 #[cfg(test)]
 mod settings_modal_test;
+#[cfg(test)]
+mod settings_services_test;
 #[cfg(test)]
 mod shell_test;

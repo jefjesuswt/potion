@@ -100,6 +100,15 @@ impl SettingsHost for KnowledgeHarness {
     fn on_refresh_pairing(&mut self, _: &mut Context<Self>) {}
     fn on_pair(&mut self, _: &mut Window, _: &mut Context<Self>) {}
     fn on_respond_permission(&mut self, _: String, _: PermissionDecision, _: &mut Context<Self>) {}
+    fn on_start_hub(&mut self, _: &mut Context<Self>) {}
+    fn on_stop_hub(&mut self, _: &mut Context<Self>) {}
+    fn on_restart_hub(&mut self, _: &mut Context<Self>) {}
+    fn on_control_search(
+        &mut self,
+        _: crate::protocol::search::SearchControlAction,
+        _: &mut Context<Self>,
+    ) {
+    }
 }
 
 impl Render for KnowledgeHarness {

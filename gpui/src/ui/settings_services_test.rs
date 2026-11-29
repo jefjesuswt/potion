@@ -1,0 +1,271 @@
+use super::memory::MemoryHost;
+use super::phase4_inputs::Phase4Inputs;
+use super::settings::{render_settings_area, SettingsHost};
+use crate::client::ConnectionState;
+use crate::i18n::Lang;
+use crate::protocol::memory::MemoryProposalDecision;
+use crate::protocol::models::PermissionDecision;
+use crate::protocol::search::{SearchControlAction, SearchServiceState, SearchStatus};
+use crate::state::app_state::{AppState, SettingsSection};
+use crate::state::services_state::HubOp;
+use crate::theme::pref::ThemePref;
+use gpui_kit::test::TestWindowExt;
+use gpui_kit::{
+    point, px, size, AnyWindowHandle, AppContext, Bounds, Context, Entity, IntoElement, Render,
+    TestAppContext, Window, WindowBounds, WindowOptions,
+};
+
+struct ServicesHarness {
+    app: AppState,
+    inputs: Phase4Inputs,
+    hub_actions: Vec<&'static str>,
+    search_actions: Vec<SearchControlAction>,
+}
+
+impl MemoryHost for ServicesHarness {
+    fn on_run_reflect(&mut self, _: &mut Context<Self>) {}
+    fn on_resolve_proposal(&mut self, _: String, _: MemoryProposalDecision, _: &mut Context<Self>) {}
+}
+
+impl SettingsHost for ServicesHarness {
+    fn settings_inputs(&self) -> &Phase4Inputs {
+        &self.inputs
+    }
+    fn on_set_theme(&mut self, _: ThemePref, _: &mut Context<Self>) {}
+    fn on_set_language(&mut self, _: Lang, _: &mut Context<Self>) {}
+    fn on_select_settings_section(&mut self, section: SettingsSection, cx: &mut Context<Self>) {
+        self.app.settings_section = section;
+        cx.notify();
+    }
+    fn on_close_settings(&mut self, _: &mut Context<Self>) {}
+    fn on_edit_persona_page(&mut self, _: String, _: &mut Context<Self>) {}
+    fn on_save_user(&mut self, _: &mut Window, _: &mut Context<Self>) {}
+    fn on_toggle_persona_memory(&mut self, _: String, _: &mut Window, _: &mut Context<Self>) {}
+    fn on_save_persona_memory(&mut self, _: String, _: &mut Window, _: &mut Context<Self>) {}
+    fn on_refresh_pairing(&mut self, _: &mut Context<Self>) {}
+    fn on_pair(&mut self, _: &mut Window, _: &mut Context<Self>) {}
+    fn on_respond_permission(&mut self, _: String, _: PermissionDecision, _: &mut Context<Self>) {}
+    fn on_start_hub(&mut self, _: &mut Context<Self>) {
+        self.hub_actions.push("start");
+    }
+    fn on_stop_hub(&mut self, _: &mut Context<Self>) {
+        self.hub_actions.push("stop");
+    }
+    fn on_restart_hub(&mut self, _: &mut Context<Self>) {
+        self.hub_actions.push("restart");
+    }
+    fn on_control_search(&mut self, action: SearchControlAction, _: &mut Context<Self>) {
+        self.search_actions.push(action);
+    }
+}
+
+impl Render for ServicesHarness {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        render_settings_area(self, &self.app, cx)
+    }
+}
+
+fn open_hub_settings(
+    cx: &mut TestAppContext,
+    init_fn: impl FnOnce(&mut AppState),
+) -> (AnyWindowHandle, Entity<ServicesHarness>) {
+    cx.update(gpui_kit::init);
+    let mut app = AppState::new(ConnectionState::Connected {
+        hub_version: "0.11.0".into(),
+    });
+    app.settings_section = SettingsSection::Hub;
+    app.services.endpoint_url = Some("ws://127.0.0.1:7317/ws".into());
+    app.services.hub_command = Some("bun /path/to/potion/hub/src/main.ts".into());
+    init_fn(&mut app);
+    cx.update(|cx| {
+        let opts = WindowOptions {
+            window_bounds: Some(WindowBounds::Windowed(Bounds::new(
+                point(px(0.0), px(0.0)),
+                size(px(1280.0), px(1200.0)),
+            ))),
+            ..Default::default()
+        };
+        gpui_kit::open_window(opts, cx, move |window, cx| {
+            cx.new(|cx| {
+                let inputs = Phase4Inputs::new(window, cx);
+                ServicesHarness {
+                    app,
+                    inputs,
+                    hub_actions: Vec::new(),
+                    search_actions: Vec::new(),
+                }
+            })
+        })
+        .unwrap()
+    })
+}
+
+fn visible_texts(win: &mut Window, cx: &mut gpui_kit::App) -> Vec<String> {
+    win.render_frame(cx);
+    gpui_kit::base::test_support::texts(win)
+        .into_iter()
+        .filter(|t| t.visible())
+        .map(|t| t.text().to_string())
+        .collect()
+}
+
+fn search_status(state: SearchServiceState) -> SearchStatus {
+    SearchStatus {
+        url: "http://127.0.0.1:8888".into(),
+        state,
+        autostart: true,
+    }
+}
+
+/// Estado 1: Todo corriendo — Hub «Running · vX · :7317» + Restart/Stop, SearXNG «Running · url» + Restart/Stop.
+#[gpui_kit::test]
+fn state_1_all_running_shows_pills_metadata_and_controls(cx: &mut TestAppContext) {
+    let (w, view) = open_hub_settings(cx, |app| {
+        app.services.search = Some(search_status(SearchServiceState::Running));
+    });
+
+    cx.update_window(w, |_, win, cx| {
+        let t = visible_texts(win, cx);
+        assert!(t.iter().any(|s| s == "LOCAL SERVICES"), "texts: {t:?}");
+        assert!(t.iter().any(|s| s == "Hub"));
+        assert!(t.iter().any(|s| s == "v0.11.0 · :7317"), "texts: {t:?}");
+        assert!(t.iter().any(|s| s == "SearXNG"));
+        assert!(t.iter().any(|s| s == "http://127.0.0.1:8888"), "texts: {t:?}");
+        assert_eq!(t.iter().filter(|s| s.as_str() == "Running").count(), 2);
+
+        assert_eq!(win.find("service_hub_restart").label(), Some("Restart"));
+        assert_eq!(win.find("service_hub_stop").label(), Some("Stop"));
+        assert!(win.try_find("service_hub_start").is_none());
+
+        assert_eq!(win.find("service_search_restart").label(), Some("Restart"));
+        assert_eq!(win.find("service_search_stop").label(), Some("Stop"));
+        assert!(win.try_find("service_search_start").is_none());
+
+        win.click("service_hub_restart", cx);
+        win.click("service_hub_stop", cx);
+        win.click("service_search_restart", cx);
+        win.click("service_search_stop", cx);
+    })
+    .unwrap();
+
+    view.read_with(cx, |v, _| {
+        assert_eq!(v.hub_actions, vec!["restart", "stop"]);
+        assert_eq!(
+            v.search_actions,
+            vec![SearchControlAction::Restart, SearchControlAction::Stop]
+        );
+    });
+}
+
+/// Estado 2: SearXNG parado — pastilla «Stopped» y botón «Start».
+#[gpui_kit::test]
+fn state_2_searxng_stopped_shows_stopped_pill_and_start_button(cx: &mut TestAppContext) {
+    let (w, view) = open_hub_settings(cx, |app| {
+        app.services.search = Some(search_status(SearchServiceState::Stopped));
+    });
+
+    cx.update_window(w, |_, win, cx| {
+        let t = visible_texts(win, cx);
+        assert!(t.iter().any(|s| s == "Stopped"), "texts: {t:?}");
+        assert!(t.iter().any(|s| s == "http://127.0.0.1:8888"), "texts: {t:?}");
+        assert_eq!(win.find("service_search_start").label(), Some("Start"));
+        assert!(win.try_find("service_search_stop").is_none());
+        assert!(win.try_find("service_search_restart").is_none());
+
+        win.click("service_search_start", cx);
+    })
+    .unwrap();
+
+    view.read_with(cx, |v, _| {
+        assert_eq!(v.search_actions, vec![SearchControlAction::Start]);
+    });
+}
+
+/// Estado 3: Sin Podman o sin contenedor — «Not installed», sin botones, y la nota de Podman.
+#[gpui_kit::test]
+fn state_3_searxng_not_installed_shows_note_without_buttons(cx: &mut TestAppContext) {
+    let (w, _) = open_hub_settings(cx, |app| {
+        app.services.search = Some(search_status(SearchServiceState::NotInstalled));
+    });
+
+    cx.update_window(w, |_, win, cx| {
+        let t = visible_texts(win, cx);
+        assert!(t.iter().any(|s| s == "Not installed"), "texts: {t:?}");
+        assert!(
+            t.iter()
+                .any(|s| s == "Run SearXNG with Podman as `searxng`"),
+            "texts: {t:?}"
+        );
+        assert!(win.try_find("service_search_start").is_none());
+        assert!(win.try_find("service_search_stop").is_none());
+        assert!(win.try_find("service_search_restart").is_none());
+    })
+    .unwrap();
+}
+
+/// Estado 4: Reiniciando el hub — pastilla «Restarting…», sin botones de control del hub.
+#[gpui_kit::test]
+fn state_4_restarting_hub_shows_restarting_pill(cx: &mut TestAppContext) {
+    let (w, _) = open_hub_settings(cx, |app| {
+        app.services.hub_op = Some(HubOp::Restarting);
+        app.services.search = Some(search_status(SearchServiceState::Running));
+    });
+
+    cx.update_window(w, |_, win, cx| {
+        let t = visible_texts(win, cx);
+        assert!(t.iter().any(|s| s == "Restarting…"), "texts: {t:?}");
+        assert!(win.try_find("service_hub_start").is_none());
+        assert!(win.try_find("service_hub_stop").is_none());
+        assert!(win.try_find("service_hub_restart").is_none());
+    })
+    .unwrap();
+}
+
+/// Estado 5: Hub remoto — solo el estado, sin botones de control del hub (SearXNG sí se controla).
+#[gpui_kit::test]
+fn state_5_remote_hub_hides_hub_control_buttons(cx: &mut TestAppContext) {
+    let (w, _) = open_hub_settings(cx, |app| {
+        app.services.endpoint_url = Some("ws://100.64.0.5:7317/ws".into());
+        app.services.search = Some(search_status(SearchServiceState::Running));
+    });
+
+    cx.update_window(w, |_, win, cx| {
+        let t = visible_texts(win, cx);
+        assert!(t.iter().any(|s| s == "Running"), "texts: {t:?}");
+        assert!(t.iter().any(|s| s == "v0.11.0 · :7317"), "texts: {t:?}");
+        assert!(win.try_find("service_hub_start").is_none());
+        assert!(win.try_find("service_hub_stop").is_none());
+        assert!(win.try_find("service_hub_restart").is_none());
+        // SearXNG runs on the hub, so remote clients still control it.
+        assert_eq!(win.find("service_search_stop").label(), Some("Stop"));
+        assert_eq!(win.find("service_search_restart").label(), Some("Restart"));
+    })
+    .unwrap();
+}
+
+/// Hub local parado con `hubCommand`: pastilla «Stopped» y botón «Start».
+#[gpui_kit::test]
+fn stopped_local_hub_with_command_offers_start_button(cx: &mut TestAppContext) {
+    let (w, view) = open_hub_settings(cx, |app| {
+        app.connection = ConnectionState::Disconnected {
+            reason: "closed".into(),
+            retry_in_ms: 5_000,
+        };
+    });
+
+    cx.update_window(w, |_, win, cx| {
+        let t = visible_texts(win, cx);
+        assert!(t.iter().any(|s| s == "Stopped"), "texts: {t:?}");
+        assert!(t.iter().any(|s| s == ":7317"), "texts: {t:?}");
+        assert_eq!(win.find("service_hub_start").label(), Some("Start"));
+        assert!(win.try_find("service_hub_stop").is_none());
+        assert!(win.try_find("service_hub_restart").is_none());
+
+        win.click("service_hub_start", cx);
+    })
+    .unwrap();
+
+    view.read_with(cx, |v, _| {
+        assert_eq!(v.hub_actions, vec!["start"]);
+    });
+}

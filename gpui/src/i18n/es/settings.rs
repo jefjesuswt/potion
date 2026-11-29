@@ -91,4 +91,17 @@ pub const ENTRIES: &[(&str, &str)] = &[
     ("{} wants to use {}", "{} quiere usar {}"),
     ("Reason", "Motivo"),
     ("Path", "Ruta"),
+    // Local services (docs/features/servicios-locales.md)
+    ("Local services", "Servicios locales"),
+    ("Closing the app keeps local services running.", "Cerrar la app mantiene en marcha los servicios locales."),
+    ("Starting the hub…", "Iniciando el hub…"),
+    ("Restarting…", "Reiniciando…"),
+    ("Stopping…", "Deteniendo…"),
+    ("Not installed", "No instalado"),
+    ("Start", "Iniciar"),
+    ("Restart", "Reiniciar"),
+    ("Run SearXNG with Podman as `searxng`", "Ejecuta SearXNG con Podman como `searxng`"),
+    ("Connect to the hub to inspect SearXNG.", "Conéctate al hub para ver el estado de SearXNG."),
+    ("The hub didn't start. Check ~/.potion/logs/hub.log.", "El hub no arrancó. Revisa ~/.potion/logs/hub.log."),
+    ("Timed out waiting for the hub to stop.", "Se agotó el tiempo esperando a que el hub se detuviera."),
 ];

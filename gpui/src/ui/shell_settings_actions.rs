@@ -2,6 +2,7 @@ use crate::i18n::{fill, tr};
 use crate::protocol::models::PermissionDecision;
 use crate::protocol::persona::{PersonaSummary, UserProfile, MEMORY_MAX, USER_MAX};
 use crate::protocol::requests::{PermissionRespondPayload, PersonaSavePayload};
+use crate::protocol::search::SearchControlAction;
 use crate::state::app_state::SettingsSection;
 use crate::ui::phase4_inputs::{read_input, read_textarea, write_textarea};
 use crate::ui::settings::SettingsHost;
@@ -22,6 +23,9 @@ impl SettingsHost for ShellView {
         cx.notify();
         if section == SettingsSection::Knowledge {
             self.load_memory(cx);
+        } else if section == SettingsSection::Hub {
+            self.refresh_search_status(cx);
+            SettingsHost::on_refresh_pairing(self, cx);
         }
     }
 
@@ -174,6 +178,7 @@ impl SettingsHost for ShellView {
             let _ = this.update_in(cx, |view, window, cx| {
                 match result {
                     Ok(endpoint) => {
+                        view.state.services.endpoint_url = Some(endpoint.url.clone());
                         view.client.set_endpoint(Some(endpoint));
                         view.state.phase4.pairing_error = None;
                         window.push_notification(Notification::info("Emparejado."), cx);
@@ -208,5 +213,21 @@ impl SettingsHost for ShellView {
                 client.call("permission.respond", &payload).await;
         })
         .detach();
+    }
+
+    fn on_start_hub(&mut self, cx: &mut Context<Self>) {
+        self.start_local_hub(cx);
+    }
+
+    fn on_stop_hub(&mut self, cx: &mut Context<Self>) {
+        self.stop_local_hub(cx);
+    }
+
+    fn on_restart_hub(&mut self, cx: &mut Context<Self>) {
+        self.restart_local_hub(cx);
+    }
+
+    fn on_control_search(&mut self, action: SearchControlAction, cx: &mut Context<Self>) {
+        self.control_search(action, cx);
     }
 }

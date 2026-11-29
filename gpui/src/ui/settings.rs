@@ -1,6 +1,7 @@
 //! Settings pane after Compose `SettingsPane`: 232px nav column and the selected section on the right.
 use crate::i18n::{tr, Lang};
 use crate::protocol::models::PermissionDecision;
+use crate::protocol::search::SearchControlAction;
 use crate::state::app_state::{AppState, SettingsSection};
 use crate::theme::theme_colors;
 use crate::ui::icons::icon;
@@ -25,6 +26,10 @@ pub trait SettingsHost: crate::ui::memory::MemoryHost + Sized + 'static {
     fn on_refresh_pairing(&mut self, cx: &mut Context<Self>);
     fn on_pair(&mut self, window: &mut Window, cx: &mut Context<Self>);
     fn on_respond_permission(&mut self, request_id: String, decision: PermissionDecision, cx: &mut Context<Self>);
+    fn on_start_hub(&mut self, cx: &mut Context<Self>);
+    fn on_stop_hub(&mut self, cx: &mut Context<Self>);
+    fn on_restart_hub(&mut self, cx: &mut Context<Self>);
+    fn on_control_search(&mut self, action: SearchControlAction, cx: &mut Context<Self>);
 }
 
 pub fn render_settings_nav<V: SettingsHost>(state: &AppState, cx: &mut Context<V>) -> impl IntoElement {

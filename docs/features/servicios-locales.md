@@ -24,6 +24,20 @@ Una sección «Local services» con dos filas, cada una con su estado como pasti
 - `hub.shutdown`: responde `{}` y el hub sale limpiamente un momento después (cierra sesiones y la base de datos como al recibir SIGTERM).
 - `search.status` y `search.control`, como se describen arriba.
 
+## Datos de prueba
+Ejemplo mínimo de `~/.potion/config.yaml` (o `<POTION_HOME>/config.yaml`) para habilitar el arranque y control del hub local desde escritorio:
+
+```yaml
+port: 7317
+hubCommand: "bun /ruta/a/potion/hub/src/main.ts"
+```
+
+`hubCommand` se ejecuta con `$SHELL -l -i -c` (o `sh -c` si no hay `$SHELL`) en una sesión nueva (`setsid`), sin terminal de control.
+- **Por qué con tu shell:** una app lanzada desde el escritorio no hereda el PATH de los archivos rc. Sin él, el hub no encuentra `bun`, `claude` ni `podman`.
+- **Por qué en una sesión nueva:** el hub sobrevive al cerrar la app, y la shell interactiva no se queda detenida intentando tomar la tty.
+
+Después de lanzarlo, la app espera a que el puerto acepte conexiones y entonces se reconecta.
+
 ## Estados esperados
 | # | Estado | Qué debe verse |
 |---|---|---|
@@ -32,3 +46,11 @@ Una sección «Local services» con dos filas, cada una con su estado como pasti
 | 3 | Sin Podman o sin contenedor | «Not installed», sin botones, y la nota «Run SearXNG with Podman as `searxng`» |
 | 4 | Reiniciando el hub | «Restarting…»; la app se reconecta sola |
 | 5 | Hub remoto | Solo el estado, sin botones de control del hub |
+
+## Test tags
+- `service_hub_meta`: versión y puerto del hub (`vX · :puerto`).
+- `service_hub_start`, `service_hub_stop`, `service_hub_restart`: botones de control del hub local.
+- `service_search_url`: URL de SearXNG.
+- `service_search_note`: nota de instalación cuando SearXNG está en `not_installed`.
+- `service_search_start`, `service_search_stop`, `service_search_restart`: botones de control de SearXNG.
+- `services_error`: mensaje de error si falla una acción sobre los servicios.

@@ -4,6 +4,7 @@ use crate::i18n::{fill, tr};
 use crate::protocol::models::NoticeLevel;
 use crate::protocol::requests::SessionsListPayload;
 use crate::state::app_state::AppState;
+use crate::state::services_state::HubOp;
 use crate::ui::chat::composer::ComposerState;
 use crate::ui::debates::DebateDraftState;
 use crate::ui::phase4_inputs::Phase4Inputs;
@@ -46,10 +47,15 @@ impl ShellView {
         cx.spawn(async move |this, cx| {
             while let Ok(next) = state_rx.recv().await {
                 let is_connected = matches!(next, ConnectionState::Connected { .. });
+                let is_disconnected = matches!(next, ConnectionState::Disconnected { .. });
                 let updated = this.update(cx, |view, cx| {
                     view.state.connection = next;
                     if is_connected {
+                        view.state.services.hub_op = None;
+                        view.state.services.error = None;
                         view.refresh_on_connect(cx);
+                    } else if is_disconnected && view.state.services.hub_op == Some(HubOp::Stopping) {
+                        view.state.services.hub_op = None;
                     }
                     cx.notify();
                 });
@@ -139,6 +145,7 @@ impl ShellView {
             _activation_sub: activation_sub,
             _appearance_sub: appearance_sub,
         };
+        view.state.services.endpoint_url = view.client.current_endpoint().map(|e| e.url);
         view.state.dark_mode = crate::theme::pref::current().is_dark(window.appearance());
         crate::theme::apply_component_theme(view.state.dark_mode, cx);
         if matches!(initial, ConnectionState::Connected { .. }) {
@@ -147,7 +154,46 @@ impl ShellView {
         view
     }
 
+    pub fn configure_local_services(
+        &mut self,
+        potion_home: std::path::PathBuf,
+        hub_command: Option<String>,
+        starting_hub: bool,
+        cx: &mut Context<Self>,
+    ) {
+        self.state.services.potion_home = Some(potion_home);
+        self.state.services.hub_command = hub_command;
+        if starting_hub && !matches!(self.state.connection, ConnectionState::Connected { .. }) {
+            self.state.services.hub_op = Some(HubOp::Starting);
+            let client = Arc::clone(&self.client);
+            let port = self.local_hub_port(&self.local_hub_home());
+            cx.spawn(async move |this, cx| {
+                // Reconnect as soon as the hub listens, not when the backoff says so.
+                let up = smol::unblock(move || {
+                    crate::services::hub_launcher::wait_hub_up(port, std::time::Duration::from_secs(20))
+                })
+                .await;
+                if up && !matches!(client.state(), ConnectionState::Connected { .. }) {
+                    client.retry_now();
+                }
+                let _ = this.update(cx, |view, cx| {
+                    if view.state.services.hub_op == Some(HubOp::Starting) {
+                        view.state.services.hub_op = None;
+                        cx.notify();
+                    }
+                });
+            })
+            .detach();
+        }
+        cx.notify();
+    }
+
     pub(crate) fn status_text(&self) -> String {
+        if matches!(self.state.services.hub_op, Some(HubOp::Starting))
+            && !matches!(self.state.connection, ConnectionState::Connected { .. })
+        {
+            return tr("Starting the hub…").to_string();
+        }
         match &self.state.connection {
             ConnectionState::NotPaired => tr("No hub paired").to_string(),
             ConnectionState::Connecting { attempt } => fill(tr("Connecting to the hub (attempt {})…"), &[&attempt.to_string()]),

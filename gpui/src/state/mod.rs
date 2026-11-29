@@ -8,6 +8,7 @@ pub mod pipeline;
 pub mod plan_state;
 pub mod questions_state;
 pub mod routes;
+pub mod services_state;
 pub mod transcript;
 
 #[cfg(test)]

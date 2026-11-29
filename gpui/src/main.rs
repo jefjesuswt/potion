@@ -4,7 +4,12 @@ use gpui_kit::{
 use potion_gpui::client::transport::WsHubSocket;
 use potion_gpui::client::ws::HubClient;
 use potion_gpui::client::Backoff;
-use potion_gpui::launch::{default_config_dir, discover_local_hub, parse_launch_args};
+use potion_gpui::launch::{
+    default_config_dir, discover_local_hub, parse_launch_args, read_hub_port, resolve_potion_home,
+};
+use potion_gpui::services::hub_launcher::{
+    hub_port_from_url, is_hub_up, is_local_hub_url, read_hub_command, should_launch_hub, spawn_hub,
+};
 use potion_gpui::stores::{EndpointStore, FileEndpointStore, FileSeqStore};
 use potion_gpui::theme::register_fonts;
 use potion_gpui::ui::shell::ShellView;
@@ -17,6 +22,7 @@ fn main() {
     potion_gpui::theme::pref::load(&target.config_dir.join("theme"));
     let endpoints = FileEndpointStore::new(target.config_dir.join("endpoint.json"));
 
+    let is_explicit = target.explicit.is_some();
     if let Some(ep) = target.explicit {
         let _ = endpoints.save(&ep);
     } else if let Some(home) = target.discover_home.as_deref() {
@@ -29,7 +35,24 @@ fn main() {
         }
     }
 
+    let potion_home = resolve_potion_home(target.discover_home.as_deref());
+    let config_path = potion_home.join("config.yaml");
+    let hub_command = read_hub_command(&config_path);
     let initial_endpoint = endpoints.load();
+    let launched_hub = {
+        let endpoint_url = initial_endpoint.as_ref().map(|e| e.url.as_str());
+        let port = endpoint_url
+            .and_then(hub_port_from_url)
+            .unwrap_or_else(|| read_hub_port(&config_path));
+        let hub_up = endpoint_url.is_some_and(is_local_hub_url) && is_hub_up(port);
+        if should_launch_hub(is_explicit, endpoint_url, hub_up, hub_command.as_deref()) {
+            hub_command
+                .as_deref()
+                .is_some_and(|cmd| spawn_hub(cmd, &potion_home).is_ok())
+        } else {
+            false
+        }
+    };
     let seq_store = Arc::new(FileSeqStore::new(target.config_dir.join("last-seq")));
     let client = HubClient::new(
         Arc::new(WsHubSocket),
@@ -60,8 +83,14 @@ fn main() {
                 ..Default::default()
             };
             let ui_client = Arc::clone(&client);
+            let ui_home = potion_home.clone();
+            let ui_cmd = hub_command.clone();
             gpui_kit::open_window(options, cx, move |window, cx| {
-                cx.new(|cx| ShellView::new(ui_client, window, cx))
+                cx.new(|cx| {
+                    let mut view = ShellView::new(ui_client, window, cx);
+                    view.configure_local_services(ui_home, ui_cmd, launched_hub, cx);
+                    view
+                })
             })
             .expect("Failed to open Potion window");
         });
