@@ -124,6 +124,11 @@ impl ShellView {
                     v.load_history(sid, cx);
                 }
                 v.load_plans(cx);
+                if v.state.settings_open
+                    && v.state.settings_section == crate::state::app_state::SettingsSection::Hub
+                {
+                    v.refresh_search_status(cx);
+                }
                 cx.notify();
             });
         })

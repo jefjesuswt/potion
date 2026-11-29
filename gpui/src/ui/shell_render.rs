@@ -3,6 +3,7 @@ use crate::client::ConnectionState;
 use crate::i18n::tr;
 use crate::state::app_state::AppRoute;
 use crate::state::panel_state::RightPanelTab;
+use crate::state::services_state::HubOp;
 use crate::theme::theme_colors;
 use crate::ui::board::render_board_area;
 use crate::ui::chat::render_chat_area;
@@ -12,6 +13,7 @@ use crate::ui::panel::agent::AgentOverview;
 use crate::ui::panel::render_right_panel;
 use crate::ui::shell::ShellView;
 use crate::ui::sidebar::{render_sidebar, SidebarHost};
+use gpui_kit::component::label::Label;
 use gpui_kit::component::resizable::{h_resizable, resizable_panel};
 use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::{div, px, Context, IntoElement, ParentElement, Render, Styled, Window};
@@ -110,12 +112,23 @@ impl Render for ShellView {
             }
         };
 
-        let offline = is_disconnected
-            || matches!(self.state.connection, ConnectionState::Connecting { attempt } if attempt > 1);
+        let starting_hub = matches!(self.state.services.hub_op, Some(HubOp::Starting))
+            && !matches!(self.state.connection, ConnectionState::Connected { .. });
+        let offline = !starting_hub
+            && (is_disconnected
+                || matches!(self.state.connection, ConnectionState::Connecting { attempt } if attempt > 1));
         let center_column = div()
             .size_full()
             .flex()
             .flex_col()
+            .when(starting_hub, |this| {
+                this.child(
+                    div().px(px(16.0)).pt(px(12.0)).flex().justify_center().child(
+                        banner(Tone::Info, "plug", Label::new(tr("Starting the hub…")), c)
+                            .max_w(px(720.0)),
+                    ),
+                )
+            })
             .when(offline, |this| {
                 this.child(
                     div().px(px(16.0)).pt(px(12.0)).flex().justify_center().child(

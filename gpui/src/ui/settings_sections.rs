@@ -11,6 +11,7 @@ use crate::ui::mascot::persona_mascot;
 use crate::ui::settings::SettingsHost;
 use crate::ui::settings_knowledge::render_knowledge_section;
 use crate::ui::settings_pairing::pairing_section;
+use crate::ui::settings_services::local_services_section;
 use crate::ui::sidebar_state::role_label;
 use gpui_kit::{div, px, AnyElement, Context, IntoElement, ParentElement, SharedString, Styled};
 
@@ -126,6 +127,9 @@ pub fn render_section<V: SettingsHost>(host: &V, state: &AppState, section: Sett
             setting_row(tr("When a card needs your verdict"), None, Some(soon_tag(c).into_any_element()), c),
             setting_row(tr("When the quota passes 70 %"), None, Some(soon_tag(c).into_any_element()), c),
         ], c).into_any_element()],
-        SettingsSection::Hub => vec![pairing_section(host, state, cx).into_any_element()],
+        SettingsSection::Hub => vec![
+            local_services_section(state, cx).into_any_element(),
+            pairing_section(host, state, cx).into_any_element(),
+        ],
     }
 }

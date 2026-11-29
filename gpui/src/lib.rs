@@ -2,6 +2,7 @@ pub mod client;
 pub mod i18n;
 pub mod launch;
 pub mod protocol;
+pub mod services;
 pub mod state;
 pub mod stores;
 pub mod theme;

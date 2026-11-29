@@ -4,6 +4,7 @@ use super::panel_state::PanelState;
 use super::phase4_state::Phase4State;
 use super::plan_state::PlanState;
 use super::questions_state::QuestionsState;
+use super::services_state::ServicesState;
 use super::transcript::Transcript;
 use crate::client::ConnectionState;
 use crate::protocol::debate::Debate;
@@ -40,6 +41,7 @@ pub struct AppState {
     pub plans: PlanState,
     pub questions: QuestionsState,
     pub artifacts: crate::state::artifacts_state::ArtifactsState,
+    pub services: ServicesState,
 }
 
 impl AppState {
@@ -63,6 +65,7 @@ impl AppState {
             plans: PlanState::default(),
             questions: QuestionsState::default(),
             artifacts: Default::default(),
+            services: ServicesState::default(),
         }
     }
 

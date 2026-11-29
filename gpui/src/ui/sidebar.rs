@@ -200,6 +200,7 @@ fn list<V: SidebarHost>(host: &V, state: &AppState, c: PotionColors, cx: &mut Co
 fn status_line(state: &AppState, status: String, c: PotionColors) -> Option<impl IntoElement> {
     let dot = match state.connection {
         ConnectionState::Connected { .. } => return None,
+        _ if state.services.hub_op == Some(crate::state::services_state::HubOp::Starting) => c.warn,
         ConnectionState::Connecting { .. } => c.warn,
         ConnectionState::NotPaired => c.muted,
         _ => c.err,

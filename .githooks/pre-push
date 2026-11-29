@@ -3,5 +3,8 @@
 # Se activa una vez con: git config core.hooksPath .githooks
 # Saltarlo en un caso puntual: git push --no-verify
 root=$(git rev-parse --show-toplevel) || exit 1
+# git exporta GIT_DIR, GIT_INDEX_FILE... a los hooks. Los gates (tests que hacen `git init`/`commit` en una carpeta
+# temporal) los heredarían y escribirían en este repo: una vez dejó core.bare=true. Se quitan antes de seguir.
+unset $(git rev-parse --local-env-vars)
 if [ ! -d "$root/hub/node_modules" ]; then (cd "$root/hub" && bun install --frozen-lockfile) || exit 1; fi
 exec bun "$root/hub/scripts/run-gates.ts" --project "$root" --on turn --gate "hub tests"

@@ -86,6 +86,7 @@ impl SidebarHost for ShellView {
         self.load_user_profile(window, cx);
         self.load_memory(cx);
         SettingsHost::on_refresh_pairing(self, cx);
+        self.refresh_search_status(cx);
     }
 
     fn on_select_persona(&mut self, persona_id: String, cx: &mut Context<Self>) {
