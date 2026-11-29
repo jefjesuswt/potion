@@ -52,6 +52,10 @@ impl SettingsHost for ShellView {
         &self.phase4_inputs
     }
 
+    fn pairing_token(&self) -> Option<String> {
+        self.client.current_endpoint().map(|ep| ep.token)
+    }
+
     fn on_save_user(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let text = read_textarea(&self.phase4_inputs.user_profile, cx);
         if text.chars().count() > USER_MAX {

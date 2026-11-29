@@ -1,3 +1,4 @@
+use crate::i18n::tr;
 use crate::protocol::models::{PermissionDecision, SendMode, SessionSettings, SessionSummary};
 use crate::protocol::persona::{SlashCommand, CLAUDE};
 use crate::protocol::requests::{
@@ -9,13 +10,42 @@ use crate::state::app_state::AppRoute;
 use crate::ui::chat::composer::{detect_trigger, ComposerHost, ComposerState};
 use crate::ui::chat::feed::ChatFeedHost;
 use crate::ui::chat::header::ChatHeaderHost;
+use crate::ui::chat::new_chat::NewChatHost;
 use crate::ui::chat::stick_to_bottom::StickToBottom;
 use crate::ui::panel::PanelHost;
 use crate::state::panel_state::RightPanelTab;
 use crate::ui::chat::model_menu::{ModelMenuHost, ModelPickerState};
 use crate::ui::shell::ShellView;
-use gpui_kit::{Context, Window};
+use gpui_kit::{Context, PathPromptOptions, Window};
 use std::sync::Arc;
+
+impl NewChatHost for ShellView {
+    fn on_select_new_chat_folder(&mut self, dir: Option<String>, cx: &mut Context<Self>) {
+        self.state.draft_project_dir = dir;
+        cx.notify();
+    }
+
+    fn on_browse_new_chat_folder(&mut self, cx: &mut Context<Self>) {
+        let rx = cx.prompt_for_paths(PathPromptOptions {
+            files: false,
+            directories: true,
+            multiple: false,
+            prompt: Some(tr("Choose project folder").into()),
+        });
+        cx.spawn(async move |this, cx| {
+            if let Ok(Ok(Some(paths))) = rx.await {
+                if let Some(dir) = paths.into_iter().next() {
+                    let path_str = dir.to_string_lossy().into_owned();
+                    let _ = this.update(cx, |v, cx| {
+                        v.state.draft_project_dir = Some(path_str);
+                        cx.notify();
+                    });
+                }
+            }
+        })
+        .detach();
+    }
+}
 
 impl ChatHeaderHost for ShellView {
     fn panel_tab(&self) -> RightPanelTab {
@@ -121,6 +151,8 @@ impl ModelMenuHost for ShellView {
                 }
             })
             .detach();
+        } else {
+            self.state.draft_settings = Some(next);
         }
         cx.notify();
     }
@@ -139,8 +171,14 @@ impl ComposerHost for ShellView {
         let (mention, slash) = detect_trigger(text);
         self.composer.mention_query = mention.clone();
         self.composer.slash_query = slash.clone();
+        let active_dir = self
+            .state
+            .active_session()
+            .map(|s| s.project_dir.clone())
+            .filter(|d| !d.is_empty())
+            .or_else(|| self.state.draft_project_dir.clone().filter(|d| !d.is_empty()));
         if let Some(query) = mention {
-            if let Some(dir) = self.state.active_session().map(|s| s.project_dir.clone()).filter(|d| !d.is_empty()) {
+            if let Some(dir) = active_dir.clone() {
                 let client = Arc::clone(&self.client);
                 cx.spawn(async move |this, cx| {
                     let payload = FsFilesPayload { dir, query, limit: 15 };
@@ -158,7 +196,7 @@ impl ComposerHost for ShellView {
         }
         if let Some(q) = slash {
             let runtime = self.state.active_persona().map(|p| p.runtime.clone()).unwrap_or_else(|| CLAUDE.into());
-            let dir = self.state.active_session().map(|s| s.project_dir.clone()).unwrap_or_default();
+            let dir = active_dir.unwrap_or_default();
             let client = Arc::clone(&self.client);
             cx.spawn(async move |this, cx| {
                 let payload = RuntimeCommandsPayload { runtime, project_dir: dir };
@@ -192,15 +230,17 @@ impl ComposerHost for ShellView {
             })
             .detach();
         } else if let Some(persona) = self.state.active_persona().cloned() {
+            let project_dir = self.state.draft_project_dir.clone().filter(|d| !d.is_empty());
+            let draft = self.state.draft_settings.clone();
             cx.spawn(async move |this, cx| {
                 let payload = SessionStartPayload {
                     persona_id: persona.id,
-                    project_dir: None,
+                    project_dir,
                     title: None,
                     text: Some(text),
-                    model: None,
-                    effort: None,
-                    permission_mode: None,
+                    model: draft.as_ref().map(|s| s.model.clone()),
+                    effort: draft.as_ref().and_then(|s| s.effort),
+                    permission_mode: draft.as_ref().map(|s| s.permission_mode),
                 };
                 if let Ok(s) = client.call::<_, SessionSummary>("session.start", &payload).await {
                     let _ = this.update(cx, |v, cx| {

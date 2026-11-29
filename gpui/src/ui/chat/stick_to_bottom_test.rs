@@ -3,6 +3,7 @@ use super::composer::{ComposerHost, ComposerState};
 use super::feed::ChatFeedHost;
 use super::header::ChatHeaderHost;
 use super::model_menu::{ModelMenuHost, ModelPickerState};
+use super::new_chat::{NewChatDraft, NewChatHost};
 use super::questions::{QuestionCards, QuestionsHost};
 use super::render_chat_area;
 use super::stick_to_bottom::{is_at_bottom, FeedContentKey, StickToBottom};
@@ -112,7 +113,19 @@ impl Render for ScrollHarness {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let key = FeedContentKey::from_feed(Some(&self.transcript), 0, 0);
         self.chat_scroll.sync(Some(&self.session.id), key);
-        render_chat_area(self, Some(&self.session), None, Some(&self.transcript), &[], None, QuestionCards::default(), &[], true, cx)
+        render_chat_area(
+            self,
+            Some(&self.session),
+            None,
+            Some(&self.transcript),
+            &[],
+            None,
+            QuestionCards::default(),
+            NewChatDraft { project_dir: None, settings: None, recent_folders: &[] },
+            &[],
+            true,
+            cx,
+        )
     }
 }
 
@@ -231,4 +244,9 @@ impl OffsetPair for gpui_kit::ScrollHandle {
     fn pipe_offsets(&self) -> (f32, f32) {
         (f32::from(self.offset().y), f32::from(self.max_offset().y))
     }
+}
+
+impl NewChatHost for ScrollHarness {
+    fn on_select_new_chat_folder(&mut self, _: Option<String>, _: &mut Context<Self>) {}
+    fn on_browse_new_chat_folder(&mut self, _: &mut Context<Self>) {}
 }

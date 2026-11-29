@@ -8,7 +8,7 @@ Ver de un vistazo, en cada tarjeta del tablero, dónde está su pipeline (Build 
 - `app/ui/.../board/FeedbackLoop.kt`: `pipelineSteps`, `retries`, `retryLevel`; lógica pura.
 - `app/ui/.../board/BoardTile.kt`: `CardTile` y `BoardLive` (sesiones y abrir chat).
 - `app/ui/.../board/BoardRoute.kt` y `app/ui/.../app/NavScreen.kt`: le pasan las sesiones y la navegación al chat.
-- `gpui/src/state/pipeline.rs`, `gpui/src/ui/board/tile.rs`: `pipeline_steps`, `retries_count` y `PipelineStrip` en GPUI.
+- `gpui/src/state/pipeline.rs`, `gpui/src/state/board_helpers.rs`, `gpui/src/ui/board/tile.rs`, `gpui/src/ui/board/detail_actions.rs`, `gpui/src/ui/board/evidence_viewer.rs`: `pipeline_steps`, `retries_count`, `PipelineStrip`, acciones del tablero (mover entre las 7 columnas, bloquear con motivo, asignar, pedir revisión, confirmar hecha, convertir en regla) y visor de evidencia a pantalla completa (imágenes grandes, logs con scroll, tablas TSV y veredicto) en GPUI.
 - Tests: `app/desktopApp/src/test/.../PipelineTest.kt`, `gpui/src/ui/board/board_test.rs`.
 
 ## Datos de prueba
@@ -24,6 +24,8 @@ Ver de un vistazo, en cada tarjeta del tablero, dónde está su pipeline (Build 
 | 5 | Clic en Build | Tocar "Build" | Abre el chat de la sesión owner |
 | 6 | Clic en Gates, Review o Done | Tocar el nodo | Abre el detalle de la tarjeta (con la salida del gate) |
 | 7 | Columna estrecha (< 290dp, p. ej. con el detalle abierto) | Abrir una tarjeta o encoger la ventana | Solo puntos unidos por una línea y el nombre del paso en foco (el primero sin hacer), en su color; ningún texto se parte. Evidencia: `docs/evidence/fase-d/pipeline/01-tira-compacta.png` |
+| 8 | Acciones de tarjeta | Abrir el detalle de una tarjeta | Mover a cualquiera de las 7 columnas (al elegir Blocked pide motivo), aviso de rechazo si el hub niega un movimiento, `assign_btn` («Assign…»), `ask_review_btn` («Ask for review…» en Review), `mark_done_btn` («Mark done» en Verified), `verdict_rule` / `comment_rule` («Turn into rule») y `arena_chat_<id>` («Open chat») |
+| 9 | Visor de evidencia | Pulsar una evidencia en el detalle | `evidence_viewer` a ancho completo: imagen grande (`evidence_image`), log/texto con scroll (`evidence_text_scroll`, p. ej. `gates-passed-*.log` y `gates-failed-*.log`), tabla TSV (`evidence_table_scroll`), panel derecho con veredicto, re-verificación (`evidence_reverify`), tu veredicto (`verdict_pick` + `verdict_submit_btn`) y lista de archivos (`ev_file_row`) |
 
 ## Fuera de alcance
 - Una pantalla de grafo aparte: el kanban ya es el grafo de etapas.

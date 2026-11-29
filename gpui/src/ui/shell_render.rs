@@ -66,6 +66,12 @@ impl Render for ShellView {
                     ),
                     None => Default::default(),
                 };
+                let recent = self.state.recent_folders();
+                let new_chat = crate::ui::chat::new_chat::NewChatDraft {
+                    project_dir: self.state.draft_project_dir.as_deref(),
+                    settings: self.state.draft_settings.as_ref(),
+                    recent_folders: &recent,
+                };
                 let content_key = crate::ui::chat::stick_to_bottom::FeedContentKey::from_feed(
                     transcript,
                     perms.len(),
@@ -80,6 +86,7 @@ impl Render for ShellView {
                     &perms,
                     session.and_then(|s| self.state.plans.for_session(&s.id)),
                     questions,
+                    new_chat,
                     &self.state.models,
                     self.state.dark_mode,
                     cx,
