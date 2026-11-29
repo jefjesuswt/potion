@@ -5,17 +5,21 @@ Mostrar la persona, la sesión activa y su estado en la cabecera del chat, y per
 
 ## Archivos
 - `app/ui/src/commonMain/kotlin/dev/potion/ui/chat/ChatHeader.kt` — cabecera del chat en Compose
+- `app/ui/src/commonMain/kotlin/dev/potion/ui/chat/NewChatScreen.kt` — nueva sesión con selector de carpeta en Compose
 - `app/ui/src/commonMain/kotlin/dev/potion/ui/app/SessionWorkspace.kt` — cableado de acciones de sesión
 - `gpui/src/ui/chat/header.rs` — cabecera del chat en GPUI
-- tests: `app/desktopApp/src/test/kotlin/dev/potion/desktop/StopActionsTest.kt`
+- `gpui/src/ui/chat/new_chat.rs` — nueva sesión con proyectos recientes y diálogo nativo de carpeta (`prompt_for_paths`) en GPUI
+- tests: `app/desktopApp/src/test/kotlin/dev/potion/desktop/StopActionsTest.kt`, `gpui/src/ui/chat/new_chat_test.rs`
 
 ## Datos de prueba
 - Una sesión en estado vivo (`Running`, `Idle`, etc.) y otra en estado `Stopped`.
+- Personas con sesiones anteriores en distintos `projectDir` (más `~/.potion/chats`, que se excluye de recientes).
 
 ## Estados esperados
 | # | Estado | Cómo llegar | Qué debe verse (test tag / texto) |
 |---|---|---|---|
 | 1 | Detener sesión | Abrir una sesión viva (`isLive`) | Botón `stop_session` (descripción «Stop session») en la cabecera; al pulsarlo envía `session.stop` con el id de la sesión. En sesiones `Stopped` o `Error`, `stop_session` no existe |
+| 2 | Nueva sesión con carpeta | Elegir una persona sin sesión activa | Bienvenida «What are we working on?», lista de proyectos recientes (`new_chat_folder`), opción `new_chat_no_env` («No environment») y `new_chat_browse_folder` («Browse folders…», abre diálogo nativo de carpetas en GPUI). Al enviar el primer mensaje, `session.start` lleva el `projectDir` elegido (o ninguno si «No environment») |
 
 ## Fuera de alcance
 El resto de elementos del chat (compositor, transcripción y paneles laterales), cubiertos por sus propios mapas.

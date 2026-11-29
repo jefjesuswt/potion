@@ -7,8 +7,49 @@ use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::input::Input;
 use gpui_kit::component::label::Label;
 use gpui_kit::{
-    div, px, Context, FontWeight, InteractiveElement, IntoElement, ParentElement, Styled,
+    div, px, rgb, Context, FontWeight, InteractiveElement, IntoElement, ParentElement, Styled,
 };
+use qrcode::{Color as QrColor, QrCode};
+
+/// Matches `buildPairingUri` in Compose (`PairingPayload.kt`) and hub (`pairing-url.ts`).
+pub fn build_pairing_uri(ws_url: &str, token: &str) -> String {
+    format!(
+        "potion://pair?url={}&token={}",
+        encode_query_component(ws_url),
+        encode_query_component(token),
+    )
+}
+
+fn encode_query_component(value: &str) -> String {
+    let mut out = String::with_capacity(value.len());
+    for &b in value.as_bytes() {
+        if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.' | b'~') {
+            out.push(b as char);
+        } else {
+            out.push('%');
+            out.push(HEX[(b >> 4) as usize] as char);
+            out.push(HEX[(b & 0x0F) as usize] as char);
+        }
+    }
+    out
+}
+
+const HEX: &[u8; 16] = b"0123456789ABCDEF";
+
+/// Encodes `content` as an ISO/IEC 18004 QR code matrix (`true` = dark module).
+pub fn encode_qr_matrix(content: &str) -> Option<Vec<Vec<bool>>> {
+    let code = QrCode::new(content.as_bytes()).ok()?;
+    let size = code.width();
+    let colors = code.into_colors();
+    let mut rows = Vec::with_capacity(size);
+    for y in 0..size {
+        let row = (0..size)
+            .map(|x| colors[y * size + x] == QrColor::Dark)
+            .collect();
+        rows.push(row);
+    }
+    Some(rows)
+}
 
 pub fn pairing_section<V: SettingsHost>(
     host: &V,
@@ -18,34 +59,30 @@ pub fn pairing_section<V: SettingsHost>(
     let c = theme_colors(state.dark_mode);
     let inputs = host.settings_inputs();
     let info = state.phase4.pairing_info.as_ref();
-    let seed = info
-        .map(|i| format!("{}{}", i.ws_url, i.pin))
-        .unwrap_or_default();
+    let token = host.pairing_token().filter(|t| !t.trim().is_empty());
 
     let details: gpui_kit::AnyElement = match info {
-        Some(info) => div()
-            .flex()
-            .flex_col()
-            .gap(px(4.0))
-            .child(
-                div()
-                    .id("pairing_qr")
-                    .flex()
-                    .flex_col()
-                    .children(qr_matrix(&seed).into_iter().map(|row| {
-                        div().flex().flex_row().children(
-                            row.into_iter().map(|on| cell(on, state.dark_mode)),
-                        )
-                    })),
-            )
-            .child(Label::new(info.ws_url.clone()).id("pairing_ws_url"))
-            .child(
-                Label::new(spaced_pin(&info.pin))
-                    .id("pairing_pin")
-                    .font_weight(FontWeight::MEDIUM),
-            )
-            .child(Label::new(fill(tr("expires {}"), &[&info.expires_at.to_string()])).text_xs())
-            .into_any_element(),
+        Some(info) => {
+            let qr_el = token
+                .as_deref()
+                .map(|tok| build_pairing_uri(&info.ws_url, tok))
+                .and_then(|uri| encode_qr_matrix(&uri))
+                .map(render_qr_code);
+            div()
+                .flex()
+                .flex_col()
+                .items_start()
+                .gap(px(6.0))
+                .children(qr_el)
+                .child(Label::new(info.ws_url.clone()).id("pairing_ws_url"))
+                .child(
+                    Label::new(spaced_pin(&info.pin))
+                        .id("pairing_pin")
+                        .font_weight(FontWeight::MEDIUM),
+                )
+                .child(Label::new(fill(tr("expires {}"), &[&info.expires_at.to_string()])).text_xs())
+                .into_any_element()
+        }
         None => Label::new(tr("Generating pairing…"))
             .id("pairing_loading")
             .into_any_element(),
@@ -91,6 +128,26 @@ pub fn pairing_section<V: SettingsHost>(
         )
 }
 
+/// Renders a scannable black-on-white QR code with quiet-zone padding (Compose `QrCodeImage`).
+fn render_qr_code(matrix: Vec<Vec<bool>>) -> impl IntoElement {
+    let size = matrix.len().max(1);
+    let cell_px = (196.0 / size as f32).clamp(3.0, 6.0).floor();
+    let black = rgb(0x000000);
+    let white = rgb(0xFFFFFF);
+    div()
+        .id("pairing_qr")
+        .p(px(12.0))
+        .rounded(px(12.0))
+        .bg(white)
+        .flex()
+        .flex_col()
+        .children(matrix.into_iter().map(move |row| {
+            div().flex().flex_row().children(row.into_iter().map(move |on| {
+                div().w(px(cell_px)).h(px(cell_px)).bg(if on { black } else { white })
+            }))
+        }))
+}
+
 fn spaced_pin(pin: &str) -> String {
     pin.as_bytes()
         .chunks(3)
@@ -99,38 +156,38 @@ fn spaced_pin(pin: &str) -> String {
         .join(" ")
 }
 
-fn cell(on: bool, dark: bool) -> impl IntoElement {
-    let color = if on {
-        theme_colors(dark).fg
-    } else {
-        theme_colors(dark).surface
-    };
-    div().w(px(5.0)).h(px(5.0)).bg(color)
-}
+#[cfg(test)]
+mod tests {
+    use super::*;
 
-fn qr_matrix(seed: &str) -> Vec<Vec<bool>> {
-    let bytes = seed.as_bytes();
-    let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
-    for byte in bytes {
-        hash ^= u64::from(*byte);
-        hash = hash.wrapping_mul(0x100_0000_01b3);
+    #[test]
+    fn pairing_uri_matches_android_parser_contract() {
+        let uri = build_pairing_uri("ws://100.88.12.5:7317/ws", "tok_1234567890abcdef");
+        assert_eq!(
+            uri,
+            "potion://pair?url=ws%3A%2F%2F100.88.12.5%3A7317%2Fws&token=tok_1234567890abcdef"
+        );
     }
-    let mut out = Vec::with_capacity(21);
-    for y in 0..21 {
-        let mut row = Vec::with_capacity(21);
-        for x in 0..21 {
-            let corner = (x < 7 && y < 7) || (x > 13 && y < 7) || (x < 7 && y > 13);
-            if corner {
-                let local_x = if x > 13 { x - 14 } else { x };
-                let local_y = if y > 13 { y - 14 } else { y };
-                row.push(local_x == 0 || local_x == 6 || local_y == 0 || local_y == 6
-                    || (2..=4).contains(&local_x) && (2..=4).contains(&local_y));
-            } else {
-                hash = hash.rotate_left(5) ^ u64::from((x * 31 + y * 17) as u32);
-                row.push(hash & 1 == 1);
+
+    #[test]
+    fn qr_matrix_is_real_iso_qr_with_finder_patterns() {
+        let uri = build_pairing_uri("ws://100.88.12.5:7317/ws", "tok_1234567890abcdef");
+        let matrix = encode_qr_matrix(&uri).expect("valid QR");
+        let n = matrix.len();
+        // A ~79-byte URI requires at least QR version 4 (33x33), never the old 21x21 fake hash.
+        assert!(n >= 29, "expected real QR size >= 29, got {n}");
+        assert!(matrix.iter().all(|row| row.len() == n));
+        // Top-left 7x7 finder pattern border is dark, inner 5x5 ring is light, center 3x3 is dark.
+        assert!(matrix[0][0] && matrix[0][6] && matrix[6][0] && matrix[6][6]);
+        assert!(!matrix[1][1] && !matrix[1][5] && !matrix[5][1]);
+        assert!(matrix[3][3]);
+        // Exact match with qrcode::QrCode output for the same URI.
+        let expected = QrCode::new(uri.as_bytes()).unwrap();
+        assert_eq!(n, expected.width());
+        for y in 0..n {
+            for x in 0..n {
+                assert_eq!(matrix[y][x], expected[(x, y)] == QrColor::Dark);
             }
         }
-        out.push(row);
     }
-    out
 }

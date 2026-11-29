@@ -90,6 +90,17 @@ impl SidebarHost for ShellView {
     }
 
     fn on_select_persona(&mut self, persona_id: String, cx: &mut Context<Self>) {
+        self.state.draft_project_dir = self.state.recent_folders().into_iter().next();
+        self.state.draft_settings = self
+            .state
+            .personas
+            .iter()
+            .find(|p| p.id == persona_id)
+            .map(|p| crate::protocol::models::SessionSettings {
+                model: p.model.clone(),
+                effort: p.effort,
+                permission_mode: p.permission_mode,
+            });
         self.state.route = AppRoute::Chat {
             session_id: None,
             persona_id: Some(persona_id),

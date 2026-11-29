@@ -3,6 +3,7 @@ pub mod feed;
 pub mod header;
 pub mod model_labels;
 pub mod model_menu;
+pub mod new_chat;
 pub mod question_block;
 pub mod question_inputs;
 pub mod questions;
@@ -12,6 +13,9 @@ mod questions_test;
 
 #[cfg(test)]
 mod model_menu_test;
+
+#[cfg(test)]
+mod new_chat_test;
 
 #[cfg(test)]
 mod send_modes_test;
@@ -24,8 +28,25 @@ use crate::ui::plan::PlanHost;
 use crate::state::transcript::Transcript;
 use gpui_kit::{div, px, Context, IntoElement, ParentElement, Styled};
 
-pub trait ChatHost: feed::ChatFeedHost + composer::ComposerHost + header::ChatHeaderHost + PlanHost + questions::QuestionsHost {}
-impl<T: feed::ChatFeedHost + composer::ComposerHost + header::ChatHeaderHost + PlanHost + questions::QuestionsHost> ChatHost for T {}
+pub trait ChatHost:
+    feed::ChatFeedHost
+    + composer::ComposerHost
+    + header::ChatHeaderHost
+    + new_chat::NewChatHost
+    + PlanHost
+    + questions::QuestionsHost
+{
+}
+impl<
+        T: feed::ChatFeedHost
+            + composer::ComposerHost
+            + header::ChatHeaderHost
+            + new_chat::NewChatHost
+            + PlanHost
+            + questions::QuestionsHost,
+    > ChatHost for T
+{
+}
 
 #[allow(clippy::too_many_arguments)]
 pub fn render_chat_area<V: ChatHost>(
@@ -36,6 +57,7 @@ pub fn render_chat_area<V: ChatHost>(
     permissions: &[PermissionRequest],
     plan: Option<&PlanReview>,
     questions: questions::QuestionCards,
+    new_chat: new_chat::NewChatDraft<'_>,
     models: &[ModelOption],
     dark: bool,
     cx: &mut Context<V>,
@@ -46,6 +68,7 @@ pub fn render_chat_area<V: ChatHost>(
             effort: s.effort,
             permission_mode: s.permission_mode,
         })
+        .or_else(|| new_chat.settings.cloned())
         .or_else(|| {
             persona.map(|p| SessionSettings {
                 model: p.model.clone(),
@@ -63,13 +86,9 @@ pub fn render_chat_area<V: ChatHost>(
     let context_tokens = transcript.map(|t| t.context_tokens()).unwrap_or(0);
     let is_busy = session.is_some_and(|s| s.state.is_busy());
 
-    div()
-        .flex_1()
-        .h_full()
-        .min_w_0()
-        .flex()
-        .flex_col()
-        .child(feed::render_chat_feed(
+    let body = match (session, persona) {
+        (None, Some(p)) => new_chat::render_new_chat_welcome(p, &new_chat, dark, cx).into_any_element(),
+        _ => feed::render_chat_feed(
             host,
             session,
             persona,
@@ -78,7 +97,17 @@ pub fn render_chat_area<V: ChatHost>(
             questions,
             dark,
             cx,
-        ))
+        )
+        .into_any_element(),
+    };
+
+    div()
+        .flex_1()
+        .h_full()
+        .min_w_0()
+        .flex()
+        .flex_col()
+        .child(body)
         // The session's plan (docs/features/plan-review.md), just above the composer.
         .children(plan.map(|p| div().px(px(24.0)).pb(px(8.0)).flex().justify_center().child(render_plan_card(p, dark, cx))))
         .child(composer::render_composer(

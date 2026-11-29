@@ -133,6 +133,11 @@ impl QuestionsHost for ChatHarness {
     fn on_open_questions(&mut self, _: String, _: &mut Window, _: &mut Context<Self>) {}
 }
 
+impl super::new_chat::NewChatHost for ChatHarness {
+    fn on_select_new_chat_folder(&mut self, _: Option<String>, _: &mut Context<Self>) {}
+    fn on_browse_new_chat_folder(&mut self, _: &mut Context<Self>) {}
+}
+
 impl Render for ChatHarness {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         render_chat_area(
@@ -143,6 +148,7 @@ impl Render for ChatHarness {
             &[],
             None,
             QuestionCards::default(),
+            super::new_chat::NewChatDraft::default(),
             &[],
             true,
             cx,

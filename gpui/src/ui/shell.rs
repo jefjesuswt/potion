@@ -5,15 +5,15 @@ use crate::protocol::models::NoticeLevel;
 use crate::protocol::requests::SessionsListPayload;
 use crate::state::app_state::AppState;
 use crate::state::services_state::HubOp;
+use crate::ui::board::inputs::BoardInputs;
 use crate::ui::chat::composer::ComposerState;
 use crate::ui::debates::DebateDraftState;
 use crate::ui::phase4_inputs::Phase4Inputs;
 use crate::ui::plan::PlanInputs;
 use crate::ui::sidebar_state::SidebarUi;
-use gpui_kit::component::input::InputState;
 use gpui_kit::component::notification::Notification;
 use gpui_kit::component::WindowExt;
-use gpui_kit::{AppContext, Context, Entity, FocusHandle, Subscription, Window};
+use gpui_kit::{Context, FocusHandle, Subscription, Window};
 use std::sync::Arc;
 
 /// Main application view (Phase 2): resizable 3-pane layout + connection status & presence.
@@ -22,8 +22,7 @@ pub struct ShellView {
     pub state: AppState,
     pub composer: ComposerState,
     pub debate_draft: DebateDraftState,
-    pub board_title_input: Entity<InputState>,
-    pub board_comment_input: Entity<InputState>,
+    pub board_inputs: BoardInputs,
     pub phase4_inputs: Phase4Inputs,
     pub plan_inputs: PlanInputs,
     pub sidebar: SidebarUi,
@@ -114,8 +113,7 @@ impl ShellView {
 
         let composer = ComposerState::new(window, cx);
         let debate_draft = DebateDraftState::new(window, cx);
-        let board_title_input = cx.new(|cx| InputState::new(window, cx).placeholder(tr("Card title…")));
-        let board_comment_input = cx.new(|cx| InputState::new(window, cx).placeholder(tr("Add a comment…")));
+        let board_inputs = BoardInputs::new(window, cx);
         let phase4_inputs = Phase4Inputs::new(window, cx);
         let plan_inputs = PlanInputs::new(window, cx);
         // "System" theme: follow the OS while the app runs.
@@ -132,8 +130,7 @@ impl ShellView {
             state: AppState::new(initial.clone()),
             composer,
             debate_draft,
-            board_title_input,
-            board_comment_input,
+            board_inputs,
             phase4_inputs,
             plan_inputs,
             sidebar: SidebarUi::new(window, cx),

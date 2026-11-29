@@ -32,6 +32,8 @@ pub mod shell;
 pub mod shell_actions;
 pub mod shell_artifact_actions;
 pub mod shell_board_actions;
+pub mod shell_board_detail;
+pub mod shell_board_evidence;
 pub mod shell_browser_actions;
 pub mod shell_knowledge_actions;
 pub mod shell_memory_actions;
