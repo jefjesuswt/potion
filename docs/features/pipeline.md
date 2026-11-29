@@ -26,6 +26,29 @@ Ver de un vistazo, en cada tarjeta del tablero, dónde está su pipeline (Build 
 | 7 | Columna estrecha (< 290dp, p. ej. con el detalle abierto) | Abrir una tarjeta o encoger la ventana | Solo puntos unidos por una línea y el nombre del paso en foco (el primero sin hacer), en su color; ningún texto se parte. Evidencia: `docs/evidence/fase-d/pipeline/01-tira-compacta.png` |
 | 8 | Acciones de tarjeta | Abrir el detalle de una tarjeta | Mover a cualquiera de las 7 columnas (al elegir Blocked pide motivo), aviso de rechazo si el hub niega un movimiento, `assign_btn` («Assign…»), `ask_review_btn` («Ask for review…» en Review), `mark_done_btn` («Mark done» en Verified), `verdict_rule` / `comment_rule` («Turn into rule») y `arena_chat_<id>` («Open chat») |
 | 9 | Visor de evidencia | Pulsar una evidencia en el detalle | `evidence_viewer` a ancho completo: imagen grande (`evidence_image`), log/texto con scroll (`evidence_text_scroll`, p. ej. `gates-passed-*.log` y `gates-failed-*.log`), tabla TSV (`evidence_table_scroll`), panel derecho con veredicto, re-verificación (`evidence_reverify`), tu veredicto (`verdict_pick` + `verdict_submit_btn`) y lista de archivos (`ev_file_row`) |
+| 10 | La tira usa todo el ancho | Cualquier tarjeta con tira, ancha o estrecha | Los 4 pasos (`pipeline_step_<paso>`) se reparten a lo ancho de la tarjeta, de borde a borde del contenido, unidos por la línea. No sobra aire a la derecha. Evidencia: captura ancha y estrecha |
+| 11 | Qué paso es | Pasar el ratón por un paso (GPUI) o mantenerlo pulsado (Android) | Tooltip `pipeline_step_tip` con el nombre y su estado: «Build · in progress», «Gates · 3 failed», «Review · waiting for a reviewer», «Done · pending» (en español: «Build · en curso», etc.) |
+| 12 | Cada estado se mueve distinto | Tarjetas en cada situación | El paso **actual** se anima según lo que pasa (`pipeline_step_<paso>` con `activity`). Los pasos futuros quedan quietos y apagados. Ver «Actividad de un paso» |
+| 13 | La tarjeta te necesita | Tarjeta en Verified (falta tu «Mark done»), o con una sesión suya esperando un permiso o una pregunta tuya | Contorno de 1,5 px en el color de aviso y un brillo que respira despacio (2 s, sin parar de forma brusca), más la pastilla `card_needs_you` con el motivo: «Confirm it's done», «Permission pending», «Question for you». Al resolverlo, desaparecen |
+| 14 | Tablero en una ventana pequeña | GPUI con la ventana a 900×700 y a 1100×800, con y sin detalle abierto; Android en el móvil | Las columnas no se aplastan: mantienen su ancho mínimo (≥ 260 px) y el tablero se desplaza en horizontal. Ningún texto se parte a media palabra ni se sale de la tarjeta. Con el detalle abierto y poco ancho, el detalle se superpone en vez de comprimir las columnas. Evidencia: capturas a esos tamaños |
+
+## Actividad de un paso
+Una función pura (`step_activity` en GPUI, `stepActivity` en Compose) decide la actividad del paso actual a partir de la tarjeta y del estado de sus sesiones. Cada actividad tiene su animación:
+
+| Actividad | Cuándo | Animación |
+|---|---|---|
+| `Running` | Su sesión trabaja (Build con el owner en Running, Gates ejecutándose, Review con el revisor en Running) | Arco que gira alrededor del punto (spinner), 1 vuelta/s |
+| `Waiting` | Le toca, pero espera a otro: en cola de su runtime, Review sin revisor trabajando, o Blocked | Tres puntitos que laten en secuencia bajo el punto, lentos (1,5 s) |
+| `Ready` | Preparada para empezar (columna Ready: el siguiente paso es Build) | Pulso suave de la opacidad del anillo (1,6 s) |
+| `Passed` | El paso acaba de pasar a hecho | Una sola vez: el punto se llena con un «pop» (escala 1 → 1,25 → 1 en 300 ms) |
+| `Failed` | El paso acaba de fallar (gate rojo, FAIL) | Una sola vez: sacudida corta (3 oscilaciones en 400 ms) |
+| `Idle` | Paso futuro, o hecho/fallado desde antes | Quieto |
+
+Reglas (decisión 0043):
+- Nada dura más de lo indicado y nada tapa texto.
+- Las animaciones de una sola vez se disparan solo al ver el cambio, no al abrir el tablero.
+- El spinner y la espera siguen mientras dure el estado.
+- Cuando exista el modo lúdico, en «Off» solo quedan el spinner y el contorno de «te necesita» (sin brillo).
 
 ## Fuera de alcance
 - Una pantalla de grafo aparte: el kanban ya es el grafo de etapas.

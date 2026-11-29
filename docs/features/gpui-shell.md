@@ -31,8 +31,13 @@ Ajustes → General → Theme ofrece `theme_choice` con System, Light y Dark (en
 ## Ajustes (modal)
 Ajustes se abre como ventana modal centrada sobre la app (sin cambiar la ruta actual) desde el ítem «Settings» (`nav_settings`) del menú de navegación de la barra lateral. Se cierra con el botón ✕ (`settings_close`), pulsando `Esc` o haciendo clic fuera de la tarjeta (en el fondo oscurecido).
 
-## Menús flotantes de la barra lateral
-El menú «+» (`sidebar_plus`: «New persona» / «New debate») y el menú de navegación del pie (`nav_menu_row`) usan `kit::PopoverState` y `kit::popover_card`: se cierran al elegir una opción, al hacer clic fuera, al pulsar `Esc` o al volver a pulsar su botón sin reabrirse en el mismo clic.
+## Menús de la barra lateral
+- **Menú «+»** (`sidebar_plus`: «New persona» / «New debate»). Se abre **pegado al botón**: justo debajo del «+», a 4 px, con su borde derecho alineado al del botón. No flota lejos, en mitad del contenido.
+- **Menú de navegación del pie** (`nav_menu_row`). **No es un popover flotante.** Es el propio botón «Menu» que se despliega hacia arriba como una lista:
+  - mismo ancho que el botón y mismo fondo y radio, como si el botón creciera;
+  - las opciones (`nav_menu_item_<id>`: Board, Permissions, Routines, Artifacts, Settings, con sus contadores como «1 to confirm») quedan apiladas encima de la fila «Menu»;
+  - el chevron gira y no hay sombra ni hueco entre lista y botón.
+- **Los dos se cierran igual:** al elegir una opción, al hacer clic fuera, al pulsar `Esc` o al volver a pulsar su botón (sin reabrirse en el mismo clic). Usan `kit::PopoverState`.
 
 ## Pantallas al estilo Compose (2026-11-27)
 - **Editor de personas** (`persona_editor.rs`). Arriba la mascota de 128 y el nombre. Debajo, las pestañas `persona_tab_shape` / `persona_tab_color` con las muestras `persona_shape_<id>` / `persona_color_<id>`. Siguen los chips `persona_role_<rol>` y `persona_runtime_<id>`, el botón de modelo `persona_model_btn` con su lista `persona_model_option`, y los chips de esfuerzo y permisos. Al final van agente (solo OpenCode), turnos, herramientas permitidas y prohibidas, soul, memoria, `persona_reflect_toggle` y las evals. «Save» (`persona_save`) queda fijo al pie y `persona_close` cierra el editor. Evidencia en `docs/evidence/gpui-pulido/1-2`.

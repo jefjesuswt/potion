@@ -4,7 +4,8 @@ import { DomainError } from "../shared/domain-error.ts";
 import { runCommand, type RunCommand } from "../shared/run-command.ts";
 
 export type ChangedFile = { path: string; status: string; added: number; removed: number };
-export type WorkspaceChanges = { projectDir: string; isGit: boolean; branch: string | null; files: ChangedFile[] };
+/** `worktree`: la carpeta es un worktree enlazado (git-dir distinto del común), p. ej. el de una tarjeta. */
+export type WorkspaceChanges = { projectDir: string; isGit: boolean; branch: string | null; worktree: boolean; files: ChangedFile[] };
 
 /** Lo que una sesión ha cambiado en su carpeta, según git: rama, archivos con +/− y el diff de cada uno. */
 export class GitChanges {
@@ -12,8 +13,11 @@ export class GitChanges {
 
   changes(projectDir: string): WorkspaceChanges {
     const top = this.git(projectDir, ["rev-parse", "--show-toplevel"]);
-    if (!top.ok) return { projectDir, isGit: false, branch: null, files: [] };
+    if (!top.ok) return { projectDir, isGit: false, branch: null, worktree: false, files: [] };
     const branch = this.git(projectDir, ["rev-parse", "--abbrev-ref", "HEAD"]);
+    const dirs = this.git(projectDir, ["rev-parse", "--path-format=absolute", "--git-dir", "--git-common-dir"]);
+    const [gitDir, commonDir] = dirs.ok ? dirs.out.trim().split("\n") : [];
+    const worktree = !!gitDir && !!commonDir && commonDir !== gitDir;
     // Con -z los nombres raros (espacios, comillas) llegan tal cual.
     const status = this.git(projectDir, ["status", "--porcelain=v1", "-z", "--untracked-files=all", "--", "."]);
     const numstat = this.git(projectDir, ["diff", "--numstat", "-z", "HEAD", "--", "."]);
@@ -23,7 +27,7 @@ export class GitChanges {
       // Un archivo nuevo sin seguimiento no sale en el diff: sus líneas cuentan todas como añadidas.
       ...(counts.get(f.path) ?? { added: f.status === "??" ? lineCount(join(projectDir, f.path)) : 0, removed: 0 }),
     }));
-    return { projectDir, isGit: true, branch: branch.ok ? branch.out.trim() : null, files };
+    return { projectDir, isGit: true, branch: branch.ok ? branch.out.trim() : null, worktree, files };
   }
 
   /** Diff unificado de un archivo frente a HEAD (o entero, si es nuevo y git aún no lo conoce). */

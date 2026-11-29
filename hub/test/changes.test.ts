@@ -53,8 +53,17 @@ describe("cambios de la sesión (git)", () => {
     expect(() => g.diff(d, "../../etc/passwd")).toThrow(/Outside the project/);
   });
 
+  test("distingue un worktree de git del repo principal", () => {
+    const d = repo();
+    const g = new GitChanges();
+    expect(g.changes(d).worktree).toBe(false);
+    const wt = join(mkdtempSync(join(tmpdir(), "wt-")), "rama");
+    Bun.spawnSync(["git", "-C", d, "worktree", "add", "-q", "-b", "potion/x", wt]);
+    expect(g.changes(wt)).toMatchObject({ isGit: true, branch: "potion/x", worktree: true });
+  });
+
   test("una carpeta sin git no es un error: no hay rama ni archivos", () => {
-    expect(new GitChanges().changes(mkdtempSync(join(tmpdir(), "nogit-")))).toMatchObject({ isGit: false, branch: null, files: [] });
+    expect(new GitChanges().changes(mkdtempSync(join(tmpdir(), "nogit-")))).toMatchObject({ isGit: false, branch: null, worktree: false, files: [] });
   });
 
   test("parseo de porcelain y numstat con renombres", () => {

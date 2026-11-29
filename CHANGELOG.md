@@ -9,6 +9,9 @@ Todos los cambios que notan los usuarios de Potion. Formato [Keep a Changelog](h
 
 ## [Unreleased]
 
+### Changed
+- Hub: `session.changes` dice si la carpeta es un worktree, y `welcome` trae la versión de Potion (protocolo 0.26.0).
+
 ## [0.1.0] - 2026-11-29
 
 Primera versión empaquetada (0.1.0). Recoge todo lo hecho hasta ahora:

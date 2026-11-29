@@ -23,6 +23,17 @@ Una sección «Local services» con dos filas, cada una con su estado como pasti
   - El estado viene de `search.status`, que devuelve `{ url, state: "running" | "stopped" | "not_installed", autostart }`.
   - El móvil ve el estado y también puede usar estos botones, porque los ejecuta el hub.
 
+## Emparejar un dispositivo (GPUI)
+- **Distribución.** El QR va a la izquierda. A su derecha, en columna:
+  - la URL;
+  - el PIN en grande;
+  - «expires in N min»;
+  - «New PIN».
+
+  Debajo, a todo el ancho, el formulario manual (WebSocket URL, PIN, «Pair»). La tarjeta no deja un hueco vacío a la derecha del QR.
+- **El PIN siempre es del hub actual.** Al reconectar con el hub (por ejemplo tras «Restart»), y cuando el PIN caduca, la app pide uno nuevo (`pairing_pin` cambia). Nunca muestra un PIN que el hub ya no acepta.
+- **Versión.** La fila del hub muestra la versión de Potion («Potion 0.1.0 · :7418», de `welcome.potionVersion`). La del protocolo va en su tooltip. Sin `potionVersion` (hub viejo), «v<hubVersion>» como hoy.
+
 ## Protocolo nuevo
 - `hub.shutdown`: responde `{}` y el hub sale limpiamente un momento después (cierra sesiones y la base de datos como al recibir SIGTERM).
 - `search.status` y `search.control`, como se describen arriba.
