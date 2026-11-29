@@ -30,3 +30,27 @@ export function checkChangelog(sourceChanged: string[], changelogChanged: boolea
     },
   ];
 }
+
+const UNRELEASED = /^## \[Unreleased\][ \t]*$/m;
+
+/** Pasa lo de "Unreleased" a "## [version] - fecha" y deja un "Unreleased" vacío encima. */
+export function releaseChangelog(changelog: string, version: string, date: string): string {
+  const start = UNRELEASED.exec(changelog);
+  if (!start) throw new Error(`${CHANGELOG} has no "## [Unreleased]" section.`);
+  if (new RegExp(`^## \\[${version.replaceAll(".", "\\.")}\\]`, "m").test(changelog)) {
+    throw new Error(`${CHANGELOG} already has a section for ${version}.`);
+  }
+  if (!unreleasedEntries(changelog).length) throw new Error(`"## [Unreleased]" has no entries to release.`);
+  const head = changelog.slice(0, start.index);
+  const rest = changelog.slice(start.index + start[0].length);
+  return `${head}## [Unreleased]\n\n## [${version}] - ${date}${rest}`;
+}
+
+/** El cuerpo de la sección de una versión (las notas del release), sin su título. */
+export function releaseNotes(changelog: string, version: string): string {
+  const start = new RegExp(`^## \\[${version.replaceAll(".", "\\.")}\\][^\\n]*$`, "m").exec(changelog);
+  if (!start) throw new Error(`${CHANGELOG} has no section for ${version}. Run: bun scripts/release.ts prepare`);
+  const rest = changelog.slice(start.index + start[0].length);
+  const next = /^## \[/m.exec(rest);
+  return (next ? rest.slice(0, next.index) : rest).trim();
+}
