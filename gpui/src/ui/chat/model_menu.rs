@@ -1,3 +1,4 @@
+use super::environment_chip::{render_environment_chip, should_use_compact_env, EnvironmentLabel};
 use super::model_labels::{
     build_model_rows, effort_label, mode_label, model_label, runtime_modes, ModelMenuRow,
     CONTEXT_WINDOW_TOKENS,
@@ -36,12 +37,15 @@ pub trait ModelMenuHost: Sized + 'static {
     fn on_settings_change(&mut self, next: SessionSettings, cx: &mut Context<Self>);
 }
 
+#[allow(clippy::too_many_arguments)]
 pub fn render_composer_footer<V: ModelMenuHost>(
     host: &V,
     settings: &SessionSettings,
     models: &[ModelOption],
     runtime: &str,
     context_tokens: u64,
+    env: Option<&EnvironmentLabel>,
+    footer_width: f32,
     dark: bool,
     cx: &mut Context<V>,
 ) -> impl IntoElement {
@@ -60,14 +64,14 @@ pub fn render_composer_footer<V: ModelMenuHost>(
         .map(|(_, l, _)| (*l).to_string())
         .unwrap_or_else(|| mode_label(settings.permission_mode).to_string());
     let ctx_pct = ((context_tokens as f64 / CONTEXT_WINDOW_TOKENS as f64) * 100.0).min(100.0) as u64;
+    let right_est = ((chip_label.chars().count() + mode_text.chars().count()) as f32) * 7.2 + 125.0;
+    let icon_only = env.is_some_and(|e| should_use_compact_env(footer_width, e, right_est));
 
-    div()
-        .relative()
+    let right_controls = div()
+        .flex_none()
         .flex()
         .items_center()
-        .justify_end()
         .gap(px(6.0))
-        .pt(px(6.0))
         .child(
             Button::new("model_effort_btn")
                 .ghost()
@@ -96,7 +100,25 @@ pub fn render_composer_footer<V: ModelMenuHost>(
                     cx.notify();
                 })),
         )
-        .child(div().text_xs().text_color(c.muted).child(format!("{ctx_pct}% ctx")))
+        .child(div().flex_none().text_color(c.muted).child(format!("{ctx_pct}% ctx")));
+
+    div()
+        .relative()
+        .w_full()
+        .flex()
+        .items_center()
+        .justify_between()
+        .gap(px(8.0))
+        .pt(px(6.0))
+        .child(
+            div()
+                .min_w_0()
+                .flex_1()
+                .flex()
+                .items_center()
+                .children(env.map(|e| render_environment_chip(e, icon_only, c))),
+        )
+        .child(right_controls)
         .children(picker.model_open.then(|| render_model_popup(picker, settings, &rows, &efforts, runtime, dark, cx)))
         .children(picker.mode_open.then(|| render_mode_popup(settings, runtime, dark, cx)))
 }
@@ -149,7 +171,7 @@ fn render_model_row<V: ModelMenuHost>(
         ModelMenuRow::EffortEntry => {
             let enabled = !efforts.is_empty();
             let label = if enabled { format!("Effort: {}", effort_label(settings.effort)) } else { "Effort: Not supported".into() };
-            let d = div().id(("effort_entry", ix)).px(px(8.0)).py(px(6.0)).rounded(px(8.0)).text_xs().text_color(if enabled { c.fg } else { c.muted });
+            let d = div().id(("effort_entry", ix)).px(px(8.0)).py(px(6.0)).rounded(px(8.0)).text_color(if enabled { c.fg } else { c.muted });
             if enabled {
                 d.cursor_pointer().on_click(cx.listener(|v, _, _, cx| {
                     v.model_picker_mut().effort_page = true;
@@ -160,7 +182,7 @@ fn render_model_row<V: ModelMenuHost>(
             }
         }
         ModelMenuRow::Divider => div().h(px(1.0)).my(px(3.0)).bg(c.border).into_any_element(),
-        ModelMenuRow::Title(t) => div().px(px(8.0)).py(px(4.0)).text_xs().text_color(c.muted).child(t.clone()).into_any_element(),
+        ModelMenuRow::Title(t) => div().px(px(8.0)).py(px(4.0)).text_color(c.muted).child(t.clone()).into_any_element(),
         ModelMenuRow::Option(m) => {
             let selected = m.value == settings.model;
             let next = SessionSettings {
@@ -182,8 +204,8 @@ fn render_model_row<V: ModelMenuHost>(
                     v.model_picker_mut().model_open = false;
                     v.on_settings_change(next.clone(), cx);
                 }))
-                .child(div().text_xs().font_weight(if selected { FontWeight::SEMIBOLD } else { FontWeight::NORMAL }).text_color(c.fg).child(m.display_name.clone()))
-                .children(selected.then(|| div().id(("model_selected", ix)).text_xs().text_color(c.ok).child("✓")))
+                .child(div().font_weight(if selected { FontWeight::MEDIUM } else { FontWeight::NORMAL }).text_color(c.fg).child(m.display_name.clone()))
+                .children(selected.then(|| div().id(("model_selected", ix)).text_color(c.ok).child("✓")))
                 .into_any_element()
         }
     }
@@ -200,11 +222,11 @@ fn render_effort_page<V: ModelMenuHost>(
     let c = theme_colors(dark);
     let reset = SessionSettings { model: settings.model.clone(), effort: None, permission_mode: settings.permission_mode };
     container
-        .child(div().id("effort_back").cursor_pointer().px(px(8.0)).py(px(6.0)).text_xs().text_color(c.muted).on_click(cx.listener(|v, _, _, cx| {
+        .child(div().id("effort_back").cursor_pointer().px(px(8.0)).py(px(6.0)).text_color(c.muted).on_click(cx.listener(|v, _, _, cx| {
             v.model_picker_mut().effort_page = false;
             cx.notify();
         })).child("‹ Effort"))
-        .child(div().id("effort_default").cursor_pointer().px(px(8.0)).py(px(6.0)).rounded(px(8.0)).text_xs().text_color(c.fg).on_click(cx.listener(move |v, _, _, cx| {
+        .child(div().id("effort_default").cursor_pointer().px(px(8.0)).py(px(6.0)).rounded(px(8.0)).text_color(c.fg).on_click(cx.listener(move |v, _, _, cx| {
             v.model_picker_mut().model_open = false;
             v.model_picker_mut().effort_page = false;
             v.on_settings_change(reset.clone(), cx);
@@ -220,7 +242,6 @@ fn render_effort_page<V: ModelMenuHost>(
                 .py(px(6.0))
                 .rounded(px(8.0))
                 .bg(if selected { c.surface3 } else { c.surface2 })
-                .text_xs()
                 .text_color(c.fg)
                 .on_click(cx.listener(move |v, _, _, cx| {
                     v.model_picker_mut().model_open = false;
@@ -266,7 +287,7 @@ fn render_mode_popup<V: ModelMenuHost>(
                     v.model_picker_mut().mode_open = false;
                     v.on_settings_change(next.clone(), cx);
                 }))
-                .child(div().text_xs().font_weight(FontWeight::MEDIUM).text_color(c.fg).child(format!("{lbl}{}", if selected { " ✓" } else { "" })))
-                .child(div().text_xs().text_color(c.muted).child(*hint))
+                .child(div().font_weight(FontWeight::MEDIUM).text_color(c.fg).child(format!("{lbl}{}", if selected { " ✓" } else { "" })))
+                .child(div().text_color(c.muted).child(*hint))
         }))
 }

@@ -27,7 +27,7 @@ pub fn render_settings_modal<V: SettingsHost>(
         .py(px(14.0))
         .border_b_1()
         .border_color(c.border)
-        .child(Label::new(tr("Settings")).text_base().font_weight(FontWeight::SEMIBOLD).text_color(c.fg))
+        .child(Label::new(tr("Settings")).font_weight(FontWeight::MEDIUM).text_color(c.fg))
         .child(
             icon_button("settings_close", "close", 32.0, IconFill::Ghost, false, c)
                 .on_click(cx.listener(|v, _, _, cx| v.on_close_settings(cx))),

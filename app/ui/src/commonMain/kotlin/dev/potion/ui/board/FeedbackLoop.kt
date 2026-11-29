@@ -1,9 +1,13 @@
 package dev.potion.ui.board
 
+import dev.potion.shared.protocol.Actor
+import dev.potion.shared.protocol.ArenaStatus
 import dev.potion.shared.protocol.Card
 import dev.potion.shared.protocol.CardStatus
 import dev.potion.shared.protocol.GateStatus
 import dev.potion.shared.protocol.PersonaSummary
+import dev.potion.shared.protocol.SessionState
+import dev.potion.shared.protocol.SessionSummary
 import dev.potion.shared.protocol.VerdictValue
 
 // El feedback loop de poteto en una tarjeta: construir → verificar (evidencia) → revisar (veredicto
@@ -100,4 +104,134 @@ fun loopSummary(card: Card, personas: List<PersonaSummary>): String {
     if (last.verdict == VerdictValue.PASS) return "$ev · PASS by ${actorName(last.by, personas)}"
     val fails = card.verdicts.count { it.verdict == VerdictValue.FAIL }
     return "attempt ${card.verdicts.size + 1} · $fails FAIL"
+}
+
+/** Actividad actual de un paso del pipeline (docs/features/pipeline.md). */
+enum class StepActivity { Running, Waiting, Ready, Passed, Failed, Idle }
+
+/** Motivo por el que una tarjeta del tablero necesita al usuario (estado 13). */
+enum class NeedsYouReason(val label: String) {
+    Permission("Permission pending"),
+    Question("Question for you"),
+    ConfirmDone("Confirm it's done"),
+}
+
+/** Sesiones asociadas a una tarjeta: owner, intentos de arena y revisores. */
+fun cardSessionIds(card: Card, sessions: List<SessionSummary> = emptyList()): Set<String> = buildSet {
+    card.ownerSessionId?.let(::add)
+    card.arena?.attempts.orEmpty().forEach { add(it.sessionId) }
+    card.verdicts.forEach { (it.by as? Actor.Session)?.let { s -> add(s.sessionId) } }
+    reviewerSessions(card, sessions).forEach { add(it.id) }
+}
+
+/** Sesiones que están revisando esta tarjeta (distintas del owner). */
+fun reviewerSessions(card: Card, sessions: List<SessionSummary>): List<SessionSummary> {
+    val verdictIds = card.verdicts.mapNotNullTo(HashSet()) { (it.by as? Actor.Session)?.sessionId }
+    val reviewTitle = "Review: ${card.title}"
+    return sessions.filter { s ->
+        s.id != card.ownerSessionId && (s.title == reviewTitle || s.id in verdictIds)
+    }
+}
+
+/**
+ * Actividad del paso [step] de [card]. Si se pasa [previous] (el estado previo de ese mismo paso),
+ * una transición reciente a [StepState.Done] o [StepState.Failed] devuelve [StepActivity.Passed] o [StepActivity.Failed].
+ */
+fun stepActivity(
+    card: Card,
+    step: PipeStep,
+    sessions: List<SessionSummary> = emptyList(),
+    previous: StepState? = null,
+): StepActivity {
+    if (previous != null && previous != step.state) {
+        if (step.state == StepState.Done) return StepActivity.Passed
+        if (step.state == StepState.Failed) return StepActivity.Failed
+    }
+    val owner = card.ownerSessionId?.let { id -> sessions.firstOrNull { it.id == id } }
+    val buildSessions = buildList {
+        owner?.let(::add)
+        val arena = card.arena
+        if (arena != null && arena.status == ArenaStatus.Running) {
+            arena.attempts.mapNotNullTo(this) { a -> sessions.firstOrNull { it.id == a.sessionId } }
+        }
+    }
+    return when (step.node) {
+        PipeNode.Build -> when {
+            card.status == CardStatus.Ready && step.state == StepState.Todo -> StepActivity.Ready
+            card.status == CardStatus.Blocked -> StepActivity.Waiting
+            step.state != StepState.Current -> StepActivity.Idle
+            buildSessions.any { it.state == SessionState.Running || it.state == SessionState.Starting } -> StepActivity.Running
+            buildSessions.any { it.state == SessionState.Queued || it.state == SessionState.WaitingPermission } -> StepActivity.Waiting
+            else -> StepActivity.Idle
+        }
+        PipeNode.Gates -> when (card.gateRun?.status) {
+            GateStatus.Running -> StepActivity.Running
+            GateStatus.Pending -> StepActivity.Waiting
+            else -> StepActivity.Idle
+        }
+        PipeNode.Review -> when {
+            step.state != StepState.Current -> StepActivity.Idle
+            reviewerSessions(card, sessions).any { it.state == SessionState.Running || it.state == SessionState.Starting } -> StepActivity.Running
+            else -> StepActivity.Waiting
+        }
+        PipeNode.Done -> StepActivity.Idle
+    }
+}
+
+/** Texto del tooltip de un paso del pipeline (estado 11 de docs/features/pipeline.md). */
+fun stepTooltip(card: Card, step: PipeStep, sessions: List<SessionSummary> = emptyList()): String {
+    val activity = stepActivity(card, step, sessions)
+    val detail = when (step.node) {
+        PipeNode.Build -> when {
+            card.status == CardStatus.Blocked -> "blocked"
+            step.state == StepState.Done -> "done"
+            step.state == StepState.Failed -> "failed"
+            activity == StepActivity.Waiting -> "waiting"
+            activity == StepActivity.Running || step.state == StepState.Current -> "in progress"
+            activity == StepActivity.Ready -> "ready"
+            else -> "pending"
+        }
+        PipeNode.Gates -> when (step.state) {
+            StepState.Done -> "passed"
+            StepState.Failed -> {
+                val n = card.gateFailures.takeIf { it > 0 }
+                    ?: card.gateRun?.steps?.count { it.status == GateStatus.Failed }?.takeIf { it > 0 }
+                if (n != null) "$n failed" else "failed"
+            }
+            StepState.Current -> if (activity == StepActivity.Running) "running" else "pending"
+            StepState.Todo -> "pending"
+        }
+        PipeNode.Review -> when (step.state) {
+            StepState.Done -> "approved"
+            StepState.Failed -> "changes requested"
+            StepState.Current -> if (activity == StepActivity.Running) "in review" else "waiting for a reviewer"
+            StepState.Todo -> "pending"
+        }
+        PipeNode.Done -> when {
+            step.state == StepState.Done -> "done"
+            card.status == CardStatus.Verified -> "waiting for confirmation"
+            else -> "pending"
+        }
+    }
+    return "${step.node.label} · $detail"
+}
+
+/** Si una tarjeta espera acción del usuario y por qué (estado 13 de docs/features/pipeline.md). */
+fun cardNeedsYou(
+    card: Card,
+    sessions: List<SessionSummary> = emptyList(),
+    pendingPermissionSessionIds: Set<String> = emptySet(),
+    pendingQuestionSessionIds: Set<String> = emptySet(),
+): NeedsYouReason? {
+    val ids = cardSessionIds(card, sessions)
+    if (ids.any { it in pendingPermissionSessionIds } || sessions.any { it.id in ids && it.state == SessionState.WaitingPermission }) {
+        return NeedsYouReason.Permission
+    }
+    if (ids.any { it in pendingQuestionSessionIds }) {
+        return NeedsYouReason.Question
+    }
+    if (card.status == CardStatus.Verified) {
+        return NeedsYouReason.ConfirmDone
+    }
+    return null
 }

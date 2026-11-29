@@ -16,7 +16,7 @@ use crate::ui::sidebar_state::role_label;
 use gpui_kit::{div, px, AnyElement, Context, IntoElement, ParentElement, SharedString, Styled, Window};
 
 fn value(text: impl Into<SharedString>, c: PotionColors) -> Option<AnyElement> {
-    Some(div().text_sm().text_color(c.muted).child(text.into()).into_any_element())
+    Some(div().text_color(c.muted).child(text.into()).into_any_element())
 }
 
 fn detail(text: &'static str) -> Option<SharedString> {

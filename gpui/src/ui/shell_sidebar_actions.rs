@@ -106,6 +106,9 @@ impl SidebarHost for ShellView {
     }
 
     fn on_select_session(&mut self, session_id: String, _window: &mut Window, cx: &mut Context<Self>) {
+        if self.state.active_session().map(|s| s.id.as_str()) != Some(session_id.as_str()) {
+            self.state.panel.changes = None;
+        }
         self.state.route = AppRoute::Chat {
             session_id: Some(session_id.clone()),
             persona_id: None,

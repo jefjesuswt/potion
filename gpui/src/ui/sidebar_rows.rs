@@ -54,9 +54,9 @@ pub fn debate_row(
             div()
                 .flex()
                 .gap(px(8.0))
-                .child(div().flex_1().min_w_0().truncate().text_sm().text_color(c.fg).child(d.topic.clone()))
-                .child(div().flex_none().text_xs().text_color(c.muted).child(age)),
-            Some(div().truncate().text_xs().text_color(c.muted).child(debate_subtitle(d)).into_any_element()),
+                .child(div().flex_1().min_w_0().truncate().text_color(c.fg).child(d.topic.clone()))
+                .child(div().flex_none().text_color(c.muted).child(age)),
+            Some(div().truncate().text_color(c.muted).child(debate_subtitle(d)).into_any_element()),
         ))
 }
 
@@ -84,9 +84,9 @@ pub fn persona_row(
                 .flex()
                 .items_baseline()
                 .gap(px(6.0))
-                .child(div().flex_none().text_sm().font_weight(FontWeight::SEMIBOLD).text_color(c.fg).child(p.name.clone()))
-                .child(div().min_w_0().truncate().text_xs().text_color(c.muted).child(format!("{} · {model}", role_label(&p.role)))),
-            Some(div().truncate().text_xs().text_color(c.muted).child(subtitle).into_any_element()),
+                .child(div().flex_none().font_weight(FontWeight::MEDIUM).text_color(c.fg).child(p.name.clone()))
+                .child(div().min_w_0().truncate().text_color(c.muted).child(format!("{} · {model}", role_label(&p.role)))),
+            Some(div().truncate().text_color(c.muted).child(subtitle).into_any_element()),
         ))
         .child(icon_button(("persona_edit", ix), "edit", 28.0, IconFill::Ghost, false, c).on_click(move |e, w, cx| {
             cx.stop_propagation();
@@ -111,8 +111,8 @@ pub fn session_row(
         .on_click(on_click)
         .child(leading)
         .child(row_text(
-            div().truncate().text_sm().text_color(c.fg).child(title),
-            subtitle.map(|s| div().truncate().text_xs().text_color(if warn { c.warn } else { c.muted }).child(s).into_any_element()),
+            div().truncate().text_color(c.fg).child(title),
+            subtitle.map(|s| div().truncate().text_color(if warn { c.warn } else { c.muted }).child(s).into_any_element()),
         ))
 }
 

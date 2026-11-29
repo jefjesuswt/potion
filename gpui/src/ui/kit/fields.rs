@@ -9,12 +9,12 @@ use gpui_kit::{div, px, Div, FontWeight, IntoElement, ParentElement, Styled};
 
 /// Compact field: small label over the control; grows to share a row with its siblings.
 pub fn field(label: &'static str, control: impl IntoElement) -> Div {
-    div().flex_1().flex().flex_col().gap(px(3.0)).child(Label::new(tr(label)).text_xs()).child(control)
+    div().flex_1().flex().flex_col().gap(px(3.0)).child(Label::new(tr(label))).child(control)
 }
 
 /// Form field: medium label over the control (persona editor).
 pub fn labeled(label: &'static str, control: impl IntoElement) -> Div {
-    div().flex().flex_col().gap(px(8.0)).child(Label::new(tr(label)).text_sm().font_weight(FontWeight::MEDIUM)).child(control)
+    div().flex().flex_col().gap(px(8.0)).child(Label::new(tr(label)).font_weight(FontWeight::MEDIUM)).child(control)
 }
 
 /// Rounded `height` px box on `surface2` around a bare input, with an optional leading icon (search, comment).

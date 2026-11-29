@@ -205,7 +205,15 @@ data class ClonedRepo(val path: String)
 data class ChangedFile(val path: String, val status: String, val added: Int, val removed: Int)
 
 @Serializable
-data class WorkspaceChanges(val projectDir: String, val isGit: Boolean, val branch: String? = null, val files: List<ChangedFile> = emptyList())
+data class WorkspaceChanges(
+    val projectDir: String,
+    val isGit: Boolean,
+    val branch: String? = null,
+    val files: List<ChangedFile> = emptyList(),
+    val worktree: Boolean? = null,
+    /** Sesión de solo chat (carpeta de chats del hub): «No environment». Lo manda el hub desde el protocolo 0.26. */
+    val chat: Boolean? = null,
+)
 
 @Serializable
 data class FileDiff(val path: String, val diff: String)

@@ -127,8 +127,8 @@ private fun Workspace(graph: PotionGraph, connection: ConnectionState) {
     var search by remember { mutableStateOf("") }
     var drawer by remember { mutableStateOf<SideDrawer?>(null) }
     val debates by graph.debates.debates.collectAsState()
-    val deps = remember(graph) { ChatDeps(graph.sessions, graph.transcripts, graph.permissions, graph.models, graph.quota, graph.board, graph.environments, graph.questions) }
-    val boardDeps = remember(graph) { BoardDeps(graph.board, graph.evidence, graph.sessions, graph.environments) }
+    val deps = remember(graph) { ChatDeps(graph.sessions, graph.transcripts, graph.permissions, graph.models, graph.quota, graph.board, graph.environments, graph.questions, graph.workspace) }
+    val boardDeps = remember(graph) { BoardDeps(graph.board, graph.evidence, graph.sessions, graph.environments, graph.permissions, graph.questions) }
     val cards by graph.board.cards.collectAsState()
 
     val groups = remember(personas, sessions, debates, search) { filterGroups(PersonaGroup.build(personas, sessions.withoutDebateSessions(debates)), search) }

@@ -3,9 +3,10 @@ pub use super::board_helpers::{
     reverify_message, reverify_target, reviewers, rule_card_payload, takes_verdict,
     EvidenceViewKind, MAX_EVIDENCE_CHARS,
 };
+use super::pipeline::{pipeline_steps, StepState};
 use crate::protocol::board::{Card, CardStatus, VerdictValue};
 use gpui_kit::{Image, ImageFormat};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 #[derive(Debug, Clone)]
@@ -151,15 +152,48 @@ pub struct BoardState {
     pub evidence_preview: Option<EvidencePreview>,
     pub evidence_error: Option<String>,
     pub pending_verdict: Option<VerdictValue>,
+    /// Previous pipeline steps recorded only on live card updates (never on initial board load)
+    /// so one-shot Passed/Failed animations fire only when a transition is observed.
+    pub prev_steps: HashMap<String, [StepState; 4]>,
+    /// Monotonic generation per (card_id, step_index) so GPUI one-shot animations replay on new transitions.
+    pub step_transition_gen: HashMap<(String, usize), u32>,
 }
 
 impl BoardState {
+    /// Replaces the card list on initial load/refresh without firing one-shot transition animations.
+    pub fn set_cards(&mut self, cards: Vec<Card>) {
+        self.cards = cards;
+        self.prev_steps.clear();
+    }
+
     pub fn upsert_card(&mut self, card: Card) {
         if let Some(existing) = self.cards.iter_mut().find(|c| c.id == card.id) {
+            let old_steps = pipeline_steps(existing).map(|s| s.map(|(_, st)| st));
+            let new_steps = pipeline_steps(&card).map(|s| s.map(|(_, st)| st));
+            if let (Some(old), Some(new)) = (old_steps, new_steps) {
+                if old != new {
+                    self.prev_steps.insert(card.id.clone(), old);
+                    for ix in 0..4 {
+                        if old[ix] != new[ix] {
+                            let entry = self.step_transition_gen.entry((card.id.clone(), ix)).or_insert(0);
+                            *entry = entry.wrapping_add(1);
+                        }
+                    }
+                }
+            }
             *existing = card;
         } else {
             self.cards.push(card);
         }
+    }
+
+    pub fn step_gens(&self, card_id: &str) -> [u32; 4] {
+        std::array::from_fn(|ix| {
+            self.step_transition_gen
+                .get(&(card_id.to_string(), ix))
+                .copied()
+                .unwrap_or(0)
+        })
     }
 
     pub fn selected_card(&self) -> Option<&Card> {

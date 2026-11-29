@@ -50,6 +50,8 @@ object PotionIcons {
     val Copy = stroke("copy", "M9 9h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V11a2 2 0 0 1 2-2z M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1")
     val Clock = stroke("clock", "M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0 M12 7v5l3 2")
     val Brain = stroke("brain", "M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z")
+    val GitBranch = stroke("git-branch", "M6 3.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0 -5 M6 15.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0 -5 M18 5.5a2.5 2.5 0 1 0 0 5a2.5 2.5 0 1 0 0 -5 M6 8.5v7 M18 10.5c0 4-6 3-12 5")
+    val Worktree = stroke("worktree", "M6 4.3a2.2 2.2 0 1 0 0 4.4a2.2 2.2 0 1 0 0 -4.4 M18 4.3a2.2 2.2 0 1 0 0 4.4a2.2 2.2 0 1 0 0 -4.4 M12 16.3a2.2 2.2 0 1 0 0 4.4a2.2 2.2 0 1 0 0 -4.4 M6 8.7c0 3.5 6 3 6 7.6 M18 8.7c0 3.5-6 3-6 7.6")
 
     private fun stroke(name: String, d: String) = ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).apply {
         addPath(

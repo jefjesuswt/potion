@@ -65,7 +65,7 @@ pub fn render_arena_section<V: ArenaHost>(
                     .flex()
                     .items_center()
                     .justify_between()
-                    .child(div().text_xs().font_weight(FontWeight::SEMIBOLD).text_color(c.fg).child(Label::new(header)))
+                    .child(div().font_weight(FontWeight::MEDIUM).text_color(c.fg).child(Label::new(header)))
                     .children(open.then(|| {
                         Button::new("arena_discard")
                             .danger()
@@ -74,7 +74,7 @@ pub fn render_arena_section<V: ArenaHost>(
                     })),
             )
             .children(arena.error.as_ref().map(|e| {
-                div().text_xs().text_color(c.warn).child(Label::new(format!("{}: {e}", tr("The judge didn't answer"))))
+                div().text_color(c.warn).child(Label::new(format!("{}: {e}", tr("The judge didn't answer"))))
             }))
             .children(arena.attempts.iter().map(|a| {
                 let is_winner = arena.winner_id.as_deref() == Some(a.id.as_str());
@@ -102,11 +102,11 @@ pub fn render_arena_section<V: ArenaHost>(
                             .flex()
                             .items_center()
                             .justify_between()
-                            .child(div().text_xs().font_weight(FontWeight::SEMIBOLD).text_color(c.fg).child(Label::new(persona_name(&a.persona_id, personas).to_string())))
-                            .children((!score_txt.is_empty()).then(|| div().text_xs().text_color(c.ok).child(Label::new(score_txt)))),
+                            .child(div().font_weight(FontWeight::MEDIUM).text_color(c.fg).child(Label::new(persona_name(&a.persona_id, personas).to_string())))
+                            .children((!score_txt.is_empty()).then(|| div().text_color(c.ok).child(Label::new(score_txt)))),
                     )
-                    .child(div().text_xs().text_color(c.muted).child(Label::new(format!("{}{} · {}", gates_txt, diff_txt, a.branch))))
-                    .children(a.reason.as_ref().map(|r| div().text_xs().text_color(c.muted).child(Label::new(r.clone()))))
+                    .child(div().text_color(c.muted).child(Label::new(format!("{}{} · {}", gates_txt, diff_txt, a.branch))))
+                    .children(a.reason.as_ref().map(|r| div().text_color(c.muted).child(Label::new(r.clone()))))
                     .child({
                         let sid = a.session_id.clone();
                         div()
@@ -148,7 +148,7 @@ pub fn render_arena_section<V: ArenaHost>(
         let cid = card.id.clone();
 
         box_el = box_el
-            .child(div().text_xs().font_weight(FontWeight::SEMIBOLD).text_color(c.fg).child(Label::new(tr("Pick 2 or 3 personas:"))))
+            .child(div().font_weight(FontWeight::MEDIUM).text_color(c.fg).child(Label::new(tr("Pick 2 or 3 personas:"))))
             .child(
                 div().flex().flex_wrap().gap(px(6.0)).children(workers.into_iter().enumerate().map(|(ix, p)| {
                     let pid = p.id.clone();

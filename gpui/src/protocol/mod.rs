@@ -57,6 +57,7 @@ struct RawClientEnvelope<'a, P: Serialize> {
 pub enum HubMessage {
     Welcome {
         hub_version: String,
+        potion_version: Option<String>,
         last_seq: i64,
         quota: Option<Quota>,
     },
@@ -114,6 +115,8 @@ pub enum HubMessage {
 #[cfg_attr(test, serde(deny_unknown_fields))]
 struct WelcomePayload {
     hub_version: String,
+    #[serde(default)]
+    potion_version: Option<String>,
     last_seq: i64,
     #[serde(default)]
     quota: Option<Quota>,
@@ -196,6 +199,7 @@ pub fn decode_hub_message(text: &str) -> Result<HubMessage, serde_json::Error> {
             let v: WelcomePayload = serde_json::from_value(p)?;
             Ok(HubMessage::Welcome {
                 hub_version: v.hub_version,
+                potion_version: v.potion_version,
                 last_seq: v.last_seq,
                 quota: v.quota,
             })

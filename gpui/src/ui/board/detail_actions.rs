@@ -49,8 +49,7 @@ pub fn render_move_and_actions<V: CardDetailHost>(
             .gap(px(8.0))
             .child(
                 div()
-                    .text_xs()
-                    .font_weight(FontWeight::SEMIBOLD)
+                    .font_weight(FontWeight::MEDIUM)
                     .text_color(c.fg)
                     .child(tr("Why is it blocked?")),
             )
@@ -105,8 +104,7 @@ pub fn render_move_and_actions<V: CardDetailHost>(
             .child(
                 div()
                     .px(px(6.0))
-                    .text_xs()
-                    .font_weight(FontWeight::SEMIBOLD)
+                    .font_weight(FontWeight::MEDIUM)
                     .text_color(c.muted)
                     .child(tr("Assignees")),
             )
@@ -122,7 +120,6 @@ pub fn render_move_and_actions<V: CardDetailHost>(
                     .child(
                         div()
                             .flex_1()
-                            .text_sm()
                             .text_color(c.fg)
                             .child(format!("{} · {}", p.name, role_label(&p.role))),
                     )
@@ -137,8 +134,7 @@ pub fn render_move_and_actions<V: CardDetailHost>(
             .child(
                 div()
                     .px(px(6.0))
-                    .text_xs()
-                    .font_weight(FontWeight::SEMIBOLD)
+                    .font_weight(FontWeight::MEDIUM)
                     .text_color(c.muted)
                     .child(tr("Pick a reviewer")),
             )
@@ -154,7 +150,6 @@ pub fn render_move_and_actions<V: CardDetailHost>(
                     .child(
                         div()
                             .flex_1()
-                            .text_sm()
                             .text_color(c.fg)
                             .child(format!("{} · {}", p.name, role_label(&p.role))),
                     )

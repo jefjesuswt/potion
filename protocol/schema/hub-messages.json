@@ -1,11 +1,14 @@
 {
-  "protocolVersion": "0.25.0",
+  "protocolVersion": "0.26.0",
   "messages": {
     "welcome": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
       "properties": {
         "hubVersion": {
+          "type": "string"
+        },
+        "potionVersion": {
           "type": "string"
         },
         "lastSeq": {

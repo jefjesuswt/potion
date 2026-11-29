@@ -1,5 +1,5 @@
 {
-  "protocolVersion": "0.25.0",
+  "protocolVersion": "0.26.0",
   "responses": {
     "hello": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -729,6 +729,12 @@
             "string",
             "null"
           ]
+        },
+        "worktree": {
+          "type": "boolean"
+        },
+        "chat": {
+          "type": "boolean"
         },
         "files": {
           "type": "array",

@@ -35,7 +35,7 @@ pub fn eval_section(state: &AppState) -> impl IntoElement {
     } else if phase.evals_loading || phase.evals.is_none() {
         loading(Some(tr("Loading evals…")), c).id("persona_evals_loading").into_any_element()
     } else if phase.evals.as_ref().is_some_and(|list| list.is_empty()) {
-        empty_hint(tr("No evals yet."), c).text_sm().id("persona_evals_empty").into_any_element()
+        empty_hint(tr("No evals yet."), c).id("persona_evals_empty").into_any_element()
     } else {
         let mut runs = Vec::new();
         for eval in phase.evals.iter().flatten().take(10) {
@@ -54,7 +54,7 @@ pub fn eval_section(state: &AppState) -> impl IntoElement {
         .flex()
         .flex_col()
         .gap(px(6.0))
-        .child(Label::new(tr("Evals")).font_weight(FontWeight::SEMIBOLD))
+        .child(Label::new(tr("Evals")).font_weight(FontWeight::MEDIUM))
         .child(inner)
 }
 
@@ -75,7 +75,7 @@ fn eval_run(eval: &EvalResult, dark: bool) -> impl IntoElement {
                         .child(Label::new(format_eval_score(score.score))),
                 )
                 .children(
-                    (!score.reason.is_empty()).then(|| Label::new(score.reason.clone()).text_xs()),
+                    (!score.reason.is_empty()).then(|| Label::new(score.reason.clone())),
                 ),
         );
     }

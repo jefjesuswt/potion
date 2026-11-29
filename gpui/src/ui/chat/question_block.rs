@@ -17,8 +17,8 @@ fn heading(q: &Question, c: &PotionColors) -> Div {
         .flex()
         .items_start()
         .gap(px(8.0))
-        .child(div().flex_none().pt(px(1.0)).child(Label::new(SharedString::from(q.id.clone())).text_xs().font_weight(FontWeight::SEMIBOLD).text_color(c.muted)))
-        .child(div().flex_1().min_w_0().child(Label::new(SharedString::from(title)).text_sm().font_weight(FontWeight::SEMIBOLD)))
+        .child(div().flex_none().pt(px(1.0)).child(Label::new(SharedString::from(q.id.clone())).font_weight(FontWeight::MEDIUM).text_color(c.muted)))
+        .child(div().flex_1().min_w_0().child(Label::new(SharedString::from(title)).font_weight(FontWeight::MEDIUM)))
         .children(q.header.as_ref().map(|h| pill(h.clone(), Tone::Neutral, PillSize::Small, *c)))
         .children(q.decided.is_some().then(|| pill(tr("Decided"), Tone::Ok, PillSize::Small, *c)))
 }
@@ -27,7 +27,7 @@ fn shell(q: &Question, c: &PotionColors) -> Div {
     card(c.surface2, 16.0, 14.0, false, *c)
         .gap(px(8.0))
         .child(heading(q, c))
-        .children(q.context.as_ref().map(|t| div().pl(px(4.0)).text_xs().text_color(c.muted).whitespace_normal().child(t.clone())))
+        .children(q.context.as_ref().map(|t| div().pl(px(4.0)).text_color(c.muted).whitespace_normal().child(t.clone())))
 }
 
 fn option_body(o: &QuestionOption, c: &PotionColors) -> Div {
@@ -40,10 +40,10 @@ fn option_body(o: &QuestionOption, c: &PotionColors) -> Div {
                 .flex()
                 .items_center()
                 .gap(px(6.0))
-                .child(Label::new(SharedString::from(o.text.clone())).text_sm())
+                .child(Label::new(SharedString::from(o.text.clone())))
                 .children((o.recommended == Some(true)).then(|| pill(tr("Recommended"), Tone::Info, PillSize::Small, *c))),
         )
-        .children(o.detail.as_ref().map(|d| div().text_xs().text_color(c.muted).child(d.clone())))
+        .children(o.detail.as_ref().map(|d| div().text_color(c.muted).child(d.clone())))
 }
 
 /// Controls of a pending question: radio or checkboxes (with "Other" last) and the note field.
@@ -73,7 +73,7 @@ pub fn pending_question<V: QuestionsHost>(set_id: &str, q: &Question, chosen: &[
 pub fn readonly_question(q: &Question, answer: Option<&QuestionAnswer>, dark: bool) -> AnyElement {
     let c = theme_colors(dark);
     let body: AnyElement = if let Some(d) = &q.decided {
-        div().pl(px(4.0)).text_sm().child(d.clone()).into_any_element()
+        div().pl(px(4.0)).child(d.clone()).into_any_element()
     } else if let Some(a) = answer {
         let chosen: Vec<String> = a
             .options
@@ -86,11 +86,11 @@ pub fn readonly_question(q: &Question, answer: Option<&QuestionAnswer>, dark: bo
             .flex()
             .flex_col()
             .gap(px(2.0))
-            .children((!chosen.is_empty()).then(|| Label::new(SharedString::from(format!("→ {}", chosen.join(" + ")))).text_sm().font_weight(FontWeight::MEDIUM)))
-            .children((!a.note.is_empty()).then(|| Label::new(SharedString::from(a.note.clone())).text_sm().text_color(c.muted)))
+            .children((!chosen.is_empty()).then(|| Label::new(SharedString::from(format!("→ {}", chosen.join(" + ")))).font_weight(FontWeight::MEDIUM)))
+            .children((!a.note.is_empty()).then(|| Label::new(SharedString::from(a.note.clone())).text_color(c.muted)))
             .into_any_element()
     } else {
-        div().pl(px(4.0)).child(Label::new(tr("No answer")).text_sm().text_color(c.muted)).into_any_element()
+        div().pl(px(4.0)).child(Label::new(tr("No answer")).text_color(c.muted)).into_any_element()
     };
     shell(q, &c).child(body).into_any_element()
 }

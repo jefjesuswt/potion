@@ -48,9 +48,9 @@ pub fn render_side_panel<V: CardDetailHost>(
                             .items_center()
                             .gap(px(8.0))
                             .child(pill(format!("{:?}", v.verdict), tone, PillSize::Small, c))
-                            .child(div().text_xs().text_color(c.muted).child(who)),
+                            .child(div().text_color(c.muted).child(who)),
                     )
-                    .child(div().text_sm().text_color(c.fg).child(v.reason.clone())),
+                    .child(div().text_color(c.fg).child(v.reason.clone())),
             )
     });
 
@@ -83,7 +83,7 @@ pub fn render_side_panel<V: CardDetailHost>(
             .flex_col()
             .gap(px(8.0))
             .child(section_label(tr("Your verdict"), true, c))
-            .child(div().text_xs().text_color(c.muted).child(tr("Based on the file you are looking at.")))
+            .child(div().text_color(c.muted).child(tr("Based on the file you are looking at.")))
             .child(
                 div()
                     .flex()
@@ -124,7 +124,7 @@ pub fn render_side_panel<V: CardDetailHost>(
             .flex_col()
             .gap(px(6.0))
             .child(section_label(tr("What it takes to move on"), true, c))
-            .child(div().text_sm().text_color(c.muted).child(txt))
+            .child(div().text_color(c.muted).child(txt))
     });
 
     let files = div()
@@ -143,8 +143,8 @@ pub fn render_side_panel<V: CardDetailHost>(
                 .on_click(cx.listener(move |v, _, _, cx| v.on_open_evidence(cid.clone(), eid.clone(), name.clone(), cx)))
                 .child(icon_tile(glyph, c.surface, c))
                 .child(row_text(
-                    div().font_family(FONT_MONO).text_xs().text_color(c.fg).truncate().child(label),
-                    Some(div().text_xs().text_color(c.muted).truncate().child(sub).into_any_element()),
+                    div().font_family(FONT_MONO).text_color(c.fg).truncate().child(label),
+                    Some(div().text_color(c.muted).truncate().child(sub).into_any_element()),
                 ))
         }));
 

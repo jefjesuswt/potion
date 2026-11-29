@@ -56,7 +56,7 @@ pub fn render_changes_panel<V: ChangesHost>(
                 .flex()
                 .items_center()
                 .justify_between()
-                .child(div().text_xs().font_weight(FontWeight::MEDIUM).text_color(c.fg).child(branch_label))
+                .child(div().font_weight(FontWeight::MEDIUM).text_color(c.fg).child(branch_label))
                 .child(
                     Button::new("refresh_changes_btn")
                         .ghost()
@@ -82,8 +82,8 @@ pub fn render_changes_panel<V: ChangesHost>(
                     list_row(("changed_file", ix), Density::Compact, selected, false, c)
                         .justify_between()
                         .on_click(cx.listener(move |v, _, _, cx| v.on_select_diff(path.clone(), cx)))
-                        .child(div().flex_1().min_w_0().text_xs().text_color(c.fg).truncate().child(format!("{}  {}", f.status, f.path)))
-                        .child(div().text_xs().text_color(c.muted).child(format!("+{} -{}", f.added, f.removed)))
+                        .child(div().flex_1().min_w_0().text_color(c.fg).truncate().child(format!("{}  {}", f.status, f.path)))
+                        .child(div().text_color(c.muted).child(format!("+{} -{}", f.added, f.removed)))
                 })),
         )
         .child(render_diff_viewer(panel, dark))
@@ -126,6 +126,6 @@ fn render_diff_viewer(panel: &PanelState, dark: bool) -> impl IntoElement {
             } else {
                 c.fg
             };
-            div().text_xs().text_color(color).child(line)
+            div().text_color(color).child(line)
         }))
 }

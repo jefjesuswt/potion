@@ -25,6 +25,7 @@ describe("auth", () => {
     const { client } = await start();
     const welcome = await client.waitFor("welcome");
     expect(welcome.lastSeq).toBe(0);
+    expect(welcome.potionVersion).toMatch(/^\d+\.\d+\.\d+$/);
     expect(welcome.quota).toBeNull();
   });
 });

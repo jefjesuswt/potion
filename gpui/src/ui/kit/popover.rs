@@ -58,17 +58,16 @@ impl PopoverState {
     }
 }
 
-/// Floating menu card wired with focus tracking, outside-click dismissal and Escape dismissal.
-pub fn popover_card<V: 'static>(
+/// Attaches focus tracking, outside-click dismissal and Escape dismissal to any container.
+pub fn dismissible<V: 'static>(
+    el: Div,
     focus: &FocusHandle,
-    c: PotionColors,
     on_dismiss: impl Fn(&mut V, Option<Point<Pixels>>, &mut Context<V>) + 'static,
     cx: &mut Context<V>,
 ) -> Div {
     let on_dismiss = Rc::new(on_dismiss);
     let on_out = Rc::clone(&on_dismiss);
-    menu_card(c)
-        .track_focus(focus)
+    el.track_focus(focus)
         .on_mouse_down_out(cx.listener(move |v, e: &MouseDownEvent, _, cx| {
             on_out(v, Some(e.position), cx);
         }))
@@ -78,4 +77,14 @@ pub fn popover_card<V: 'static>(
                 cx.stop_propagation();
             }
         }))
+}
+
+/// Floating menu card wired with focus tracking, outside-click dismissal and Escape dismissal.
+pub fn popover_card<V: 'static>(
+    focus: &FocusHandle,
+    c: PotionColors,
+    on_dismiss: impl Fn(&mut V, Option<Point<Pixels>>, &mut Context<V>) + 'static,
+    cx: &mut Context<V>,
+) -> Div {
+    dismissible(menu_card(c), focus, on_dismiss, cx)
 }

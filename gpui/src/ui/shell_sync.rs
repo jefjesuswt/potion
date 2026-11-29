@@ -97,7 +97,8 @@ impl ShellView {
             }
         })
         .detach();
-        self.load_questions(Some(session_id_for_questions), None, cx);
+        self.load_questions(Some(session_id_for_questions.clone()), None, cx);
+        self.load_session_changes(session_id_for_questions, cx);
     }
 
     pub fn refresh_on_connect(&self, cx: &mut Context<Self>) {
@@ -118,7 +119,7 @@ impl ShellView {
                 if let Some(d) = debates { v.state.debates = d; }
                 if let Some(r) = perms { v.state.permissions = r; }
                 if let Some(t) = tasks { v.state.panel.tasks = t; }
-                if let Some(c) = cards { v.state.board.cards = c; }
+                if let Some(c) = cards { v.state.board.set_cards(c); }
                 v.load_questions(None, Some(crate::protocol::questions::QuestionSetStatus::Pending), cx);
                 if let Some(sid) = v.state.active_session().map(|s| s.id.clone()) {
                     v.load_history(sid, cx);
@@ -128,6 +129,7 @@ impl ShellView {
                     && v.state.settings_section == crate::state::app_state::SettingsSection::Hub
                 {
                     v.refresh_search_status(cx);
+                    crate::ui::settings::SettingsHost::on_refresh_pairing(v, cx);
                 }
                 cx.notify();
             });

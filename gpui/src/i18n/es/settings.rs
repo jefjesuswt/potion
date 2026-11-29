@@ -105,4 +105,5 @@ pub const ENTRIES: &[(&str, &str)] = &[
     ("Connect to the hub to inspect SearXNG.", "Conéctate al hub para ver el estado de SearXNG."),
     ("The hub didn't start. Check ~/.potion/logs/hub.log.", "El hub no arrancó. Revisa ~/.potion/logs/hub.log."),
     ("Timed out waiting for the hub to stop.", "Se agotó el tiempo esperando a que el hub se detuviera."),
+    ("Protocol v{}", "Protocolo v{}"),
 ];

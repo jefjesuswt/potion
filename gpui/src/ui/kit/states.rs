@@ -19,18 +19,18 @@ pub fn empty_state(id: impl Into<ElementId>, title: Option<&'static str>, body: 
         .items_center()
         .justify_center()
         .gap(px(6.0))
-        .children(title.map(|t| Label::new(t).font_weight(FontWeight::SEMIBOLD)))
-        .child(div().max_w(px(440.0)).text_center().text_sm().text_color(c.muted).child(body.into()))
+        .children(title.map(|t| Label::new(t).font_weight(FontWeight::MEDIUM)))
+        .child(div().max_w(px(440.0)).text_center().text_color(c.muted).child(body.into()))
 }
 
-/// One muted line where a list or a panel has nothing (12 px; chain `.text_sm()` for more).
+/// One muted line where a list or a panel has nothing (12 px; chain `` for more).
 pub fn empty_hint(text: impl Into<SharedString>, c: PotionColors) -> Label {
-    Label::new(text.into()).text_xs().text_color(c.muted)
+    Label::new(text.into()).text_color(c.muted)
 }
 
 /// Muted "Loading…" line, or `text` when given.
 pub fn loading(text: Option<&'static str>, c: PotionColors) -> Label {
-    Label::new(text.unwrap_or(tr("Loading…"))).text_sm().text_color(c.muted)
+    Label::new(text.unwrap_or(tr("Loading…"))).text_color(c.muted)
 }
 
 /// Rounded notice in `tone` with an icon; callers chain the action (retry, dismiss) as a child.
@@ -46,7 +46,6 @@ pub fn banner(tone: Tone, glyph: &'static str, text: impl IntoElement, c: Potion
         .py(px(8.0))
         .rounded(px(16.0))
         .bg(bg)
-        .text_sm()
         .text_color(fg)
         .child(icon(glyph, 18.0, fg))
         .child(div().flex_1().child(text))

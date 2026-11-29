@@ -78,6 +78,9 @@ impl Render for ShellView {
                     questions.pending.len(),
                 );
                 self.chat_scroll.sync(session.map(|s| s.id.as_str()), content_key);
+                let panel_w = if panel_open { 400.0 } else { 0.0 };
+                let footer_width = (f32::from(window.viewport_size().width) - 300.0 - panel_w - 48.0)
+                    .clamp(240.0, crate::ui::kit::READING_WIDTH);
                 render_chat_area(
                     self,
                     session,
@@ -87,6 +90,8 @@ impl Render for ShellView {
                     session.and_then(|s| self.state.plans.for_session(&s.id)),
                     questions,
                     new_chat,
+                    self.state.panel.changes.as_ref(),
+                    footer_width,
                     &self.state.models,
                     self.state.dark_mode,
                     cx,
@@ -102,15 +107,21 @@ impl Render for ShellView {
                 cx,
             )
             .into_any_element(),
-            AppRoute::Board => render_board_area(
-                self,
-                &self.state.board,
-                &self.state.personas,
-                &self.state.sessions,
-                self.state.dark_mode,
-                cx,
-            )
-            .into_any_element(),
+            AppRoute::Board => {
+                let board_width = (f32::from(window.viewport_size().width) - 300.0).max(320.0);
+                render_board_area(
+                    self,
+                    &self.state.board,
+                    &self.state.personas,
+                    &self.state.sessions,
+                    &self.state.permissions,
+                    &self.state.questions,
+                    board_width,
+                    self.state.dark_mode,
+                    cx,
+                )
+                .into_any_element()
+            }
             AppRoute::Artifacts => {
                 let now = std::time::SystemTime::now()
                     .duration_since(std::time::UNIX_EPOCH)
@@ -224,6 +235,7 @@ impl Render for ShellView {
             .relative()
             .size_full()
             .font_family(crate::theme::FONT_UI)
+            .text_size(crate::theme::TEXT_SIZE)
             .bg(c.bg)
             .text_color(c.fg)
             .child(split)

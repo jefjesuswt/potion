@@ -53,8 +53,17 @@ describe("cambios de la sesión (git)", () => {
     expect(() => g.diff(d, "../../etc/passwd")).toThrow(/Outside the project/);
   });
 
+  test("distingue un worktree de git del repo principal", () => {
+    const d = repo();
+    const g = new GitChanges();
+    expect(g.changes(d).worktree).toBe(false);
+    const wt = join(mkdtempSync(join(tmpdir(), "wt-")), "rama");
+    Bun.spawnSync(["git", "-C", d, "worktree", "add", "-q", "-b", "potion/x", wt]);
+    expect(g.changes(wt)).toMatchObject({ isGit: true, branch: "potion/x", worktree: true });
+  });
+
   test("una carpeta sin git no es un error: no hay rama ni archivos", () => {
-    expect(new GitChanges().changes(mkdtempSync(join(tmpdir(), "nogit-")))).toMatchObject({ isGit: false, branch: null, files: [] });
+    expect(new GitChanges().changes(mkdtempSync(join(tmpdir(), "nogit-")))).toMatchObject({ isGit: false, branch: null, worktree: false, files: [] });
   });
 
   test("parseo de porcelain y numstat con renombres", () => {
@@ -75,7 +84,14 @@ describe("cambios de la sesión (git)", () => {
     expect(c.files).toHaveLength(2);
     const r = (await current.client.request("session.diff", { sessionId: s.id, path: "a.txt" })) as { diff: string };
     expect(r.diff).toContain("+cuatro");
+    expect(c).toMatchObject({ chat: false });
     expect(await rejectionOf(current.client.request("session.changes", { sessionId: "nada" }))).toMatchObject({ code: "not_found" });
+  });
+
+  test("una sesión sin carpeta (solo chat) lo dice, aunque POTION_HOME no sea ~/.potion", async () => {
+    current = await startTestHub();
+    const s = (await current.client.request("session.start", { personaId: "kai" })) as { id: string };
+    expect(await current.client.request("session.changes", { sessionId: s.id })).toMatchObject({ chat: true });
   });
 });
 

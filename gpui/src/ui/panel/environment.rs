@@ -61,8 +61,8 @@ fn render_repo_health_section<V: EnvironmentHost>(
                 .flex()
                 .items_center()
                 .justify_between()
-                .child(div().text_xs().font_weight(FontWeight::SEMIBOLD).text_color(c.fg).child(Label::new(tr("Repo health"))))
-                .children(score.map(|s| div().text_xs().text_color(c.muted).child(Label::new(s))))
+                .child(div().font_weight(FontWeight::MEDIUM).text_color(c.fg).child(Label::new(tr("Repo health"))))
+                .children(score.map(|s| div().text_color(c.muted).child(Label::new(s))))
                 .children(session_dir.map(|d| {
                     let dir = d.to_string();
                     Button::new("refresh_health_btn")
@@ -72,7 +72,7 @@ fn render_repo_health_section<V: EnvironmentHost>(
                 })),
         )
         .children((panel.health_loading || (panel.repo_health.is_none() && session_dir.is_some())).then(|| {
-            loading(Some(tr("Checking…")), c).text_xs()
+            loading(Some(tr("Checking…")), c)
         }))
         .children((!panel.health_loading && panel.repo_health.is_none() && session_dir.is_none()).then(|| {
             empty_hint(tr("Open a session with a project folder."), c)
@@ -89,14 +89,14 @@ fn render_repo_health_section<V: EnvironmentHost>(
                         .flex()
                         .items_start()
                         .gap(px(8.0))
-                        .child(div().text_xs().font_weight(FontWeight::BOLD).text_color(if chk.ok { c.ok } else { c.err }).child(if chk.ok { "✓" } else { "✕" }))
+                        .child(div().font_weight(FontWeight::MEDIUM).text_color(if chk.ok { c.ok } else { c.err }).child(if chk.ok { "✓" } else { "✕" }))
                         .child(
                             div()
                                 .flex_1()
                                 .flex()
                                 .flex_col()
-                                .child(div().text_xs().font_weight(FontWeight::MEDIUM).text_color(c.fg).child(chk.label.clone()))
-                                .child(div().text_xs().text_color(c.muted).child(chk.detail.clone())),
+                                .child(div().font_weight(FontWeight::MEDIUM).text_color(c.fg).child(chk.label.clone()))
+                                .child(div().text_color(c.muted).child(chk.detail.clone())),
                         )
                 }))
                 .children(harden_available.then(|| {
@@ -119,7 +119,7 @@ fn render_folders_section<V: EnvironmentHost>(
             .flex()
             .items_center()
             .justify_between()
-            .child(div().text_xs().text_color(c.muted).child(tr("Host folders")))
+            .child(div().text_color(c.muted).child(tr("Host folders")))
             .child(
                 Button::new("load_folders_btn")
                     .ghost()
@@ -141,7 +141,7 @@ fn render_folders_section<V: EnvironmentHost>(
                 .items_center()
                 .justify_between()
                 .gap(px(6.0))
-                .child(div().flex_1().min_w_0().text_xs().font_weight(FontWeight::SEMIBOLD).text_color(c.fg).truncate().child(cur.clone()))
+                .child(div().flex_1().min_w_0().font_weight(FontWeight::MEDIUM).text_color(c.fg).truncate().child(cur.clone()))
                 .children(parent.map(|p| {
                     Button::new("folder_up_btn")
                         .ghost()
@@ -162,8 +162,8 @@ fn render_folders_section<V: EnvironmentHost>(
                 .bg(c.surface2)
                 .justify_between()
                 .on_click(cx.listener(move |v, _, _, cx| v.on_list_folder(Some(p.clone()), cx)))
-                .child(div().text_xs().text_color(c.fg).child(e.name.clone()))
-                .children(e.is_git.then(|| div().text_xs().text_color(c.ok).child("git")))
+                .child(div().text_color(c.fg).child(e.name.clone()))
+                .children(e.is_git.then(|| div().text_color(c.ok).child("git")))
         }))
         .into_any_element()
 }
@@ -198,7 +198,7 @@ fn render_github_section<V: EnvironmentHost>(
                 .items_center()
                 .justify_between()
                 .gap(px(8.0))
-                .child(div().flex_1().min_w_0().text_xs().text_color(c.fg).truncate().child(r.name_with_owner.clone()))
+                .child(div().flex_1().min_w_0().text_color(c.fg).truncate().child(r.name_with_owner.clone()))
                 .child(
                     Button::new(("clone_repo", ix))
                         .outline()

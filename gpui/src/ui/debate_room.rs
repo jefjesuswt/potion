@@ -35,7 +35,7 @@ fn stage(d: &Debate, personas: &[PersonaSummary], dark: bool, c: PotionColors) -
             .items_center()
             .gap(px(6.0))
             .child(mascot_look(&MascotLook::of(p), 56.0, dark, if active { MascotState::Running } else { MascotState::Idle }))
-            .child(Label::new(p.map_or(id.clone(), |p| p.name.clone())).text_xs().text_color(if active { c.info } else { c.muted }).when(active, |l| l.font_weight(FontWeight::SEMIBOLD)))
+            .child(Label::new(p.map_or(id.clone(), |p| p.name.clone())).text_color(if active { c.info } else { c.muted }).when(active, |l| l.font_weight(FontWeight::MEDIUM)))
     }))
 }
 
@@ -47,8 +47,8 @@ fn turn_row(d: &Debate, ix: usize, t: &DebateTurn, personas: &[PersonaSummary], 
             .flex_col()
             .items_end()
             .gap(px(4.0))
-            .child(div().pr(px(6.0)).child(Label::new(tr("You · steer")).text_xs().text_color(c.muted)))
-            .child(user_bubble(t.text.clone(), 560.0, c).text_sm())
+            .child(div().pr(px(6.0)).child(Label::new(tr("You · steer")).text_color(c.muted)))
+            .child(user_bubble(t.text.clone(), 560.0, c))
             .into_any_element();
     }
     let p = persona(personas, &t.persona_id);
@@ -65,7 +65,7 @@ fn turn_row(d: &Debate, ix: usize, t: &DebateTurn, personas: &[PersonaSummary], 
                 .flex()
                 .flex_col()
                 .gap(px(4.0))
-                .child(Label::new(p.map_or(t.persona_id.clone(), |p| p.name.clone())).text_sm().font_weight(FontWeight::MEDIUM).text_color(c.muted))
+                .child(Label::new(p.map_or(t.persona_id.clone(), |p| p.name.clone())).font_weight(FontWeight::MEDIUM).text_color(c.muted))
                 .child(if t.passed {
                     div().flex().child(pill(tr("Passed"), Tone::Neutral, PillSize::Small, c)).into_any_element()
                 } else {
@@ -107,7 +107,7 @@ pub fn render_debate_room<V: DebateHost>(host: &V, d: &Debate, personas: &[Perso
                 .items_center()
                 .gap(px(10.0))
                 .child(mascot_look(&MascotLook::of(Some(p)), 32.0, dark, MascotState::Running))
-                .child(Label::new(fill(tr("{} is thinking…"), &[&p.name])).text_sm().text_color(c.muted))
+                .child(Label::new(fill(tr("{} is thinking…"), &[&p.name])).text_color(c.muted))
                 .into_any_element(),
         ),
         (false, _) => d.ended_by.map(|end| div().flex().child(pill(debate_end_label(end), Tone::Ok, PillSize::Small, c)).into_any_element()),
@@ -123,8 +123,8 @@ pub fn render_debate_room<V: DebateHost>(host: &V, d: &Debate, personas: &[Perso
                 .flex()
                 .flex_col()
                 .gap(px(6.0))
-                .child(div().text_base().font_weight(FontWeight::SEMIBOLD).child(d.topic.clone()))
-                .child(Label::new(format!("{} {} · {}/{} {}", d.persona_ids.len(), tr("personas"), persona_turn_count(d), d.max_turns, tr("turns"))).text_xs().text_color(c.muted)),
+                .child(div().font_weight(FontWeight::MEDIUM).child(d.topic.clone()))
+                .child(Label::new(format!("{} {} · {}/{} {}", d.persona_ids.len(), tr("personas"), persona_turn_count(d), d.max_turns, tr("turns"))).text_color(c.muted)),
         )
         .child(stage(d, personas, dark, c))
         .children(feed)

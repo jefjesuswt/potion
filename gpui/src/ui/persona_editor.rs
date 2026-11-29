@@ -94,19 +94,19 @@ pub fn persona_editor<V: PersonasHost>(host: &V, p: &PersonaProfile, state: &App
         .flex()
         .items_center()
         .on_click(cx.listener(|v, _, _, cx| v.on_change_persona(PersonaChange::ToggleModelList, cx)))
-        .child(div().flex_1().text_sm().child(model_label(&p.model, &state.models)))
+        .child(div().flex_1().child(model_label(&p.model, &state.models)))
         .child(icon(if ui.persona_models_open { "chevron-up" } else { "chevron-down" }, 16.0, c.muted));
     let model_list = ui.persona_models_open.then(|| {
         let rows: Vec<AnyElement> = if runtime_models.is_empty() {
-            vec![div().px(px(12.0)).py(px(8.0)).text_sm().text_color(c.muted).child(tr("The hub hasn't listed models for this runtime")).into_any_element()]
+            vec![div().px(px(12.0)).py(px(8.0)).text_color(c.muted).child(tr("The hub hasn't listed models for this runtime")).into_any_element()]
         } else {
             runtime_models.iter().enumerate().map(|(ix, m)| {
                 let value = m.value.clone();
                 list_row(("persona_model_option", ix), Density::Normal, m.value == p.model, true, c)
                     .on_click(cx.listener(move |v, _, _, cx| v.on_change_persona(PersonaChange::Model(value.clone()), cx)))
                     .child(row_text(
-                        div().text_sm().child(m.display_name.clone()),
-                        Some(div().text_xs().text_color(c.muted).child(m.value.clone()).into_any_element()),
+                        div().child(m.display_name.clone()),
+                        Some(div().text_color(c.muted).child(m.value.clone()).into_any_element()),
                     ))
                     .into_any_element()
             }).collect()
@@ -147,7 +147,7 @@ pub fn persona_editor<V: PersonasHost>(host: &V, p: &PersonaProfile, state: &App
             .child(Switch::new("persona_reflect_toggle").checked(p.reflect).on_change(move |checked, _, cx| {
                 let _ = weak.update(cx, |view, cx| view.on_toggle_persona_reflect(*checked, cx));
             }))
-            .child(Label::new(tr("Learn from closed sessions")).text_sm()))
+            .child(Label::new(tr("Learn from closed sessions"))))
         .when(!creating, |d| d.child(eval_section(state)));
 
     div()
@@ -157,7 +157,7 @@ pub fn persona_editor<V: PersonasHost>(host: &V, p: &PersonaProfile, state: &App
         .flex()
         .flex_col()
         .child(div().flex().items_center().px(px(20.0)).pt(px(12.0)).pb(px(8.0))
-            .child(div().flex_1().text_lg().font_weight(FontWeight::MEDIUM).child(if creating { tr("New persona").to_string() } else { format!("{} {}", tr("Edit"), p.name) }))
+            .child(div().flex_1().font_weight(FontWeight::MEDIUM).child(if creating { tr("New persona").to_string() } else { format!("{} {}", tr("Edit"), p.name) }))
             .child(icon_button("persona_close", "close", 32.0, IconFill::Ghost, false, c)
                 .on_click(cx.listener(|v, _, _, cx| v.on_change_persona(PersonaChange::Close, cx)))))
         .child(page_scroll("persona_editor_scroll").items_center().child(body))

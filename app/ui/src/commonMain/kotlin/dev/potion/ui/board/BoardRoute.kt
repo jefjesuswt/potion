@@ -3,32 +3,53 @@ package dev.potion.ui.board
 import dev.potion.ui.components.rememberPaneWidth
 import dev.potion.ui.components.ResizablePane
 import dev.potion.ui.components.HandleSide
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import dev.potion.shared.client.HubError
 import dev.potion.shared.data.BoardRepository
 import dev.potion.shared.data.EnvironmentRepository
 import dev.potion.shared.protocol.EvidenceKind
 import dev.potion.shared.data.EvidenceRepository
+import dev.potion.shared.data.PermissionRepository
+import dev.potion.shared.data.QuestionRepository
 import dev.potion.shared.data.SessionRepository
 import dev.potion.shared.protocol.Card
 import dev.potion.shared.protocol.CardStatus
 import dev.potion.shared.protocol.PersonaSummary
+import dev.potion.shared.protocol.QuestionSetStatus
 import dev.potion.shared.protocol.SendMode
 import dev.potion.ui.app.BackHandlerCompat
 import dev.potion.ui.components.LocalActions
 import dev.potion.ui.evidence.EvidenceViewer
+import kotlinx.coroutines.flow.MutableStateFlow
 
-/** Lo que el tablero lee y escribe. [sessions] sirve para pedir otra verificación a quien dio el veredicto. */
-class BoardDeps(val board: BoardRepository, val evidence: EvidenceRepository, val sessions: SessionRepository, val environments: EnvironmentRepository)
+/** Lo que el tablero lee y escribe. [sessions], [permissions] y [questions] alimentan el estado en vivo de cada tarjeta. */
+class BoardDeps(
+    val board: BoardRepository,
+    val evidence: EvidenceRepository,
+    val sessions: SessionRepository,
+    val environments: EnvironmentRepository,
+    val permissions: PermissionRepository? = null,
+    val questions: QuestionRepository? = null,
+)
 
 /**
  * Tablero → detalle de tarjeta → visor de evidencia. En escritorio el detalle es un cajón a la
@@ -39,6 +60,11 @@ fun BoardRoute(deps: BoardDeps, personas: List<PersonaSummary>, extraProjects: L
     val actions = LocalActions.current
     val cards by deps.board.cards.collectAsState()
     val sessions by deps.sessions.sessions.collectAsState()
+    val pendingPermissions by (deps.permissions?.pending ?: remember { MutableStateFlow(emptyList()) }).collectAsState()
+    val questionSets by (deps.questions?.sets ?: remember { MutableStateFlow(emptyList()) }).collectAsState()
+    val permissionSessions = remember(pendingPermissions) { pendingPermissions.mapTo(HashSet()) { it.sessionId } }
+    val questionSessions = remember(questionSets) { questionSets.filter { it.status == QuestionSetStatus.Pending }.mapTo(HashSet()) { it.sessionId } }
+    val live = BoardLive(sessions, permissionSessions, questionSessions, onOpenSession)
     var query by remember { mutableStateOf(BoardQuery()) }
     var openId by remember { mutableStateOf<String?>(null) }
     var evidenceId by remember { mutableStateOf<String?>(null) }
@@ -112,14 +138,38 @@ fun BoardRoute(deps: BoardDeps, personas: List<PersonaSummary>, extraProjects: L
         detail(open, Modifier)
     } else {
         val detailWidth = rememberPaneWidth(420.dp)
-        Row(Modifier.fillMaxSize()) {
-            BoardScreen(
-                cards, personas, query, { query = it },
-                rejection, { rejection = null },
-                openId, { openId = it.id; rejection = null }, { creating = true }, ::move, onBack, wide,
-                Modifier.weight(1f), BoardLive(sessions, onOpenSession),
-            )
-            if (open != null) ResizablePane(detailWidth, HandleSide.Start, max = 720.dp) { detail(open, Modifier) }
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val availWidth = maxWidth
+            val panelW = detailWidth.floatValue.dp
+            // Con poco ancho disponible, el detalle se superpone en vez de aplastar las columnas.
+            val overlay = open != null && availWidth < panelW + 360.dp
+            if (overlay) {
+                Box(Modifier.fillMaxSize()) {
+                    BoardScreen(
+                        cards, personas, query, { query = it },
+                        rejection, { rejection = null },
+                        openId, { openId = it.id; rejection = null }, { creating = true }, ::move, onBack, wide,
+                        Modifier.fillMaxSize(), live,
+                    )
+                    Box(
+                        Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.25f))
+                            .clickable(remember { MutableInteractionSource() }, indication = null) { openId = null },
+                    )
+                    Box(Modifier.align(Alignment.CenterEnd).width(panelW.coerceAtMost(availWidth - 24.dp)).fillMaxHeight().shadow(12.dp)) {
+                        detail(open, Modifier)
+                    }
+                }
+            } else {
+                Row(Modifier.fillMaxSize()) {
+                    BoardScreen(
+                        cards, personas, query, { query = it },
+                        rejection, { rejection = null },
+                        openId, { openId = it.id; rejection = null }, { creating = true }, ::move, onBack, wide,
+                        Modifier.weight(1f), live,
+                    )
+                    if (open != null) ResizablePane(detailWidth, HandleSide.Start, max = 720.dp) { detail(open, Modifier) }
+                }
+            }
         }
     }
 

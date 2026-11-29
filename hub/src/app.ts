@@ -189,6 +189,7 @@ export function createHub(o: HubOptions) {
   };
 
   router = createHubRouter({
+    chatsDir: join(home, "chats"),
     personas, userProfile, sessions, sessionQueries, models, runtimes, git, permissions, questions,
     board, evidenceLinks, review, gates, arena, debates, terminals, backgroundTasks, evals, routines,
     reflector, plans, browser, bus, hubOrigin, searchService: search.service, requestShutdown,

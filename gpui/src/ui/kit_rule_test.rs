@@ -23,6 +23,8 @@ const RULES: &[(&str, &str)] = &[
     ("bg(c.bubble_me)", "kit::user_bubble"),
     // A text cross as a button: use the close icon.
     (".label(\"✕\")", "kit::icon_button(.., \"close\", ..)"),
+    // Reusable animations live in ui/kit/anim.rs so screens don't hand-roll animation loops.
+    (".with_animation(", "kit::spinner_ring / kit::pulse_ring / kit::waiting_dots / kit::pop_dot / kit::shake_box / kit::breathing_glow"),
 ];
 
 fn rust_files(dir: &Path, out: &mut Vec<PathBuf>) {
@@ -53,4 +55,42 @@ fn screens_use_the_kit_instead_of_hand_made_components() {
         }
     }
     assert!(bad.is_empty(), "hand-made component outside ui/kit:\n{}", bad.join("\n"));
+}
+
+/// One text size and two weights for the whole app (the user asked for it on 2026-11-29: big titles and bold
+/// looked bad). The size is `theme::TEXT_SIZE`, set once on the root; hierarchy is color and `FontWeight::MEDIUM`.
+/// The terminal keeps ANSI bold: there it is the program's output, not our typography.
+const TYPE_RULES: &[&str] = &[
+    ".text_xs()", ".text_sm()", ".text_base()", ".text_lg()", ".text_xl()", ".text_2xl()", ".text_3xl()",
+    ".text_size(", "FontWeight::BOLD", "FontWeight::SEMIBOLD", "FontWeight::EXTRA_BOLD", "FontWeight::BLACK",
+];
+
+#[test]
+fn one_text_size_and_no_bold_outside_the_terminal() {
+    fn all_rs(dir: &Path, out: &mut Vec<PathBuf>) {
+        for entry in std::fs::read_dir(dir).unwrap().flatten() {
+            let p = entry.path();
+            if p.is_dir() {
+                all_rs(&p, out);
+            } else if p.extension().is_some_and(|e| e == "rs") && !p.to_string_lossy().ends_with("_test.rs") {
+                out.push(p);
+            }
+        }
+    }
+    let mut files = Vec::new();
+    all_rs(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src"), &mut files);
+    let mut bad = Vec::new();
+    for file in files {
+        let name = file.to_string_lossy();
+        if name.ends_with("panel/terminal.rs") || name.ends_with("ui/shell_render.rs") {
+            continue;
+        }
+        let src = std::fs::read_to_string(&file).unwrap();
+        for pattern in TYPE_RULES {
+            for (at, _) in src.match_indices(pattern) {
+                bad.push(format!("{}:{} `{pattern}`", file.display(), src[..at].lines().count()));
+            }
+        }
+    }
+    assert!(bad.is_empty(), "one size (theme::TEXT_SIZE on the root) and Regular/Medium only:\n{}", bad.join("\n"));
 }

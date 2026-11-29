@@ -244,8 +244,10 @@ impl ComposerHost for ShellView {
                 };
                 if let Ok(s) = client.call::<_, SessionSummary>("session.start", &payload).await {
                     let _ = this.update(cx, |v, cx| {
-                        v.state.route = AppRoute::Chat { session_id: Some(s.id.clone()), persona_id: None };
+                        let sid = s.id.clone();
+                        v.state.route = AppRoute::Chat { session_id: Some(sid.clone()), persona_id: None };
                         v.state.upsert_session(s);
+                        v.load_session_changes(sid, cx);
                         cx.notify();
                     });
                 }

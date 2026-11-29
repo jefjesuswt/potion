@@ -1,3 +1,6 @@
+pub use super::pipeline_activity::{
+    card_needs_you, step_activity, step_tooltip, CardNeedsYou, StepActivity, STEP_NAMES, STEP_SLUGS,
+};
 use crate::protocol::board::{
     Card, CardStatus, GateRun, GateStage, GateStatus, VerdictValue,
 };
@@ -22,7 +25,8 @@ pub const RETRY_ALERT: u32 = 3;
 /// Computes the 4-stage pipeline (`Build · Gates · Review · Done`) matching `FeedbackLoop.kt`.
 pub fn pipeline_steps(card: &Card) -> Option<[(&'static str, StepState); 4]> {
     let r = retries_count(card);
-    if matches!(card.status, CardStatus::Backlog | CardStatus::Ready) && r == 0 && card.gate_run.is_none() {
+    // Backlog sin empezar: sin tira. Ready sí la lleva, con Build «preparado» (pulso).
+    if card.status == CardStatus::Backlog && r == 0 && card.gate_run.is_none() {
         return None;
     }
 

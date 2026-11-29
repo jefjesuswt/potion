@@ -147,6 +147,9 @@ pub fn apply_component_theme(dark: bool, cx: &mut App) {
 /// UI font: Google Sans, by the user's choice. It isn't redistributable, so it comes from the system;
 /// where it's missing GPUI falls back to the system sans. Mono fonts are bundled (names inside the .ttf).
 pub const FONT_UI: &str = "Google Sans";
+/// The one text size of the app (2026-11-29: the user asked for a single size, no big titles).
+/// Hierarchy comes from color and `FontWeight::MEDIUM`, never from size. `kit_rule_test` enforces it.
+pub const TEXT_SIZE: gpui_kit::Pixels = gpui_kit::px(13.0);
 pub const FONT_MONO: &str = "JetBrainsMonoNL Nerd Font";
 pub const FONT_TERMINAL: &str = "JetBrainsMono Nerd Font Mono";
 

@@ -32,7 +32,7 @@ function setup(opts: { gates?: Record<string, GateRun["status"]>; judge?: (promp
     },
     worktrees: { create: (_repo, id) => ({ dir: `/wt/${id}`, branch: `potion/${id}` }), remove: (_repo, wt) => void removed.push(wt.branch) },
     gates: async (dir) => (opts.gates?.[dir] ? run(opts.gates[dir]!) : undefined),
-    git: { changes: () => ({ projectDir: "", isGit: true, branch: null, files: [{ path: "a.ts", status: "M", added: 3, removed: 1 }] }), diff: () => "diff" },
+    git: { changes: () => ({ projectDir: "", isGit: true, branch: null, worktree: false, files: [{ path: "a.ts", status: "M", added: 3, removed: 1 }] }), diff: () => "diff" },
     ask: async (_judge, prompt) => (prompts.push(prompt), opts.judge ? opts.judge(prompt) : '{"A":{"score":4,"reason":"meh"},"B":{"score":9,"reason":"bien"},"winner":"B"}'),
     defaultJudge: () => "rex",
     bus,

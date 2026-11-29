@@ -57,7 +57,7 @@ import dev.potion.ui.theme.PotionShapes
 import dev.potion.ui.theme.monoFamily
 import kotlin.math.roundToInt
 
-private const val MIN_COLUMN_WIDTH = 220f
+private const val MIN_COLUMN_WIDTH = 260f
 private const val COLUMN_GAP = 12f
 private const val MAX_COLUMN_WIDTH = 360f
 
@@ -103,10 +103,12 @@ fun BoardScreen(
                 // Responsive: tantas columnas por fila como quepan a su ancho mínimo; las demás bajan a otra fila.
                 val columns = boardColumns(cards, query.projectDir, query.filter)
                 val grid = boardGrid(maxWidth.value, columns.size, MIN_COLUMN_WIDTH, COLUMN_GAP, MAX_COLUMN_WIDTH)
+                val colWidth = grid.width.coerceAtLeast(MIN_COLUMN_WIDTH)
                 val oneRow = grid.perRow == columns.size
-                val compact = grid.width < PIPELINE_FULL_COLUMN
+                val compact = colWidth < PIPELINE_FULL_COLUMN
+                val horiz = if (colWidth > maxWidth.value) Modifier.horizontalScroll(rememberScrollState()) else Modifier
                 Column(
-                    if (oneRow) Modifier.fillMaxSize() else Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+                    (if (oneRow) Modifier.fillMaxSize() else Modifier.fillMaxSize().verticalScroll(rememberScrollState())).then(horiz),
                     verticalArrangement = Arrangement.spacedBy(COLUMN_GAP.dp),
                 ) {
                     columns.chunked(grid.perRow).forEach { row ->
@@ -115,7 +117,7 @@ fun BoardScreen(
                             horizontalArrangement = Arrangement.spacedBy(COLUMN_GAP.dp),
                         ) {
                             row.forEach { (status, list) ->
-                                BoardColumn(status, list, drag, openCardId, grid.width.dp, scrollCards = oneRow) { card, selected ->
+                                BoardColumn(status, list, drag, openCardId, colWidth.dp, scrollCards = oneRow) { card, selected ->
                                     CardTile(card, personas, selected, Modifier.draggableCard(drag, card, afterLongPress = !wide, onMove), live, compact) { onOpenCard(card) }
                                 }
                             }

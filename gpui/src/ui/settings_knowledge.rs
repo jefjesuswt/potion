@@ -55,7 +55,6 @@ pub fn render_knowledge_section<V: SettingsHost>(
             .children(state.phase4.user_error.as_ref().map(|err| {
                 Label::new(err.clone())
                     .id("knowledge_user_error")
-                    .text_xs()
                     .text_color(c.err)
             }))
             .child(
@@ -66,7 +65,6 @@ pub fn render_knowledge_section<V: SettingsHost>(
                     .child(
                         Label::new(format!("{user_len}/{USER_MAX}"))
                             .id("knowledge_user_count")
-                            .text_xs()
                             .text_color(user_count_color),
                     )
                     .child(
@@ -82,7 +80,7 @@ pub fn render_knowledge_section<V: SettingsHost>(
     let persona_rows: Vec<AnyElement> = if state.personas.is_empty() {
         vec![div()
             .py(px(12.0))
-            .child(empty_hint(tr("No personas yet."), c).text_sm())
+            .child(empty_hint(tr("No personas yet."), c))
             .into_any_element()]
     } else {
         state
@@ -120,7 +118,6 @@ pub fn render_knowledge_section<V: SettingsHost>(
                         .child(
                             Label::new(format!("{len}/{MEMORY_MAX}"))
                                 .id(SharedString::from(format!("knowledge_usage_{}", p.id)))
-                                .text_xs()
                                 .text_color(text_color),
                         )
                 });
@@ -138,7 +135,6 @@ pub fn render_knowledge_section<V: SettingsHost>(
                 .child(persona_mascot(p, 32.0, dark, None))
                 .child(row_text(
                     Label::new(p.name.clone())
-                        .text_sm()
                         .font_weight(FontWeight::MEDIUM),
                     None,
                 ))
@@ -158,7 +154,6 @@ pub fn render_knowledge_section<V: SettingsHost>(
                             .children(state.phase4.knowledge_memory_error.as_ref().map(|err| {
                                 Label::new(err.clone())
                                     .id("knowledge_memory_error")
-                                    .text_xs()
                                     .text_color(c.err)
                             }))
                             .child(

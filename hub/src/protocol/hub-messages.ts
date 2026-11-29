@@ -63,7 +63,16 @@ export const FolderListing = z.object({ path: z.string(), parent: z.string().nul
 export const GithubRepo = z.object({ nameWithOwner: z.string(), description: z.string(), isPrivate: z.boolean(), updatedAt: z.string() });
 
 export const ChangedFile = z.object({ path: z.string(), status: z.string(), added: z.number(), removed: z.number() });
-export const WorkspaceChanges = z.object({ projectDir: z.string(), isGit: z.boolean(), branch: z.string().nullable(), files: z.array(ChangedFile) });
+export const WorkspaceChanges = z.object({
+  projectDir: z.string(),
+  isGit: z.boolean(),
+  branch: z.string().nullable(),
+  /** La carpeta es un worktree enlazado (p. ej. el de una tarjeta), no el repo principal. */
+  worktree: z.boolean().optional(),
+  /** Sesión sin carpeta (solo chat, en `<POTION_HOME>/chats`): «No environment». */
+  chat: z.boolean().optional(),
+  files: z.array(ChangedFile),
+});
 export const MemoryNote = z.object({ title: z.string(), file: z.string(), hook: z.string() });
 
 export const QuotaWindow = z.object({ utilization: z.number(), resetsAt: z.number().optional() });
@@ -77,7 +86,14 @@ export type Quota = z.infer<typeof Quota>;
 
 /** Mensajes hub → app. */
 export const HubMessages = {
-  welcome: z.object({ hubVersion: z.string(), lastSeq: z.number(), quota: Quota.nullable() }),
+  welcome: z.object({
+    /** Versión del protocolo. */
+    hubVersion: z.string(),
+    /** Versión de Potion (VERSION), la que se muestra al usuario. */
+    potionVersion: z.string().optional(),
+    lastSeq: z.number(),
+    quota: Quota.nullable(),
+  }),
   /** `result` depende del mensaje respondido: ver ClientResponses (client-responses.ts). */
   ack: z.object({ replyTo: z.string(), result: z.unknown() }),
   error: z.object({ replyTo: z.string().optional(), code: ErrorCode, message: z.string() }),

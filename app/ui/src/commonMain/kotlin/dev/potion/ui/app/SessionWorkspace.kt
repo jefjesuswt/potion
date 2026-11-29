@@ -84,6 +84,7 @@ internal fun SessionWorkspace(
                 plan = plan,
                 // El plan vive en la vista Agent del panel; en el móvil, en la hoja inferior.
                 onOpenPlan = { planOpen = true; if (wide) panel = PanelView.Agent else sheet = PanelView.Agent },
+                wide = wide,
             )
             val open = panel
             if (wide && open != null) {

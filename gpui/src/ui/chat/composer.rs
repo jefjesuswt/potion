@@ -1,4 +1,5 @@
 use crate::i18n::tr;
+use super::environment_chip::EnvironmentLabel;
 use super::model_menu::{render_composer_footer, ModelMenuHost, ModelPickerState};
 use crate::protocol::models::{SendMode, SessionSettings};
 use crate::protocol::persona::{ModelOption, SlashCommand};
@@ -111,6 +112,8 @@ pub fn render_composer<V: ComposerHost>(
     runtime: &str,
     context_tokens: u64,
     is_busy: bool,
+    env: Option<&EnvironmentLabel>,
+    footer_width: f32,
     dark: bool,
     cx: &mut Context<V>,
 ) -> impl IntoElement {
@@ -194,6 +197,8 @@ pub fn render_composer<V: ComposerHost>(
             models,
             runtime,
             context_tokens,
+            env,
+            footer_width,
             dark,
             cx,
         )))
@@ -217,7 +222,6 @@ fn render_suggestions<V: ComposerHost>(
                         .px(px(8.0))
                         .py(px(4.0))
                         .rounded(px(6.0))
-                        .text_xs()
                         .text_color(c.fg)
                         .on_click(cx.listener(move |v, _, window, cx| {
                             let cur = v.composer().text(cx);
@@ -242,7 +246,6 @@ fn render_suggestions<V: ComposerHost>(
                         .px(px(8.0))
                         .py(px(4.0))
                         .rounded(px(6.0))
-                        .text_xs()
                         .text_color(c.fg)
                         .on_click(cx.listener(move |v, _, window, cx| {
                             let cur = v.composer().text(cx);

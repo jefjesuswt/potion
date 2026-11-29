@@ -59,7 +59,7 @@ pub fn render_read<V: PlanHost>(host: &V, review: &PlanReview, doc: &PlanDoc, pl
                     .rounded(px(8.0))
                     .when(commenting, |d| d.bg(c.surface2))
                     .hover(move |d| d.bg(c.surface2))
-                    .child(div().min_w_0().text_size(px(14.0)).child(markdown(format!("plan_md_{}_{}_{i}", review.id, doc.shown), block)))
+                    .child(div().min_w_0().child(markdown(format!("plan_md_{}_{}_{i}", review.id, doc.shown), block)))
                     .children(hover_btn),
             )
             .children(threads.iter().map(|m| comment(m, false, c, cx)))
@@ -90,7 +90,6 @@ pub fn render_compare<V: PlanHost>(review: &PlanReview, doc: &PlanDoc, plans: &P
             .py(px(1.0))
             .when_some(bg, |d, bg| d.bg(bg))
             .font_family(crate::theme::FONT_MONO)
-            .text_xs()
             .child(div().w(px(8.0)).text_color(fg).child(sign))
             .child(div().flex_1().min_w_0().text_color(if l.kind == DiffKind::Same { c.fg } else { fg }).child(if l.text.is_empty() { " ".to_string() } else { l.text }))
     });
@@ -100,7 +99,7 @@ pub fn render_compare<V: PlanHost>(review: &PlanReview, doc: &PlanDoc, plans: &P
         .flex()
         .flex_col()
         .gap(px(8.0))
-        .child(Label::new(SharedString::from(summary)).text_sm().font_weight(FontWeight::SEMIBOLD))
+        .child(Label::new(SharedString::from(summary)).font_weight(FontWeight::MEDIUM))
         .child(div().id("plan_diff").rounded(px(10.0)).border_1().border_color(c.border).bg(c.surface).py(px(6.0)).flex().flex_col().children(rows))
         .children(earlier(&prev_comments, c, cx))
         .into_any_element()
@@ -112,7 +111,7 @@ pub fn render_editor<V: PlanHost>(host: &V, c: PotionColors, cx: &mut Context<V>
         .flex()
         .flex_col()
         .gap(px(10.0))
-        .child(div().text_xs().text_color(c.muted).child(tr("Your edit becomes a new version. If you approve it, the agent follows your text.")))
+        .child(div().text_color(c.muted).child(tr("Your edit becomes a new version. If you approve it, the agent follows your text.")))
         .child(Textarea::new(&host.plan_inputs().editor).h(px(420.0)).font_family(crate::theme::FONT_MONO))
         .child(
             div()

@@ -7,6 +7,7 @@ import dev.potion.ui.components.ComposerMenu
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -60,6 +61,8 @@ fun ComposerFooter(
     enabled: Boolean = true,
     runtime: String = CLAUDE,
     usage: (suspend () -> RuntimeUsage?)? = null,
+    environment: EnvironmentLabel? = null,
+    compactEnvironment: Boolean = false,
 ) {
     val own = models.filter { it.runtime == runtime }
     val claude = runtime == CLAUDE
@@ -69,14 +72,18 @@ fun ComposerFooter(
         AGY -> AGY_MODES
         else -> CLAUDE_MODES
     }
-    Row(
-        modifier.fillMaxWidth().padding(top = 6.dp, end = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(2.dp, Alignment.End),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        ModelPicker(settings, own, runtime, enabled, onChange)
-        ModePicker(settings, modes, enabled, onChange)
-        if (claude) UsageRing(quota, contextTokens) else RuntimeUsageRing(usage, contextTokens)
+    BoxWithConstraints(modifier.fillMaxWidth().padding(top = 6.dp, end = 4.dp)) {
+        val compact = compactEnvironment || maxWidth < 520.dp
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                environment?.let { EnvironmentChip(it, compact = compact) }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
+                ModelPicker(settings, own, runtime, enabled, onChange)
+                ModePicker(settings, modes, enabled, onChange)
+                if (claude) UsageRing(quota, contextTokens) else RuntimeUsageRing(usage, contextTokens)
+            }
+        }
     }
 }
 

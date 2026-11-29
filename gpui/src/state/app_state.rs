@@ -19,6 +19,7 @@ use std::collections::HashMap;
 #[derive(Debug, Default)]
 pub struct StateEffects {
     pub refresh_sessions: bool,
+    pub refresh_changes_for: Option<String>,
     pub notice: Option<(NoticeLevel, String)>,
 }
 
@@ -182,11 +183,15 @@ impl AppState {
             }
             HubMessage::Event(env) => {
                 let sid = env.session_id.clone();
+                let turn_ended = matches!(env.event, SessionEvent::TurnEnd { .. });
                 if let Some(s) = self.sessions.iter_mut().find(|s| s.id == sid) {
                     apply_session_preview(s, env.ts, &env.event);
                     self.sessions.sort_by(|a, b| b.updated_at.cmp(&a.updated_at));
                 } else {
                     effects.refresh_sessions = true;
+                }
+                if turn_ended && self.active_session().is_some_and(|s| s.id == sid) {
+                    effects.refresh_changes_for = Some(sid.clone());
                 }
                 self.transcripts.entry(sid).or_default().reduce(&env);
             }

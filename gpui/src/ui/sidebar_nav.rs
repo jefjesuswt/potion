@@ -3,15 +3,14 @@ use crate::protocol::board::CardStatus;
 use crate::state::app_state::{AppRoute, AppState, SettingsSection};
 use crate::theme::theme_colors;
 use crate::ui::icons::icon;
-use crate::ui::kit::{pill, popover_card, PillSize, Tone};
+use crate::ui::kit::{dismissible, pill, PillSize, Tone};
 use crate::ui::menu::menu_option;
 use crate::ui::sidebar::SidebarHost;
 use crate::ui::sidebar_state::SidebarUi;
 use gpui_kit::base::TestSupportExt;
-use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::{
-    anchored, deferred, div, point, px, Anchor, Context, InteractiveElement, IntoElement, MouseButton,
-    MouseDownEvent, ParentElement, StatefulInteractiveElement, Styled,
+    div, px, Context, InteractiveElement, IntoElement, MouseButton, MouseDownEvent, ParentElement,
+    StatefulInteractiveElement, Styled,
 };
 
 #[derive(Clone, Copy, PartialEq)]
@@ -24,21 +23,21 @@ enum Nav {
 }
 
 /// Top-level navigation pages; Knowledge (USER.md, MEMORY.md, proposals), Evals and Skills & MCP live in Settings.
-const ITEMS: [(Nav, &str, &str, &str); 5] = [
-    (Nav::Board, "nav_board", "board", "Board"),
-    (Nav::Permissions, "nav_permissions", "shield", "Permissions"),
-    (Nav::Routines, "nav_routines", "clock", "Routines"),
-    (Nav::Artifacts, "nav_artifacts", "file", "Artifacts"),
-    (Nav::Settings, "nav_settings", "settings", "Settings"),
+const ITEMS: [(Nav, &str, &str, &str, &str); 5] = [
+    (Nav::Board, "nav_board", "nav_menu_item_board", "board", "Board"),
+    (Nav::Permissions, "nav_permissions", "nav_menu_item_permissions", "shield", "Permissions"),
+    (Nav::Routines, "nav_routines", "nav_menu_item_routines", "clock", "Routines"),
+    (Nav::Artifacts, "nav_artifacts", "nav_menu_item_artifacts", "file", "Artifacts"),
+    (Nav::Settings, "nav_settings", "nav_menu_item_settings", "settings", "Settings"),
 ];
 
 #[cfg(test)]
 pub fn nav_item_ids() -> Vec<&'static str> {
-    ITEMS.iter().map(|(_, id, _, _)| *id).collect()
+    ITEMS.iter().map(|(_, id, _, _, _)| *id).collect()
 }
 
-/// Sidebar footer: one row (current section, attention badge, chevron) that opens the five
-/// sections upward, like the account menu in Claude Code.
+/// Sidebar footer: the "Menu" row itself expands upward as a list (same width, background and radius,
+/// no shadow or gap between the options and the trigger row).
 pub fn nav_footer<V: SidebarHost>(state: &AppState, ui: &SidebarUi, cx: &mut Context<V>) -> impl IntoElement {
     let c = theme_colors(state.dark_mode);
     let current = match state.route {
@@ -57,47 +56,73 @@ pub fn nav_footer<V: SidebarHost>(state: &AppState, ui: &SidebarUi, cx: &mut Con
     };
     let (glyph, label) = current
         .and_then(|n| ITEMS.iter().find(|(i, ..)| *i == n))
-        .map_or(("queue", "Menu"), |(_, _, g, l)| (*g, *l));
+        .map_or(("queue", "Menu"), |(_, _, _, g, l)| (*g, *l));
     // Closed: show what needs you (permissions first), so the badges aren't hidden in the menu.
-    let summary = badge(Nav::Permissions).or_else(|| badge(Nav::Board));
+    let summary = (!ui.nav.open).then(|| badge(Nav::Permissions).or_else(|| badge(Nav::Board))).flatten();
 
-    let menu = ui.nav.open.then(|| {
-        deferred(
-            anchored().anchor(Anchor::BottomLeft).offset(point(px(0.0), px(-6.0))).child(
-                popover_card(&ui.nav.focus, c, |v: &mut V, at, cx| v.on_close_nav_menu(at, cx), cx)
-                    .w(px(260.0))
-                    .children(ITEMS.map(|(nav, id, glyph, label)| {
-                        menu_option(id, glyph, tr(label), current == Some(nav), c)
-                            .on_click(cx.listener(move |view, _, window, cx| {
-                                view.on_close_nav_menu(None, cx);
-                                match nav {
-                                    Nav::Board => view.on_open_board(cx),
-                                    Nav::Permissions => view.on_open_permissions(cx),
-                                    Nav::Routines => view.on_open_routines(window, cx),
-                                    Nav::Artifacts => view.on_open_artifacts(cx),
-                                    Nav::Settings => view.on_open_settings_at(SettingsSection::General, window, cx),
-                                }
-                            }))
-                            .children(badge(nav))
-                    })),
-            ),
+    let row = menu_option("nav_menu_row", glyph, tr(label), false, c)
+        .rounded(px(12.0))
+        .px(px(10.0))
+        .on_mouse_down(MouseButton::Left, cx.listener(|v, e: &MouseDownEvent, w, cx| v.on_nav_row_down(e.position, w, cx)))
+        .children(summary)
+        .child(icon(if ui.nav.open { "chevron-down" } else { "chevron-up" }, 14.0, c.muted))
+        .test_support();
+
+    let expanded = if ui.nav.open {
+        let options = div()
+            .id("nav_menu_list")
+            .w_full()
+            .flex()
+            .flex_col()
+            .gap(px(1.0))
+            .children(ITEMS.map(|(nav, id, item_id, glyph, label)| {
+                div().id(item_id).w_full().child(
+                    menu_option(id, glyph, tr(label), current == Some(nav), c)
+                        .px(px(10.0))
+                        .rounded(px(10.0))
+                        .on_click(cx.listener(move |view, _, window, cx| {
+                            view.on_close_nav_menu(None, cx);
+                            match nav {
+                                Nav::Board => view.on_open_board(cx),
+                                Nav::Permissions => view.on_open_permissions(cx),
+                                Nav::Routines => view.on_open_routines(window, cx),
+                                Nav::Artifacts => view.on_open_artifacts(cx),
+                                Nav::Settings => view.on_open_settings_at(SettingsSection::General, window, cx),
+                            }
+                        }))
+                        .children(badge(nav))
+                        .test_support(),
+                )
+                .test_support()
+            }))
+            .test_support();
+
+        dismissible(
+            div().w_full().rounded(px(12.0)).bg(c.surface2).flex().flex_col(),
+            &ui.nav.focus,
+            |v: &mut V, at, cx| v.on_close_nav_menu(at, cx),
+            cx,
         )
-    });
+        .id("nav_menu_shell")
+        .child(options)
+        .child(row)
+        .test_support()
+        .into_any_element()
+    } else {
+        div()
+            .id("nav_menu_shell")
+            .w_full()
+            .rounded(px(12.0))
+            .flex()
+            .flex_col()
+            .child(row)
+            .test_support()
+            .into_any_element()
+    };
 
     div()
         .border_t_1()
         .border_color(c.border)
         .p(px(8.0))
-        .children(menu)
-        .child(
-            // The menu's own option row, opened upward from here.
-            menu_option("nav_menu_row", glyph, tr(label), false, c)
-                .rounded(px(12.0))
-                .px(px(10.0))
-                .when(ui.nav.open, |d| d.bg(c.surface2))
-                .on_mouse_down(MouseButton::Left, cx.listener(|v, e: &MouseDownEvent, w, cx| v.on_nav_row_down(e.position, w, cx)))
-                .children(summary)
-                .child(icon(if ui.nav.open { "chevron-down" } else { "chevron-up" }, 14.0, c.muted))
-                .test_support(),
-        )
+        .child(expanded)
 }

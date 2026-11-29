@@ -18,14 +18,14 @@ pub fn render_permissions_area<V: SettingsHost + crate::ui::chat::questions::Que
     let dark = state.dark_mode;
     let c = theme_colors(dark);
     let waiting: Vec<AnyElement> = if state.permissions.is_empty() {
-        vec![div().py(px(14.0)).child(empty_hint(tr("Nothing is waiting for your approval."), c).text_sm()).into_any_element()]
+        vec![div().py(px(14.0)).child(empty_hint(tr("Nothing is waiting for your approval."), c)).into_any_element()]
     } else {
         state.permissions.iter().map(|p| permission_row(p, state, cx).into_any_element()).collect()
     };
     let modes = state
         .personas
         .iter()
-        .map(|p| setting_row(p.name.clone(), Some(role_label(&p.role).into()), Some(div().text_sm().text_color(c.muted).child(mode_label(p.permission_mode)).into_any_element()), c))
+        .map(|p| setting_row(p.name.clone(), Some(role_label(&p.role).into()), Some(div().text_color(c.muted).child(mode_label(p.permission_mode)).into_any_element()), c))
         .collect();
 
     page(c)
@@ -37,7 +37,7 @@ pub fn render_permissions_area<V: SettingsHost + crate::ui::chat::questions::Que
                     .pt(px(4.0))
                     .pb(px(28.0))
                     .gap(px(18.0))
-                    .child(div().px(px(4.0)).text_sm().text_color(c.muted).child(if state.permissions.is_empty() { tr("No agent is waiting for you") } else { tr("Agents waiting for your answer") }))
+                    .child(div().px(px(4.0)).text_color(c.muted).child(if state.permissions.is_empty() { tr("No agent is waiting for you") } else { tr("Agents waiting for your answer") }))
                     .child(page_section("Waiting for you", None, waiting, c))
                     .children(crate::ui::chat::questions::questions_waiting_section(state, dark, cx))
                     .child(page_section("Default mode per persona", Some("New sessions start in this mode. You can change it per session from the chat."), modes, c))
@@ -60,7 +60,7 @@ fn permission_row<V: SettingsHost>(permission: &PermissionRequest, state: &AppSt
         .flex()
         .flex_col()
         .gap(px(8.0))
-        .child(Label::new(format!("{tool}: {}", permission.input_summary)).text_sm())
+        .child(Label::new(format!("{tool}: {}", permission.input_summary)))
         .child(
             div()
                 .flex()

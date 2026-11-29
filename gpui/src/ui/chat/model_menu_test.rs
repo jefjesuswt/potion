@@ -44,6 +44,8 @@ impl Render for MenuTestHarness {
                 &self.models,
                 &self.runtime,
                 0,
+                None,
+                800.0,
                 true,
                 cx,
             ))

@@ -3,7 +3,11 @@ package dev.potion.ui.settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import dev.potion.shared.ThemeMode
 import dev.potion.shared.client.ConnectionState
@@ -12,6 +16,7 @@ import dev.potion.shared.protocol.ModelOption
 import dev.potion.shared.protocol.OPENCODE
 import dev.potion.shared.protocol.PersonaSummary
 import dev.potion.ui.components.Banner
+import dev.potion.ui.components.HintTooltip
 import dev.potion.ui.components.PageSection
 import dev.potion.ui.components.SecondaryPill
 import dev.potion.ui.components.SettingChoices
@@ -21,6 +26,7 @@ import dev.potion.ui.components.SettingSwitch
 import dev.potion.ui.components.SoonTag
 import dev.potion.ui.components.StatusTag
 import dev.potion.ui.components.Tone
+import dev.potion.ui.theme.Potion
 
 /** Lo que el panel de ajustes sabe del hub. */
 data class HubInfo(
@@ -155,12 +161,30 @@ private fun NotificationsSection() {
     }
 }
 
+/** Versión visible del hub en Ajustes → Hub (docs/features/servicios-locales.md). */
+fun hubVersionLabel(connection: ConnectionState.Connected): String =
+    connection.potionVersion?.takeIf { it.isNotBlank() }?.let { "Potion $it" } ?: "v${connection.hubVersion}"
+
 @Composable
 private fun HubSection(hub: HubInfo) {
-    val connected = hub.connection is ConnectionState.Connected
+    val conn = hub.connection as? ConnectionState.Connected
+    val connected = conn != null
     PageSection("This hub") {
         SettingRow("Address", hub.url ?: "Not paired") {
             StatusTag(if (connected) "Connected" else "Offline", ok = connected)
+        }
+        if (conn != null) {
+            val version = hubVersionLabel(conn)
+            val protocol = conn.potionVersion?.takeIf { it.isNotBlank() }?.let { "Protocol v${conn.hubVersion}" }
+            SettingRow("Version", protocol) {
+                HintTooltip(text = protocol ?: version, tipTag = "service_hub_meta_tip", modifier = Modifier.testTag("service_hub_meta")) {
+                    Text(
+                        version,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Potion.colors.muted,
+                    )
+                }
+            }
         }
         SettingRow("Pair another device", "QR code, WebSocket URL & 6-digit PIN") {
             SecondaryPill("Share QR", onClick = { hub.onPairDevice?.invoke() }, enabled = connected && hub.onPairDevice != null)
