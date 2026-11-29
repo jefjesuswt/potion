@@ -38,7 +38,7 @@ data class EnvironmentLabel(
 /** Decide qué mostrar a la izquierda del pie a partir de la carpeta de la sesión y `session.changes`. */
 fun environmentLabel(projectDir: String, changes: WorkspaceChanges? = null): EnvironmentLabel {
     val dir = changes?.projectDir?.takeIf { it.isNotBlank() } ?: projectDir
-    if (isNoEnvironment(dir)) return EnvironmentLabel(folder = "No environment", noEnvironment = true)
+    if (changes?.chat == true || isNoEnvironment(dir)) return EnvironmentLabel(folder = "No environment", noEnvironment = true)
     val folder = dir.trimEnd('/', '\\').substringAfterLast('/').substringAfterLast('\\').ifEmpty { dir }
     val branch = if (changes?.isGit == true) changes.branch?.takeIf { it.isNotBlank() } else null
     val worktree = changes?.isGit == true && changes.worktree == true

@@ -42,7 +42,7 @@ pub fn render_agent_panel<V: PanelHost>(host: &V, o: &AgentOverview, dark: bool,
     }
     let c = theme_colors(dark);
     let Some(session) = o.session else {
-        return div().p(px(18.0)).child(empty_hint(tr("Open a session to see what its agent is doing."), c).text_sm()).into_any_element();
+        return div().p(px(18.0)).child(empty_hint(tr("Open a session to see what its agent is doing."), c)).into_any_element();
     };
     let name = o.persona.map_or(tr("Assistant"), |p| p.name.as_str()).to_string();
     let percent = (o.context_tokens * 100 / CONTEXT_WINDOW_TOKENS).min(100);
@@ -55,16 +55,16 @@ pub fn render_agent_panel<V: PanelHost>(host: &V, o: &AgentOverview, dark: bool,
         .py(px(14.0))
         .flex()
         .flex_col()
-        .child(section(tr("Now"), c).child(row("user", SharedString::from(name), Some(Label::new(session_state_label(session.state)).text_sm().text_color(c.muted).into_any_element()), c)).children(session.preview.clone().map(|p| {
+        .child(section(tr("Now"), c).child(row("user", SharedString::from(name), Some(Label::new(session_state_label(session.state)).text_color(c.muted).into_any_element()), c)).children(session.preview.clone().map(|p| {
             // One paragraph: line_clamp counts wrapped lines but a blank line between paragraphs breaks the clip.
             let p = p.split_whitespace().collect::<Vec<_>>().join(" ");
-            div().pl(px(30.0)).text_sm().text_color(c.muted).line_clamp(3).text_ellipsis().child(p)
+            div().pl(px(30.0)).text_color(c.muted).line_clamp(3).text_ellipsis().child(p)
         })))
         .child(
             section(tr("Environment"), c)
                 .child(row("folder", short_dir(&session.project_dir).into(), None, c))
                 .children(o.changes.and_then(|ch| ch.branch.clone()).map(|b| row("repo", b.into(), None, c)))
-                .child(row("layers", model_label(&session.model, o.models).into(), Some(Label::new(mode_label(session.permission_mode)).text_sm().text_color(c.muted).into_any_element()), c)),
+                .child(row("layers", model_label(&session.model, o.models).into(), Some(Label::new(mode_label(session.permission_mode)).text_color(c.muted).into_any_element()), c)),
         )
         .child(section(tr("Context"), c).child(if o.context_tokens == 0 {
             row("brain", tr("Measured when the first turn ends").into(), None, c)
@@ -84,7 +84,7 @@ pub fn render_agent_panel<V: PanelHost>(host: &V, o: &AgentOverview, dark: bool,
 
 /// Section with a title and a divider above (like Claude Code's side panel).
 fn section(title: &'static str, c: PotionColors) -> Div {
-    div().py(px(12.0)).border_b_1().border_color(c.border).flex().flex_col().gap(px(8.0)).child(Label::new(title).text_sm().font_weight(FontWeight::SEMIBOLD))
+    div().py(px(12.0)).border_b_1().border_color(c.border).flex().flex_col().gap(px(8.0)).child(Label::new(title).font_weight(FontWeight::MEDIUM))
 }
 
 /// Icon, label and an optional value on the right.
@@ -95,7 +95,7 @@ fn row(glyph: &'static str, label: SharedString, trailing: Option<AnyElement>, c
         .gap(px(12.0))
         .py(px(2.0))
         .child(icon(glyph, 18.0, c.muted))
-        .child(div().flex_1().min_w_0().truncate().text_sm().text_color(c.fg).child(label))
+        .child(div().flex_1().min_w_0().truncate().text_color(c.fg).child(label))
         .children(trailing)
 }
 
@@ -104,7 +104,7 @@ fn meter(percent: u64, c: PotionColors) -> AnyElement {
         .flex()
         .items_center()
         .gap(px(8.0))
-        .child(Label::new(SharedString::from(format!("{percent} %"))).text_sm().text_color(c.muted))
+        .child(Label::new(SharedString::from(format!("{percent} %"))).text_color(c.muted))
         .child(progress(percent as f32 / 100.0, 36.0, 6.0, c.info, c))
         .into_any_element()
 }
@@ -120,8 +120,8 @@ fn plan_row<V: PanelHost>(plan: Option<&PlanReview>, c: PotionColors, cx: &mut C
         .cursor_pointer()
         .hover(move |d| d.bg(c.surface3))
         .gap(px(6.0))
-        .child(div().flex().items_center().gap(px(10.0)).child(icon("map", 18.0, c.fg)).child(div().flex_1().min_w_0().text_sm().font_weight(FontWeight::MEDIUM).line_clamp(2).child(plan.title.clone())).child(icon("chevron-right", 16.0, c.muted)))
-        .child(div().pl(px(28.0)).flex().items_center().gap(px(8.0)).child(status_pill(plan, c)).child(div().text_xs().text_color(c.muted).child(meta)))
+        .child(div().flex().items_center().gap(px(10.0)).child(icon("map", 18.0, c.fg)).child(div().flex_1().min_w_0().font_weight(FontWeight::MEDIUM).line_clamp(2).child(plan.title.clone())).child(icon("chevron-right", 16.0, c.muted)))
+        .child(div().pl(px(28.0)).flex().items_center().gap(px(8.0)).child(status_pill(plan, c)).child(div().text_color(c.muted).child(meta)))
         .on_click(cx.listener(move |v, _, _, cx| v.on_open_plan(id.clone(), cx)))
         .into_any_element()
 }
@@ -131,9 +131,8 @@ fn changes_row<V: PanelHost>(changes: Option<&WorkspaceChanges>, c: PotionColors
     let stats = div()
         .flex()
         .gap(px(6.0))
-        .text_sm()
-        .child(Label::new(SharedString::from(format!("+{added}"))).text_sm().text_color(c.ok))
-        .child(Label::new(SharedString::from(format!("−{removed}"))).text_sm().text_color(c.err))
+        .child(Label::new(SharedString::from(format!("+{added}"))).text_color(c.ok))
+        .child(Label::new(SharedString::from(format!("−{removed}"))).text_color(c.err))
         .into_any_element();
     row("diff", SharedString::from(fill(tr("{} files"), &[&files.to_string()])), Some(stats), c)
         .id("agent_changes_row")

@@ -39,6 +39,13 @@ Cada cliente tiene un test que lee el código fuente y falla si reaparecen los p
 | Burbujas del chat | `UserBubble`, `AgentBubble` | `kit::user_bubble`, `kit::agent_bubble` | texto o markdown, ancho máximo |
 | Barra de progreso | `ProgressBar` (`progressTrackColor`) | `kit::progress` (`progress_track_color`) | fracción, color, alto; pista translúcida que contrasta sobre `surface3` |
 
+## Tipografía (GPUI)
+- **Un solo tamaño de texto** en toda la app: `theme::TEXT_SIZE` (13 px), fijado una vez en la vista raíz.
+- La jerarquía (títulos, nombres) va con color y `FontWeight::MEDIUM`. Nunca con tamaño, ni con SemiBold o Bold, que se veían mal con Google Sans a escala 1,2.
+- La terminal conserva la negrita ANSI.
+- Lo hace cumplir `one_text_size_and_no_bold_outside_the_terminal` en `kit_rule_test.rs`.
+- Decidido por el usuario el 2026-11-29.
+
 ## Estados esperados
 | # | Estado | Cómo llegar | Qué debe verse (test tag / texto) |
 |---|---|---|---|

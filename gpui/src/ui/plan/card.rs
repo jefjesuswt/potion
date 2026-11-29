@@ -26,8 +26,8 @@ pub fn render_plan_card<V: PlanHost>(review: &PlanReview, dark: bool, cx: &mut C
         RequestCard::new(format!("plan_card_{}", review.id), card_title(review), review.awaiting)
             .title_color(tint)
             .leading(icon_tile("map", tint, c))
-            .subtitle(div().text_sm().text_color(c.fg).truncate().child(review.title.clone()))
-            .subtitle(div().text_xs().text_color(c.muted).child(summary(review)))
+            .subtitle(div().text_color(c.fg).truncate().child(review.title.clone()))
+            .subtitle(div().text_color(c.muted).child(summary(review)))
             .action(open)
             .render(c),
     )

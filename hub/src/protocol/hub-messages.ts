@@ -69,6 +69,8 @@ export const WorkspaceChanges = z.object({
   branch: z.string().nullable(),
   /** La carpeta es un worktree enlazado (p. ej. el de una tarjeta), no el repo principal. */
   worktree: z.boolean().optional(),
+  /** Sesión sin carpeta (solo chat, en `<POTION_HOME>/chats`): «No environment». */
+  chat: z.boolean().optional(),
   files: z.array(ChangedFile),
 });
 export const MemoryNote = z.object({ title: z.string(), file: z.string(), hook: z.string() });

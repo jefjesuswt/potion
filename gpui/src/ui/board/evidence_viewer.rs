@@ -59,8 +59,8 @@ pub fn render_evidence_viewer<V: CardDetailHost>(
                 .min_w_0()
                 .flex()
                 .flex_col()
-                .child(div().text_base().font_weight(FontWeight::SEMIBOLD).text_color(c.fg).truncate().child(card.title.clone()))
-                .child(div().text_xs().text_color(c.muted).truncate().child(meta.join(" · "))),
+                .child(div().font_weight(FontWeight::MEDIUM).text_color(c.fg).truncate().child(card.title.clone()))
+                .child(div().text_color(c.muted).truncate().child(meta.join(" · "))),
         );
 
     let main_pane = render_main_content(ev, board, c, cx);
@@ -92,11 +92,11 @@ fn render_main_content<V: CardDetailHost>(
     cx: &mut Context<V>,
 ) -> impl IntoElement + use<V> {
     let inner: AnyElement = if ev.is_none() {
-        div().text_sm().text_color(c.muted).child(tr("This card has no evidence.")).into_any_element()
+        div().text_color(c.muted).child(tr("This card has no evidence.")).into_any_element()
     } else if board.evidence_loading {
         loading(Some(tr("Loading evidence…")), c).into_any_element()
     } else if let Some(err) = &board.evidence_error {
-        div().p(px(16.0)).text_sm().text_color(c.err).child(err.clone()).into_any_element()
+        div().p(px(16.0)).text_color(c.err).child(err.clone()).into_any_element()
     } else if let Some(pv) = &board.evidence_preview {
         render_preview(pv, c, cx)
     } else {
@@ -153,7 +153,7 @@ fn render_preview<V: CardDetailHost>(pv: &EvidencePreview, c: PotionColors, cx: 
             .p(px(8.0))
             .rounded(px(10.0))
             .bg(c.bg)
-            .child(Label::new(text.clone()).font_family(FONT_MONO).text_xs().text_color(c.fg))
+            .child(Label::new(text.clone()).font_family(FONT_MONO).text_color(c.fg))
             .test_support()
             .into_any_element();
     }
@@ -169,14 +169,13 @@ fn render_preview<V: CardDetailHost>(pv: &EvidencePreview, c: PotionColors, cx: 
         .justify_center()
         .gap(px(12.0))
         .child(icon(glyph, 40.0, c.muted))
-        .child(div().font_family(FONT_MONO).text_sm().text_color(c.fg).child(pv.name.clone()))
+        .child(div().font_family(FONT_MONO).text_color(c.fg).child(pv.name.clone()))
         .children(url.map(|u| {
             pill_button("evidence_open_external", btn_label, PillVariant::Primary)
                 .on_click(cx.listener(move |v, _, _, cx| v.on_open_evidence_external(u.clone(), cx)))
         }))
         .child(
             div()
-                .text_xs()
                 .text_color(c.muted)
                 .child(tr("Opens in your system's player. The link is valid for 15 minutes.")),
         )
@@ -185,7 +184,7 @@ fn render_preview<V: CardDetailHost>(pv: &EvidencePreview, c: PotionColors, cx: 
 
 fn render_tsv_table(rows: &[Vec<String>], c: PotionColors) -> AnyElement {
     if rows.is_empty() {
-        return div().text_sm().text_color(c.muted).child(tr("Empty file.")).into_any_element();
+        return div().text_color(c.muted).child(tr("Empty file.")).into_any_element();
     }
     let header = &rows[0];
     div()
@@ -223,11 +222,11 @@ fn tsv_row(cells: &[String], header: bool, c: PotionColors) -> impl IntoElement 
                 };
                 pill(trimmed.to_string(), tone, PillSize::Small, c).into_any_element()
             } else if header {
-                div().text_xs().font_weight(FontWeight::MEDIUM).text_color(c.muted).child(cell.clone()).into_any_element()
+                div().font_weight(FontWeight::MEDIUM).text_color(c.muted).child(cell.clone()).into_any_element()
             } else if i == 0 {
-                div().font_family(FONT_MONO).text_xs().text_color(c.fg).child(cell.clone()).into_any_element()
+                div().font_family(FONT_MONO).text_color(c.fg).child(cell.clone()).into_any_element()
             } else {
-                div().text_xs().text_color(c.fg).child(cell.clone()).into_any_element()
+                div().text_color(c.fg).child(cell.clone()).into_any_element()
             };
             div().flex_1().min_w(px(80.0)).px(px(10.0)).py(px(8.0)).child(content)
         }))

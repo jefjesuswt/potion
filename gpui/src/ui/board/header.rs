@@ -56,7 +56,7 @@ pub fn render_board_header<V: BoardHost>(
                 .flex()
                 .items_center()
                 .gap(px(8.0))
-                .child(div().flex_1().min_h(px(44.0)).flex().items_center().text_2xl().font_weight(FontWeight::BOLD).text_color(c.fg).child(tr("Board")))
+                .child(div().flex_1().min_h(px(44.0)).flex().items_center().font_weight(FontWeight::MEDIUM).text_color(c.fg).child(tr("Board")))
                 .child(icon_button("refresh_board_btn", "refresh", 32.0, IconFill::Ghost, false, c).on_click(cx.listener(|v, _, _, cx| v.on_refresh_board(cx))))
                 .child(
                     icon_button("new_card_btn", "plus", 44.0, IconFill::Surface, false, c)

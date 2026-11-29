@@ -42,7 +42,7 @@ pub fn render_proposals_section<V: MemoryHost>(
     let body: AnyElement = if pending.is_empty() {
         div()
             .py(px(12.0))
-            .child(empty_hint(tr(MEMORY_EMPTY_TITLE), c).text_sm().id("memory_proposals_empty"))
+            .child(empty_hint(tr(MEMORY_EMPTY_TITLE), c).id("memory_proposals_empty"))
             .into_any_element()
     } else {
         let mut rows = Vec::with_capacity(pending.len());
@@ -85,7 +85,6 @@ pub fn render_proposals_section<V: MemoryHost>(
                     div().pt(px(8.0)).child(
                         Label::new(error.clone())
                             .id("memory_proposals_error")
-                            .text_sm()
                             .text_color(c.err),
                     )
                 }))
@@ -121,7 +120,6 @@ fn proposal_row<V: MemoryHost>(
             .child(
                 Label::new(heading)
                     .id(SharedString::from(format!("memory_proposal_replaces_{}", proposal.id)))
-                    .text_xs()
                     .font_weight(FontWeight::MEDIUM)
                     .text_color(c.warn),
             )
@@ -129,7 +127,7 @@ fn proposal_row<V: MemoryHost>(
                 proposal
                     .replaces
                     .iter()
-                    .map(|line| Label::new(line.clone()).text_xs().text_color(c.muted)),
+                    .map(|line| Label::new(line.clone()).text_color(c.muted)),
             )
     });
 
@@ -139,7 +137,7 @@ fn proposal_row<V: MemoryHost>(
         .child(Label::new(proposal.line.clone()).font_weight(FontWeight::MEDIUM))
         .child(Label::new(proposal.reason.clone()).text_color(c.muted))
         .children(replaces_box)
-        .child(Label::new(format!("{}: {persona}", tr("Persona"))).text_xs())
+        .child(Label::new(format!("{}: {persona}", tr("Persona"))))
         .child(
             div()
                 .flex()

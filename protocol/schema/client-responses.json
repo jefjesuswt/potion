@@ -733,6 +733,9 @@
         "worktree": {
           "type": "boolean"
         },
+        "chat": {
+          "type": "boolean"
+        },
         "files": {
           "type": "array",
           "items": {

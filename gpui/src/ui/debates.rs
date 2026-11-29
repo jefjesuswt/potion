@@ -76,9 +76,9 @@ fn render_new_debate<V: DebateHost>(
         .flex()
         .flex_col()
         .gap(px(16.0))
-        .child(div().text_lg().font_weight(FontWeight::SEMIBOLD).text_color(c.fg).child(tr("New debate")))
+        .child(div().font_weight(FontWeight::MEDIUM).text_color(c.fg).child(tr("New debate")))
         .child(Input::new(&draft.topic_input))
-        .child(div().text_xs().text_color(c.muted).child(tr("Pick at least 2 participants:")))
+        .child(div().text_color(c.muted).child(tr("Pick at least 2 participants:")))
         .child(
             div()
                 .flex()
@@ -102,7 +102,7 @@ fn render_new_debate<V: DebateHost>(
                 .flex()
                 .items_center()
                 .gap(px(10.0))
-                .child(div().text_xs().text_color(c.muted).child(format!("{}: {}", tr("Max turns"), draft.max_turns)))
+                .child(div().text_color(c.muted).child(format!("{}: {}", tr("Max turns"), draft.max_turns)))
                 .child(Button::new("turns_minus").ghost().label("-2").on_click(cx.listener(|v, _, _, cx| {
                     let d = v.debate_draft_mut();
                     d.max_turns = d.max_turns.saturating_sub(2).max(2);

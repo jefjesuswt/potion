@@ -28,7 +28,6 @@ impl Render for DragGhost {
             .py(px(6.0))
             .rounded(px(8.0))
             .bg(gpui_kit::rgb(0x1E1F22))
-            .text_xs()
             .text_color(gpui_kit::rgb(0xEDEEF1))
             .child(self.0.clone())
     }
@@ -108,7 +107,7 @@ pub fn render_card_tile<V: CardTileHost>(
     );
 
     let people = if card.assignees.is_empty() {
-        div().text_xs().text_color(c.muted).child(tr("Unassigned")).into_any_element()
+        div().text_color(c.muted).child(tr("Unassigned")).into_any_element()
     } else {
         div()
             .flex()
@@ -144,7 +143,7 @@ pub fn render_card_tile<V: CardTileHost>(
                 .flex()
                 .items_start()
                 .gap(px(8.0))
-                .child(div().flex_1().min_w_0().text_sm().font_weight(FontWeight::SEMIBOLD).text_color(c.fg).child(card.title.clone()))
+                .child(div().flex_1().min_w_0().font_weight(FontWeight::MEDIUM).text_color(c.fg).child(card.title.clone()))
                 .child(status_pill(card.status, c)),
         )
         .children(needs_you.map(|reason| {
@@ -158,11 +157,11 @@ pub fn render_card_tile<V: CardTileHost>(
                 )
         }))
         .children(card.feature.as_ref().map(|f| {
-            div().min_w_0().flex().items_center().gap(px(6.0)).text_xs().text_color(c.muted).child(icon("map", 14.0, c.muted)).child(div().min_w_0().truncate().child(f.clone()))
+            div().min_w_0().flex().items_center().gap(px(6.0)).text_color(c.muted).child(icon("map", 14.0, c.muted)).child(div().min_w_0().truncate().child(f.clone()))
         }))
         .children(pipeline)
         .children(card.gate_run.as_ref().map(|gr| {
-            div().min_w_0().overflow_hidden().child(Label::new(gate_summary(gr, card.gate_failures)).text_xs().text_color(c.muted))
+            div().min_w_0().overflow_hidden().child(Label::new(gate_summary(gr, card.gate_failures)).text_color(c.muted))
         }))
         .child(
             div()
@@ -173,7 +172,7 @@ pub fn render_card_tile<V: CardTileHost>(
                 .justify_between()
                 .gap(px(8.0))
                 .child(people)
-                .child(div().min_w_0().truncate().text_xs().text_color(c.muted).child(evidence_note(card))),
+                .child(div().min_w_0().truncate().text_color(c.muted).child(evidence_note(card))),
         );
 
     if needs_you.is_some() {

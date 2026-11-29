@@ -33,5 +33,5 @@ pub fn menu_option(id: impl Into<ElementId>, glyph: &'static str, label: &'stati
         .when(selected, |d| d.bg(c.surface3))
         .hover(move |d| d.bg(c.surface3))
         .child(icon(glyph, 18.0, c.fg))
-        .child(div().flex_1().child(Label::new(label).text_sm().text_color(c.fg)))
+        .child(div().flex_1().child(Label::new(label).text_color(c.fg)))
 }

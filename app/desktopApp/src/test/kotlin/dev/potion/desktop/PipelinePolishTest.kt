@@ -124,6 +124,18 @@ class PipelinePolishTest {
         onNodeWithTag("pipeline_step_review", useUnmergedTree = true).assert(hasStateDescription("idle"))
     }
 
+    @Test fun estado1ReadyLlevaTiraConBuildPreparado() = runComposeUiTest {
+        val ready = inProgressCard.copy(status = CardStatus.Ready, gateRun = null, gateFailures = 0, verdicts = emptyList(), ownerSessionId = null)
+        setContent {
+            PotionTheme(dark = true) {
+                Box(Modifier.size(400.dp, 640.dp)) {
+                    BoardScreen(listOf(ready), listOf(nova), BoardQuery(), {}, null, {}, null, {}, {}, { _, _ -> }, null, wide = false)
+                }
+            }
+        }
+        onNodeWithTag("pipeline_step_build", useUnmergedTree = true).assert(hasStateDescription("ready"))
+    }
+
     @Test fun estado13LaTarjetaTeNecesitaYDesapareceAlResolver() = runComposeUiTest {
         var card by mutableStateOf(
             inProgressCard.copy(

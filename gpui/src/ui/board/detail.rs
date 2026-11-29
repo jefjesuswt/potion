@@ -105,7 +105,7 @@ pub fn render_card_detail<V: CardDetailHost>(
                     icon_button("close_card_detail", "back", 44.0, IconFill::Surface, false, c)
                         .on_click(cx.listener(|v, _, _, cx| v.on_close_detail(cx))),
                 )
-                .child(div().flex_1().min_w_0().truncate().text_sm().text_color(c.muted).child(format!("{short_id} · {project}")))
+                .child(div().flex_1().min_w_0().truncate().text_color(c.muted).child(format!("{short_id} · {project}")))
                 .child(status_pill(card.status, c)),
         )
         .child(
@@ -119,7 +119,7 @@ pub fn render_card_detail<V: CardDetailHost>(
                 .flex()
                 .flex_col()
                 .gap(px(16.0))
-                .child(div().text_2xl().font_weight(FontWeight::SEMIBOLD).text_color(c.fg).child(card.title.clone()))
+                .child(div().font_weight(FontWeight::MEDIUM).text_color(c.fg).child(card.title.clone()))
                 .children((!people.is_empty()).then(|| {
                     div()
                         .flex()
@@ -128,10 +128,10 @@ pub fn render_card_detail<V: CardDetailHost>(
                         .child(div().flex().children(people.iter().enumerate().map(|(i, p)| {
                             div().when(i > 0, |d| d.ml(px(-6.0))).child(persona_mascot(p, 22.0, dark, None))
                         })))
-                        .child(div().text_sm().text_color(c.muted).child(people.iter().map(|p| p.name.as_str()).collect::<Vec<_>>().join(", ")))
+                        .child(div().text_color(c.muted).child(people.iter().map(|p| p.name.as_str()).collect::<Vec<_>>().join(", ")))
                 }))
-                .children((!card.body.is_empty()).then(|| div().text_base().text_color(c.fg).child(card.body.clone())))
-                .children(card.blocked_reason.as_ref().map(|r| kit::card(c.err_bg, 14.0, 14.0, false, c).text_sm().text_color(c.err).child(r.clone())))
+                .children((!card.body.is_empty()).then(|| div().text_color(c.fg).child(card.body.clone())))
+                .children(card.blocked_reason.as_ref().map(|r| kit::card(c.err_bg, 14.0, 14.0, false, c).text_color(c.err).child(r.clone())))
                 .child(render_move_and_actions(host, card, board, personas, dark, cx))
                 .children(card.gate_run.as_ref().map(|gr| render_gate_run(card, gr, board, dark, cx)))
                 .child(render_arena_section(card, board, personas, dark, cx))
@@ -190,13 +190,12 @@ fn render_verdicts_section<V: CardDetailHost>(
             let reason = v.reason.clone();
             kit::card(c.surface2, 14.0, 14.0, false, c)
                 .gap(px(6.0))
-                .child(div().flex().items_center().gap(px(8.0)).child(pill(format!("{:?}", v.verdict), tone, PillSize::Small, c)).child(div().text_sm().text_color(c.muted).child(who)))
-                .child(div().text_sm().text_color(c.fg).child(v.reason.clone()))
+                .child(div().flex().items_center().gap(px(8.0)).child(pill(format!("{:?}", v.verdict), tone, PillSize::Small, c)).child(div().text_color(c.muted).child(who)))
+                .child(div().text_color(c.fg).child(v.reason.clone()))
                 .children((v.verdict == VerdictValue::FAIL).then(|| {
                     div()
                         .id(("verdict_rule", ix))
                         .cursor_pointer()
-                        .text_xs()
                         .text_color(c.muted)
                         .on_click(cx.listener(move |h, _, window, cx| h.on_make_rule(cid.clone(), reason.clone(), window, cx)))
                         .child(tr("Turn into rule"))
@@ -222,13 +221,12 @@ fn render_comments_section<V: CardDetailHost>(
             let txt = cm.text.clone();
             kit::card(c.surface2, 14.0, 14.0, false, c)
                 .gap(px(4.0))
-                .child(div().text_xs().text_color(c.muted).child(who))
-                .child(div().text_sm().text_color(c.fg).child(cm.text.clone()))
+                .child(div().text_color(c.muted).child(who))
+                .child(div().text_color(c.fg).child(cm.text.clone()))
                 .child(
                     div()
                         .id(("comment_rule", ix))
                         .cursor_pointer()
-                        .text_xs()
                         .text_color(c.muted)
                         .on_click(cx.listener(move |h, _, window, cx| h.on_make_rule(cid.clone(), txt.clone(), window, cx)))
                         .child(tr("Turn into rule")),

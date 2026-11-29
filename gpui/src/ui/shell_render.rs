@@ -235,6 +235,7 @@ impl Render for ShellView {
             .relative()
             .size_full()
             .font_family(crate::theme::FONT_UI)
+            .text_size(crate::theme::TEXT_SIZE)
             .bg(c.bg)
             .text_color(c.fg)
             .child(split)

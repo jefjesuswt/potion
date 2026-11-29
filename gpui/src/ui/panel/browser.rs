@@ -74,7 +74,7 @@ fn render_idle<V: BrowserHost>(pane: &BrowserPaneState, dark: bool, cx: &mut Con
         .items_center()
         .justify_center()
         .gap(px(10.0))
-        .child(div().text_sm().text_color(c.muted).child(Label::new(msg)))
+        .child(div().text_color(c.muted).child(Label::new(msg)))
         .children((!pane.loading).then(|| {
             Button::new("browser_start").primary().label(tr("Open browser")).on_click(cx.listener(|v, _, _, cx| v.on_browser_start(cx)))
         }))

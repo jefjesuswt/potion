@@ -76,7 +76,7 @@ fn artifact_card<V: ArtifactsHost>(a: &Artifact, state: &AppState, now: i64, cx:
             // The image paints over the card's clip, so it carries the card's top corners itself.
             div().h(px(190.0)).rounded_t(px(13.0)).bg(c.surface3).flex().items_center().justify_center().child(match thumb {
                 Some(image) => img(image).size_full().rounded_t(px(13.0)).object_fit(ObjectFit::Cover).into_any_element(),
-                None => div().text_xs().text_color(c.muted).child(Label::new(tr("No preview yet"))).into_any_element(),
+                None => div().text_color(c.muted).child(Label::new(tr("No preview yet"))).into_any_element(),
             }),
         )
         .child(
@@ -87,7 +87,7 @@ fn artifact_card<V: ArtifactsHost>(a: &Artifact, state: &AppState, now: i64, cx:
                 .flex_col()
                 .gap(px(2.0))
                 .child(Label::new(a.title.clone()).font_weight(FontWeight::MEDIUM))
-                .child(Label::new(format!("v{} · {} · {when}", a.latest, project_name(&a.project_dir))).text_xs().text_color(c.muted)),
+                .child(Label::new(format!("v{} · {} · {when}", a.latest, project_name(&a.project_dir))).text_color(c.muted)),
         )
 }
 
@@ -112,8 +112,8 @@ pub fn render_artifact_view<V: ArtifactsHost>(host: &V, state: &AppState, projec
         .flex_none()
         .border_b_1()
         .border_color(c.border)
-        .child(Label::new(title).font_weight(FontWeight::SEMIBOLD))
-        .child(div().flex_1().text_xs().text_color(c.muted).child(Label::new(sub)))
+        .child(Label::new(title).font_weight(FontWeight::MEDIUM))
+        .child(div().flex_1().text_color(c.muted).child(Label::new(sub)))
         .children(has_session.then(|| {
             Button::new("artifact_open_in_browser")
                 .ghost()
@@ -125,7 +125,7 @@ pub fn render_artifact_view<V: ArtifactsHost>(host: &V, state: &AppState, projec
     // The screen is laid out as soon as the viewer runs: its size is what asks the hub for frames.
     let waiting = (!running || viewer.frame.is_none()).then(|| {
         let msg = viewer.error.clone().unwrap_or_else(|| tr("Opening…").to_string());
-        div().absolute().size_full().flex().items_center().justify_center().text_sm().text_color(c.muted).child(Label::new(msg))
+        div().absolute().size_full().flex().items_center().justify_center().text_color(c.muted).child(Label::new(msg))
     });
     let body = div()
         .relative()

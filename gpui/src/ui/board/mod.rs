@@ -135,8 +135,8 @@ pub fn render_board_area<V: BoardHost>(
                         .gap(px(8.0))
                         .px(px(6.0))
                         .py(px(4.0))
-                        .child(div().text_sm().font_weight(FontWeight::SEMIBOLD).text_color(c.fg).child(title))
-                        .child(div().text_xs().text_color(c.muted).child(cards.len().to_string())),
+                        .child(div().font_weight(FontWeight::MEDIUM).text_color(c.fg).child(title))
+                        .child(div().text_color(c.muted).child(cards.len().to_string())),
                 )
                 .child(
                     div()

@@ -26,7 +26,7 @@ Una sección «Local services» con dos filas, cada una con su estado como pasti
 ## Emparejar un dispositivo (GPUI)
 - **Distribución.** El QR va a la izquierda. A su derecha, en columna:
   - la URL;
-  - el PIN en grande;
+  - el PIN destacado (con peso medio, mismo tamaño que el resto: ver «Tipografía» en `componentes.md`);
   - «expires in N min»;
   - «New PIN».
 

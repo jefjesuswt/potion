@@ -211,6 +211,8 @@ data class WorkspaceChanges(
     val branch: String? = null,
     val files: List<ChangedFile> = emptyList(),
     val worktree: Boolean? = null,
+    /** Sesión de solo chat (carpeta de chats del hub): «No environment». Lo manda el hub desde el protocolo 0.26. */
+    val chat: Boolean? = null,
 )
 
 @Serializable

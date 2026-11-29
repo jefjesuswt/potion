@@ -23,7 +23,7 @@ impl Render for TextTooltip {
             .border_1()
             .border_color(self.c.border)
             .shadow_md()
-            .child(Label::new(self.text.clone()).text_xs().text_color(self.c.fg))
+            .child(Label::new(self.text.clone()).text_color(self.c.fg))
     }
 }
 

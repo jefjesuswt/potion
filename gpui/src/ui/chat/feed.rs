@@ -66,7 +66,7 @@ pub fn render_chat_feed<V: ChatFeedHost>(
         .px(px(24.0)).py(px(20.0)).flex().flex_col().items_center()
         .child(column()
         .children(items.is_empty().then(|| {
-            div().py(px(32.0)).text_center().text_sm().text_color(c.muted)
+            div().py(px(32.0)).text_center().text_color(c.muted)
                 .child(format!("{} {persona_name}.", tr("Write a message to start with")))
         }))
         .children(items.iter().enumerate().map(|(idx, item)| {
@@ -118,7 +118,7 @@ fn render_item<V: ChatFeedHost>(
     let c = theme_colors(dark);
     match item {
         TranscriptItem::User { text, mode, .. } => {
-            let bubble = user_bubble(text.clone(), 620.0, c).text_base();
+            let bubble = user_bubble(text.clone(), 620.0, c);
             // A queued message stops being "Queued" once a turn has ended after it: the hub has delivered it.
             if *mode == UserMessageMode::Steer || (*mode == UserMessageMode::Queue && turn_ended_after) {
                 return bubble.into_any_element();
@@ -141,8 +141,7 @@ fn render_item<V: ChatFeedHost>(
         TranscriptItem::Agent { message_id, text, streaming, .. } => {
             let md_id = format!("md_{message_id}_{idx}");
             agent_bubble(markdown(md_id, text.clone()), false, c)
-                .text_size(px(15.0))
-                .children(streaming.then(|| div().text_xs().text_color(c.muted).child(tr("Writing…"))))
+                .children(streaming.then(|| div().text_color(c.muted).child(tr("Writing…"))))
                 .into_any_element()
         }
         TranscriptItem::Tool { tool_use_id, name, summary, result, is_error, output, .. } => {
@@ -157,7 +156,6 @@ fn render_item<V: ChatFeedHost>(
             div()
                 .w_full()
                 .text_center()
-                .text_xs()
                 .text_color(c.muted)
                 .child(format!("{label} · ${cost_usd:.4} · {context_tokens} ctx"))
                 .into_any_element()
@@ -167,7 +165,6 @@ fn render_item<V: ChatFeedHost>(
             .py(px(8.0))
             .rounded(px(10.0))
             .bg(c.err_bg)
-            .text_xs()
             .text_color(c.err)
             .child(message.clone())
             .into_any_element(),
@@ -205,12 +202,11 @@ fn render_tool_row<V: ChatFeedHost>(
             div().flex_1().min_w_0().when(!expanded, |d| d.truncate()).child(
                 Label::new(SharedString::from(format!("{name} · {summary}")))
                     .font_family(crate::theme::FONT_MONO)
-                    .text_xs()
                     .text_color(c.fg),
             ),
         )
-        .child(Label::new(badge_lbl).text_xs().font_weight(FontWeight::MEDIUM).text_color(badge_c))
-        .children(body.is_some().then(|| Label::new(toggle_lbl).text_xs().text_color(c.muted)));
+        .child(Label::new(badge_lbl).font_weight(FontWeight::MEDIUM).text_color(badge_c))
+        .children(body.is_some().then(|| Label::new(toggle_lbl).text_color(c.muted)));
 
     let out_c = if is_error { c.err } else { c.muted };
     card(c.surface2, 10.0, 4.0, true, c)
@@ -229,9 +225,8 @@ fn render_tool_row<V: ChatFeedHost>(
                 .rounded(px(8.0))
                 .bg(c.bg)
                 .font_family(crate::theme::FONT_MONO)
-                .text_xs()
                 .text_color(out_c)
-                .child(Label::new(SharedString::from(text.to_string())).font_family(crate::theme::FONT_MONO).text_xs().text_color(out_c))
+                .child(Label::new(SharedString::from(text.to_string())).font_family(crate::theme::FONT_MONO).text_color(out_c))
         }))
         .into_any_element()
 }
@@ -253,16 +248,16 @@ fn render_permission<V: ChatFeedHost>(
 
     let mut body: Vec<gpui_kit::AnyElement> = Vec::new();
     if let Some(d) = &p.description {
-        body.push(div().text_sm().child(d.clone()).into_any_element());
+        body.push(div().child(d.clone()).into_any_element());
     }
     body.push(
-        div().w_full().px(px(12.0)).py(px(10.0)).rounded(px(10.0)).bg(c.bg).font_family(crate::theme::FONT_MONO).text_sm().child(p.input_summary.clone()).into_any_element(),
+        div().w_full().px(px(12.0)).py(px(10.0)).rounded(px(10.0)).bg(c.bg).font_family(crate::theme::FONT_MONO).child(p.input_summary.clone()).into_any_element(),
     );
     if let Some(r) = &p.decision_reason {
-        body.push(div().text_xs().font_weight(FontWeight::MEDIUM).child(format!("{}: {r}", tr("Reason"))).into_any_element());
+        body.push(div().font_weight(FontWeight::MEDIUM).child(format!("{}: {r}", tr("Reason"))).into_any_element());
     }
     if let Some(path) = &p.blocked_path {
-        body.push(div().text_xs().child(format!("{}: {path}", tr("Path"))).into_any_element());
+        body.push(div().child(format!("{}: {path}", tr("Path"))).into_any_element());
     }
 
     // The safe choice is the primary one: Deny when the hub recommends saying no.

@@ -15,6 +15,14 @@ Todos los cambios que notan los usuarios de Potion. Formato [Keep a Changelog](h
 - Android (Compose): el pie del compositor muestra el entorno actual (carpeta, rama y worktree; compacto con iconos y tooltip al mantener pulsado en móvil) y Ajustes → Hub muestra la versión de Potion.
 - GPUI: menú «+» pegado al botón, menú de navegación del pie desplegado desde la propia fila «Menu», tarjeta de emparejamiento con QR a la izquierda y renovación automática del PIN al reconectar o caducar, y versión «Potion X.Y.Z» en la fila del hub.
 - GPUI: tira de pipeline del tablero a ancho completo con tooltips y animaciones compartidas por actividad del paso, contorno/brillo y pastilla «te necesita», tablero usable en ventanas pequeñas (columnas ≥ 260 px y detalle superpuesto) y entorno (carpeta, rama y worktree) en el pie del compositor.
+- GPUI: un solo tamaño de texto (13 px) y sin negritas (solo Regular y Medium); los títulos se distinguen por color y peso. Un test impide volver a meter tamaños o negritas.
+- Las tarjetas que te necesitan respiran con el propio contorno, sin el halo que dejaba un cuadrado detrás.
+- Las tarjetas en Ready muestran la tira con Build «preparado» (pulso).
+
+### Fixed
+- Una sesión sin entorno sale como «No environment» aunque `POTION_HOME` no sea `~/.potion` (lo dice el hub en `session.changes.chat`).
+- El PIN de emparejamiento de GPUI se renueva al reiniciar el hub (antes mostraba uno que el hub ya rechazaba).
+- Android: el tooltip del entorno se lee (texto claro sobre fondo oscuro).
 
 ## [0.1.0] - 2026-11-29
 

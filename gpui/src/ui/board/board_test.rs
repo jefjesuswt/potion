@@ -56,6 +56,10 @@ fn pipeline_gates_evidence_and_rule_helpers_match_spec() {
 
     let backlog = card("c1", CardStatus::Backlog);
     assert!(pipeline_steps(&backlog).is_none());
+    // Ready lleva tira, con Build pendiente (la actividad lo marca como «preparado»).
+    let ready = card("c1r", CardStatus::Ready);
+    let steps = pipeline_steps(&ready).expect("Ready shows the strip");
+    assert_eq!(steps[0].0, "Build");
 
     let mut failed_turn = card("c2", CardStatus::InProgress);
     failed_turn.gate_failures = 3;

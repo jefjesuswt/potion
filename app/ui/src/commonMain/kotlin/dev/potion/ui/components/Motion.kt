@@ -156,8 +156,8 @@ fun ShakeEffect(active: Boolean, modifier: Modifier = Modifier, amplitude: Dp = 
 }
 
 /**
- * Contorno de aviso (1,5 dp) con un brillo que respira despacio (ciclo de 2 s, sin saltos).
- * Con [glow] = false (modo lúdico apagado), deja solo el contorno.
+ * Contorno de aviso (1,5 dp) que respira despacio (ciclo de 2 s, sin saltos).
+ * Con [glow] = false (modo lúdico apagado), queda fijo.
  */
 fun Modifier.breathingBorder(
     active: Boolean,
@@ -174,35 +174,16 @@ fun Modifier.breathingBorder(
             animationSpec = infiniteRepeatable(tween(1000, easing = FastOutSlowInEasing), RepeatMode.Reverse),
         ).value
     } else 0f
+    // Respira el propio contorno, no un halo por fuera: el halo lo recorta la columna del tablero y deja
+    // esquinas cuadradas detrás de la tarjeta (lo vio el usuario en GPUI, 2026-11-29).
     drawWithContent {
-        val radiusPx = cornerRadius.toPx()
-        if (glow) {
-            val outerAlpha = 0.08f + 0.16f * pulse
-            val innerAlpha = 0.14f + 0.24f * pulse
-            val spreadOuter = 5.dp.toPx()
-            val spreadInner = 2.5.dp.toPx()
-            drawRoundRect(
-                color = color.copy(alpha = outerAlpha),
-                topLeft = Offset(-spreadOuter / 2f, -spreadOuter / 2f),
-                size = Size(size.width + spreadOuter, size.height + spreadOuter),
-                cornerRadius = CornerRadius(radiusPx + spreadOuter / 2f),
-                style = Stroke(spreadOuter),
-            )
-            drawRoundRect(
-                color = color.copy(alpha = innerAlpha),
-                topLeft = Offset(-spreadInner / 2f, -spreadInner / 2f),
-                size = Size(size.width + spreadInner, size.height + spreadInner),
-                cornerRadius = CornerRadius(radiusPx + spreadInner / 2f),
-                style = Stroke(spreadInner),
-            )
-        }
         drawContent()
         val strokePx = width.toPx()
         drawRoundRect(
-            color = color,
+            color = color.copy(alpha = if (glow) 0.45f + 0.55f * pulse else 1f),
             topLeft = Offset(strokePx / 2f, strokePx / 2f),
             size = Size(size.width - strokePx, size.height - strokePx),
-            cornerRadius = CornerRadius((radiusPx - strokePx / 2f).coerceAtLeast(0f)),
+            cornerRadius = CornerRadius((cornerRadius.toPx() - strokePx / 2f).coerceAtLeast(0f)),
             style = Stroke(strokePx),
         )
     }

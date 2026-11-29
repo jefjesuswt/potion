@@ -45,7 +45,7 @@ pub fn routine_editor<V: RoutinesHost>(
         .flex()
         .flex_col()
         .gap(px(8.0))
-        .child(Label::new(tr("Routine")).font_weight(FontWeight::SEMIBOLD))
+        .child(Label::new(tr("Routine")).font_weight(FontWeight::MEDIUM))
         .child(field("Name", Input::new(&inputs.routine_name)))
         .child(field("Project", Input::new(&inputs.routine_project)))
         .child(field("Persona", Input::new(&inputs.routine_persona)))

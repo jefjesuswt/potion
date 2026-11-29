@@ -45,7 +45,8 @@ pub fn environment_label(
         .unwrap_or("")
         .trim();
 
-    if is_no_environment_dir(effective) {
+    let hub_says_chat = changes.is_some_and(|c| c.chat == Some(true));
+    if hub_says_chat || is_no_environment_dir(effective) {
         return EnvironmentLabel {
             folder: tr("No environment").to_string(),
             no_environment: true,
@@ -102,7 +103,7 @@ pub fn render_environment_chip(
         .tooltip(text_tooltip("env_folder_tip", folder_tip, c))
         .child(icon("folder", 14.0, folder_color))
         .when(!icon_only, |d| {
-            d.child(Label::new(env.folder.clone()).text_xs().text_color(folder_color))
+            d.child(Label::new(env.folder.clone()).text_color(folder_color))
         })
         .test_support();
 
@@ -115,7 +116,7 @@ pub fn render_environment_chip(
             .tooltip(text_tooltip("env_branch_tip", branch.clone(), c))
             .child(icon("git-branch", 14.0, c.muted))
             .when(!icon_only, |d| {
-                d.child(Label::new(branch.clone()).text_xs().text_color(c.muted))
+                d.child(Label::new(branch.clone()).text_color(c.muted))
             })
             .test_support()
     });

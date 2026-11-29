@@ -24,7 +24,7 @@ pub fn render_gate_run<V: CardDetailHost>(
     let c = theme_colors(dark);
     let summary = gate_summary(run, card.gate_failures);
     let mut box_el = section(tr("Gates · deterministic"), c)
-        .child(div().text_sm().text_color(c.fg).child(Label::new(summary)));
+        .child(div().text_color(c.fg).child(Label::new(summary)));
 
     for (ix, step) in run.steps.iter().enumerate() {
         let (mark, mcolor) = match step.status {
@@ -61,9 +61,9 @@ pub fn render_gate_run<V: CardDetailHost>(
                                     v.on_toggle_gate_output(gtoggle.clone(), cx);
                                 }))
                             })
-                            .child(div().text_xs().font_weight(FontWeight::BOLD).text_color(mcolor).child(mark))
-                            .child(div().flex_1().text_xs().text_color(c.fg).child(Label::new(step.name.clone())))
-                            .children(step.duration_ms.map(|d| div().text_xs().text_color(c.muted).child(gate_duration(d)))),
+                            .child(div().font_weight(FontWeight::MEDIUM).text_color(mcolor).child(mark))
+                            .child(div().flex_1().text_color(c.fg).child(Label::new(step.name.clone())))
+                            .children(step.duration_ms.map(|d| div().text_color(c.muted).child(gate_duration(d)))),
                     )
                     .children((run.status != GateStatus::Running).then(|| {
                         Button::new(("rerun_gate", ix))
@@ -83,7 +83,7 @@ pub fn render_gate_run<V: CardDetailHost>(
                     .p(px(8.0))
                     .rounded(px(8.0))
                     .bg(c.bg)
-                    .child(Label::new(out).font_family(FONT_MONO).text_xs().text_color(c.fg))
+                    .child(Label::new(out).font_family(FONT_MONO).text_color(c.fg))
             }));
     }
 
@@ -97,7 +97,7 @@ pub fn render_gate_run<V: CardDetailHost>(
         );
         if board.expanded_gate_history {
             box_el = box_el.children(card.gate_history.iter().rev().map(|h| {
-                div().text_xs().text_color(c.muted).child(Label::new(gate_summary(h, 0)))
+                div().text_color(c.muted).child(Label::new(gate_summary(h, 0)))
             }));
         }
     }

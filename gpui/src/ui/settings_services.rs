@@ -31,7 +31,7 @@ pub fn local_services_section<V: SettingsHost>(
         rows.push(
             div()
                 .pb(px(10.0))
-                .child(Label::new(err.clone()).id("services_error").text_xs().text_color(c.err))
+                .child(Label::new(err.clone()).id("services_error").text_color(c.err))
                 .into_any_element(),
         );
     }
@@ -72,7 +72,7 @@ fn service_row(
                     .flex()
                     .items_center()
                     .gap(px(8.0))
-                    .child(Label::new(title.into()).text_sm().font_weight(FontWeight::MEDIUM))
+                    .child(Label::new(title.into()).font_weight(FontWeight::MEDIUM))
                     .children(status_pill),
             )
             .children(subtitle),
@@ -141,7 +141,6 @@ fn hub_row<V: SettingsHost>(
             .child(
                 Label::new(meta)
                     .id("service_hub_meta")
-                    .text_xs()
                     .text_color(c.muted),
             )
             .into_any_element()
@@ -226,7 +225,6 @@ fn searxng_row<V: SettingsHost>(
                             Some(
                                 Label::new(status.url.clone())
                                     .id("service_search_url")
-                                    .text_xs()
                                     .text_color(c.muted)
                                     .into_any_element(),
                             ),
@@ -246,7 +244,6 @@ fn searxng_row<V: SettingsHost>(
                             Some(
                                 Label::new(status.url.clone())
                                     .id("service_search_url")
-                                    .text_xs()
                                     .text_color(c.muted)
                                     .into_any_element(),
                             ),

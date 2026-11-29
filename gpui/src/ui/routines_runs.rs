@@ -23,7 +23,7 @@ pub fn runs_section(routine_id: &str, runs: &[RoutineRun], state: &AppState) -> 
                 .children(
                     run.session_id
                         .as_ref()
-                        .map(|session| Label::new(session.clone()).text_xs()),
+                        .map(|session| Label::new(session.clone())),
                 )
                 .children(run.error.as_ref().map(|error| Label::new(error.clone()))),
         );
@@ -31,6 +31,6 @@ pub fn runs_section(routine_id: &str, runs: &[RoutineRun], state: &AppState) -> 
     card(c.surface3, 10.0, 10.0, false, c)
         .id(SharedString::from(format!("routine_runs_{routine_id}")))
         .gap(px(4.0))
-        .child(Label::new(tr("Run history")).font_weight(FontWeight::SEMIBOLD))
+        .child(Label::new(tr("Run history")).font_weight(FontWeight::MEDIUM))
         .children(rows)
 }

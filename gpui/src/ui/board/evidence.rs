@@ -75,8 +75,8 @@ pub fn render_evidence_section<V: CardDetailHost>(
                         .child(icon(glyph, 18.0, c.muted))
                         .child(
                             div()
-                                .child(div().text_xs().text_color(c.muted).child(kind))
-                                .child(div().truncate().text_sm().text_color(c.fg).child(label)),
+                                .child(div().text_color(c.muted).child(kind))
+                                .child(div().truncate().text_color(c.fg).child(label)),
                         )
                         .test_support()
                 })),

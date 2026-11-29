@@ -17,7 +17,7 @@ Ver de un vistazo, en cada tarjeta del tablero, dónde está su pipeline (Build 
 ## Estados esperados
 | # | Estado | Cómo llegar | Qué debe verse (test tag / texto) |
 |---|---|---|---|
-| 1 | Sin empezar | Tarjeta en Backlog o Ready, sin fallos | Sin tira |
+| 1 | Sin empezar | Tarjeta en Backlog sin fallos | Sin tira. En Ready sí hay tira, con Build en `Ready` (pulso): está preparada para empezar |
 | 2 | En curso, gates rojos | Un gate de turno falla | `pipeline_<id>`: Build azul, Gates rojo; texto "Turn · ✕ unit tests · 3× in a row" |
 | 3 | Reintentos | `gateFailures` más FAILs desde el último PASS ≥ 1 | `retries` "↻n": ámbar de 1 a 2, rojo desde 3 |
 | 4 | Owner trabajando | Sesión owner en Running | Mascota del owner con estado vivo en la fila de asignados |
@@ -29,7 +29,7 @@ Ver de un vistazo, en cada tarjeta del tablero, dónde está su pipeline (Build 
 | 10 | La tira usa todo el ancho | Cualquier tarjeta con tira, ancha o estrecha | Los 4 pasos (`pipeline_step_<paso>`) se reparten a lo ancho de la tarjeta, de borde a borde del contenido, unidos por la línea. No sobra aire a la derecha. Evidencia: captura ancha y estrecha |
 | 11 | Qué paso es | Pasar el ratón por un paso (GPUI) o mantenerlo pulsado (Android) | Tooltip `pipeline_step_tip` con el nombre y su estado: «Build · in progress», «Gates · 3 failed», «Review · waiting for a reviewer», «Done · pending» (en español: «Build · en curso», etc.) |
 | 12 | Cada estado se mueve distinto | Tarjetas en cada situación | El paso **actual** se anima según lo que pasa (`pipeline_step_<paso>` con `activity`). Los pasos futuros quedan quietos y apagados. Ver «Actividad de un paso» |
-| 13 | La tarjeta te necesita | Tarjeta en Verified (falta tu «Mark done»), o con una sesión suya esperando un permiso o una pregunta tuya | Contorno de 1,5 px en el color de aviso y un brillo que respira despacio (2 s, sin parar de forma brusca), más la pastilla `card_needs_you` con el motivo: «Confirm it's done», «Permission pending», «Question for you». Al resolverlo, desaparecen |
+| 13 | La tarjeta te necesita | Tarjeta en Verified (falta tu «Mark done»), o con una sesión suya esperando un permiso o una pregunta tuya | Contorno de 1,5 px en el color de aviso que respira despacio: su opacidad sube y baja en 2 s. Sin halo por fuera: la columna lo recortaba y dejaba un cuadrado detrás de la tarjeta, más la pastilla `card_needs_you` con el motivo: «Confirm it's done», «Permission pending», «Question for you». Al resolverlo, desaparecen |
 | 14 | Tablero en una ventana pequeña | GPUI con la ventana a 900×700 y a 1100×800, con y sin detalle abierto; Android en el móvil | Las columnas no se aplastan: mantienen su ancho mínimo (≥ 260 px) y el tablero se desplaza en horizontal. Ningún texto se parte a media palabra ni se sale de la tarjeta. Con el detalle abierto y poco ancho, el detalle se superpone en vez de comprimir las columnas. Evidencia: capturas a esos tamaños |
 
 ## Actividad de un paso

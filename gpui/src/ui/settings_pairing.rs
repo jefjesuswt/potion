@@ -98,7 +98,6 @@ pub fn pairing_section<V: SettingsHost>(
                 .child(
                     Label::new(info.ws_url.clone())
                         .id("pairing_ws_url")
-                        .text_sm()
                         .text_color(c.muted),
                 )
                 .child(
@@ -107,15 +106,13 @@ pub fn pairing_section<V: SettingsHost>(
                         .child(
                             Label::new(spaced_pin(&info.pin))
                                 .id("pairing_pin")
-                                .text_2xl()
-                                .font_weight(FontWeight::BOLD),
+                                .font_weight(FontWeight::MEDIUM),
                         )
                         .test_support(),
                 )
                 .child(
                     Label::new(format_expires(info.expires_at, now_ms))
                         .id("pairing_expires")
-                        .text_xs()
                         .text_color(c.muted),
                 )
                 .child(new_pin_btn)

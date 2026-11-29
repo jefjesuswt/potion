@@ -69,7 +69,8 @@ class BoardLive(
 }
 
 /** Sin pipeline que enseñar: la tarjeta aún no se ha empezado ni ha fallado nunca. */
-private fun Card.notStarted() = status in setOf(CardStatus.Backlog, CardStatus.Ready) && retries(this) == 0
+/** Backlog sin empezar: sin tira. Ready sí la lleva, con Build «preparado» (pulso). */
+private fun Card.notStarted() = status == CardStatus.Backlog && retries(this) == 0
 
 /**
  * Tarjeta del tablero: título y estado, aviso si te necesita, feature map, tira del pipeline

@@ -24,14 +24,14 @@ pub fn comment<V: PlanHost>(comment: &PlanComment, show_quote: bool, c: PotionCo
         .flex()
         .flex_col()
         .gap(px(4.0))
-        .children(show_quote.then(|| div().text_xs().text_color(c.muted).line_clamp(2).child(comment.quote.clone())))
+        .children(show_quote.then(|| div().text_color(c.muted).line_clamp(2).child(comment.quote.clone())))
         .child(
             div()
                 .flex()
                 .items_start()
                 .gap(px(8.0))
                 .child(div().pt(px(2.0)).child(icon("chat", 14.0, if comment.sent { c.muted } else { c.warn })))
-                .child(div().flex_1().min_w_0().child(Label::new(SharedString::from(comment.text.clone())).text_sm().italic().text_color(c.fg))),
+                .child(div().flex_1().min_w_0().child(Label::new(SharedString::from(comment.text.clone())).italic().text_color(c.fg))),
         )
         .child(
             div()
@@ -39,7 +39,7 @@ pub fn comment<V: PlanHost>(comment: &PlanComment, show_quote: bool, c: PotionCo
                 .flex()
                 .items_center()
                 .gap(px(8.0))
-                .child(div().text_xs().text_color(c.muted).child(state))
+                .child(div().text_color(c.muted).child(state))
                 .children((!comment.sent).then(|| {
                     Button::new(SharedString::from(format!("plan_comment_delete_{}", comment.id)))
                         .ghost()

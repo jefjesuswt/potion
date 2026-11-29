@@ -2,7 +2,7 @@
 //! All `.with_animation` usage lives here so animations stay brief, smooth and respect `reduce_motion`.
 use crate::ui::icons::icon;
 use gpui_kit::{
-    div, point, px, radians, Animation, AnimationExt, BoxShadow, ElementId, Hsla, IntoElement,
+    div, px, radians, Animation, AnimationExt, ElementId, Hsla, IntoElement,
     ParentElement, Stateful, Styled, Transformation,
 };
 use std::f32::consts::{PI, TAU};
@@ -107,18 +107,14 @@ pub fn breathing_glow(
     el: Stateful<gpui_kit::Div>,
     color: Hsla,
 ) -> impl IntoElement {
+    // The breathing lives in the outline, not in an outer shadow: the board column clips
+    // shadows at its sides, and that left a square behind the rounded card.
     el.with_animation(
         id,
         Animation::new(Duration::from_millis(2_000)).repeat(),
         move |card, delta| {
             let w = breathing_wave(delta);
-            card.shadow(vec![BoxShadow {
-                color: color.opacity(0.14 + 0.30 * w),
-                offset: point(px(0.0), px(0.0)),
-                blur_radius: px(5.0 + 7.0 * w),
-                spread_radius: px(0.5 + 1.5 * w),
-                inset: false,
-            }])
+            card.border_color(color.opacity(0.45 + 0.55 * w))
         },
     )
 }

@@ -16,6 +16,7 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import dev.potion.ui.theme.Potion
 import kotlinx.coroutines.launch
 
 /**
@@ -38,8 +39,13 @@ fun HintTooltip(
     TooltipBox(
         positionProvider = TooltipDefaults.rememberTooltipPositionProvider(),
         tooltip = {
-            PlainTooltip(modifier = if (tipTag != null) Modifier.testTag(tipTag) else Modifier) {
-                Text(text)
+            // Colores propios (texto claro sobre fondo oscuro): con los de Material salía gris sobre gris.
+            PlainTooltip(
+                modifier = if (tipTag != null) Modifier.testTag(tipTag) else Modifier,
+                containerColor = Potion.colors.fg,
+                contentColor = Potion.colors.bg,
+            ) {
+                Text(text, color = Potion.colors.bg)
             }
         },
         state = state,

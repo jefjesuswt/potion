@@ -84,7 +84,14 @@ describe("cambios de la sesión (git)", () => {
     expect(c.files).toHaveLength(2);
     const r = (await current.client.request("session.diff", { sessionId: s.id, path: "a.txt" })) as { diff: string };
     expect(r.diff).toContain("+cuatro");
+    expect(c).toMatchObject({ chat: false });
     expect(await rejectionOf(current.client.request("session.changes", { sessionId: "nada" }))).toMatchObject({ code: "not_found" });
+  });
+
+  test("una sesión sin carpeta (solo chat) lo dice, aunque POTION_HOME no sea ~/.potion", async () => {
+    current = await startTestHub();
+    const s = (await current.client.request("session.start", { personaId: "kai" })) as { id: string };
+    expect(await current.client.request("session.changes", { sessionId: s.id })).toMatchObject({ chat: true });
   });
 });
 

@@ -62,8 +62,12 @@ export const sessionHandlers = (sessions: SessionService, queries: SessionQuerie
 });
 
 /** Lo que una sesión ha cambiado en su carpeta (git): rama, archivos y diff de cada uno. */
-export const changesHandlers = (queries: SessionQueries, git: GitChanges): HandlerMap => ({
-  "session.changes": ({ sessionId }) => git.changes(queries.projectDir(sessionId)),
+export const changesHandlers = (queries: SessionQueries, git: GitChanges, chatsDir: string): HandlerMap => ({
+  "session.changes": ({ sessionId }) => {
+    const dir = queries.projectDir(sessionId);
+    // `chat`: sesión sin carpeta (la de chats del hub). Lo dice el hub para que los clientes no lo adivinen por la ruta.
+    return { ...git.changes(dir), chat: dir === chatsDir || dir.startsWith(`${chatsDir}/`) };
+  },
   "session.diff": ({ sessionId, path }) => ({ path, diff: git.diff(queries.projectDir(sessionId), path) }),
 });
 

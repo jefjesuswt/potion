@@ -70,14 +70,14 @@ fn header<V: PlanHost>(review: &PlanReview, doc: &PlanDoc, previous: Option<u32>
                 .child(status_pill(review, c)),
         )
         // The plan's own heading already shows the title.
-        .when(!has_heading, |d| d.child(div().text_lg().font_weight(FontWeight::BOLD).line_clamp(2).child(review.title.clone())))
+        .when(!has_heading, |d| d.child(div().font_weight(FontWeight::MEDIUM).line_clamp(2).child(review.title.clone())))
         .child(
             div()
                 .flex()
                 .flex_wrap()
                 .items_center()
                 .gap(px(6.0))
-                .child(Label::new(tr("Versions")).text_xs().text_color(c.muted))
+                .child(Label::new(tr("Versions")).text_color(c.muted))
                 .children(versions)
                 .child(div().flex_1())
                 .child(mode_btn("plan_compare", compare_label.into(), PlanMode::Compare, previous.is_some(), cx))
@@ -97,8 +97,8 @@ fn decision_bar<V: PlanHost>(review: &PlanReview, doc: &PlanDoc, error: Option<&
         tr("Request changes sends each commented block, quoted, with your comment.").to_string()
     };
     let note = match error {
-        Some(e) => div().child(Label::new(SharedString::from(e.to_string())).text_xs().text_color(c.err)),
-        None => div().text_xs().text_color(c.muted).child(hint),
+        Some(e) => div().child(Label::new(SharedString::from(e.to_string())).text_color(c.err)),
+        None => div().text_color(c.muted).child(hint),
     };
     div()
         .flex_none()

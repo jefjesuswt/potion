@@ -43,14 +43,14 @@ pub fn render_chat_header<V: ChatHeaderHost>(
         let title = session.map_or_else(|| tr("New session").to_string(), |s| session_label(&s.title));
         bar = bar
             .child(mascot_for(persona, 28.0, dark, session.map(|s| s.state)))
-            .child(div().text_base().font_weight(FontWeight::SEMIBOLD).text_color(c.fg).child(name))
-            .child(div().text_base().text_color(c.muted).child("/"))
-            .child(div().flex_1().min_w_0().truncate().text_base().font_weight(FontWeight::MEDIUM).text_color(c.fg).child(title));
+            .child(div().font_weight(FontWeight::MEDIUM).text_color(c.fg).child(name))
+            .child(div().text_color(c.muted).child("/"))
+            .child(div().flex_1().min_w_0().truncate().font_weight(FontWeight::MEDIUM).text_color(c.fg).child(title));
     } else {
         bar = bar.child(div().flex_1());
     }
 
-    bar.children(session.map(|s| div().text_xs().text_color(c.muted).child(session_state_label(s.state))))
+    bar.children(session.map(|s| div().text_color(c.muted).child(session_state_label(s.state))))
         .children(session.filter(|s| s.state.is_live()).map(|s| {
             let sid = s.id.clone();
             icon_button("stop_session", "stop", 32.0, IconFill::Ghost, false, c).on_click(cx.listener(move |v, _, _, cx| v.on_stop_session(sid.clone(), cx)))

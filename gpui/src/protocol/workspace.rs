@@ -20,6 +20,9 @@ pub struct WorkspaceChanges {
     pub branch: Option<String>,
     #[serde(default)]
     pub worktree: Option<bool>,
+    /// Chat-only session (in the hub's chats folder): "No environment". Sent by the hub since protocol 0.26.
+    #[serde(default)]
+    pub chat: Option<bool>,
     #[serde(default)]
     pub files: Vec<ChangedFile>,
 }

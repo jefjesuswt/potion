@@ -64,6 +64,8 @@ export type HubRouterDeps = {
   github?: GithubRepos;
   pairingUrl: () => { wsUrl: string };
   pairingPins: PairingPinStore;
+  /** Carpeta de las sesiones sin entorno (`<POTION_HOME>/chats`). */
+  chatsDir: string;
 };
 
 /** Construye el router WebSocket/MCP con todos los módulos del hub. */
@@ -72,7 +74,7 @@ export function createHubRouter(d: HubRouterDeps): Router {
     .register(personaHandlers(d.personas, d.userProfile))
     .register(sessionHandlers(d.sessions, d.sessionQueries))
     .register(modelHandlers(d.models, d.runtimes))
-    .register(changesHandlers(d.sessionQueries, d.git))
+    .register(changesHandlers(d.sessionQueries, d.git, d.chatsDir))
     .register(permissionHandlers(d.permissions))
     .register(questionHandlers(d.questions))
     .register(boardHandlers(d.board, d.evidenceLinks, d.review, d.gates, d.arena))

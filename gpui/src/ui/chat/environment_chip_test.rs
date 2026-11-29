@@ -104,8 +104,18 @@ fn changes(dir: &str, is_git: bool, branch: Option<&str>, worktree: Option<bool>
         is_git,
         branch: branch.map(String::from),
         worktree,
+        chat: None,
         files: vec![],
     }
+}
+
+#[test]
+fn hub_chat_flag_means_no_environment_even_outside_dot_potion() {
+    let mut c = changes("/srv/potion-home/chats", false, None, None);
+    c.chat = Some(true);
+    let env = environment_label(Some("/srv/potion-home/chats"), Some(&c));
+    assert!(env.no_environment);
+    assert_eq!(env.folder, "No environment");
 }
 
 #[test]

@@ -128,7 +128,7 @@ fn list<V: SidebarHost>(host: &V, state: &AppState, c: PotionColors, cx: &mut Co
 
     let groups = persona_groups(&state.personas, &state.sessions, &state.debates, &query);
     if groups.is_empty() && out.is_empty() {
-        out.push(div().p(px(16.0)).text_xs().text_color(c.muted).child(tr("No results.")).into_any_element());
+        out.push(div().p(px(16.0)).text_color(c.muted).child(tr("No results.")).into_any_element());
     }
     let team = groups.iter().filter(|g| !is_coordinator(g.persona)).count();
     for (ix, g) in groups.iter().enumerate() {
@@ -222,10 +222,9 @@ fn status_line(state: &AppState, status: String, c: PotionColors) -> Option<impl
         .flex()
         .items_center()
         .gap(px(6.0))
-        .text_xs()
         .text_color(c.muted)
         .child(div().size(px(6.0)).rounded_full().bg(dot))
-        .child(div().flex_1().min_w_0().child(Label::new(status).id("connection_status").text_xs().text_color(c.muted)))
+        .child(div().flex_1().min_w_0().child(Label::new(status).id("connection_status").text_color(c.muted)))
         .children(quota.filter(|q| !q.is_empty())))
 }
 
@@ -253,8 +252,8 @@ fn tasks_section<V: SidebarHost>(state: &AppState, c: PotionColors, cx: &mut Con
                     .on_click(cx.listener(move |v, _, _, cx| v.on_select_task(sid.clone(), tid.clone(), cx)))
                     .child(icon("terminal", 16.0, c.muted))
                     .child(row_text(
-                        div().truncate().text_sm().text_color(c.fg).child(t.description.clone()),
-                        Some(div().text_xs().text_color(c.muted).child(st_lbl).into_any_element()),
+                        div().truncate().text_color(c.fg).child(t.description.clone()),
+                        Some(div().text_color(c.muted).child(st_lbl).into_any_element()),
                     ))
             })),
     )

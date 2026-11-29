@@ -130,9 +130,9 @@ pub fn question_card<V: QuestionsHost>(
         card = card.leading(persona_mascot(p, 28.0, dark, None));
     }
     if let Some(s) = &set.subtitle {
-        card = card.subtitle(Label::new(SharedString::from(s.clone())).text_sm().text_color(c.muted));
+        card = card.subtitle(Label::new(SharedString::from(s.clone())).text_color(c.muted));
     }
-    card = card.subtitle(Label::new(SharedString::from(summary)).text_xs().text_color(c.muted)).body(body);
+    card = card.subtitle(Label::new(SharedString::from(summary)).text_color(c.muted)).body(body);
     if pending {
         let set_id = set.id.clone();
         card = card.action(

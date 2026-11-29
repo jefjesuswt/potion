@@ -55,7 +55,7 @@ pub fn render_settings_nav<V: SettingsHost>(state: &AppState, cx: &mut Context<V
             list_row(SharedString::from(format!("settings_nav_{label}")), Density::Normal, selected, false, c)
                 .on_click(cx.listener(move |v, _, _, cx| v.on_select_settings_section(s, cx)))
                 .child(icon(glyph, 18.0, tint))
-                .child(div().text_sm().text_color(tint).child(tr(label)))
+                .child(div().text_color(tint).child(tr(label)))
         }))
 }
 

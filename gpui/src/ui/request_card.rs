@@ -48,7 +48,7 @@ impl RequestCard {
     }
 
     pub fn render(self, c: PotionColors) -> AnyElement {
-        let title = Label::new(self.title).text_sm().font_weight(FontWeight::SEMIBOLD).text_color(self.title_color.unwrap_or(c.fg));
+        let title = Label::new(self.title).font_weight(FontWeight::MEDIUM).text_color(self.title_color.unwrap_or(c.fg));
         let header = div()
             .flex()
             .items_center()

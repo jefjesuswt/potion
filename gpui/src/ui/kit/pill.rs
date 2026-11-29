@@ -36,10 +36,10 @@ pub enum PillSize {
 
 pub fn pill(text: impl Into<SharedString>, tone: Tone, size: PillSize, c: PotionColors) -> Div {
     let (fg, bg) = tone.colors(c);
-    let label = Label::new(text.into()).font_weight(FontWeight::SEMIBOLD).text_color(fg);
+    let label = Label::new(text.into()).font_weight(FontWeight::MEDIUM).text_color(fg);
     let (label, x, y) = match size {
-        PillSize::Normal => (label.text_xs(), 10.0, 4.0),
-        PillSize::Small => (label.text_size(px(11.0)), 8.0, 2.0),
+        PillSize::Normal => (label, 10.0, 4.0),
+        PillSize::Small => (label, 8.0, 2.0),
     };
     div().flex_none().px(px(x)).py(px(y)).rounded_full().bg(bg).child(label)
 }

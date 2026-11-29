@@ -66,8 +66,8 @@ pub fn render_personas_area<V: PersonasHost>(
                 .on_click(cx.listener(move |view, _, _, cx| view.on_edit_persona(pid.clone(), cx)))
                 .child(persona_mascot(persona, 36.0, dark, None))
                 .child(row_text(
-                    div().text_sm().font_weight(FontWeight::SEMIBOLD).child(persona.name.clone()),
-                    Some(div().truncate().text_xs().text_color(c.muted).child(format!("{} · {}", role_label(&persona.role), persona.model)).into_any_element()),
+                    div().font_weight(FontWeight::MEDIUM).child(persona.name.clone()),
+                    Some(div().truncate().text_color(c.muted).child(format!("{} · {}", role_label(&persona.role), persona.model)).into_any_element()),
                 )),
         );
     }
@@ -94,7 +94,7 @@ pub fn render_personas_area<V: PersonasHost>(
             .flex()
             .items_center()
             .justify_center()
-            .child(empty_hint(tr("Pick a persona or create a new one."), c).text_base())
+            .child(empty_hint(tr("Pick a persona or create a new one."), c))
             .into_any_element(),
     };
 

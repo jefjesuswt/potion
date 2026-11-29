@@ -222,7 +222,6 @@ fn render_suggestions<V: ComposerHost>(
                         .px(px(8.0))
                         .py(px(4.0))
                         .rounded(px(6.0))
-                        .text_xs()
                         .text_color(c.fg)
                         .on_click(cx.listener(move |v, _, window, cx| {
                             let cur = v.composer().text(cx);
@@ -247,7 +246,6 @@ fn render_suggestions<V: ComposerHost>(
                         .px(px(8.0))
                         .py(px(4.0))
                         .rounded(px(6.0))
-                        .text_xs()
                         .text_color(c.fg)
                         .on_click(cx.listener(move |v, _, window, cx| {
                             let cur = v.composer().text(cx);

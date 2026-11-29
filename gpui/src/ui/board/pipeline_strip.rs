@@ -178,7 +178,6 @@ pub fn render_pipeline_strip<V: CardTileHost>(
                 div()
                     .min_w_0()
                     .truncate()
-                    .text_xs()
                     .font_weight(FontWeight::MEDIUM)
                     .text_color(step_color(st, c))
                     .child(lbl)
@@ -199,7 +198,6 @@ pub fn render_pipeline_strip<V: CardTileHost>(
                     .justify_between()
                     .children(steps.iter().map(|(lbl, st)| {
                         div()
-                            .text_size(px(11.0))
                             .font_weight(if matches!(st, StepState::Current | StepState::Failed) {
                                 FontWeight::MEDIUM
                             } else {

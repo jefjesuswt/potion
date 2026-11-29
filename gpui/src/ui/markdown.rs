@@ -15,7 +15,6 @@ pub fn markdown(id: impl Into<SharedString>, text: impl Into<SharedString>) -> T
             .flex()
             .items_center()
             .gap(px(6.0))
-            .text_xs()
             .children(block.lang())
             .child(Clipboard::new(SharedString::from(format!("copy_code_{:x}", h.finish()))).tooltip(tr("Copy")).value(code))
     })

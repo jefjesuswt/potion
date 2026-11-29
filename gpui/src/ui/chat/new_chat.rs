@@ -63,8 +63,8 @@ pub fn render_new_chat_welcome<V: NewChatHost>(
             }))
             .child(icon("folder", 18.0, tint))
             .child(row_text(
-                Label::new(folder_name(dir).to_string()).text_sm().text_color(c.fg),
-                Some(div().text_xs().text_color(c.muted).truncate().child(dir.to_string()).into_any_element()),
+                Label::new(folder_name(dir).to_string()).text_color(c.fg),
+                Some(div().text_color(c.muted).truncate().child(dir.to_string()).into_any_element()),
             ))
             .children(selected.then(|| icon("check", 16.0, c.fg)))
     });
@@ -74,15 +74,15 @@ pub fn render_new_chat_welcome<V: NewChatHost>(
         .on_click(cx.listener(|v, _, _, cx| v.on_select_new_chat_folder(None, cx)))
         .child(icon("chat", 18.0, if no_env_selected { c.fg } else { c.muted }))
         .child(row_text(
-            Label::new(tr("No environment")).text_sm().text_color(c.fg),
-            Some(div().text_xs().text_color(c.muted).child(tr("Just chat; the session is still saved")).into_any_element()),
+            Label::new(tr("No environment")).text_color(c.fg),
+            Some(div().text_color(c.muted).child(tr("Just chat; the session is still saved")).into_any_element()),
         ))
         .children(no_env_selected.then(|| icon("check", 16.0, c.fg)));
 
     let browse_row = list_row("new_chat_browse_folder", Density::Normal, false, false, c)
         .on_click(cx.listener(|v, _, _, cx| v.on_browse_new_chat_folder(cx)))
         .child(icon("folder", 18.0, c.fg))
-        .child(row_text(Label::new(tr("Browse folders…")).text_sm().text_color(c.fg), None));
+        .child(row_text(Label::new(tr("Browse folders…")).text_color(c.fg), None));
 
     let subtitle = format!(
         "{} · {}. {}",
@@ -112,13 +112,11 @@ pub fn render_new_chat_welcome<V: NewChatHost>(
                 .child(persona_mascot(persona, 72.0, dark, None))
                 .child(
                     Label::new(tr("What are we working on?"))
-                        .text_xl()
-                        .font_weight(FontWeight::SEMIBOLD)
+                        .font_weight(FontWeight::MEDIUM)
                         .text_color(c.fg),
                 )
                 .child(
                     div()
-                        .text_sm()
                         .text_color(c.muted)
                         .text_center()
                         .child(subtitle),

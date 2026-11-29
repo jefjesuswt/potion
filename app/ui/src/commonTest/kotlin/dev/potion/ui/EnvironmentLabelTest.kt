@@ -24,6 +24,11 @@ class EnvironmentLabelTest {
         assertEquals(EnvironmentLabel(folder = "notes", branch = null, worktree = false, noEnvironment = false), environmentLabel("/home/u/notes", changes))
     }
 
+    @Test fun elHubDiceQueEsSoloChatAunqueNoEsteEnPuntoPotion() {
+        val changes = WorkspaceChanges("/srv/potion-home/chats", isGit = false, chat = true)
+        assertEquals(EnvironmentLabel(folder = "No environment", noEnvironment = true), environmentLabel("/srv/potion-home/chats", changes))
+    }
+
     @Test fun sinEntorno() {
         assertEquals(EnvironmentLabel(folder = "No environment", noEnvironment = true), environmentLabel("/home/u/.potion/chats"))
         assertEquals(EnvironmentLabel(folder = "No environment", noEnvironment = true), environmentLabel("/home/u/.potion/chats/s1"))
