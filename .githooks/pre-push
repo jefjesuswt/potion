@@ -1,0 +1,7 @@
+#!/bin/sh
+# Antes de cada push: los gates rápidos del harness (los de cada turno de agente + tests del hub).
+# Se activa una vez con: git config core.hooksPath .githooks
+# Saltarlo en un caso puntual: git push --no-verify
+root=$(git rev-parse --show-toplevel) || exit 1
+if [ ! -d "$root/hub/node_modules" ]; then (cd "$root/hub" && bun install --frozen-lockfile) || exit 1; fi
+exec bun "$root/hub/scripts/run-gates.ts" --project "$root" --on turn --gate "hub tests"
