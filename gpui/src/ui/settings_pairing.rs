@@ -1,11 +1,14 @@
 use crate::i18n::{fill, tr};
+use crate::protocol::workspace::PairingInfo;
 use crate::state::app_state::AppState;
 use crate::theme::theme_colors;
-use crate::ui::kit::{field, section};
+use crate::ui::kit::{field, pill_button, section, PillVariant};
 use crate::ui::settings::SettingsHost;
+use gpui_kit::base::TestSupportExt;
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::input::Input;
 use gpui_kit::component::label::Label;
+use gpui_kit::component::Sizable;
 use gpui_kit::{
     div, px, rgb, Context, FontWeight, InteractiveElement, IntoElement, ParentElement, Styled,
 };
@@ -51,6 +54,14 @@ pub fn encode_qr_matrix(content: &str) -> Option<Vec<Vec<bool>>> {
     Some(rows)
 }
 
+/// Returns `true` when there is no pairing PIN yet or the current one has expired.
+pub fn pairing_needs_refresh(info: Option<&PairingInfo>, now_ms: i64) -> bool {
+    match info {
+        None => true,
+        Some(p) => now_ms >= p.expires_at,
+    }
+}
+
 pub fn pairing_section<V: SettingsHost>(
     host: &V,
     state: &AppState,
@@ -65,6 +76,10 @@ pub fn pairing_section<V: SettingsHost>(
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |d| d.as_millis() as i64);
 
+    let new_pin_btn = pill_button("pairing_refresh", tr("New PIN"), PillVariant::Outline)
+        .small()
+        .on_click(cx.listener(|view, _, _, cx| view.on_refresh_pairing(cx)));
+
     let details: gpui_kit::AnyElement = match info {
         Some(info) => {
             let qr_el = token
@@ -72,27 +87,55 @@ pub fn pairing_section<V: SettingsHost>(
                 .map(|tok| build_pairing_uri(&info.ws_url, tok))
                 .and_then(|uri| encode_qr_matrix(&uri))
                 .map(render_qr_code);
-            div()
+            let info_col = div()
+                .id("pairing_info_col")
+                .flex_1()
+                .min_w_0()
                 .flex()
                 .flex_col()
                 .items_start()
-                .gap(px(6.0))
-                .children(qr_el)
-                .child(Label::new(info.ws_url.clone()).id("pairing_ws_url"))
+                .gap(px(8.0))
                 .child(
-                    Label::new(spaced_pin(&info.pin))
-                        .id("pairing_pin")
-                        .font_weight(FontWeight::MEDIUM),
+                    Label::new(info.ws_url.clone())
+                        .id("pairing_ws_url")
+                        .text_sm()
+                        .text_color(c.muted),
+                )
+                .child(
+                    div()
+                        .id("pairing_pin_box")
+                        .child(
+                            Label::new(spaced_pin(&info.pin))
+                                .id("pairing_pin")
+                                .text_2xl()
+                                .font_weight(FontWeight::BOLD),
+                        )
+                        .test_support(),
                 )
                 .child(
                     Label::new(format_expires(info.expires_at, now_ms))
                         .id("pairing_expires")
-                        .text_xs(),
+                        .text_xs()
+                        .text_color(c.muted),
                 )
+                .child(new_pin_btn)
+                .test_support();
+            div()
+                .w_full()
+                .flex()
+                .flex_row()
+                .items_center()
+                .gap(px(20.0))
+                .children(qr_el)
+                .child(info_col)
                 .into_any_element()
         }
-        None => Label::new(tr("Generating pairing…"))
-            .id("pairing_loading")
+        None => div()
+            .flex()
+            .items_center()
+            .gap(px(12.0))
+            .child(Label::new(tr("Generating pairing…")).id("pairing_loading").text_color(c.muted))
+            .child(new_pin_btn)
             .into_any_element(),
     };
 
@@ -111,28 +154,29 @@ pub fn pairing_section<V: SettingsHost>(
         )
         .child(
             div()
+                .id("pairing_manual_form")
+                .w_full()
+                .pt(px(4.0))
                 .flex()
-                .items_center()
-                .gap(px(6.0))
+                .flex_col()
+                .gap(px(8.0))
                 .child(
-                    Button::new("pairing_refresh")
-                        .ghost()
-                        .label(tr("New PIN"))
-                        .on_click(cx.listener(|view, _, _, cx| view.on_refresh_pairing(cx))),
-                ),
-        )
-        .child(
-            div()
-                .flex()
-                .gap(px(6.0))
-                .child(field("WebSocket URL", Input::new(&inputs.pairing_ws)))
-                .child(field("PIN", Input::new(&inputs.pairing_pin))),
-        )
-        .child(
-            Button::new("pairing_pair")
-                .primary()
-                .label(tr("Pair"))
-                .on_click(cx.listener(|view, _, window, cx| view.on_pair(window, cx))),
+                    div()
+                        .w_full()
+                        .flex()
+                        .gap(px(8.0))
+                        .child(field("WebSocket URL", Input::new(&inputs.pairing_ws)))
+                        .child(field("PIN", Input::new(&inputs.pairing_pin))),
+                )
+                .child(
+                    div().flex().justify_start().child(
+                        Button::new("pairing_pair")
+                            .primary()
+                            .label(tr("Pair"))
+                            .on_click(cx.listener(|view, _, window, cx| view.on_pair(window, cx))),
+                    ),
+                )
+                .test_support(),
         )
 }
 
@@ -144,6 +188,7 @@ fn render_qr_code(matrix: Vec<Vec<bool>>) -> impl IntoElement {
     let white = rgb(0xFFFFFF);
     div()
         .id("pairing_qr")
+        .flex_none()
         .p(px(12.0))
         .rounded(px(12.0))
         .bg(white)
@@ -154,6 +199,7 @@ fn render_qr_code(matrix: Vec<Vec<bool>>) -> impl IntoElement {
                 div().w(px(cell_px)).h(px(cell_px)).bg(if on { black } else { white })
             }))
         }))
+        .test_support()
 }
 
 fn spaced_pin(pin: &str) -> String {

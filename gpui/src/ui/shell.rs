@@ -33,6 +33,7 @@ pub struct ShellView {
     pub question_inputs: crate::ui::chat::question_inputs::QuestionInputs,
     pub expanded_tools: std::collections::HashSet<String>,
     pub browser_ui: crate::ui::shell_browser_actions::BrowserUi,
+    pub(crate) pairing_timer: Option<gpui_kit::Task<()>>,
     last_lang: crate::i18n::Lang,
     _activation_sub: Subscription,
     _appearance_sub: Subscription,
@@ -59,6 +60,9 @@ impl ShellView {
                     } else {
                         view.state.services.search = None;
                         view.state.services.search_busy = false;
+                        // Never keep a PIN from a previous hub instance across disconnects/restarts.
+                        view.state.phase4.pairing_info = None;
+                        view.pairing_timer = None;
                         if is_disconnected && view.state.services.hub_op == Some(HubOp::Stopping) {
                             view.state.services.hub_op = None;
                         }
@@ -82,6 +86,9 @@ impl ShellView {
                     view.load_missing_plan_texts(cx);
                     if new_artifact {
                         view.load_thumbnails(cx);
+                    }
+                    if let Some(sid) = eff.refresh_changes_for {
+                        view.load_session_changes(sid, cx);
                     }
                     if eff.refresh_sessions {
                         let client = Arc::clone(&view.client);
@@ -147,6 +154,7 @@ impl ShellView {
             question_inputs: Default::default(),
             expanded_tools: Default::default(),
             browser_ui: crate::ui::shell_browser_actions::BrowserUi::new(window, cx),
+            pairing_timer: None,
             last_lang: crate::i18n::lang(),
             _activation_sub: activation_sub,
             _appearance_sub: appearance_sub,
@@ -219,7 +227,7 @@ impl ShellView {
         match &self.state.connection {
             ConnectionState::NotPaired => tr("No hub paired").to_string(),
             ConnectionState::Connecting { attempt } => fill(tr("Connecting to the hub (attempt {})…"), &[&attempt.to_string()]),
-            ConnectionState::Connected { hub_version } => fill(tr("Connected (hub v{})"), &[hub_version]),
+            ConnectionState::Connected { hub_version, .. } => fill(tr("Connected (hub v{})"), &[hub_version]),
             ConnectionState::Disconnected { reason, retry_in_ms } => {
                 fill(tr("Can't reach the hub: {} (retrying in {} s)"), &[reason, &(retry_in_ms / 1000).to_string()])
             }

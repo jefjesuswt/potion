@@ -1,3 +1,6 @@
+pub use super::pipeline_activity::{
+    card_needs_you, step_activity, step_tooltip, CardNeedsYou, StepActivity, STEP_NAMES, STEP_SLUGS,
+};
 use crate::protocol::board::{
     Card, CardStatus, GateRun, GateStage, GateStatus, VerdictValue,
 };

@@ -154,7 +154,7 @@ fn sidebar_plus_and_nav_menus_dismiss_on_outside_click_escape_and_trigger(
 ) {
     let (window, view) = open_shell(cx);
 
-    // Clicking "+" opens the sidebar plus menu.
+    // Clicking "+" opens the sidebar plus menu right below "+" (4 px gap, right-aligned).
     cx.update_window(window, |_, win, cx| {
         win.render_frame(cx);
         assert!(!visible_texts(win, cx).iter().any(|t| t == "New persona"));
@@ -163,6 +163,19 @@ fn sidebar_plus_and_nav_menus_dismiss_on_outside_click_escape_and_trigger(
         let open = view.read(cx).sidebar.plus.open;
         assert!(texts.iter().any(|t| t == "New persona"), "plus.open={open}, texts={texts:?}");
         assert!(texts.iter().any(|t| t == "New debate"));
+
+        let plus_b = win.find("sidebar_plus").bounds();
+        let menu_b = win.find("sidebar_plus_menu").bounds();
+        let gap = menu_b.top() - plus_b.bottom();
+        assert!(
+            (gap - px(4.0)).abs() <= px(1.5),
+            "plus menu should sit 4 px below trigger: plus={plus_b:?}, menu={menu_b:?}, gap={gap:?}"
+        );
+        let right_diff = (menu_b.right() - plus_b.right()).abs();
+        assert!(
+            right_diff <= px(1.5),
+            "plus menu right edge should align with '+' button: plus={plus_b:?}, menu={menu_b:?}"
+        );
     })
     .unwrap();
     view.read_with(cx, |v, _| assert!(v.sidebar.plus.open));
@@ -200,16 +213,66 @@ fn sidebar_plus_and_nav_menus_dismiss_on_outside_click_escape_and_trigger(
     .unwrap();
     view.read_with(cx, |v, _| assert!(!v.sidebar.plus.open));
 
-    // The sidebar navigation menu also closes with Escape and outside click.
+    // The sidebar navigation menu expands upward inside the Menu button's own width with zero gap,
+    // and dismisses on Escape, outside click, and re-clicking the Menu row.
     cx.update_window(window, |_, win, cx| {
+        let closed_row_b = win.find("nav_menu_row").bounds();
         win.click("nav_menu_row", cx);
         assert!(visible_texts(win, cx).iter().any(|t| t == "Board"));
+
+        let row_b = win.find("nav_menu_row").bounds();
+        let list_b = win.find("nav_menu_list").bounds();
+        assert!(
+            (list_b.size.width - row_b.size.width).abs() <= px(1.5),
+            "nav list must match Menu button width: list={list_b:?}, row={row_b:?}"
+        );
+        assert!(
+            (list_b.left() - row_b.left()).abs() <= px(1.5),
+            "nav list must align horizontally with Menu button: list={list_b:?}, row={row_b:?}"
+        );
+        assert!(
+            (row_b.top() - list_b.bottom()).abs() <= px(1.5),
+            "nav list must touch Menu row with no gap: list={list_b:?}, row={row_b:?}"
+        );
+        assert!(
+            (row_b.bottom() - closed_row_b.bottom()).abs() <= px(1.5),
+            "Menu row stays anchored at bottom when expanded: closed={closed_row_b:?}, open={row_b:?}"
+        );
+        assert!(win.try_find("nav_menu_item_board").is_some());
+        assert!(win.try_find("nav_menu_item_settings").is_some());
     })
     .unwrap();
     view.read_with(cx, |v, _| assert!(v.sidebar.nav.open));
     cx.simulate_keystrokes(window, "escape");
     cx.update_window(window, |_, win, cx| {
         win.render_frame(cx);
+    })
+    .unwrap();
+    view.read_with(cx, |v, _| assert!(!v.sidebar.nav.open));
+
+    // Reopen nav menu and close by clicking outside, then reopen and toggle closed via nav_menu_row.
+    cx.update_window(window, |_, win, cx| {
+        win.click("nav_menu_row", cx);
+        win.render_frame(cx);
+        assert!(win.try_find("nav_menu_list").is_some());
+    })
+    .unwrap();
+    gpui_kit::VisualTestContext::from_window(window, cx)
+        .simulate_click(outside, Default::default());
+    cx.update_window(window, |_, win, cx| {
+        win.render_frame(cx);
+        assert!(win.try_find("nav_menu_list").is_none());
+    })
+    .unwrap();
+    view.read_with(cx, |v, _| assert!(!v.sidebar.nav.open));
+
+    cx.update_window(window, |_, win, cx| {
+        win.click("nav_menu_row", cx);
+        win.render_frame(cx);
+        assert!(win.try_find("nav_menu_list").is_some());
+        win.click("nav_menu_row", cx);
+        win.render_frame(cx);
+        assert!(win.try_find("nav_menu_list").is_none());
     })
     .unwrap();
     view.read_with(cx, |v, _| assert!(!v.sidebar.nav.open));

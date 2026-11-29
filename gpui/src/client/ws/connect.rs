@@ -53,11 +53,11 @@ impl HubClient {
             .await
             .map(Arc::from)
             .map_err(HubError::Unavailable)?;
-        let welcome_version: Mutex<Option<String>> = Mutex::new(None);
+        let welcome_info: Mutex<Option<(String, Option<String>)>> = Mutex::new(None);
         let result = future::or(
-            async { Ok(self.read_loop(&*conn, &welcome_version).await) },
+            async { Ok(self.read_loop(&*conn, &welcome_info).await) },
             async {
-                self.handshake(&conn, ep, attempt, &welcome_version).await?;
+                self.handshake(&conn, ep, attempt, &welcome_info).await?;
                 std::future::pending::<Result<String, HubError>>().await
             },
         )
@@ -73,7 +73,7 @@ impl HubClient {
         conn: &Arc<dyn HubConnection>,
         ep: &HubEndpoint,
         attempt: &mut u32,
-        welcome_version: &Mutex<Option<String>>,
+        welcome_info: &Mutex<Option<(String, Option<String>)>>,
     ) -> Result<(), HubError> {
         let payload = HelloPayload {
             token: ep.token.clone(),
@@ -82,11 +82,12 @@ impl HubClient {
         let _: serde_json::Value = self.send_raw(&**conn, "hello", &payload).await?;
         *lock(&self.live) = Some(Arc::clone(conn));
         *attempt = 0;
-        let version = lock(welcome_version)
+        let (hub_version, potion_version) = lock(welcome_info)
             .clone()
-            .unwrap_or_else(|| "?".to_string());
+            .unwrap_or_else(|| ("?".to_string(), None));
         self.set_state(ConnectionState::Connected {
-            hub_version: version,
+            hub_version,
+            potion_version,
         });
         if !*lock(&self.foreground) {
             let _: Result<serde_json::Value, _> = self
@@ -100,7 +101,7 @@ impl HubClient {
         Ok(())
     }
 
-    async fn read_loop(&self, conn: &dyn HubConnection, welcome: &Mutex<Option<String>>) -> String {
+    async fn read_loop(&self, conn: &dyn HubConnection, welcome: &Mutex<Option<(String, Option<String>)>>) -> String {
         while let Some(frame) = conn.recv_text().await {
             let Ok(text) = frame else {
                 return frame.err().unwrap_or_else(|| "error de red".to_string());
@@ -108,8 +109,8 @@ impl HubClient {
             let Ok(msg) = decode_hub_message(&text) else {
                 continue;
             };
-            if let HubMessage::Welcome { hub_version, .. } = &msg {
-                *lock(welcome) = Some(hub_version.clone());
+            if let HubMessage::Welcome { hub_version, potion_version, .. } = &msg {
+                *lock(welcome) = Some((hub_version.clone(), potion_version.clone()));
             }
             if let HubMessage::Event(env) = &msg {
                 if let Some(seq) = env.seq.filter(|&s| s > self.seq_store.load().unwrap_or(0)) {

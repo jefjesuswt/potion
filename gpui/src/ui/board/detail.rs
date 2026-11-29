@@ -70,9 +70,10 @@ pub fn render_card_detail<V: CardDetailHost>(
     card: &Card,
     board: &BoardState,
     personas: &[PersonaSummary],
+    width: f32,
     dark: bool,
     cx: &mut Context<V>,
-) -> impl IntoElement {
+) -> gpui_kit::Div {
     let c = theme_colors(dark);
     let cid_comment = card.id.clone();
     let cid_done = card.id.clone();
@@ -85,7 +86,7 @@ pub fn render_card_detail<V: CardDetailHost>(
         .collect();
 
     div()
-        .w(px(460.0))
+        .w(px(width))
         .h_full()
         .flex_none()
         .bg(c.surface)

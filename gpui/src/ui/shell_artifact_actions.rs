@@ -43,6 +43,7 @@ impl ArtifactsHost for ShellView {
             return;
         };
         self.state.route = AppRoute::Chat { session_id: Some(session.id.clone()), persona_id: None };
+        self.load_session_changes(session.id.clone(), cx);
         self.state.panel.tab = RightPanelTab::Browser;
         self.open_browser_pane(false, cx);
         let client = Arc::clone(&self.client);

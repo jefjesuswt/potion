@@ -13,6 +13,8 @@ Todos los cambios que notan los usuarios de Potion. Formato [Keep a Changelog](h
 - Hub: `session.changes` dice si la carpeta es un worktree, y `welcome` trae la versión de Potion (protocolo 0.26.0).
 - Android (Compose): tira del pipeline a todo el ancho con tooltips al mantener pulsado, animaciones por actividad de paso, aviso visual y pastilla en tarjetas que te necesitan, y ajuste del tablero en pantallas pequeñas.
 - Android (Compose): el pie del compositor muestra el entorno actual (carpeta, rama y worktree; compacto con iconos y tooltip al mantener pulsado en móvil) y Ajustes → Hub muestra la versión de Potion.
+- GPUI: menú «+» pegado al botón, menú de navegación del pie desplegado desde la propia fila «Menu», tarjeta de emparejamiento con QR a la izquierda y renovación automática del PIN al reconectar o caducar, y versión «Potion X.Y.Z» en la fila del hub.
+- GPUI: tira de pipeline del tablero a ancho completo con tooltips y animaciones compartidas por actividad del paso, contorno/brillo y pastilla «te necesita», tablero usable en ventanas pequeñas (columnas ≥ 260 px y detalle superpuesto) y entorno (carpeta, rama y worktree) en el pie del compositor.
 
 ## [0.1.0] - 2026-11-29
 

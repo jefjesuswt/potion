@@ -122,6 +122,8 @@ impl Render for ScrollHarness {
             None,
             QuestionCards::default(),
             NewChatDraft { project_dir: None, settings: None, recent_folders: &[] },
+            None,
+            800.0,
             &[],
             true,
             cx,

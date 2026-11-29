@@ -164,6 +164,8 @@ impl Render for ChatHarness {
             None,
             QuestionCards::default(),
             super::new_chat::NewChatDraft::default(),
+            None,
+            800.0,
             &[],
             true,
             cx,

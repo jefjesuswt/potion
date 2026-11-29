@@ -223,7 +223,7 @@ async fn shell_shows_connected_after_welcome(cx: &mut TestAppContext) {
         cx,
         window,
         &client,
-        |state| matches!(state, ConnectionState::Connected { hub_version } if hub_version == "0.11.0"),
+        |state| matches!(state, ConnectionState::Connected { hub_version, .. } if hub_version == "0.11.0"),
     )
     .await;
     cx.run_until_parked();
@@ -258,7 +258,7 @@ async fn shell_shows_disconnected_and_retry_now_reconnects(cx: &mut TestAppConte
         cx,
         window,
         &client,
-        |state| matches!(state, ConnectionState::Connected { hub_version } if hub_version == "0.11.0"),
+        |state| matches!(state, ConnectionState::Connected { hub_version, .. } if hub_version == "0.11.0"),
     )
     .await;
     cx.run_until_parked();
@@ -410,4 +410,128 @@ fn shell_language_switch_updates_all_input_placeholders(cx: &mut TestAppContext)
         });
     })
     .unwrap();
+}
+
+#[gpui_kit::test]
+async fn pairing_pin_refreshes_on_reconnect_and_on_expiry(cx: &mut TestAppContext) {
+    use crate::state::app_state::SettingsSection;
+    use crate::ui::sidebar::SidebarHost;
+
+    struct PairingConn {
+        tx: Sender<Option<Result<String, String>>>,
+        rx: Receiver<Option<Result<String, String>>>,
+        pin_counter: Arc<AtomicUsize>,
+    }
+    impl HubConnection for Arc<PairingConn> {
+        fn send_text(&self, text: String) -> BoxFuture<'_, Result<(), String>> {
+            Box::pin(async move {
+                let req: Value = serde_json::from_str(&text).map_err(|e| e.to_string())?;
+                let kind = req["type"].as_str().unwrap_or_default();
+                let id = req["id"].as_str().unwrap_or_default();
+                if kind == "hello" {
+                    let welcome = r#"{"type":"welcome","ts":1,"payload":{"hubVersion":"0.26.0","potionVersion":"0.1.0","lastSeq":0}}"#;
+                    let ack = format!(r#"{{"type":"ack","ts":1,"payload":{{"replyTo":"{id}","result":null}}}}"#);
+                    let _ = self.tx.try_send(Some(Ok(welcome.into())));
+                    let _ = self.tx.try_send(Some(Ok(ack)));
+                } else if kind == "pairing.info" {
+                    let n = self.pin_counter.fetch_add(1, Ordering::SeqCst) + 1;
+                    let now_ms = std::time::SystemTime::now()
+                        .duration_since(std::time::UNIX_EPOCH)
+                        .unwrap()
+                        .as_millis() as i64;
+                    // First PIN has long expiry (tested via reconnect); second PIN expires quickly (tested via expiry).
+                    let ttl = if n == 2 { 60 } else { 300_000 };
+                    let pin = format!("{n:06}");
+                    let ack = format!(
+                        r#"{{"type":"ack","ts":1,"payload":{{"replyTo":"{id}","result":{{"wsUrl":"ws://127.0.0.1:7418/ws","pin":"{pin}","expiresAt":{}}}}}}}"#,
+                        now_ms + ttl
+                    );
+                    let _ = self.tx.try_send(Some(Ok(ack)));
+                } else {
+                    let ack = format!(r#"{{"type":"ack","ts":1,"payload":{{"replyTo":"{id}","result":null}}}}"#);
+                    let _ = self.tx.try_send(Some(Ok(ack)));
+                }
+                Ok(())
+            })
+        }
+        fn recv_text(&self) -> BoxFuture<'_, Option<Result<String, String>>> {
+            Box::pin(async move { self.rx.recv().await.ok().flatten() })
+        }
+        fn close(&self) -> BoxFuture<'_, ()> {
+            Box::pin(async move { let _ = self.tx.try_send(None); })
+        }
+    }
+
+    struct SharedPairingSocket {
+        pin_counter: Arc<AtomicUsize>,
+        conns: std::sync::Mutex<Vec<Arc<PairingConn>>>,
+    }
+    impl HubSocket for SharedPairingSocket {
+        fn connect(&self, _: &str) -> BoxFuture<'_, Result<Box<dyn HubConnection>, String>> {
+            Box::pin(async move {
+                let (tx, rx) = unbounded();
+                let c = Arc::new(PairingConn {
+                    tx,
+                    rx,
+                    pin_counter: Arc::clone(&self.pin_counter),
+                });
+                self.conns.lock().unwrap().push(Arc::clone(&c));
+                let boxed: Box<dyn HubConnection> = Box::new(c);
+                Ok(boxed)
+            })
+        }
+    }
+
+    let socket = Arc::new(SharedPairingSocket {
+        pin_counter: Arc::new(AtomicUsize::new(0)),
+        conns: Default::default(),
+    });
+    let client = HubClient::new(
+        socket.clone(),
+        Some(endpoint()),
+        Arc::new(InMemorySeqStore::new(None)),
+        Backoff { base_ms: 5_000, max_ms: 5_000 },
+        Duration::from_secs(5),
+    );
+    let _task = start(cx, client.clone());
+    cx.update(gpui_kit::init);
+    let client_for_view = Arc::clone(&client);
+    let (window, view) = cx.update(|cx| {
+        gpui_kit::open_window(WindowOptions::default(), cx, move |window, cx| {
+            cx.new(|cx| ShellView::new(client_for_view, window, cx))
+        })
+        .unwrap()
+    });
+    wait_for_state(cx, window, &client, |s| matches!(s, ConnectionState::Connected { .. })).await;
+
+    // Open Settings → Hub: fetches PIN #1 ("000001").
+    cx.update_window(window, |_, win, cx| {
+        view.update(cx, |v, cx| SidebarHost::on_open_settings_at(v, SettingsSection::Hub, win, cx));
+    })
+    .unwrap();
+    let v_obs = view.clone();
+    cx.wait_for(window, Duration::from_secs(2), move |_, cx| {
+        v_obs.read(cx).state.phase4.pairing_info.as_ref().map(|p| p.pin.as_str()) == Some("000001")
+    })
+    .await;
+
+    // Simulate hub restart (drop connection): old PIN is cleared, reconnect automatically requests PIN #2 ("000002").
+    let conn1 = socket.conns.lock().unwrap()[0].clone();
+    let _ = conn1.tx.try_send(None);
+    wait_for_state(cx, window, &client, |s| matches!(s, ConnectionState::Disconnected { .. })).await;
+    client.retry_now();
+    wait_for_state(cx, window, &client, |s| matches!(s, ConnectionState::Connected { .. })).await;
+    let v_obs2 = view.clone();
+    cx.wait_for(window, Duration::from_secs(2), move |_, cx| {
+        v_obs2.read(cx).state.phase4.pairing_info.as_ref().map(|p| p.pin.as_str()) == Some("000002")
+    })
+    .await;
+
+    // PIN #2 expires after 60ms -> advance background clock and verify PIN #3 ("000003") is requested.
+    cx.background_executor.advance_clock(Duration::from_millis(100));
+    let v_obs3 = view.clone();
+    cx.wait_for(window, Duration::from_secs(2), move |_, cx| {
+        v_obs3.read(cx).state.phase4.pairing_info.as_ref().map(|p| p.pin.as_str()) == Some("000003")
+    })
+    .await;
 }

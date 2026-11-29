@@ -1,4 +1,5 @@
 pub mod composer;
+pub mod environment_chip;
 pub mod feed;
 pub mod header;
 pub mod model_labels;
@@ -8,6 +9,9 @@ pub mod question_block;
 pub mod question_inputs;
 pub mod questions;
 pub mod stick_to_bottom;
+
+#[cfg(test)]
+mod environment_chip_test;
 
 #[cfg(test)]
 mod questions_test;
@@ -27,6 +31,7 @@ mod stick_to_bottom_test;
 use crate::protocol::models::{PermissionMode, PermissionRequest, SessionSettings, SessionSummary};
 use crate::protocol::persona::{ModelOption, PersonaSummary, CLAUDE};
 use crate::protocol::plan::PlanReview;
+use crate::protocol::workspace::WorkspaceChanges;
 use crate::ui::plan::card::render_plan_card;
 use crate::ui::plan::PlanHost;
 use crate::state::transcript::Transcript;
@@ -62,6 +67,8 @@ pub fn render_chat_area<V: ChatHost>(
     plan: Option<&PlanReview>,
     questions: questions::QuestionCards,
     new_chat: new_chat::NewChatDraft<'_>,
+    changes: Option<&WorkspaceChanges>,
+    footer_width: f32,
     models: &[ModelOption],
     dark: bool,
     cx: &mut Context<V>,
@@ -89,6 +96,11 @@ pub fn render_chat_area<V: ChatHost>(
     let runtime = persona.map(|p| p.runtime.as_str()).unwrap_or(CLAUDE);
     let context_tokens = transcript.map(|t| t.context_tokens()).unwrap_or(0);
     let is_busy = session.is_some_and(|s| s.state.is_busy());
+    let project_dir = session.map(|s| s.project_dir.as_str()).or(new_chat.project_dir);
+    let matching_changes = session.and_then(|s| {
+        changes.filter(|ch| ch.project_dir == s.project_dir)
+    });
+    let env = environment_chip::environment_label(project_dir, matching_changes);
 
     let body = match (session, persona) {
         (None, Some(p)) => new_chat::render_new_chat_welcome(p, &new_chat, dark, cx).into_any_element(),
@@ -121,6 +133,8 @@ pub fn render_chat_area<V: ChatHost>(
             runtime,
             context_tokens,
             is_busy,
+            Some(&env),
+            footer_width,
             dark,
             cx,
         ))

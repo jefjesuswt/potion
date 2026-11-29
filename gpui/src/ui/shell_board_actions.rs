@@ -139,7 +139,7 @@ impl ShellView {
         cx.spawn(async move |this, cx| {
             if let Ok(cards) = client.call::<_, Vec<Card>>("board.get", &BoardGetPayload::default()).await {
                 let _ = this.update(cx, |v, cx| {
-                    v.state.board.cards = cards;
+                    v.state.board.set_cards(cards);
                     cx.notify();
                 });
             }

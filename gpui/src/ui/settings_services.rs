@@ -1,19 +1,21 @@
 //! Settings → Hub: "Local services" section (`docs/features/servicios-locales.md`).
 use crate::client::ConnectionState;
-use crate::i18n::tr;
+use crate::i18n::{fill, tr};
 use crate::protocol::search::{SearchControlAction, SearchServiceState};
 use crate::services::hub_launcher::parse_ws_host_port;
 use crate::state::app_state::AppState;
 use crate::state::services_state::HubOp;
 use crate::theme::{theme_colors, PotionColors};
 use crate::ui::kit::{
-    empty_hint, loading, page_section, pill, pill_button, PillSize, PillVariant, Tone,
+    empty_hint, loading, page_section, pill, pill_button, text_tooltip, PillSize, PillVariant, Tone,
 };
 use crate::ui::settings::SettingsHost;
 use gpui_kit::component::label::Label;
 use gpui_kit::component::{Disableable, Sizable};
+use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::{
-    div, px, AnyElement, Context, FontWeight, IntoElement, ParentElement, SharedString, Styled,
+    div, px, AnyElement, Context, FontWeight, InteractiveElement, IntoElement, ParentElement,
+    SharedString, StatefulInteractiveElement, Styled,
 };
 
 pub fn local_services_section<V: SettingsHost>(
@@ -94,22 +96,34 @@ fn hub_status_pill(state: &AppState, c: PotionColors) -> AnyElement {
     pill(label, tone, PillSize::Small, c).into_any_element()
 }
 
-fn hub_meta_text(state: &AppState) -> Option<String> {
-    let version = match &state.connection {
-        ConnectionState::Connected { hub_version } => Some(format!("v{hub_version}")),
-        _ => None,
+/// Returns `(display_meta, protocol_tooltip)` for the Hub service row.
+/// Shows `"Potion <potionVersion> · :<port>"` with protocol in tooltip when available; falls back to `"v<hubVersion>"`.
+pub fn hub_meta(state: &AppState) -> (Option<String>, Option<String>) {
+    let (version, tooltip) = match &state.connection {
+        ConnectionState::Connected {
+            hub_version,
+            potion_version,
+        } => match potion_version.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+            Some(pv) => (
+                Some(format!("Potion {pv}")),
+                Some(fill(tr("Protocol v{}"), &[hub_version])),
+            ),
+            None => (Some(format!("v{hub_version}")), None),
+        },
+        _ => (None, None),
     };
     let endpoint = state.services.endpoint_url.as_deref().and_then(|url| {
         let (host, port) = parse_ws_host_port(url);
         port.map(|p| format!(":{p}"))
             .or_else(|| (!host.is_empty()).then_some(host))
     });
-    match (version, endpoint) {
+    let text = match (version, endpoint) {
         (Some(v), Some(e)) => Some(format!("{v} · {e}")),
         (Some(v), None) => Some(v),
         (None, Some(e)) => Some(e),
         (None, None) => None,
-    }
+    };
+    (text, tooltip)
 }
 
 fn hub_row<V: SettingsHost>(
@@ -117,11 +131,19 @@ fn hub_row<V: SettingsHost>(
     c: PotionColors,
     cx: &mut Context<V>,
 ) -> impl IntoElement {
-    let subtitle = hub_meta_text(state).map(|meta| {
-        Label::new(meta)
-            .id("service_hub_meta")
-            .text_xs()
-            .text_color(c.muted)
+    let (meta_text, protocol_tip) = hub_meta(state);
+    let subtitle = meta_text.map(|meta| {
+        div()
+            .id("service_hub_meta_wrap")
+            .when_some(protocol_tip, |d, tip| {
+                d.tooltip(text_tooltip("service_hub_protocol_tip", tip, c))
+            })
+            .child(
+                Label::new(meta)
+                    .id("service_hub_meta")
+                    .text_xs()
+                    .text_color(c.muted),
+            )
             .into_any_element()
     });
     let mut actions = Vec::new();
