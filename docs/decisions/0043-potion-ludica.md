@@ -25,7 +25,8 @@ Potion incorpora una capa lúdica ligera, encima del trabajo y nunca en su camin
 2. **Lectura con progreso.** En `.md` largos (planes, artefactos, MEMORY.md): barra de lectura, «capítulos» marcados al pasar, y un pequeño premio al llegar al final.
 3. **Experiencia y nivel por persona.** Las personas suben de nivel con el trabajo verificado que hacen. Se ve en su ficha y en la barra lateral.
 4. **Logros.** Hitos discretos: primera tarjeta verificada, 10 gates seguidos en verde, memoria compactada sin perder nada… Una sección «Logros» en Ajustes.
-5. **Rachas y misiones del día** (opcional, modo completo): «revisa 3 aprendizajes», «cierra una tarjeta en review».
+5. **Roles propios.** El usuario crea sus roles (y con ellos sus clases: nombre, icono, sombrero, voz); nada de cuatro roles fijos en el código. Detalle en `docs/features/ludico.md`, fase 3.
+6. **Rachas y misiones del día** (opcional, modo completo): «revisa 3 aprendizajes», «cierra una tarjeta en review».
 
 ### Fuera de alcance
 - Mecánicas que premien estar más tiempo en la app, notificaciones para «volver a jugar», o cualquier cosa que compita con la atención del trabajo.

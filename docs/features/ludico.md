@@ -88,6 +88,18 @@ Se detallará en esta misma página antes de implementarla.
 - **El hub lleva la cuenta** en un repositorio nuevo, `persona-progress`, con eventos, y la publica con `progress.get` / `progress.changed`. Así el móvil y el escritorio ven lo mismo.
 - **Barra de exp** en la ficha de la persona y en la barra lateral (`persona_level_<id>`). En `Full`, al subir de nivel la mascota hace `Celebrate`.
 
+### Roles propios (las clases no son fijas)
+Hoy los roles son cuatro y están fijos en el código. Algunos ejemplos:
+- `persona_change.rs` (`ROLES`);
+- la mascota por rol (`mascot/look.rs`: sombrero y forma);
+- el coordinador en debates (`debate-service.ts`) y en la arena (`arena.rs`).
+
+El hub ya lee cualquier `~/.potion/roles/<id>.yaml`, pero los clientes no lo saben. Antes de la fase 3:
+- **Crear y editar roles desde la app** (Ajustes → Roles): nombre, contrato, herramientas del hub permitidas y denegadas, y su **clase lúdica**: nombre de clase, icono, sombrero y voz.
+- **Los clientes piden los roles al hub** (`roles.list`) en vez de usar una lista fija. La mascota toma sombrero e icono del rol, con un valor por defecto si el rol no los define.
+- **Comportamiento por capacidad, no por id.** Lo que hoy depende de `"coordinador"` (coordina el tablero, modera debates, no entra en la arena) pasa a ser una propiedad del rol, por ejemplo `coordinates: true`. Los cuatro roles incluidos siguen viniendo de serie como ejemplos.
+- Contrato propio (`docs/features/roles.md`) cuando se diseñe: estados, textos y test tags.
+
 ## Fase 4: logros (resumen)
 - Hitos discretos que guarda el hub. Ejemplos:
   - primera tarjeta verificada;
