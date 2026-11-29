@@ -9,6 +9,8 @@ Todos los cambios que notan los usuarios de Potion. Formato [Keep a Changelog](h
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-11-29
+
 Primera versión empaquetada (0.1.0). Recoge todo lo hecho hasta ahora:
 
 ### Added
