@@ -2,18 +2,17 @@ use crate::i18n::tr;
 use crate::protocol::debate::{Debate, DebateEnd, DebateStatus};
 use crate::protocol::models::{SessionState, SessionSummary};
 use crate::protocol::persona::PersonaSummary;
+use crate::ui::kit::PopoverState;
 use gpui_kit::component::input::{InputEvent, InputState};
-use gpui_kit::{AppContext, Context, Entity, Pixels, Point, Subscription, Window};
+use gpui_kit::{AppContext, Context, Entity, Subscription, Window};
 use std::collections::HashSet;
 
-/// UI-only state of the sidebar: search box, expanded personas and the "+" menu.
+/// UI-only state of the sidebar: search box, expanded personas and floating menus ("+" and nav).
 pub struct SidebarUi {
     pub search: Entity<InputState>,
     pub expanded: HashSet<String>,
-    pub plus_open: bool,
-    pub nav_open: bool,
-    /// Where the last outside click closed the nav menu, so the same click on its row doesn't reopen it.
-    pub nav_closed_at: Option<Point<Pixels>>,
+    pub plus: PopoverState,
+    pub nav: PopoverState,
     _sub: Subscription,
 }
 
@@ -25,7 +24,7 @@ impl SidebarUi {
                 cx.notify();
             }
         });
-        Self { search, expanded: HashSet::new(), plus_open: false, nav_open: false, nav_closed_at: None, _sub: sub }
+        Self { search, expanded: HashSet::new(), plus: PopoverState::new(cx), nav: PopoverState::new(cx), _sub: sub }
     }
 
     pub fn refresh_placeholders<V: 'static>(&self, window: &mut Window, cx: &mut Context<V>) {

@@ -7,24 +7,25 @@ use crate::state::app_state::{AppRoute, AppState};
 use crate::theme::{theme_colors, PotionColors};
 use crate::ui::chat::model_labels::model_label;
 use crate::ui::icons::icon;
-use crate::ui::kit::{icon_button, pill_input, row_text, Density, IconFill};
+use crate::ui::kit::{icon_button, pill_input, popover_card, row_text, Density, IconFill};
 use crate::ui::mascot::persona_mascot;
-use crate::ui::menu::{menu_card, menu_option};
+use crate::ui::menu::menu_option;
 use crate::ui::sidebar_rows::{debate_row, group_label, persona_row, session_row, session_subtitle, sidebar_row};
 use crate::ui::sidebar_state::{ago, filter_debates, is_coordinator, persona_groups, session_label, SidebarUi};
 use gpui_kit::component::input::Input;
 use gpui_kit::component::label::Label;
 use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::{
-    anchored, deferred, div, px, AnyElement, Context, InteractiveElement, IntoElement, ParentElement,
-    StatefulInteractiveElement, Styled, Window,
+    anchored, deferred, div, px, AnyElement, Context, InteractiveElement, IntoElement, MouseButton,
+    MouseDownEvent, ParentElement, StatefulInteractiveElement, Styled, Window,
 };
 
 pub trait SidebarHost: Sized + 'static {
     fn sidebar_ui(&self) -> &SidebarUi;
     fn on_toggle_persona_expanded(&mut self, persona_id: String, cx: &mut Context<Self>);
-    fn on_toggle_plus_menu(&mut self, cx: &mut Context<Self>);
-    fn on_nav_row_down(&mut self, at: gpui_kit::Point<gpui_kit::Pixels>, cx: &mut Context<Self>);
+    fn on_plus_btn_down(&mut self, at: gpui_kit::Point<gpui_kit::Pixels>, window: &mut Window, cx: &mut Context<Self>);
+    fn on_close_plus_menu(&mut self, at: Option<gpui_kit::Point<gpui_kit::Pixels>>, cx: &mut Context<Self>);
+    fn on_nav_row_down(&mut self, at: gpui_kit::Point<gpui_kit::Pixels>, window: &mut Window, cx: &mut Context<Self>);
     fn on_close_nav_menu(&mut self, at: Option<gpui_kit::Point<gpui_kit::Pixels>>, cx: &mut Context<Self>);
     fn on_edit_persona_from_sidebar(&mut self, persona_id: String, window: &mut Window, cx: &mut Context<Self>);
     fn on_new_persona_from_sidebar(&mut self, window: &mut Window, cx: &mut Context<Self>);
@@ -72,7 +73,8 @@ pub fn render_sidebar<V: SidebarHost>(host: &V, state: &AppState, status: String
 
 fn header<V: SidebarHost>(host: &V, c: PotionColors, cx: &mut Context<V>) -> impl IntoElement {
     let ui = host.sidebar_ui();
-    let plus = icon_button("sidebar_plus", "plus", 38.0, IconFill::Surface, false, c).on_click(cx.listener(|v, _, _, cx| v.on_toggle_plus_menu(cx)));
+    let plus = icon_button("sidebar_plus", "plus", 38.0, IconFill::Surface, false, c)
+        .on_mouse_down(MouseButton::Left, cx.listener(|v, e: &MouseDownEvent, w, cx| v.on_plus_btn_down(e.position, w, cx)));
 
     div()
         .flex()
@@ -80,13 +82,13 @@ fn header<V: SidebarHost>(host: &V, c: PotionColors, cx: &mut Context<V>) -> imp
         .gap(px(8.0))
         .p(px(12.0))
         .child(pill_input(Input::new(&ui.search).cleanable(true), 38.0, Some("search"), c).flex_1())
-        .child(div().relative().child(plus).when(ui.plus_open, |s| s.child(plus_menu(c, cx))))
+        .child(div().relative().child(plus).when(ui.plus.open, |s| s.child(plus_menu(ui, c, cx))))
 }
 
-fn plus_menu<V: SidebarHost>(c: PotionColors, cx: &mut Context<V>) -> impl IntoElement {
+fn plus_menu<V: SidebarHost>(ui: &SidebarUi, c: PotionColors, cx: &mut Context<V>) -> impl IntoElement {
     deferred(
         anchored().child(
-            menu_card(c)
+            popover_card(&ui.plus.focus, c, |v: &mut V, at, cx| v.on_close_plus_menu(at, cx), cx)
                 .mt(px(44.0))
                 .w(px(220.0))
                 .child(menu_option("plus_new_persona", "user", tr("New persona"), false, c).on_click(cx.listener(|v, _, w, cx| v.on_new_persona_from_sidebar(w, cx))))

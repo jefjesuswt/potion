@@ -12,12 +12,24 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.potion.ui.theme.Potion
+import dev.potion.ui.theme.PotionColors
 import dev.potion.ui.theme.PotionShapes
 
-/** Barra de progreso en píldora: [fraction] (0..1) del [color] sobre surface3. [minFraction]: lo mínimo que se ve. */
+/** Color de pista para [ProgressBar] que contrasta sobre `surface`, `surface2` y `surface3` (fila resaltada). */
+fun progressTrackColor(colors: PotionColors): Color =
+    colors.fg.copy(alpha = if (colors.isDark) 0.16f else 0.14f)
+
+/** Barra de progreso en píldora: [fraction] (0..1) del [color] sobre una pista translúcida. [minFraction]: lo mínimo que se ve. */
 @Composable
-fun ProgressBar(fraction: Float, color: Color, modifier: Modifier = Modifier, height: Dp = 6.dp, minFraction: Float = 0f) {
-    Box(modifier.fillMaxWidth().height(height).clip(PotionShapes.pill).background(Potion.colors.surface3)) {
+fun ProgressBar(
+    fraction: Float,
+    color: Color,
+    modifier: Modifier = Modifier,
+    height: Dp = 6.dp,
+    minFraction: Float = 0f,
+    trackColor: Color = progressTrackColor(Potion.colors),
+) {
+    Box(modifier.fillMaxWidth().height(height).clip(PotionShapes.pill).background(trackColor)) {
         Box(Modifier.fillMaxWidth(fraction.coerceIn(minFraction, 1f)).fillMaxHeight().clip(PotionShapes.pill).background(color))
     }
 }

@@ -17,13 +17,15 @@ import dev.potion.shared.protocol.MemoryProposalDecision
 import dev.potion.shared.protocol.ModelOption
 import dev.potion.ui.pairing.PairDeviceDialog
 import dev.potion.ui.routines.RoutinesScreen
+import dev.potion.ui.settings.AllSettings
 import dev.potion.ui.settings.HubInfo
 import dev.potion.ui.settings.KnowledgeAccess
 import dev.potion.ui.settings.PermissionsScreen
-import dev.potion.ui.settings.SettingsDialog
 import dev.potion.ui.settings.SettingsPane
 import dev.potion.ui.settings.SettingsSection
 import dev.potion.ui.settings.SettingsSectionContent
+import dev.potion.ui.settings.mobileSettingsItems
+import dev.potion.ui.settings.rememberKnowledgeSectionState
 
 /** La pantalla de cada sección del pie del sidebar. */
 @Composable
@@ -81,12 +83,16 @@ internal fun NavScreen(
             val knowledge = rememberKnowledgeAccess(graph, sessions)
             val start = item.settingsSection() ?: SettingsSection.General
             var showPair by remember { mutableStateOf(false) }
-            SettingsPane(start) { section ->
-                SettingsSectionContent(
-                    section, personas, models,
-                    HubInfo(endpoint?.url, connection, onSwitchHub = graph::unpair, onPairDevice = { showPair = true }),
-                    knowledge, theme, graph::setTheme, onEditPersona, onNewPersona,
-                )
+            val hub = HubInfo(endpoint?.url, connection, onSwitchHub = { onBack?.invoke(); graph.unpair() }, onPairDevice = { showPair = true })
+            if (wide) {
+                SettingsPane(start) { section ->
+                    SettingsSectionContent(section, personas, models, hub, knowledge, theme, graph::setTheme, onEditPersona, onNewPersona)
+                }
+            } else {
+                val knowledgeState = rememberKnowledgeSectionState(knowledge)
+                AllSettings(onBack = onBack) {
+                    mobileSettingsItems(personas, models, hub, knowledge, knowledgeState, theme, graph::setTheme)
+                }
             }
             if (showPair) {
                 PairDeviceDialog(endpoint?.token, graph.pairing::info) { showPair = false }
@@ -101,34 +107,6 @@ internal fun NavItem.settingsSection(): SettingsSection? = when (this) {
     NavItem.Evals -> SettingsSection.Evals
     NavItem.Skills -> SettingsSection.Skills
     NavItem.Settings -> SettingsSection.General
-}
-
-@Composable
-internal fun SettingsRoute(
-    graph: PotionGraph,
-    personas: List<PersonaSummary>,
-    sessions: List<SessionSummary>,
-    models: List<ModelOption>,
-    connection: ConnectionState,
-    start: SettingsSection,
-    onEditPersona: (PersonaSummary) -> Unit,
-    onNewPersona: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val endpoint by graph.endpoint.collectAsState()
-    val theme by graph.theme.collectAsState()
-    val knowledge = rememberKnowledgeAccess(graph, sessions)
-    var showPair by remember { mutableStateOf(false) }
-    SettingsDialog(start, onDismiss) { section ->
-        SettingsSectionContent(
-            section, personas, models,
-            HubInfo(endpoint?.url, connection, onSwitchHub = { onDismiss(); graph.unpair() }, onPairDevice = { showPair = true }),
-            knowledge, theme, graph::setTheme, onEditPersona, onNewPersona,
-        )
-    }
-    if (showPair) {
-        PairDeviceDialog(endpoint?.token, graph.pairing::info) { showPair = false }
-    }
 }
 
 @Composable

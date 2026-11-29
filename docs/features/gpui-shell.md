@@ -31,6 +31,9 @@ Ajustes → General → Theme ofrece `theme_choice` con System, Light y Dark (en
 ## Ajustes (modal)
 Ajustes se abre como ventana modal centrada sobre la app (sin cambiar la ruta actual) desde el ítem «Settings» (`nav_settings`) del menú de navegación de la barra lateral. Se cierra con el botón ✕ (`settings_close`), pulsando `Esc` o haciendo clic fuera de la tarjeta (en el fondo oscurecido).
 
+## Menús flotantes de la barra lateral
+El menú «+» (`sidebar_plus`: «New persona» / «New debate») y el menú de navegación del pie (`nav_menu_row`) usan `kit::PopoverState` y `kit::popover_card`: se cierran al elegir una opción, al hacer clic fuera, al pulsar `Esc` o al volver a pulsar su botón sin reabrirse en el mismo clic.
+
 ## Pantallas al estilo Compose (2026-11-27)
 - **Editor de personas** (`persona_editor.rs`). Arriba la mascota de 128 y el nombre. Debajo, las pestañas `persona_tab_shape` / `persona_tab_color` con las muestras `persona_shape_<id>` / `persona_color_<id>`. Siguen los chips `persona_role_<rol>` y `persona_runtime_<id>`, el botón de modelo `persona_model_btn` con su lista `persona_model_option`, y los chips de esfuerzo y permisos. Al final van agente (solo OpenCode), turnos, herramientas permitidas y prohibidas, soul, memoria, `persona_reflect_toggle` y las evals. «Save» (`persona_save`) queda fijo al pie y `persona_close` cierra el editor. Evidencia en `docs/evidence/gpui-pulido/1-2`.
 - **Debate** (`debate_room.rs`). La cabecera muestra «Debate» con la pastilla «Round N» o «Closed», y «Close» mientras corre. Debajo van el tema, «N personas · x/max turns» y el escenario con las mascotas (quien habla, en `info`). Luego las rondas, con los turnos en burbujas, la pastilla «Passed» y tus intervenciones a la derecha («You · steer»). Cierra con «X is thinking…» o con el motivo del fin. El compositor siempre está: con el debate en marcha lo encauza y cerrado lo reabre (`steer_debate_btn`). Evidencia en `docs/evidence/gpui-pulido/3-4`.

@@ -7,16 +7,19 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.CoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -70,16 +73,18 @@ class KnowledgeAccess(
     val reflect: suspend () -> List<MemoryProposal> = { emptyList() },
 )
 
-/** Ajustes → Knowledge (`docs/features/conocimiento.md`): USER.md, memoria por persona y aprendizajes por revisar. */
-@Composable
-fun KnowledgeSection(personas: List<PersonaSummary>, knowledge: KnowledgeAccess) {
-    val scope = rememberCoroutineScope()
-    var profiles by remember(knowledge) { mutableStateOf<Map<String, PersonaProfile>>(emptyMap()) }
-    var expandedId by remember(knowledge) { mutableStateOf<String?>(null) }
-    var loadingId by remember(knowledge) { mutableStateOf<String?>(null) }
-    var memoryDraft by remember(knowledge) { mutableStateOf("") }
-    var memoryError by remember(knowledge) { mutableStateOf<String?>(null) }
-    var savingMemory by remember(knowledge) { mutableStateOf(false) }
+/** Estado compartido entre la lista de MEMORY.md y la bandeja de propuestas (p. ej. al desplegar si falta sitio). */
+@Stable
+class KnowledgeSectionState(
+    private val knowledge: KnowledgeAccess,
+    private val scope: CoroutineScope,
+) {
+    var profiles by mutableStateOf<Map<String, PersonaProfile>>(emptyMap())
+    var expandedId by mutableStateOf<String?>(null)
+    var loadingId by mutableStateOf<String?>(null)
+    var memoryDraft by mutableStateOf("")
+    var memoryError by mutableStateOf<String?>(null)
+    var savingMemory by mutableStateOf(false)
 
     fun refreshPersona(id: String) {
         scope.launch {
@@ -101,41 +106,68 @@ fun KnowledgeSection(personas: List<PersonaSummary>, knowledge: KnowledgeAccess)
         refreshPersona(id)
     }
 
+    fun togglePersona(id: String) {
+        if (expandedId == id) { expandedId = null; memoryError = null } else openPersona(id)
+    }
+
+    fun onDraftChange(next: String) {
+        memoryDraft = next
+        memoryError = null
+    }
+
+    fun savePersona(id: String) {
+        if (memoryDraft.length > MEMORY_MAX) {
+            memoryError = "MEMORY.md exceeds $MEMORY_MAX characters. Trim it before saving."
+            return
+        }
+        val base = profiles[id] ?: return
+        val updated = base.copy(memory = memoryDraft)
+        savingMemory = true
+        scope.launch {
+            runCatching { knowledge.savePersona(updated) }
+                .onSuccess { profiles = profiles + (id to updated); memoryError = null }
+                .onFailure { memoryError = it.message ?: "Failed to save MEMORY.md." }
+            savingMemory = false
+        }
+    }
+}
+
+@Composable
+fun rememberKnowledgeSectionState(knowledge: KnowledgeAccess): KnowledgeSectionState {
+    val scope = rememberCoroutineScope()
+    return remember(knowledge) { KnowledgeSectionState(knowledge, scope) }
+}
+
+/** Ajustes → Knowledge (`docs/features/conocimiento.md`): USER.md, memoria por persona y aprendizajes por revisar. */
+@Composable
+fun KnowledgeSection(personas: List<PersonaSummary>, knowledge: KnowledgeAccess) {
+    val state = rememberKnowledgeSectionState(knowledge)
     AboutYouCard(knowledge)
-    MemoryPerPersonaCard(
-        personas = personas,
-        profiles = profiles,
-        expandedId = expandedId,
-        loadingId = loadingId,
-        draft = memoryDraft,
-        error = memoryError,
-        saving = savingMemory,
-        onToggle = { id ->
-            if (expandedId == id) { expandedId = null; memoryError = null } else openPersona(id)
-        },
-        onDraftChange = { memoryDraft = it; memoryError = null },
-        onSave = { id ->
-            if (memoryDraft.length > MEMORY_MAX) {
-                memoryError = "MEMORY.md exceeds $MEMORY_MAX characters. Trim it before saving."
-            } else {
-                val base = profiles[id] ?: return@MemoryPerPersonaCard
-                val updated = base.copy(memory = memoryDraft)
-                savingMemory = true
-                scope.launch {
-                    runCatching { knowledge.savePersona(updated) }
-                        .onSuccess { profiles = profiles + (id to updated); memoryError = null }
-                        .onFailure { memoryError = it.message ?: "Failed to save MEMORY.md." }
-                    savingMemory = false
-                }
-            }
-        },
-    )
+    MemoryPerPersonaCard(personas, state)
     LearningsSection(
         personas = personas,
         knowledge = knowledge,
-        onApproved = { pid -> if (pid in profiles || expandedId == pid) refreshPersona(pid) },
-        onMemoryFull = ::openPersona,
+        onApproved = { pid -> if (pid in state.profiles || state.expandedId == pid) state.refreshPersona(pid) },
+        onMemoryFull = state::openPersona,
     )
+}
+
+/** Versión perezosa para `LazyColumn` en móvil: cada bloque se compone solo al acercarse a pantalla. */
+internal fun LazyListScope.knowledgeSectionItems(
+    personas: List<PersonaSummary>,
+    knowledge: KnowledgeAccess,
+    state: KnowledgeSectionState,
+) {
+    item(key = "knowledge_about") { AboutYouCard(knowledge) }
+    item(key = "knowledge_memory") { MemoryPerPersonaCard(personas, state) }
+    item(key = "knowledge_learnings") {
+        LearningsSection(
+            personas = personas,
+            knowledge = knowledge,
+            onApproved = { pid -> if (pid in state.profiles || state.expandedId == pid) state.refreshPersona(pid) },
+            onMemoryFull = state::openPersona,
+        )
+    }
 }
 
 @Composable
@@ -192,15 +224,7 @@ private fun AboutYouCard(knowledge: KnowledgeAccess) {
 @Composable
 private fun MemoryPerPersonaCard(
     personas: List<PersonaSummary>,
-    profiles: Map<String, PersonaProfile>,
-    expandedId: String?,
-    loadingId: String?,
-    draft: String,
-    error: String?,
-    saving: Boolean,
-    onToggle: (String) -> Unit,
-    onDraftChange: (String) -> Unit,
-    onSave: (String) -> Unit,
+    state: KnowledgeSectionState,
 ) {
     val c = Potion.colors
     PageSection("Memory per persona", "What each persona remembers across sessions. Tap a row to edit its MEMORY.md.") {
@@ -210,14 +234,14 @@ private fun MemoryPerPersonaCard(
         }
         Column(Modifier.padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             personas.forEach { p ->
-                val expanded = expandedId == p.id
-                val loading = expanded && loadingId == p.id
-                val chars = if (expanded && !loading && p.id in profiles) draft.length
-                else profiles[p.id]?.memory?.length ?: p.memoryChars
+                val expanded = state.expandedId == p.id
+                val loading = expanded && state.loadingId == p.id
+                val chars = if (expanded && !loading && p.id in state.profiles) state.memoryDraft.length
+                else state.profiles[p.id]?.memory?.length ?: p.memoryChars
                 val look = PersonaLooks.of(p)
                 ListRow(
                     title = p.name,
-                    onClick = { onToggle(p.id) },
+                    onClick = { state.togglePersona(p.id) },
                     modifier = Modifier.testTag("knowledge_persona_${p.id}"),
                     selected = expanded,
                     density = RowDensity.Media,
@@ -242,10 +266,10 @@ private fun MemoryPerPersonaCard(
                     InsetCard(color = c.surface2, shape = PotionShapes.sm, spacing = 10.dp) {
                         if (loading) LoadingBox(Modifier.fillMaxWidth().padding(vertical = 12.dp))
                         else {
-                            LabeledField(null, draft, "One line per memory", lines = 5, fieldModifier = Modifier.testTag("knowledge_memory_input_${p.id}"), onChange = onDraftChange)
-                            error?.let { Banner(Tone.Err, Modifier.testTag("knowledge_memory_error"), text = it, compact = true) }
+                            LabeledField(null, state.memoryDraft, "One line per memory", lines = 5, fieldModifier = Modifier.testTag("knowledge_memory_input_${p.id}"), onChange = state::onDraftChange)
+                            state.memoryError?.let { Banner(Tone.Err, Modifier.testTag("knowledge_memory_error"), text = it, compact = true) }
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                                PrimaryPill("Save", { onSave(p.id) }, Modifier.testTag("knowledge_save_${p.id}"), enabled = !saving)
+                                PrimaryPill("Save", { state.savePersona(p.id) }, Modifier.testTag("knowledge_save_${p.id}"), enabled = !state.savingMemory)
                             }
                         }
                     }

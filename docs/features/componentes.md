@@ -35,9 +35,9 @@ Cada cliente tiene un test que lee el código fuente y falla si reaparecen los p
 | Botón píldora | `PrimaryPill`, `SecondaryPill` | `kit::pill_button` | id dinámico, texto, variante (`Primary` / `Ghost` / `Outline` / `Danger`), tamaño, `disabled` |
 | Elección segmentada | `SegmentChip` con hueco de inicio | `kit::segment` | id, texto, `selected`, inicio opcional (mascota), estilo cuando no está elegido |
 | Campo de texto | `LabeledField`, `SearchBox` y `PromptField` | `kit::pill_input`, `kit::field` | — |
-| Menú | `ComposerMenu` + `MenuOption` (en `components/`) | `menu_card` + `menu_option` | — |
+| Menú | `ComposerMenu` + `MenuOption` (en `components/`) | `kit::PopoverState` + `kit::popover_card` + `menu_card` + `menu_option` | cierre con clic fuera y Escape |
 | Burbujas del chat | `UserBubble`, `AgentBubble` | `kit::user_bubble`, `kit::agent_bubble` | texto o markdown, ancho máximo |
-| Barra de progreso | `ProgressBar` | `kit::progress` | fracción, color, alto |
+| Barra de progreso | `ProgressBar` (`progressTrackColor`) | `kit::progress` (`progress_track_color`) | fracción, color, alto; pista translúcida que contrasta sobre `surface3` |
 
 ## Estados esperados
 | # | Estado | Cómo llegar | Qué debe verse (test tag / texto) |

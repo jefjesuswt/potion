@@ -1,6 +1,10 @@
 package dev.potion.ui.settings
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.dp
 import dev.potion.shared.ThemeMode
 import dev.potion.shared.client.ConnectionState
 import dev.potion.shared.protocol.AGY
@@ -53,6 +57,29 @@ fun SettingsSectionContent(
         SettingsSection.Evals -> EvalsSection()
         SettingsSection.Notifications -> NotificationsSection()
         SettingsSection.Hub -> HubSection(hub)
+    }
+}
+
+/** Emite las secciones del móvil en un [LazyColumn], dividiendo Knowledge en sus bloques para abrir sin tirones. */
+fun LazyListScope.mobileSettingsItems(
+    personas: List<PersonaSummary>,
+    models: List<ModelOption>,
+    hub: HubInfo,
+    knowledge: KnowledgeAccess,
+    knowledgeState: KnowledgeSectionState,
+    theme: ThemeMode = ThemeMode.System,
+    onSetTheme: (ThemeMode) -> Unit = {},
+) {
+    mobileSettingsSections.forEach { section ->
+        if (section == SettingsSection.Knowledge) {
+            knowledgeSectionItems(personas, knowledge, knowledgeState)
+        } else {
+            item(key = section.name) {
+                Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                    SettingsSectionContent(section, personas, models, hub, knowledge, theme, onSetTheme)
+                }
+            }
+        }
     }
 }
 
