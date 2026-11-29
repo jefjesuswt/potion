@@ -29,6 +29,7 @@ import dev.potion.shared.protocol.Routine
 import dev.potion.shared.protocol.RoutineDraft
 import dev.potion.shared.protocol.RoutineRun
 import dev.potion.shared.protocol.RoutineSchedule
+import dev.potion.shared.protocol.SessionSummary
 import dev.potion.ui.app.BackHandlerCompat
 import dev.potion.ui.components.Banner
 import dev.potion.ui.components.EmptyState
@@ -57,6 +58,7 @@ fun RoutinesScreen(
     wide: Boolean = true,
     onOpenSession: (String) -> Unit = {},
     onBack: (() -> Unit)? = null,
+    sessions: List<SessionSummary> = emptyList(),
 ) {
     val c = Potion.colors
     val scope = rememberCoroutineScope()
@@ -189,6 +191,7 @@ fun RoutinesScreen(
                                     now = now,
                                     onOpenSession = onOpenSession,
                                     onClose = { selectedRunsId = null },
+                                    sessions = sessions,
                                 )
                             }
                         }

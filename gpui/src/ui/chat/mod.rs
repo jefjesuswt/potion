@@ -6,6 +6,7 @@ pub mod model_menu;
 pub mod question_block;
 pub mod question_inputs;
 pub mod questions;
+pub mod stick_to_bottom;
 
 #[cfg(test)]
 mod questions_test;
@@ -15,6 +16,9 @@ mod model_menu_test;
 
 #[cfg(test)]
 mod send_modes_test;
+
+#[cfg(test)]
+mod stick_to_bottom_test;
 
 use crate::protocol::models::{PermissionMode, PermissionRequest, SessionSettings, SessionSummary};
 use crate::protocol::persona::{ModelOption, PersonaSummary, CLAUDE};

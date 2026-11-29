@@ -9,6 +9,7 @@ use crate::state::app_state::AppRoute;
 use crate::ui::chat::composer::{detect_trigger, ComposerHost, ComposerState};
 use crate::ui::chat::feed::ChatFeedHost;
 use crate::ui::chat::header::ChatHeaderHost;
+use crate::ui::chat::stick_to_bottom::StickToBottom;
 use crate::ui::panel::PanelHost;
 use crate::state::panel_state::RightPanelTab;
 use crate::ui::chat::model_menu::{ModelMenuHost, ModelPickerState};
@@ -37,6 +38,21 @@ impl ChatHeaderHost for ShellView {
 }
 
 impl ChatFeedHost for ShellView {
+    fn chat_scroll(&self) -> &StickToBottom {
+        &self.chat_scroll
+    }
+
+    fn on_chat_scroll_up(&mut self, cx: &mut Context<Self>) {
+        if self.chat_scroll.on_scroll_up() {
+            cx.notify();
+        }
+    }
+
+    fn on_jump_to_latest(&mut self, cx: &mut Context<Self>) {
+        self.chat_scroll.jump_to_latest();
+        cx.notify();
+    }
+
     fn is_tool_expanded(&self, tool_use_id: &str) -> bool {
         self.expanded_tools.contains(tool_use_id)
     }

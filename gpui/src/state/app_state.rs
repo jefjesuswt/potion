@@ -133,7 +133,7 @@ impl AppState {
                 persona_id: Some(pid),
                 ..
             } => self.personas.iter().find(|p| &p.id == pid),
-            _ => self.personas.first(),
+            _ => None,
         }
     }
 

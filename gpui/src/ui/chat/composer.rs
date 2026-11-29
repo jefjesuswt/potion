@@ -53,6 +53,10 @@ impl ComposerState {
         self.input.read(cx).value().to_string()
     }
 
+    pub fn refresh_placeholders<V: 'static>(&self, window: &mut Window, cx: &mut Context<V>) {
+        self.input.update(cx, |s, cx| s.set_placeholder(tr("Message… (@ file, / command)"), window, cx));
+    }
+
     pub fn clear(&mut self, window: &mut Window, cx: &mut App) {
         self.input.update(cx, |s, cx| s.set_value("", window, cx));
         self.file_suggestions.clear();

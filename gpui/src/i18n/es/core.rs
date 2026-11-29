@@ -40,6 +40,7 @@ pub const ENTRIES: &[(&str, &str)] = &[
     ("In progress", "En curso"),
     ("Interrupted", "Interrumpido"),
     ("Invalid answer from the hub", "Respuesta inválida del hub"),
+    ("Jump to latest", "Ir al final"),
     ("Learn from closed sessions", "Aprender de sesiones cerradas"),
     ("Loading output…", "Cargando salida…"),
     ("Look for learnings", "Buscar aprendizajes"),

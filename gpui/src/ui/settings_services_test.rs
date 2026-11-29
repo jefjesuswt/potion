@@ -32,7 +32,7 @@ impl SettingsHost for ServicesHarness {
         &self.inputs
     }
     fn on_set_theme(&mut self, _: ThemePref, _: &mut Context<Self>) {}
-    fn on_set_language(&mut self, _: Lang, _: &mut Context<Self>) {}
+    fn on_set_language(&mut self, _: Lang, _: &mut Window, _: &mut Context<Self>) {}
     fn on_select_settings_section(&mut self, section: SettingsSection, cx: &mut Context<Self>) {
         self.app.settings_section = section;
         cx.notify();
@@ -268,4 +268,26 @@ fn stopped_local_hub_with_command_offers_start_button(cx: &mut TestAppContext) {
     view.read_with(cx, |v, _| {
         assert_eq!(v.hub_actions, vec!["start"]);
     });
+}
+
+/// Hub parado con último estado de SearXNG en caché: SearXNG muestra «Unknown» y sin botones.
+#[gpui_kit::test]
+fn disconnected_hub_shows_searxng_unknown_without_buttons_even_with_stale_status(cx: &mut TestAppContext) {
+    let (w, _) = open_hub_settings(cx, |app| {
+        app.connection = ConnectionState::Disconnected {
+            reason: "closed".into(),
+            retry_in_ms: 5_000,
+        };
+        app.services.search = Some(search_status(SearchServiceState::Running));
+    });
+
+    cx.update_window(w, |_, win, cx| {
+        let t = visible_texts(win, cx);
+        assert!(t.iter().any(|s| s == "Unknown"), "texts: {t:?}");
+        assert!(!t.iter().any(|s| s == "Running"), "stale Running must not appear: {t:?}");
+        assert!(win.try_find("service_search_start").is_none());
+        assert!(win.try_find("service_search_stop").is_none());
+        assert!(win.try_find("service_search_restart").is_none());
+    })
+    .unwrap();
 }

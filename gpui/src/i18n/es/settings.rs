@@ -98,6 +98,7 @@ pub const ENTRIES: &[(&str, &str)] = &[
     ("Restarting…", "Reiniciando…"),
     ("Stopping…", "Deteniendo…"),
     ("Not installed", "No instalado"),
+    ("Unknown", "Desconocido"),
     ("Start", "Iniciar"),
     ("Restart", "Reiniciar"),
     ("Run SearXNG with Podman as `searxng`", "Ejecuta SearXNG con Podman como `searxng`"),

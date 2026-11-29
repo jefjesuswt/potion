@@ -105,6 +105,7 @@ pub fn render_knowledge_section<V: SettingsHost>(
                         .persona_profiles
                         .get(&p.id)
                         .map(|prof| prof.memory.chars().count())
+                        .or(p.memory_chars)
                 };
 
                 let usage = mem_len.map(|len| {

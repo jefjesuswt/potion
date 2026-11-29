@@ -173,12 +173,17 @@ fn searxng_row<V: SettingsHost>(
     let busy = state.services.search_busy;
 
     let (status_pill, subtitle, actions): (Option<AnyElement>, Option<AnyElement>, Vec<AnyElement>) =
-        match state.services.search.as_ref() {
-            Some(status) => match status.state {
-                SearchServiceState::Running => {
-                    let mut btns = Vec::new();
-                    if connected {
-                        btns.push(
+        if !connected {
+            (
+                Some(pill(tr("Unknown"), Tone::Neutral, PillSize::Small, c).into_any_element()),
+                Some(empty_hint(tr("Connect to the hub to inspect SearXNG."), c).into_any_element()),
+                Vec::new(),
+            )
+        } else {
+            match state.services.search.as_ref() {
+                Some(status) => match status.state {
+                    SearchServiceState::Running => {
+                        let btns = vec![
                             pill_button("service_search_restart", tr("Restart"), PillVariant::Outline)
                                 .small()
                                 .disabled(busy)
@@ -186,8 +191,6 @@ fn searxng_row<V: SettingsHost>(
                                     v.on_control_search(SearchControlAction::Restart, cx)
                                 }))
                                 .into_any_element(),
-                        );
-                        btns.push(
                             pill_button("service_search_stop", tr("Stop"), PillVariant::Danger)
                                 .small()
                                 .disabled(busy)
@@ -195,64 +198,54 @@ fn searxng_row<V: SettingsHost>(
                                     v.on_control_search(SearchControlAction::Stop, cx)
                                 }))
                                 .into_any_element(),
-                        );
+                        ];
+                        (
+                            Some(pill(tr("Running"), Tone::Ok, PillSize::Small, c).into_any_element()),
+                            Some(
+                                Label::new(status.url.clone())
+                                    .id("service_search_url")
+                                    .text_xs()
+                                    .text_color(c.muted)
+                                    .into_any_element(),
+                            ),
+                            btns,
+                        )
                     }
-                    (
-                        Some(pill(tr("Running"), Tone::Ok, PillSize::Small, c).into_any_element()),
+                    SearchServiceState::Stopped => {
+                        let btns = vec![pill_button("service_search_start", tr("Start"), PillVariant::Primary)
+                            .small()
+                            .disabled(busy)
+                            .on_click(cx.listener(|v, _, _, cx| {
+                                v.on_control_search(SearchControlAction::Start, cx)
+                            }))
+                            .into_any_element()];
+                        (
+                            Some(pill(tr("Stopped"), Tone::Neutral, PillSize::Small, c).into_any_element()),
+                            Some(
+                                Label::new(status.url.clone())
+                                    .id("service_search_url")
+                                    .text_xs()
+                                    .text_color(c.muted)
+                                    .into_any_element(),
+                            ),
+                            btns,
+                        )
+                    }
+                    SearchServiceState::NotInstalled => (
                         Some(
-                            Label::new(status.url.clone())
-                                .id("service_search_url")
-                                .text_xs()
-                                .text_color(c.muted)
+                            pill(tr("Not installed"), Tone::Neutral, PillSize::Small, c)
                                 .into_any_element(),
                         ),
-                        btns,
-                    )
-                }
-                SearchServiceState::Stopped => {
-                    let mut btns = Vec::new();
-                    if connected {
-                        btns.push(
-                            pill_button("service_search_start", tr("Start"), PillVariant::Primary)
-                                .small()
-                                .disabled(busy)
-                                .on_click(cx.listener(|v, _, _, cx| {
-                                    v.on_control_search(SearchControlAction::Start, cx)
-                                }))
-                                .into_any_element(),
-                        );
-                    }
-                    (
-                        Some(pill(tr("Stopped"), Tone::Neutral, PillSize::Small, c).into_any_element()),
                         Some(
-                            Label::new(status.url.clone())
-                                .id("service_search_url")
-                                .text_xs()
-                                .text_color(c.muted)
+                            empty_hint(tr("Run SearXNG with Podman as `searxng`"), c)
+                                .id("service_search_note")
                                 .into_any_element(),
                         ),
-                        btns,
-                    )
-                }
-                SearchServiceState::NotInstalled => (
-                    Some(
-                        pill(tr("Not installed"), Tone::Neutral, PillSize::Small, c)
-                            .into_any_element(),
+                        Vec::new(),
                     ),
-                    Some(
-                        empty_hint(tr("Run SearXNG with Podman as `searxng`"), c)
-                            .id("service_search_note")
-                            .into_any_element(),
-                    ),
-                    Vec::new(),
-                ),
-            },
-            None if connected => (None, Some(loading(None, c).into_any_element()), Vec::new()),
-            None => (
-                None,
-                Some(empty_hint(tr("Connect to the hub to inspect SearXNG."), c).into_any_element()),
-                Vec::new(),
-            ),
+                },
+                None => (None, Some(loading(None, c).into_any_element()), Vec::new()),
+            }
         };
 
     service_row("SearXNG", status_pill, subtitle, actions, true, c)

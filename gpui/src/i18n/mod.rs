@@ -28,15 +28,32 @@ impl Lang {
 static LANG: AtomicU8 = AtomicU8::new(0);
 static STORE: OnceLock<PathBuf> = OnceLock::new();
 
+#[cfg(test)]
+std::thread_local! {
+    static TEST_LANG: std::cell::Cell<Option<Lang>> = const { std::cell::Cell::new(None) };
+}
+
 pub fn lang() -> Lang {
+    #[cfg(test)]
+    if let Some(l) = TEST_LANG.with(|c| c.get()) {
+        return l;
+    }
     if LANG.load(Ordering::Relaxed) == 1 { Lang::Es } else { Lang::En }
 }
 
 /// Sets the language and remembers it in the file given to [`load`], if any.
 pub fn set_lang(l: Lang) {
-    LANG.store(if l == Lang::Es { 1 } else { 0 }, Ordering::Relaxed);
-    if let Some(path) = STORE.get() {
-        let _ = std::fs::write(path, l.code());
+    #[cfg(test)]
+    {
+        TEST_LANG.with(|c| c.set(Some(l)));
+        return;
+    }
+    #[cfg(not(test))]
+    {
+        LANG.store(if l == Lang::Es { 1 } else { 0 }, Ordering::Relaxed);
+        if let Some(path) = STORE.get() {
+            let _ = std::fs::write(path, l.code());
+        }
     }
 }
 
@@ -45,6 +62,12 @@ pub fn load(path: &Path) {
     let saved = std::fs::read_to_string(path).map(|s| Lang::from_code(&s)).unwrap_or(Lang::En);
     let _ = STORE.set(path.to_path_buf());
     LANG.store(if saved == Lang::Es { 1 } else { 0 }, Ordering::Relaxed);
+}
+
+/// Spanish lookup exposed for unit tests without mutating the process-global language.
+#[cfg(test)]
+pub fn es_lookup(en: &str) -> Option<&'static str> {
+    es::lookup(en)
 }
 
 /// The UI text for `en` in the current language.

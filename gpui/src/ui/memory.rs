@@ -1,4 +1,4 @@
-use crate::i18n::tr;
+use crate::i18n::{fill, tr};
 use crate::protocol::memory::{MemoryProposal, MemoryProposalDecision};
 use crate::state::app_state::AppState;
 use crate::theme::theme_colors;
@@ -109,11 +109,36 @@ fn proposal_row<V: MemoryHost>(
         .map(|p| p.name.clone())
         .unwrap_or_else(|| proposal.persona_id.clone());
 
+    let replaces_box = (!proposal.replaces.is_empty()).then(|| {
+        let count = proposal.replaces.len();
+        let heading = if count == 1 {
+            tr("Replaces 1 line").to_string()
+        } else {
+            fill(tr("Replaces {} lines"), &[&count.to_string()])
+        };
+        card(c.bg, 8.0, 8.0, true, c)
+            .gap(px(3.0))
+            .child(
+                Label::new(heading)
+                    .id(SharedString::from(format!("memory_proposal_replaces_{}", proposal.id)))
+                    .text_xs()
+                    .font_weight(FontWeight::MEDIUM)
+                    .text_color(c.warn),
+            )
+            .children(
+                proposal
+                    .replaces
+                    .iter()
+                    .map(|line| Label::new(line.clone()).text_xs().text_color(c.muted)),
+            )
+    });
+
     card(c.surface2, 10.0, 10.0, true, c)
         .id(SharedString::from(format!("memory_proposal_{}", proposal.id)))
         .gap(px(5.0))
         .child(Label::new(proposal.line.clone()).font_weight(FontWeight::MEDIUM))
         .child(Label::new(proposal.reason.clone()).text_color(c.muted))
+        .children(replaces_box)
         .child(Label::new(format!("{}: {persona}", tr("Persona"))).text_xs())
         .child(
             div()

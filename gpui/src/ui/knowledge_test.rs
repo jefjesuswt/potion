@@ -59,7 +59,7 @@ impl SettingsHost for KnowledgeHarness {
         &self.inputs
     }
     fn on_set_theme(&mut self, _: ThemePref, _: &mut Context<Self>) {}
-    fn on_set_language(&mut self, _: Lang, _: &mut Context<Self>) {}
+    fn on_set_language(&mut self, _: Lang, _: &mut Window, _: &mut Context<Self>) {}
     fn on_select_settings_section(&mut self, section: SettingsSection, cx: &mut Context<Self>) {
         self.app.settings_section = section;
         cx.notify();
@@ -255,6 +255,62 @@ fn knowledge_shows_about_you_personas_and_empty_proposals(cx: &mut TestAppContex
     })
     .unwrap();
     view.read_with(cx, |v, _| assert!(v.saved_memory.is_empty()));
+}
+
+#[gpui_kit::test]
+fn knowledge_shows_collapsed_memory_bar_from_persona_summary_without_profile(cx: &mut TestAppContext) {
+    let (w, _) = open_knowledge(cx, |app| {
+        let mut ada = persona_summary("ada", "Ada");
+        ada.memory_chars = Some(900);
+        app.personas = vec![ada];
+    });
+
+    cx.update_window(w, |_, win, cx| {
+        let t = texts(win, cx);
+        assert!(win.try_find("knowledge_usage_ada").is_some());
+        assert!(t.iter().any(|s| s == &format!("900/{MEMORY_MAX}")), "texts: {t:?}");
+        assert!(win.try_find("knowledge_save_ada").is_none());
+    })
+    .unwrap();
+}
+
+#[gpui_kit::test]
+fn knowledge_compaction_proposal_warns_and_lists_replaced_lines(cx: &mut TestAppContext) {
+    let (w, _) = open_knowledge(cx, |app| {
+        app.personas = vec![persona_summary("kai", "Kai")];
+        app.phase4.upsert_proposal(MemoryProposal {
+            id: "mp-plain".into(),
+            persona_id: "kai".into(),
+            session_id: "s1".into(),
+            line: "- Plain addition".into(),
+            reason: "Normal learning".into(),
+            status: MemoryProposalStatus::Pending,
+            created_at: 1,
+            resolved_at: None,
+            replaces: Vec::new(),
+        });
+        app.phase4.upsert_proposal(MemoryProposal {
+            id: "mp-compact".into(),
+            persona_id: "kai".into(),
+            session_id: "s1".into(),
+            line: "- Run cargo test and clippy before pushing".into(),
+            reason: "Merge two redundant rules".into(),
+            status: MemoryProposalStatus::Pending,
+            created_at: 2,
+            resolved_at: None,
+            replaces: vec!["- Run cargo test".into(), "- Run clippy".into()],
+        });
+    });
+
+    cx.update_window(w, |_, win, cx| {
+        let t = texts(win, cx);
+        assert!(win.try_find("memory_proposal_replaces_mp-plain").is_none());
+        assert!(win.try_find("memory_proposal_replaces_mp-compact").is_some());
+        assert!(t.iter().any(|s| s == "Replaces 2 lines"), "texts: {t:?}");
+        assert!(t.iter().any(|s| s == "- Run cargo test"), "texts: {t:?}");
+        assert!(t.iter().any(|s| s == "- Run clippy"), "texts: {t:?}");
+    })
+    .unwrap();
 }
 
 #[gpui_kit::test]

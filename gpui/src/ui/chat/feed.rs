@@ -1,3 +1,4 @@
+use super::stick_to_bottom::{render_jump_to_latest, StickToBottom};
 use crate::i18n::tr;
 use crate::protocol::models::{PermissionDecision, PermissionRequest, SessionState, SessionSummary};
 use crate::protocol::persona::PersonaSummary;
@@ -15,11 +16,14 @@ use gpui_kit::component::label::Label;
 use gpui_kit::component::Sizable;
 use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::{
-    div, px, Context, FontWeight, InteractiveElement, IntoElement, ParentElement, SharedString,
-    StatefulInteractiveElement, Styled,
+    div, px, Context, FontWeight, InteractiveElement, IntoElement, ParentElement, ScrollEvent,
+    SharedString, StatefulInteractiveElement, Styled,
 };
 
 pub trait ChatFeedHost: Sized + 'static {
+    fn chat_scroll(&self) -> &StickToBottom;
+    fn on_chat_scroll_up(&mut self, cx: &mut Context<Self>);
+    fn on_jump_to_latest(&mut self, cx: &mut Context<Self>);
     fn is_tool_expanded(&self, tool_use_id: &str) -> bool;
     fn on_toggle_tool(&mut self, tool_use_id: String, cx: &mut Context<Self>);
     fn on_interrupt_with_text(&mut self, text: String, cx: &mut Context<Self>);
@@ -53,18 +57,16 @@ pub fn render_chat_feed<V: ChatFeedHost>(
         .id("chat_feed_scroll")
         .flex_1()
         .overflow_y_scroll()
-        .px(px(24.0))
-        .py(px(20.0))
-        .flex()
-        .flex_col()
-        .items_center()
+        .track_scroll(&host.chat_scroll().handle)
+        .on_scroll(cx.listener(|v, ev: &ScrollEvent, window, cx| {
+            if f32::from(ev.delta.pixel_delta(window.line_height()).y) > 0.0 {
+                v.on_chat_scroll_up(cx);
+            }
+        }))
+        .px(px(24.0)).py(px(20.0)).flex().flex_col().items_center()
         .child(column()
         .children(items.is_empty().then(|| {
-            div()
-                .py(px(32.0))
-                .text_center()
-                .text_sm()
-                .text_color(c.muted)
+            div().py(px(32.0)).text_center().text_sm().text_color(c.muted)
                 .child(format!("{} {persona_name}.", tr("Write a message to start with")))
         }))
         .children(items.iter().enumerate().map(|(idx, item)| {
@@ -79,6 +81,13 @@ pub fn render_chat_feed<V: ChatFeedHost>(
         }))
         .children(questions.into_trailing()));
 
+    let feed_wrap = div()
+        .relative().flex_1().min_h_0().flex().flex_col()
+        .child(feed)
+        .children(host.chat_scroll().show_jump_button().then(|| {
+            render_jump_to_latest(is_busy, c, |v, cx| v.on_jump_to_latest(cx), cx)
+        }));
+
     let mut perm_items = Vec::with_capacity(permissions.len());
     for (ix, p) in permissions.iter().enumerate() {
         perm_items.push(render_permission(ix, p, persona, dark, cx));
@@ -88,26 +97,13 @@ pub fn render_chat_feed<V: ChatFeedHost>(
     let question_panel = (!pending_questions.is_empty()).then(|| {
         div()
             .id("questions_pending_scroll")
-            .flex_none()
-            .max_h(px(620.0))
-            .overflow_y_scroll()
-            .px(px(24.0))
-            .pt(px(8.0))
+            .flex_none().max_h(px(620.0)).overflow_y_scroll().px(px(24.0)).pt(px(8.0))
             // A column: in a row, align-items stretch keeps the child as tall as the box and nothing scrolls.
-            .flex()
-            .flex_col()
-            .items_center()
+            .flex().flex_col().items_center()
             .child(column().children(pending_questions))
     });
 
-    div()
-        .flex_1()
-        .min_h_0()
-        .flex()
-        .flex_col()
-        .child(feed)
-        .children(question_panel)
-        .child(perm_cards)
+    div().flex_1().min_h_0().flex().flex_col().child(feed_wrap).children(question_panel).child(perm_cards)
 }
 
 fn render_item<V: ChatFeedHost>(

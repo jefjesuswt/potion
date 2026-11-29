@@ -13,8 +13,9 @@ use gpui_kit::{Context, Window};
 use std::sync::Arc;
 
 impl SettingsHost for ShellView {
-    fn on_set_language(&mut self, lang: crate::i18n::Lang, cx: &mut Context<Self>) {
+    fn on_set_language(&mut self, lang: crate::i18n::Lang, window: &mut Window, cx: &mut Context<Self>) {
         crate::i18n::set_lang(lang);
+        self.sync_language_placeholders(window, cx);
         cx.notify();
     }
 

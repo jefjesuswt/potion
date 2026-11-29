@@ -46,6 +46,7 @@ Después de lanzarlo, la app espera a que el puerto acepte conexiones y entonces
 | 3 | Sin Podman o sin contenedor | «Not installed», sin botones, y la nota «Run SearXNG with Podman as `searxng`» |
 | 4 | Reiniciando el hub | «Restarting…»; la app se reconecta sola |
 | 5 | Hub remoto | Solo el estado, sin botones de control del hub |
+| 6 | Hub parado / desconectado | Hub «Stopped» (y «Start» si es local con `hubCommand`); SearXNG «Unknown» sin botones |
 
 ## Test tags
 - `service_hub_meta`: versión y puerto del hub (`vX · :puerto`).

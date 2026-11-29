@@ -13,6 +13,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.potion.shared.protocol.RoutineRun
+import dev.potion.shared.protocol.SessionSummary
 import dev.potion.ui.board.ago
 import dev.potion.ui.components.EmptyHint
 import dev.potion.ui.components.IconAction
@@ -25,6 +26,17 @@ import dev.potion.ui.components.RowDensity
 import dev.potion.ui.components.StatusPill
 import dev.potion.ui.theme.Potion
 
+/** Fecha y hora legible ("2026-11-28 09:05") cuando la sesión de una corrida no tiene título. */
+/** Título de la sesión asociada a la corrida (sin el prefijo "Persona · "), o «Run» si no hay título: la fila ya muestra «hace N» al lado. */
+internal fun runTitle(run: RoutineRun, sessions: List<SessionSummary>): String {
+    val sessionTitle = run.sessionId
+        ?.let { sid -> sessions.firstOrNull { it.id == sid } }
+        ?.title
+        ?.let { it.substringAfter(" · ", it).trim() }
+        ?.ifEmpty { null }
+    return sessionTitle ?: "Run"
+}
+
 /** Historial de ejecuciones de una rutina: estado, hora, enlace a la sesión y error si lo hubo. */
 @Composable
 fun RoutineRunsSection(
@@ -35,6 +47,7 @@ fun RoutineRunsSection(
     onOpenSession: (String) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    sessions: List<SessionSummary> = emptyList(),
 ) {
     val c = Potion.colors
     InsetCard(
@@ -50,17 +63,17 @@ fun RoutineRunsSection(
             loading && runs.isEmpty() -> LoadingBox(Modifier.fillMaxWidth().padding(vertical = 12.dp))
             runs.isEmpty() -> EmptyHint("No runs yet.")
             else -> runs.forEach { run ->
-                val detail = run.error ?: run.summary ?: run.sessionId ?: run.trigger.name.lowercase()
-                val subtitle = run.sessionId?.takeIf { it != detail }
+                val title = runTitle(run, sessions)
+                val subtitle = run.error ?: run.summary
                 ListRow(
-                    title = detail,
+                    title = title,
                     onClick = run.sessionId?.let { sid -> { onOpenSession(sid) } },
                     subtitle = subtitle,
                     subtitleColor = if (run.error != null) c.err else c.muted,
                     meta = ago(run.startedAt, now),
                     leading = { StatusPill(runStatusLabel(run.status), runStatusTone(run.status), size = PillSize.Small) },
                     density = RowDensity.Compact,
-                    onClickLabel = run.sessionId?.let { "Open session $it" },
+                    onClickLabel = run.sessionId?.let { "Open session $title" },
                 )
             }
         }

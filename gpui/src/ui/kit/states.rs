@@ -52,8 +52,35 @@ pub fn banner(tone: Tone, glyph: &'static str, text: impl IntoElement, c: Potion
         .child(div().flex_1().child(text))
 }
 
+/// Track color for [`progress`] that keeps contrast over `surface`, `surface2` (hover) and `surface3` (selected).
+pub fn progress_track_color(c: PotionColors) -> Hsla {
+    c.fg.opacity(if c.is_dark { 0.16 } else { 0.14 })
+}
+
 /// Horizontal bar `width`×`height` filled to `fraction` (0..=1) with `color`.
 pub fn progress(fraction: f32, width: f32, height: f32, color: Hsla, c: PotionColors) -> Div {
     let fill = width * fraction.clamp(0.0, 1.0);
-    div().w(px(width)).h(px(height)).rounded_full().bg(c.surface3).child(div().h_full().rounded_full().bg(color).w(px(fill)))
+    div()
+        .w(px(width))
+        .h(px(height))
+        .rounded_full()
+        .bg(progress_track_color(c))
+        .child(div().h_full().rounded_full().bg(color).w(px(fill)))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::theme::{dark_colors, light_colors};
+
+    #[test]
+    fn progress_track_contrasts_with_row_backgrounds_in_both_themes() {
+        for c in [light_colors(), dark_colors()] {
+            let track = progress_track_color(c);
+            assert_ne!(track, c.surface);
+            assert_ne!(track, c.surface2);
+            assert_ne!(track, c.surface3);
+            assert!(track.a > 0.0 && track.a < 0.5);
+        }
+    }
 }

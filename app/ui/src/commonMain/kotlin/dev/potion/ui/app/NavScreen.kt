@@ -62,6 +62,7 @@ internal fun NavScreen(
             wide = wide,
             onOpenSession = onOpenSession,
             onBack = onBack,
+            sessions = sessions,
         )
         NavItem.Artifacts -> {
             var open by remember { mutableStateOf<dev.potion.shared.protocol.Artifact?>(null) }
