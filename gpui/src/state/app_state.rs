@@ -8,7 +8,9 @@ use super::services_state::ServicesState;
 use super::transcript::Transcript;
 use crate::client::ConnectionState;
 use crate::protocol::debate::Debate;
-use crate::protocol::models::{NoticeLevel, PermissionRequest, Quota, SessionState, SessionSummary};
+use crate::protocol::models::{
+    NoticeLevel, PermissionRequest, Quota, SessionSettings, SessionState, SessionSummary,
+};
 use crate::protocol::persona::{ModelOption, PersonaSummary};
 use crate::protocol::session::{SessionEvent, SessionEventEnvelope};
 use crate::protocol::HubMessage;
@@ -42,6 +44,8 @@ pub struct AppState {
     pub questions: QuestionsState,
     pub artifacts: crate::state::artifacts_state::ArtifactsState,
     pub services: ServicesState,
+    pub draft_project_dir: Option<String>,
+    pub draft_settings: Option<SessionSettings>,
 }
 
 impl AppState {
@@ -66,7 +70,14 @@ impl AppState {
             questions: QuestionsState::default(),
             artifacts: Default::default(),
             services: ServicesState::default(),
+            draft_project_dir: None,
+            draft_settings: None,
         }
+    }
+
+    /// Recent project folders from existing sessions, excluding the hub's default chats folder.
+    pub fn recent_folders(&self) -> Vec<String> {
+        recent_folders_from(self.sessions.iter().map(|s| s.project_dir.as_str()))
     }
 
     pub fn set_sessions(&mut self, mut list: Vec<SessionSummary>) {
@@ -133,7 +144,7 @@ impl AppState {
                 persona_id: Some(pid),
                 ..
             } => self.personas.iter().find(|p| &p.id == pid),
-            _ => self.personas.first(),
+            _ => None,
         }
     }
 
@@ -225,6 +236,29 @@ impl AppState {
         }
         effects
     }
+}
+
+/// Distinct recent project folders (max 5), skipping empty paths and `<home>/.potion/chats`
+/// (exact parity with Compose `Environment.kt::recentFolders`).
+pub fn recent_folders_from<'a>(dirs: impl IntoIterator<Item = &'a str>) -> Vec<String> {
+    let mut out = Vec::new();
+    for dir in dirs {
+        let trimmed = dir.trim();
+        if trimmed.is_empty() {
+            continue;
+        }
+        let norm = trimmed.replace('\\', "/");
+        if norm.trim_end_matches('/').ends_with("/.potion/chats") {
+            continue;
+        }
+        if !out.iter().any(|existing: &String| existing == trimmed) {
+            out.push(trimmed.to_string());
+            if out.len() >= 5 {
+                break;
+            }
+        }
+    }
+    out
 }
 
 fn apply_session_preview(s: &mut SessionSummary, ts: i64, event: &SessionEvent) {

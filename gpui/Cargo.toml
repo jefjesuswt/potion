@@ -20,6 +20,7 @@ vt100 = "0.18.1"
 # Shared browser frames (JPEG in base64 over the hub WebSocket, docs/decisions/0042). Both already in the tree via gpui.
 base64 = "0.22"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
+qrcode = { version = "0.14", default-features = false }
 ureq = "3.5.2"
 
 [dev-dependencies]

@@ -22,8 +22,15 @@ Primera versión empaquetada (0.1.0). Recoge todo lo hecho hasta ahora:
 - **Debates y arena** entre personas, y evals de souls.
 - Versión única 0.1.0 (`VERSION`), este CHANGELOG y su comprobación en `invariants`.
 - Hook `pre-push` con los gates rápidos (`git config core.hooksPath .githooks`).
+- GPUI: nueva sesión eligiendo carpeta (recientes o diálogo del sistema), acciones del tablero en el detalle de la tarjeta (mover, asignar, Arena) y visor de evidencia con imágenes en grande y logs.
 - Android: Ajustes → Knowledge completo (memoria por persona y aprendizajes por revisar), botón Forward en el navegador y tema System/Light/Dark que se guarda.
 
 ### Fixed
 - Guardar una persona o su MEMORY.md desde GPUI ya no falla con `invalid_payload`.
 - El hook `pre-push` ya no deja que los tests escriban en el repo real a través de `GIT_DIR`.
+- GPUI: el QR de emparejamiento es un QR real que la app Android puede escanear (antes era un dibujo).
+- GPUI: el chat baja solo cuando llegan mensajes y ofrece «Jump to latest» si subiste.
+- GPUI, Knowledge: la barra de memoria de cada persona se ve plegada, y su pista se distingue al resaltar la fila.
+- Aprobar una propuesta que compacta la memoria avisa antes de las N líneas que va a quitar.
+- GPUI: la cabecera sin sesión ya no nombra una persona ni una sesión; los placeholders cambian de idioma al momento; «expires» muestra el tiempo restante; SearXNG sale «Unknown» con el hub parado.
+- Android: el historial de rutinas muestra el título de la sesión en vez de su id.

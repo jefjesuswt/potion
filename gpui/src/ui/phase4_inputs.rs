@@ -47,6 +47,38 @@ impl Phase4Inputs {
             pairing_pin: input(window, cx, "123456"),
         }
     }
+
+    pub fn refresh_placeholders<V: 'static>(&self, window: &mut Window, cx: &mut Context<V>) {
+        set_input_placeholder(&self.persona_name, tr("Name"), window, cx);
+        set_input_placeholder(&self.persona_agent, tr("build, plan, revisor…"), window, cx);
+        set_textarea_placeholder(&self.persona_allow, tr("One per line: Read, Bash(git status)…"), window, cx);
+        set_textarea_placeholder(&self.persona_deny, tr("One per line: Bash(rm -rf *)…"), window, cx);
+        set_textarea_placeholder(&self.persona_soul, tr("Who they are and how they work"), window, cx);
+        set_textarea_placeholder(&self.persona_memory, tr("One line per memory"), window, cx);
+        set_input_placeholder(&self.routine_name, tr("Routine name"), window, cx);
+        set_input_placeholder(&self.routine_project, tr("/path/to/project"), window, cx);
+        set_textarea_placeholder(&self.routine_prompt, tr("What the routine should do"), window, cx);
+        set_textarea_placeholder(&self.user_profile, tr("I am…, I prefer…, I usually…"), window, cx);
+        set_textarea_placeholder(&self.knowledge_memory, tr("One line per memory"), window, cx);
+    }
+}
+
+fn set_input_placeholder<V: 'static>(
+    entity: &Entity<InputState>,
+    placeholder: &'static str,
+    window: &mut Window,
+    cx: &mut Context<V>,
+) {
+    entity.update(cx, |s, cx| s.set_placeholder(placeholder, window, cx));
+}
+
+fn set_textarea_placeholder<V: 'static>(
+    entity: &Entity<TextareaState>,
+    placeholder: &'static str,
+    window: &mut Window,
+    cx: &mut Context<V>,
+) {
+    entity.update(cx, |s, cx| s.set_placeholder(placeholder, window, cx));
 }
 
 fn input<V: 'static>(

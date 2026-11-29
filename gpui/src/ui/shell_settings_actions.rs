@@ -13,8 +13,9 @@ use gpui_kit::{Context, Window};
 use std::sync::Arc;
 
 impl SettingsHost for ShellView {
-    fn on_set_language(&mut self, lang: crate::i18n::Lang, cx: &mut Context<Self>) {
+    fn on_set_language(&mut self, lang: crate::i18n::Lang, window: &mut Window, cx: &mut Context<Self>) {
         crate::i18n::set_lang(lang);
+        self.sync_language_placeholders(window, cx);
         cx.notify();
     }
 
@@ -49,6 +50,10 @@ impl SettingsHost for ShellView {
 
     fn settings_inputs(&self) -> &crate::ui::phase4_inputs::Phase4Inputs {
         &self.phase4_inputs
+    }
+
+    fn pairing_token(&self) -> Option<String> {
+        self.client.current_endpoint().map(|ep| ep.token)
     }
 
     fn on_save_user(&mut self, window: &mut Window, cx: &mut Context<Self>) {

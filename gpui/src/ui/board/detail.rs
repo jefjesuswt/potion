@@ -1,30 +1,67 @@
-use crate::i18n::{fill, tr};
 use super::arena::{render_arena_section, ArenaHost};
+use super::detail_actions::render_move_and_actions;
 use super::evidence::render_evidence_section;
-use crate::protocol::board::{Actor, Card, CardStatus, GateRun, GateStatus, VerdictValue};
-use crate::protocol::persona::PersonaSummary;
-use crate::state::board_state::BoardState;
-use crate::state::pipeline::{gate_duration, gate_summary};
-use crate::theme::theme_colors;
+use super::gates::render_gate_run;
+use super::inputs::BoardInputs;
 use super::tile::status_pill;
-use crate::ui::kit::{self, icon_button, pill, pill_input, section, section_label, segment, IconFill, PillSize, SegmentLook, Tone};
+use crate::i18n::tr;
+use crate::protocol::board::{Card, CardStatus, VerdictValue};
+use crate::protocol::persona::PersonaSummary;
+use crate::state::board_state::{actor_name, project_name, BoardState};
+use crate::theme::theme_colors;
+use crate::ui::kit::{
+    self, icon_button, pill, pill_button, pill_input, section_label, IconFill, PillSize,
+    PillVariant, Tone,
+};
 use crate::ui::mascot::persona_mascot;
+use gpui_kit::component::input::Input;
 use gpui_kit::prelude::FluentBuilder;
-use gpui_kit::component::button::{Button, ButtonVariants};
-use gpui_kit::component::input::{Input, InputState};
-use gpui_kit::component::label::Label;
 use gpui_kit::{
-    div, px, Context, Entity, FontWeight, InteractiveElement, IntoElement, ParentElement,
+    div, px, Context, FontWeight, InteractiveElement, IntoElement, ParentElement,
     StatefulInteractiveElement, Styled, Window,
 };
 
 pub trait CardDetailHost: ArenaHost {
-    fn comment_input(&self) -> &Entity<InputState>;
+    fn board_inputs(&self) -> &BoardInputs;
     fn on_close_detail(&mut self, cx: &mut Context<Self>);
     fn on_move_card(&mut self, card_id: String, to: CardStatus, cx: &mut Context<Self>);
+    fn on_block_card(&mut self, card_id: String, window: &mut Window, cx: &mut Context<Self>);
+    fn on_cancel_block(&mut self, cx: &mut Context<Self>);
+    fn on_toggle_assign_picker(&mut self, open: bool, cx: &mut Context<Self>);
+    fn on_toggle_assignee(&mut self, card_id: String, persona_id: String, cx: &mut Context<Self>);
+    fn on_toggle_review_picker(&mut self, open: bool, cx: &mut Context<Self>);
+    fn on_request_review(
+        &mut self,
+        card_id: String,
+        persona_id: String,
+        persona_name: String,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    );
     fn on_rerun_gate(&mut self, card_id: String, gate: String, cx: &mut Context<Self>);
+    fn on_toggle_gate_output(&mut self, gate: String, cx: &mut Context<Self>);
     fn on_toggle_gate_history(&mut self, cx: &mut Context<Self>);
     fn on_open_evidence(&mut self, card_id: String, evidence_id: String, name: String, cx: &mut Context<Self>);
+    fn on_close_evidence(&mut self, cx: &mut Context<Self>);
+    fn on_open_evidence_external(&mut self, url: String, cx: &mut Context<Self>);
+    fn on_pick_verdict(&mut self, verdict: Option<VerdictValue>, cx: &mut Context<Self>);
+    fn on_submit_verdict(
+        &mut self,
+        card_id: String,
+        verdict: VerdictValue,
+        evidence_id: String,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    );
+    fn on_reverify_card(
+        &mut self,
+        card_id: String,
+        session_id: String,
+        actor: String,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    );
+    fn on_make_rule(&mut self, card_id: String, mistake: String, window: &mut Window, cx: &mut Context<Self>);
     fn on_add_comment(&mut self, card_id: String, window: &mut Window, cx: &mut Context<Self>);
 }
 
@@ -38,9 +75,14 @@ pub fn render_card_detail<V: CardDetailHost>(
 ) -> impl IntoElement {
     let c = theme_colors(dark);
     let cid_comment = card.id.clone();
-    let project = card.project_dir.rsplit('/').find(|p| !p.is_empty()).unwrap_or(&card.project_dir).to_string();
+    let cid_done = card.id.clone();
+    let project = project_name(&card.project_dir).to_string();
     let short_id: String = card.id.chars().take(8).collect();
-    let people: Vec<&PersonaSummary> = card.assignees.iter().filter_map(|id| personas.iter().find(|p| &p.id == id)).collect();
+    let people: Vec<&PersonaSummary> = card
+        .assignees
+        .iter()
+        .filter_map(|id| personas.iter().find(|p| &p.id == id))
+        .collect();
 
     div()
         .w(px(460.0))
@@ -89,20 +131,34 @@ pub fn render_card_detail<V: CardDetailHost>(
                 }))
                 .children((!card.body.is_empty()).then(|| div().text_base().text_color(c.fg).child(card.body.clone())))
                 .children(card.blocked_reason.as_ref().map(|r| kit::card(c.err_bg, 14.0, 14.0, false, c).text_sm().text_color(c.err).child(r.clone())))
-                .child(render_move_row(card, cx))
+                .child(render_move_and_actions(host, card, board, personas, dark, cx))
                 .children(card.gate_run.as_ref().map(|gr| render_gate_run(card, gr, board, dark, cx)))
                 .child(render_arena_section(card, board, personas, dark, cx))
-                .child(render_evidence_section(card, board, dark, cx))
-                .child(render_verdicts_section(card, dark))
-                .child(render_comments_section(card, dark)),
+                .child(render_evidence_section(card, dark, cx))
+                .child(render_verdicts_section(card, personas, dark, cx))
+                .child(render_comments_section(card, personas, dark, cx)),
         )
+        .children((card.status == CardStatus::Verified).then(|| {
+            div()
+                .px(px(16.0))
+                .pt(px(10.0))
+                .border_t_1()
+                .border_color(c.border)
+                .child(
+                    pill_button("mark_done_btn", tr("Mark done"), PillVariant::Primary)
+                        .w_full()
+                        .on_click(cx.listener(move |v, _, _, cx| {
+                            v.on_move_card(cid_done.clone(), CardStatus::Done, cx);
+                        })),
+                )
+        }))
         .child(
             div()
                 .p(px(16.0))
                 .flex()
                 .items_center()
                 .gap(px(8.0))
-                .child(pill_input(Input::new(host.comment_input()), 44.0, None, c).flex_1())
+                .child(pill_input(Input::new(&host.board_inputs().comment), 44.0, None, c).flex_1())
                 .child(
                     icon_button("send_comment_btn", "send", 44.0, IconFill::Primary, false, c)
                         .on_click(cx.listener(move |v, _, window, cx| v.on_add_comment(cid_comment.clone(), window, cx))),
@@ -110,126 +166,71 @@ pub fn render_card_detail<V: CardDetailHost>(
         )
 }
 
-fn render_move_row<V: CardDetailHost>(card: &Card, cx: &mut Context<V>) -> impl IntoElement {
-    let cols = [
-        (CardStatus::Backlog, "Backlog"),
-        (CardStatus::Ready, "Ready"),
-        (CardStatus::InProgress, "In progress"),
-        (CardStatus::Review, "Review"),
-        (CardStatus::Done, "Done"),
-    ];
-    div().flex().flex_wrap().gap(px(8.0)).children(cols.into_iter().enumerate().map(|(ix, (st, lbl))| {
-        let cid = card.id.clone();
-        segment(("move_col", ix), tr(lbl), card.status == st, SegmentLook::Filled, None)
-            .on_click(cx.listener(move |v, _, _, cx| v.on_move_card(cid.clone(), st, cx)))
-    }))
-}
-
-fn render_gate_run<V: CardDetailHost>(
+fn render_verdicts_section<V: CardDetailHost>(
     card: &Card,
-    run: &GateRun,
-    board: &BoardState,
+    personas: &[PersonaSummary],
     dark: bool,
     cx: &mut Context<V>,
 ) -> impl IntoElement {
-    let c = theme_colors(dark);
-    let summary = gate_summary(run, card.gate_failures);
-    let mut box_el = section(tr("Gates · deterministic"), c)
-        .child(
-            div()
-                .flex()
-                .items_center()
-                .justify_between()
-                .child(div().text_sm().text_color(c.fg).child(Label::new(summary))),
-        );
-
-    for (ix, step) in run.steps.iter().enumerate() {
-        let (mark, mcolor) = match step.status {
-            GateStatus::Passed => ("✓", c.ok),
-            GateStatus::Failed => ("✕", c.err),
-            GateStatus::Running => ("…", c.info),
-            GateStatus::Pending => ("·", c.muted),
-        };
-        let cid = card.id.clone();
-        let gname = step.name.clone();
-        let show_out = step.status == GateStatus::Failed && step.output.is_some();
-        box_el = box_el
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .justify_between()
-                    .gap(px(6.0))
-                    .child(div().text_xs().font_weight(FontWeight::BOLD).text_color(mcolor).child(mark))
-                    .child(div().flex_1().text_xs().text_color(c.fg).child(Label::new(step.name.clone())))
-                    .children(step.duration_ms.map(|d| div().text_xs().text_color(c.muted).child(gate_duration(d))))
-                    .children((run.status != GateStatus::Running).then(|| {
-                        Button::new(("rerun_gate", ix))
-                            .ghost()
-                            .label("↻")
-                            .on_click(cx.listener(move |v, _, _, cx| v.on_rerun_gate(cid.clone(), gname.clone(), cx)))
-                    })),
-            )
-            .children(show_out.then(|| {
-                let out = step.output.clone().unwrap_or_default();
-                div()
-                    .p(px(8.0))
-                    .rounded(px(8.0))
-                    .bg(c.bg)
-                    .font_family(crate::theme::FONT_MONO)
-                    .text_xs()
-                    .text_color(c.fg)
-                    .child(Label::new(out))
-            }));
-    }
-
-    if !card.gate_history.is_empty() {
-        let n = card.gate_history.len();
-        box_el = box_el.child(
-            Button::new("toggle_gate_history")
-                .ghost()
-                .label(fill(tr("Previous runs ({})"), &[&n.to_string()]))
-                .on_click(cx.listener(|v, _, _, cx| v.on_toggle_gate_history(cx))),
-        );
-        if board.expanded_gate_history {
-            box_el = box_el.children(card.gate_history.iter().rev().map(|h| {
-                div().text_xs().text_color(c.muted).child(Label::new(gate_summary(h, 0)))
-            }));
-        }
-    }
-    box_el
-}
-
-fn render_verdicts_section(card: &Card, dark: bool) -> impl IntoElement {
     let c = theme_colors(dark);
     div()
         .flex()
         .flex_col()
         .gap(px(8.0))
         .child(section_label(format!("{} ({})", tr("Agent review"), card.verdicts.len()), true, c))
-        .children(card.verdicts.iter().map(|v| {
-            let who = match &v.by {
-                Actor::Human => tr("You"),
-                Actor::Session { persona_id, .. } => persona_id.as_str(),
-            };
+        .children(card.verdicts.iter().enumerate().map(|(ix, v)| {
+            let who = actor_name(&v.by, personas).to_string();
             let tone = match v.verdict {
                 VerdictValue::PASS => Tone::Ok,
                 VerdictValue::FAIL => Tone::Err,
                 VerdictValue::BLOCKED => Tone::Warn,
             };
+            let cid = card.id.clone();
+            let reason = v.reason.clone();
             kit::card(c.surface2, 14.0, 14.0, false, c)
                 .gap(px(6.0))
-                .child(div().flex().items_center().gap(px(8.0)).child(pill(format!("{:?}", v.verdict), tone, PillSize::Small, c)).child(div().text_sm().text_color(c.muted).child(who.to_string())))
+                .child(div().flex().items_center().gap(px(8.0)).child(pill(format!("{:?}", v.verdict), tone, PillSize::Small, c)).child(div().text_sm().text_color(c.muted).child(who)))
                 .child(div().text_sm().text_color(c.fg).child(v.reason.clone()))
+                .children((v.verdict == VerdictValue::FAIL).then(|| {
+                    div()
+                        .id(("verdict_rule", ix))
+                        .cursor_pointer()
+                        .text_xs()
+                        .text_color(c.muted)
+                        .on_click(cx.listener(move |h, _, window, cx| h.on_make_rule(cid.clone(), reason.clone(), window, cx)))
+                        .child(tr("Turn into rule"))
+                }))
         }))
 }
 
-fn render_comments_section(card: &Card, dark: bool) -> impl IntoElement {
+fn render_comments_section<V: CardDetailHost>(
+    card: &Card,
+    personas: &[PersonaSummary],
+    dark: bool,
+    cx: &mut Context<V>,
+) -> impl IntoElement {
     let c = theme_colors(dark);
     div()
         .flex()
         .flex_col()
         .gap(px(8.0))
         .child(section_label(format!("{} ({})", tr("Comments"), card.comments.len()), true, c))
-        .children(card.comments.iter().map(|cm| kit::card(c.surface2, 14.0, 14.0, false, c).text_sm().text_color(c.fg).child(cm.text.clone())))
+        .children(card.comments.iter().enumerate().map(|(ix, cm)| {
+            let who = actor_name(&cm.by, personas).to_string();
+            let cid = card.id.clone();
+            let txt = cm.text.clone();
+            kit::card(c.surface2, 14.0, 14.0, false, c)
+                .gap(px(4.0))
+                .child(div().text_xs().text_color(c.muted).child(who))
+                .child(div().text_sm().text_color(c.fg).child(cm.text.clone()))
+                .child(
+                    div()
+                        .id(("comment_rule", ix))
+                        .cursor_pointer()
+                        .text_xs()
+                        .text_color(c.muted)
+                        .on_click(cx.listener(move |h, _, window, cx| h.on_make_rule(cid.clone(), txt.clone(), window, cx)))
+                        .child(tr("Turn into rule")),
+                )
+        }))
 }

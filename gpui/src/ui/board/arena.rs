@@ -8,7 +8,7 @@ use crate::ui::mascot::persona_mascot;
 use gpui_kit::base::Disableable;
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::label::Label;
-use gpui_kit::{div, px, Context, FontWeight, InteractiveElement, IntoElement, ParentElement, Styled};
+use gpui_kit::{div, px, Context, FontWeight, InteractiveElement, IntoElement, ParentElement, Styled, Window};
 
 pub trait ArenaHost: Sized + 'static {
     fn on_toggle_arena_picker(&mut self, open: bool, cx: &mut Context<Self>);
@@ -16,6 +16,7 @@ pub trait ArenaHost: Sized + 'static {
     fn on_start_arena(&mut self, card_id: String, cx: &mut Context<Self>);
     fn on_promote_attempt(&mut self, card_id: String, attempt_id: String, cx: &mut Context<Self>);
     fn on_discard_arena(&mut self, card_id: String, cx: &mut Context<Self>);
+    fn on_open_arena_session(&mut self, session_id: String, window: &mut Window, cx: &mut Context<Self>);
 }
 
 pub fn render_arena_section<V: ArenaHost>(
@@ -106,12 +107,27 @@ pub fn render_arena_section<V: ArenaHost>(
                     )
                     .child(div().text_xs().text_color(c.muted).child(Label::new(format!("{}{} · {}", gates_txt, diff_txt, a.branch))))
                     .children(a.reason.as_ref().map(|r| div().text_xs().text_color(c.muted).child(Label::new(r.clone()))))
-                    .children(open.then(|| {
-                        Button::new(gpui_kit::SharedString::from(format!("promote_{}", a.id)))
-                            .outline()
-                            .label(tr("Keep this one"))
-                            .on_click(cx.listener(move |v, _, _, cx| v.on_promote_attempt(cid.clone(), aid.clone(), cx)))
-                    }))
+                    .child({
+                        let sid = a.session_id.clone();
+                        div()
+                            .flex()
+                            .items_center()
+                            .gap(px(6.0))
+                            .child(
+                                Button::new(gpui_kit::SharedString::from(format!("arena_chat_{}", a.id)))
+                                    .ghost()
+                                    .label(tr("Open chat"))
+                                    .on_click(cx.listener(move |v, _, window, cx| {
+                                        v.on_open_arena_session(sid.clone(), window, cx);
+                                    })),
+                            )
+                            .children(open.then(|| {
+                                Button::new(gpui_kit::SharedString::from(format!("promote_{}", a.id)))
+                                    .outline()
+                                    .label(tr("Keep this one"))
+                                    .on_click(cx.listener(move |v, _, _, cx| v.on_promote_attempt(cid.clone(), aid.clone(), cx)))
+                            }))
+                    })
             }));
     }
 

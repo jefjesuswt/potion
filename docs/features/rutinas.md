@@ -22,7 +22,7 @@ Permitir crear, editar, pausar, borrar y ejecutar manualmente rutinas programada
 | 2 | Lista con rutinas | Con 1+ rutinas guardadas | `routines_list`, fila `routine_item_<id>` con nombre, persona, horario (`daily`/`weekly`/`interval`), `nextRunAt`, toggle `routine_toggle_<id>` y botón `routine_run_<id>` |
 | 3 | Pausada | Desactivar `routine_toggle_<id>` (`enabled = false`) | Indicador de pausada y `nextRunAt` vacío |
 | 4 | Crear / editar | Tocar `routine_new` o una rutina existente | Formulario `routine_editor` (nombre, proyecto, persona, horario, prompt) que guarda con `routine.save` |
-| 5 | Historial de corridas | Abrir historial de una rutina | `routine_runs_<id>` con estado (`running`/`success`/`error`), hora y enlace a `sessionId` si existe |
+| 5 | Historial de corridas | Abrir historial de una rutina | `routine_runs_<id>` con estado (`running`/`success`/`error`), hora y título de la sesión (o fecha y hora si no tiene título) clicable para abrirla |
 | 6 | Error | Fallo en `routine.save` o `routine.run` | `routines_error` con el detalle del hub |
 
 ## Fuera de alcance

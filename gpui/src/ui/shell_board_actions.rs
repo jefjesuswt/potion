@@ -1,29 +1,28 @@
-use crate::client::http::{fetch_bytes, http_base_of};
-use crate::protocol::board::{Card, CardStatus, EvidenceLink};
-use crate::protocol::board_requests::{
-    BoardGetPayload, CardArenaDiscardPayload, CardArenaPromotePayload, CardArenaStartPayload,
-    CardCommentPayload, CardCreatePayload, CardMovePayload, CardRerunGatePayload,
-    EvidenceLinkPayload,
-};
+//! ShellView handlers for Board-level actions (filters, card creation, selection, move, load).
+use crate::protocol::board::{Card, CardStatus};
+use crate::protocol::board_requests::{BoardGetPayload, CardCreatePayload, CardMovePayload};
 use crate::state::app_state::AppRoute;
-use crate::state::board_state::EvidencePreview;
-use crate::ui::board::arena::ArenaHost;
-use crate::ui::board::detail::CardDetailHost;
+use crate::state::board_state::{BoardFilter, MoveRejection};
 use crate::ui::board::tile::CardTileHost;
 use crate::ui::board::BoardHost;
 use crate::ui::shell::ShellView;
-use gpui_kit::component::input::InputState;
-use gpui_kit::{Context, Entity, Window};
+use gpui_kit::{Context, Window};
 use std::sync::Arc;
 
 impl BoardHost for ShellView {
-    fn on_set_board_filter(&mut self, filter: crate::state::board_state::BoardFilter, cx: &mut Context<Self>) {
+    fn on_set_board_filter(&mut self, filter: BoardFilter, cx: &mut Context<Self>) {
         self.state.board.filter = filter;
         cx.notify();
     }
 
-    fn new_card_title_input(&self) -> &Entity<InputState> {
-        &self.board_title_input
+    fn on_set_project_filter(&mut self, project: Option<String>, cx: &mut Context<Self>) {
+        self.state.board.project_filter = project;
+        cx.notify();
+    }
+
+    fn on_dismiss_move_rejection(&mut self, cx: &mut Context<Self>) {
+        self.state.board.move_rejection = None;
+        cx.notify();
     }
 
     fn on_refresh_board(&mut self, cx: &mut Context<Self>) {
@@ -32,29 +31,44 @@ impl BoardHost for ShellView {
 
     fn on_toggle_create_card(&mut self, open: bool, cx: &mut Context<Self>) {
         self.state.board.creating_card = open;
+        if open && self.state.board.new_card_project.is_none() {
+            self.state.board.new_card_project = self.state.board.project_filter.clone();
+        }
+        cx.notify();
+    }
+
+    fn on_select_new_card_project(&mut self, dir: String, cx: &mut Context<Self>) {
+        self.state.board.new_card_project = Some(dir);
         cx.notify();
     }
 
     fn on_create_card(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let title = self.board_title_input.read(cx).value().to_string();
+        let title = self.board_inputs.title.read(cx).value().to_string();
         if title.trim().is_empty() {
             return;
         }
+        let body = self.board_inputs.body.read(cx).value().to_string();
         let project_dir = self
             .state
-            .active_session()
-            .map(|s| s.project_dir.clone())
-            .filter(|d| !d.is_empty())
+            .board
+            .new_card_project
+            .clone()
+            .or_else(|| self.state.board.project_filter.clone())
+            .or_else(|| self.state.active_session().map(|s| s.project_dir.clone()).filter(|d| !d.is_empty()))
             .or_else(|| self.state.board.cards.first().map(|c| c.project_dir.clone()))
+            .or_else(|| self.state.recent_folders().into_iter().next())
             .unwrap_or_else(|| ".".to_string());
-        self.board_title_input.update(cx, |s, cx| s.set_value("", window, cx));
+        self.board_inputs.title.update(cx, |s, cx| s.set_value("", window, cx));
+        self.board_inputs.body.update(cx, |s, cx| s.set_value("", window, cx));
         self.state.board.creating_card = false;
         let client = Arc::clone(&self.client);
         cx.spawn(async move |this, cx| {
-            let payload = CardCreatePayload { project_dir, title, body: String::new(), feature: None };
+            let payload = CardCreatePayload { project_dir, title, body, feature: None };
             if let Ok(card) = client.call::<_, Card>("card.create", &payload).await {
                 let _ = this.update(cx, |v, cx| {
+                    let id = card.id.clone();
                     v.state.board.upsert_card(card);
+                    v.state.board.select_card(Some(id));
                     cx.notify();
                 });
             }
@@ -66,6 +80,7 @@ impl BoardHost for ShellView {
 
 impl CardTileHost for ShellView {
     fn on_select_card(&mut self, card_id: String, cx: &mut Context<Self>) {
+        self.state.board.move_rejection = None;
         self.state.board.select_card(Some(card_id));
         cx.notify();
     }
@@ -80,71 +95,38 @@ impl CardTileHost for ShellView {
     }
 }
 
-impl CardDetailHost for ShellView {
-    fn comment_input(&self) -> &Entity<InputState> {
-        &self.board_comment_input
-    }
-
-    fn on_close_detail(&mut self, cx: &mut Context<Self>) {
-        self.state.board.select_card(None);
-        cx.notify();
-    }
-
-    fn on_move_card(&mut self, card_id: String, to: CardStatus, cx: &mut Context<Self>) {
-        let client = Arc::clone(&self.client);
-        cx.spawn(async move |this, cx| {
-            let payload = CardMovePayload { card_id, to, reason: None };
-            if let Ok(card) = client.call::<_, Card>("card.move", &payload).await {
-                let _ = this.update(cx, |v, cx| {
-                    v.state.board.upsert_card(card);
-                    cx.notify();
-                });
-            }
-        })
-        .detach();
-    }
-
-    fn on_rerun_gate(&mut self, card_id: String, gate: String, cx: &mut Context<Self>) {
-        let client = Arc::clone(&self.client);
-        cx.spawn(async move |this, cx| {
-            let payload = CardRerunGatePayload { card_id, gate };
-            if let Ok(card) = client.call::<_, Card>("card.rerunGate", &payload).await {
-                let _ = this.update(cx, |v, cx| {
-                    v.state.board.upsert_card(card);
-                    cx.notify();
-                });
-            }
-        })
-        .detach();
-    }
-
-    fn on_toggle_gate_history(&mut self, cx: &mut Context<Self>) {
-        self.state.board.expanded_gate_history = !self.state.board.expanded_gate_history;
-        cx.notify();
-    }
-
-    fn on_open_evidence(&mut self, card_id: String, evidence_id: String, name: String, cx: &mut Context<Self>) {
-        let Some(ep) = self.client.current_endpoint() else { return };
-        let base = http_base_of(&ep.url);
-        self.state.board.evidence_error = None;
-        self.state.board.evidence_preview = None;
+impl ShellView {
+    pub fn send_card_move(
+        &mut self,
+        card_id: String,
+        to: CardStatus,
+        reason: Option<String>,
+        cx: &mut Context<Self>,
+    ) {
+        self.state.board.move_rejection = None;
+        let title = self
+            .state
+            .board
+            .cards
+            .iter()
+            .find(|c| c.id == card_id)
+            .map(|c| c.title.clone())
+            .unwrap_or_default();
         cx.notify();
         let client = Arc::clone(&self.client);
         cx.spawn(async move |this, cx| {
-            let link = client
-                .call::<_, EvidenceLink>("evidence.link", &EvidenceLinkPayload { card_id, evidence_id })
-                .await;
-            let outcome = match link {
-                Ok(l) => {
-                    let full_url = format!("{base}{}", l.path);
-                    smol::unblock(move || fetch_bytes(&full_url)).await
-                }
-                Err(e) => Err(e.to_string()),
-            };
+            let payload = CardMovePayload { card_id, to, reason };
+            let res = client.call::<_, Card>("card.move", &payload).await;
             let _ = this.update(cx, |v, cx| {
-                match outcome {
-                    Ok(bytes) => v.state.board.evidence_preview = Some(EvidencePreview::from_bytes(name, bytes)),
-                    Err(e) => v.state.board.evidence_error = Some(e),
+                match res {
+                    Ok(card) => v.state.board.upsert_card(card),
+                    Err(e) => {
+                        v.state.board.move_rejection = Some(MoveRejection {
+                            card_title: title,
+                            to,
+                            message: e.to_string(),
+                        });
+                    }
                 }
                 cx.notify();
             });
@@ -152,88 +134,6 @@ impl CardDetailHost for ShellView {
         .detach();
     }
 
-    fn on_add_comment(&mut self, card_id: String, window: &mut Window, cx: &mut Context<Self>) {
-        let text = self.board_comment_input.read(cx).value().to_string();
-        if text.trim().is_empty() {
-            return;
-        }
-        self.board_comment_input.update(cx, |s, cx| s.set_value("", window, cx));
-        let client = Arc::clone(&self.client);
-        cx.spawn(async move |this, cx| {
-            if let Ok(card) = client.call::<_, Card>("card.comment", &CardCommentPayload { card_id, text }).await {
-                let _ = this.update(cx, |v, cx| {
-                    v.state.board.upsert_card(card);
-                    cx.notify();
-                });
-            }
-        })
-        .detach();
-    }
-}
-
-impl ArenaHost for ShellView {
-    fn on_toggle_arena_picker(&mut self, open: bool, cx: &mut Context<Self>) {
-        self.state.board.arena_picker_open = open;
-        cx.notify();
-    }
-
-    fn on_toggle_arena_persona(&mut self, persona_id: String, cx: &mut Context<Self>) {
-        let set = &mut self.state.board.arena_selected_personas;
-        if !set.remove(&persona_id) {
-            set.insert(persona_id);
-        }
-        cx.notify();
-    }
-
-    fn on_start_arena(&mut self, card_id: String, cx: &mut Context<Self>) {
-        let persona_ids: Vec<String> = self.state.board.arena_selected_personas.iter().cloned().collect();
-        if !(2..=3).contains(&persona_ids.len()) {
-            return;
-        }
-        self.state.board.arena_picker_open = false;
-        let client = Arc::clone(&self.client);
-        cx.spawn(async move |this, cx| {
-            let payload = CardArenaStartPayload { card_id, persona_ids, judge_persona_id: None };
-            if let Ok(card) = client.call::<_, Card>("card.arena.start", &payload).await {
-                let _ = this.update(cx, |v, cx| {
-                    v.state.board.upsert_card(card);
-                    cx.notify();
-                });
-            }
-        })
-        .detach();
-    }
-
-    fn on_promote_attempt(&mut self, card_id: String, attempt_id: String, cx: &mut Context<Self>) {
-        let client = Arc::clone(&self.client);
-        cx.spawn(async move |this, cx| {
-            let payload = CardArenaPromotePayload { card_id, attempt_id };
-            if let Ok(card) = client.call::<_, Card>("card.arena.promote", &payload).await {
-                let _ = this.update(cx, |v, cx| {
-                    v.state.board.upsert_card(card);
-                    cx.notify();
-                });
-            }
-        })
-        .detach();
-    }
-
-    fn on_discard_arena(&mut self, card_id: String, cx: &mut Context<Self>) {
-        let client = Arc::clone(&self.client);
-        cx.spawn(async move |this, cx| {
-            let payload = CardArenaDiscardPayload { card_id };
-            if let Ok(card) = client.call::<_, Card>("card.arena.discard", &payload).await {
-                let _ = this.update(cx, |v, cx| {
-                    v.state.board.upsert_card(card);
-                    cx.notify();
-                });
-            }
-        })
-        .detach();
-    }
-}
-
-impl ShellView {
     pub fn load_board(&self, cx: &mut Context<Self>) {
         let client = Arc::clone(&self.client);
         cx.spawn(async move |this, cx| {

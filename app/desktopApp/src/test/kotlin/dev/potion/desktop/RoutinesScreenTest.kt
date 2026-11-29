@@ -29,6 +29,8 @@ import dev.potion.shared.protocol.RoutineRunsPayload
 import dev.potion.shared.protocol.RoutineSavePayload
 import dev.potion.shared.protocol.RoutineSchedule
 import dev.potion.shared.protocol.RoutineTrigger
+import dev.potion.shared.protocol.SessionState
+import dev.potion.shared.protocol.SessionSummary
 import dev.potion.ui.routines.RoutinesScreen
 import dev.potion.ui.theme.PotionTheme
 import kotlinx.coroutines.CoroutineScope
@@ -230,5 +232,40 @@ class RoutinesScreenTest {
 
         assertEquals(listOf("rt-1"), hub.deletedIds)
         onNodeWithText("No routines yet").assertIsDisplayed()
+    }
+
+    @Test fun historialMuestraTituloDeSesionORunEnVezDelId() = runComposeUiTest {
+        val hub = FakeRoutinesHub(listOf(sampleRoutine))
+        // 2026-11-28 09:05 UTC
+        val ts = 1_795_856_700_000L
+        hub.runsByRoutine["rt-1"] = listOf(
+            RoutineRun("run-titled", "rt-1", "s-raw-1", RoutineTrigger.Schedule, RoutineRunStatus.Success, ts),
+            RoutineRun("run-untitled", "rt-1", "s-raw-2", RoutineTrigger.Manual, RoutineRunStatus.Success, ts),
+        )
+        val sessions = listOf(
+            SessionSummary("s-raw-1", "ada", "/code/potion", "Ada · Audit blocked cards", SessionState.Idle, createdAt = ts, updatedAt = ts),
+            SessionSummary("s-raw-2", "ada", "/code/potion", "", SessionState.Idle, createdAt = ts, updatedAt = ts),
+        )
+        val opened = mutableListOf<String>()
+        val repo = RoutineRepository(hub, CoroutineScope(Dispatchers.Unconfined))
+
+        setContent {
+            PotionTheme(dark = true) {
+                Box(Modifier.size(960.dp, 640.dp)) {
+                    RoutinesScreen(repo, personas, sessions = sessions, onOpenSession = { opened += it })
+                }
+            }
+        }
+        waitForIdle()
+        onNodeWithTag("routine_runs_toggle_rt-1").performClick()
+        waitForIdle()
+
+        onNodeWithText("Audit blocked cards").assertIsDisplayed()
+        onNodeWithText("Run").assertIsDisplayed()
+        onNodeWithText("s-raw-1", substring = true).assertDoesNotExist()
+        onNodeWithText("s-raw-2", substring = true).assertDoesNotExist()
+
+        onNodeWithText("Audit blocked cards").performClick()
+        assertEquals(listOf("s-raw-1"), opened)
     }
 }

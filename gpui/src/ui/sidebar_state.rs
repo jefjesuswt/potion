@@ -27,6 +27,10 @@ impl SidebarUi {
         });
         Self { search, expanded: HashSet::new(), plus_open: false, nav_open: false, nav_closed_at: None, _sub: sub }
     }
+
+    pub fn refresh_placeholders<V: 'static>(&self, window: &mut Window, cx: &mut Context<V>) {
+        self.search.update(cx, |s, cx| s.set_placeholder(tr("Search"), window, cx));
+    }
 }
 
 /// One persona with its sessions, newest first (Compose `PersonaGroup`).

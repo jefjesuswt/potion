@@ -30,6 +30,10 @@ impl BrowserUi {
         });
         Self { url, panel: ScreenUi::new(cx), viewer: ScreenUi::new(cx), _sub: sub }
     }
+
+    pub fn refresh_placeholders(&self, window: &mut Window, cx: &mut Context<ShellView>) {
+        self.url.update(cx, |s, cx| s.set_placeholder(tr("Address or search"), window, cx));
+    }
 }
 
 impl BrowserHost for ShellView {

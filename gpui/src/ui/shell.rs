@@ -5,15 +5,16 @@ use crate::protocol::models::NoticeLevel;
 use crate::protocol::requests::SessionsListPayload;
 use crate::state::app_state::AppState;
 use crate::state::services_state::HubOp;
+use crate::ui::board::inputs::BoardInputs;
 use crate::ui::chat::composer::ComposerState;
+use crate::ui::chat::stick_to_bottom::StickToBottom;
 use crate::ui::debates::DebateDraftState;
 use crate::ui::phase4_inputs::Phase4Inputs;
 use crate::ui::plan::PlanInputs;
 use crate::ui::sidebar_state::SidebarUi;
-use gpui_kit::component::input::InputState;
 use gpui_kit::component::notification::Notification;
 use gpui_kit::component::WindowExt;
-use gpui_kit::{AppContext, Context, Entity, FocusHandle, Subscription, Window};
+use gpui_kit::{Context, FocusHandle, Subscription, Window};
 use std::sync::Arc;
 
 /// Main application view (Phase 2): resizable 3-pane layout + connection status & presence.
@@ -21,9 +22,9 @@ pub struct ShellView {
     pub client: Arc<HubClient>,
     pub state: AppState,
     pub composer: ComposerState,
+    pub chat_scroll: StickToBottom,
     pub debate_draft: DebateDraftState,
-    pub board_title_input: Entity<InputState>,
-    pub board_comment_input: Entity<InputState>,
+    pub board_inputs: BoardInputs,
     pub phase4_inputs: Phase4Inputs,
     pub plan_inputs: PlanInputs,
     pub sidebar: SidebarUi,
@@ -32,6 +33,7 @@ pub struct ShellView {
     pub question_inputs: crate::ui::chat::question_inputs::QuestionInputs,
     pub expanded_tools: std::collections::HashSet<String>,
     pub browser_ui: crate::ui::shell_browser_actions::BrowserUi,
+    last_lang: crate::i18n::Lang,
     _activation_sub: Subscription,
     _appearance_sub: Subscription,
 }
@@ -54,8 +56,12 @@ impl ShellView {
                         view.state.services.hub_op = None;
                         view.state.services.error = None;
                         view.refresh_on_connect(cx);
-                    } else if is_disconnected && view.state.services.hub_op == Some(HubOp::Stopping) {
-                        view.state.services.hub_op = None;
+                    } else {
+                        view.state.services.search = None;
+                        view.state.services.search_busy = false;
+                        if is_disconnected && view.state.services.hub_op == Some(HubOp::Stopping) {
+                            view.state.services.hub_op = None;
+                        }
                     }
                     cx.notify();
                 });
@@ -114,8 +120,7 @@ impl ShellView {
 
         let composer = ComposerState::new(window, cx);
         let debate_draft = DebateDraftState::new(window, cx);
-        let board_title_input = cx.new(|cx| InputState::new(window, cx).placeholder(tr("Card title…")));
-        let board_comment_input = cx.new(|cx| InputState::new(window, cx).placeholder(tr("Add a comment…")));
+        let board_inputs = BoardInputs::new(window, cx);
         let phase4_inputs = Phase4Inputs::new(window, cx);
         let plan_inputs = PlanInputs::new(window, cx);
         // "System" theme: follow the OS while the app runs.
@@ -131,9 +136,9 @@ impl ShellView {
             client,
             state: AppState::new(initial.clone()),
             composer,
+            chat_scroll: StickToBottom::default(),
             debate_draft,
-            board_title_input,
-            board_comment_input,
+            board_inputs,
             phase4_inputs,
             plan_inputs,
             sidebar: SidebarUi::new(window, cx),
@@ -142,6 +147,7 @@ impl ShellView {
             question_inputs: Default::default(),
             expanded_tools: Default::default(),
             browser_ui: crate::ui::shell_browser_actions::BrowserUi::new(window, cx),
+            last_lang: crate::i18n::lang(),
             _activation_sub: activation_sub,
             _appearance_sub: appearance_sub,
         };
@@ -152,6 +158,22 @@ impl ShellView {
             view.refresh_on_connect(cx);
         }
         view
+    }
+
+    pub fn sync_language_placeholders(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let current = crate::i18n::lang();
+        if self.last_lang == current {
+            return;
+        }
+        self.last_lang = current;
+        self.sidebar.refresh_placeholders(window, cx);
+        self.composer.refresh_placeholders(window, cx);
+        self.debate_draft.refresh_placeholders(window, cx);
+        self.board_inputs.refresh_placeholders(window, cx);
+        self.phase4_inputs.refresh_placeholders(window, cx);
+        self.plan_inputs.refresh_placeholders(window, cx);
+        self.question_inputs.refresh_placeholders(window, cx);
+        self.browser_ui.refresh_placeholders(window, cx);
     }
 
     pub fn configure_local_services(

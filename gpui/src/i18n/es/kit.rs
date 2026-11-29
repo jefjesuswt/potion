@@ -45,7 +45,8 @@ pub const ENTRIES: &[(&str, &str)] = &[
     ("Working…", "Trabajando…"),
     ("daily", "diaria"),
     ("done", "hecho"),
-    ("expires {}", "expira {}"),
+    ("expired", "caducado"),
+    ("expires in {}", "caduca en {}"),
     ("interval", "intervalo"),
     ("weekly", "semanal"),
     // Settings → Knowledge (docs/features/conocimiento.md)
@@ -61,6 +62,8 @@ pub const ENTRIES: &[(&str, &str)] = &[
     ("USER.md exceeds {} characters.", "USER.md supera los {} caracteres."),
     ("MEMORY.md saved.", "MEMORY.md guardado."),
     ("USER.md saved.", "USER.md guardado."),
+    ("Replaces 1 line", "Reemplaza 1 línea"),
+    ("Replaces {} lines", "Reemplaza {} líneas"),
     // Send modes & expandable tool results
     ("Send now (steer)", "Enviar ya (redirigir)"),
     ("Send when the turn ends", "Enviar al terminar el turno"),
