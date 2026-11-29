@@ -51,11 +51,11 @@ import dev.potion.ui.sessions.PersonaGroup
 import dev.potion.ui.sessions.SessionList
 import dev.potion.ui.sessions.filterGroups
 import dev.potion.ui.settings.HubInfo
+import dev.potion.ui.settings.KnowledgeAccess
 import dev.potion.ui.settings.PermissionsScreen
 import dev.potion.ui.settings.SettingsPane
 import dev.potion.ui.settings.SettingsSection
 import dev.potion.ui.settings.SettingsSectionContent
-import dev.potion.ui.settings.UserProfileAccess
 import dev.potion.ui.theme.Potion
 import dev.potion.ui.theme.PotionTheme
 import java.io.File
@@ -154,7 +154,7 @@ class DesktopParityTest {
                                     SettingsPane(start) { section ->
                                         SettingsSectionContent(
                                             section, personas, models, HubInfo("ws://127.0.0.1:7317/ws", ConnectionState.Connected("0.11.0")),
-                                            UserProfileAccess({ "" }, {}),
+                                            KnowledgeAccess({ "" }, {}),
                                             onEditPersona = { editedPersonaId = it.id },
                                             onNewPersona = { newPersonaClicked = true; showNewPersona = true },
                                         )

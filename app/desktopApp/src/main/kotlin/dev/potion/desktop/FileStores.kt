@@ -1,6 +1,8 @@
 package dev.potion.desktop
 
 import dev.potion.shared.EndpointStore
+import dev.potion.shared.ThemeMode
+import dev.potion.shared.ThemeStore
 import dev.potion.shared.client.HubEndpoint
 import dev.potion.shared.client.SeqStore
 import kotlinx.serialization.Serializable
@@ -32,6 +34,11 @@ class FileSeqStore(private val file: File) : SeqStore {
         cached = seq
         writePrivate(file, seq.toString())
     }
+}
+
+class FileThemeStore(private val file: File) : ThemeStore {
+    override fun load(): ThemeMode = ThemeMode.fromCode(runCatching { file.readText() }.getOrNull())
+    override fun save(mode: ThemeMode) = writePrivate(file, mode.code)
 }
 
 internal fun writePrivate(file: File, text: String) {

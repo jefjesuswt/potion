@@ -54,9 +54,13 @@ class PotionGraph(
     files: HubFiles = KtorHubFiles(),
     pairingHttp: PairingHttp = KtorPairingHttp(),
     val scope: CoroutineScope = CoroutineScope(SupervisorJob()),
+    private val themeStore: ThemeStore = InMemoryThemeStore(),
 ) {
     private val _endpoint = MutableStateFlow(endpoints.load())
     val endpoint: StateFlow<HubEndpoint?> = _endpoint.asStateFlow()
+
+    private val _theme = MutableStateFlow(themeStore.load())
+    val theme: StateFlow<ThemeMode> = _theme.asStateFlow()
 
     val hub = HubClient(socket, endpoint, seqStore, scope)
     val personas = PersonaRepository(hub, scope)
@@ -98,6 +102,11 @@ class PotionGraph(
     fun unpair() {
         endpoints.clear()
         _endpoint.value = null
+    }
+
+    fun setTheme(mode: ThemeMode) {
+        themeStore.save(mode)
+        _theme.value = mode
     }
 
     fun close() = scope.cancel()

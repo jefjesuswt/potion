@@ -15,6 +15,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.potion.shared.ThemeMode
 import dev.potion.ui.resources.Res
 import dev.potion.ui.resources.inter_variable
 import dev.potion.ui.resources.jetbrains_mono
@@ -37,6 +38,10 @@ object Potion {
 
 @Composable
 fun monoFamily() = FontFamily(Font(Res.font.jetbrains_mono))
+
+@Composable
+fun PotionTheme(mode: ThemeMode, content: @Composable () -> Unit) =
+    PotionTheme(dark = mode.isDark(isSystemInDarkTheme()), content = content)
 
 @Composable
 fun PotionTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {

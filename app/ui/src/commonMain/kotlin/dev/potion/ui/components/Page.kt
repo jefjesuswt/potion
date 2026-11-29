@@ -2,6 +2,7 @@ package dev.potion.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,7 +24,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -104,16 +109,27 @@ fun SettingSwitch(checked: Boolean) {
     )
 }
 
-/** Opciones en segmentos (p. ej. el tema), de solo lectura. */
+/** Opciones en segmentos (p. ej. el tema). Sin [onSelect], es de solo lectura. */
 @Composable
-fun SettingChoices(options: List<String>, selected: String) {
+fun SettingChoices(
+    options: List<String>,
+    selected: String,
+    onSelect: ((String) -> Unit)? = null,
+    tagPrefix: String? = null,
+) {
     val c = Potion.colors
     Row(Modifier.background(c.surface3, PotionShapes.sm).padding(3.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         options.forEach { o ->
             val on = o == selected
             Text(
                 o, style = MaterialTheme.typography.labelMedium, color = if (on) c.fg else c.muted,
-                modifier = Modifier.then(if (on) Modifier.background(c.surface, PotionShapes.xs) else Modifier).padding(horizontal = 10.dp, vertical = 4.dp),
+                modifier = Modifier
+                    .then(if (tagPrefix != null) Modifier.testTag("${tagPrefix}_${o.lowercase()}") else Modifier)
+                    .clip(PotionShapes.xs)
+                    .then(if (on) Modifier.background(c.surface, PotionShapes.xs) else Modifier)
+                    .then(if (onSelect != null) Modifier.clickable(role = Role.RadioButton) { onSelect(o) } else Modifier)
+                    .semantics { this.selected = on }
+                    .padding(horizontal = 10.dp, vertical = 4.dp),
             )
         }
     }

@@ -23,11 +23,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import dev.potion.ui.components.PotionSnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
@@ -43,7 +41,6 @@ import dev.potion.shared.client.ConnectionState
 import dev.potion.shared.protocol.PersonaSummary
 import dev.potion.ui.chat.ChatDeps
 import androidx.compose.runtime.produceState
-import androidx.compose.foundation.layout.size
 import dev.potion.ui.components.LocalActions
 import dev.potion.ui.components.EmptyState
 import dev.potion.ui.components.PrimaryPill
@@ -75,7 +72,8 @@ import dev.potion.ui.debate.filterDebates
 /** Raíz de la UI, común a Android y escritorio. [defaultHubUrl] sugiere la URL al emparejar. */
 @Composable
 fun PotionApp(graph: PotionGraph, defaultHubUrl: String = "ws://127.0.0.1:7317/ws") {
-    PotionTheme {
+    val theme by graph.theme.collectAsState()
+    PotionTheme(theme) {
         val snackbar = remember { SnackbarHostState() }
         val actions = rememberActionRunner(snackbar)
         val connection by graph.hub.connection.collectAsState()
@@ -270,7 +268,7 @@ private fun Workspace(graph: PotionGraph, connection: ConnectionState) {
         }
         settingsAt?.let {
             SettingsRoute(
-                graph, personas, models, connection, it,
+                graph, personas, sessions, models, connection, it,
                 onEditPersona = { p -> settingsAt = null; drawer = SideDrawer.Persona(p.id) },
                 onNewPersona = { settingsAt = null; drawer = SideDrawer.Persona(null) },
                 onDismiss = { settingsAt = null },

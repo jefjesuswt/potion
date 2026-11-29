@@ -23,6 +23,7 @@ Primera versión empaquetada (0.1.0). Recoge todo lo hecho hasta ahora:
 - Versión única 0.1.0 (`VERSION`), este CHANGELOG y su comprobación en `invariants`.
 - Hook `pre-push` con los gates rápidos (`git config core.hooksPath .githooks`).
 - GPUI: nueva sesión eligiendo carpeta (recientes o diálogo del sistema), acciones del tablero en el detalle de la tarjeta (mover, asignar, Arena) y visor de evidencia con imágenes en grande y logs.
+- Android: Ajustes → Knowledge completo (memoria por persona y aprendizajes por revisar), botón Forward en el navegador y tema System/Light/Dark que se guarda.
 
 ### Fixed
 - Guardar una persona o su MEMORY.md desde GPUI ya no falla con `invalid_payload`.

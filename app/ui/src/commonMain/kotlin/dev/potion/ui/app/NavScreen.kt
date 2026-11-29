@@ -13,17 +13,17 @@ import dev.potion.shared.protocol.SessionSummary
 import dev.potion.ui.board.BoardDeps
 import dev.potion.ui.board.BoardRoute
 import dev.potion.ui.components.LocalActions
+import dev.potion.shared.protocol.MemoryProposalDecision
 import dev.potion.shared.protocol.ModelOption
 import dev.potion.ui.pairing.PairDeviceDialog
 import dev.potion.ui.routines.RoutinesScreen
 import dev.potion.ui.settings.HubInfo
+import dev.potion.ui.settings.KnowledgeAccess
 import dev.potion.ui.settings.PermissionsScreen
 import dev.potion.ui.settings.SettingsDialog
 import dev.potion.ui.settings.SettingsPane
 import dev.potion.ui.settings.SettingsSection
 import dev.potion.ui.settings.SettingsSectionContent
-import dev.potion.ui.settings.UserProfileAccess
-import androidx.compose.runtime.remember
 
 /** La pantalla de cada sección del pie del sidebar. */
 @Composable
@@ -77,14 +77,15 @@ internal fun NavScreen(
         }
         NavItem.Evals, NavItem.Skills, NavItem.Settings -> {
             val endpoint by graph.endpoint.collectAsState()
-            val user = remember(graph) { UserProfileAccess(graph.personas::userProfile, graph.personas::saveUserProfile) }
+            val theme by graph.theme.collectAsState()
+            val knowledge = rememberKnowledgeAccess(graph, sessions)
             val start = item.settingsSection() ?: SettingsSection.General
             var showPair by remember { mutableStateOf(false) }
             SettingsPane(start) { section ->
                 SettingsSectionContent(
                     section, personas, models,
                     HubInfo(endpoint?.url, connection, onSwitchHub = graph::unpair, onPairDevice = { showPair = true }),
-                    user, onEditPersona, onNewPersona,
+                    knowledge, theme, graph::setTheme, onEditPersona, onNewPersona,
                 )
             }
             if (showPair) {
@@ -106,6 +107,7 @@ internal fun NavItem.settingsSection(): SettingsSection? = when (this) {
 internal fun SettingsRoute(
     graph: PotionGraph,
     personas: List<PersonaSummary>,
+    sessions: List<SessionSummary>,
     models: List<ModelOption>,
     connection: ConnectionState,
     start: SettingsSection,
@@ -114,16 +116,40 @@ internal fun SettingsRoute(
     onDismiss: () -> Unit,
 ) {
     val endpoint by graph.endpoint.collectAsState()
-    val user = remember(graph) { UserProfileAccess(graph.personas::userProfile, graph.personas::saveUserProfile) }
+    val theme by graph.theme.collectAsState()
+    val knowledge = rememberKnowledgeAccess(graph, sessions)
     var showPair by remember { mutableStateOf(false) }
     SettingsDialog(start, onDismiss) { section ->
         SettingsSectionContent(
             section, personas, models,
             HubInfo(endpoint?.url, connection, onSwitchHub = { onDismiss(); graph.unpair() }, onPairDevice = { showPair = true }),
-            user, onEditPersona, onNewPersona,
+            knowledge, theme, graph::setTheme, onEditPersona, onNewPersona,
         )
     }
     if (showPair) {
         PairDeviceDialog(endpoint?.token, graph.pairing::info) { showPair = false }
+    }
+}
+
+@Composable
+private fun rememberKnowledgeAccess(graph: PotionGraph, sessions: List<SessionSummary>): KnowledgeAccess {
+    val reflectSessionId = sessions.maxByOrNull { it.updatedAt }?.id
+    return remember(graph, reflectSessionId) {
+        KnowledgeAccess(
+            loadUser = graph.personas::userProfile,
+            saveUser = graph.personas::saveUserProfile,
+            loadPersona = graph.personas::profile,
+            savePersona = { profile -> graph.personas.save(profile, create = false) },
+            proposals = graph.memoryProposals.proposals,
+            resolveProposal = { id, decision ->
+                graph.memoryProposals.resolve(id, decision).also {
+                    if (decision == MemoryProposalDecision.Approve) runCatching { graph.personas.refresh() }
+                }
+            },
+            reflect = {
+                val sid = reflectSessionId ?: error("Open a session with some activity to look for learnings.")
+                graph.memoryProposals.reflect(sid)
+            },
+        )
     }
 }

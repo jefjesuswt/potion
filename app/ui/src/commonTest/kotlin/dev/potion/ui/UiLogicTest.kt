@@ -22,8 +22,13 @@ import dev.potion.ui.board.takesVerdict
 import dev.potion.ui.app.NavItem
 import dev.potion.ui.app.settingsSection
 import dev.potion.ui.chat.resetsIn
+import dev.potion.shared.client.HubError
+import dev.potion.ui.components.Tone
 import dev.potion.ui.settings.SettingsSection
+import dev.potion.ui.settings.compactionNotice
 import dev.potion.ui.settings.filterSections
+import dev.potion.ui.settings.isMemoryFullError
+import dev.potion.ui.settings.knowledgeUsageTone
 import dev.potion.ui.persona.personaId
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -230,8 +235,30 @@ class UiLogicTest {
         assertEquals(listOf(SettingsSection.Personas), filterSections("mascot"))
         assertEquals(listOf(SettingsSection.Providers), filterSections("opencode"))
         assertEquals(listOf(SettingsSection.General), filterSections("Dark"))
+        assertEquals(listOf(SettingsSection.Knowledge), filterSections("learnings"))
+        assertEquals(SettingsSection.General, SettingsSection.entries[0])
+        assertEquals(SettingsSection.Knowledge, SettingsSection.entries[1])
+        assertTrue(SettingsSection.entries.none { it.label == "You" })
+        assertTrue(NavItem.entries.none { it.label == "Memory" })
+        assertTrue(NavItem.entries.any { it == NavItem.Routines })
         assertEquals(SettingsSection.Evals, NavItem.Evals.settingsSection())
         assertEquals(null, NavItem.Permissions.settingsSection())
+    }
+
+    @Test fun conocimientoCalculaUsoErroresYCompactacion() {
+        assertEquals(Tone.Info, knowledgeUsageTone(1000, 2200))
+        assertEquals(Tone.Info, knowledgeUsageTone(1870, 2200))
+        assertEquals(Tone.Warn, knowledgeUsageTone(1871, 2200))
+        assertEquals(Tone.Err, knowledgeUsageTone(2201, 2200))
+
+        assertTrue(isMemoryFullError(HubError("memory_full", "full")))
+        assertTrue(isMemoryFullError(IllegalStateException("MEMORY.md is full (max 2200 chars).")))
+        assertTrue(isMemoryFullError(IllegalStateException("MEMORY_MAX")))
+        assertTrue(!isMemoryFullError(IllegalStateException("network timeout")))
+
+        assertEquals(null, compactionNotice(emptyList()))
+        assertEquals("Replaces 1 line", compactionNotice(listOf("- old")))
+        assertEquals("Replaces 2 lines", compactionNotice(listOf("- a", "- b")))
     }
 
     @Test fun idDeUnaPersonaNuevaSaleDeSuNombre() {

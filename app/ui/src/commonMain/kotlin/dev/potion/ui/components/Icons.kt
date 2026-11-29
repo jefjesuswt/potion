@@ -14,7 +14,9 @@ object PotionIcons {
     val Stop = filled("stop", "M7 7h10v10H7z")
     val Plus = stroke("plus", "M12 5v14 M5 12h14")
     val Back = stroke("back", "M15 5l-7 7 7 7")
+    val Forward = stroke("forward", "M9 5l7 7-7 7")
     val ChevronDown = stroke("chevron-down", "M6 9l6 6 6-6")
+    val ChevronUp = stroke("chevron-up", "M6 15l6-6 6 6")
     val ChevronRight = stroke("chevron-right", "M9 6l6 6-6 6")
     val Check = stroke("check", "M5 12l5 5 9-10")
     val Bell = stroke("bell", "M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z M10 20a2 2 0 0 0 4 0")
@@ -47,6 +49,7 @@ object PotionIcons {
     val Edit = stroke("edit", "M4 20h4l10.5-10.5a1.5 1.5 0 0 0-4-4L4 16v4z M13.5 6.5l4 4")
     val Copy = stroke("copy", "M9 9h10a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V11a2 2 0 0 1 2-2z M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1")
     val Clock = stroke("clock", "M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0 M12 7v5l3 2")
+    val Brain = stroke("brain", "M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z")
 
     private fun stroke(name: String, d: String) = ImageVector.Builder(name, 24.dp, 24.dp, 24f, 24f).apply {
         addPath(

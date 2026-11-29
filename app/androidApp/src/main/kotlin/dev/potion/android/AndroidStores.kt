@@ -5,6 +5,8 @@ import android.content.SharedPreferences
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
 import dev.potion.shared.EndpointStore
+import dev.potion.shared.ThemeMode
+import dev.potion.shared.ThemeStore
 import dev.potion.shared.client.HubEndpoint
 import dev.potion.shared.client.SeqStore
 
@@ -38,5 +40,13 @@ class PrefsSeqStore(context: Context) : SeqStore {
     override fun load(): Long? = prefs.getLong("lastSeq", -1).takeIf { it >= 0 }
     override fun save(seq: Long) {
         prefs.edit().putLong("lastSeq", seq).apply()
+    }
+}
+
+class PrefsThemeStore(context: Context) : ThemeStore {
+    private val prefs = context.getSharedPreferences("potion-prefs", Context.MODE_PRIVATE)
+    override fun load(): ThemeMode = ThemeMode.fromCode(prefs.getString("theme", null))
+    override fun save(mode: ThemeMode) {
+        prefs.edit().putString("theme", mode.code).apply()
     }
 }

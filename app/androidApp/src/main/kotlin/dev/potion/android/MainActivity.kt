@@ -1,12 +1,18 @@
 package dev.potion.android
 
+import android.graphics.Color
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import dev.potion.ui.app.PotionApp
 
 class MainActivity : ComponentActivity() {
@@ -19,7 +25,15 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         requestLocalNetworkIfNeeded()
-        setContent { PotionApp(graph, defaultHubUrl = "ws://100.") }
+        setContent {
+            val theme by graph.theme.collectAsState()
+            val dark = theme.isDark(isSystemInDarkTheme())
+            SideEffect {
+                val style = if (dark) SystemBarStyle.dark(Color.TRANSPARENT) else SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+                enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+            }
+            PotionApp(graph, defaultHubUrl = "ws://100.")
+        }
     }
 
     private fun requestLocalNetworkIfNeeded() {
