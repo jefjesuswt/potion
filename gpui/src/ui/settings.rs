@@ -17,7 +17,7 @@ pub trait SettingsHost: crate::ui::memory::MemoryHost + Sized + 'static {
     fn settings_inputs(&self) -> &Phase4Inputs;
     fn pairing_token(&self) -> Option<String> { None }
     fn on_set_theme(&mut self, pref: crate::theme::pref::ThemePref, cx: &mut Context<Self>);
-    fn on_set_language(&mut self, lang: Lang, cx: &mut Context<Self>);
+    fn on_set_language(&mut self, lang: Lang, window: &mut Window, cx: &mut Context<Self>);
     fn on_select_settings_section(&mut self, section: SettingsSection, cx: &mut Context<Self>);
     fn on_close_settings(&mut self, cx: &mut Context<Self>);
     fn on_edit_persona_page(&mut self, persona_id: String, cx: &mut Context<Self>);

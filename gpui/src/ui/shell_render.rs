@@ -22,6 +22,7 @@ use std::sync::Arc;
 impl Render for ShellView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.question_inputs.ensure(&self.state.questions, window, cx);
+        self.sync_language_placeholders(window, cx);
         self.sync_browser(window, cx);
         let c = theme_colors(self.state.dark_mode);
         let is_disconnected = matches!(self.state.connection, ConnectionState::Disconnected { .. });
@@ -71,6 +72,12 @@ impl Render for ShellView {
                     settings: self.state.draft_settings.as_ref(),
                     recent_folders: &recent,
                 };
+                let content_key = crate::ui::chat::stick_to_bottom::FeedContentKey::from_feed(
+                    transcript,
+                    perms.len(),
+                    questions.pending.len(),
+                );
+                self.chat_scroll.sync(session.map(|s| s.id.as_str()), content_key);
                 render_chat_area(
                     self,
                     session,

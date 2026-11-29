@@ -5,6 +5,7 @@ use super::header::ChatHeaderHost;
 use super::model_menu::{ModelMenuHost, ModelPickerState};
 use super::questions::{QuestionCards, QuestionsHost};
 use super::render_chat_area;
+use super::stick_to_bottom::StickToBottom;
 use crate::protocol::models::{
     PermissionDecision, PermissionMode, SendMode, SessionSettings, SessionState, SessionSummary,
 };
@@ -24,6 +25,7 @@ struct ChatHarness {
     session: SessionSummary,
     transcript: Transcript,
     composer: ComposerState,
+    chat_scroll: StickToBottom,
     plan_inputs: PlanInputs,
     expanded_tools: HashSet<String>,
     sent: Vec<(String, SendMode)>,
@@ -49,6 +51,7 @@ impl ChatHarness {
             },
             transcript: Transcript { items, last_seq: 1 },
             composer: ComposerState::new(window, cx),
+            chat_scroll: StickToBottom::default(),
             plan_inputs: PlanInputs::new(window, cx),
             expanded_tools: HashSet::new(),
             sent: Vec::new(),
@@ -89,6 +92,18 @@ impl ComposerHost for ChatHarness {
 }
 
 impl ChatFeedHost for ChatHarness {
+    fn chat_scroll(&self) -> &StickToBottom {
+        &self.chat_scroll
+    }
+    fn on_chat_scroll_up(&mut self, cx: &mut Context<Self>) {
+        if self.chat_scroll.on_scroll_up() {
+            cx.notify();
+        }
+    }
+    fn on_jump_to_latest(&mut self, cx: &mut Context<Self>) {
+        self.chat_scroll.jump_to_latest();
+        cx.notify();
+    }
     fn is_tool_expanded(&self, tool_use_id: &str) -> bool {
         self.expanded_tools.contains(tool_use_id)
     }

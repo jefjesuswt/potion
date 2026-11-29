@@ -13,7 +13,7 @@ use crate::ui::settings_knowledge::render_knowledge_section;
 use crate::ui::settings_pairing::pairing_section;
 use crate::ui::settings_services::local_services_section;
 use crate::ui::sidebar_state::role_label;
-use gpui_kit::{div, px, AnyElement, Context, IntoElement, ParentElement, SharedString, Styled};
+use gpui_kit::{div, px, AnyElement, Context, IntoElement, ParentElement, SharedString, Styled, Window};
 
 fn value(text: impl Into<SharedString>, c: PotionColors) -> Option<AnyElement> {
     Some(div().text_sm().text_color(c.muted).child(text.into()).into_any_element())
@@ -27,12 +27,12 @@ fn detail(text: &'static str) -> Option<SharedString> {
 fn choices<V: SettingsHost, const N: usize>(
     id: &'static str,
     options: [(&'static str, bool); N],
-    on_pick: impl Fn(&mut V, usize, &mut Context<V>) + Clone + 'static,
+    on_pick: impl Fn(&mut V, usize, &mut Window, &mut Context<V>) + Clone + 'static,
     cx: &mut Context<V>,
 ) -> Option<AnyElement> {
     let row = div().flex().gap(px(4.0)).children(options.into_iter().enumerate().map(|(ix, (label, on))| {
         let pick = on_pick.clone();
-        segment((id, ix), label, on, SegmentLook::Ghost, None).on_click(cx.listener(move |v, _, _, cx| pick(v, ix, cx)))
+        segment((id, ix), label, on, SegmentLook::Ghost, None).on_click(cx.listener(move |v, _, w, cx| pick(v, ix, w, cx)))
     }));
     Some(row.into_any_element())
 }
@@ -44,12 +44,12 @@ pub fn render_section<V: SettingsHost>(host: &V, state: &AppState, section: Sett
         SettingsSection::Knowledge => render_knowledge_section(host, state, cx),
         SettingsSection::General => {
             let now = crate::theme::pref::current();
-            let theme = choices("theme_choice", ThemePref::ALL.map(|p| (tr(p.label()), p == now)), |v: &mut V, ix, cx| {
+            let theme = choices("theme_choice", ThemePref::ALL.map(|p| (tr(p.label()), p == now)), |v: &mut V, ix, _, cx| {
                 v.on_set_theme(ThemePref::ALL[ix], cx)
             }, cx);
             let es = lang() == Lang::Es;
-            let language = choices("lang_choice", [("English", !es), ("Español", es)], |v: &mut V, ix, cx| {
-                v.on_set_language(if ix == 1 { Lang::Es } else { Lang::En }, cx)
+            let language = choices("lang_choice", [("English", !es), ("Español", es)], |v: &mut V, ix, w, cx| {
+                v.on_set_language(if ix == 1 { Lang::Es } else { Lang::En }, w, cx)
             }, cx);
             vec![
                 page_section("Appearance", None, vec![

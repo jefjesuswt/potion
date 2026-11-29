@@ -21,4 +21,17 @@ impl BoardInputs {
             verdict_reason: cx.new(|cx| InputState::new(window, cx).placeholder(tr("Why?"))),
         }
     }
+
+    /// Re-translates the placeholders after a language change (they're fixed when the input is created).
+    pub fn refresh_placeholders<V: 'static>(&self, window: &mut Window, cx: &mut Context<V>) {
+        for (input, text) in [
+            (&self.title, "Card title…"),
+            (&self.body, "What has to be done"),
+            (&self.comment, "Add a comment…"),
+            (&self.block_reason, "Why is it blocked?"),
+            (&self.verdict_reason, "Why?"),
+        ] {
+            input.update(cx, |s, cx| s.set_placeholder(tr(text), window, cx));
+        }
+    }
 }

@@ -1,0 +1,149 @@
+//! Chat auto-scroll parity with Compose `StickToBottom.kt`: sticks to the bottom while the user is
+//! at the bottom; once the user scrolls up, leaves the viewport alone and shows "Jump to latest".
+use crate::i18n::tr;
+use crate::state::transcript::{Transcript, TranscriptItem};
+use crate::theme::PotionColors;
+use crate::ui::kit::{pill_button, PillVariant};
+use gpui_kit::component::Sizable;
+use gpui_kit::{
+    div, px, Context, IntoElement, ParentElement, ScrollHandle, Styled,
+};
+
+const BOTTOM_EPSILON: f32 = 8.0;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct FeedContentKey {
+    pub items_len: usize,
+    pub last_text_len: usize,
+    pub last_seq: i64,
+    pub perms_len: usize,
+    pub questions_len: usize,
+}
+
+impl FeedContentKey {
+    pub fn from_feed(transcript: Option<&Transcript>, perms_len: usize, questions_len: usize) -> Self {
+        let Some(t) = transcript else {
+            return Self { perms_len, questions_len, ..Default::default() };
+        };
+        let last_text_len = t.items.last().map_or(0, item_text_len);
+        Self {
+            items_len: t.items.len(),
+            last_text_len,
+            last_seq: t.last_seq,
+            perms_len,
+            questions_len,
+        }
+    }
+}
+
+fn item_text_len(item: &TranscriptItem) -> usize {
+    match item {
+        TranscriptItem::User { text, .. } | TranscriptItem::Agent { text, .. } => text.len(),
+        TranscriptItem::Tool { summary, result, output, .. } => {
+            summary.len() + result.as_ref().map_or(0, String::len) + output.as_ref().map_or(0, String::len)
+        }
+        TranscriptItem::TurnEnded { .. } => 1,
+        TranscriptItem::Failure { message, .. } => message.len(),
+    }
+}
+
+/// True when `offset_y` (negative as you scroll down) is at or near `-max_offset_y`.
+pub fn is_at_bottom(offset_y: f32, max_offset_y: f32) -> bool {
+    if max_offset_y <= 0.5 {
+        return true;
+    }
+    max_offset_y + offset_y <= BOTTOM_EPSILON
+}
+
+pub struct StickToBottom {
+    pub handle: ScrollHandle,
+    session_id: Option<String>,
+    content_key: FeedContentKey,
+    following: bool,
+    /// Skips reading the stale pre-jump scroll offset on the frame right after requesting `scroll_to_bottom`.
+    pending_jump: bool,
+}
+
+impl Default for StickToBottom {
+    fn default() -> Self {
+        Self {
+            handle: ScrollHandle::new(),
+            session_id: None,
+            content_key: FeedContentKey::default(),
+            following: true,
+            pending_jump: false,
+        }
+    }
+}
+
+impl StickToBottom {
+    pub fn show_jump_button(&self) -> bool {
+        !self.following
+    }
+
+    /// Call during render before painting the chat feed.
+    pub fn sync(&mut self, session_id: Option<&str>, content_key: FeedContentKey) {
+        let session_changed = self.session_id.as_deref() != session_id;
+        if session_changed {
+            self.session_id = session_id.map(str::to_string);
+            self.content_key = content_key;
+            self.following = true;
+            self.pending_jump = true;
+            self.handle.scroll_to_bottom();
+            return;
+        }
+
+        let offset_y = f32::from(self.handle.offset().y);
+        let max_y = f32::from(self.handle.max_offset().y);
+        if self.pending_jump {
+            self.pending_jump = false;
+        } else {
+            self.following = is_at_bottom(offset_y, max_y);
+        }
+
+        if self.following && content_key != self.content_key {
+            self.content_key = content_key;
+            self.pending_jump = true;
+            self.handle.scroll_to_bottom();
+        } else {
+            self.content_key = content_key;
+        }
+    }
+
+    /// User scrolled upward via wheel/trackpad: detach immediately even while streaming.
+    pub fn on_scroll_up(&mut self) -> bool {
+        if !self.following && !self.pending_jump {
+            return false;
+        }
+        self.following = false;
+        self.pending_jump = false;
+        true
+    }
+
+    pub fn jump_to_latest(&mut self) {
+        self.following = true;
+        self.pending_jump = true;
+        self.handle.scroll_to_bottom();
+    }
+}
+
+/// Floating "Jump to latest" pill anchored bottom-right over the feed (mirrors Compose `JumpToLatest`).
+pub fn render_jump_to_latest<V: 'static>(
+    is_busy: bool,
+    c: PotionColors,
+    on_jump: impl Fn(&mut V, &mut Context<V>) + 'static,
+    cx: &mut Context<V>,
+) -> impl IntoElement {
+    let variant = if is_busy { PillVariant::Primary } else { PillVariant::Outline };
+    div()
+        .absolute()
+        .bottom(px(12.0))
+        .right(px(24.0))
+        .rounded_full()
+        .bg(c.surface)
+        .child(
+            pill_button("jump_to_latest", tr("Jump to latest"), variant)
+                .small()
+                .on_click(cx.listener(move |v, _, _, cx| on_jump(v, cx))),
+        )
+}
