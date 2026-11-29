@@ -17,6 +17,8 @@ pub mod workspace;
 
 #[cfg(test)]
 mod fixtures_test;
+#[cfg(test)]
+mod persona_save_test;
 
 use board::Card;
 use debate::Debate;

@@ -68,9 +68,9 @@ pub struct PersonaProfile {
     #[serde(default = "default_claude")]
     pub runtime: String,
     pub model: String,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub agent: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub effort: Option<EffortLevel>,
     #[serde(default)]
     pub permission_mode: PermissionMode,
@@ -78,9 +78,9 @@ pub struct PersonaProfile {
     pub tools: PersonaTools,
     #[serde(default = "default_max_turns")]
     pub max_turns: u32,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub color: Option<String>,
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub shape: Option<String>,
     #[serde(default)]
     pub reflect: bool,
