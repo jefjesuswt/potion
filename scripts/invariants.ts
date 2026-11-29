@@ -5,6 +5,8 @@
  */
 import { existsSync, readFileSync } from "node:fs";
 import { join, posix } from "node:path";
+import { CHANGELOG, checkChangelog } from "./changelog.ts";
+import { checkVersionSync, readVersion } from "./version.ts";
 
 export type Problem = { rule: string; message: string };
 
@@ -268,15 +270,22 @@ function main(): number {
     .map((path) => ({ path, content: readFileSync(path, "utf8") }));
   const android = "app/androidApp/src/main";
   const netConfig = join(android, "res/xml/network_security_config.xml");
+  const changes = changesSinceMain();
   const problems = [
     ...checkFileSizes(sizes),
     ...IMPORT_RULES.flatMap((rule) => checkImports(sources, rule)),
     ...checkAndroidManifest(readFileSync(join(android, "AndroidManifest.xml"), "utf8"), existsSync(netConfig) ? readFileSync(netConfig, "utf8") : null),
-    ...checkFeatureMap(changesSinceMain()),
+    ...checkFeatureMap(changes),
     ...checkFeatureMapDocs(featureDocs),
+    ...checkVersionSync(readVersion("."), (path) => readFileSync(path, "utf8")),
+    ...checkChangelog(
+      changes.filter((c) => isSourceFile(c.path)).map((c) => c.path),
+      changes.some((c) => c.path === CHANGELOG),
+      existsSync(CHANGELOG) ? readFileSync(CHANGELOG, "utf8") : null,
+    ),
   ];
   for (const p of problems) console.error(`✗ [${p.rule}] ${p.message}`);
-  if (!problems.length) console.log(`✓ invariants: ${sizes.length} source files, ${IMPORT_RULES.length} boundary rules, ${featureDocs.length} feature maps, Android manifest, feature map gate`);
+  if (!problems.length) console.log(`✓ invariants: ${sizes.length} source files, ${IMPORT_RULES.length} boundary rules, ${featureDocs.length} feature maps, Android manifest, feature map gate, version ${readVersion(".")}, changelog`);
   return problems.length ? 1 : 0;
 }
 

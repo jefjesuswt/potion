@@ -1,0 +1,28 @@
+# Changelog
+
+Todos los cambios que notan los usuarios de Potion. Formato [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/), versiones [SemVer](https://semver.org/lang/es/).
+
+- La versión de Potion vive en `VERSION` y se cambia con `bun scripts/version.ts set X.Y.Z` (hub, GPUI, Android y escritorio a la vez).
+- El protocolo hub ↔ clientes tiene su propia versión (`hub/src/protocol`), y solo sube cuando cambia el protocolo.
+- Cada PR que cambia código añade su línea en «Unreleased». `invariants` lo comprueba frente a `main`.
+
+## [Unreleased]
+
+Primera versión empaquetada (0.1.0). Recoge todo lo hecho hasta ahora:
+
+### Added
+- **Hub** local (Bun) con personas, sesiones con Claude Agent SDK, opencode y agy, y conexión por WebSocket con emparejamiento por QR y PIN.
+- **Clientes**: Android (Compose) y escritorio (GPUI). Compose Desktop queda solo para pruebas E2E.
+- **Tablero** de tarjetas con coordinador, worker, verificador y revisor; gates deterministas del harness (`.potion/harness.json`), gates E2E sin Claude y evidencia por tarjeta, incluidas las pasadas en verde.
+- **Chat**: enviar o encolar mientras el agente trabaja, permisos, preguntas nativas (clarify), revisión de planes, panel del agente, terminal, navegador compartido y artefactos.
+- **Memoria y conocimiento**: USER.md compartido, MEMORY.md por persona con límite, propuestas de aprendizaje (reflect) y compactación cuando se llena.
+- **Rutinas** programadas (diaria, semanal o por intervalo) con historial.
+- **Búsqueda web** con SearXNG local (Podman), que el hub arranca solo.
+- **Servicios locales**: la app de escritorio arranca el hub si no está corriendo (`hubCommand`), y desde Ajustes → Hub se arrancan, reinician y detienen el hub y SearXNG.
+- **Debates y arena** entre personas, y evals de souls.
+- Versión única 0.1.0 (`VERSION`), este CHANGELOG y su comprobación en `invariants`.
+- Hook `pre-push` con los gates rápidos (`git config core.hooksPath .githooks`).
+
+### Fixed
+- Guardar una persona o su MEMORY.md desde GPUI ya no falla con `invalid_payload`.
+- El hook `pre-push` ya no deja que los tests escriban en el repo real a través de `GIT_DIR`.
