@@ -8,7 +8,7 @@ sealed interface ConnectionState {
     /** Todavía no hay hub emparejado. */
     data object NotPaired : ConnectionState
     data class Connecting(val attempt: Int) : ConnectionState
-    data class Connected(val hubVersion: String) : ConnectionState
+    data class Connected(val hubVersion: String, val potionVersion: String? = null) : ConnectionState
     /** Se cayó o no se pudo conectar; se reintenta sola. */
     data class Disconnected(val reason: String, val retryInMs: Long) : ConnectionState
     /** El hub rechazó el token: no se reintenta hasta emparejar de nuevo. */

@@ -41,12 +41,25 @@ import dev.potion.shared.protocol.SessionSummary
 import dev.potion.shared.transcript.Transcript
 import dev.potion.shared.data.BoardRepository
 import dev.potion.shared.data.EnvironmentRepository
+import dev.potion.shared.data.WorkspaceRepository
+import dev.potion.shared.protocol.WorkspaceChanges
 import dev.potion.ui.board.GateRunCard
 import dev.potion.ui.panel.GateLog
+import dev.potion.ui.panel.finishedTurns
 import dev.potion.ui.components.LocalActions
 
 /** Lo que el chat necesita del hub. */
-class ChatDeps(val sessions: SessionRepository, val transcripts: TranscriptRepository, val permissions: PermissionRepository, val models: ModelRepository, val quota: QuotaRepository, val board: BoardRepository, val environments: EnvironmentRepository, val questions: QuestionRepository)
+class ChatDeps(
+    val sessions: SessionRepository,
+    val transcripts: TranscriptRepository,
+    val permissions: PermissionRepository,
+    val models: ModelRepository,
+    val quota: QuotaRepository,
+    val board: BoardRepository,
+    val environments: EnvironmentRepository,
+    val questions: QuestionRepository,
+    val workspace: WorkspaceRepository? = null,
+)
 
 @Composable
 fun ChatScreen(
@@ -60,6 +73,7 @@ fun ChatScreen(
     /** El plan de la sesión, como tarjeta en el chat; "Review plan" lo abre en el panel. */
     plan: PlanReview? = null,
     onOpenPlan: () -> Unit = {},
+    wide: Boolean = true,
 ) {
     val actions = LocalActions.current
     val transcript by produceState(Transcript.Empty, session.id) {
@@ -80,6 +94,12 @@ fun ChatScreen(
     // Los gates de las tarjetas de esta sesión: el worker ve aquí por qué su tarjeta no entró en review.
     val cards by deps.board.cards.collectAsState()
     val gated = cards.filter { it.ownerSessionId == session.id && it.gateRun != null }
+    val turns = finishedTurns(transcript)
+    val changes by produceState<WorkspaceChanges?>(null, session.id, turns, connected) {
+        if (connected && deps.workspace != null) {
+            runCatching { deps.workspace.changes(session.id) }.onSuccess { value = it }
+        }
+    }
     val list = rememberLazyListState()
     val stick = rememberStickToBottom(list, session.id, listOf(transcript.items.size, mine.size, gated.size, trailing.size, transcript.items.lastOrNull(), plan?.status))
 
@@ -144,6 +164,8 @@ fun ChatScreen(
                 enabled = connected,
                 runtime = persona?.runtime ?: CLAUDE,
                 usage = { deps.quota.runtimeUsage(persona?.runtime ?: CLAUDE) },
+                environment = environmentLabel(session.projectDir, changes),
+                compactEnvironment = !wide,
                 modifier = Modifier.widthIn(max = 720.dp),
             )
         }

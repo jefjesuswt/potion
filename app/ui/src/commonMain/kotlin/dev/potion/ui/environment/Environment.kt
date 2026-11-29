@@ -10,9 +10,15 @@ sealed interface Environment {
     }
 }
 
+/** Sesión sin carpeta de proyecto (`~/.potion/chats` o ruta vacía). */
+fun isNoEnvironment(dir: String): Boolean {
+    val norm = dir.replace('\\', '/').trimEnd('/')
+    return norm.isEmpty() || norm.endsWith("/.potion/chats") || "/.potion/chats/" in norm
+}
+
 /** Carpetas usadas por sesiones anteriores, sin repetir y sin la carpeta de chats del hub. */
 fun recentFolders(projectDirs: List<String>): List<String> =
-    projectDirs.filterNot { it.replace('\\', '/').trimEnd('/').endsWith("/.potion/chats") }.distinct().take(5)
+    projectDirs.filterNot(::isNoEnvironment).distinct().take(5)
 
 /** "/home/yo/coding/potion" → ["/", "home", "yo", "coding", "potion"] con la ruta de cada tramo. */
 fun breadcrumb(path: String): List<Pair<String, String>> {

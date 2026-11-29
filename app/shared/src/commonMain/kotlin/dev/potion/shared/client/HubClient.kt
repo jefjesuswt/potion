@@ -132,7 +132,7 @@ class HubClient(
                 send(conn, Requests.Hello, Hello(ep.token, seqStore.load()))
                 live = conn
                 onAuthenticated()
-                _connection.value = ConnectionState.Connected(welcome?.hubVersion ?: "?")
+                _connection.value = ConnectionState.Connected(welcome?.hubVersion ?: "?", welcome?.potionVersion)
                 if (!foreground) runCatching { send(conn, Requests.ClientPresence, Presence(false)) }
                 reader.join()
                 "El hub cerró la conexión."

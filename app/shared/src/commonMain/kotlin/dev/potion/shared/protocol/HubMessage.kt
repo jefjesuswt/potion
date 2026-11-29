@@ -22,7 +22,7 @@ internal data class RawClientEnvelope(val type: String, val id: String, val payl
 
 /** Mensajes hub → app (hub/src/protocol/hub-messages.ts). */
 sealed interface HubMessage {
-    @Serializable data class Welcome(val hubVersion: String, val lastSeq: Long, val quota: Quota? = null) : HubMessage
+    @Serializable data class Welcome(val hubVersion: String, val lastSeq: Long, val quota: Quota? = null, val potionVersion: String? = null) : HubMessage
     @Serializable data class Ack(val replyTo: String, val result: JsonElement = JsonNull) : HubMessage
     @Serializable data class Error(val replyTo: String? = null, val code: String, val message: String) : HubMessage
     data class Event(val envelope: SessionEventEnvelope) : HubMessage

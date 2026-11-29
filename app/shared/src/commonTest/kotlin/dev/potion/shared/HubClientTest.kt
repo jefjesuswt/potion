@@ -110,4 +110,22 @@ class HubClientTest {
         assertEquals(2, socket.connections.size)
         assertIs<ConnectionState.Connected>(c.connection.value)
     }
+
+    @Test fun welcomeConPotionVersionYChangesConWorktree() = runTest {
+        val socket = FakeHubSocket { type, id, _ ->
+            when (type) {
+                "hello" -> {
+                    push("""{"type":"welcome","ts":1,"payload":{"hubVersion":"0.26.0","potionVersion":"0.1.0","lastSeq":0,"quota":null}}""")
+                    ack(id)
+                }
+                "session.changes" -> ack(id, """{"projectDir":"/p/wt","isGit":true,"branch":"potion/c1","worktree":true,"files":[]}""")
+                else -> ack(id)
+            }
+        }
+        val c = client(socket)
+        assertEquals(ConnectionState.Connected("0.26.0", "0.1.0"), c.connection.value)
+        val changes = c.call(Requests.SessionChanges, dev.potion.shared.protocol.SessionIdPayload("s1"))
+        assertEquals("potion/c1", changes.branch)
+        assertEquals(true, changes.worktree)
+    }
 }
