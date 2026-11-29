@@ -23,6 +23,7 @@ import { permissionActionRoute } from "./push/permission-action-route.ts";
 import { PushDispatcher } from "./push/push-dispatcher.ts";
 import { createQuestions } from "./questions/create-questions.ts";
 import { QuotaMeter } from "./quota/quota-meter.ts";
+import { BUNDLED_ROLES } from "./roles/bundled-roles.ts";
 import { RoleRepository } from "./roles/role-repository.ts";
 import { RuntimeRegistry } from "./runtime/runtime-registry.ts";
 import { SearxngService } from "./search/searxng-autostart.ts";
@@ -47,8 +48,6 @@ import { WorktreeManager } from "./workspace/worktree-manager.ts";
 
 export type { HubOptions, PushOptions, SearchOptions } from "./app-options.ts";
 
-/** Roles que trae el repo (roles/*.yaml), relativos a este archivo. */
-const BUNDLED_ROLES_DIR = join(import.meta.dir, "../../roles");
 const STOP_TIMEOUT_MS = 1_000;
 
 function createSearchStack(search: HubOptions["search"]) {
@@ -132,7 +131,7 @@ export function createHub(o: HubOptions) {
   // Las herramientas del hub son adaptadores sobre el Router, que se crea más abajo (depende de SessionService).
   let router: Router | undefined;
   const worktrees = new WorktreeManager(join(home, "worktrees"));
-  const roles = new RoleRepository(o.rolesDirs ?? [join(home, "roles"), BUNDLED_ROLES_DIR]);
+  const roles = new RoleRepository(o.rolesDirs ?? [join(home, "roles")], undefined, BUNDLED_ROLES);
   const search = createSearchStack(o.search);
   const toolset = new HubToolset({
     dispatch: (type, payload, ctx) => router!.dispatch(type, payload, ctx),

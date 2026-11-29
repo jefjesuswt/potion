@@ -7,8 +7,10 @@ use potion_gpui::client::Backoff;
 use potion_gpui::launch::{
     default_config_dir, discover_local_hub, parse_launch_args, read_hub_port, resolve_potion_home,
 };
+use potion_gpui::services::hub_binary::hub_command as resolve_hub_command;
 use potion_gpui::services::hub_launcher::{
     hub_port_from_url, is_hub_up, is_local_hub_url, read_hub_command, should_launch_hub, spawn_hub,
+    wait_hub_up,
 };
 use potion_gpui::stores::{EndpointStore, FileEndpointStore, FileSeqStore};
 use potion_gpui::theme::register_fonts;
@@ -37,8 +39,8 @@ fn main() {
 
     let potion_home = resolve_potion_home(target.discover_home.as_deref());
     let config_path = potion_home.join("config.yaml");
-    let hub_command = read_hub_command(&config_path);
-    let initial_endpoint = endpoints.load();
+    let hub_command = resolve_hub_command(read_hub_command(&config_path));
+    let mut initial_endpoint = endpoints.load();
     let launched_hub = {
         let endpoint_url = initial_endpoint.as_ref().map(|e| e.url.as_str());
         let port = endpoint_url
@@ -53,6 +55,13 @@ fn main() {
             false
         }
     };
+    // First run: no endpoint until the hub we just started writes its token. Wait for it, then discover it.
+    if launched_hub && initial_endpoint.is_none() && wait_hub_up(read_hub_port(&config_path), Duration::from_secs(20)) {
+        if let Some(ep) = discover_local_hub(Some(&potion_home)) {
+            let _ = endpoints.save(&ep);
+            initial_endpoint = Some(ep);
+        }
+    }
     let seq_store = Arc::new(FileSeqStore::new(target.config_dir.join("last-seq")));
     let client = HubClient::new(
         Arc::new(WsHubSocket),
