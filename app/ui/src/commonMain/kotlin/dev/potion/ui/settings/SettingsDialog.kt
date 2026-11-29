@@ -29,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -44,8 +45,8 @@ import dev.potion.ui.theme.PotionShapes
 
 /** Las secciones del panel de ajustes. [keywords] amplía la búsqueda de la navegación. */
 enum class SettingsSection(val label: String, val icon: ImageVector, val keywords: String) {
-    You("You", PotionIcons.User, "user profile preferences habits USER.md"),
     General("General", PotionIcons.Settings, "theme appearance language dark light"),
+    Knowledge("Knowledge", PotionIcons.Brain, "user profile memory learnings reflect preferences habits USER.md MEMORY.md"),
     Providers("Providers", PotionIcons.Layers, "claude opencode runtime deepseek"),
     Personas("Personas", PotionIcons.Chat, "worker verifier coordinator reviewer mascot"),
     Sessions("Sessions", PotionIcons.Queue, "limits queue turns memory quota"),
@@ -139,7 +140,7 @@ private fun CloseButton(onClick: () -> Unit) = IconAction(PotionIcons.Close, "Cl
 private fun NavRow(s: SettingsSection, selected: Boolean, onClick: () -> Unit) {
     val c = Potion.colors
     ListRow(
-        s.label, onClick, selected = selected, role = Role.Tab, titleColor = if (selected) c.fg else c.muted,
+        s.label, onClick, Modifier.testTag("settings_nav_${s.name}"), selected = selected, role = Role.Tab, titleColor = if (selected) c.fg else c.muted,
         leading = { Icon(s.icon, null, Modifier.size(16.dp), tint = if (selected) c.fg else c.muted) },
     )
 }

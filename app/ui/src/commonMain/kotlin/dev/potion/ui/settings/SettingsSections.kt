@@ -1,39 +1,22 @@
 package dev.potion.ui.settings
 
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import dev.potion.shared.protocol.USER_MAX
-import dev.potion.ui.components.Banner
-import dev.potion.ui.components.EmptyHint
-import dev.potion.ui.components.LabeledField
-import dev.potion.ui.components.Tone
-import dev.potion.ui.components.LocalActions
-import dev.potion.ui.components.PrimaryPill
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import dev.potion.shared.ThemeMode
 import dev.potion.shared.client.ConnectionState
 import dev.potion.shared.protocol.AGY
-import dev.potion.shared.protocol.CLAUDE
-import dev.potion.shared.protocol.OPENCODE
 import dev.potion.shared.protocol.ModelOption
+import dev.potion.shared.protocol.OPENCODE
 import dev.potion.shared.protocol.PersonaSummary
-import dev.potion.ui.chat.effortLabel
+import dev.potion.ui.components.Banner
 import dev.potion.ui.components.PageSection
+import dev.potion.ui.components.SecondaryPill
 import dev.potion.ui.components.SettingChoices
 import dev.potion.ui.components.SettingRow
 import dev.potion.ui.components.SettingSelect
 import dev.potion.ui.components.SettingSwitch
-import dev.potion.ui.components.SecondaryPill
-import dev.potion.ui.components.SettingValue
 import dev.potion.ui.components.SoonTag
 import dev.potion.ui.components.StatusTag
-import dev.potion.ui.theme.Potion
+import dev.potion.ui.components.Tone
 
 /** Lo que el panel de ajustes sabe del hub. */
 data class HubInfo(
@@ -54,13 +37,15 @@ fun SettingsSectionContent(
     personas: List<PersonaSummary>,
     models: List<ModelOption>,
     hub: HubInfo,
-    user: UserProfileAccess,
+    knowledge: KnowledgeAccess,
+    theme: ThemeMode = ThemeMode.System,
+    onSetTheme: (ThemeMode) -> Unit = {},
     onEditPersona: (PersonaSummary) -> Unit = {},
     onNewPersona: () -> Unit = {},
 ) {
     when (section) {
-        SettingsSection.You -> UserProfileSection(user)
-        SettingsSection.General -> GeneralSection()
+        SettingsSection.General -> GeneralSection(theme, onSetTheme)
+        SettingsSection.Knowledge -> KnowledgeSection(personas, knowledge)
         SettingsSection.Providers -> ProvidersSection(models.count { it.runtime == OPENCODE }, models.count { it.runtime == AGY })
         SettingsSection.Personas -> PersonaSettings(personas, models, onEditPersona, onNewPersona)
         SettingsSection.Sessions -> SessionsSection()
@@ -71,24 +56,6 @@ fun SettingsSectionContent(
     }
 }
 
-/** Leer y guardar USER.md en el hub. */
-class UserProfileAccess(val load: suspend () -> String, val save: suspend (String) -> Unit)
-
-/** USER.md: lo que todas las personas saben de ti. Lo editas tú aquí, o ellas con user_profile_write. */
-@Composable
-private fun UserProfileSection(user: UserProfileAccess) {
-    val actions = LocalActions.current
-    val loaded by produceState<String?>(null, user) { value = runCatching { user.load() }.getOrDefault("") }
-    var text by remember(loaded) { mutableStateOf(loaded.orEmpty()) }
-    PageSection("About you (USER.md)", "Every persona reads this: who you are, your preferences and habits. They add to it as they learn; the limit makes them keep only what matters.") {
-        if (loaded == null) EmptyHint("Loading…")
-        else {
-            LabeledField("Profile", text, "I'm…, I prefer…, I usually…", lines = 6, max = USER_MAX) { text = it }
-            PrimaryPill("Save", { actions.run { user.save(text) } }, enabled = text != loaded)
-        }
-    }
-}
-
 /** Aviso de que la sección es de solo lectura y dónde se cambia hoy. */
 @Composable
 fun ReadOnlyNote(where: String) {
@@ -96,9 +63,16 @@ fun ReadOnlyNote(where: String) {
 }
 
 @Composable
-private fun GeneralSection() {
+private fun GeneralSection(theme: ThemeMode, onSetTheme: (ThemeMode) -> Unit) {
     PageSection("Appearance") {
-        SettingRow("Theme", "Light, dark or the same as your system") { SettingChoices(listOf("System", "Light", "Dark"), "System") }
+        SettingRow("Theme", "Light, dark or the same as your system") {
+            SettingChoices(
+                options = ThemeMode.entries.map { it.label },
+                selected = theme.label,
+                onSelect = { label -> ThemeMode.entries.firstOrNull { it.label == label }?.let(onSetTheme) },
+                tagPrefix = "theme_choice",
+            )
+        }
         SettingRow("Language", "The app is in English for now") { SettingSelect("English") }
     }
     PageSection("Coming soon") {

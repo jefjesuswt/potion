@@ -14,7 +14,7 @@ Rutinas sigue siendo una página del menú de navegación, como el Tablero. Memo
 2. **Memory per persona.** Una fila por persona: mascota, nombre y una barra de uso «x/2200» (`MEMORY_MAX`).
    - La barra se pone en el color de aviso al pasar el 85 %.
    - Al tocar la fila se despliega su `MEMORY.md` editable, con «Save» (guarda con `persona.save`, cambiando solo `memory`).
-3. **Learnings to review.** Son las propuestas de memoria que hoy están en la página Memoria: línea propuesta, motivo, persona, «Approve» y «Reject», y el botón «Look for learnings».
+3. **Learnings to review.** Son las propuestas de memoria que hoy están en la página Memoria: línea propuesta, motivo, persona, aviso «Replaces N lines» cuando la propuesta compacta líneas existentes, «Approve» y «Reject», y el botón «Look for learnings».
    - Si aprobar falla porque la memoria está llena, el aviso dice «MEMORY.md of <persona> is full: trim it above first». Esa persona queda desplegada en la sección 2 para que la recortes ahí mismo.
 
 ## Estados esperados

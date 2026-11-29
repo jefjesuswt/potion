@@ -85,6 +85,7 @@ private fun Toolbar(s: BrowserState, onHistory: (BrowserHistoryAction) -> Unit, 
     var url by remember(active) { mutableStateOf(active) }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         RoundIconButton(PotionIcons.Back, "Back", { onHistory(BrowserHistoryAction.Back) }, Modifier.testTag("browser_back"))
+        RoundIconButton(PotionIcons.Forward, "Forward", { onHistory(BrowserHistoryAction.Forward) }, Modifier.testTag("browser_forward"))
         RoundIconButton(PotionIcons.Refresh, "Reload", { onHistory(BrowserHistoryAction.Reload) }, Modifier.testTag("browser_reload"))
         SearchBox(url, { url = it }, null, Modifier.weight(1f).testTag("browser_url"), "Address or search", icon = false, clearable = false, keyboardType = KeyboardType.Uri, onGo = { onGo(url) })
     }
