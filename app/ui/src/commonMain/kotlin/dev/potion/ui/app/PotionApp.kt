@@ -45,7 +45,6 @@ import dev.potion.ui.components.LocalActions
 import dev.potion.ui.components.EmptyState
 import dev.potion.ui.components.PrimaryPill
 import dev.potion.ui.components.SecondaryPill
-import dev.potion.ui.settings.SettingsSection
 import dev.potion.ui.components.rememberActionRunner
 import dev.potion.ui.pairing.PairingScreen
 import dev.potion.ui.chat.NewChatScreen
@@ -126,16 +125,14 @@ private fun Workspace(graph: PotionGraph, connection: ConnectionState) {
     var selection by remember { mutableStateOf<Selection?>(null) }
     var expanded by remember { mutableStateOf(setOf<String>()) }
     var search by remember { mutableStateOf("") }
-    // En móvil, Settings abre el diálogo a pantalla completa; en escritorio va en [selection].
-    var settingsAt by remember { mutableStateOf<SettingsSection?>(null) }
     var drawer by remember { mutableStateOf<SideDrawer?>(null) }
     val debates by graph.debates.debates.collectAsState()
     val deps = remember(graph) { ChatDeps(graph.sessions, graph.transcripts, graph.permissions, graph.models, graph.quota, graph.board, graph.environments, graph.questions) }
     val boardDeps = remember(graph) { BoardDeps(graph.board, graph.evidence, graph.sessions, graph.environments) }
     val cards by graph.board.cards.collectAsState()
 
-    val groups = filterGroups(PersonaGroup.build(personas, sessions.withoutDebateSessions(debates)), search)
-    val visibleDebates = filterDebates(debates, personas, search)
+    val groups = remember(personas, sessions, debates, search) { filterGroups(PersonaGroup.build(personas, sessions.withoutDebateSessions(debates)), search) }
+    val visibleDebates = remember(debates, personas, search) { filterDebates(debates, personas, search) }
     val pendingBySession = rememberWaitingBySession(pending, graph.questions)
     val connected = connection is ConnectionState.Connected
     fun sessionOf(s: Selection?) = (s as? Selection.Session)?.let { sel -> sessions.firstOrNull { it.id == sel.id } }
@@ -143,7 +140,7 @@ private fun Workspace(graph: PotionGraph, connection: ConnectionState) {
     val selectedSession = sessionOf(selection)
     val draftPersona = draftOf(selection)
     val selectedDebateId = (selection as? Selection.Debate)?.id
-    val recent = recentFolders(sessions.map { it.projectDir })
+    val recent = remember(sessions) { recentFolders(sessions.map { it.projectDir }) }
 
     /** Abre una sesión y despliega su persona en el sidebar, para que se vea dónde estás. */
     fun openSession(id: String, personaId: String? = null) {
@@ -157,11 +154,7 @@ private fun Workspace(graph: PotionGraph, connection: ConnectionState) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth >= 840.dp
         val badges = NavBadges(toConfirm = cards.count { it.status == CardStatus.Verified }, permissions = pendingBySession.values.sum())
-        // En escritorio todo el pie abre directo en el panel principal; en móvil, Settings abre el diálogo a pantalla completa.
-        fun pick(item: NavItem) {
-            if (wide) selection = Selection.Nav(item)
-            else item.settingsSection()?.let { settingsAt = it } ?: run { selection = Selection.Nav(item) }
-        }
+        fun pick(item: NavItem) { selection = Selection.Nav(item) }
         // Sidebar de escritorio; en el móvil, [MobileHome].
         val list = @Composable { mod: Modifier, footer: Boolean ->
             Column(mod.screenInsets(Potion.colors.bg)) {
@@ -265,14 +258,6 @@ private fun Workspace(graph: PotionGraph, connection: ConnectionState) {
         }
         val savePersona = { profile: dev.potion.shared.protocol.PersonaProfile, create: Boolean ->
             actions.run { graph.personas.save(profile, create); drawer = null }
-        }
-        settingsAt?.let {
-            SettingsRoute(
-                graph, personas, sessions, models, connection, it,
-                onEditPersona = { p -> settingsAt = null; drawer = SideDrawer.Persona(p.id) },
-                onNewPersona = { settingsAt = null; drawer = SideDrawer.Persona(null) },
-                onDismiss = { settingsAt = null },
-            )
         }
         if (wide) {
             val sidebarWidth = rememberPaneWidth(300.dp)

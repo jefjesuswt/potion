@@ -28,23 +28,20 @@ impl SidebarHost for ShellView {
         SidebarHost::on_open_settings(self, window, cx);
     }
 
-    fn on_nav_row_down(&mut self, at: gpui_kit::Point<gpui_kit::Pixels>, cx: &mut Context<Self>) {
-        // The outside-click handler runs first on the same mouse down: if it just closed the menu here, stay closed.
-        if self.sidebar.nav_closed_at.take() != Some(at) {
-            self.sidebar.nav_open = !self.sidebar.nav_open;
-        }
-        cx.notify();
+    fn on_nav_row_down(&mut self, at: gpui_kit::Point<gpui_kit::Pixels>, window: &mut Window, cx: &mut Context<Self>) {
+        self.sidebar.nav.toggle_at(at, window, cx);
     }
 
     fn on_close_nav_menu(&mut self, at: Option<gpui_kit::Point<gpui_kit::Pixels>>, cx: &mut Context<Self>) {
-        self.sidebar.nav_open = false;
-        self.sidebar.nav_closed_at = at;
-        cx.notify();
+        self.sidebar.nav.dismiss(at, cx);
     }
 
-    fn on_toggle_plus_menu(&mut self, cx: &mut Context<Self>) {
-        self.sidebar.plus_open = !self.sidebar.plus_open;
-        cx.notify();
+    fn on_plus_btn_down(&mut self, at: gpui_kit::Point<gpui_kit::Pixels>, window: &mut Window, cx: &mut Context<Self>) {
+        self.sidebar.plus.toggle_at(at, window, cx);
+    }
+
+    fn on_close_plus_menu(&mut self, at: Option<gpui_kit::Point<gpui_kit::Pixels>>, cx: &mut Context<Self>) {
+        self.sidebar.plus.dismiss(at, cx);
     }
 
     fn on_edit_persona_from_sidebar(&mut self, persona_id: String, _window: &mut Window, cx: &mut Context<Self>) {
@@ -53,7 +50,7 @@ impl SidebarHost for ShellView {
     }
 
     fn on_new_persona_from_sidebar(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.sidebar.plus_open = false;
+        self.sidebar.plus.close(cx);
         self.state.route = AppRoute::Personas;
         self.on_new_persona(window, cx);
     }
@@ -118,7 +115,7 @@ impl SidebarHost for ShellView {
     }
 
     fn on_new_debate(&mut self, cx: &mut Context<Self>) {
-        self.sidebar.plus_open = false;
+        self.sidebar.plus.close(cx);
         self.state.route = AppRoute::Debate { debate_id: None };
         cx.notify();
     }

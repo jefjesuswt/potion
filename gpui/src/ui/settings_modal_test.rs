@@ -147,3 +147,70 @@ fn settings_modal_opens_over_current_route_and_closes_via_button_esc_and_backdro
         assert_eq!(v.state.route, AppRoute::Board);
     });
 }
+
+#[gpui_kit::test]
+fn sidebar_plus_and_nav_menus_dismiss_on_outside_click_escape_and_trigger(
+    cx: &mut TestAppContext,
+) {
+    let (window, view) = open_shell(cx);
+
+    // Clicking "+" opens the sidebar plus menu.
+    cx.update_window(window, |_, win, cx| {
+        win.render_frame(cx);
+        assert!(!visible_texts(win, cx).iter().any(|t| t == "New persona"));
+        win.click("sidebar_plus", cx);
+        let texts = visible_texts(win, cx);
+        let open = view.read(cx).sidebar.plus.open;
+        assert!(texts.iter().any(|t| t == "New persona"), "plus.open={open}, texts={texts:?}");
+        assert!(texts.iter().any(|t| t == "New debate"));
+    })
+    .unwrap();
+    view.read_with(cx, |v, _| assert!(v.sidebar.plus.open));
+
+    // Clicking outside closes the "+" menu.
+    let outside = point(px(800.0), px(400.0));
+    gpui_kit::VisualTestContext::from_window(window, cx)
+        .simulate_click(outside, Default::default());
+    cx.update_window(window, |_, win, cx| {
+        assert!(!visible_texts(win, cx).iter().any(|t| t == "New persona"));
+    })
+    .unwrap();
+    view.read_with(cx, |v, _| assert!(!v.sidebar.plus.open));
+
+    // Reopen "+" and dismiss with Escape.
+    cx.update_window(window, |_, win, cx| {
+        win.click("sidebar_plus", cx);
+        assert!(visible_texts(win, cx).iter().any(|t| t == "New persona"));
+    })
+    .unwrap();
+    cx.simulate_keystrokes(window, "escape");
+    cx.update_window(window, |_, win, cx| {
+        assert!(!visible_texts(win, cx).iter().any(|t| t == "New persona"));
+    })
+    .unwrap();
+    view.read_with(cx, |v, _| assert!(!v.sidebar.plus.open));
+
+    // Reopen "+" and click "+" again: stays closed (does not close-then-reopen on same click).
+    cx.update_window(window, |_, win, cx| {
+        win.click("sidebar_plus", cx);
+        assert!(visible_texts(win, cx).iter().any(|t| t == "New persona"));
+        win.click("sidebar_plus", cx);
+        assert!(!visible_texts(win, cx).iter().any(|t| t == "New persona"));
+    })
+    .unwrap();
+    view.read_with(cx, |v, _| assert!(!v.sidebar.plus.open));
+
+    // The sidebar navigation menu also closes with Escape and outside click.
+    cx.update_window(window, |_, win, cx| {
+        win.click("nav_menu_row", cx);
+        assert!(visible_texts(win, cx).iter().any(|t| t == "Board"));
+    })
+    .unwrap();
+    view.read_with(cx, |v, _| assert!(v.sidebar.nav.open));
+    cx.simulate_keystrokes(window, "escape");
+    cx.update_window(window, |_, win, cx| {
+        win.render_frame(cx);
+    })
+    .unwrap();
+    view.read_with(cx, |v, _| assert!(!v.sidebar.nav.open));
+}

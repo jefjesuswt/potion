@@ -3,10 +3,11 @@ use crate::protocol::board::CardStatus;
 use crate::state::app_state::{AppRoute, AppState, SettingsSection};
 use crate::theme::theme_colors;
 use crate::ui::icons::icon;
-use crate::ui::kit::{pill, PillSize, Tone};
-use crate::ui::menu::{menu_card, menu_option};
+use crate::ui::kit::{pill, popover_card, PillSize, Tone};
+use crate::ui::menu::menu_option;
 use crate::ui::sidebar::SidebarHost;
 use crate::ui::sidebar_state::SidebarUi;
+use gpui_kit::base::TestSupportExt;
 use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::{
     anchored, deferred, div, point, px, Anchor, Context, InteractiveElement, IntoElement, MouseButton,
@@ -60,12 +61,11 @@ pub fn nav_footer<V: SidebarHost>(state: &AppState, ui: &SidebarUi, cx: &mut Con
     // Closed: show what needs you (permissions first), so the badges aren't hidden in the menu.
     let summary = badge(Nav::Permissions).or_else(|| badge(Nav::Board));
 
-    let menu = ui.nav_open.then(|| {
+    let menu = ui.nav.open.then(|| {
         deferred(
             anchored().anchor(Anchor::BottomLeft).offset(point(px(0.0), px(-6.0))).child(
-                menu_card(c)
+                popover_card(&ui.nav.focus, c, |v: &mut V, at, cx| v.on_close_nav_menu(at, cx), cx)
                     .w(px(260.0))
-                    .on_mouse_down_out(cx.listener(|v, e: &MouseDownEvent, _, cx| v.on_close_nav_menu(Some(e.position), cx)))
                     .children(ITEMS.map(|(nav, id, glyph, label)| {
                         menu_option(id, glyph, tr(label), current == Some(nav), c)
                             .on_click(cx.listener(move |view, _, window, cx| {
@@ -94,9 +94,10 @@ pub fn nav_footer<V: SidebarHost>(state: &AppState, ui: &SidebarUi, cx: &mut Con
             menu_option("nav_menu_row", glyph, tr(label), false, c)
                 .rounded(px(12.0))
                 .px(px(10.0))
-                .when(ui.nav_open, |d| d.bg(c.surface2))
-                .on_mouse_down(MouseButton::Left, cx.listener(|v, e: &MouseDownEvent, _, cx| v.on_nav_row_down(e.position, cx)))
+                .when(ui.nav.open, |d| d.bg(c.surface2))
+                .on_mouse_down(MouseButton::Left, cx.listener(|v, e: &MouseDownEvent, w, cx| v.on_nav_row_down(e.position, w, cx)))
                 .children(summary)
-                .child(icon(if ui.nav_open { "chevron-down" } else { "chevron-up" }, 14.0, c.muted)),
+                .child(icon(if ui.nav.open { "chevron-down" } else { "chevron-up" }, 14.0, c.muted))
+                .test_support(),
         )
 }

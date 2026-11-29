@@ -37,3 +37,6 @@ Primera versión empaquetada (0.1.0). Recoge todo lo hecho hasta ahora:
 - Aprobar una propuesta que compacta la memoria avisa antes de las N líneas que va a quitar.
 - GPUI: la cabecera sin sesión ya no nombra una persona ni una sesión; los placeholders cambian de idioma al momento; «expires» muestra el tiempo restante; SearXNG sale «Unknown» con el hub parado.
 - Android: el historial de rutinas muestra el título de la sesión en vez de su id.
+- Android, Knowledge: la pista de la barra de memoria (`ProgressBar`) mantiene contraste cuando la fila de la persona está resaltada o desplegada.
+- Android: Ajustes se abre en la ventana principal con lista perezosa (`LazyColumn`) en vez de componer todas las secciones de golpe en un diálogo aparte, evitando el bloqueo al abrir.
+- GPUI: el menú «+» de la barra lateral (y el menú de navegación) se cierra al hacer clic fuera o al pulsar Escape.

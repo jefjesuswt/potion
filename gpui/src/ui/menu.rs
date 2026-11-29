@@ -1,6 +1,7 @@
 //! Floating menu pieces shared by the sidebar "+" menu and the navigation menu (Compose `ComposerMenu`).
 use crate::theme::PotionColors;
 use crate::ui::icons::icon;
+use gpui_kit::component::label::Label;
 use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::{div, px, Div, ElementId, InteractiveElement, ParentElement, Stateful, Styled};
 
@@ -32,5 +33,5 @@ pub fn menu_option(id: impl Into<ElementId>, glyph: &'static str, label: &'stati
         .when(selected, |d| d.bg(c.surface3))
         .hover(move |d| d.bg(c.surface3))
         .child(icon(glyph, 18.0, c.fg))
-        .child(div().flex_1().text_sm().text_color(c.fg).child(label))
+        .child(div().flex_1().child(Label::new(label).text_sm().text_color(c.fg)))
 }

@@ -97,8 +97,9 @@ impl TerminalHost for PanelHarness {
 impl SidebarHost for PanelHarness {
     fn sidebar_ui(&self) -> &crate::ui::sidebar_state::SidebarUi { &self.sidebar }
     fn on_toggle_persona_expanded(&mut self, _: String, _: &mut Context<Self>) {}
-    fn on_toggle_plus_menu(&mut self, _: &mut Context<Self>) {}
-    fn on_nav_row_down(&mut self, _: gpui_kit::Point<gpui_kit::Pixels>, _: &mut Context<Self>) {}
+    fn on_plus_btn_down(&mut self, _: gpui_kit::Point<gpui_kit::Pixels>, _: &mut Window, _: &mut Context<Self>) {}
+    fn on_close_plus_menu(&mut self, _: Option<gpui_kit::Point<gpui_kit::Pixels>>, _: &mut Context<Self>) {}
+    fn on_nav_row_down(&mut self, _: gpui_kit::Point<gpui_kit::Pixels>, _: &mut Window, _: &mut Context<Self>) {}
     fn on_close_nav_menu(&mut self, _: Option<gpui_kit::Point<gpui_kit::Pixels>>, _: &mut Context<Self>) {}
     fn on_edit_persona_from_sidebar(&mut self, _: String, _: &mut Window, _: &mut Context<Self>) {}
     fn on_new_persona_from_sidebar(&mut self, _: &mut Window, _: &mut Context<Self>) {}

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,6 +15,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
@@ -96,9 +100,13 @@ fun SettingsPane(
     }
 }
 
+/** Secciones que muestra la página única del móvil (las personas se editan desde su mascota). */
+val mobileSettingsSections: List<SettingsSection> =
+    SettingsSection.entries.filter { it != SettingsSection.Personas }
+
 /**
  * Panel de ajustes en diálogo (móvil / estrecho): en pantallas estrechas ocupa toda la pantalla como una
- * sola página desplazable ([AllSettings]); en anchas envuelve [SettingsPane].
+ * sola página desplazable perezosa ([AllSettings]); en anchas envuelve [SettingsPane].
  */
 @Composable
 fun SettingsDialog(start: SettingsSection, onDismiss: () -> Unit, section: @Composable ColumnScope.(SettingsSection) -> Unit) {
@@ -109,7 +117,11 @@ fun SettingsDialog(start: SettingsSection, onDismiss: () -> Unit, section: @Comp
             val w = if (narrow) maxWidth else (maxWidth - 64.dp).coerceAtMost(960.dp)
             val h = if (narrow) maxHeight else (maxHeight - 64.dp).coerceAtMost(680.dp)
             Box(Modifier.width(w).height(h).clip(if (narrow) PotionShapes.xs else PotionShapes.xl).background(c.surface)) {
-                if (narrow) AllSettings(onDismiss, section)
+                if (narrow) AllSettings(onDismiss) {
+                    items(mobileSettingsSections, key = { it.name }) { s ->
+                        Column(verticalArrangement = Arrangement.spacedBy(18.dp)) { section(s) }
+                    }
+                }
                 else SettingsPane(start, onClose = onDismiss, section = section)
             }
         }
@@ -117,19 +129,23 @@ fun SettingsDialog(start: SettingsSection, onDismiss: () -> Unit, section: @Comp
 }
 
 /**
- * Ajustes del móvil: una sola página con todas las secciones, una tras otra, en vez de una lista que
- * manda a otra pantalla. Las personas no salen: se editan manteniendo pulsada su mascota.
+ * Ajustes del móvil: una sola página con [LazyColumn] para componer y medir solo las secciones visibles al
+ * abrir. Las personas no salen: se editan manteniendo pulsada su mascota.
  */
 @Composable
-private fun AllSettings(onDismiss: () -> Unit, section: @Composable ColumnScope.(SettingsSection) -> Unit) {
-    Column(Modifier.fillMaxSize().background(Potion.colors.bg)) {
-        ScreenHeader("Settings", onDismiss)
-        Column(
-            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 28.dp),
+fun AllSettings(
+    onBack: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    content: LazyListScope.() -> Unit,
+) {
+    Column(modifier.fillMaxSize().background(Potion.colors.bg)) {
+        ScreenHeader("Settings", onBack)
+        LazyColumn(
+            Modifier.weight(1f).fillMaxWidth().testTag("mobile_settings_list"),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp),
-        ) {
-            SettingsSection.entries.filter { it != SettingsSection.Personas }.forEach { section(it) }
-        }
+            content = content,
+        )
     }
 }
 
