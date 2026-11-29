@@ -5,6 +5,7 @@ Todos los cambios que notan los usuarios de Potion. Formato [Keep a Changelog](h
 - La versión de Potion vive en `VERSION` y se cambia con `bun scripts/version.ts set X.Y.Z` (hub, GPUI, Android y escritorio a la vez).
 - El protocolo hub ↔ clientes tiene su propia versión (`hub/src/protocol`), y solo sube cuando cambia el protocolo.
 - Cada PR que cambia código añade su línea en «Unreleased». `invariants` lo comprueba frente a `main`.
+- Para sacar una versión: `bun scripts/release.ts prepare` (PR y merge del CHANGELOG), luego `bun scripts/release.ts publish` desde `main`. Compila en local, crea la tag `vX.Y.Z` y sube el paquete a GitHub Releases.
 
 ## [Unreleased]
 
@@ -21,6 +22,8 @@ Primera versión empaquetada (0.1.0). Recoge todo lo hecho hasta ahora:
 - **Servicios locales**: la app de escritorio arranca el hub si no está corriendo (`hubCommand`), y desde Ajustes → Hub se arrancan, reinician y detienen el hub y SearXNG.
 - **Debates y arena** entre personas, y evals de souls.
 - Versión única 0.1.0 (`VERSION`), este CHANGELOG y su comprobación en `invariants`.
+- **Paquete para Linux** (`bun scripts/release.ts build`): `potion-gpui` y el hub compilado `potion-hub` (con los roles dentro), más `install.sh`, que los deja en `~/.local/bin` y en el menú de aplicaciones. `release.ts prepare` y `publish` cierran la versión en el CHANGELOG, crean la tag y publican el release, todo compilado en local.
+- GPUI arranca el `potion-hub` del paquete (o del PATH) cuando no hay `hubCommand`, también la primera vez, antes de emparejar.
 - Hook `pre-push` con los gates rápidos (`git config core.hooksPath .githooks`).
 - GPUI: nueva sesión eligiendo carpeta (recientes o diálogo del sistema), acciones del tablero en el detalle de la tarjeta (mover, asignar, Arena) y visor de evidencia con imágenes en grande y logs.
 - Android: Ajustes → Knowledge completo (memoria por persona y aprendizajes por revisar), botón Forward en el navegador y tema System/Light/Dark que se guarda.

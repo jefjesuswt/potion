@@ -4,7 +4,10 @@
 En el escritorio, Potion levanta solo lo que necesita y deja controlarlo desde Ajustes. Cerrar la app no apaga nada, porque el móvil y las rutinas dependen del hub.
 
 ## Arranque
-1. **La app de escritorio (GPUI) levanta el hub.** Al abrir, si el hub local no responde y `~/.potion/config.yaml` tiene `hubCommand`, la app lo lanza como proceso independiente: no es hijo de la app y sobrevive cuando la cierras. Su salida va a `~/.potion/logs/hub.log`. Mientras arranca, la app muestra «Starting the hub…». Sin `hubCommand`, todo sigue como hoy.
+1. **La app de escritorio (GPUI) levanta el hub.** Al abrir, si el hub local no responde y `~/.potion/config.yaml` tiene `hubCommand`, la app lo lanza como proceso independiente: no es hijo de la app y sobrevive cuando la cierras. Su salida va a `~/.potion/logs/hub.log`. Mientras arranca, la app muestra «Starting the hub…». Sin `hubCommand`, la app usa el binario `potion-hub` que viene en el paquete, junto a su ejecutable, o el primero que haya en el PATH. Sin ninguno de los dos, no lanza nada.
+2. **Primera vez, sin emparejar.** Si todavía no hay endpoint guardado (paquete recién instalado, sin `~/.potion/token`), la app también lanza el hub, espera a que escuche (hasta 20 s) y se conecta con el token que el hub acaba de crear.
+
+En adelante, «comando del hub» es `hubCommand` o, si falta, ese `potion-hub`. Los botones Start/Restart/Stop usan el mismo.
 2. **El hub levanta SearXNG.** Ver «Arranque de SearXNG» en la tarea de `web_search`.
 
 ## Ajustes → Hub (estado y control)

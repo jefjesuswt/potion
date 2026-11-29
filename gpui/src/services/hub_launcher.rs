@@ -130,7 +130,7 @@ pub fn hub_port_from_url(url: &str) -> Option<u16> {
 }
 
 /// Pure startup decision: launch the local hub only when not invoked with explicit `--url`/`--token`,
-/// the target is a local hub, it is currently down, and `hubCommand` is configured.
+/// the target is a local hub (or there is no endpoint yet: first run), it is down, and there is a hub command.
 pub fn should_launch_hub(
     is_explicit_url: bool,
     endpoint_url: Option<&str>,
@@ -140,10 +140,7 @@ pub fn should_launch_hub(
     if is_explicit_url || hub_up {
         return false;
     }
-    let Some(url) = endpoint_url else {
-        return false;
-    };
-    if !is_local_hub_url(url) {
+    if endpoint_url.is_some_and(|url| !is_local_hub_url(url)) {
         return false;
     }
     hub_command.is_some_and(|c| !c.trim().is_empty())

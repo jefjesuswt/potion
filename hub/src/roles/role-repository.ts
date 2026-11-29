@@ -5,12 +5,13 @@ import { RoleConfig, unknownRole, type Role } from "./role.ts";
 
 /**
  * Roles desde `<dir>/<id>.yaml`. Se buscan en orden: primero tus overrides (`~/.potion/roles`),
- * luego los que trae el repo (`roles/`). Se lee del disco en cada llamada, como las personas.
+ * luego los que trae Potion (`bundled`, ya parseados). Los de disco se leen en cada llamada, como las personas.
  */
 export class RoleRepository {
   constructor(
     private readonly dirs: string[],
     private readonly onInvalid: (message: string) => void = (m) => console.warn(`[roles] ${m}`),
+    private readonly bundled: Readonly<Record<string, unknown>> = {},
   ) {}
 
   get(id: string): Role {
@@ -25,10 +26,17 @@ export class RoleRepository {
         this.onInvalid(`${file} no es YAML válido: ${(err as Error).message}`);
         continue;
       }
-      const parsed = RoleConfig.safeParse(raw);
-      if (parsed.success && parsed.data.id === id) return parsed.data;
-      this.onInvalid(`${file} inválido: ${parsed.success ? `declara id "${parsed.data.id}"` : formatIssues(parsed.error)}`);
+      const role = this.validate(raw, id, file);
+      if (role) return role;
     }
+    if (Object.hasOwn(this.bundled, id)) return this.validate(this.bundled[id], id, `rol incluido «${id}»`) ?? unknownRole(id);
     return unknownRole(id);
+  }
+
+  private validate(raw: unknown, id: string, source: string): Role | undefined {
+    const parsed = RoleConfig.safeParse(raw);
+    if (parsed.success && parsed.data.id === id) return parsed.data;
+    this.onInvalid(`${source} inválido: ${parsed.success ? `declara id "${parsed.data.id}"` : formatIssues(parsed.error)}`);
+    return undefined;
   }
 }

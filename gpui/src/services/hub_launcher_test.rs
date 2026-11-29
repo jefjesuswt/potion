@@ -113,7 +113,10 @@ fn startup_launch_decision_covers_all_cases() {
     // Hub already up -> do not launch.
     assert!(!should_launch_hub(false, local, true, cmd));
 
-    // Remote hub or unpaired -> do not launch.
+    // Remote hub -> do not launch.
     assert!(!should_launch_hub(false, remote, false, cmd));
-    assert!(!should_launch_hub(false, None, false, cmd));
+
+    // No endpoint yet (first run of the package) -> launch the local hub.
+    assert!(should_launch_hub(false, None, false, cmd));
+    assert!(!should_launch_hub(false, None, false, None));
 }
