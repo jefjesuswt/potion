@@ -22,6 +22,10 @@ pub fn pairing_section<V: SettingsHost>(
         .map(|i| format!("{}{}", i.ws_url, i.pin))
         .unwrap_or_default();
 
+    let now_ms = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_millis() as i64);
+
     let details: gpui_kit::AnyElement = match info {
         Some(info) => div()
             .flex()
@@ -44,7 +48,11 @@ pub fn pairing_section<V: SettingsHost>(
                     .id("pairing_pin")
                     .font_weight(FontWeight::MEDIUM),
             )
-            .child(Label::new(fill(tr("expires {}"), &[&info.expires_at.to_string()])).text_xs())
+            .child(
+                Label::new(format_expires(info.expires_at, now_ms))
+                    .id("pairing_expires")
+                    .text_xs(),
+            )
             .into_any_element(),
         None => Label::new(tr("Generating pairing…"))
             .id("pairing_loading")
@@ -97,6 +105,46 @@ fn spaced_pin(pin: &str) -> String {
         .map(|chunk| String::from_utf8_lossy(chunk))
         .collect::<Vec<_>>()
         .join(" ")
+}
+
+/// Formats a pairing PIN expiry timestamp (epoch ms) as remaining time ("expires in 4 min").
+pub fn format_expires(expires_at: i64, now_ms: i64) -> String {
+    format_expires_with(expires_at, now_ms, tr)
+}
+
+fn format_expires_with(expires_at: i64, now_ms: i64, translate: fn(&'static str) -> &'static str) -> String {
+    let rem_ms = expires_at - now_ms;
+    if rem_ms <= 0 {
+        return translate("expired").to_string();
+    }
+    let unit = if rem_ms < 60_000 {
+        let secs = ((rem_ms + 999) / 1_000).max(1);
+        format!("{secs} s")
+    } else if rem_ms < 3_600_000 {
+        format!("{} min", rem_ms / 60_000)
+    } else {
+        format!("{} h", rem_ms / 3_600_000)
+    };
+    fill(translate("expires in {}"), &[&unit])
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn formats_remaining_time_instead_of_raw_timestamp() {
+        let now = 1_795_919_200_000;
+        assert_eq!(format_expires_with(now + 269_418, now, |s| s), "expires in 4 min");
+        assert_eq!(format_expires_with(now + 45_000, now, |s| s), "expires in 45 s");
+        assert_eq!(format_expires_with(now + 7_200_000, now, |s| s), "expires in 2 h");
+        assert_eq!(format_expires_with(now, now, |s| s), "expired");
+        assert_eq!(format_expires_with(now - 5_000, now, |s| s), "expired");
+
+        let es = |k: &'static str| crate::i18n::es_lookup(k).unwrap_or(k);
+        assert_eq!(format_expires_with(now + 269_418, now, es), "caduca en 4 min");
+        assert_eq!(format_expires_with(now - 1, now, es), "caducado");
+    }
 }
 
 fn cell(on: bool, dark: bool) -> impl IntoElement {

@@ -23,14 +23,12 @@ pub fn render_chat_header<V: ChatHeaderHost>(
     cx: &mut Context<V>,
 ) -> impl IntoElement {
     let c = theme_colors(dark);
-    let name = persona.map_or(tr("Assistant"), |p| p.name.as_str()).to_string();
-    let title = session.map_or_else(|| tr("New session").to_string(), |s| session_label(&s.title));
     let current = host.panel_tab();
     let panel_btn = |id: &'static str, glyph: &'static str, tab: RightPanelTab, cx: &mut Context<V>| {
         icon_button(id, glyph, 32.0, IconFill::Ghost, current == tab, c).on_click(cx.listener(move |v, _, _, cx| v.on_toggle_panel_tab(tab, cx)))
     };
 
-    div()
+    let mut bar = div()
         .flex()
         .items_center()
         .gap(px(10.0))
@@ -38,12 +36,21 @@ pub fn render_chat_header<V: ChatHeaderHost>(
         .h(px(64.0))
         .flex_none()
         .border_b_1()
-        .border_color(c.border)
-        .child(mascot_for(persona, 28.0, dark, session.map(|s| s.state)))
-        .child(div().text_base().font_weight(FontWeight::SEMIBOLD).text_color(c.fg).child(name))
-        .child(div().text_base().text_color(c.muted).child("/"))
-        .child(div().flex_1().min_w_0().truncate().text_base().font_weight(FontWeight::MEDIUM).text_color(c.fg).child(title))
-        .children(session.map(|s| div().text_xs().text_color(c.muted).child(session_state_label(s.state))))
+        .border_color(c.border);
+
+    if session.is_some() || persona.is_some() {
+        let name = persona.map_or(tr("Assistant"), |p| p.name.as_str()).to_string();
+        let title = session.map_or_else(|| tr("New session").to_string(), |s| session_label(&s.title));
+        bar = bar
+            .child(mascot_for(persona, 28.0, dark, session.map(|s| s.state)))
+            .child(div().text_base().font_weight(FontWeight::SEMIBOLD).text_color(c.fg).child(name))
+            .child(div().text_base().text_color(c.muted).child("/"))
+            .child(div().flex_1().min_w_0().truncate().text_base().font_weight(FontWeight::MEDIUM).text_color(c.fg).child(title));
+    } else {
+        bar = bar.child(div().flex_1());
+    }
+
+    bar.children(session.map(|s| div().text_xs().text_color(c.muted).child(session_state_label(s.state))))
         .children(session.filter(|s| s.state.is_live()).map(|s| {
             let sid = s.id.clone();
             icon_button("stop_session", "stop", 32.0, IconFill::Ghost, false, c).on_click(cx.listener(move |v, _, _, cx| v.on_stop_session(sid.clone(), cx)))

@@ -282,3 +282,132 @@ async fn shell_shows_unauthorized(cx: &mut TestAppContext) {
         false,
     );
 }
+
+#[gpui_kit::test]
+fn shell_home_without_session_omits_persona_and_new_session_header(cx: &mut TestAppContext) {
+    let c = client(FakeHubSocket::new(FakeMode::Connected), false);
+    cx.update(gpui_kit::init);
+    let (window, view) = cx.update(|cx| {
+        gpui_kit::open_window(WindowOptions::default(), cx, move |window, cx| {
+            cx.new(|cx| ShellView::new(c, window, cx))
+        })
+        .expect("open shell test window")
+    });
+
+    view.update(cx, |v, cx| {
+        v.state.personas.push(crate::protocol::persona::PersonaSummary {
+            id: "kai".into(),
+            name: "Kai".into(),
+            role: "worker".into(),
+            model: "sonnet".into(),
+            color: None,
+            shape: None,
+            effort: None,
+            permission_mode: Default::default(),
+            runtime: "claude".into(),
+            memory_chars: Some(120),
+        });
+        cx.notify();
+    });
+
+    cx.update_window(window, |_, win, cx| {
+        win.render_frame(cx);
+        assert_eq!(win.find("home_new_debate").label(), Some("New debate"));
+        assert!(win.try_find("open_agent_btn").is_none());
+        assert!(win.try_find("stop_session").is_none());
+    })
+    .unwrap();
+
+    // Selecting a persona opens the chat header for that persona.
+    view.update(cx, |v, cx| {
+        v.state.route = crate::state::app_state::AppRoute::Chat {
+            session_id: None,
+            persona_id: Some("kai".into()),
+        };
+        cx.notify();
+    });
+    cx.update_window(window, |_, win, cx| {
+        win.render_frame(cx);
+        assert!(win.try_find("home_new_debate").is_none());
+        assert!(win.try_find("open_agent_btn").is_some());
+    })
+    .unwrap();
+}
+
+#[gpui_kit::test]
+fn shell_language_switch_updates_all_input_placeholders(cx: &mut TestAppContext) {
+    use crate::i18n::Lang;
+    use crate::protocol::questions::{Question, QuestionSet, QuestionSetStatus, QuestionSource};
+    use crate::ui::settings::SettingsHost;
+
+    let c = client(FakeHubSocket::new(FakeMode::Connected), false);
+    cx.update(gpui_kit::init);
+    let (window, view) = cx.update(|cx| {
+        gpui_kit::open_window(WindowOptions::default(), cx, move |window, cx| {
+            cx.new(|cx| ShellView::new(c, window, cx))
+        })
+        .expect("open shell test window")
+    });
+
+    // Seed a pending question so QuestionInputs creates a note input too.
+    view.update(cx, |v, cx| {
+        v.state.questions.upsert(QuestionSet {
+            id: "qs-1".into(),
+            session_id: "s-1".into(),
+            persona_id: "kai".into(),
+            source: QuestionSource::Ask,
+            tool_use_id: Some("tu-1".into()),
+            title: None,
+            subtitle: None,
+            status: QuestionSetStatus::Pending,
+            questions: vec![Question {
+                id: "q-1".into(),
+                title: "What?".into(),
+                group: None,
+                header: Some("Name".into()),
+                context: None,
+                key: None,
+                multiple: None,
+                options: Vec::new(),
+                decided: None,
+            }],
+            answers: None,
+            created_at: 1,
+            resolved_at: None,
+        });
+        cx.notify();
+    });
+
+    cx.update_window(window, |_, win, cx| {
+        win.render_frame(cx);
+        view.read_with(cx, |v, cx| {
+            assert_eq!(v.sidebar.search.read(cx).presentation().placeholder().as_ref(), "Search");
+            assert_eq!(v.phase4_inputs.user_profile.read(cx).presentation().placeholder().as_ref(), "I am…, I prefer…, I usually…");
+            assert_eq!(v.composer.input.read(cx).presentation().placeholder().as_ref(), "Message… (@ file, / command)");
+            assert_eq!(v.debate_draft.topic_input.read(cx).presentation().placeholder().as_ref(), "Debate topic…");
+            assert_eq!(v.board_title_input.read(cx).presentation().placeholder().as_ref(), "Card title…");
+            assert_eq!(v.plan_inputs.comment.read(cx).presentation().placeholder().as_ref(), "Comment on this block…");
+            assert_eq!(v.browser_ui.url.read(cx).presentation().placeholder().as_ref(), "Address or search");
+            assert_eq!(v.question_inputs.note("qs-1", "q-1").unwrap().read(cx).presentation().placeholder().as_ref(), "Your answer");
+        });
+
+        view.update(cx, |v, cx| v.on_set_language(Lang::Es, win, cx));
+        view.read_with(cx, |v, cx| {
+            assert_eq!(v.sidebar.search.read(cx).presentation().placeholder().as_ref(), "Buscar");
+            assert_eq!(v.phase4_inputs.user_profile.read(cx).presentation().placeholder().as_ref(), "Soy…, prefiero…, suelo…");
+            assert_eq!(v.composer.input.read(cx).presentation().placeholder().as_ref(), "Escribe un mensaje… (@ archivo, / comando)");
+            assert_eq!(v.debate_draft.topic_input.read(cx).presentation().placeholder().as_ref(), "Tema del debate…");
+            assert_eq!(v.board_title_input.read(cx).presentation().placeholder().as_ref(), "Título de la tarjeta…");
+            assert_eq!(v.plan_inputs.comment.read(cx).presentation().placeholder().as_ref(), "Comenta este bloque…");
+            assert_eq!(v.browser_ui.url.read(cx).presentation().placeholder().as_ref(), "Dirección o búsqueda");
+            assert_eq!(v.question_inputs.note("qs-1", "q-1").unwrap().read(cx).presentation().placeholder().as_ref(), "Tu respuesta");
+        });
+
+        view.update(cx, |v, cx| v.on_set_language(Lang::En, win, cx));
+        view.read_with(cx, |v, cx| {
+            assert_eq!(v.sidebar.search.read(cx).presentation().placeholder().as_ref(), "Search");
+            assert_eq!(v.composer.input.read(cx).presentation().placeholder().as_ref(), "Message… (@ file, / command)");
+        });
+    })
+    .unwrap();
+}

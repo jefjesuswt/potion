@@ -26,3 +26,8 @@ Primera versión empaquetada (0.1.0). Recoge todo lo hecho hasta ahora:
 ### Fixed
 - Guardar una persona o su MEMORY.md desde GPUI ya no falla con `invalid_payload`.
 - El hook `pre-push` ya no deja que los tests escriban en el repo real a través de `GIT_DIR`.
+- GPUI: el chat baja solo cuando llegan mensajes y ofrece «Jump to latest» si subiste.
+- GPUI, Knowledge: la barra de memoria de cada persona se ve plegada, y su pista se distingue al resaltar la fila.
+- Aprobar una propuesta que compacta la memoria avisa antes de las N líneas que va a quitar.
+- GPUI: la cabecera sin sesión ya no nombra una persona ni una sesión; los placeholders cambian de idioma al momento; «expires» muestra el tiempo restante; SearXNG sale «Unknown» con el hub parado.
+- Android: el historial de rutinas muestra el título de la sesión en vez de su id.

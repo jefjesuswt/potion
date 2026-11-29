@@ -46,4 +46,9 @@ impl PlanInputs {
             editor: cx.new(|cx| TextareaState::new(window, cx).placeholder(tr("The plan in markdown")).rows(24)),
         }
     }
+
+    pub fn refresh_placeholders<V: 'static>(&self, window: &mut Window, cx: &mut Context<V>) {
+        self.comment.update(cx, |s, cx| s.set_placeholder(tr("Comment on this block…"), window, cx));
+        self.editor.update(cx, |s, cx| s.set_placeholder(tr("The plan in markdown"), window, cx));
+    }
 }

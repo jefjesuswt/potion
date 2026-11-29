@@ -30,6 +30,11 @@ impl DebateDraftState {
             max_turns: 8,
         }
     }
+
+    pub fn refresh_placeholders(&self, window: &mut Window, cx: &mut App) {
+        self.topic_input.update(cx, |s, cx| s.set_placeholder(tr("Debate topic…"), window, cx));
+        self.steer_input.update(cx, |s, cx| s.set_placeholder(tr("Write to reopen and steer the debate…"), window, cx));
+    }
 }
 
 pub trait DebateHost: Sized + 'static {
