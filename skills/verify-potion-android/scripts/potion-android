@@ -70,9 +70,18 @@ wait_for() { # wait_for <target> [timeout_s]: polls the UI until the target show
   done
   return 1
 }
+screen_h() { "${ADB[@]}" shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1 | cut -dx -f2; }
+# The bottom strip of the screen is the system gesture bar: a tap there is "back"/"home", not a tap on the app.
+# A target that sits in it is scrolled up first.
 tap() {
-  local xy; xy=$(find_xy "$1") || die "'$1' is not on screen. Run 'potion-android tree' to see the tags and texts that are."
-  "${ADB[@]}" shell input tap $xy
+  local xy x y h; xy=$(find_xy "$1") || die "'$1' is not on screen. Run 'potion-android tree' to see the tags and texts that are."
+  read -r x y <<< "$xy"; h=$(screen_h)
+  if [ -n "$h" ] && [ "$y" -gt $((h - 260)) ]; then
+    "${ADB[@]}" shell input swipe $((x)) $((h / 2 + 400)) $((x)) $((h / 2 - 200)) 400; sleep 0.8
+    xy=$(find_xy "$1") || die "'$1' went off screen while scrolling it into view. Run 'potion-android tree'."
+    read -r x y <<< "$xy"
+  fi
+  "${ADB[@]}" shell input tap "$x" "$y"
 }
 clear_field() { "${ADB[@]}" shell input keyevent KEYCODE_MOVE_END; "${ADB[@]}" shell input keyevent $(printf 'KEYCODE_DEL %.0s' $(seq 80)); }
 type_text() { "${ADB[@]}" shell input text "'$(printf '%s' "$1" | sed "s/ /%s/g; s/'/\\\\'/g")'"; }

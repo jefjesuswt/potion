@@ -62,6 +62,9 @@ $A hub card.create '{"projectDir":"/tmp/p","title":"X"}'
 - **Don't tap by coordinates.** If a tag is missing, it's missing from the code: add it and mention it in the PR.
 - **Don't type long strings** with `type`: `adb input text` drops characters (that's why pairing uses the PIN). For long data use `hub`.
 - If a system **«isn't responding»** dialog shows up (systemui under host load), the helper taps «Wait» on its own.
+- **`key ESCAPE` and `key BACK` mean «go back»** when there's no keyboard to close: they leave the screen. To type and save, tap the save button directly, with the keyboard still open.
+- **The bottom strip of the screen is the system gesture bar:** a tap there is «back» or «home». `tap` scrolls the target into view first if it sits in that strip.
+- On mobile, Settings is a single page without section headings: navigate by tag (`knowledge_persona_kai`), not by heading text.
 
 ## Evidence
 
@@ -94,12 +97,17 @@ The recipes are the «Estados esperados» tables in `docs/features/<feature>.md`
 - If a state can't be reached with the seed data, it's a FAIL or BLOCKED with the reason. Never weaken the recipe to make it pass.
 - If the map is wrong about the app, say so: it's drift, and `skills/pstack/skills/maintain-verification-skill` fixes it.
 
-## Example: Knowledge (`docs/features/conocimiento.md`, state 3)
+## Example (proven on 2026-11-29): edit and save a persona's memory (`docs/features/conocimiento.md`, state 3)
 
 ```bash
 $A launch --no-build && $A doctor
-$A tap "=Settings"; $A wait "~Knowledge"
-$A scroll down; $A tap knowledge_persona_kai        # unfolds Kai's MEMORY.md
-$A shot knowledge-kai-open
+$A tap "=Settings"; $A wait knowledge_persona_kai 40
+$A tap knowledge_persona_kai; $A wait knowledge_memory_input_kai 20
+$A tap knowledge_memory_input_kai
+adb -s emulator-5556 shell input keyevent KEYCODE_MOVE_END
+adb -s emulator-5556 shell input text "%sverificado"   # %s = space; short text only
+$A tap knowledge_save_kai
+$A shot knowledge-kai-guardada
+cat .potion/verify/android/home/personas/kai/memory/MEMORY.md   # side effect: the file changed
 $A cleanup
 ```
