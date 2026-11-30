@@ -1,0 +1,46 @@
+/* Capturas: escritorio a todo el ancho, móvil estrecho, y las dos lado a lado cuando hay pareja. */
+.vp-doc img {
+  border-radius: 8px;
+  border: 1px solid var(--vp-c-divider);
+}
+
+.captura-movil img,
+.vp-doc img[src*='/capturas/android/'] {
+  max-width: 300px;
+  width: 100%;
+}
+
+.pareja {
+  display: grid;
+  grid-template-columns: 1fr 300px;
+  gap: 16px;
+  align-items: start;
+  margin: 16px 0;
+}
+
+.pareja p {
+  margin: 0;
+}
+
+.moviles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 16px;
+  margin: 16px 0;
+}
+
+.moviles p {
+  margin: 0;
+}
+
+.pie {
+  font-size: 0.875em;
+  color: var(--vp-c-text-2);
+  margin-top: 4px;
+}
+
+@media (max-width: 720px) {
+  .pareja {
+    grid-template-columns: 1fr;
+  }
+}

@@ -17,7 +17,7 @@ const req = (type: Parameters<HubClient["request"]>[0], payload: Record<string, 
 
 // 1. Who the user is (USER.md, shared by every persona).
 await req("user.save", {
-  text: "Soy Jeff, desarrollador. Prefiero respuestas cortas y en español. Trabajo con Kotlin, Rust y TypeScript. Antes de dar algo por hecho, quiero evidencia.",
+  text: "Soy Ana, desarrolladora. Prefiero respuestas cortas y en español. Trabajo con Kotlin, Rust y TypeScript. Antes de dar algo por hecho, quiero evidencia.",
 });
 
 // 2. Personas: Kai and Rex come from personas.example; Ada and Vera are created here.
