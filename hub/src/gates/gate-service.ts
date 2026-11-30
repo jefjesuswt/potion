@@ -31,6 +31,8 @@ export const MAX_PASSED_LOGS = 3;
 
 const PASSED_LOG_PREFIX = "gates-passed-";
 
+const NO_HARNESS = "This project has no gates (.potion/harness.json): nothing ran the code, so only a person can mark it verified.";
+
 /**
  * Gates deterministas (0024). Pedir review lanza todos los comandos del harness en la carpeta del owner;
  * si pasan, la tarjeta entra en review; si no, se queda en curso y el worker recibe la salida del que
@@ -45,10 +47,10 @@ export class GateService {
     this.now = d.now ?? Date.now;
   }
 
-  /** La regla de "→ review" y "→ verified" para BoardService: sin harness, nada que exigir. */
+  /** La regla de "→ review" y "→ verified" para BoardService. Sin harness, `needs_human` (ver gateWaived). */
   check(card: Card): RuleResult {
     const dir = this.d.workDir(card);
-    if (!this.harnessFor(card, dir)) return { ok: true };
+    if (!this.harnessFor(card)) return { ok: false, code: "needs_human", reason: NO_HARNESS };
     return gatesPassed(card, this.d.fingerprint(dir));
   }
 
@@ -58,12 +60,13 @@ export class GateService {
    */
   requestReview(cardId: string, actor: Actor): { card: Card; done: Promise<void> } {
     const card = this.d.board.get(cardId);
-    if (this.check(card).ok) return { card: this.d.board.move(cardId, "review", actor), done: Promise.resolve() };
+    const harness = this.harnessFor(card);
+    if (!harness || this.check(card).ok) return { card: this.d.board.move(cardId, "review", actor), done: Promise.resolve() };
     const flow = canMove(card, "review", actor); // primero, que el salto sea válido (p. ej. no desde backlog)
     if (!flow.ok) throw new BoardError(flow.code, flow.reason);
     if (this.running.has(cardId)) return { card, done: Promise.resolve() };
     const dir = this.d.workDir(card);
-    return this.launch(card, dir, this.harnessFor(card, dir)!, "review", actor);
+    return this.launch(card, dir, harness, "review", actor);
   }
 
   /**
@@ -77,7 +80,7 @@ export class GateService {
       .filter((c) => (c.gateFailures ?? 0) < MAX_TURN_FAILURES)
       .flatMap((card) => {
         const dir = this.d.workDir(card);
-        const gates = this.harnessFor(card, dir)?.gates.filter((g) => g.on.includes("turn")) ?? [];
+        const gates = this.harnessFor(card)?.gates.filter((g) => g.on.includes("turn")) ?? [];
         if (!gates.length) return [];
         const fingerprint = this.d.fingerprint(dir);
         if (fingerprint && card.gateRun?.fingerprint === fingerprint) return []; // nada cambió
@@ -90,7 +93,7 @@ export class GateService {
     const card = this.d.board.get(cardId);
     if (this.running.has(cardId)) throw new BoardError("transition", "The gates are already running for this card.");
     const dir = this.d.workDir(card);
-    const gate = this.harnessFor(card, dir)?.gates.find((g) => g.name === name);
+    const gate = this.harnessFor(card)?.gates.find((g) => g.name === name);
     if (!gate) throw new BoardError("not_found", `The harness has no gate named "${name}".`);
     return this.launch(card, dir, { gates: [gate] }, "review", HUB, name);
   }
@@ -103,10 +106,10 @@ export class GateService {
 
   /** Los gates completos en [dir] sin tocar la tarjeta (los intentos de la arena). undefined si no hay harness. */
   async probe(card: Card, dir: string): Promise<GateRun | undefined> {
-    const harness = this.harnessFor(card, dir);
+    const harness = this.harnessFor(card);
     if (!harness) return undefined;
     const startedAt = this.now();
-    const r = await runGates(harness, dir, this.d.spawn, () => {}, this.now);
+    const r = await runGates(harness, dir, this.d.spawn, () => {}, this.now, cardEnv(card));
     return { status: r.passed ? "passed" : "failed", stage: "review", steps: r.steps, fingerprint: this.d.fingerprint(dir), startedAt, finishedAt: this.now() };
   }
 
@@ -123,7 +126,7 @@ export class GateService {
     const { stage, only } = kind;
     const fingerprint = this.d.fingerprint(dir); // el estado que se va a probar
     const live = (steps: GateStep[]) => this.d.board.setGateRun(card.id, { status: "running", stage, only, steps, startedAt });
-    const result = await runGates(harness, dir, this.d.spawn, live, this.now);
+    const result = await runGates(harness, dir, this.d.spawn, live, this.now, cardEnv(card));
     const status = result.passed ? "passed" : "failed";
     const saved = this.d.board.setGateRun(card.id, { status, stage, only, steps: result.steps, fingerprint, startedAt, finishedAt: this.now() });
     if (result.passed) {
@@ -192,9 +195,21 @@ export class GateService {
     }
   }
 
-  private harnessFor(card: Card, dir: string): Harness | null {
-    return this.d.harness.load(dir) ?? (dir === card.projectDir ? null : this.d.harness.load(card.projectDir));
+  /**
+   * El harness del checkout del proyecto, nunca el del worktree del worker: quien está sujeto a los gates
+   * no puede debilitarlos editando su copia de .potion/harness.json.
+   */
+  private harnessFor(card: Card): Harness | null {
+    return this.d.harness.load(card.projectDir);
   }
+}
+
+/**
+ * Lo que un gate sabe de la tarjeta: su feature map, para que `invariants` exija ese y no cualquiera
+ * (scripts/invariants.ts, checkFeatureMap).
+ */
+export function cardEnv(card: Card): Record<string, string> | undefined {
+  return card.feature ? { POTION_CARD_FEATURE: card.feature } : undefined;
 }
 
 /** Formato de un log de pasada verde: una sección por gate con su comando, exitCode, duración y salida. */

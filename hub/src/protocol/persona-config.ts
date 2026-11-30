@@ -38,5 +38,5 @@ export const PersonaProfile = PersonaConfig.extend({
 });
 
 /** USER.md: quién es el usuario, sus preferencias y hábitos. Lo leen todas las personas. */
-export const UserProfile = z.object({ text: z.string().max(USER_MAX, `USER.md no cabe: máximo ${USER_MAX} caracteres. Resume o borra lo menos útil.`) });
+export const UserProfile = z.object({ text: z.string().max(USER_MAX, `USER.md is full: ${USER_MAX} characters max. Summarize or delete what's least useful.`) });
 export type PersonaProfile = z.infer<typeof PersonaProfile>;

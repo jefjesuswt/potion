@@ -23,20 +23,20 @@ export class RoleRepository {
       try {
         raw = Bun.YAML.parse(readFileSync(file, "utf8"));
       } catch (err) {
-        this.onInvalid(`${file} no es YAML válido: ${(err as Error).message}`);
+        this.onInvalid(`${file} is not valid YAML: ${(err as Error).message}`);
         continue;
       }
       const role = this.validate(raw, id, file);
       if (role) return role;
     }
-    if (Object.hasOwn(this.bundled, id)) return this.validate(this.bundled[id], id, `rol incluido «${id}»`) ?? unknownRole(id);
+    if (Object.hasOwn(this.bundled, id)) return this.validate(this.bundled[id], id, `bundled role «${id}»`) ?? unknownRole(id);
     return unknownRole(id);
   }
 
   private validate(raw: unknown, id: string, source: string): Role | undefined {
     const parsed = RoleConfig.safeParse(raw);
     if (parsed.success && parsed.data.id === id) return parsed.data;
-    this.onInvalid(`${source} inválido: ${parsed.success ? `declara id "${parsed.data.id}"` : formatIssues(parsed.error)}`);
+    this.onInvalid(`${source} is invalid: ${parsed.success ? `declares id "${parsed.data.id}"` : formatIssues(parsed.error)}`);
     return undefined;
   }
 }

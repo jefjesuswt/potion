@@ -37,7 +37,7 @@ export function runOnce(runtime: AgentRuntime, spec: RuntimeStartSpec, prompt: s
         if (error) events.push({ kind: "runtime_error", message: error });
         finish("error");
       },
-      askPermission: async (): Promise<PermissionAnswer> => ({ behavior: "deny", message: "En esta ejecución no hay permisos disponibles." }),
+      askPermission: async (): Promise<PermissionAnswer> => ({ behavior: "deny", message: "No permissions are available in this run." }),
     });
     const timer = setTimeout(() => finish("timeout"), opts.timeoutMs ?? 300_000);
     session.send(prompt, "steer");

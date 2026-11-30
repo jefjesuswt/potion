@@ -33,6 +33,6 @@ export class CoordinatorNotifier {
     const parentId = child?.parentSessionId;
     if (!child || !parentId || !this.parents.isLive(parentId)) return;
     const summary = lastText.trim() ? `\n${lastText.trim()}` : "";
-    this.parents.send(parentId, `[potion] «${child.title}» (${childId}) terminó un turno: ${outcome}.${summary}`, "queue");
+    this.parents.send(parentId, `[potion] «${child.title}» (${childId}) finished a turn: ${outcome}.${summary}`, "queue");
   }
 }

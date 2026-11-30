@@ -13,7 +13,7 @@ export class RuntimeRegistry {
   get(name: string): AgentRuntime {
     const runtime = this.runtimes[name];
     if (!runtime) {
-      throw new DomainError("invalid_persona", `Runtime "${name}" no disponible. Hay: ${Object.keys(this.runtimes).join(", ")}.`);
+      throw new DomainError("invalid_persona", `Runtime "${name}" is not available. Available: ${Object.keys(this.runtimes).join(", ")}.`);
     }
     return runtime;
   }

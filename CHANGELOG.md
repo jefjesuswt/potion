@@ -18,11 +18,25 @@ Todos los cambios que notan los usuarios de Potion. Formato [Keep a Changelog](h
 - GPUI: un solo tamaño de texto (13 px) y sin negritas (solo Regular y Medium); los títulos se distinguen por color y peso. Un test impide volver a meter tamaños o negritas.
 - Las tarjetas que te necesitan respiran con el propio contorno, sin el halo que dejaba un cuadrado detrás.
 - Las tarjetas en Ready muestran la tira con Build «preparado» (pulso).
+- Gates (0044): el harness se lee siempre del checkout del proyecto, no del worktree del worker, y el revisor ve los cambios a `.potion/harness.json`.
+- Gates (0044): en un proyecto sin harness la tarjeta puede entrar en review, pero solo tú la das por verificada; un PASS de un agente ya no basta.
+- Tablero (0044): un PASS tiene que citar su evidencia, y si la tarjeta tiene feature map, una captura o un video de la app real.
+- Tablero (0044): si un PASS no mueve la tarjeta a Verified, el hub deja un comentario con el motivo.
+- Arena (0044): el juez solo compara intentos con gates en verde; si solo uno pasa, gana sin juez («only X passed the gates»), y si ninguno, no hay ganador («no attempt passed the gates»), en Compose y GPUI.
+- Gates (0044): los gates reciben `POTION_CARD_FEATURE`, e `invariants` exige el feature map de esa tarjeta y no cualquiera.
+- El hook `pre-push` se activa solo al instalar el hub (`bun install`).
+- Hub: los errores y mensajes que ven la app y el chat salen en inglés (antes algunos en español). Los prompts a los agentes no cambian.
+- GPUI: el estado de la conexión ya no sale bajo el pie «Menu»; sale en el aviso sobre el contenido (sin emparejar, sin hub o token rechazado).
 
 ### Fixed
+- `invariants` ya no da un falso rojo de versión en un checkout de Windows con CRLF (`core.autocrlf`), y `version.ts set` conserva los fines de línea.
+- La vista previa de un artefacto se escribe a un temporal y se renombra: ya no se puede leer un PNG a medias.
+- GPUI compila y pasa sus tests en Windows (el binario del hub se busca sin el bit de ejecución de Unix, y la regla de tipografía reconoce rutas con `\`).
 - Una sesión sin entorno sale como «No environment» aunque `POTION_HOME` no sea `~/.potion` (lo dice el hub en `session.changes.chat`).
 - El PIN de emparejamiento de GPUI se renueva al reiniciar el hub (antes mostraba uno que el hub ya rechazaba).
 - Android: el tooltip del entorno se lee (texto claro sobre fondo oscuro).
+- GPUI: «Can't reach the hub» ya no muestra el error de Windows en español («No se puede establecer una conexión…»): sale en inglés («connection refused»).
+- GPUI: los roles salen en inglés (Coordinator, Verifier, Reviewer) como en Compose, en vez del id en español.
 
 ## [0.1.0] - 2026-11-29
 

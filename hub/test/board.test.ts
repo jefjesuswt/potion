@@ -2,6 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { BoardError } from "../src/board/board-service.ts";
+import { parseReview } from "../src/board/card-review.ts";
 import { canMove, statusAfterVerdict } from "../src/board/card-rules.ts";
 import { EvidenceLinks } from "../src/board/evidence-links.ts";
 import type { Actor, Card } from "../src/protocol/index.ts";
@@ -43,6 +44,26 @@ describe("card-rules", () => {
     expect(canMove(card({ verdicts: [pass(OTHER, [])] }), "verified", HUMAN)).toMatchObject({ ok: false, code: "needs_pass" });
     expect(canMove(card({ verdicts: [pass(OTHER)] }), "verified", HUMAN).ok).toBe(true);
     expect(canMove(card({ verdicts: [pass(HUMAN)] }), "verified", HUMAN).ok).toBe(true);
+  });
+
+  test("con feature map, el PASS de un agente tiene que citar captura o video; el tuyo no", () => {
+    const log = { id: "e2", path: "/p/gates.log", kind: "log" as const, addedBy: OTHER, addedAt: 1 };
+    const ui = (verdict: ReturnType<typeof pass>) => card({ feature: "login", evidence: [...card().evidence, log], verdicts: [verdict] });
+    expect(canMove(ui(pass(OTHER, ["e2"])), "verified", HUMAN)).toMatchObject({ ok: false, code: "needs_pass" });
+    expect(canMove(ui(pass(OTHER, ["e1", "e2"])), "verified", HUMAN).ok).toBe(true);
+    expect(canMove(ui(pass(HUMAN, ["e2"])), "verified", HUMAN).ok).toBe(true);
+  });
+
+  test("sin harness (needs_human) se entra en review, pero solo una persona verifica", () => {
+    const noHarness = () => ({ ok: false as const, code: "needs_human" as const, reason: "no gates" });
+    expect(canMove(card({ status: "in_progress" }), "review", OWNER, undefined, noHarness).ok).toBe(true);
+    expect(canMove(card({ verdicts: [pass(OTHER)] }), "verified", OTHER, undefined, noHarness)).toMatchObject({ ok: false, code: "needs_human" });
+    expect(canMove(card({ verdicts: [pass(OTHER)] }), "verified", HUMAN, undefined, noHarness).ok).toBe(true);
+  });
+
+  test("el revisor sin herramientas que no cita evidencia deja el PASS sin evidencia (no se le pone toda)", () => {
+    expect(parseReview('{"verdict":"PASS","reason":"ok"}', card())).toMatchObject({ verdict: "PASS", evidenceIds: [] });
+    expect(parseReview('{"verdict":"PASS","reason":"ok","evidenceIds":["e1","x"]}', card())).toMatchObject({ evidenceIds: ["e1"] });
   });
 
   test("→ done solo lo hace el humano; → blocked exige motivo", () => {
@@ -159,7 +180,7 @@ describe("card.review: revisor sin herramientas del hub (opencode)", () => {
     expect(opencode.last.spec.projectDir).toBe(worktree);
   });
 
-  test("tras el formato pedido, el PASS verifica la tarjeta", async () => {
+  test("tras el formato pedido queda el PASS; sin harness, solo una persona la da por verificada", async () => {
     const { client, opencode, card: c, ev } = await reviewHub();
     const session = (await client.request("card.review", { cardId: c.id, personaId: "rex" })) as { id: string; personaId: string };
     const rex = opencode.last;
@@ -169,8 +190,11 @@ describe("card.review: revisor sin herramientas del hub (opencode)", () => {
     const nudged = await client.waitFor("board.changed", (b) => b.id === c.id && b.comments.length === 1);
     expect(nudged.verdicts).toEqual([]);
     rex.reply(`Revisado.\n{"verdict":"PASS","reason":"El log muestra el menú en el elegido.","evidenceIds":["${ev.id}","inventada"]}`);
-    const verified = await client.waitFor("board.changed", (b) => b.id === c.id && b.status === "verified");
-    expect(verified.verdicts.at(-1)).toMatchObject({ verdict: "PASS", evidenceIds: [ev.id], by: { kind: "session", sessionId: session.id, personaId: "rex" } });
+    const judged = await client.waitFor("board.changed", (b) => b.id === c.id && b.verdicts.length > 0);
+    expect(judged.verdicts.at(-1)).toMatchObject({ verdict: "PASS", evidenceIds: [ev.id], by: { kind: "session", sessionId: session.id, personaId: "rex" } });
+    expect(judged.status).toBe("review"); // nada ejecutó el código: el PASS de un LLM no basta
+    expect(judged.comments.at(-1)!.text).toContain("stays in review: This project has no gates");
+    expect(((await client.request("card.move", { cardId: c.id, to: "verified" })) as Card).status).toBe("verified");
   });
 
   test("solo tarjetas en review; un FAIL la devuelve a en curso", async () => {

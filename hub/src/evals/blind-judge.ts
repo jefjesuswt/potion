@@ -63,7 +63,7 @@ export function parseJudgement(text: string, labels: readonly string[] = NEUTRAL
       // probar el siguiente
     }
   }
-  throw new DomainError("invalid", `El juez no devolvió el JSON pedido: ${text.slice(0, 200)}`);
+  throw new DomainError("invalid", `The judge didn't return the requested JSON: ${text.slice(0, 200)}`);
 }
 
 /** Fisher–Yates con el `random` inyectable (los tests fijan el orden). */

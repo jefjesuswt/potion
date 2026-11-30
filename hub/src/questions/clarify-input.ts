@@ -43,14 +43,14 @@ type ClarifyArgs = z.infer<z.ZodObject<typeof ClarifyInput>>;
 export function clarifyDraft(args: ClarifyArgs, toolUseId?: string): QuestionDraft {
   const ids = new Set<string>();
   const questions: Question[] = args.preguntas.map((p) => {
-    if (ids.has(p.id)) throw new DomainError("invalid", `Pregunta repetida: "${p.id}".`);
+    if (ids.has(p.id)) throw new DomainError("invalid", `Repeated question: "${p.id}".`);
     ids.add(p.id);
     const opciones = p.opciones ?? [];
     const n = opciones.length;
-    if (!p.decidida && (n === 1 || n > 4)) throw new DomainError("invalid", `"${p.id}": 2 a 4 opciones, o [] para una pregunta abierta.`);
+    if (!p.decidida && (n === 1 || n > 4)) throw new DomainError("invalid", `"${p.id}": 2 to 4 options, or [] for an open question.`);
     const options = opciones.map((o, i) => {
       const id = o.id ?? LETTERS[i]!;
-      if (id === OTRA || id === OTHER_OPTION_ID) throw new DomainError("invalid", `"${p.id}": el id "${id}" está reservado para «Otra».`);
+      if (id === OTRA || id === OTHER_OPTION_ID) throw new DomainError("invalid", `"${p.id}": the id "${id}" is reserved for «Other».`);
       return { id, text: o.texto, detail: o.detalle, recommended: o.recomendada || undefined };
     });
     // La propuesta va primera.

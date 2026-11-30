@@ -54,6 +54,14 @@ describe("version", () => {
     expect(reader(root)("app/androidApp/build.gradle.kts")).toContain("versionCode = 200");
   });
 
+  test("a CRLF checkout (Windows, core.autocrlf) matches too, and set keeps its line endings", () => {
+    const root = repo();
+    for (const path of Object.keys(FILES)) writeFileSync(join(root, path), FILES[path]!.replace(/\n/g, "\r\n"));
+    setVersion(root, "0.2.0");
+    expect(checkVersionSync("0.2.0", reader(root))).toEqual([]);
+    expect(reader(root)("gpui/Cargo.lock")).toContain('name = "potion-gpui"\r\nversion = "0.2.0"\r\n');
+  });
+
   test("VERSION must be semver", () => {
     expect(checkVersionSync("v1", reader(repo()))[0]!.message).toContain("not semver");
   });

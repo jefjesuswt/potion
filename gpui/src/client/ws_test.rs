@@ -400,3 +400,13 @@ fn reconnect_sends_presence_with_persisted_background_foreground() {
         assert_eq!(sent[1]["payload"]["foreground"], false);
     });
 }
+
+/// Windows localizes OS errors ("No se puede establecer una conexión…"): the reason keeps only the English `ErrorKind`.
+#[test]
+fn connect_error_is_english_whatever_the_os_language() {
+    use async_tungstenite::tungstenite::Error;
+    use std::io;
+    let localized = io::Error::new(io::ErrorKind::ConnectionRefused, "No se puede establecer una conexión ya que el equipo de destino denegó expresamente dicha conexión. (os error 10061)");
+    assert_eq!(crate::client::transport::connect_error(Error::Io(localized)), "connection refused");
+    assert_eq!(crate::client::transport::connect_error(Error::Io(io::ErrorKind::TimedOut.into())), "timed out");
+}

@@ -18,16 +18,18 @@ const OWNER = "s-owner";
 const HUMAN = { kind: "human" } as const;
 
 /** Tablero real en memoria + GateService con huella y spawn controlados. */
-function setup(harness: Harness, now?: () => number) {
+function setup(harness: Harness | ((dir: string) => Harness | null), now?: () => number, workDir?: string) {
   const home = mkdtempSync(join(tmpdir(), "potion-stages-"));
   const bus = createHubBus();
   let fingerprint = "f1";
   const answers: Record<string, SpawnResult> = {};
   const calls: string[] = [];
+  const envs: (Record<string, string> | undefined)[] = [];
   const told: { sessionId: string; text: string }[] = [];
-  const spawn: Spawn = async (cmd) => {
+  const spawn: Spawn = async (cmd, _cwd, _t, env) => {
     const name = cmd.at(-1)!.replace(/^echo /, "");
     calls.push(name);
+    envs.push(env);
     return answers[name] ?? { exitCode: 0, output: "" };
   };
   let gates: GateService;
@@ -41,8 +43,8 @@ function setup(harness: Harness, now?: () => number) {
   });
   gates = new GateService({
     board,
-    workDir: (c) => c.projectDir,
-    harness: { load: () => harness },
+    workDir: (c) => workDir ?? c.projectDir,
+    harness: { load: (dir) => (typeof harness === "function" ? harness(dir) : harness) },
     spawn,
     fingerprint: () => fingerprint,
     tellOwner: (sessionId, text) => told.push({ sessionId, text }),
@@ -54,7 +56,7 @@ function setup(harness: Harness, now?: () => number) {
   board.move(card.id, "ready", HUMAN);
   board.move(card.id, "in_progress", HUMAN);
   const turn = async () => void (await Promise.all(gates.onTurnEnd(OWNER)));
-  return { board, gates, bus, card, answers, calls, told, turn, setFingerprint: (f: string) => (fingerprint = f) };
+  return { board, gates, bus, card, answers, calls, envs, told, turn, setFingerprint: (f: string) => (fingerprint = f) };
 }
 
 const H: Harness = {
@@ -63,6 +65,33 @@ const H: Harness = {
     { name: "e2e", run: "echo e2e", timeoutSec: 60, on: ["review"] },
   ],
 };
+
+describe("de dónde sale el harness", () => {
+  test("siempre del checkout del proyecto: un harness debilitado en el worktree del worker no cuenta", async () => {
+    const worktree = mkdtempSync(join(tmpdir(), "potion-wt-"));
+    const weak: Harness = { gates: [{ name: "nada", run: "echo nada", timeoutSec: 60, on: ["turn", "review"] }] };
+    const s = setup((dir) => (dir === worktree ? weak : H), undefined, worktree);
+    s.answers.typecheck = { exitCode: 2, output: "error TS2322" };
+    await s.turn();
+    expect(s.calls).toEqual(["typecheck"]);
+    const { done } = s.gates.requestReview(s.card.id, HUMAN);
+    await done;
+    expect(s.calls).toEqual(["typecheck", "typecheck"]); // para en el primer rojo
+    expect(s.board.get(s.card.id).status).toBe("in_progress");
+  });
+});
+
+describe("lo que el gate sabe de la tarjeta", () => {
+  test("con feature map, los gates reciben POTION_CARD_FEATURE (invariants exige ese feature map)", async () => {
+    const s = setup(H);
+    await s.turn();
+    expect(s.envs).toEqual([undefined]);
+    s.board.update(s.card.id, { feature: "login" });
+    s.setFingerprint("f2");
+    await s.turn();
+    expect(s.envs.at(-1)).toEqual({ POTION_CARD_FEATURE: "login" });
+  });
+});
 
 describe("gates al acabar un turno", () => {
   test("solo corren los de 'turn'; un fallo vuelve al worker, cuenta y queda como evidencia log", async () => {

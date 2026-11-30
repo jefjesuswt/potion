@@ -84,7 +84,19 @@ pub fn is_coordinator(p: &PersonaSummary) -> bool {
     p.role == "coordinador"
 }
 
+/// Visible role name, like Compose's `roleLabel`: the role id in persona.yaml is the file name in roles/ (Spanish),
+/// so the bundled ones get their English name. Others are shown as written, capitalized.
 pub fn role_label(role: &str) -> String {
+    let known = match role {
+        "coordinador" => Some("Coordinator"),
+        "worker" => Some("Worker"),
+        "verificador" => Some("Verifier"),
+        "revisor" => Some("Reviewer"),
+        _ => None,
+    };
+    if let Some(name) = known {
+        return tr(name).to_string();
+    }
     let mut chars = role.chars();
     chars.next().map_or_else(String::new, |f| f.to_uppercase().chain(chars).collect())
 }
@@ -184,7 +196,11 @@ mod tests {
         assert_eq!(ago(0, 5 * 60_000), "5 min");
         assert_eq!(ago(0, 3 * 3_600_000), "3 h");
         assert_eq!(ago(0, 2 * 86_400_000), "2 d");
-        assert_eq!(role_label("coordinador"), "Coordinador");
+        // English app: the Spanish role ids get their English name (like Compose's roleLabel).
+        assert_eq!(role_label("coordinador"), "Coordinator");
+        assert_eq!(role_label("verificador"), "Verifier");
+        assert_eq!(role_label("revisor"), "Reviewer");
+        assert_eq!(role_label("tester"), "Tester");
         assert_eq!(session_label("Ada · cómo andas?"), "cómo andas?");
         assert_eq!(session_label("Debate: x"), "Debate: x");
     }

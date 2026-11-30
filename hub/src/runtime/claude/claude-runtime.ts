@@ -149,7 +149,7 @@ export class ClaudeRuntime implements AgentRuntime {
       const draft = toolName === ASK_USER_QUESTION && cb.askQuestions ? askDraft(input, options.toolUseID) : null;
       if (draft && cb.askQuestions) {
         const answers = await cb.askQuestions(draft, options.signal);
-        if (!answers) return { behavior: "deny", message: "El usuario no respondió las preguntas (caducaron)." };
+        if (!answers) return { behavior: "deny", message: "The user didn't answer the questions (they expired)." };
         return { behavior: "allow", updatedInput: askUpdatedInput(input, answers) };
       }
       const suggestions: PermissionUpdate[] = options.suggestions ?? [];

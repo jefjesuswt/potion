@@ -207,11 +207,12 @@ fn shell_shows_not_paired(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
-fn shell_shows_connecting(cx: &mut TestAppContext) {
+fn shell_first_connection_attempt_is_quiet(cx: &mut TestAppContext) {
+    // The first attempt shows nothing (no status in the sidebar footer either); a failed one shows the banner.
     let client = client(FakeHubSocket::new(FakeMode::Pending), true);
     let _task = start(cx, client.clone());
     let window = open_shell(cx, client);
-    assert_status(cx, window, "Connecting to the hub (attempt 1)…", false);
+    assert_connected_quietly(cx, window);
 }
 
 #[gpui_kit::test]

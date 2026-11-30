@@ -28,7 +28,7 @@ Además de los gates estáticos (`invariants`, `hub typecheck`, `hub tests`, `ap
 
 ## Gates fuera del tablero (pre-push)
 Los gates no corren en GitHub. Para los commits que no pasan por el tablero, `.githooks/pre-push` corre antes de cada push los gates de `on: ["turn"]` y `hub tests`. Tarda unos 7 s y usa el mismo runner que el hub (`hub/scripts/run-gates.ts`).
-- Se activa una vez por clon: `git config core.hooksPath .githooks`.
+- Se activa solo al instalar el hub (`bun install` en `hub/` corre `prepare`, que hace `git config core.hooksPath .githooks`).
 - A mano: `bun hub/scripts/run-gates.ts [--on turn|review] [--gate "<nombre>"]`. Sin filtros, corre todos los gates.
 - En un caso puntual se salta con `git push --no-verify`.
 

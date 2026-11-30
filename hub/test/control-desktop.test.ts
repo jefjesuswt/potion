@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
 
 const BASH = Bun.which("bash") ?? "bash";
+const PYTHON3 = Bun.which("python3");
 const ROOT = join(import.meta.dir, "../..");
 const RUN_SCRIPT = join(ROOT, "skills/control-desktop/scripts/run.sh");
 const CAPTURE_SH = join(ROOT, "skills/control-desktop/scripts/capture.sh");
@@ -45,7 +46,8 @@ function captureSandbox(clientsJson: string) {
   const run = (args: string[] = [], env: Record<string, string> = {}) => {
     const r = Bun.spawnSync([BASH, CAPTURE_SH, ...args], {
       cwd: dir,
-      env: { PATH: [bin, dirname(BASH), "/usr/bin", "/bin"].join(delimiter), EVIDENCE_DIR: join(dir, "ev"), ...env },
+      // python3 por su ruta real: en Windows no vive en /usr/bin.
+      env: { PATH: [bin, dirname(BASH), ...(PYTHON3 ? [dirname(PYTHON3)] : []), "/usr/bin", "/bin"].join(delimiter), EVIDENCE_DIR: join(dir, "ev"), ...env },
       stdout: "pipe",
       stderr: "pipe",
     });
