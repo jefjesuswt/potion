@@ -1,4 +1,6 @@
 pub mod client;
+#[cfg(feature = "control")]
+pub mod control;
 pub mod i18n;
 pub mod launch;
 pub mod protocol;

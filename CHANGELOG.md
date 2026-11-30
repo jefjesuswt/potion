@@ -9,6 +9,9 @@ Todos los cambios que notan los usuarios de Potion. Formato [Keep a Changelog](h
 
 ## [Unreleased]
 
+### Added
+- GPUI: puerto de control bajo la feature `control` (`--control <socket>` y CLI `potion-ctl`) para inspeccionar el árbol de elementos e inyectar eventos en la ventana sin mover el cursor del sistema.
+
 ### Changed
 - Hub: `session.changes` dice si la carpeta es un worktree, y `welcome` trae la versión de Potion (protocolo 0.26.0).
 - Android (Compose): tira del pipeline a todo el ancho con tooltips al mantener pulsado, animaciones por actividad de paso, aviso visual y pastilla en tarjetas que te necesitan, y ajuste del tablero en pantallas pequeñas.

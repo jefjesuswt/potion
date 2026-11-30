@@ -40,6 +40,21 @@ fn parses_launch_flags_without_touching_default_config() {
     assert_eq!(by_url.discover_home, None);
 }
 
+#[cfg(feature = "control")]
+#[test]
+fn parses_control_socket_flag() {
+    let def = PathBuf::from("/tmp/def-cfg");
+    let plain = parse_launch_args(["potion"], def.clone());
+    assert_eq!(plain.control_socket, None);
+
+    let with_ctl = parse_launch_args(
+        ["potion", "--potion-home", "/tmp/h", "--control", "/tmp/potion.sock"],
+        def,
+    );
+    assert_eq!(with_ctl.discover_home, Some(PathBuf::from("/tmp/h")));
+    assert_eq!(with_ctl.control_socket, Some(PathBuf::from("/tmp/potion.sock")));
+}
+
 #[test]
 fn discovers_local_hub_token_and_port() {
     let dir = tempdir().unwrap();
