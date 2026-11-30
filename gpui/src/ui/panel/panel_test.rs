@@ -122,7 +122,7 @@ impl Render for PanelHarness {
         div().size_full().flex().flex_col().child(match self.mode {
             HarnessMode::Env => render_environment_panel(&self.app.panel, Some("/repo"), true, cx).into_any_element(),
             HarnessMode::Term => render_terminal_panel(self, &self.app.panel, true, cx).into_any_element(),
-            HarnessMode::SidebarTasks => render_sidebar(self, &self.app, String::new(), cx).into_any_element(),
+            HarnessMode::SidebarTasks => render_sidebar(self, &self.app, cx).into_any_element(),
         })
     }
 }

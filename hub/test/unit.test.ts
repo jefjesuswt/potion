@@ -202,7 +202,7 @@ describe("PermissionBroker", () => {
     const ctrl = new AbortController();
     const aborted = broker.request("s1", "kai", ask("r2"), ctrl.signal);
     ctrl.abort();
-    expect(await aborted).toEqual({ behavior: "deny", message: "La petición de permiso caducó." });
+    expect(await aborted).toEqual({ behavior: "deny", message: "The permission request expired." });
 
     const stopped = broker.request("s2", "kai", ask("r3"), new AbortController().signal);
     broker.expireForSession("s2");

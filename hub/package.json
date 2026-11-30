@@ -6,7 +6,8 @@
     "typecheck": "tsc -p .",
     "test": "bun test",
     "start": "bun src/main.ts",
-    "schema": "bun scripts/export-schema.ts"
+    "schema": "bun scripts/export-schema.ts",
+    "prepare": "git config core.hooksPath .githooks || true"
   },
   "type": "module",
   "private": true,

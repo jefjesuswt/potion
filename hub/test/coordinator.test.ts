@@ -178,7 +178,7 @@ describe("coordinador", () => {
 
     worker.reply("Hecho. Tests en verde. Falta nada.");
     await Bun.sleep(5); // el aviso es diferido
-    expect(ada.sent.at(-1)).toEqual({ mode: "queue", text: `[potion] «Login» (${child}) terminó un turno: success.\nHecho. Tests en verde. Falta nada.` });
+    expect(ada.sent.at(-1)).toEqual({ mode: "queue", text: `[potion] «Login» (${child}) finished a turn: success.\nHecho. Tests en verde. Falta nada.` });
 
     await t.client.request("session.stop", { sessionId: coord.id });
     const before = t.runtime.sessions.length;
@@ -189,7 +189,7 @@ describe("coordinador", () => {
 });
 
 describe("guardrail: nada llega a verificado sin un PASS ajeno", () => {
-  test("el worker no puede verificar su propio trabajo; la verificadora sí; el coordinador no puede marcar hecho", async () => {
+  test("el worker no puede verificar su propio trabajo; la verificadora da el PASS; sin harness verifica una persona; el coordinador no puede marcar hecho", async () => {
     const t = await team();
     await t.client.request("session.start", { personaId: "ada", projectDir: t.projectDir });
     const ada = t.runtime.last;
@@ -211,7 +211,9 @@ describe("guardrail: nada llega a verificado sin un PASS ajeno", () => {
     const vera = t.runtime.last;
     const board = (await t.client.request("board.get", {})) as { evidence: { id: string }[] }[];
     const pass = await call(vera, "verdict_submit", { cardId: card.id, verdict: "PASS", reason: "reproducido", evidenceIds: [board[0]!.evidence[0]!.id] });
-    expect(pass.json.status).toBe("verified");
+    expect(pass.json.status).toBe("review"); // sin harness nada ejecutó el código: el PASS queda, verifica una persona
+    expect(await call(vera, "card_move", { cardId: card.id, to: "verified" })).toMatchObject({ isError: true });
+    expect(((await t.client.request("card.move", { cardId: card.id, to: "verified" })) as { status: string }).status).toBe("verified");
 
     const done = await call(ada, "card_move", { cardId: card.id, to: "done" });
     expect(done.text).toStartWith("needs_human");

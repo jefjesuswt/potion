@@ -1,0 +1,151 @@
+   Compiling potion-gpui v0.1.0 (C:\Users\iGemas_D03\Desktop\own\potion\gpui)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 12.24s
+     Running unittests src\lib.rs (target\debug\build\potion-gpui/4bd0286c4eb0b4f2\out\potion_gpui-4bd0286c4eb0b4f2.exe)
+
+running 130 tests
+test client::ws_test::backoff_doubles_and_caps ... ok
+test i18n::tests::every_spanish_entry_differs_from_its_key ... ok
+test i18n::tests::english_is_the_default_and_spanish_comes_from_the_table ... ok
+test client::ws_test::pending_calls_correlates_and_fails_all ... ok
+test i18n::tests::every_key_is_translated_once ... ok
+test protocol::persona_save_test::a_profile_without_optional_fields_omits_them_instead_of_sending_null ... ok
+test protocol::fixtures_test::encodes_critical_requests_and_decodes_hub_envelopes ... ok
+test services::hub_binary_test::quotes_paths_with_spaces_and_quotes ... ok
+test services::hub_launcher_test::builds_expected_shell_command_and_environment ... ok
+test launch_test::parses_launch_flags_without_touching_default_config ... ok
+test services::hub_launcher_test::startup_launch_decision_covers_all_cases ... ok
+test services::hub_launcher_test::with_a_user_shell_it_runs_a_login_interactive_shell_to_get_the_users_path ... ok
+test state::transcript_test::final_text_with_new_id_replaces_active_streaming_message ... ok
+test client::ws_test::sends_hello_with_token_and_last_seq_and_handles_calls ... ok
+test state::transcript_test::folds_streaming_deltas_final_text_tools_and_dedups_seq ... ok
+test state::app_state_test::updates_sessions_permissions_quota_debates_and_notices ... ok
+test theme::pref::tests::system_follows_the_window_appearance ... ok
+test ui::artifacts_test::project_name_is_the_last_folder ... ok
+test ui::artifacts_test::library_keeps_one_card_per_artifact_and_knows_stale_previews ... ok
+test launch_test::defaults_port_when_config_missing ... ok
+test protocol::fixtures_test::parses_all_15_protocol_examples_strictly ... ok
+test ui::board::board_test::pipeline_gates_evidence_and_rule_helpers_match_spec ... ok
+test client::ws_test::reconnect_sends_presence_with_persisted_background_foreground ... ok
+test ui::board::board_test::step_activity_tooltips_and_card_needs_you_cover_all_contract_states ... ok
+test ui::chat::environment_chip_test::environment_label_handles_git_worktree_non_git_no_env_and_compact_width ... ok
+test ui::chat::environment_chip_test::hub_chat_flag_means_no_environment_even_outside_dot_potion ... ok
+test services::hub_binary_test::configured_hub_command_wins ... ok
+test services::hub_binary_test::uses_binary_next_to_the_executable ... ok
+test launch_test::discovers_local_hub_token_and_port ... ok
+test services::hub_launcher_test::parses_hub_command_present_quoted_missing_and_commented ... ok
+test launch_test::endpoint_store_overwrites_privately_and_seq_store_persists ... ok
+test ui::chat::environment_chip_test::state_3_non_git_folder_renders_only_folder ... ok
+test ui::chat::environment_chip_test::state_4_no_environment_renders_muted_label ... ok
+test ui::chat::environment_chip_test::state_5_narrow_footer_shows_icons_only_and_keeps_right_controls_unclipped ... ok
+test ui::chat::environment_chip_test::state_1_git_repo_renders_folder_and_branch_on_left ... ok
+test ui::chat::environment_chip_test::state_2_worktree_renders_branch_and_worktree_icon ... ok
+test ui::chat::new_chat_test::recent_folders_skips_chats_deduplicates_and_caps_at_five ... ok
+test client::ws_test::foreground_changes_send_presence_on_live_connection ... ok
+test client::ws_test::drop_fails_inflight_and_reconnects_with_updated_last_seq_and_retry_now ... ok
+test ui::chat::questions_test::answered_set_is_read_only ... ok
+test ui::artifacts_test::gallery_shows_cards_and_the_viewer_shows_the_artifact ... ok
+test ui::chat::environment_chip_test::state_6_turn_end_triggers_changes_refresh_and_updates_branch ... ok
+test ui::chat::model_menu_test::claude_few_models_fit_without_scrolling ... ok
+test ui::chat::send_modes_test::a_queued_message_stops_being_queued_once_a_turn_ends_after_it ... ok
+test ui::chat::model_menu_test::opencode_selected_bottom_scrolls_selected_into_view_on_open ... ok
+test ui::chat::stick_to_bottom_test::home_without_session_has_no_active_persona ... ok
+test ui::chat::stick_to_bottom_test::is_at_bottom_respects_overflow_and_epsilon ... ok
+test ui::chat::model_menu_test::opencode_selected_top_opens_at_top ... ok
+test ui::kit::anim::tests::breathing_wave_is_smooth_and_periodic ... ok
+test ui::kit::anim::tests::pop_scale_peaks_at_1_25_and_returns_to_1 ... ok
+test ui::kit::anim::tests::shake_offset_starts_and_ends_at_zero_with_three_cycles ... ok
+test ui::kit::anim::tests::waiting_dots_are_staggered_and_bounded ... ok
+test ui::kit::states::tests::progress_track_contrasts_with_row_backgrounds_in_both_themes ... ok
+test client::ws_test::unauthorized_does_not_retry_and_unpaired_stays_idle ... ok
+test ui::chat::send_modes_test::idle_session_sends_with_steer ... ok
+test ui::board::board_test::pipeline_strip_spans_full_width_and_card_needs_you_updates_live ... ok
+test ui::chat::questions_test::pending_set_shows_groups_recommended_other_and_decided ... ok
+test ui::chat::send_modes_test::tool_row_expands_shows_output_and_collapses_on_click ... ok
+test ui::chat::new_chat_test::new_chat_picker_selects_recent_no_env_and_native_folder_dialog ... ok
+test ui::kit_rule_test::screens_use_the_kit_instead_of_hand_made_components ... ok
+test ui::knowledge_test::settings_sections_and_nav_menu_match_knowledge_contract ... ok
+test ui::knowledge_test::knowledge_shows_collapsed_memory_bar_from_persona_summary_without_profile ... ok
+test ui::knowledge_test::knowledge_compaction_proposal_warns_and_lists_replaced_lines ... ok
+test ui::mascot::svg_test::mascot_contact_sheet ... ok
+test ui::mascot::svg_test::persona_look_matches_compose ... ok
+test ui::mascot::svg_test::state_overlays_and_small_tier_follow_the_spec ... ok
+test ui::mascot::svg_test::stopped_drains_the_body_and_ink_inverts_in_dark ... ok
+test ui::mascot_test::mascot_fill_differs_between_ink_dark_and_light ... ok
+test ui::kit_rule_test::one_text_size_and_no_bold_outside_the_terminal ... ok
+test ui::chat::send_modes_test::busy_session_shows_queue_option_and_sends_with_queue_mode ... ok
+test ui::panel::browser_test::clicks_map_from_the_painted_frame_to_page_pixels ... ok
+test ui::panel::browser_test::keys_map_to_dom_names_and_shortcuts_keep_modifiers ... ok
+test ui::panel::browser_test::pane_state_ignores_other_projects_and_recycles_frames ... ok
+test ui::panel::panel_test::maps_keystrokes_to_ansi_sequences ... ok
+test ui::panel::browser_test::browser_pane_renders_idle_live_tabs_and_artifacts ... ok
+test ui::mascot_test::mascot_renders_animated_and_static_states ... ok
+test ui::panel::panel_test::vt100_handles_backlog_alt_screen_and_harden_card ... ok
+test ui::persona_change::tests::switching_runtime_picks_its_first_model_and_clears_effort_and_agent ... ok
+test ui::chat::stick_to_bottom_test::auto_scrolls_at_bottom_and_shows_jump_to_latest_when_scrolled_up ... ok
+test ui::panel::panel_test::repo_health_renders_loading_gaps_and_complete_states ... ok
+test ui::knowledge_test::knowledge_shows_pending_proposal_and_expands_persona_when_full ... ok
+test ui::plan::blocks::tests::an_unclosed_fence_keeps_the_rest_together ... ok
+test ui::plan::blocks::tests::each_top_level_step_keeps_its_nested_lines ... ok
+test ui::plan::blocks::tests::headings_paragraphs_lists_and_code_are_separate_blocks ... ok
+test ui::plan::diff::tests::marks_added_removed_and_kept_lines_in_order ... ok
+test ui::plan::plan_test::a_new_version_moves_the_open_document_to_it_and_needs_its_text ... ok
+test ui::phase4_test::memory_proposals_covers_empty_pending_resolve_and_error ... ok
+test ui::plan::plan_test::chat_card_opens_the_document ... ok
+test ui::panel::panel_test::terminal_and_background_tasks_render_expected_states ... ok
+test ui::phase4_test::routines_covers_empty_list_paused_editor_runs_and_error ... ok
+test ui::board::board_test::board_in_small_windows_keeps_column_min_width_and_overlays_detail ... ok
+test ui::plan::plan_test::expired_plan_shows_its_status_and_the_hub_error ... ok
+test ui::knowledge_test::knowledge_shows_about_you_personas_and_empty_proposals ... ok
+test ui::settings_pairing::tests::formats_remaining_time_instead_of_raw_timestamp ... ok
+test ui::settings_pairing::tests::pairing_uri_matches_android_parser_contract ... ok
+test ui::plan::plan_test::compare_shows_what_changed_since_the_previous_version ... ok
+test ui::settings_pairing::tests::qr_matrix_is_real_iso_qr_with_finder_patterns ... ok
+test ui::settings_services_test::disconnected_hub_shows_searxng_unknown_without_buttons_even_with_stale_status ... ok
+test ui::scroll_rule_test::scroll_boxes_are_columns_or_do_not_stretch ... ok
+test ui::settings_services_test::hub_row_shows_potion_version_with_protocol_tooltip ... ok
+test ui::plan::plan_test::document_shows_versions_threads_and_decision_buttons ... ok
+test ui::mascot::svg_test::hats_sit_on_top_of_the_head_above_the_eyes ... ok
+test ui::board::board_test::evidence_viewer_displays_images_scrollable_logs_tsv_and_verdict_controls ... ok
+test ui::settings_services_test::state_2_searxng_stopped_shows_stopped_pill_and_start_button ... ok
+test ui::settings_services_test::state_3_searxng_not_installed_shows_note_without_buttons ... ok
+test ui::panel::agent_test::agent_tab_summarises_the_session_and_opens_the_plan_in_the_panel ... ok
+test ui::settings_services_test::state_4_restarting_hub_shows_restarting_pill ... ok
+test ui::settings_services_test::state_5_remote_hub_hides_hub_control_buttons ... ok
+test ui::shell_test::shell_language_switch_updates_all_input_placeholders ... ok
+test ui::chat::questions_test::picking_and_sending_answers_everything_at_once ... ok
+test ui::settings_services_test::stopped_local_hub_with_command_offers_start_button ... ok
+test ui::shell_test::shell_shows_connected_after_welcome ... ok
+test ui::shell_test::shell_shows_connecting ... ok
+test ui::sidebar_state::tests::ages_and_labels ... ok
+test ui::sidebar_state::tests::coordinator_first_then_by_activity_and_query_filters_sessions ... ok
+test ui::shell_test::shell_shows_not_paired ... ok
+test ui::settings_services_test::state_1_all_running_shows_pills_metadata_and_controls ... ok
+test ui::shell_test::shell_shows_unauthorized ... ok
+test ui::board::board_test::board_renders_pipeline_gates_and_arena_states ... ok
+test ui::settings_services_test::pairing_places_qr_left_details_right_and_manual_form_below ... ok
+test ui::icons::tests::serves_potion_icons_and_falls_back ... ok
+test ui::settings_modal_test::sidebar_plus_and_nav_menus_dismiss_on_outside_click_escape_and_trigger ... ok
+test ui::shell_test::shell_home_without_session_omits_persona_and_new_session_header ... ok
+test ui::shell_test::shell_shows_disconnected_and_retry_now_reconnects ... ok
+test ui::settings_modal_test::settings_modal_opens_over_current_route_and_closes_via_button_esc_and_backdrop ... ok
+test ui::mascot::svg_test::every_shape_state_size_and_theme_builds_valid_svg_with_the_body_fill ... ok
+test ui::board::board_test::board_actions_cover_review_assign_block_rejection_and_mark_done ... ok
+test services::hub_launcher_test::is_hub_up_and_wait_port_free_reflect_real_tcp_listener ... ok
+test ui::phase4_test::persona_evals_covers_new_loading_empty_runs_and_error ... ok
+test ui::shell_test::pairing_pin_refreshes_on_reconnect_and_on_expiry ... ok
+
+test result: ok. 130 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.80s
+
+     Running unittests src\main.rs (target\debug\build\potion-gpui/b49083a6d173a70d\out\potion_gpui-b49083a6d173a70d.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests potion_gpui
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+cargo exit 0

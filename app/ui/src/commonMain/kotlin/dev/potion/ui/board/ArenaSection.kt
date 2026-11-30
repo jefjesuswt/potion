@@ -23,6 +23,7 @@ import dev.potion.shared.protocol.ArenaAttempt
 import dev.potion.shared.protocol.ArenaStatus
 import dev.potion.shared.protocol.Card
 import dev.potion.shared.protocol.CardStatus
+import dev.potion.shared.protocol.GateStatus
 import dev.potion.shared.protocol.PersonaSummary
 import dev.potion.ui.components.PotionDialog
 import dev.potion.ui.components.PrimaryPill
@@ -122,13 +123,27 @@ fun attemptFacts(a: ArenaAttempt): String {
     return "$gates · +${a.added ?: 0} −${a.removed ?: 0}"
 }
 
+/**
+ * Arena decidida (0044): el juez solo compara intentos con gates en verde. Un ganador sin nota ganó sin juez
+ * (fue el único en verde); sin ganador y sin ningún intento en verde, no hubo nada que juzgar.
+ */
+private fun decidedLine(arena: Arena, winner: String?): String {
+    val w = arena.attempts.firstOrNull { it.id == arena.winnerId }
+    return when {
+        winner != null && w?.score == null -> "only $winner passed the gates"
+        winner != null -> "judge picks $winner"
+        arena.attempts.none { it.gateRun == null || it.gateRun?.status == GateStatus.Passed } -> "no attempt passed the gates"
+        else -> "tie: your call"
+    }
+}
+
 /** En qué va la arena, para el título de la sección. */
 fun arenaLine(arena: Arena, personas: List<PersonaSummary>): String {
     fun name(id: String?) = arena.attempts.firstOrNull { it.id == id }?.let { a -> personas.firstOrNull { it.id == a.personaId }?.name ?: a.personaId }
     return when (arena.status) {
         ArenaStatus.Running -> "${arena.attempts.count { it.done }}/${arena.attempts.size} done"
         ArenaStatus.Judging -> "judging…"
-        ArenaStatus.Decided -> name(arena.winnerId)?.let { "judge picks $it" } ?: "tie: your call"
+        ArenaStatus.Decided -> decidedLine(arena, name(arena.winnerId))
         ArenaStatus.Promoted -> "kept ${name(arena.promotedId)}"
         ArenaStatus.Discarded -> "discarded"
     }

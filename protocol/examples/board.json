@@ -128,15 +128,27 @@
           "personaId": "kai"
         },
         "addedAt": 1795350320000
+      },
+      {
+        "id": "ev-5",
+        "path": "/home/user/coding/potion/.potion/runs/card-5/login-desktop.png",
+        "kind": "screenshot",
+        "addedBy": {
+          "kind": "session",
+          "sessionId": "s-kai-1",
+          "personaId": "kai"
+        },
+        "addedAt": 1795350325000
       }
     ],
     "verdicts": [
       {
         "id": "vd-2",
         "verdict": "PASS",
-        "reason": "Tests en verde antes y después del cambio",
+        "reason": "Tests en verde antes y después del cambio, y la captura muestra el login",
         "evidenceIds": [
-          "ev-3"
+          "ev-3",
+          "ev-5"
         ],
         "by": {
           "kind": "session",

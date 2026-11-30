@@ -61,9 +61,9 @@ describe("sad paths: personas", () => {
     expect(list.map((p) => p.id)).toEqual(["kai", "rex"]);
     expect(skipped.map((e) => e.code)).toEqual(["invalid_persona", "invalid_persona", "invalid_persona"]);
     const messages = skipped.map((e) => e.message).join("\n");
-    expect(messages).toMatch(/"yaml-roto" no es YAML válido/);
-    expect(messages).toMatch(/"esquema-malo" inválido: role: .*model: /);
-    expect(messages).toMatch(/"carpeta-distinta" declara id "otro-id"/);
+    expect(messages).toMatch(/"yaml-roto" is not valid YAML/);
+    expect(messages).toMatch(/"esquema-malo" is invalid: role: .*model: /);
+    expect(messages).toMatch(/"carpeta-distinta" declares id "otro-id"/);
   });
 
   test("por la API: personas.list sigue devolviendo las buenas y session.start con la mala da invalid_persona", async () => {
@@ -422,11 +422,11 @@ describe("sad paths: configuración", () => {
   test("topic de push inválido: falla al arrancar nombrando el campo", () => {
     const env = homeWith("push:\n  ntfyUrl: https://ntfy.sh\n  topic: corto\n  hubUrl: http://100.1.1.1:7317\n");
     expect(() => loadConfig(env)).toThrow(ConfigError);
-    expect(() => loadConfig(env)).toThrow(/push\.topic: topic de 16 a 64 caracteres/);
+    expect(() => loadConfig(env)).toThrow(/push\.topic: topic of 16 to 64 characters/);
   });
 
   test("YAML roto, tipos incorrectos y campos que faltan: mensaje legible con la ruta del archivo", () => {
-    expect(() => loadConfig(homeWith("port: [sin cerrar\n  - : :"))).toThrow(/config\.yaml no es YAML válido/);
+    expect(() => loadConfig(homeWith("port: [sin cerrar\n  - : :"))).toThrow(/config\.yaml is not valid YAML/);
     expect(() => loadConfig(homeWith("port: abc\nmaxConcurrentSessions: 99\n"))).toThrow(/port: .*maxConcurrentSessions: /);
     expect(() => loadConfig(homeWith("push:\n  topic: abcdefghijklmnop\n"))).toThrow(/push\.ntfyUrl.*push\.hubUrl/);
   });

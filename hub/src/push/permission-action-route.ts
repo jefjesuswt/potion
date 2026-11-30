@@ -17,7 +17,7 @@ export function permissionActionRoute(broker: PermissionBroker, signer: ActionSi
       if (!parsed.success) return text(400, "Invalid request.");
       const { requestId, decision, sig } = parsed.data;
       if (!signer.verify({ requestId, decision }, sig)) return text(403, "Invalid signature.");
-      const message = decision === "deny" ? "Denegado desde la notificación." : undefined;
+      const message = decision === "deny" ? "Denied from the notification." : undefined;
       return broker.respond({ requestId, decision, message }) ? text(200, "ok") : text(409, "That request is no longer pending.");
     },
   };

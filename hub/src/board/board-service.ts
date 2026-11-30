@@ -3,13 +3,16 @@ import { isAbsolute, relative, resolve, sep } from "node:path";
 import type { Actor, Arena, Card, CardStatus, Evidence, GateRun, Verdict } from "../protocol/index.ts";
 import type { HubBus } from "../hub-events.ts";
 import type { CardRepository } from "../store/card-repository.ts";
-import { canMove, statusAfterVerdict, type RuleResult } from "./card-rules.ts";
+import { canMove, gateWaived, hasIndependentPass, statusAfterVerdict, type RuleResult } from "./card-rules.ts";
 import { DomainError } from "../shared/domain-error.ts";
 
 export class BoardError extends DomainError {}
 
 /** Pasadas de gates que guarda cada tarjeta. */
 export const GATE_HISTORY = 10;
+
+/** Autor de los comentarios que deja el propio hub (como en GateService). */
+const HUB: Actor = { kind: "human" };
 
 /** Lo único que el tablero necesita saber de las sesiones. */
 export type SessionLookup = { exists(sessionId: string): boolean };
@@ -156,21 +159,33 @@ export class BoardService {
     const card = this.require(cardId);
     const known = new Set(card.evidence.map((e) => e.id));
     const unknown = input.evidenceIds.filter((id) => !known.has(id));
-    if (unknown.length) throw new BoardError("not_found", `Evidencia desconocida en la tarjeta: ${unknown.join(", ")}`);
+    if (unknown.length) throw new BoardError("not_found", `Unknown evidence on the card: ${unknown.join(", ")}.`);
     const verdict: Verdict = { id: this.newId(), ...input, by, createdAt: this.now() };
     const withVerdict = { ...card, verdicts: [...card.verdicts, verdict] };
     let next = statusAfterVerdict(withVerdict);
     const gates = this.d.gates;
     // Un PASS sobre código que cambió después de los gates no verifica nada: se queda en review.
-    if (next === "verified" && gates && !gates.check(withVerdict).ok) next = null;
-    const saved = this.commit(next ? withStatus(withVerdict, next, input.verdict === "BLOCKED" ? input.reason : undefined) : withVerdict);
+    // Sin harness, solo el PASS de una persona verifica (gateWaived).
+    let held: string | undefined;
+    if (next === "verified" && gates) {
+      const g = gates.check(withVerdict);
+      if (!g.ok && !gateWaived(g, "verified", by)) [next, held] = [null, g.reason];
+    }
+    if (input.verdict === "PASS" && card.status === "review" && !next && !held) {
+      const pass = hasIndependentPass(withVerdict);
+      if (!pass.ok) held = pass.reason;
+    }
+    // Que un PASS no mueva la tarjeta no puede pasar en silencio: el motivo queda como comentario.
+    const comments = held ? [...card.comments, { id: this.newId(), text: `PASS recorded, but the card stays in review: ${held}`, by: HUB, createdAt: this.now() }] : card.comments;
+    const recorded = { ...withVerdict, comments };
+    const saved = this.commit(next ? withStatus(recorded, next, input.verdict === "BLOCKED" ? input.reason : undefined) : recorded);
     this.d.bus.emit("verdict.submitted", { card: saved, verdict });
     return saved;
   }
 
   private require(cardId: string): Card {
     const card = this.d.cards.get(cardId);
-    if (!card) throw new BoardError("not_found", `No existe la tarjeta "${cardId}".`);
+    if (!card) throw new BoardError("not_found", `No card "${cardId}".`);
     return card;
   }
 

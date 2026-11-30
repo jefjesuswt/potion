@@ -59,13 +59,13 @@ export class PersonaRepository {
   save(profile: PersonaProfile, create: boolean): Persona {
     const { soul, memory, ...raw } = profile;
     if (memory.length > MEMORY_MAX) {
-      throw new DomainError("memory_full", `La memoria no cabe: máximo ${MEMORY_MAX} caracteres. Borra lo menos útil.`);
+      throw new DomainError("memory_full", `MEMORY.md is full: ${MEMORY_MAX} characters max. Delete what's least useful.`);
     }
     const config = PersonaConfig.parse(raw);
     const dir = join(this.personasDir, config.id);
     const exists = existsSync(join(dir, "persona.yaml"));
-    if (create && exists) throw new PersonaError(`Ya hay una persona "${config.id}".`);
-    if (!create && !exists) throw new PersonaError(`No hay ninguna persona "${config.id}".`);
+    if (create && exists) throw new PersonaError(`There is already a persona "${config.id}".`);
+    if (!create && !exists) throw new PersonaError(`No persona "${config.id}".`);
     mkdirSync(join(dir, "memory"), { recursive: true });
     const clean = Object.fromEntries(Object.entries(config).filter(([, v]) => v !== undefined));
     writeFileSync(join(dir, "persona.yaml"), Bun.YAML.stringify(clean, null, 2));
@@ -77,7 +77,7 @@ export class PersonaRepository {
   private load(dirName: string): Persona {
     const dir = join(this.personasDir, dirName);
     const config = parsePersonaConfig(dirName, join(dir, "persona.yaml"));
-    if (config.id !== dirName) throw new PersonaError(`persona.yaml de "${dirName}" declara id "${config.id}"`);
+    if (config.id !== dirName) throw new PersonaError(`persona.yaml of "${dirName}" declares id "${config.id}"`);
     const memoryDir = join(dir, "memory");
     mkdirSync(memoryDir, { recursive: true });
     return {
@@ -99,9 +99,9 @@ function parsePersonaConfig(dirName: string, file: string): PersonaConfig {
   try {
     raw = Bun.YAML.parse(readFileSync(file, "utf8"));
   } catch (err) {
-    throw new PersonaError(`persona.yaml de "${dirName}" no es YAML válido: ${(err as Error).message}`);
+    throw new PersonaError(`persona.yaml of "${dirName}" is not valid YAML: ${(err as Error).message}`);
   }
   const result = PersonaConfig.safeParse(raw);
-  if (!result.success) throw new PersonaError(`persona.yaml de "${dirName}" inválido: ${formatIssues(result.error)}`);
+  if (!result.success) throw new PersonaError(`persona.yaml of "${dirName}" is invalid: ${formatIssues(result.error)}`);
   return result.data;
 }

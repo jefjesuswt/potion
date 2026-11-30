@@ -81,8 +81,8 @@ fn one_text_size_and_no_bold_outside_the_terminal() {
     all_rs(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src"), &mut files);
     let mut bad = Vec::new();
     for file in files {
-        let name = file.to_string_lossy();
-        if name.ends_with("panel/terminal.rs") || name.ends_with("ui/shell_render.rs") {
+        // Path::ends_with compares components, so it works with `\` on Windows too.
+        if file.ends_with("panel/terminal.rs") || file.ends_with("ui/shell_render.rs") {
             continue;
         }
         let src = std::fs::read_to_string(&file).unwrap();

@@ -1,0 +1,9 @@
+✓ invariants (4.2s)
+✓ hub typecheck (1.6s)
+✓ hub tests (25.2s)
+✓ app tests (10.7s)
+✓ gpui tests (3.3s)
+✓ e2e hub smoke (1.2s)
+✓ e2e board (30.0s)
+Gates OK: 7 in 76.1s.
+run-gates exit 0

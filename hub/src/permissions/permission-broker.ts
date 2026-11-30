@@ -58,7 +58,7 @@ export class PermissionBroker {
     p.resolve(
       input.decision === "allow"
         ? { behavior: "allow", remember: input.remember && p.request.canRemember }
-        : { behavior: "deny", message: input.message?.trim() || "El usuario denegó el permiso." },
+        : { behavior: "deny", message: input.message?.trim() || "The user denied the permission." },
     );
     this.bus.emit("permission.resolved", { requestId: input.requestId, decision: input.decision });
     return true;
@@ -84,7 +84,7 @@ export class PermissionBroker {
     this.pending.delete(requestId);
     p.detach();
     this.repo.resolve(requestId, "expired", this.now());
-    p.resolve({ behavior: "deny", message: "La petición de permiso caducó." });
+    p.resolve({ behavior: "deny", message: "The permission request expired." });
     this.bus.emit("permission.resolved", { requestId, decision: "expired" });
   }
 }

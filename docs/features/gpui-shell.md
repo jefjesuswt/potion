@@ -16,11 +16,13 @@ Ventana inicial de escritorio en GPUI (`Potion`, 1280×820) que resuelve el hub 
 ## Estados esperados
 | # | Estado | Cómo llegar | Qué debe verse (test tag / texto) |
 |---|---|---|---|
-| 1 | Sin emparejar | Arrancar sin `endpoint.json` ni hub local | `connection_status`, texto `"No hub paired"` |
-| 2 | Conectando | Endpoint presente al iniciar conexión | `connection_status`, texto `"Connecting to the hub"` |
+| 1 | Sin emparejar | Arrancar sin `endpoint.json` ni hub local | Aviso sobre el contenido: `connection_status`, texto `"No hub paired"` |
+| 2 | Conectando | Endpoint presente, primer intento | nada (`connection_status` no existe); desde el segundo intento sale el aviso del estado 4 |
 | 3 | Conectado | `hello` aceptado y `welcome` recibido | nada: como en Compose, con conexión no se muestra estado (`connection_status` no existe) |
-| 4 | Desconectado | Caída de red o cierre de socket | `connection_status`, aviso sobre el contenido con texto `"Can't reach the hub:"` y botón `retry_now` (`"Retry now"`) |
-| 5 | Token inválido | El hub responde error `unauthorized` | `connection_status`, texto `"Token rejected (unauthorized)"` |
+| 4 | Desconectado | Caída de red o cierre de socket | `connection_status`, aviso sobre el contenido con texto `"Can't reach the hub:"` y el motivo en inglés aunque Windows esté en español (p. ej. `"connection refused"`), y botón `retry_now` (`"Retry now"`) |
+| 5 | Token inválido | El hub responde error `unauthorized` | Aviso sobre el contenido: `connection_status`, texto `"Token rejected (unauthorized)"` |
+
+El estado de la conexión sale solo en ese aviso, nunca bajo el pie «Menu» de la barra lateral.
 
 ## Idioma
 La UI está en inglés (mismo wording que Compose). El español sale de `gpui/src/i18n/es.rs` y se elige en Ajustes; se guarda en `<config>/lang`.

@@ -36,10 +36,10 @@ export class Router {
   }
 
   async dispatch(type: string, payload: unknown, ctx: CommandContext): Promise<unknown> {
-    if (!(type in ClientMessages)) throw new ApiError("unknown_type", `Tipo de mensaje desconocido: ${type}`);
+    if (!(type in ClientMessages)) throw new ApiError("unknown_type", `Unknown message type: ${type}`);
     const t = type as ClientMessageType;
     const handler = this.handlers[t] as Handler<typeof t> | undefined;
-    if (!handler) throw new ApiError("unhandled", `Sin handler para ${type}`);
+    if (!handler) throw new ApiError("unhandled", `No handler for ${type}`);
     const parsed = ClientMessages[t].safeParse(payload ?? {});
     if (!parsed.success) throw new ApiError("invalid_payload", formatIssues(parsed.error));
     const result = (await handler(parsed.data as never, ctx)) ?? null;

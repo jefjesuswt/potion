@@ -20,6 +20,8 @@ pub const ENTRIES: &[(&str, &str)] = &[
     ("Closed", "Cerrado"),
     ("Connection closed.", "Conexión cerrada."),
     ("Coordinator", "Coordinador"),
+    ("Reviewer", "Revisor"),
+    ("Verifier", "Verificador"),
     ("Couldn't pair", "No se pudo emparejar"),
     ("Couldn't read the HTTP answer", "Error leyendo la respuesta HTTP"),
     ("Couldn't read the hub's answer", "Error leyendo la respuesta del hub"),

@@ -14,15 +14,15 @@ export type GateLogEntry = {
   output: string;
 };
 
-/** Lanza un comando y espera, sin bloquear el hub. Es un borde: los tests pasan uno falso. */
-export type Spawn = (cmd: string[], cwd: string, timeoutMs: number) => Promise<SpawnResult>;
+/** Lanza un comando y espera, sin bloquear el hub. Es un borde: los tests pasan uno falso. `env` se suma al del hub. */
+export type Spawn = (cmd: string[], cwd: string, timeoutMs: number, env?: Record<string, string>) => Promise<SpawnResult>;
 
 /** Final de la salida que se guarda y se devuelve al worker: lo útil de un error suele estar al final. */
 export const OUTPUT_TAIL = 4_000;
 
-export const bunSpawn: Spawn = async (cmd, cwd, timeoutMs) => {
+export const bunSpawn: Spawn = async (cmd, cwd, timeoutMs, env) => {
   try {
-    const p = Bun.spawn(cmd, { cwd, stdout: "pipe", stderr: "pipe" });
+    const p = Bun.spawn(cmd, { cwd, stdout: "pipe", stderr: "pipe", env: env ? { ...process.env, ...env } : undefined });
     let timedOut = false;
     const timer = setTimeout(() => ((timedOut = true), p.kill()), timeoutMs);
     const [out, err, code] = await Promise.all([new Response(p.stdout).text(), new Response(p.stderr).text(), p.exited]);
@@ -54,6 +54,7 @@ export async function runGates(
   spawn: Spawn,
   onStep: (steps: GateStep[]) => void = () => {},
   now: () => number = Date.now,
+  env?: Record<string, string>,
 ): Promise<{ passed: boolean; steps: GateStep[]; logs: GateLogEntry[] }> {
   const steps: GateStep[] = harness.gates.map((g) => ({ name: g.name, status: "pending" }));
   const logs: GateLogEntry[] = [];
@@ -61,7 +62,7 @@ export async function runGates(
     steps[i] = { name: gate.name, status: "running" };
     onStep([...steps]);
     const started = now();
-    const r = await spawn(commandOf(gate), resolve(projectDir, gate.cwd ?? "."), gate.timeoutSec * 1000);
+    const r = await spawn(commandOf(gate), resolve(projectDir, gate.cwd ?? "."), gate.timeoutSec * 1000, env);
     const durationMs = now() - started;
     const command = Array.isArray(gate.run) ? gate.run.join(" ") : gate.run;
     logs.push({ name: gate.name, command, exitCode: r.exitCode, durationMs, output: r.output.slice(-OUTPUT_TAIL) });

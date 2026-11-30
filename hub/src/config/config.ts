@@ -9,7 +9,7 @@ const PushConfig = z.object({
   /** Servidor ntfy: tu instancia propia (recomendado) o https://ntfy.sh. */
   ntfyUrl: z.string().url(),
   /** Tema secreto: quien lo conozca puede leer tus notificaciones en un servidor público. */
-  topic: z.string().regex(/^[A-Za-z0-9_-]{16,64}$/, "topic de 16 a 64 caracteres [A-Za-z0-9_-]; que sea difícil de adivinar"),
+  topic: z.string().regex(/^[A-Za-z0-9_-]{16,64}$/, "topic of 16 to 64 characters [A-Za-z0-9_-]; make it hard to guess"),
   accessToken: z.string().optional(),
   /** URL del hub que el teléfono puede alcanzar (p. ej. http://100.x.y.z:7317 por Tailscale). */
   hubUrl: z.string().url(),
@@ -81,7 +81,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
   const envSearxngUrl = env.POTION_SEARXNG_URL?.trim();
   if (envSearxngUrl) {
     const checked = z.string().url().safeParse(envSearxngUrl);
-    if (!checked.success) throw new ConfigError(`POTION_SEARXNG_URL inválida: ${formatIssues(checked.error)}`);
+    if (!checked.success) throw new ConfigError(`Invalid POTION_SEARXNG_URL: ${formatIssues(checked.error)}`);
   }
   return {
     ...parsed,
@@ -103,9 +103,9 @@ function parseConfigFile(file: string) {
   try {
     raw = Bun.YAML.parse(readFileSync(file, "utf8"));
   } catch (err) {
-    throw new ConfigError(`${file} no es YAML válido: ${(err as Error).message}`);
+    throw new ConfigError(`${file} is not valid YAML: ${(err as Error).message}`);
   }
   const result = ConfigFile.safeParse(raw ?? {});
-  if (!result.success) throw new ConfigError(`${file} inválido: ${formatIssues(result.error)}`);
+  if (!result.success) throw new ConfigError(`${file} is invalid: ${formatIssues(result.error)}`);
   return result.data;
 }

@@ -1,7 +1,6 @@
 //! Desktop sidebar after Compose: search pill + round "+", debates, coordinator / team with their
 //! sessions, background tasks, and the icon nav footer.
 use crate::i18n::tr;
-use crate::client::ConnectionState;
 use crate::protocol::terminal::TaskStatus;
 use crate::state::app_state::{AppRoute, AppState};
 use crate::theme::{theme_colors, PotionColors};
@@ -14,7 +13,6 @@ use crate::ui::sidebar_rows::{debate_row, group_label, persona_row, session_row,
 use crate::ui::sidebar_state::{ago, filter_debates, is_coordinator, persona_groups, session_label, SidebarUi};
 use gpui_kit::base::TestSupportExt;
 use gpui_kit::component::input::Input;
-use gpui_kit::component::label::Label;
 use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::{
     anchored, deferred, div, px, Anchor, AnyElement, Context, InteractiveElement, IntoElement,
@@ -45,7 +43,7 @@ pub trait SidebarHost: Sized + 'static {
     fn on_select_task(&mut self, session_id: String, task_id: String, cx: &mut Context<Self>);
 }
 
-pub fn render_sidebar<V: SidebarHost>(host: &V, state: &AppState, status: String, cx: &mut Context<V>) -> impl IntoElement {
+pub fn render_sidebar<V: SidebarHost>(host: &V, state: &AppState, cx: &mut Context<V>) -> impl IntoElement {
     let c = theme_colors(state.dark_mode);
     div()
         .size_full()
@@ -69,7 +67,6 @@ pub fn render_sidebar<V: SidebarHost>(host: &V, state: &AppState, status: String
                 .children(list(host, state, c, cx)),
         )
         .child(crate::ui::sidebar_nav::nav_footer(state, host.sidebar_ui(), cx))
-        .children(status_line(state, status, c))
 }
 
 fn header<V: SidebarHost>(host: &V, c: PotionColors, cx: &mut Context<V>) -> impl IntoElement {
@@ -199,33 +196,6 @@ fn list<V: SidebarHost>(host: &V, state: &AppState, c: PotionColors, cx: &mut Co
         }
     }
     out
-}
-
-/// Only when something is off (Compose shows nothing while connected).
-fn status_line(state: &AppState, status: String, c: PotionColors) -> Option<impl IntoElement> {
-    let dot = match state.connection {
-        ConnectionState::Connected { .. } => return None,
-        _ if state.services.hub_op == Some(crate::state::services_state::HubOp::Starting) => c.warn,
-        ConnectionState::Connecting { .. } => c.warn,
-        ConnectionState::NotPaired => c.muted,
-        _ => c.err,
-    };
-    let quota = state.quota.as_ref().map(|q| {
-        let pct = |w: &Option<crate::protocol::models::QuotaWindow>, label: &str| {
-            w.as_ref().map(|w| format!("{label} {}%", (w.utilization * 100.0).round() as i64))
-        };
-        [pct(&q.five_hour, "5h"), pct(&q.seven_day, "7d")].into_iter().flatten().collect::<Vec<_>>().join(" · ")
-    });
-    Some(div()
-        .px(px(18.0))
-        .pb(px(10.0))
-        .flex()
-        .items_center()
-        .gap(px(6.0))
-        .text_color(c.muted)
-        .child(div().size(px(6.0)).rounded_full().bg(dot))
-        .child(div().flex_1().min_w_0().child(Label::new(status).id("connection_status").text_color(c.muted)))
-        .children(quota.filter(|q| !q.is_empty())))
 }
 
 fn tasks_section<V: SidebarHost>(state: &AppState, c: PotionColors, cx: &mut Context<V>) -> Option<impl IntoElement> {

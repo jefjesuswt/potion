@@ -65,6 +65,13 @@ describe("invariantes del repo (capa 3)", () => {
     expect(checkFeatureMap([gpuiView, { status: "A", path: "docs/features/rutinas.md" }])).toEqual([]);
   });
 
+  test("con la feature de la tarjeta (POTION_CARD_FEATURE), tiene que tocarse ese feature map y no otro", () => {
+    const screen = { status: "A", path: "gpui/src/ui/routines.rs" };
+    expect(checkFeatureMap([screen, { status: "M", path: "docs/features/gates.md" }], "rutinas")[0]!.message).toContain("docs/features/rutinas.md");
+    expect(checkFeatureMap([screen, { status: "M", path: "docs/features/rutinas.md" }], "rutinas")).toEqual([]);
+    expect(checkFeatureMap([{ ...screen, status: "M" }], "rutinas")).toEqual([]);
+  });
+
   test("cada feature map declara Propósito y al menos un estado en Estados esperados", () => {
     const valid = `# Feature: demo\n\n## Propósito\nAlgo útil.\n\n## Estados esperados\n| # | Estado | Cómo llegar | Qué debe verse |\n|---|---|---|---|\n| 1 | Vacío | Abrir | \`empty\` |\n`;
     expect(checkFeatureMapDocs([{ path: "docs/features/demo.md", content: valid }])).toEqual([]);
