@@ -5,7 +5,7 @@ description: Drive the Potion Android app on the shared emulator (emulator-5556)
 
 # verify-potion-android
 
-Generated with `skills/pstack/skills/create-verification-skill` (docs/decisions/0044). You drive the real app, the way a user does, and prove behavior with evidence. Everything goes through one helper:
+Generated with `skills/pstack/skills/create-verification-skill` (docs/decisions/0045). You drive the real app, the way a user does, and prove behavior with evidence. Everything goes through one helper:
 
 ```bash
 A=skills/verify-potion-android/scripts/potion-android   # run from the repo root

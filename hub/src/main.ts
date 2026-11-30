@@ -56,7 +56,7 @@ const hub = createHub({
 console.log(`Potion hub escuchando en ${hub.url}`);
 console.log(`Personas: ${config.personasDir} · token: ${config.tokenPath}`);
 console.log(
-  `Runtimes: claude${opencode ? ` · opencode (${opencode})` : " (opencode no encontrado)"}${agy ? ` · agy (${agy})` : " (agy no encontrado)"}`,
+  `Runtimes: claude${opencode ? ` · opencode (${opencode})` : " (opencode not found)"}${agy ? ` · agy (${agy})` : " (agy not found)"}`,
 );
 console.log(config.push ? `Push: ntfy ${config.push.ntfyUrl} (detalle: ${config.push.detail})` : "Push: desactivado (añade push: a config.yaml)");
 

@@ -104,7 +104,7 @@ export class EvalRunner {
   private cleanDir(files: Record<string, string> = {}): string {
     const dir = mkdtempSync(join(tmpdir(), "potion-task-"));
     for (const [rel, content] of Object.entries(files)) {
-      if (rel.includes("..")) throw new DomainError("invalid_path", `Ruta de archivo de tarea no permitida: ${rel}`);
+      if (rel.includes("..")) throw new DomainError("invalid_path", `Task file path not allowed: ${rel}`);
       mkdirSync(dirname(join(dir, rel)), { recursive: true });
       writeFileSync(join(dir, rel), content);
     }

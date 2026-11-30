@@ -98,8 +98,8 @@ function gatesOf(card: Card): string {
 }
 
 /**
- * El último JSON válido de la respuesta. Las evidencias que no son de la tarjeta se descartan; si no
- * nombra ninguna válida, se apoya en toda la evidencia que se le dio.
+ * El último JSON válido de la respuesta. Las evidencias que no son de la tarjeta se descartan. Si no
+ * nombra ninguna válida, el veredicto va sin evidencia: un PASS así no verifica (hasIndependentPass).
  */
 export function parseReview(text: string, card: Card): ReviewAnswer | null {
   const known = new Set(card.evidence.map((e) => e.id));
@@ -109,7 +109,7 @@ export function parseReview(text: string, card: Card): ReviewAnswer | null {
       if (j.verdict !== "PASS" && j.verdict !== "FAIL" && j.verdict !== "BLOCKED") continue;
       const reason = typeof j.reason === "string" && j.reason.trim() ? j.reason.trim() : `${j.verdict} (no reason given)`;
       const named = Array.isArray(j.evidenceIds) ? j.evidenceIds.filter((id): id is string => typeof id === "string" && known.has(id)) : [];
-      return { verdict: j.verdict, reason, evidenceIds: named.length ? named : [...known] };
+      return { verdict: j.verdict, reason, evidenceIds: named };
     } catch {
       // probar el anterior
     }

@@ -1,5 +1,5 @@
 use crate::i18n::{fill, tr};
-use crate::protocol::board::{ArenaStatus, Card, CardStatus};
+use crate::protocol::board::{Arena, ArenaStatus, Card, CardStatus, GateStatus};
 use crate::protocol::persona::PersonaSummary;
 use crate::state::board_state::BoardState;
 use crate::theme::theme_colors;
@@ -9,6 +9,19 @@ use gpui_kit::base::Disableable;
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::label::Label;
 use gpui_kit::{div, px, Context, FontWeight, InteractiveElement, IntoElement, ParentElement, Styled, Window};
+
+/// Decided arena (0044): the judge only compares attempts whose gates passed. A winner without a score won
+/// without a judge (it was the only green one); no winner and no green attempt means there was nothing to judge.
+fn decided_header(arena: &Arena, personas: &[PersonaSummary]) -> String {
+    let winner = arena.winner_id.as_deref().and_then(|wid| arena.attempts.iter().find(|a| a.id == wid));
+    let green = arena.attempts.iter().any(|a| a.gate_run.as_ref().map_or(true, |g| g.status == GateStatus::Passed));
+    match winner {
+        Some(w) if w.score.is_none() => fill(tr("Arena · only {} passed the gates"), &[persona_name(&w.persona_id, personas)]),
+        Some(w) => fill(tr("Arena · judge picks {}"), &[persona_name(&w.persona_id, personas)]),
+        None if !green => tr("Arena · no attempt passed the gates").to_string(),
+        None => tr("Arena · decided").to_string(),
+    }
+}
 
 pub trait ArenaHost: Sized + 'static {
     fn on_toggle_arena_picker(&mut self, open: bool, cx: &mut Context<Self>);
@@ -42,12 +55,7 @@ pub fn render_arena_section<V: ArenaHost>(
         let header = match arena.status {
             ArenaStatus::Running => fill(tr("Arena · {}/{} done"), &[&done.to_string(), &total.to_string()]),
             ArenaStatus::Judging => tr("Arena · judging…").to_string(),
-            ArenaStatus::Decided => arena
-                .winner_id
-                .as_deref()
-                .and_then(|wid| arena.attempts.iter().find(|a| a.id == wid))
-                .map(|w| fill(tr("Arena · judge picks {}"), &[persona_name(&w.persona_id, personas)]))
-                .unwrap_or_else(|| tr("Arena · decided").to_string()),
+            ArenaStatus::Decided => decided_header(arena, personas),
             ArenaStatus::Promoted => arena
                 .promoted_id
                 .as_deref()

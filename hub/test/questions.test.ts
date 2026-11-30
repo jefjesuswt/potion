@@ -86,9 +86,9 @@ describe("clarifyDraft (formato de la skill clarify-artifact)", () => {
 
   test("rechaza ids repetidos, una sola opción y el id reservado de «Otra»", () => {
     const bad = (preguntas: unknown[]) => () => clarifyDraft({ preguntas } as never);
-    expect(bad([{ id: "Q1", titulo: "a", opciones: [] }, { id: "Q1", titulo: "b", opciones: [] }])).toThrow("repetida");
-    expect(bad([{ id: "Q1", titulo: "a", opciones: [{ texto: "x" }] }])).toThrow("2 a 4");
-    expect(bad([{ id: "Q1", titulo: "a", opciones: [{ id: "otra", texto: "x" }, { texto: "y" }] }])).toThrow("reservado");
+    expect(bad([{ id: "Q1", titulo: "a", opciones: [] }, { id: "Q1", titulo: "b", opciones: [] }])).toThrow("Repeated question");
+    expect(bad([{ id: "Q1", titulo: "a", opciones: [{ texto: "x" }] }])).toThrow("2 to 4");
+    expect(bad([{ id: "Q1", titulo: "a", opciones: [{ id: "otra", texto: "x" }, { texto: "y" }] }])).toThrow("reserved");
   });
 });
 

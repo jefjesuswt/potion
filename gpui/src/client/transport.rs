@@ -55,7 +55,7 @@ impl HubSocket for WsHubSocket {
         Box::pin(async move {
             let (ws, _) = async_tungstenite::smol::connect_async(&url)
                 .await
-                .map_err(|e| e.to_string())?;
+                .map_err(connect_error)?;
             let (sink, stream) = ws.split();
             let conn: Box<dyn HubConnection> = Box::new(WsConnection {
                 sink: smol::lock::Mutex::new(sink),
@@ -63,5 +63,14 @@ impl HubSocket for WsHubSocket {
             });
             Ok(conn)
         })
+    }
+}
+
+/// Why the socket didn't open, in English: an OS error (`io::Error`) comes localized on Windows
+/// ("No se puede establecer una conexión…"), so it is reduced to its `ErrorKind`, which std names in English.
+pub(crate) fn connect_error(e: async_tungstenite::tungstenite::Error) -> String {
+    match e {
+        async_tungstenite::tungstenite::Error::Io(io) => io.kind().to_string(),
+        other => other.to_string(),
     }
 }

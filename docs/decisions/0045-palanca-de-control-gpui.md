@@ -1,4 +1,4 @@
-# 0044 — La palanca de control de GPUI y las skills de pstack
+# 0045 — La palanca de control de GPUI y las skills de pstack
 
 ## Contexto
 El orden de poteto (pstack, `docs/guide/06-verify-and-ship.md`) es primero confianza y después paralelismo: un solo agente tiene que poder levantar la app, usarla como un usuario y demostrar con evidencia que funciona. Potion ya tiene el paralelismo (coordinador, arena, debates), pero no ese arnés para su cliente de escritorio:

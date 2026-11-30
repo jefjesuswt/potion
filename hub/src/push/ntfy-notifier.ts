@@ -39,7 +39,7 @@ export class NtfyNotifier implements PushNotifier {
     const headers: Record<string, string> = { "Content-Type": "application/json" };
     if (this.o.accessToken) headers.Authorization = `Bearer ${this.o.accessToken}`;
     const res = await this.doFetch(url, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
-    if (!res.ok) throw new Error(`ntfy respondió ${res.status}: ${(await res.text()).slice(0, 200)}`);
+    if (!res.ok) throw new Error(`ntfy answered ${res.status}: ${(await res.text()).slice(0, 200)}`);
   }
 }
 

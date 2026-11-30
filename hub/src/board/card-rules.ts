@@ -28,12 +28,15 @@ export function canMove(card: Card, to: CardStatus, actor: Actor, reason?: strin
   if (!FLOW[card.status].includes(to)) {
     return fail("transition", `Can't move from "${card.status}" to "${to}". Allowed from here: ${FLOW[card.status].join(", ") || "none"}.`);
   }
+  if (to === "verified") {
+    const pass = hasIndependentPass(card);
+    if (!pass.ok) return pass;
+  }
   // "→ verified" también: si el código cambió desde que pasaron los gates, lo revisado ya no es lo que hay.
   if ((to === "review" || to === "verified") && gates) {
     const g = gates();
-    if (!g.ok || to === "review") return g;
+    if (!g.ok && !gateWaived(g, to, actor)) return g;
   }
-  if (to === "verified") return hasIndependentPass(card);
   if (to === "done" && actor.kind !== "human") return fail("needs_human", "Only you can mark a card as done.");
   return OK;
 }
@@ -49,6 +52,11 @@ export function hasIndependentPass(card: Card): RuleResult {
     return fail("needs_pass", "The PASS came from the session that did the work. Another session has to verify it.");
   }
   if (last.evidenceIds.length === 0) return fail("needs_pass", "The PASS has no evidence (test, screenshot, video or log).");
+  // Con feature map hay pantalla: un build verde no prueba que se vea bien. Tú (humano) puedes saltártelo.
+  const cited = card.evidence.filter((e) => last.evidenceIds.includes(e.id));
+  if (card.feature && last.by.kind !== "human" && !cited.some((e) => e.kind === "screenshot" || e.kind === "video")) {
+    return fail("needs_pass", `The card has a feature map (${card.feature}): the PASS has to cite a screenshot or video of the real app.`);
+  }
   return OK;
 }
 
@@ -63,6 +71,14 @@ export function gatesPassed(card: Card, fingerprint: string | undefined): RuleRe
   if (run.only) return fail("needs_gates", `Only "${run.only}" was re-run. All the gates have to pass before review.`);
   if (!fingerprint || run.fingerprint !== fingerprint) return fail("needs_gates", "The code changed after the gates passed. They have to run again.");
   return OK;
+}
+
+/**
+ * Sin harness los gates dicen `needs_human`: nada ejecutó el código. Se puede pedir review (el revisor
+ * opina igual), pero solo una persona da la tarjeta por verificada: un PASS de un LLM no basta.
+ */
+export function gateWaived(g: RuleResult, to: CardStatus, actor: Actor): boolean {
+  return !g.ok && g.code === "needs_human" && (to === "review" || actor.kind === "human");
 }
 
 /** A qué columna lleva un veredicto, si corresponde moverla. */

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # potion-desktop: drives the Potion desktop app (GPUI) for verification, on a hidden screen and through its
-# control port (docs/decisions/0044): no system cursor, no keyboard, no focus stolen from the user.
+# control port (docs/decisions/0045): no system cursor, no keyboard, no focus stolen from the user.
 # Run `potion-desktop help` for the commands. Linux + Hyprland only (that is where Potion runs today).
 set -euo pipefail
 

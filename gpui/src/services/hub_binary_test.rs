@@ -1,11 +1,14 @@
 use super::hub_binary::{resolve_hub_command, shell_quote, HUB_BINARY};
-use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use tempfile::tempdir;
 
 fn make_exec(path: &Path) {
     std::fs::write(path, "#!/bin/sh\n").unwrap();
-    std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o755)).unwrap();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o755)).unwrap();
+    }
 }
 
 fn no_path(_: &str) -> Option<PathBuf> {
@@ -31,6 +34,8 @@ fn uses_binary_next_to_the_executable() {
     assert_eq!(resolve_hub_command(Some("  ".into()), Some(&exe), no_path), Some(expected));
 }
 
+// Unix only: Windows has no exec bit, so every file counts as executable there.
+#[cfg(unix)]
 #[test]
 fn ignores_non_executable_sibling_and_falls_back_to_path() {
     let dir = tempdir().unwrap();

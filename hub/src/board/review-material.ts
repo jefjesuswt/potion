@@ -38,7 +38,8 @@ function diffOf(projectDir: string, git: ChangesSource): string {
   const changes = git.changes(projectDir);
   if (!changes.isGit) return "(la carpeta no es un repo git)";
   // La evidencia vive en .potion/: no es parte del cambio.
-  const files = changes.files.filter((f) => !f.path.startsWith(".potion/"));
+  // El harness.json sí: si el autor toca sus gates, el revisor tiene que verlo.
+  const files = changes.files.filter((f) => !f.path.startsWith(".potion/") || f.path === ".potion/harness.json");
   if (files.length === 0) return "(sin cambios sin confirmar frente a HEAD)";
   // ponytail: frente a HEAD; si el autor ya hizo commit en su rama, habría que comparar con la base.
   return clip(files.map((f) => git.diff(projectDir, f.path)).join("\n"), DIFF_MAX);

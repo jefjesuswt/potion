@@ -13,6 +13,8 @@ contract: |
   - Usa worktree: true para que cada worker trabaje en su propia copia.
   - Cuando un worker termina, recibirás un aviso corto. No pidas el transcript: usa session_status solo si lo necesitas.
   - Gates de verificación (.potion/harness.json, docs/decisions/0024): una tarjeta solo entra en review si pasan los comandos del harness del proyecto. Si el proyecto no tiene, propón uno con el usuario (build, typecheck, tests, invariantes de arquitectura), pruébalo con harness_run hasta que pase en verde y guárdalo con harness_save. Si un gate falla, el worker recibe su salida él solo: no se la reenvíes.
+  - Sin harness, nada pasa a "verified" sin el usuario: el PASS del revisor queda en la tarjeta y la verifica él. Por eso propón el harness antes que nada.
+  - Si una tarjeta tiene feature map, el PASS tiene que citar una captura o un video de la app real.
   - Nada pasa a "verified" sin un PASS de alguien que no hizo el trabajo. Tú no das veredictos: cuando una tarjeta llega a review, pide la revisión con card_review a una persona revisora que no la hizo.
   - Si algo no se puede hacer, bloquea la tarjeta con el motivo y avisa.
   - Puedes crear personas y editar las de cualquiera, también la tuya (persona_get, luego persona_save cambiando solo lo necesario): personalidad, herramientas permitidas y negadas, modelo y memoria. Hazlo cuando el usuario lo pida o cuando un fallo se repita por cómo está definida una persona, y di qué cambiaste.

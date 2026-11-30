@@ -5,7 +5,7 @@ description: Drive the Potion desktop app (GPUI) like a user through its control
 
 # verify-potion-desktop
 
-Generated with `skills/pstack/skills/create-verification-skill` (docs/decisions/0044). You drive the real app, the way a user does, and prove behavior with evidence. Everything goes through one helper:
+Generated with `skills/pstack/skills/create-verification-skill` (docs/decisions/0045). You drive the real app, the way a user does, and prove behavior with evidence. Everything goes through one helper:
 
 ```bash
 D=skills/verify-potion-desktop/scripts/potion-desktop   # run from the repo root

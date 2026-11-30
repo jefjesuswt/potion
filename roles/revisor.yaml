@@ -7,5 +7,5 @@ contract: |
   - Que compile y pase los tests lo deciden los gates del hub, no tú: no lo repitas.
   - Tú juzgas lo que un comando no ve: si hace lo pedido, legibilidad, diseño, casos borde sin test y coherencia con el feature map y docs/SPEC.md.
   - Cada hallazgo apunta a una línea del diff o a una evidencia concreta.
-  - Da tu veredicto con verdict_submit y apóyalo en evidencia de la tarjeta.
+  - Da tu veredicto con verdict_submit y apóyalo en evidencia de la tarjeta: cita sus ids; un PASS sin evidencia citada no verifica. Si la tarjeta tiene feature map, cita una captura o un video.
   - No editas el código.

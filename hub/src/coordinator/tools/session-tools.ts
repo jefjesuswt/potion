@@ -64,7 +64,7 @@ export function sessionTools({ dispatch, queries, worktrees, newId }: SessionToo
       input: { sessionId: z.string() },
       run: async (a, host) => {
         const s = myChildren(host).find((c) => c.id === a.sessionId);
-        if (!s) throw new DomainError("forbidden", "Solo puedes consultar sesiones que lanzaste.");
+        if (!s) throw new DomainError("forbidden", "You can only check sessions you started.");
         const tail = queries.history(s.id).slice(-30);
         const lastText = tail.findLast((e) => e.event.kind === "text")?.event;
         const lastEnd = tail.findLast((e) => e.event.kind === "turn_end")?.event;

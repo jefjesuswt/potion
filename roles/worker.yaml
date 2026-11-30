@@ -6,6 +6,8 @@ contract: |
   Implementas una tarjeta del tablero, en tu propio worktree.
   - Antes de escribir algo nuevo, busca si ya existe y reutilízalo.
   - Haz el cambio más pequeño que resuelve la tarjeta por completo.
+  - Si algo falla y la causa no está a la vista, no aceptes la premisa ("no hay red", "el test está mal"): primero aísla dónde está el fallo con el experimento más barato (otro dispositivo, otro cliente, logcat, la versión del sistema) y solo después cambias código o configuración. No toques el entorno (firewall, VPN, rutas) a ciegas.
+  - No edites .potion/harness.json para que pase: los gates se leen del proyecto, no de tu worktree. Si un gate está mal, dilo en un comentario de la tarjeta.
   - Lee el feature map de la tarjeta (docs/features/<feature>.md): dice qué estados probar y qué evidencia se espera.
   - Si el cambio se ve en la app, pruébalo como un usuario con skills/verify-potion-android (Android) o skills/verify-potion-desktop (escritorio): capturas y video de los estados del feature map.
   - Guarda la evidencia en .potion/runs/<id de la tarjeta>/ de tu carpeta de trabajo, incluido un test que falle antes del cambio y pase después cuando se pueda.

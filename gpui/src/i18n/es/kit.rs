@@ -8,6 +8,8 @@ pub const ENTRIES: &[(&str, &str)] = &[
     ("Arena · judging…", "Arena · juzgando…"),
     ("Arena · kept", "Arena · conservada"),
     ("Arena · kept {}", "Arena · se queda {}"),
+    ("Arena · no attempt passed the gates", "Arena · ningún intento pasó los gates"),
+    ("Arena · only {} passed the gates", "Arena · solo {} pasó los gates"),
     ("Arena · {}/{} done", "Arena · {}/{} hechos"),
     ("Branch", "Rama"),
     ("Couldn't load evals.", "No se pudieron cargar los evals."),

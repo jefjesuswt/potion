@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync } from "node:fs";
 import { join } from "node:path";
 import { chromiumExecutable } from "../browser/chromium-process.ts";
 import { artifactsDir, type ArtifactStore } from "./artifact-store.ts";
@@ -40,7 +40,10 @@ export class ArtifactThumbnails {
       const run = this.queue.then(async () => {
         if (existsSync(file)) return;
         mkdirSync(join(file, ".."), { recursive: true });
-        await this.shoot(this.url(projectDir, name), file);
+        // A un temporal y luego rename: quien pregunte mientras se escribe no lee un PNG a medias.
+        const tmp = file.replace(/\.png$/, ".tmp.png"); // .png: Chromium elige el formato por la extensión
+        await this.shoot(this.url(projectDir, name), tmp);
+        if (existsSync(tmp)) renameSync(tmp, file);
       });
       this.queue = run.catch(() => {});
       await run.catch((err) => console.warn(`[artifacts] sin vista previa de ${name}: ${(err as Error).message}`));

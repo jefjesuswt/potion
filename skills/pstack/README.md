@@ -1,6 +1,6 @@
 # pstack (subconjunto)
 
-Copia sin cambios de cuatro skills de **pstack**, de Lauren Tan (poteto). Licencia MIT (`LICENSE`). Origen: <https://github.com/cursor/plugins/tree/main/pstack>, commit `4d5593ed7f5d978ab643800443aad3d8c131d289` (2026-11-29). Por qué están aquí: `docs/decisions/0044-palanca-de-control-gpui.md`.
+Copia sin cambios de cuatro skills de **pstack**, de Lauren Tan (poteto). Licencia MIT (`LICENSE`). Origen: <https://github.com/cursor/plugins/tree/main/pstack>, commit `4d5593ed7f5d978ab643800443aad3d8c131d289` (2026-11-29). Por qué están aquí: `docs/decisions/0045-palanca-de-control-gpui.md`.
 
 | Skill | Para qué la usa Potion |
 |---|---|

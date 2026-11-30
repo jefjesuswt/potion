@@ -1,11 +1,13 @@
 import { describe, expect, test } from "bun:test";
 import { chmodSync, mkdtempSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { delimiter, dirname, join } from "node:path";
 
-// The helpers of skills/verify-potion-* (docs/decisions/0044). Without a device or Hyprland they must fail
+// The helpers of skills/verify-potion-* (docs/decisions/0045). Without a device or Hyprland they must fail
 // fast with a message that says what to do, never hang or touch anything.
 const BASH = Bun.which("bash") ?? "bash";
+// python3 by its real path: on Windows it does not live in /usr/bin (same fix as the retired control-desktop test).
+const PYTHON3 = Bun.which("python3");
 const ROOT = join(import.meta.dir, "../..");
 const ANDROID = join(ROOT, "skills/verify-potion-android/scripts/potion-android");
 const DESKTOP = join(ROOT, "skills/verify-potion-desktop/scripts/potion-desktop");
@@ -20,7 +22,7 @@ function run(script: string, args: string[], fakes: Record<string, string> = {})
   const run = mkdtempSync(join(tmpdir(), "verify-run-"));
   const r = Bun.spawnSync([BASH, script, ...args], {
     cwd: ROOT,
-    env: { PATH: [bin, dirname(BASH), "/usr/bin", "/bin"].join(":"), POTION_VERIFY_RUN: run, XDG_RUNTIME_DIR: run, HOME: run },
+    env: { PATH: [bin, dirname(BASH), ...(PYTHON3 ? [dirname(PYTHON3)] : []), "/usr/bin", "/bin"].join(delimiter), POTION_VERIFY_RUN: run, XDG_RUNTIME_DIR: run, HOME: run },
     stdout: "pipe",
     stderr: "pipe",
     timeout: 20_000,

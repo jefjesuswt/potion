@@ -75,16 +75,26 @@ function uiRelativePath(path: string): string | null {
 
 /**
  * Pantallas o componentes nuevos de UI tienen que llevar su feature map (docs/features/), para que los
- * verificadores sepan qué estados probar. Editar archivos existentes no lo exige.
+ * verificadores sepan qué estados probar. Editar archivos existentes no lo exige. Con [feature] (la tarjeta
+ * que pasa los gates, POTION_CARD_FEATURE) tiene que ser el suyo, no cualquiera.
  */
-export function checkFeatureMap(changes: Change[]): Problem[] {
+export function checkFeatureMap(changes: Change[], feature?: string): Problem[] {
   const added = changes
     .filter((c) => c.status === "A" || c.status === "?")
     .map((c) => uiRelativePath(c.path))
     .filter((p): p is string => p !== null);
   if (!added.length) return [];
-  const documented = changes.some((c) => c.status !== "D" && /^docs\/features\/(?!_template\.md$)[^/]+\.md$/.test(c.path));
-  if (documented) return [];
+  const touched = changes.filter((c) => c.status !== "D" && /^docs\/features\/(?!_template\.md$)[^/]+\.md$/.test(c.path));
+  if (feature) {
+    if (touched.some((c) => c.path === `docs/features/${feature}.md`)) return [];
+    return [
+      {
+        rule: "feature-map",
+        message: `New UI files (${added.join(", ")}) but the card's feature map docs/features/${feature}.md wasn't added or updated. Put the new states and test tags there.`,
+      },
+    ];
+  }
+  if (touched.length) return [];
   return [
     {
       rule: "feature-map",
@@ -275,7 +285,7 @@ function main(): number {
     ...checkFileSizes(sizes),
     ...IMPORT_RULES.flatMap((rule) => checkImports(sources, rule)),
     ...checkAndroidManifest(readFileSync(join(android, "AndroidManifest.xml"), "utf8"), existsSync(netConfig) ? readFileSync(netConfig, "utf8") : null),
-    ...checkFeatureMap(changes),
+    ...checkFeatureMap(changes, process.env.POTION_CARD_FEATURE || undefined),
     ...checkFeatureMapDocs(featureDocs),
     ...checkVersionSync(readVersion("."), (path) => readFileSync(path, "utf8")),
     ...checkChangelog(

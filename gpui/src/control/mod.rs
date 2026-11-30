@@ -1,4 +1,4 @@
-//! GPUI desktop control port (feature `control` only, docs/decisions/0044).
+//! GPUI desktop control port (feature `control` only, docs/decisions/0045).
 pub mod format;
 pub mod handler;
 pub mod protocol;

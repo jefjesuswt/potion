@@ -209,7 +209,7 @@ El hub lleva un **medidor de uso** por sesión (con `usage`/`modelUsage` del res
 - **Feature map**: `docs/features/<feature>.md` en cada proyecto, con propósito, archivos, selectores o test tags, estados esperados y la cuenta o datos de prueba.
 - **Skills de verificación** (en `skills/`):
   - `verify-potion-android`: toma el emulador compartido `emulator-5556` durante el run (bloqueo propio, porque `kvm-turn` no está instalado). Arranca un hub aislado, empareja la app y pulsa por test tag (`testTagsAsResourceId`). Captura con `screencap`, `screenrecord`, `uiautomator`, `logcat` y `gfxinfo`.
-  - `verify-potion-desktop`: abre GPUI en una pantalla oculta con su puerto de control (`potion-ctl`, 0044). Pulsa, escribe y lee por test tag sin tocar el cursor ni el foco del usuario, y captura con `grim`.
+  - `verify-potion-desktop`: abre GPUI en una pantalla oculta con su puerto de control (`potion-ctl`, 0045). Pulsa, escribe y lee por test tag sin tocar el cursor ni el foco del usuario, y captura con `grim`.
   - Las dos se generaron con `create-verification-skill` de pstack (`skills/pstack/`).
   - `control-glass`: la versión web, con chrome-devtools-mcp.
   - `verify-<feature>`: lee el feature map y devuelve PASS/FAIL/BLOCKED. Para tras 2 reproducciones fallidas.
@@ -283,7 +283,7 @@ potion/
   protocol/            # JSON Schema + ejemplos (fixtures compartidos)
   roles/               # roles iniciales (§6)
   personas.example/    # personas de ejemplo (las reales viven en ~/.potion)
-  skills/              # verify-potion-android, verify-potion-desktop, verify-feature, pstack/ (0044), …
+  skills/              # verify-potion-android, verify-potion-desktop, verify-feature, pstack/ (0045), …
   docs/
     SPEC.md
     UI-BRIEF.md

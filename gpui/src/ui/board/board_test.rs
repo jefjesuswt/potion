@@ -397,6 +397,27 @@ fn board_renders_pipeline_gates_and_arena_states(cx: &mut TestAppContext) {
     });
     let t2 = texts(cx, w);
     assert!(t2.iter().any(|t| t == "Arena · judge picks Kai"));
+    // 0044: a winner without a score won without a judge; no green attempt means nothing was judged.
+    view.update(cx, |v, cx| {
+        let a = v.board.cards[0].arena.as_mut().unwrap();
+        a.attempts.iter_mut().for_each(|x| x.score = None);
+        cx.notify();
+    });
+    assert!(texts(cx, w).iter().any(|t| t == "Arena · only Kai passed the gates"));
+    view.update(cx, |v, cx| {
+        let a = v.board.cards[0].arena.as_mut().unwrap();
+        let red = GateRun { status: GateStatus::Failed, stage: None, only: None, steps: vec![], fingerprint: None, started_at: 1, finished_at: None };
+        a.attempts.iter_mut().for_each(|x| x.gate_run = Some(red.clone()));
+        a.winner_id = None;
+        cx.notify();
+    });
+    assert!(texts(cx, w).iter().any(|t| t == "Arena · no attempt passed the gates"));
+    view.update(cx, |v, cx| {
+        let a = v.board.cards[0].arena.as_mut().unwrap();
+        a.attempts.iter_mut().for_each(|x| { x.gate_run = None; x.score = Some(5.0) });
+        a.winner_id = Some("a1".into());
+        cx.notify();
+    });
     cx.update_window(w, |_, win, cx| {
         assert_eq!(win.find("promote_a1").label(), Some("Keep this one"));
         assert_eq!(win.find("arena_discard").label(), Some("Discard all"));

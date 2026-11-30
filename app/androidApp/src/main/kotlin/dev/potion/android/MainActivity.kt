@@ -39,7 +39,7 @@ class MainActivity : ComponentActivity() {
                 enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
             }
             // Los test tags de Compose salen como resource-id para uiautomator: así verify-potion-android
-            // pulsa por tag y no por texto ni coordenadas (docs/decisions/0044).
+            // pulsa por tag y no por texto ni coordenadas (docs/decisions/0045).
             Box(Modifier.semantics { testTagsAsResourceId = true }) {
                 PotionApp(graph, defaultHubUrl = "ws://100.")
             }

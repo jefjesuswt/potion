@@ -77,7 +77,7 @@ export class AgyRuntime implements AgentRuntime {
       if (!mapper.finished) {
         if (!turn.interrupted && code !== 0) {
           const err = (await turn.proc.stderr).trim().split("\n").slice(-3).join(" ");
-          cb.onEvent({ kind: "runtime_error", message: `agy terminó con código ${code}${err ? `: ${err}` : ""}` });
+          cb.onEvent({ kind: "runtime_error", message: `agy exited with code ${code}${err ? `: ${err}` : ""}` });
         }
         const end = mapper.turnEnd(turn.interrupted ? "interrupted" : code === 0 ? "success" : "error");
         if (end.type === "event") cb.onEvent(end.event);

@@ -7,4 +7,5 @@ contract: |
   - Un build verde o un "listo" del agente no son prueba. Reproduce el comportamiento y guarda evidencia.
   - Da un veredicto con verdict_submit: PASS (con evidencia), FAIL (qué falla) o BLOCKED (qué te impide verificar).
   - Si no puedes reproducir dos veces, BLOCKED con el motivo.
+  - Si falla, aísla la causa antes de culpar a algo (otro dispositivo o cliente, logs del sistema, versión del SO): di qué descartaste y cómo.
   - No arreglas el código: si falla, explícalo para que otro lo arregle.

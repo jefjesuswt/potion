@@ -1,6 +1,6 @@
 # Tarea: puerto de control de GPUI y `potion-ctl`
 
-Lee primero `docs/decisions/0044-palanca-de-control-gpui.md` (el porqué) y `CLAUDE.md`. Esto es la «palanca» para que un agente use la app de escritorio como un usuario, sin tocar el cursor del sistema.
+Lee primero `docs/decisions/0045-palanca-de-control-gpui.md` (el porqué) y `CLAUDE.md`. Esto es la «palanca» para que un agente use la app de escritorio como un usuario, sin tocar el cursor del sistema.
 
 ## Qué construir
 1. **Feature `control` en `gpui/Cargo.toml`**, que activa `gpui-kit/test-support`. Sin la feature no se compila nada de esto: ni el socket, ni el flag, ni el CLI. `release.ts` compila sin ella.

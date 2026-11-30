@@ -68,12 +68,12 @@ describe("arena", () => {
   });
 
   test("cada intento pasa sus gates al acabar; con todos, el juez decide a ciegas", async () => {
-    const t = setup({ gates: { "/wt/a1": "failed", "/wt/a2": "passed" } });
+    const t = setup({ gates: { "/wt/a1": "passed", "/wt/a2": "passed" } });
     t.arena.open(t.card.id, ["nova", "kai"], undefined, HUMAN);
     await t.turnEnd("s-nova");
     let a = t.board.get(t.card.id).arena!;
     expect(a.status).toBe("running");
-    expect(a.attempts[0]).toMatchObject({ status: "done", gateRun: { status: "failed" }, added: 3, removed: 1 });
+    expect(a.attempts[0]).toMatchObject({ status: "done", gateRun: { status: "passed" }, added: 3, removed: 1 });
     expect(t.prompts).toEqual([]);
 
     await t.turnEnd("s-kai");
@@ -82,8 +82,36 @@ describe("arena", () => {
     expect(a.winnerId).toBe("a2");
     expect(a.attempts.map((x) => x.score)).toEqual([4, 9]);
     // El juez ve los gates y el diff, nunca quién hizo cada intento.
-    expect(t.prompts[0]).toContain("## Gates: failed");
+    expect(t.prompts[0]).toContain("## Gates: passed");
     expect(t.prompts[0]).not.toContain("nova");
+  });
+
+  test("el juez solo ve intentos en verde: con uno solo gana sin juez; sin ninguno, no hay ganador", async () => {
+    const one = setup({ gates: { "/wt/a1": "failed", "/wt/a2": "passed" } });
+    one.arena.open(one.card.id, ["nova", "kai"], undefined, HUMAN);
+    await one.turnEnd("s-nova");
+    await one.turnEnd("s-kai");
+    expect(one.prompts).toEqual([]);
+    expect(one.board.get(one.card.id).arena).toMatchObject({ status: "decided", winnerId: "a2" });
+
+    const two = setup({ gates: { "/wt/a1": "failed", "/wt/a2": "passed", "/wt/a3": "passed" } });
+    two.arena.open(two.card.id, ["nova", "kai", "ada"], undefined, HUMAN);
+    for (const s of ["s-nova", "s-kai", "s-ada"]) await two.turnEnd(s);
+    expect(two.prompts).toHaveLength(1);
+    expect(two.prompts[0]).not.toContain("## Gates: failed");
+    expect(two.prompts[0]).not.toContain("Respuesta C");
+    const decided = two.board.get(two.card.id).arena!;
+    expect(decided.winnerId).toBe("a3");
+    expect(decided.attempts.map((x) => x.score)).toEqual([undefined, 4, 9]);
+
+    const none = setup({ gates: { "/wt/a1": "failed", "/wt/a2": "failed" } });
+    none.arena.open(none.card.id, ["nova", "kai"], undefined, HUMAN);
+    await none.turnEnd("s-nova");
+    await none.turnEnd("s-kai");
+    expect(none.prompts).toEqual([]);
+    expect(none.board.get(none.card.id).arena).toMatchObject({ status: "decided" });
+    expect(none.board.get(none.card.id).arena!.error).toBeUndefined(); // no hubo juez que fallara
+    expect(none.board.get(none.card.id).arena!.winnerId).toBeUndefined();
   });
 
   test("si el juez falla, se puede elegir igual", async () => {

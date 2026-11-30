@@ -213,7 +213,7 @@ describe("OpencodeRuntime", () => {
 
     h.session.send("otro", "steer");
     await Bun.sleep(10);
-    expect(h.events.slice(-2)).toMatchObject([{ kind: "runtime_error", message: "opencode terminó con código 1: ProviderError: sin cuota" }, { kind: "turn_end", outcome: "error" }]);
+    expect(h.events.slice(-2)).toMatchObject([{ kind: "runtime_error", message: "opencode exited with code 1: ProviderError: sin cuota" }, { kind: "turn_end", outcome: "error" }]);
   });
 });
 
@@ -325,7 +325,7 @@ describe("eval a ciegas de dos soul.md", () => {
 
   test("parseJudgement: toma el último JSON válido y rechaza lo que no cumple", () => {
     expect(parseJudgement('texto {"x":1} y {"A":{"score":7,"reason":"a"},"B":{"score":3,"reason":"b"},"winner":"A"}').winner).toBe("A");
-    expect(() => parseJudgement('{"A":{"score":11,"reason":""},"B":{"score":1,"reason":""},"winner":"A"}')).toThrow("JSON pedido");
-    expect(() => parseJudgement("sin json")).toThrow("JSON pedido");
+    expect(() => parseJudgement('{"A":{"score":11,"reason":""},"B":{"score":1,"reason":""},"winner":"A"}')).toThrow("requested JSON");
+    expect(() => parseJudgement("sin json")).toThrow("requested JSON");
   });
 });

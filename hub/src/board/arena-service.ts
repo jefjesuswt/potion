@@ -25,7 +25,6 @@ export type ArenaDeps = {
 const STARTABLE = new Set<Card["status"]>(["backlog", "ready"]);
 const RUBRIC = [
   "- Hace lo que pide la tarjeta (y su feature map, si lo hay), sin dejar nada a medias.",
-  "- Los gates pasan. Un gate en rojo es un defecto grave.",
   "- Cambio pequeño y centrado: nada fuera de lo pedido, sin código especulativo.",
   "- Legible y coherente con el código que ya hay.",
 ].join("\n");
@@ -105,16 +104,29 @@ export class ArenaService {
   private async judge(cardId: string): Promise<void> {
     const card = this.d.board.get(cardId);
     const arena = card.arena!;
+    // Lo que ya decidió un comando no lo juzga un LLM: solo compiten los intentos con gates en verde (o sin harness).
+    const eligible = arena.attempts.filter((a) => !a.gateRun || a.gateRun.status === "passed");
+    const red = { reason: "Gates failed: not judged." };
+    if (eligible.length < 2) {
+      const only = eligible[0];
+      const attempts = arena.attempts.map((a) => (a === only ? { ...a, reason: "The only attempt whose gates passed." } : { ...a, ...red }));
+      // Sin juez no hay `error` (las apps lo pintan como "The judge didn't answer"): la cabecera lo deduce de los gates.
+      this.d.board.setArena(cardId, { ...arena, status: "decided", attempts, winnerId: only?.id });
+      return;
+    }
     this.d.board.setArena(cardId, { ...arena, status: "judging" });
     try {
       const judged = await blindJudge((prompt) => this.d.ask(arena.judgePersonaId, prompt), {
         rubric: RUBRIC,
         task: `${card.title}\n\n${card.body}`,
-        outputs: arena.attempts.map((a) => `${gatesLine(a.gateRun)}\n\n${reviewMaterial(card, a.dir, this.d.git)}`),
+        outputs: eligible.map((a) => `${gatesLine(a.gateRun)}\n\n${reviewMaterial(card, a.dir, this.d.git)}`),
         random: this.d.random,
       });
-      const attempts = arena.attempts.map((a, i) => ({ ...a, ...judged.scores[i]! }));
-      const winnerId = judged.winner === "tie" ? undefined : attempts[judged.winner]!.id;
+      const attempts = arena.attempts.map((a) => {
+        const i = eligible.indexOf(a);
+        return i < 0 ? { ...a, ...red } : { ...a, ...judged.scores[i]! };
+      });
+      const winnerId = judged.winner === "tie" ? undefined : eligible[judged.winner]!.id;
       this.d.board.setArena(cardId, { ...arena, status: "decided", attempts, winnerId });
     } catch (err) {
       // Sin juicio también se puede elegir: los gates y el diff están a la vista.

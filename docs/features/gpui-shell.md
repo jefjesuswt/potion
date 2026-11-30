@@ -16,11 +16,13 @@ Ventana inicial de escritorio en GPUI (`Potion`, 1280×820) que resuelve el hub 
 ## Estados esperados
 | # | Estado | Cómo llegar | Qué debe verse (test tag / texto) |
 |---|---|---|---|
-| 1 | Sin emparejar | Arrancar sin `endpoint.json` ni hub local | `connection_status`, texto `"No hub paired"` |
-| 2 | Conectando | Endpoint presente al iniciar conexión | `connection_status`, texto `"Connecting to the hub"` |
+| 1 | Sin emparejar | Arrancar sin `endpoint.json` ni hub local | Aviso sobre el contenido: `connection_status`, texto `"No hub paired"` |
+| 2 | Conectando | Endpoint presente, primer intento | nada (`connection_status` no existe); desde el segundo intento sale el aviso del estado 4 |
 | 3 | Conectado | `hello` aceptado y `welcome` recibido | nada: como en Compose, con conexión no se muestra estado (`connection_status` no existe) |
-| 4 | Desconectado | Caída de red o cierre de socket | `connection_status`, aviso sobre el contenido con texto `"Can't reach the hub:"` y botón `retry_now` (`"Retry now"`) |
-| 5 | Token inválido | El hub responde error `unauthorized` | `connection_status`, texto `"Token rejected (unauthorized)"` |
+| 4 | Desconectado | Caída de red o cierre de socket | `connection_status`, aviso sobre el contenido con texto `"Can't reach the hub:"` y el motivo en inglés aunque Windows esté en español (p. ej. `"connection refused"`), y botón `retry_now` (`"Retry now"`) |
+| 5 | Token inválido | El hub responde error `unauthorized` | Aviso sobre el contenido: `connection_status`, texto `"Token rejected (unauthorized)"` |
+
+El estado de la conexión sale solo en ese aviso, nunca bajo el pie «Menu» de la barra lateral.
 
 ## Idioma
 La UI está en inglés (mismo wording que Compose). El español sale de `gpui/src/i18n/es.rs` y se elige en Ajustes; se guarda en `<config>/lang`.
@@ -45,7 +47,7 @@ Ajustes se abre como ventana modal centrada sobre la app (sin cambiar la ruta ac
 - **Conocimiento** (`settings_knowledge.rs`, `memory.rs`). Ajustes → Knowledge (`settings_nav_Knowledge`, tras General) reúne `USER.md`, el `MEMORY.md` editable de cada persona (con barra de uso sobre `MEMORY_MAX`) y las propuestas de reflect (`docs/features/conocimiento.md`). Desaparecen la sección You de Ajustes y la página Memoria del menú de navegación; Rutinas sigue en el menú.
 
 ## Puerto de control (feature `control`)
-Compilado solo con `--features control` (nunca en release): `potion-gpui --control <socket>` abre un socket Unix (`0600`) con protocolo JSON-lines (`ping`, `tree`, `click`, `hover`, `type`, `key`, `scroll`, `wait`, `text`) sobre `gpui_base::test_support` y `Window::dispatch_event`, sin tocar el cursor ni el teclado del sistema. El binario `potion-ctl` (`gpui/src/bin/potion_ctl.rs`) habla con ese socket (o `$POTION_CONTROL`). Ver `docs/decisions/0044-palanca-de-control-gpui.md`.
+Compilado solo con `--features control` (nunca en release): `potion-gpui --control <socket>` abre un socket Unix (`0600`) con protocolo JSON-lines (`ping`, `tree`, `click`, `hover`, `type`, `key`, `scroll`, `wait`, `text`) sobre `gpui_base::test_support` y `Window::dispatch_event`, sin tocar el cursor ni el teclado del sistema. El binario `potion-ctl` (`gpui/src/bin/potion_ctl.rs`) habla con ese socket (o `$POTION_CONTROL`). Ver `docs/decisions/0045-palanca-de-control-gpui.md`.
 
 ## Fuera de alcance
 Sidebar, chat, tablero Kanban, terminal PTY y mascotas (fases 1–5 de `docs/gpui-migration.md`).

@@ -35,11 +35,14 @@ export function versionCode(v: string): string {
   return String(Number(m[1]) * 10_000 + Number(m[2]) * 100 + Number(m[3]));
 }
 
+/** Los patrones son de LF: con `core.autocrlf` el checkout de Windows trae CRLF y no casarían. */
+const lf = (text: string) => text.replace(/\r\n/g, "\n");
+
 /** Lo que cada pieza dice frente a lo que debería decir según VERSION. */
 export function checkVersionSync(version: string, read: (path: string) => string): Problem[] {
   if (!SEMVER.test(version)) return [{ rule: "version", message: `VERSION "${version}" is not semver (X.Y.Z).` }];
   return TARGETS.flatMap((t) => {
-    const found = t.pattern.exec(read(t.path));
+    const found = t.pattern.exec(lf(read(t.path)));
     const expected = t.render(version);
     if (found?.[0] === expected) return [];
     return [{ rule: "version", message: `${t.path} doesn't match VERSION ${version}${found ? ` (has "${found[0].trim()}")` : ""}. Run: bun scripts/version.ts set ${version}` }];
@@ -53,9 +56,11 @@ export function setVersion(root: string, version: string): string[] {
   const touched = new Set<string>(["VERSION"]);
   for (const t of TARGETS) {
     const file = join(root, t.path);
-    const text = readFileSync(file, "utf8");
+    const raw = readFileSync(file, "utf8");
+    const text = lf(raw);
     if (!t.pattern.test(text)) throw new Error(`Can't find the version in ${t.path}.`);
-    writeFileSync(file, text.replace(t.pattern, t.render(version)));
+    const out = text.replace(t.pattern, t.render(version));
+    writeFileSync(file, raw.includes("\r\n") ? out.replace(/\n/g, "\r\n") : out); // conserva el fin de línea
     touched.add(t.path);
   }
   return [...touched];

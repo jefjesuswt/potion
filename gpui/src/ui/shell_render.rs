@@ -142,6 +142,8 @@ impl Render for ShellView {
         let offline = !starting_hub
             && (is_disconnected
                 || matches!(self.state.connection, ConnectionState::Connecting { attempt } if attempt > 1));
+        let not_paired = !starting_hub && matches!(self.state.connection, ConnectionState::NotPaired);
+        let unauthorized = matches!(self.state.connection, ConnectionState::Unauthorized);
         let center_column = div()
             .size_full()
             .flex()
@@ -154,13 +156,16 @@ impl Render for ShellView {
                     ),
                 )
             })
-            .when(offline, |this| {
+            // The connection state lives here, over the content, never in the sidebar footer.
+            .when(offline || not_paired || unauthorized, |this| {
+                let (tone, glyph) = if not_paired { (Tone::Info, "plug") } else { (Tone::Err, "wifi-off") };
+                let text = Label::new(self.status_text()).id("connection_status");
                 this.child(
                     div().px(px(16.0)).pt(px(12.0)).flex().justify_center().child(
-                        banner(Tone::Err, "wifi-off", self.status_text(), c).max_w(px(720.0)).child(
+                        banner(tone, glyph, text, c).max_w(px(720.0)).children(offline.then(|| {
                             pill_button("retry_now", tr("Retry now"), PillVariant::Plain)
-                                .on_click(cx.listener(move |_, _, _, _| retry_client.retry_now())),
-                        ),
+                                .on_click(cx.listener(move |_, _, _, _| retry_client.retry_now()))
+                        })),
                     ),
                 )
             })
@@ -220,7 +225,7 @@ impl Render for ShellView {
                 resizable_panel()
                     .size(px(300.0))
                     .size_range(px(240.0)..px(320.0))
-                    .child(render_sidebar(self, &self.state, self.status_text(), cx)),
+                    .child(render_sidebar(self, &self.state, cx)),
             )
             .child(resizable_panel().child(
                 div()

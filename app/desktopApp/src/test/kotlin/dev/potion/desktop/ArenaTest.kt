@@ -73,6 +73,11 @@ class ArenaTest {
         assertEquals("✕ tests · +10 −2", attemptFacts(arena.attempts[0]))
         assertEquals("Working…", attemptFacts(arena.attempts[0].copy(status = "working")))
         assertEquals("tie: your call", arenaLine(arena.copy(winnerId = null), personas))
+        // 0044: si solo un intento pasa los gates gana sin juez (sin nota); si ninguno, no hay nada que juzgar.
+        val noScore = arena.copy(attempts = arena.attempts.map { it.copy(score = null) })
+        assertEquals("only Kai passed the gates", arenaLine(noScore, personas))
+        val allRed = noScore.copy(winnerId = null, attempts = noScore.attempts.map { it.copy(gateRun = gates(GateStatus.Failed)) })
+        assertEquals("no attempt passed the gates", arenaLine(allRed, personas))
         assertEquals("1/2 done", arenaLine(arena.copy(status = ArenaStatus.Running, attempts = listOf(arena.attempts[0], arena.attempts[1].copy(status = "working"))), personas))
         val card = ProtocolJson.decodeFromString(Card.serializer(), """{"id":"c","projectDir":"/p","title":"t","body":"","status":"ready","assignees":[],"evidence":[],"verdicts":[],"comments":[],"createdAt":1,"updatedAt":1}""")
         assertTrue(canStartArena(card))
