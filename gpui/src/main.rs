@@ -5,7 +5,8 @@ use potion_gpui::client::transport::WsHubSocket;
 use potion_gpui::client::ws::HubClient;
 use potion_gpui::client::Backoff;
 use potion_gpui::launch::{
-    default_config_dir, discover_local_hub, parse_launch_args, read_hub_port, resolve_potion_home,
+    default_config_dir, discover_local_hub, parse_launch_args_or_exit, read_hub_port,
+    resolve_potion_home,
 };
 use potion_gpui::services::hub_binary::hub_command as resolve_hub_command;
 use potion_gpui::services::hub_launcher::{
@@ -19,7 +20,9 @@ use std::sync::Arc;
 use std::time::Duration;
 
 fn main() {
-    let target = parse_launch_args(std::env::args_os(), default_config_dir());
+    let target = parse_launch_args_or_exit(std::env::args_os(), default_config_dir());
+    #[cfg(feature = "control")]
+    let control_socket = target.control_socket.clone();
     potion_gpui::i18n::load(&target.config_dir.join("lang"));
     potion_gpui::theme::pref::load(&target.config_dir.join("theme"));
     let endpoints = FileEndpointStore::new(target.config_dir.join("endpoint.json"));
@@ -94,7 +97,7 @@ fn main() {
             let ui_client = Arc::clone(&client);
             let ui_home = potion_home.clone();
             let ui_cmd = hub_command.clone();
-            gpui_kit::open_window(options, cx, move |window, cx| {
+            let (_window, _view) = gpui_kit::open_window(options, cx, move |window, cx| {
                 cx.new(|cx| {
                     let mut view = ShellView::new(ui_client, window, cx);
                     view.configure_local_services(ui_home, ui_cmd, launched_hub, cx);
@@ -102,5 +105,25 @@ fn main() {
                 })
             })
             .expect("Failed to open Potion window");
+
+            #[cfg(feature = "control")]
+            if let Some(socket_path) = control_socket {
+                match potion_gpui::control::server::ControlServer::start(socket_path.clone()) {
+                    Ok((server, rx)) => {
+                        potion_gpui::control::handler::attach_control_loop(
+                            rx,
+                            _window,
+                            Some(server),
+                            cx,
+                        );
+                    }
+                    Err(err) => {
+                        eprintln!(
+                            "Failed to start control socket at {}: {err}",
+                            socket_path.display()
+                        );
+                    }
+                }
+            }
         });
 }

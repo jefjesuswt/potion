@@ -44,5 +44,8 @@ Ajustes se abre como ventana modal centrada sobre la app (sin cambiar la ruta ac
 - **Debate** (`debate_room.rs`). La cabecera muestra «Debate» con la pastilla «Round N» o «Closed», y «Close» mientras corre. Debajo van el tema, «N personas · x/max turns» y el escenario con las mascotas (quien habla, en `info`). Luego las rondas, con los turnos en burbujas, la pastilla «Passed» y tus intervenciones a la derecha («You · steer»). Cierra con «X is thinking…» o con el motivo del fin. El compositor siempre está: con el debate en marcha lo encauza y cerrado lo reabre (`steer_debate_btn`). Evidencia en `docs/evidence/gpui-pulido/3-4`.
 - **Conocimiento** (`settings_knowledge.rs`, `memory.rs`). Ajustes → Knowledge (`settings_nav_Knowledge`, tras General) reúne `USER.md`, el `MEMORY.md` editable de cada persona (con barra de uso sobre `MEMORY_MAX`) y las propuestas de reflect (`docs/features/conocimiento.md`). Desaparecen la sección You de Ajustes y la página Memoria del menú de navegación; Rutinas sigue en el menú.
 
+## Puerto de control (feature `control`)
+Compilado solo con `--features control` (nunca en release): `potion-gpui --control <socket>` abre un socket Unix (`0600`) con protocolo JSON-lines (`ping`, `tree`, `click`, `hover`, `type`, `key`, `scroll`, `wait`, `text`) sobre `gpui_base::test_support` y `Window::dispatch_event`, sin tocar el cursor ni el teclado del sistema. El binario `potion-ctl` (`gpui/src/bin/potion_ctl.rs`) habla con ese socket (o `$POTION_CONTROL`). Ver `docs/decisions/0044-palanca-de-control-gpui.md`.
+
 ## Fuera de alcance
 Sidebar, chat, tablero Kanban, terminal PTY y mascotas (fases 1–5 de `docs/gpui-migration.md`).
