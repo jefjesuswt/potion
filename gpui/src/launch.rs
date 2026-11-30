@@ -17,6 +17,9 @@ struct CliArgs {
     url: Option<String>,
     #[arg(long)]
     token: Option<String>,
+    #[cfg(feature = "control")]
+    #[arg(long, value_name = "SOCKET")]
+    control: Option<PathBuf>,
 }
 
 /// Resolved launch target computed from CLI flags.
@@ -25,6 +28,26 @@ pub struct LaunchTarget {
     pub config_dir: PathBuf,
     pub explicit: Option<HubEndpoint>,
     pub discover_home: Option<PathBuf>,
+    #[cfg(feature = "control")]
+    pub control_socket: Option<PathBuf>,
+}
+
+/// Parses CLI arguments for the binary, exiting cleanly on `--help` / `--version`.
+pub fn parse_launch_args_or_exit<I, S>(args: I, default_config_dir: PathBuf) -> LaunchTarget
+where
+    I: IntoIterator<Item = S>,
+    S: Into<std::ffi::OsString> + Clone,
+{
+    let args: Vec<std::ffi::OsString> = args.into_iter().map(Into::into).collect();
+    if let Err(err) = CliArgs::try_parse_from(&args) {
+        if matches!(
+            err.kind(),
+            clap::error::ErrorKind::DisplayHelp | clap::error::ErrorKind::DisplayVersion
+        ) {
+            err.exit();
+        }
+    }
+    parse_launch_args(args, default_config_dir)
 }
 
 /// Resolves which hub to connect to from CLI flags (`--potion-home`, `--url`/`--token`).
@@ -40,9 +63,14 @@ where
                 config_dir: default_config_dir,
                 explicit: None,
                 discover_home: None,
+                #[cfg(feature = "control")]
+                control_socket: None,
             };
         }
     };
+
+    #[cfg(feature = "control")]
+    let control_socket = parsed.control.filter(|p| !p.as_os_str().is_empty());
 
     if let (Some(url), Some(token)) = (parsed.url, parsed.token) {
         if !url.trim().is_empty() && !token.trim().is_empty() {
@@ -50,6 +78,8 @@ where
                 config_dir: std::env::temp_dir().join("potion-desktop-adhoc"),
                 explicit: Some(HubEndpoint { url, token }),
                 discover_home: None,
+                #[cfg(feature = "control")]
+                control_socket,
             };
         }
     }
@@ -60,6 +90,8 @@ where
                 config_dir: home.join(".desktop-config"),
                 explicit: None,
                 discover_home: Some(home),
+                #[cfg(feature = "control")]
+                control_socket,
             };
         }
     }
@@ -68,6 +100,8 @@ where
         config_dir: default_config_dir,
         explicit: None,
         discover_home: None,
+        #[cfg(feature = "control")]
+        control_socket,
     }
 }
 

@@ -20,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import dev.potion.shared.client.HubEndpoint
 import dev.potion.shared.client.normalizeHubUrl
@@ -92,10 +93,11 @@ fun PairingScreen(
             error?.let {
                 Text(it, color = Potion.colors.err, style = MaterialTheme.typography.bodyMedium)
             }
-            LabeledField("Hub URL", url, placeholder = "ws://100.x.y.z:7317/ws") { handleInput(it) { v -> url = v } }
-            LabeledField("6-digit PIN or token", secret, placeholder = "482915", password = isToken) { handleInput(it) { v -> secret = v.trim() } }
+            LabeledField("Hub URL", url, placeholder = "ws://100.x.y.z:7317/ws", fieldModifier = Modifier.testTag("pairing_url")) { handleInput(it) { v -> url = v } }
+            LabeledField("6-digit PIN or token", secret, placeholder = "482915", password = isToken, fieldModifier = Modifier.testTag("pairing_secret")) { handleInput(it) { v -> secret = v.trim() } }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 PrimaryPill(
+                    modifier = Modifier.testTag("pairing_connect"),
                     text = if (busy) "Connecting…" else "Connect",
                     enabled = canConnect,
                     onClick = {

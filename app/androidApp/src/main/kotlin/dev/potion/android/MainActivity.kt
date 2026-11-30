@@ -13,8 +13,14 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import dev.potion.ui.app.PotionApp
 
+@OptIn(ExperimentalComposeUiApi::class)
 class MainActivity : ComponentActivity() {
     private val graph get() = (application as PotionApplication).graph
     private val localNetworkPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -32,7 +38,11 @@ class MainActivity : ComponentActivity() {
                 val style = if (dark) SystemBarStyle.dark(Color.TRANSPARENT) else SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
                 enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
             }
-            PotionApp(graph, defaultHubUrl = "ws://100.")
+            // Los test tags de Compose salen como resource-id para uiautomator: así verify-potion-android
+            // pulsa por tag y no por texto ni coordenadas (docs/decisions/0045).
+            Box(Modifier.semantics { testTagsAsResourceId = true }) {
+                PotionApp(graph, defaultHubUrl = "ws://100.")
+            }
         }
     }
 

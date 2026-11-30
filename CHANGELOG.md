@@ -9,6 +9,14 @@ Todos los cambios que notan los usuarios de Potion. Formato [Keep a Changelog](h
 
 ## [Unreleased]
 
+### Added
+- **Verificación real para agentes (decisión 0045).**
+  - GPUI tiene un puerto de control opcional (feature `control` y CLI `potion-ctl`): lista los elementos por test tag, pulsa, escribe y espera dentro de la ventana, sin tocar el cursor ni el foco del sistema. No va en el paquete de release.
+  - Skills `verify-potion-desktop` (pantalla oculta y puerto de control) y `verify-potion-android` (hub aislado, emparejado por PIN y pulsaciones por test tag), generadas con `create-verification-skill` de pstack. Sustituyen a `control-desktop` y `control-android`.
+- Manual de usuario en `manual/` (VitePress, en español, por temas), con 52 capturas reales de escritorio y Android: `cd manual && bun install && bun run docs:dev`.
+- Cuatro skills de pstack (MIT, Lauren Tan) en `skills/pstack/`: `create-verification-skill`, `maintain-verification-skill`, `correct` y `show-me-your-work`.
+- Android: los test tags llegan a uiautomator como `resource-id`, y la pantalla de emparejamiento tiene tags.
+
 ### Changed
 - Hub: `session.changes` dice si la carpeta es un worktree, y `welcome` trae la versión de Potion (protocolo 0.26.0).
 - Android (Compose): tira del pipeline a todo el ancho con tooltips al mantener pulsado, animaciones por actividad de paso, aviso visual y pastilla en tarjetas que te necesitan, y ajuste del tablero en pantallas pequeñas.

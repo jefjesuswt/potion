@@ -24,7 +24,7 @@ Las personas de opencode tienen decenas de modelos. Al abrir el menú de modelos
 ## Cómo compilar y probar
 - Desde `app/`: `export JAVA_TOOL_OPTIONS='-Djdk.net.unixdomain.tmpdir=C:\Users\iGemas_D03\.gradle\tmp'` y luego `./gradlew :desktopApp:test --tests '*ComposerTest*'` y `./gradlew :androidApp:assembleDebug`. Al terminar, `./gradlew --stop`.
 - APK: `app/androidApp/build/outputs/apk/debug/androidApp-debug.apk`.
-- Teléfono y evidencia: `skills/control-android/SKILL.md` (`scripts/android.sh`: `screenshot`, `record-start`/`record-stop`, `ui-dump`, `tap`). En el volcado de UI, el botón del menú tiene la descripción "Model and effort".
+- Teléfono y evidencia: `skills/verify-potion-android/SKILL.md` (antes `control-android`) (`scripts/android.sh`: `screenshot`, `record-start`/`record-stop`, `ui-dump`, `tap`). En el volcado de UI, el botón del menú tiene la descripción "Model and effort".
 
 ## Evidencia que se espera
 - Un test que falla antes del cambio y pasa después (log del test).

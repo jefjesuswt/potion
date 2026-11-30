@@ -1,0 +1,190 @@
+#!/usr/bin/env bash
+# potion-android: drives the Potion Android app on the shared emulator for verification.
+# Run `potion-android help` for the commands. State of the current run lives in $POTION_VERIFY_RUN
+# (default: .potion/verify/android). Evidence goes to $EVIDENCE_DIR (default: <run>/evidence) and is never
+# deleted by `cleanup`.
+set -euo pipefail
+
+SERIAL="${ANDROID_SERIAL:-emulator-5556}"
+REPO="$(cd "$(dirname "$0")/../../.." && pwd)"
+RUN="${POTION_VERIFY_RUN:-$REPO/.potion/verify/android}"
+EVIDENCE_DIR="${EVIDENCE_DIR:-$RUN/evidence}"
+PORT="${POTION_VERIFY_PORT:-7418}"
+PKG="dev.potion"
+ACTIVITY="dev.potion/.android.MainActivity"
+LOCK="${XDG_RUNTIME_DIR:-/tmp}/potion-verify-$SERIAL.lock"
+ADB=(adb -s "$SERIAL")
+
+die() { echo "potion-android: $*" >&2; exit 1; }
+say() { echo "potion-android: $*" >&2; }
+stamp() { date +%Y%m%d-%H%M%S; }
+need_device() {
+  "${ADB[@]}" get-state >/dev/null 2>&1 || die "$SERIAL is not running. Ask the user to start the shared emulator (don't start another AVD: ~/.claude/rules/ram.md)."
+  [ "$("${ADB[@]}" shell getprop sys.boot_completed | tr -d '\r')" = 1 ] || die "$SERIAL is still booting. Wait and retry."
+}
+# The SDK the build should use: app/local.properties, then ~/Android/Sdk, then $ANDROID_HOME.
+# (A worktree has no local.properties, and the environment's ANDROID_HOME may point to an SDK without licenses.)
+android_sdk() {
+  local p; p=$(sed -n 's/^sdk\.dir=//p' "$REPO/app/local.properties" 2>/dev/null)
+  if [ -n "$p" ]; then echo "$p"; elif [ -d "$HOME/Android/Sdk" ]; then echo "$HOME/Android/Sdk"; else echo "${ANDROID_HOME:?no Android SDK found}"; fi
+}
+state() { [ -f "$RUN/state" ] && grep "^$1=" "$RUN/state" | cut -d= -f2-; }
+
+# --- UI tree helpers (uiautomator). Compose test tags arrive as resource-id (testTagsAsResourceId). ---
+# Dump to a file and read it back: `uiautomator dump /dev/tty` hangs on some emulator images. Bounded by timeout.
+dump() { timeout 20 "${ADB[@]}" shell uiautomator dump /sdcard/potion-ui.xml >/dev/null 2>&1 || true; timeout 10 "${ADB[@]}" exec-out cat /sdcard/potion-ui.xml 2>/dev/null || true; }
+# find <target>: prints "x y" of the first match. target = tag (resource-id), "=Exact text" or "~partial text".
+find_xy() {
+  dump | python3 -c '
+import sys, re
+q = sys.argv[1]; x = sys.stdin.read()
+def attr(n, a):
+    m = re.search(a + r"=\"([^\"]*)\"", n); return m.group(1) if m else ""
+for n in re.findall(r"<node [^>]*>", x):
+    rid, txt, desc = attr(n, "resource-id"), attr(n, "text"), attr(n, "content-desc")
+    if q.startswith("="): hit = q[1:] in (txt, desc)
+    elif q.startswith("~"): hit = q[1:] in txt or q[1:] in desc
+    else: hit = rid == q
+    if hit:
+        a, b, c, d = map(int, re.findall(r"\d+", attr(n, "bounds")))
+        print((a + c) // 2, (b + d) // 2); sys.exit(0)
+sys.exit(1)' "$1"
+}
+# A system "isn't responding" dialog (systemui under heavy host load, not Potion) covers the screen: tap "Wait".
+dismiss_anr() {
+  local x; x=$(dump)
+  if printf '%s' "$x" | grep -q "isn&apos;t responding\|isn't responding"; then
+    local xy; xy=$(printf '%s' "$x" | python3 -c '
+import sys, re
+for n in re.findall(r"<node [^>]*>", sys.stdin.read()):
+    if re.search(r"text=\"Wait\"", n):
+        a, b, c, d = map(int, re.findall(r"\d+", re.search(r"bounds=\"([^\"]*)\"", n).group(1))); print((a + c) // 2, (b + d) // 2); break')
+    [ -n "$xy" ] && "${ADB[@]}" shell input tap $xy && say "dismissed a system 'not responding' dialog (host load: $(cut -d' ' -f1 /proc/loadavg))"
+  fi
+}
+wait_for() { # wait_for <target> [timeout_s]: polls the UI until the target shows up (deadline in seconds, not tries)
+  local end=$((SECONDS + ${2:-20}))
+  while [ $SECONDS -lt $end ]; do
+    find_xy "$1" >/dev/null 2>&1 && return 0
+    dismiss_anr; sleep 0.5
+  done
+  return 1
+}
+screen_h() { "${ADB[@]}" shell wm size | grep -oE '[0-9]+x[0-9]+' | tail -1 | cut -dx -f2; }
+# The bottom strip of the screen is the system gesture bar: a tap there is "back"/"home", not a tap on the app.
+# A target that sits in it is scrolled up first.
+tap() {
+  local xy x y h; xy=$(find_xy "$1") || die "'$1' is not on screen. Run 'potion-android tree' to see the tags and texts that are."
+  read -r x y <<< "$xy"; h=$(screen_h)
+  if [ -n "$h" ] && [ "$y" -gt $((h - 260)) ]; then
+    "${ADB[@]}" shell input swipe $((x)) $((h / 2 + 400)) $((x)) $((h / 2 - 200)) 400; sleep 0.8
+    xy=$(find_xy "$1") || die "'$1' went off screen while scrolling it into view. Run 'potion-android tree'."
+    read -r x y <<< "$xy"
+  fi
+  "${ADB[@]}" shell input tap "$x" "$y"
+}
+clear_field() { "${ADB[@]}" shell input keyevent KEYCODE_MOVE_END; "${ADB[@]}" shell input keyevent $(printf 'KEYCODE_DEL %.0s' $(seq 80)); }
+type_text() { "${ADB[@]}" shell input text "'$(printf '%s' "$1" | sed "s/ /%s/g; s/'/\\\\'/g")'"; }
+
+cmd="${1:-help}"; shift || true
+case "$cmd" in
+  launch) # launch [--no-build]: lock the emulator, build+install the app, start an isolated hub, pair the app with it.
+    need_device
+    if [ -f "$LOCK" ] && kill -0 "$(cut -d' ' -f1 "$LOCK")" 2>/dev/null; then die "the emulator is in use by another verification run ($(cat "$LOCK")). Wait for it to finish."; fi
+    mkdir -p "$RUN" "$EVIDENCE_DIR"; echo "$$ $(date -Is) $RUN" > "$LOCK"
+    if [ "${1:-}" != "--no-build" ]; then
+      say "building and installing the debug APK…"
+      (cd "$REPO/app" && sdk=$(android_sdk) && ANDROID_HOME="$sdk" ANDROID_SDK_ROOT="$sdk" ./gradlew -q :androidApp:assembleDebug) || die "the APK did not build (see the Gradle output above)."
+    fi
+    "${ADB[@]}" install -r "$REPO/app/androidApp/build/outputs/apk/debug/androidApp-debug.apk" >/dev/null || die "adb install failed."
+    home="$RUN/home"; rm -rf "$home"; mkdir -p "$home/personas"
+    cp -r "$REPO/personas.example/." "$home/personas/"; printf 'port: %s\n' "$PORT" > "$home/config.yaml"
+    ss -ltn | grep -q ":$PORT " && die "port $PORT is busy. Set POTION_VERIFY_PORT to a free port."
+    # No subshell: $! is then the hub itself (setsid execs bun in place), not a wrapper that outlives it.
+    POTION_HOME="$home" setsid bun --cwd "$REPO/hub" src/main.ts > "$RUN/hub.log" 2>&1 < /dev/null &
+    echo $! > "$RUN/hub.pid"
+    for _ in $(seq 40); do grep -q "escuchando en" "$RUN/hub.log" 2>/dev/null && break; sleep 0.5; done
+    grep -q "escuchando en" "$RUN/hub.log" || die "the hub did not start. Read $RUN/hub.log."
+    "${ADB[@]}" reverse "tcp:$PORT" "tcp:$PORT" >/dev/null
+    printf 'hub_pid=%s\nport=%s\nhome=%s\n' "$(cat "$RUN/hub.pid")" "$PORT" "$home" > "$RUN/state"
+    # The lock belongs to the hub: it lives as long as the run, so another run sees the emulator busy until cleanup.
+    echo "$(cat "$RUN/hub.pid") $(date -Is) $RUN" > "$LOCK"
+    "${ADB[@]}" shell pm clear "$PKG" >/dev/null   # fresh app: no previous pairing, no stale data
+    "${ADB[@]}" shell am start -n "$ACTIVITY" >/dev/null
+    wait_for pairing_url 30 || die "the pairing screen did not appear. Run 'potion-android tree' and 'potion-android shot launch'."
+    tap pairing_url; clear_field; type_text "ws://127.0.0.1:$PORT/ws"
+    # The 6-digit PIN the hub prints at start (valid 5 min). Not the 64-char token: `adb input text` drops
+    # characters on long strings and the hub then rejects it.
+    pin=$(grep -oE 'PIN: [0-9]{6}' "$RUN/hub.log" | tail -1 | cut -d' ' -f2); [ -n "$pin" ] || die "the hub printed no PIN. Read $RUN/hub.log."
+    tap pairing_secret; type_text "$pin"; "${ADB[@]}" shell input keyevent KEYCODE_ESCAPE
+    tap pairing_connect
+    wait_for "=Settings" 30 || die "pairing did not finish. Run 'potion-android shot pairing' and read $RUN/hub.log."
+    say "ready: app paired with the hub on :$PORT (POTION_HOME=$home). Evidence: $EVIDENCE_DIR" ;;
+  doctor) # read-only: is this instance worth driving?
+    need_device; ok=1
+    pid=$(state hub_pid); port=$(state port)
+    [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null && echo "hub: running (pid $pid, :$port)" || { echo "hub: NOT running — run 'potion-android launch'"; ok=0; }
+    "${ADB[@]}" reverse --list | grep -q "tcp:${port:-$PORT}" && echo "adb reverse: ok" || { echo "adb reverse: missing — run 'potion-android launch'"; ok=0; }
+    "${ADB[@]}" shell pidof "$PKG" >/dev/null && echo "app: running" || { echo "app: not running — 'adb shell am start -n $ACTIVITY'"; ok=0; }
+    if find_xy pairing_url >/dev/null 2>&1; then echo "pairing: NOT paired (pairing screen showing)"; ok=0; else echo "pairing: ok"; fi
+    load=$(cut -d' ' -f1 /proc/loadavg); cores=$(nproc)
+    if awk "BEGIN{exit !($load > $cores)}"; then echo "host load: $load on $cores cores — HIGH: timings and frame stats are not valid evidence now"; else echo "host load: $load on $cores cores"; fi
+    [ "$ok" = 1 ] ;;
+  tree) # compact UI tree: resource-id (test tag), text, content-desc, bounds
+    need_device; dump | python3 -c '
+import sys, re
+for n in re.findall(r"<node [^>]*>", sys.stdin.read()):
+    g = lambda a: (re.search(a + r"=\"([^\"]*)\"", n) or [None, ""])[1]
+    rid, txt, desc, b = g("resource-id"), g("text"), g("content-desc"), g("bounds")
+    if rid.startswith("android:") or rid.startswith("com.android"): rid = ""
+    if rid or txt or desc: print(f"{rid or chr(45):28} {txt[:40]!r:44} {desc[:30]!r:34} {b}")' ;;
+  tap) need_device; [ $# -eq 1 ] || die "usage: tap <tag | =Exact text | ~partial>"; tap "$1" ;;
+  type) need_device; [ $# -eq 2 ] || die "usage: type <tag> <text>  (clears the field first)"; tap "$1"; clear_field; type_text "$2" ;;
+  key) need_device; [ $# -eq 1 ] || die "usage: key <BACK|ENTER|ESCAPE|…>"; "${ADB[@]}" shell input keyevent "KEYCODE_${1#KEYCODE_}" ;;
+  longpress) need_device; [ $# -eq 1 ] || die "usage: longpress <target>"; xy=$(find_xy "$1") || die "'$1' is not on screen."; "${ADB[@]}" shell input swipe $xy $xy 900 ;;
+  scroll) need_device; case "${1:-down}" in down) "${ADB[@]}" shell input swipe 540 1800 540 700 400 ;; up) "${ADB[@]}" shell input swipe 540 700 540 1800 400 ;; *) die "usage: scroll down|up" ;; esac ;;
+  wait) need_device; [ $# -ge 1 ] || die "usage: wait <target> [seconds]"; wait_for "$1" "${2:-20}" || die "'$1' did not appear in ${2:-20}s." ;;
+  shot) need_device; mkdir -p "$EVIDENCE_DIR"; f="$EVIDENCE_DIR/${1:-screen}-$(stamp).png"; "${ADB[@]}" exec-out screencap -p > "$f"; echo "$f" ;;
+  record) need_device; mkdir -p "$EVIDENCE_DIR"
+    case "${1:-}" in
+      start) "${ADB[@]}" shell "screenrecord --time-limit 180 /sdcard/potion-rec.mp4" >/dev/null 2>&1 & echo $! > "$RUN/record.pid"; echo "recording" ;;
+      stop) "${ADB[@]}" shell pkill -INT screenrecord >/dev/null 2>&1 || true; [ -f "$RUN/record.pid" ] && { wait "$(cat "$RUN/record.pid")" 2>/dev/null || true; rm -f "$RUN/record.pid"; }
+            sleep 1; f="$EVIDENCE_DIR/${2:-flow}-$(stamp).mp4"; "${ADB[@]}" pull /sdcard/potion-rec.mp4 "$f" >/dev/null; "${ADB[@]}" shell rm -f /sdcard/potion-rec.mp4; echo "$f" ;;
+      *) die "usage: record start | record stop [name]" ;;
+    esac ;;
+  logcat) need_device; mkdir -p "$EVIDENCE_DIR"; f="$EVIDENCE_DIR/logcat-$(stamp).log"; pid=$("${ADB[@]}" shell pidof "$PKG" | tr -d '\r'); "${ADB[@]}" logcat -d ${pid:+--pid=$pid} -t 500 > "$f"; echo "$f" ;;
+  gfx) need_device; mkdir -p "$EVIDENCE_DIR"; f="$EVIDENCE_DIR/gfxinfo-$(stamp).txt"; "${ADB[@]}" shell dumpsys gfxinfo "$PKG" > "$f"; echo "$f" ;;
+  hub) # hub <ws-type> [json-payload]: one request to the run's hub as the user (seed data, read state)
+    [ $# -ge 1 ] || die "usage: hub <type> ['{json}']"; home=$(state home); [ -n "$home" ] || die "no run. Run 'potion-android launch' first."
+    (cd "$REPO/hub" && bun -e '
+const { HubClient } = await import("./src/client/hub-client.ts");
+const [port, token, type, payload] = process.argv.slice(1);
+const hub = await HubClient.connect(`ws://127.0.0.1:${port}/ws`); await hub.request("hello", { token });
+console.log(JSON.stringify(await hub.request(type, JSON.parse(payload || "{}")), null, 2)); process.exit(0);' "$(state port)" "$(cat "$home/token")" "$1" "${2:-}") ;;
+  seed) # seed [--turns]: demo data in the run's hub (personas, memory, board, routines; --turns: 4 short Haiku chats)
+    home=$(state home); [ -n "$home" ] || die "no run. Run launch first."
+    mkdir -p "$RUN/work"; bun "$REPO/hub/scripts/demo-seed.ts" "$(state port)" "$(cat "$home/token")" "$RUN/work" "$@" ;;
+  cleanup) # stop what launch started; keep the evidence
+    pid=$(state hub_pid); [ -n "$pid" ] || pid=$(cat "$RUN/hub.pid" 2>/dev/null || true)
+    [ -n "$pid" ] && kill "$pid" 2>/dev/null && say "hub stopped (pid $pid)" || true
+    "${ADB[@]}" reverse --remove "tcp:$(state port || echo "$PORT")" >/dev/null 2>&1 || true
+    [ -f "$RUN/record.pid" ] && { "${ADB[@]}" shell pkill -INT screenrecord >/dev/null 2>&1 || true; rm -f "$RUN/record.pid"; }
+    rm -f "$RUN/state" "$RUN/hub.pid"; [ -f "$LOCK" ] && [ "$(cut -d' ' -f3 "$LOCK")" = "$RUN" ] && rm -f "$LOCK"
+    say "cleaned up. Evidence kept in $EVIDENCE_DIR" ;;
+  help|*) sed -n '2,5p' "$0"; cat <<'EOF'
+Commands:
+  launch [--no-build]     lock the emulator, build+install, start an isolated hub, pair the app
+  doctor                  read-only health check (hub, adb reverse, app, pairing); exit 1 if not usable
+  tree                    UI on screen: test tag, text, description, bounds
+  tap <target>            target = test tag (e.g. settings_playful_mode), "=Exact text" or "~partial"
+  type <tag> <text>       clear a field and type
+  key <BACK|ENTER|…>      longpress <target>   scroll down|up   wait <target> [s]
+  shot [name]             screenshot to the evidence dir (prints the path)
+  record start | stop [n] screen recording (max 180 s)
+  logcat | gfx            app log / frame stats to the evidence dir
+  hub <type> ['{json}']   one hub request (seed or read state), e.g. hub personas.list
+  seed [--turns]          demo data: personas, memory, board, routines (--turns: 4 short Haiku chats)
+  cleanup                 stop the hub and release the emulator; evidence stays
+EOF
+    ;;
+esac

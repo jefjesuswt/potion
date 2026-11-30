@@ -1,0 +1,139 @@
+#!/usr/bin/env bash
+# potion-desktop: drives the Potion desktop app (GPUI) for verification, on a hidden screen and through its
+# control port (docs/decisions/0045): no system cursor, no keyboard, no focus stolen from the user.
+# Run `potion-desktop help` for the commands. Linux + Hyprland only (that is where Potion runs today).
+set -euo pipefail
+
+REPO="$(cd "$(dirname "$0")/../../.." && pwd)"
+RUN="${POTION_VERIFY_RUN:-$REPO/.potion/verify/desktop}"
+EVIDENCE_DIR="${EVIDENCE_DIR:-$RUN/evidence}"
+PORT="${POTION_VERIFY_PORT:-7419}"
+OUTPUT="POTIONSHOT"        # hidden headless monitor the app lives on
+TARGET="${CARGO_TARGET_DIR:-$REPO/gpui/target}"
+BIN="$TARGET/debug"
+# A Unix socket path must be short (< 108 bytes): keep it in the runtime dir, not in the repo.
+SOCK="${XDG_RUNTIME_DIR:-/tmp}/potion-verify-$PORT.sock"
+
+die() { echo "potion-desktop: $*" >&2; exit 1; }
+say() { echo "potion-desktop: $*" >&2; }
+stamp() { date +%Y%m%d-%H%M%S; }
+state() { [ -f "$RUN/state" ] && grep "^$1=" "$RUN/state" | cut -d= -f2- || true; }
+setstate() { touch "$RUN/state"; grep -v "^$1=" "$RUN/state" > "$RUN/state.tmp" || true; echo "$1=$2" >> "$RUN/state.tmp"; mv "$RUN/state.tmp" "$RUN/state"; }
+ctl() { "$BIN/potion-ctl" --socket "$SOCK" "$@"; }
+need_hypr() { command -v hyprctl >/dev/null && hyprctl monitors >/dev/null 2>&1 || die "needs Hyprland (hyprctl). On another desktop, verify with GPUI view tests instead."; }
+# Window of the app this run started, as "<pid> <monitor-name>", or nothing.
+app_window() {
+  local pid; pid=$(state gpui_pid); [ -n "$pid" ] || return 0
+  hyprctl clients -j | jq -r --argjson p "$pid" '.[] | select(.pid == $p) | "\(.pid) \(.monitor)"' | head -1
+}
+monitor_name() { [ -n "$1" ] || return 0; hyprctl monitors -j | jq -r --argjson id "$1" '.[] | select(.id == $id) | .name'; }
+
+# Opens the app on the hidden screen against the run's hub ($home) and waits until it is drivable.
+start_app() {
+  local home="$1" pid win mon
+  if ! hyprctl monitors -j | jq -e ".[] | select(.name == \"$OUTPUT\")" >/dev/null; then
+    hyprctl output create headless "$OUTPUT" >/dev/null; sleep 1; setstate created_output 1
+  fi
+  # Open the app on the workspace the hidden screen is showing: grim captures what a screen shows, and that
+  # workspace lives only on the hidden screen.
+  WORKSPACE=$(hyprctl monitors -j | jq -r ".[] | select(.name == \"$OUTPUT\") | .activeWorkspace.id")
+  [ -n "$WORKSPACE" ] && [ "$WORKSPACE" != null ] || die "the hidden screen has no workspace. Run cleanup."
+  rm -f "$SOCK"
+  # The rule goes with the launch itself (by process), not by window title: a title rule missed twice and the
+  # window opened on the user's desktop (2026-11-29).
+  hyprctl eval "hl.exec_cmd(\"$BIN/potion-gpui --potion-home $home --control $SOCK\", { workspace = \"$WORKSPACE silent\" })" >/dev/null
+  for _ in $(seq 60); do [ -S "$SOCK" ] && break; sleep 0.5; done
+  [ -S "$SOCK" ] || die "the app did not open its control socket. Run cleanup and check that the build has the control feature."
+  # The app is the process started with this run's home (Hyprland launched it, so we didn't get its pid).
+  pid=$(pgrep -n -f "$BIN/potion-gpui --potion-home $home" || true)
+  [ -n "$pid" ] || die "the app process is not running. Run cleanup."
+  setstate gpui_pid "$pid"
+  win=""; for _ in $(seq 40); do win=$(app_window); [ -n "$win" ] && break; sleep 0.5; done
+  [ -n "$win" ] || { kill "$pid" 2>/dev/null; die "the app opened no window. Closed it; run cleanup."; }
+  mon=$(monitor_name "${win#* }")
+  if [ "$mon" != "$OUTPUT" ]; then
+    [ -n "$pid" ] && kill "$pid" 2>/dev/null
+    die "the window opened on '$mon', not on the hidden screen. Closed it. Nothing else was touched; run cleanup."
+  fi
+  # The socket opens before the first frame; a debug build under load can take a while to answer.
+  for _ in $(seq 60); do ctl ping >/dev/null 2>&1 && break; sleep 1; done
+  ctl ping >/dev/null 2>&1 || die "the control port does not answer after 60 s. Run cleanup."
+  ctl wait nav_menu_row --state visible --timeout 30000 >/dev/null || die "the app opened but its UI did not render. Run 'potion-desktop shot' and cleanup."
+}
+
+cmd="${1:-help}"; shift || true
+case "$cmd" in
+  launch) # launch [--no-build]: isolated hub + app on the hidden screen with its control port
+    need_hypr; mkdir -p "$RUN" "$EVIDENCE_DIR"
+    [ -n "$(state gpui_pid)" ] && kill -0 "$(state gpui_pid)" 2>/dev/null && die "a run is already active (pid $(state gpui_pid)). Run 'potion-desktop cleanup' first."
+    if [ "${1:-}" != "--no-build" ]; then
+      say "building potion-gpui and potion-ctl with the control feature…"
+      (cd "$REPO/gpui" && CARGO_TARGET_DIR="$TARGET" cargo build -q --features control) || die "the build failed (see the cargo output above)."
+    fi
+    [ -x "$BIN/potion-gpui" ] && [ -x "$BIN/potion-ctl" ] || die "no control build in $BIN. Run 'potion-desktop launch' without --no-build."
+    rm -f "$RUN/state"
+    home="$RUN/home"; rm -rf "$home"; mkdir -p "$home/personas"
+    cp -r "$REPO/personas.example/." "$home/personas/"; printf 'port: %s\n' "$PORT" > "$home/config.yaml"
+    ss -ltn | grep -q ":$PORT " && die "port $PORT is busy. Set POTION_VERIFY_PORT to a free port."
+    POTION_HOME="$home" setsid bun --cwd "$REPO/hub" src/main.ts > "$RUN/hub.log" 2>&1 < /dev/null &
+    setstate hub_pid $!; setstate home "$home"; setstate port "$PORT"
+    for _ in $(seq 40); do grep -q "escuchando en" "$RUN/hub.log" 2>/dev/null && break; sleep 0.5; done
+    grep -q "escuchando en" "$RUN/hub.log" || die "the hub did not start. Read $RUN/hub.log, then run cleanup."
+    start_app "$home"
+    say "ready: Potion on the hidden screen (pid $pid), hub on :$PORT (POTION_HOME=$home). Evidence: $EVIDENCE_DIR" ;;
+  restart-app) # restart-app: close and reopen the app on the same hub and data (seeded state is kept)
+    need_hypr; home=$(state home); [ -n "$home" ] || die "no run. Run launch first."
+    gp=$(state gpui_pid); [ -n "$gp" ] && kill "$gp" 2>/dev/null; sleep 1
+    start_app "$home"; say "app restarted (pid $(state gpui_pid))" ;;
+  doctor) # read-only: is this instance worth driving?
+    need_hypr; ok=1
+    hp=$(state hub_pid); [ -n "$hp" ] && kill -0 "$hp" 2>/dev/null && echo "hub: running (pid $hp, :$(state port))" || { echo "hub: NOT running — run 'potion-desktop launch'"; ok=0; }
+    win=$(app_window)
+    if [ -z "$win" ]; then echo "app: NOT running — run 'potion-desktop launch'"; ok=0
+    else mon=$(monitor_name "${win#* }"); [ "$mon" = "$OUTPUT" ] && echo "app: running on the hidden screen" || { echo "app: on '$mon', NOT the hidden screen — run cleanup"; ok=0; }; fi
+    ctl ping 2>/dev/null | sed 's/^/control: /' || { echo "control: no answer"; ok=0; }
+    ctl text connection_status >/dev/null 2>&1 && ctl text connection_status | sed 's/^/hub link: /' || true
+    load=$(cut -d' ' -f1 /proc/loadavg); cores=$(nproc)
+    if awk "BEGIN{exit !($load > $cores)}"; then echo "host load: $load on $cores cores — HIGH: timings are not valid evidence now"; else echo "host load: $load on $cores cores"; fi
+    [ "$ok" = 1 ] ;;
+  ctl) # ctl <potion-ctl args…>: tree, click, hover, type, key, scroll, wait, text
+    [ -S "$SOCK" ] || die "no control socket. Run 'potion-desktop launch' first."; ctl "$@" ;;
+  shot) # shot [name]: screenshot of the hidden screen (the app fills it)
+    need_hypr; mkdir -p "$EVIDENCE_DIR"; f="$EVIDENCE_DIR/${1:-screen}-$(stamp).png"; grim -o "$OUTPUT" "$f" || die "grim failed."; echo "$f" ;;
+  hub) # hub <type> ['{json}']: one request to the run's hub as the user (seed or read state)
+    [ $# -ge 1 ] || die "usage: hub <type> ['{json}']"; home=$(state home); [ -n "$home" ] || die "no run. Run 'potion-desktop launch' first."
+    (cd "$REPO/hub" && bun -e '
+const { HubClient } = await import("./src/client/hub-client.ts");
+const [port, token, type, payload] = process.argv.slice(-4);
+const hub = await HubClient.connect(`ws://127.0.0.1:${port}/ws`); await hub.request("hello", { token });
+console.log(JSON.stringify(await hub.request(type, JSON.parse(payload || "{}")), null, 2)); process.exit(0);' "$(state port)" "$(cat "$home/token")" "$1" "${2:-}") ;;
+  seed) # seed [--turns]: demo data in the run's hub (personas, memory, board, routines; --turns: 4 short Haiku chats)
+    home=$(state home); [ -n "$home" ] || die "no run. Run launch first."
+    mkdir -p "$RUN/work"; bun "$REPO/hub/scripts/demo-seed.ts" "$(state port)" "$(cat "$home/token")" "$RUN/work" "$@" ;;
+  cleanup) # stop what launch started (by pid); keep the evidence
+    gp=$(state gpui_pid); [ -n "$gp" ] && kill "$gp" 2>/dev/null && say "app stopped (pid $gp)" || true
+    hp=$(state hub_pid); [ -n "$hp" ] && kill "$hp" 2>/dev/null && say "hub stopped (pid $hp)" || true
+    sleep 0.5
+    # Also what a failed launch left behind, matched by this run's own home path (nothing else can match).
+    for p in $(pgrep -f "$BIN/potion-gpui --potion-home $RUN/home" || true); do kill "$p" 2>/dev/null && say "leftover app stopped (pid $p)"; done
+    for p in $(pgrep -f "bun --cwd $REPO/hub src/main.ts" || true); do
+      tr '\0' '\n' < "/proc/$p/environ" 2>/dev/null | grep -qx "POTION_HOME=$RUN/home" && kill "$p" 2>/dev/null && say "leftover hub stopped (pid $p)"
+    done
+    rm -f "$SOCK"
+    if [ "$(state created_output)" = 1 ] && command -v hyprctl >/dev/null; then sleep 0.5; hyprctl output remove "$OUTPUT" >/dev/null 2>&1 || true; say "hidden screen removed"; fi
+    rm -f "$RUN/state"; say "cleaned up. Evidence kept in $EVIDENCE_DIR" ;;
+  help|*) sed -n '2,4p' "$0"; cat <<'EOF'
+Commands:
+  launch [--no-build]   build with the control feature, start an isolated hub, open the app on the hidden screen
+  restart-app           reopen the app on the same hub and data
+  doctor                read-only health check (hub, app on the hidden screen, control port, load)
+  ctl <args…>           the app's control port: tree [--visible], click <t>, hover <t>, type "<text>",
+                        key <escape|enter|ctrl-a>, scroll <t> <dy>, wait <t> [--state visible|absent] [--timeout ms], text <t>
+                        target <t> = element id (test tag) | "=Exact label" | "~partial text"
+  shot [name]           screenshot to the evidence dir (prints the path)
+  hub <type> ['{json}'] one hub request (seed or read state), e.g. hub card.create '{"projectDir":"/tmp/p","title":"X"}'
+  seed [--turns]          demo data: personas, memory, board, routines (--turns: 4 short Haiku chats)
+  cleanup               stop the app and the hub this run started; evidence stays
+EOF
+    ;;
+esac
