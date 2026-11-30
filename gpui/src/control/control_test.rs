@@ -516,3 +516,19 @@ async fn wait_polls_until_element_appears_and_times_out_with_error(cx: &mut Test
     assert!(ok_resp.ok, "wait should succeed after delayed reveal: {ok_resp:?}");
     assert!(ok_resp.data["elapsed_ms"].as_u64().unwrap() >= 16);
 }
+
+#[test]
+fn targets_by_id_exact_label_or_partial_text_on_visible_elements() {
+    use super::protocol::resolve_element;
+    let mut search = node("input-4294967354", &["root", "input-4294967354"], true, None);
+    search.label = Some("Buscar".into());
+    let mut hidden = node("input-9", &["root", "input-9"], false, None);
+    hidden.label = Some("Buscar".into());
+    let plus = node("sidebar_plus", &["root", "sidebar_plus"], true, None);
+    let all = vec![search, hidden, plus];
+    assert_eq!(resolve_element(&all, "sidebar_plus", None).unwrap().id, "sidebar_plus");
+    // Only the visible "Buscar" counts, so it isn't ambiguous.
+    assert_eq!(resolve_element(&all, "=Buscar", None).unwrap().id, "input-4294967354");
+    assert_eq!(resolve_element(&all, "~Busc", None).unwrap().id, "input-4294967354");
+    assert!(resolve_element(&all, "=Busc", None).is_err());
+}

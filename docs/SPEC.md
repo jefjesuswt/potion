@@ -123,7 +123,7 @@ Los roles viven en `~/.potion/roles/<id>.yaml`: contrato (texto), herramientas p
 |---|---|---|---|
 | **coordinador** | Divide el trabajo, lanza y dirige sesiones, mueve tarjetas (absorbe *triage* y el diseño ligero del *arquitecto*) | **opus** · effort medium | **No edita código**: sin Edit/Write fuera de `docs/`. Es el único rol con el MCP `potion` completo. Contexto corto: trabaja con resúmenes y punteros, nunca con transcripts |
 | **worker** | Implementa una tarjeta de punta a punta (absorbe *owner* y *mecánico*) | sonnet; haiku si la tarjeta es mecánica | Worktree propio. Termina con evidencia, no con "listo". **Nunca marca su propio trabajo como Verificado** |
-| **verificador** | Reproduce y verifica contra la app real con control-android o control-glass | haiku | La mayor parte la hacen **scripts deterministas** (capturas, tests, dumps). El modelo solo interpreta la evidencia y emite PASS/FAIL/BLOCKED |
+| **verificador** | Reproduce y verifica contra la app real con verify-potion-android, verify-potion-desktop o control-glass | haiku | La mayor parte la hacen **scripts deterministas** (capturas, tests, dumps). El modelo solo interpreta la evidencia y emite PASS/FAIL/BLOCKED |
 | **revisor** | Revisa el diff y el diseño, intenta romper el cambio, puntúa evals a ciegas y audita `decisions.tsv` (absorbe *adversario*, *juez* y *auditor*) | **opencode (DeepSeek)**: no gasta cuota de Claude | Solo cuentan los hallazgos demostrados. En evals usa etiquetas neutras |
 
 **Bajo demanda, no como agentes fijos:**
@@ -208,7 +208,9 @@ El hub lleva un **medidor de uso** por sesión (con `usage`/`modelUsage` del res
 
 - **Feature map**: `docs/features/<feature>.md` en cada proyecto, con propósito, archivos, selectores o test tags, estados esperados y la cuenta o datos de prueba.
 - **Skills de verificación** (en `skills/`):
-  - `control-android`: pide turno con `kvm-turn take <sesión>` y lo suelta con `release` al terminar. Usa `emulator-5556` (el único compartido). Captura con `adb exec-out screencap`, `screenrecord`, `uiautomator dump`, `logcat` filtrado y `dumpsys gfxinfo/meminfo`.
+  - `verify-potion-android`: toma el emulador compartido `emulator-5556` durante el run (bloqueo propio, porque `kvm-turn` no está instalado). Arranca un hub aislado, empareja la app y pulsa por test tag (`testTagsAsResourceId`). Captura con `screencap`, `screenrecord`, `uiautomator`, `logcat` y `gfxinfo`.
+  - `verify-potion-desktop`: abre GPUI en una pantalla oculta con su puerto de control (`potion-ctl`, 0044). Pulsa, escribe y lee por test tag sin tocar el cursor ni el foco del usuario, y captura con `grim`.
+  - Las dos se generaron con `create-verification-skill` de pstack (`skills/pstack/`).
   - `control-glass`: la versión web, con chrome-devtools-mcp.
   - `verify-<feature>`: lee el feature map y devuelve PASS/FAIL/BLOCKED. Para tras 2 reproducciones fallidas.
 - **Log de decisiones**: `.potion/runs/<card>/decisions.tsv` (hora, fase, decisión, motivo, evidencia, resultado), al estilo de `show-me-your-work`. El revisor lo audita.
@@ -281,7 +283,7 @@ potion/
   protocol/            # JSON Schema + ejemplos (fixtures compartidos)
   roles/               # roles iniciales (§6)
   personas.example/    # personas de ejemplo (las reales viven en ~/.potion)
-  skills/              # control-android, control-glass, verify-feature, …
+  skills/              # verify-potion-android, verify-potion-desktop, verify-feature, pstack/ (0044), …
   docs/
     SPEC.md
     UI-BRIEF.md

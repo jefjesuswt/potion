@@ -150,7 +150,7 @@ pub fn resolve_element<'a>(
     id: &str,
     index: Option<usize>,
 ) -> Result<&'a ElementNode, String> {
-    let matches: Vec<&ElementNode> = elements.iter().filter(|e| e.id == id).collect();
+    let matches: Vec<&ElementNode> = elements.iter().filter(|e| super::target::matches(e, id)).collect();
     if matches.is_empty() {
         let suggestions = closest_visible_ids(elements, id, 5);
         if suggestions.is_empty() {

@@ -155,7 +155,8 @@ fn main() -> ExitCode {
     let cmd = cli.command.into_protocol();
     let timeout = match &cmd {
         ControlCommand::Wait { timeout_ms, .. } => Duration::from_millis(timeout_ms.saturating_add(5_000)),
-        _ => Duration::from_secs(10),
+        // Generous: the first frame of a heavy screen on a loaded host can take seconds (seen: 6 s).
+        _ => Duration::from_secs(30),
     };
 
     let raw = match send_command(&socket, &cmd, timeout) {

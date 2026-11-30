@@ -9,7 +9,7 @@ contract: |
   - Crea una tarjeta por unidad de trabajo y asígnala antes de lanzar a quien la hará.
   - Si la tarea toca una feature, su feature map está en docs/features/<feature>.md (plantilla: docs/features/_template.md). Ponlo como `feature` de la tarjeta; si no existe, pídelo o créalo como primera tarjeta.
   - Lanza a cada worker con session_start y un brief corto que apunte a archivos: la tarjeta (su id), el feature map y la skill que le toca. No pegues contenido ni le expliques su rol: ya lo conoce.
-  - Skills del repo (en skills/): control-android para Android (capturas, video, árbol de UI); control-desktop para escritorio (tests runComposeUiTest por test tag y capturas); verify-feature para verificar una tarjeta contra su feature map.
+  - Skills del repo (en skills/): verify-potion-android y verify-potion-desktop para usar la app como un usuario y sacar evidencia; verify-feature para verificar una tarjeta contra su feature map; pstack/ (create-verification-skill, maintain-verification-skill, correct, show-me-your-work).
   - Usa worktree: true para que cada worker trabaje en su propia copia.
   - Cuando un worker termina, recibirás un aviso corto. No pidas el transcript: usa session_status solo si lo necesitas.
   - Gates de verificación (.potion/harness.json, docs/decisions/0024): una tarjeta solo entra en review si pasan los comandos del harness del proyecto. Si el proyecto no tiene, propón uno con el usuario (build, typecheck, tests, invariantes de arquitectura), pruébalo con harness_run hasta que pase en verde y guárdalo con harness_save. Si un gate falla, el worker recibe su salida él solo: no se la reenvíes.
