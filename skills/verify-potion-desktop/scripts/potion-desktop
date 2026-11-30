@@ -28,6 +28,39 @@ app_window() {
 }
 monitor_name() { [ -n "$1" ] || return 0; hyprctl monitors -j | jq -r --argjson id "$1" '.[] | select(.id == $id) | .name'; }
 
+# Opens the app on the hidden screen against the run's hub ($home) and waits until it is drivable.
+start_app() {
+  local home="$1" pid win mon
+  if ! hyprctl monitors -j | jq -e ".[] | select(.name == \"$OUTPUT\")" >/dev/null; then
+    hyprctl output create headless "$OUTPUT" >/dev/null; sleep 1; setstate created_output 1
+  fi
+  # Open the app on the workspace the hidden screen is showing: grim captures what a screen shows, and that
+  # workspace lives only on the hidden screen.
+  WORKSPACE=$(hyprctl monitors -j | jq -r ".[] | select(.name == \"$OUTPUT\") | .activeWorkspace.id")
+  [ -n "$WORKSPACE" ] && [ "$WORKSPACE" != null ] || die "the hidden screen has no workspace. Run cleanup."
+  rm -f "$SOCK"
+  # The rule goes with the launch itself (by process), not by window title: a title rule missed twice and the
+  # window opened on the user's desktop (2026-11-29).
+  hyprctl eval "hl.exec_cmd(\"$BIN/potion-gpui --potion-home $home --control $SOCK\", { workspace = \"$WORKSPACE silent\" })" >/dev/null
+  for _ in $(seq 60); do [ -S "$SOCK" ] && break; sleep 0.5; done
+  [ -S "$SOCK" ] || die "the app did not open its control socket. Run cleanup and check that the build has the control feature."
+  # The app is the process started with this run's home (Hyprland launched it, so we didn't get its pid).
+  pid=$(pgrep -n -f "$BIN/potion-gpui --potion-home $home" || true)
+  [ -n "$pid" ] || die "the app process is not running. Run cleanup."
+  setstate gpui_pid "$pid"
+  win=""; for _ in $(seq 40); do win=$(app_window); [ -n "$win" ] && break; sleep 0.5; done
+  [ -n "$win" ] || { kill "$pid" 2>/dev/null; die "the app opened no window. Closed it; run cleanup."; }
+  mon=$(monitor_name "${win#* }")
+  if [ "$mon" != "$OUTPUT" ]; then
+    [ -n "$pid" ] && kill "$pid" 2>/dev/null
+    die "the window opened on '$mon', not on the hidden screen. Closed it. Nothing else was touched; run cleanup."
+  fi
+  # The socket opens before the first frame; a debug build under load can take a while to answer.
+  for _ in $(seq 60); do ctl ping >/dev/null 2>&1 && break; sleep 1; done
+  ctl ping >/dev/null 2>&1 || die "the control port does not answer after 60 s. Run cleanup."
+  ctl wait nav_menu_row --state visible --timeout 30000 >/dev/null || die "the app opened but its UI did not render. Run 'potion-desktop shot' and cleanup."
+}
+
 cmd="${1:-help}"; shift || true
 case "$cmd" in
   launch) # launch [--no-build]: isolated hub + app on the hidden screen with its control port
@@ -46,35 +79,12 @@ case "$cmd" in
     setstate hub_pid $!; setstate home "$home"; setstate port "$PORT"
     for _ in $(seq 40); do grep -q "escuchando en" "$RUN/hub.log" 2>/dev/null && break; sleep 0.5; done
     grep -q "escuchando en" "$RUN/hub.log" || die "the hub did not start. Read $RUN/hub.log, then run cleanup."
-    if ! hyprctl monitors -j | jq -e ".[] | select(.name == \"$OUTPUT\")" >/dev/null; then
-      hyprctl output create headless "$OUTPUT" >/dev/null; sleep 1; setstate created_output 1
-    fi
-    # Open the app on the workspace the hidden screen is showing: grim captures what a screen shows, and that
-    # workspace lives only on the hidden screen.
-    WORKSPACE=$(hyprctl monitors -j | jq -r ".[] | select(.name == \"$OUTPUT\") | .activeWorkspace.id")
-    [ -n "$WORKSPACE" ] && [ "$WORKSPACE" != null ] || die "the hidden screen has no workspace. Run cleanup."
-    rm -f "$SOCK"
-    # The rule goes with the launch itself (by process), not by window title: a title rule missed twice and the
-    # window opened on the user's desktop (2026-11-29).
-    hyprctl eval "hl.exec_cmd(\"$BIN/potion-gpui --potion-home $home --control $SOCK\", { workspace = \"$WORKSPACE silent\" })" >/dev/null
-    for _ in $(seq 60); do [ -S "$SOCK" ] && break; sleep 0.5; done
-    [ -S "$SOCK" ] || die "the app did not open its control socket. Run cleanup and check that the build has the control feature."
-    # The app is the process started with this run's home (Hyprland launched it, so we didn't get its pid).
-    pid=$(pgrep -n -f "$BIN/potion-gpui --potion-home $home" || true)
-    [ -n "$pid" ] || die "the app process is not running. Run cleanup."
-    setstate gpui_pid "$pid"
-    win=""; for _ in $(seq 40); do win=$(app_window); [ -n "$win" ] && break; sleep 0.5; done
-    [ -n "$win" ] || { kill "$pid" 2>/dev/null; die "the app opened no window. Closed it; run cleanup."; }
-    mon=$(monitor_name "${win#* }")
-    if [ "$mon" != "$OUTPUT" ]; then
-      [ -n "$pid" ] && kill "$pid" 2>/dev/null
-      die "the window opened on '$mon', not on the hidden screen. Closed it. Nothing else was touched; run cleanup."
-    fi
-    # The socket opens before the first frame; a debug build under load can take a while to answer.
-    for _ in $(seq 60); do ctl ping >/dev/null 2>&1 && break; sleep 1; done
-    ctl ping >/dev/null 2>&1 || die "the control port does not answer after 60 s. Run cleanup."
-    ctl wait nav_menu_row --state visible --timeout 30000 >/dev/null || die "the app opened but its UI did not render. Run 'potion-desktop shot' and cleanup."
+    start_app "$home"
     say "ready: Potion on the hidden screen (pid $pid), hub on :$PORT (POTION_HOME=$home). Evidence: $EVIDENCE_DIR" ;;
+  restart-app) # restart-app: close and reopen the app on the same hub and data (seeded state is kept)
+    need_hypr; home=$(state home); [ -n "$home" ] || die "no run. Run launch first."
+    gp=$(state gpui_pid); [ -n "$gp" ] && kill "$gp" 2>/dev/null; sleep 1
+    start_app "$home"; say "app restarted (pid $(state gpui_pid))" ;;
   doctor) # read-only: is this instance worth driving?
     need_hypr; ok=1
     hp=$(state hub_pid); [ -n "$hp" ] && kill -0 "$hp" 2>/dev/null && echo "hub: running (pid $hp, :$(state port))" || { echo "hub: NOT running — run 'potion-desktop launch'"; ok=0; }
@@ -97,6 +107,9 @@ const { HubClient } = await import("./src/client/hub-client.ts");
 const [port, token, type, payload] = process.argv.slice(-4);
 const hub = await HubClient.connect(`ws://127.0.0.1:${port}/ws`); await hub.request("hello", { token });
 console.log(JSON.stringify(await hub.request(type, JSON.parse(payload || "{}")), null, 2)); process.exit(0);' "$(state port)" "$(cat "$home/token")" "$1" "${2:-}") ;;
+  seed) # seed [--turns]: demo data in the run's hub (personas, memory, board, routines; --turns: 4 short Haiku chats)
+    home=$(state home); [ -n "$home" ] || die "no run. Run launch first."
+    mkdir -p "$RUN/work"; bun "$REPO/hub/scripts/demo-seed.ts" "$(state port)" "$(cat "$home/token")" "$RUN/work" "$@" ;;
   cleanup) # stop what launch started (by pid); keep the evidence
     gp=$(state gpui_pid); [ -n "$gp" ] && kill "$gp" 2>/dev/null && say "app stopped (pid $gp)" || true
     hp=$(state hub_pid); [ -n "$hp" ] && kill "$hp" 2>/dev/null && say "hub stopped (pid $hp)" || true
@@ -112,12 +125,14 @@ console.log(JSON.stringify(await hub.request(type, JSON.parse(payload || "{}")),
   help|*) sed -n '2,4p' "$0"; cat <<'EOF'
 Commands:
   launch [--no-build]   build with the control feature, start an isolated hub, open the app on the hidden screen
+  restart-app           reopen the app on the same hub and data
   doctor                read-only health check (hub, app on the hidden screen, control port, load)
   ctl <args…>           the app's control port: tree [--visible], click <t>, hover <t>, type "<text>",
                         key <escape|enter|ctrl-a>, scroll <t> <dy>, wait <t> [--state visible|absent] [--timeout ms], text <t>
                         target <t> = element id (test tag) | "=Exact label" | "~partial text"
   shot [name]           screenshot to the evidence dir (prints the path)
   hub <type> ['{json}'] one hub request (seed or read state), e.g. hub card.create '{"projectDir":"/tmp/p","title":"X"}'
+  seed [--turns]          demo data: personas, memory, board, routines (--turns: 4 short Haiku chats)
   cleanup               stop the app and the hub this run started; evidence stays
 EOF
     ;;

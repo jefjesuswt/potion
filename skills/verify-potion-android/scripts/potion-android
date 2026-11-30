@@ -161,6 +161,9 @@ const { HubClient } = await import("./src/client/hub-client.ts");
 const [port, token, type, payload] = process.argv.slice(1);
 const hub = await HubClient.connect(`ws://127.0.0.1:${port}/ws`); await hub.request("hello", { token });
 console.log(JSON.stringify(await hub.request(type, JSON.parse(payload || "{}")), null, 2)); process.exit(0);' "$(state port)" "$(cat "$home/token")" "$1" "${2:-}") ;;
+  seed) # seed [--turns]: demo data in the run's hub (personas, memory, board, routines; --turns: 4 short Haiku chats)
+    home=$(state home); [ -n "$home" ] || die "no run. Run launch first."
+    mkdir -p "$RUN/work"; bun "$REPO/hub/scripts/demo-seed.ts" "$(state port)" "$(cat "$home/token")" "$RUN/work" "$@" ;;
   cleanup) # stop what launch started; keep the evidence
     pid=$(state hub_pid); [ -n "$pid" ] || pid=$(cat "$RUN/hub.pid" 2>/dev/null || true)
     [ -n "$pid" ] && kill "$pid" 2>/dev/null && say "hub stopped (pid $pid)" || true
@@ -180,6 +183,7 @@ Commands:
   record start | stop [n] screen recording (max 180 s)
   logcat | gfx            app log / frame stats to the evidence dir
   hub <type> ['{json}']   one hub request (seed or read state), e.g. hub personas.list
+  seed [--turns]          demo data: personas, memory, board, routines (--turns: 4 short Haiku chats)
   cleanup                 stop the hub and release the emulator; evidence stays
 EOF
     ;;
