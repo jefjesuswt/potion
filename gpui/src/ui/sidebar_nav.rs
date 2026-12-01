@@ -15,6 +15,7 @@ use gpui_kit::{
 
 #[derive(Clone, Copy, PartialEq)]
 enum Nav {
+    Sessions,
     Board,
     Permissions,
     Routines,
@@ -23,7 +24,8 @@ enum Nav {
 }
 
 /// Top-level navigation pages; Knowledge (USER.md, MEMORY.md, proposals), Evals and Skills & MCP live in Settings.
-const ITEMS: [(Nav, &str, &str, &str, &str); 5] = [
+const ITEMS: [(Nav, &str, &str, &str, &str); 6] = [
+    (Nav::Sessions, "loose_sessions_nav", "nav_menu_item_sessions", "chat", "Sessions"),
     (Nav::Board, "nav_board", "nav_menu_item_board", "board", "Board"),
     (Nav::Permissions, "nav_permissions", "nav_menu_item_permissions", "shield", "Permissions"),
     (Nav::Routines, "nav_routines", "nav_menu_item_routines", "clock", "Routines"),
@@ -41,6 +43,7 @@ pub fn nav_item_ids() -> Vec<&'static str> {
 pub fn nav_footer<V: SidebarHost>(state: &AppState, ui: &SidebarUi, cx: &mut Context<V>) -> impl IntoElement {
     let c = theme_colors(state.dark_mode);
     let current = match state.route {
+        AppRoute::LooseSessions | AppRoute::LooseSessionRead => Some(Nav::Sessions),
         AppRoute::Board => Some(Nav::Board),
         AppRoute::Permissions => Some(Nav::Permissions),
         AppRoute::Routines => Some(Nav::Routines),
@@ -83,6 +86,7 @@ pub fn nav_footer<V: SidebarHost>(state: &AppState, ui: &SidebarUi, cx: &mut Con
                         .on_click(cx.listener(move |view, _, window, cx| {
                             view.on_close_nav_menu(None, cx);
                             match nav {
+                                Nav::Sessions => view.on_open_loose_sessions(cx),
                                 Nav::Board => view.on_open_board(cx),
                                 Nav::Permissions => view.on_open_permissions(cx),
                                 Nav::Routines => view.on_open_routines(window, cx),

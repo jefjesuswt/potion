@@ -1,5 +1,6 @@
 pub use super::routes::{AppRoute, SettingsSection};
 use super::board_state::BoardState;
+use super::loose_state::LooseSessionsState;
 use super::panel_state::PanelState;
 use super::phase4_state::Phase4State;
 use super::plan_state::PlanState;
@@ -42,6 +43,7 @@ pub struct AppState {
     pub settings_section: SettingsSection,
     pub panel: PanelState,
     pub board: BoardState,
+    pub loose: LooseSessionsState,
     pub phase4: Phase4State,
     pub plans: PlanState,
     pub questions: QuestionsState,
@@ -69,6 +71,7 @@ impl AppState {
             settings_section: SettingsSection::default(),
             panel: PanelState::default(),
             board: BoardState::default(),
+            loose: LooseSessionsState::default(),
             phase4: Phase4State::default(),
             plans: PlanState::default(),
             questions: QuestionsState::default(),

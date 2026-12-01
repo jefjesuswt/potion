@@ -40,11 +40,24 @@ export const LooseHistory = z.object({
 });
 export type LooseHistory = z.infer<typeof LooseHistory>;
 
+/** Un runtime con sesiones sueltas instalado en el hub, y dónde mira para encontrarlas (estado vacío). */
+export const LooseRuntimeInfo = z.object({
+  runtime: LooseRuntime,
+  /** «Claude Code», «opencode», «Antigravity». */
+  name: z.string(),
+  canFork: z.boolean(),
+  /** Carpetas o archivos que se miran al listar. */
+  searched: z.array(z.string()),
+});
+export type LooseRuntimeInfo = z.infer<typeof LooseRuntimeInfo>;
+
 export const LooseContinueMode = z.enum(["fork", "here"]);
 export type LooseContinueMode = z.infer<typeof LooseContinueMode>;
 
 /** Peticiones del cliente para sesiones sueltas (docs/decisions/0046). */
 export const LooseMessages = {
+  /** Runtimes instalados (para filtros, «New session» y el estado vacío). */
+  "loose.runtimes": z.object({}),
   "loose.list": z.object({
     runtime: LooseRuntime.optional(),
     limit: z.number().int().positive().max(500).optional(),
@@ -64,6 +77,7 @@ export const LooseMessages = {
 } as const;
 
 export const LooseResponses = {
+  "loose.runtimes": z.array(LooseRuntimeInfo),
   "loose.list": z.array(LooseSession),
   "loose.history": LooseHistory,
   "loose.continue": SessionSummary,

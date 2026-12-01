@@ -58,7 +58,9 @@ fun EnvironmentView(
     health: @Composable () -> Unit = {},
 ) {
     val changes by produceState<WorkspaceChanges?>(null, session.id, refreshKey) { value = runCatching { workspace.changes(session.id) }.getOrNull() }
-    val memory by produceState<List<MemoryNote>?>(null, session.personaId) { value = runCatching { workspace.memory(session.personaId) }.getOrNull() }
+    val memory by produceState<List<MemoryNote>?>(null, session.personaId, session.isLoose) {
+        if (!session.isLoose) value = runCatching { workspace.memory(session.personaId) }.getOrNull()
+    }
 
     Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
         PanelSection("Environment") {
@@ -69,12 +71,14 @@ fun EnvironmentView(
         health()
         val pct = (contextFraction(contextTokens) * 100).toInt()
         PanelSection("Context", "$pct% · ${contextTokens / 1000}k / ${CONTEXT_WINDOW_TOKENS / 1000}k") { ContextBar(contextFraction(contextTokens)) }
-        PanelSection("${persona?.name ?: "Persona"}'s memory", memory?.let { "${it.size} note" + if (it.size == 1) "" else "s" }) {
-            val notes = memory
-            when {
-                notes == null -> PanelEmpty("Loading…")
-                notes.isEmpty() -> PanelEmpty("No notes yet. ${persona?.name ?: "The persona"} saves what it learns in its MEMORY.md.")
-                else -> notes.forEach { NoteRow(it) }
+        if (!session.isLoose) {
+            PanelSection("${persona?.name ?: "Persona"}'s memory", memory?.let { "${it.size} note" + if (it.size == 1) "" else "s" }) {
+                val notes = memory
+                when {
+                    notes == null -> PanelEmpty("Loading…")
+                    notes.isEmpty() -> PanelEmpty("No notes yet. ${persona?.name ?: "The persona"} saves what it learns in its MEMORY.md.")
+                    else -> notes.forEach { NoteRow(it) }
+                }
             }
         }
         PanelSection("Background tasks", if (children.isEmpty()) null else "${children.size}") {

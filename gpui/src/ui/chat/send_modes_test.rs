@@ -38,6 +38,8 @@ impl ChatHarness {
             session: SessionSummary {
                 id: "s-1".into(),
                 persona_id: "kai".into(),
+                kind: None,
+                runtime: None,
                 project_dir: "/tmp/proj".into(),
                 title: "Chat".into(),
                 state,

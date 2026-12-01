@@ -565,6 +565,8 @@ fn session(id: &str, persona_id: &str, state: SessionState) -> SessionSummary {
     SessionSummary {
         id: id.into(),
         persona_id: persona_id.into(),
+        kind: None,
+        runtime: None,
         project_dir: "/repo".into(),
         title: "Work".into(),
         state,

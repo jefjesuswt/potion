@@ -27,6 +27,10 @@ export class OpencodeLooseSource implements LooseSource {
     this.cli = opts.cli ?? bunRunOpencode(opts.executable ?? "opencode");
   }
 
+  async searched(): Promise<string[]> {
+    return uniqueDirs(await this.opts.recentDirs());
+  }
+
   async list(opts?: LooseListOptions): Promise<LooseSession[]> {
     const dirs = uniqueDirs(await this.opts.recentDirs());
     const byId = new Map<string, LooseSession>();

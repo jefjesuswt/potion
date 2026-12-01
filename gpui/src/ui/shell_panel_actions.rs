@@ -145,13 +145,18 @@ impl EnvironmentHost for ShellView {
     }
 
     fn on_open_session_in_dir(&mut self, dir: String, cx: &mut Context<Self>) {
-        let Some(persona) = self.state.active_persona().cloned() else {
+        let Some(persona_id) = self
+            .state
+            .active_persona()
+            .map(|p| p.id.clone())
+            .or_else(|| self.state.active_session().map(|s| s.persona_id.clone()))
+        else {
             return;
         };
         let client = Arc::clone(&self.client);
         cx.spawn(async move |this, cx| {
             let payload = SessionStartPayload {
-                persona_id: persona.id,
+                persona_id,
                 project_dir: Some(dir),
                 title: None,
                 text: None,

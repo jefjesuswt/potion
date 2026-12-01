@@ -95,6 +95,8 @@ fn session(id: &str, persona_id: &str, state: SessionState) -> SessionSummary {
         title: "Test chat".into(),
         state,
         parent_session_id: None,
+        kind: None,
+        runtime: None,
         preview: None,
         model: "sonnet".into(),
         effort: None,

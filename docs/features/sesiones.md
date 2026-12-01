@@ -7,8 +7,8 @@ Seguir desde cualquier cliente (escritorio o móvil) una conversación normal de
 
 ## Archivos (a crear)
 - Hub: `hub/src/loose/` (descubrir y abrir sesiones de cada runtime), `hub/src/nodes/` (registro, canal y reenvío) y `hub/src/protocol/` (`kind`, `runtime`, `nodeId`, mensajes `loose.*` y `node*`).
-- Compose: `app/ui/.../sessions/LooseSessions.kt` y `app/ui/.../settings/NodesSection.kt`.
-- GPUI: `gpui/src/ui/sessions/loose.rs` y `gpui/src/ui/settings_nodes.rs`.
+- Compose: `app/shared/.../protocol/Loose.kt`, `app/shared/.../data/LooseSessionRepository.kt`, `app/ui/.../sessions/LooseSessions.kt`, `LooseSessionsModel.kt`, `LooseRead.kt`, `LooseNew.kt`, y `app/ui/.../settings/NodesSection.kt` (fase 2).
+- GPUI: `gpui/src/ui/sessions/` (`loose.rs`, `loose_list.rs`, `loose_read.rs`, `loose_new.rs`), `gpui/src/protocol/loose.rs`, `gpui/src/state/loose_state.rs`, `gpui/src/ui/shell_loose_actions.rs` y `gpui/src/ui/settings_nodes.rs` (fase 2).
 - Tests: descubrir sesiones con carpetas de ejemplo de cada runtime, reenvío por un nodo falso y tests de vista por estado.
 
 ## Datos de prueba

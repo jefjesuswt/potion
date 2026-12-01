@@ -95,7 +95,10 @@ pub fn render_chat_area<V: ChatHost>(
             permission_mode: PermissionMode::Default,
         });
 
-    let runtime = persona.map(|p| p.runtime.as_str()).unwrap_or(CLAUDE);
+    let runtime = session
+        .and_then(|s| s.effective_runtime())
+        .or_else(|| persona.map(|p| p.runtime.as_str()))
+        .unwrap_or(CLAUDE);
     let context_tokens = transcript.map(|t| t.context_tokens()).unwrap_or(0);
     let is_busy = session.is_some_and(|s| s.state.is_busy());
     let project_dir = session.map(|s| s.project_dir.as_str()).or(new_chat.project_dir);

@@ -160,7 +160,7 @@ class DesktopParityTest {
                                         )
                                     }
                                 }
-                                    NavItem.Board, NavItem.Routines, NavItem.Artifacts -> Unit
+                                    NavItem.Board, NavItem.Sessions, NavItem.Routines, NavItem.Artifacts -> Unit
                                 }
                             }
                             if (showNewDebate || showNewPersona) {

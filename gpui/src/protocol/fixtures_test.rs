@@ -1,9 +1,10 @@
 use super::board::{Actor, Card, CardStatus};
 use super::eval::EvalResult;
+use super::loose::{LooseHistory, LooseMessageRole, LooseRuntime, LooseRuntimeInfo, LooseSession};
 use super::memory::{MemoryProposal, MemoryProposalStatus};
 use super::models::{
-    FolderListing, GithubRepo, PermissionMode, PermissionRequest, Quota, SessionSettings,
-    SessionSummary,
+    FolderListing, GithubRepo, PermissionMode, PermissionRequest, Quota, SessionKind,
+    SessionSettings, SessionSummary,
 };
 use super::persona::PersonaSummary;
 use super::plan::{PlanAuthor, PlanReview, PlanStatus, PlanVersion};
@@ -191,4 +192,30 @@ fn encodes_critical_requests_and_decodes_hub_envelopes() {
     )
     .unwrap();
     assert_eq!(wt_changes.worktree, Some(true));
+
+    // Loose session protocol fixtures (0.28.0).
+    let runtimes: Vec<LooseRuntimeInfo> = read_example("loose-runtimes.json");
+    assert_eq!(runtimes.len(), 3);
+    assert_eq!(runtimes[0].runtime, LooseRuntime::Claude);
+    assert!(runtimes[0].can_fork);
+    assert!(!runtimes[2].can_fork);
+    assert!(!runtimes[1].searched.is_empty());
+
+    let loose_sessions: Vec<LooseSession> = read_example("loose-sessions.json");
+    assert_eq!(loose_sessions.len(), 3);
+    assert_eq!(loose_sessions[0].id, "cc-9f8e7d6c");
+    assert_eq!(loose_sessions[2].in_use, Some(true));
+
+    let loose_history: LooseHistory = read_example("loose-history.json");
+    assert_eq!(loose_history.messages.len(), 2);
+    assert_eq!(loose_history.messages[0].role, LooseMessageRole::User);
+    assert_eq!(loose_history.messages[1].role, LooseMessageRole::Assistant);
+
+    let loose_summary: SessionSummary = serde_json::from_str(
+        r#"{"id":"s-l1","personaId":"loose-claude","kind":"loose","runtime":"claude","projectDir":"/repo","title":"Copy of Fix OAuth","state":"idle","parentSessionId":null,"model":"default","permissionMode":"default","createdAt":1,"updatedAt":2}"#,
+    )
+    .unwrap();
+    assert_eq!(loose_summary.kind, Some(SessionKind::Loose));
+    assert!(loose_summary.is_loose());
+    assert_eq!(loose_summary.loose_runtime(), Some(LooseRuntime::Claude));
 }

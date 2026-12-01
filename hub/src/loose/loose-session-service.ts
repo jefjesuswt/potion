@@ -1,5 +1,7 @@
 import { LOOSE_RUNTIME_NAMES, loosePersonaId } from "../personas/loose-personas.ts";
-import type { Actor, LooseContinueMode, LooseHistory, LooseRuntime, LooseSession, SessionSummary } from "../protocol/index.ts";
+import type { Actor, LooseContinueMode, LooseHistory, LooseRuntime, LooseRuntimeInfo, LooseSession, SessionSummary } from "../protocol/index.ts";
+import { basename } from "node:path";
+import { AUX_DIR_PREFIX } from "../runtime/cheap-model.ts";
 import { DomainError } from "../shared/domain-error.ts";
 import type { LooseSource } from "./loose-source.ts";
 
@@ -24,11 +26,23 @@ const HUMAN: Actor = { kind: "human" };
 export class LooseSessionService {
   constructor(private readonly d: LooseSessionServiceDeps) {}
 
+  async runtimes(): Promise<LooseRuntimeInfo[]> {
+    const entries = Object.entries(this.d.sources) as [LooseRuntime, LooseSource | undefined][];
+    return Promise.all(
+      entries.filter((e): e is [LooseRuntime, LooseSource] => !!e[1]).map(async ([runtime, source]) => ({
+        runtime,
+        name: LOOSE_RUNTIME_NAMES[runtime],
+        canFork: source.canFork,
+        searched: await source.searched().catch(() => []),
+      })),
+    );
+  }
+
   async list(input: { runtime?: LooseRuntime; limit?: number } = {}): Promise<LooseSession[]> {
     const selected = input.runtime ? [this.d.sources[input.runtime]].filter(isDefined) : Object.values(this.d.sources).filter(isDefined);
     if (!selected.length) return [];
     const perSource = await Promise.all(selected.map((s) => s.list({ limit: input.limit }).catch(() => [])));
-    const merged = perSource.flat().sort((a, b) => b.updatedAt - a.updatedAt);
+    const merged = perSource.flat().filter((s) => !isAuxSession(s)).sort((a, b) => b.updatedAt - a.updatedAt);
     return input.limit !== undefined ? merged.slice(0, input.limit) : merged;
   }
 
@@ -76,6 +90,11 @@ export class LooseSessionService {
     if (source.get) return source.get(id);
     return (await source.list()).find((s) => s.id === id) ?? null;
   }
+}
+
+/** Los turnos auxiliares de Potion (títulos y resúmenes) corren en carpetas `potion-aux-*`: no se listan. */
+function isAuxSession(s: LooseSession): boolean {
+  return basename(s.projectDir).startsWith(AUX_DIR_PREFIX);
 }
 
 function isDefined<T>(v: T | undefined): v is T {

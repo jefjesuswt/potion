@@ -47,6 +47,7 @@ import dev.potion.ui.board.GateRunCard
 import dev.potion.ui.panel.GateLog
 import dev.potion.ui.panel.finishedTurns
 import dev.potion.ui.components.LocalActions
+import dev.potion.ui.sessions.runtimeDisplayName
 
 /** Lo que el chat necesita del hub. */
 class ChatDeps(
@@ -137,9 +138,12 @@ fun ChatScreen(
             // El estado del agente (y su mascota animada) ya sale en la cabecera: aquí solo el atajo al fondo.
             JumpToLatest(stick, writing = session.state.isBusy, Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 8.dp))
         }
+        val runtime = session.effectiveRuntime ?: persona?.runtime ?: CLAUDE
+        val agentName = persona?.name ?: if (session.isLoose) runtimeDisplayName(session.effectiveRuntime) else "The agent"
+        val agentRef = persona?.name ?: if (session.isLoose) runtimeDisplayName(session.effectiveRuntime) else "the agent"
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Composer(
-                agentName = persona?.name ?: "The agent",
+                agentName = agentName,
                 busy = session.state.isBusy,
                 // Una sesión detenida (o con error) se reanuda al escribirle: el hub la retoma con su runtime.
                 enabled = connected && session.state != SessionState.Queued,
@@ -147,13 +151,13 @@ fun ChatScreen(
                     !connected -> "Can't reach the hub"
                     session.state == SessionState.Queued -> "Queued: it starts when there's a free slot"
                     !session.state.isLive -> "Message to resume the session…"
-                    session.state.isBusy -> "Message ${persona?.name ?: "the agent"} to steer…"
-                    else -> "Message ${persona?.name ?: "the agent"}…"
+                    session.state.isBusy -> "Message $agentRef to steer…"
+                    else -> "Message $agentRef…"
                 },
                 onSend = { text, mode -> actions.run { deps.sessions.send(session.id, text, mode) } },
                 onInterrupt = { actions.run { deps.sessions.interrupt(session.id) } },
                 modifier = Modifier.widthIn(max = 720.dp),
-                triggers = remember(session.projectDir, persona?.runtime) { chatTriggers(deps.environments, persona?.runtime ?: CLAUDE, session.projectDir) },
+                triggers = remember(session.projectDir, runtime) { chatTriggers(deps.environments, runtime, session.projectDir) },
             )
             ComposerFooter(
                 settings = session.settings.let { if (it.model.isEmpty()) it.copy(model = persona?.model ?: "") else it },
@@ -162,8 +166,8 @@ fun ChatScreen(
                 quota = quota,
                 onChange = { s -> actions.run { deps.sessions.configure(session.id, s) } },
                 enabled = connected,
-                runtime = persona?.runtime ?: CLAUDE,
-                usage = { deps.quota.runtimeUsage(persona?.runtime ?: CLAUDE) },
+                runtime = runtime,
+                usage = { deps.quota.runtimeUsage(runtime) },
                 environment = environmentLabel(session.projectDir, changes),
                 compactEnvironment = !wide,
                 modifier = Modifier.widthIn(max = 720.dp),

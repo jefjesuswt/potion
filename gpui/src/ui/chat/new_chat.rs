@@ -36,13 +36,13 @@ pub fn folder_name(path: &str) -> &str {
         .unwrap_or(path)
 }
 
-pub fn render_new_chat_welcome<V: NewChatHost>(
-    persona: &PersonaSummary,
+/// Reusable folder selector card (recent folders, "No environment", and "Browse folders…"),
+/// shared by persona new chat and loose new session (`docs/features/sesiones.md`, state 6).
+pub fn render_folder_picker<V: NewChatHost>(
     draft: &NewChatDraft<'_>,
-    dark: bool,
+    c: crate::theme::PotionColors,
     cx: &mut Context<V>,
 ) -> impl IntoElement + use<V> {
-    let c = theme_colors(dark);
     let mut folders: Vec<&str> = Vec::new();
     if let Some(sel) = draft.project_dir.filter(|d| !d.is_empty()) {
         folders.push(sel);
@@ -84,6 +84,32 @@ pub fn render_new_chat_welcome<V: NewChatHost>(
         .child(icon("folder", 18.0, c.fg))
         .child(row_text(Label::new(tr("Browse folders…")).text_color(c.fg), None));
 
+    div()
+        .w_full()
+        .flex()
+        .flex_col()
+        .gap(px(14.0))
+        .child(
+            card(c.surface, 14.0, 6.0, true, c)
+                .w_full()
+                .gap(px(2.0))
+                .children(folder_rows)
+                .child(no_env_row),
+        )
+        .child(
+            card(c.surface, 14.0, 6.0, true, c)
+                .w_full()
+                .child(browse_row),
+        )
+}
+
+pub fn render_new_chat_welcome<V: NewChatHost>(
+    persona: &PersonaSummary,
+    draft: &NewChatDraft<'_>,
+    dark: bool,
+    cx: &mut Context<V>,
+) -> impl IntoElement + use<V> {
+    let c = theme_colors(dark);
     let subtitle = format!(
         "{} · {}. {}",
         persona.name,
@@ -121,17 +147,6 @@ pub fn render_new_chat_welcome<V: NewChatHost>(
                         .text_center()
                         .child(subtitle),
                 )
-                .child(
-                    card(c.surface, 14.0, 6.0, true, c)
-                        .w_full()
-                        .gap(px(2.0))
-                        .children(folder_rows)
-                        .child(no_env_row),
-                )
-                .child(
-                    card(c.surface, 14.0, 6.0, true, c)
-                        .w_full()
-                        .child(browse_row),
-                ),
+                .child(render_folder_picker(draft, c, cx)),
         )
 }

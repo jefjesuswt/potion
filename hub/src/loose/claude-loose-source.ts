@@ -1,3 +1,5 @@
+import { homedir } from "node:os";
+import { join } from "node:path";
 import {
   getSessionInfo,
   getSessionMessages,
@@ -28,6 +30,10 @@ export class ClaudeLooseSource implements LooseSource {
   readonly canFork = true;
 
   constructor(private readonly sdk: ClaudeSessionSdk = DEFAULT_SDK) {}
+
+  async searched(): Promise<string[]> {
+    return [join(process.env.CLAUDE_CONFIG_DIR ?? join(homedir(), ".claude"), "projects")];
+  }
 
   async list(opts?: LooseListOptions): Promise<LooseSession[]> {
     const rows = await this.sdk.listSessions(opts?.limit ? { limit: opts.limit } : undefined);

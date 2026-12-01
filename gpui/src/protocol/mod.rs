@@ -3,6 +3,7 @@ pub mod browser;
 pub mod board_requests;
 pub mod debate;
 pub mod eval;
+pub mod loose;
 pub mod memory;
 pub mod models;
 pub mod persona;

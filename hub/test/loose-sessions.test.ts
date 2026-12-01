@@ -501,6 +501,27 @@ describe("LooseSessionService y protocolo WebSocket del hub", () => {
     expect(await rejectionOf(svc2.continue({ runtime: "claude", id: "missing", mode: "fork" }))).toMatchObject({ code: "not_found" });
   });
 
+  test("loose.list no muestra los turnos auxiliares de Potion (carpetas potion-aux-*)", async () => {
+    const at = (id: string, dir: string, t: number) => ({ runtime: "agy" as const, id, title: id, projectDir: dir, updatedAt: t, canFork: false });
+    const source = { runtime: "agy" as const, canFork: false, list: async () => [at("real", "/home/ana/shop", 2), at("aux", "/tmp/potion-aux-AbC123", 3)], history: async () => null, searched: async () => [] };
+    const svc = new LooseSessionService({ sources: { agy: source }, sessions: { start: () => { throw new Error("no"); } } });
+    expect((await svc.list()).map((s) => s.id)).toEqual(["real"]);
+  });
+
+  test("loose.runtimes: solo los instalados, con nombre, si copian y dónde miran", async () => {
+    const claude = new ClaudeLooseSource({ listSessions: async () => [], getSessionMessages: async () => [] });
+    const agy = new AgyLooseSource("/tmp/no-such-agy.db");
+    const svc = new LooseSessionService({ sources: { claude, agy }, sessions: { start: () => { throw new Error("no"); } } });
+    const infos = await svc.runtimes();
+    expect(infos.map((i) => [i.runtime, i.name, i.canFork])).toEqual([
+      ["claude", "Claude Code", true],
+      ["agy", "Antigravity", false],
+    ]);
+    expect(infos[0]!.searched[0]).toEndWith("/projects");
+    expect(infos[1]!.searched).toEqual(["/tmp/no-such-agy.db"]);
+    expect(await new LooseSessionService({ sources: {}, sessions: { start: () => { throw new Error("no"); } } }).runtimes()).toEqual([]);
+  });
+
   test("SessionService.start rechaza resumeId y fork en personas normales", async () => {
     current = await startTestHub();
     expect(() =>

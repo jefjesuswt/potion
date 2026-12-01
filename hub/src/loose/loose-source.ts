@@ -15,6 +15,8 @@ export interface LooseSource {
   get?(id: string): Promise<LooseSession | null>;
   /** Devuelve null si la sesión no existe en este runtime. */
   history(id: string, opts?: LooseHistoryOptions): Promise<LooseHistory | null>;
+  /** Dónde mira al listar (carpetas o archivos), para explicar una lista vacía. */
+  searched(): Promise<string[]>;
 }
 
 /** Convierte marcas de tiempo en ms, segundos, microsegundos o ISO 8601 a milisegundos epoch. */

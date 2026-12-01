@@ -103,6 +103,8 @@ impl SidebarHost for PanelHarness {
     fn on_close_nav_menu(&mut self, _: Option<gpui_kit::Point<gpui_kit::Pixels>>, _: &mut Context<Self>) {}
     fn on_edit_persona_from_sidebar(&mut self, _: String, _: &mut Window, _: &mut Context<Self>) {}
     fn on_new_persona_from_sidebar(&mut self, _: &mut Window, _: &mut Context<Self>) {}
+    fn on_new_loose_session(&mut self, _: &mut Context<Self>) {}
+    fn on_open_loose_sessions(&mut self, _: &mut Context<Self>) {}
     fn on_open_board(&mut self, _: &mut Context<Self>) {}
     fn on_open_personas(&mut self, _: &mut Window, _: &mut Context<Self>) {}
     fn on_open_routines(&mut self, _: &mut Window, _: &mut Context<Self>) {}

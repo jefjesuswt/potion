@@ -98,6 +98,8 @@ fun SessionList(
     onEditPersona: (PersonaSummary) -> Unit = {},
     /** Lo que va encima de todo (las tareas en segundo plano de los agentes). */
     top: @Composable () -> Unit = {},
+    /** Sesiones de Potion sin persona en `personas.list` (`kind: "loose"`). */
+    looseSessions: List<SessionSummary> = emptyList(),
 ) {
     val now = Clock.System.now().toEpochMilliseconds()
     val listState = rememberLazyListState()
@@ -118,7 +120,18 @@ fun SessionList(
                 DebateItem(d, personas, ago(d.updatedAt, now), selected = d.id == selectedDebateId, compact = true) { onSelectDebate(d) }
             }
         }
-        if (groups.isEmpty() && debates.isEmpty()) {
+        if (looseSessions.isNotEmpty()) {
+            item(key = "loose-header") {
+                Text(
+                    "Sessions · ${looseSessions.size}", style = MaterialTheme.typography.labelMedium, color = Potion.colors.muted,
+                    modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 4.dp),
+                )
+            }
+            items(looseSessions, key = { "l:" + it.id }) { s ->
+                LooseSidebarRow(s, selected = s.id == selectedSessionId, pending = pendingBySession[s.id] ?: 0) { onSelect(s) }
+            }
+        }
+        if (groups.isEmpty() && debates.isEmpty() && looseSessions.isEmpty()) {
             item { EmptyHint("No personas yet. Create one with +.", Modifier.padding(16.dp)) }
         }
         groups.forEachIndexed { i, g ->
@@ -207,6 +220,17 @@ private fun SessionRow(s: SessionSummary, persona: PersonaSummary, selected: Boo
         sessionLabel(s),
         if (pending > 0) "Waiting for permission ($pending)" else s.state.label() + if (s.parentSessionId != null) " · started by the coordinator" else "",
         selected, warn = pending > 0, onClick,
+    )
+}
+
+@Composable
+private fun LooseSidebarRow(s: SessionSummary, selected: Boolean, pending: Int, onClick: () -> Unit) {
+    ListRow(
+        sessionLabel(s), onClick, Modifier.padding(horizontal = 8.dp),
+        subtitle = if (pending > 0) "Waiting for permission ($pending)" else looseRowPreview(s),
+        subtitleColor = if (pending > 0) Potion.colors.warn else Potion.colors.muted,
+        leading = { LooseRuntimeBadge(s.effectiveRuntime) },
+        selected = selected,
     )
 }
 

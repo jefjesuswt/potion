@@ -5,7 +5,8 @@ use crate::protocol::models::SessionSummary;
 use crate::protocol::persona::PersonaSummary;
 use crate::theme::PotionColors;
 use crate::ui::icons::icon;
-use crate::ui::kit::{icon_button, list_row, row_text, section_label, Density, IconFill};
+use crate::ui::kit::{icon_button, list_row, pill, row_text, section_label, Density, IconFill, PillSize, Tone};
+use crate::ui::sessions::loose::runtime_badge;
 use gpui_kit::base::ObservedElement;
 use crate::ui::mascot::{animated_persona_mascot, mascot_for, MascotState};
 use crate::ui::sidebar_state::{debate_subtitle, role_label, session_label, session_state_label, PersonaGroup};
@@ -114,6 +115,44 @@ pub fn session_row(
             div().truncate().text_color(c.fg).child(title),
             subtitle.map(|s| div().truncate().text_color(if warn { c.warn } else { c.muted }).child(s).into_any_element()),
         ))
+}
+
+/// Loose session row in the sidebar conversation list: runtime badge instead of a persona mascot.
+pub fn loose_sidebar_session_row(
+    s: &SessionSummary,
+    subtitle: String,
+    selected: bool,
+    warn: bool,
+    c: PotionColors,
+    on_click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+) -> impl IntoElement {
+    let badge: AnyElement = match s.loose_runtime() {
+        Some(rt) => runtime_badge(rt, PillSize::Small, c).into_any_element(),
+        None => pill(s.runtime.as_deref().unwrap_or(&s.persona_id).to_string(), Tone::Neutral, PillSize::Small, c)
+            .into_any_element(),
+    };
+    sidebar_row(
+        gpui_kit::ElementId::Name(format!("session_row_{}", s.id).into()),
+        Density::Normal,
+        selected,
+        c,
+    )
+    .on_click(on_click)
+    .child(row_text(
+        div()
+            .flex()
+            .items_center()
+            .gap(px(6.0))
+            .child(div().flex_1().min_w_0().truncate().text_color(c.fg).child(session_label(&s.title)))
+            .child(badge),
+        Some(
+            div()
+                .truncate()
+                .text_color(if warn { c.warn } else { c.muted })
+                .child(subtitle)
+                .into_any_element(),
+        ),
+    ))
 }
 
 pub fn session_subtitle(s: &SessionSummary) -> String {

@@ -37,6 +37,8 @@ import dev.potion.ui.persona.expression
 import dev.potion.ui.persona.label
 import dev.potion.ui.persona.sessionTransitionCue
 import dev.potion.ui.persona.toMascot
+import dev.potion.ui.sessions.LooseRuntimeBadge
+import dev.potion.ui.sessions.runtimeDisplayName
 import dev.potion.ui.theme.Potion
 
 /** Cabecera del chat: mascota, persona y sesión. El selector de sesión vive aquí (y solo aquí). */
@@ -64,26 +66,38 @@ fun ChatHeader(
         }
         prevState = session.state
     }
+    val loose = persona == null && session.isLoose
+    val runtimeTitle = runtimeDisplayName(session.effectiveRuntime)
+    // Loose sessions: badge + conversation title. The folder is in the composer footer; on a phone there is no room for both.
+    val title = persona?.name ?: if (loose) "" else session.personaId
+    val forkedTag = if (session.isLoose && session.title.startsWith("Copy of ")) Modifier.testTag("loose_forked_from") else Modifier
     ScreenHeader(
-        persona?.name ?: session.personaId, onBack, compact = true,
+        title, onBack, compact = true,
         leading = {
-            PersonaMascot(
-                look, session.state.toMascot(), 28.dp,
-                primary = look.primary, expression = session.state.expression(), cue = cue,
-            )
+            if (loose) {
+                LooseRuntimeBadge(session.effectiveRuntime)
+            } else {
+                PersonaMascot(
+                    look, session.state.toMascot(), 28.dp,
+                    primary = look.primary, expression = session.state.expression(), cue = cue,
+                )
+            }
         },
         subtitle = {
             Box {
-                TextButton({ menu = true }, modifier = Modifier.widthIn(max = 320.dp)) {
-                    Text(sessionLabel(session), color = c.fg, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                TextButton({ menu = true }, modifier = Modifier.widthIn(max = 320.dp).then(forkedTag)) {
+                    Text(
+                        sessionLabel(session), color = c.fg, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
                     Icon(PotionIcons.ChevronDown, "Switch session", Modifier.padding(start = 4.dp).size(14.dp), tint = c.muted)
                 }
                 ComposerMenu(menu, { menu = false }, maxHeight = 420.dp) {
-                    MenuTitle("${persona?.name ?: "This persona"}'s sessions")
+                    MenuTitle(if (persona != null) "${persona.name}'s sessions" else "$runtimeTitle sessions")
                     siblings.forEach { s ->
                         MenuOption(
                             sessionLabel(s), selected = s.id == session.id,
-                            leading = { PersonaMascot(look, s.state.toMascot(), 18.dp) },
+                            leading = if (loose) null else { { PersonaMascot(look, s.state.toMascot(), 18.dp) } },
                         ) { menu = false; onSelectSession(s.id) }
                     }
                     MenuDivider()
@@ -101,4 +115,6 @@ fun ChatHeader(
 }
 
 /** El hub titula las sesiones "Ada · plan fase 2": la persona ya está al lado, así que sobra. */
-fun sessionLabel(s: SessionSummary): String = s.title.substringAfter(" · ", s.title).ifBlank { "Session" }
+fun sessionLabel(s: SessionSummary): String =
+    if (s.isLoose) s.title.removePrefix("${runtimeDisplayName(s.effectiveRuntime)} · ").ifBlank { "Session" }
+    else s.title.substringAfter(" · ", s.title).ifBlank { "Session" }
