@@ -80,7 +80,7 @@ case "$cmd" in
     for _ in $(seq 40); do grep -q "escuchando en" "$RUN/hub.log" 2>/dev/null && break; sleep 0.5; done
     grep -q "escuchando en" "$RUN/hub.log" || die "the hub did not start. Read $RUN/hub.log, then run cleanup."
     start_app "$home"
-    say "ready: Potion on the hidden screen (pid $pid), hub on :$PORT (POTION_HOME=$home). Evidence: $EVIDENCE_DIR" ;;
+    say "ready: Potion on the hidden screen (pid $(state gpui_pid)), hub on :$PORT (POTION_HOME=$home). Evidence: $EVIDENCE_DIR" ;;
   restart-app) # restart-app: close and reopen the app on the same hub and data (seeded state is kept)
     need_hypr; home=$(state home); [ -n "$home" ] || die "no run. Run launch first."
     gp=$(state gpui_pid); [ -n "$gp" ] && kill "$gp" 2>/dev/null; sleep 1

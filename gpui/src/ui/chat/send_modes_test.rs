@@ -160,6 +160,7 @@ impl Render for ChatHarness {
             Some(&self.session),
             None,
             Some(&self.transcript),
+            None,
             &[],
             None,
             QuestionCards::default(),

@@ -13,6 +13,7 @@ use crate::ui::settings_knowledge::render_knowledge_section;
 use crate::ui::settings_pairing::pairing_section;
 use crate::ui::settings_services::local_services_section;
 use crate::ui::sidebar_state::role_label;
+use gpui_kit::component::switch::Switch;
 use gpui_kit::{div, px, AnyElement, Context, IntoElement, ParentElement, SharedString, Styled, Window};
 
 fn value(text: impl Into<SharedString>, c: PotionColors) -> Option<AnyElement> {
@@ -51,10 +52,22 @@ pub fn render_section<V: SettingsHost>(host: &V, state: &AppState, section: Sett
             let language = choices("lang_choice", [("English", !es), ("Español", es)], |v: &mut V, ix, w, cx| {
                 v.on_set_language(if ix == 1 { Lang::Es } else { Lang::En }, w, cx)
             }, cx);
+            let reduced = cx.reduce_motion() || crate::theme::pref::reduce_motion();
+            let weak = cx.weak_entity();
+            let reduce_motion = Some(
+                Switch::new("reduce_motion_toggle")
+                    .checked(reduced)
+                    .accessibility_label(tr("Reduce motion"))
+                    .on_change(move |checked, _, cx| {
+                        let _ = weak.update(cx, |v, cx| v.on_set_reduce_motion(*checked, cx));
+                    })
+                    .into_any_element(),
+            );
             vec![
                 page_section("Appearance", None, vec![
                     setting_row(tr("Theme"), detail("Follow the system, or always light or dark"), theme, c),
                     setting_row(tr("Language"), detail("English, or Spanish as a translation"), language, c),
+                    setting_row(tr("Reduce motion"), detail("Softer breathing, no bounces or idle gestures"), reduce_motion, c),
                 ], c).into_any_element(),
                 page_section("Coming soon", None, vec![setting_row(tr("Keyboard shortcuts"), None, Some(soon_tag(c).into_any_element()), c)], c).into_any_element(),
             ]
