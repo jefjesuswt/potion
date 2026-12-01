@@ -30,6 +30,10 @@ impl Render for ShellView {
         let active_dir = self.state.active_session().map(|s| s.project_dir.clone());
         let panel_open = self.state.panel.tab != RightPanelTab::Closed;
 
+        let now_ms = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |d| d.as_millis() as i64);
+        let active_activity = self.state.active_session().map(|s| self.state.session_activity(s, now_ms));
         let main_pane = match self.state.route.clone() {
             AppRoute::Chat { session_id: None, persona_id: None } => {
                 empty_state("home_empty", None, tr("Pick a persona to start a chat or open a debate."), c)
@@ -86,6 +90,7 @@ impl Render for ShellView {
                     session,
                     persona,
                     transcript,
+                    active_activity,
                     &perms,
                     session.and_then(|s| self.state.plans.for_session(&s.id)),
                     questions,
@@ -177,7 +182,8 @@ impl Render for ShellView {
             .then(|| (self.state.active_session(), self.state.active_persona()))
             .filter(|(s, p)| s.is_some() || p.is_some())
             .map(|(s, p)| {
-                crate::ui::chat::header::render_chat_header(self, s, p, self.state.dark_mode, cx)
+                let mstate = active_activity.map_or(crate::ui::mascot::MascotState::Idle, crate::ui::mascot::MascotState::from_activity);
+                crate::ui::chat::header::render_chat_header(self, s, p, mstate, self.state.dark_mode, cx)
                     .into_any_element()
             });
         let panel_open = panel_open && navbar.is_some();

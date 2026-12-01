@@ -25,6 +25,7 @@ fn main() {
     let control_socket = target.control_socket.clone();
     potion_gpui::i18n::load(&target.config_dir.join("lang"));
     potion_gpui::theme::pref::load(&target.config_dir.join("theme"));
+    potion_gpui::theme::pref::load_reduce_motion(&target.config_dir.join("reduce-motion"));
     let endpoints = FileEndpointStore::new(target.config_dir.join("endpoint.json"));
 
     let is_explicit = target.explicit.is_some();
@@ -84,6 +85,9 @@ fn main() {
         .with_assets(potion_gpui::ui::icons::PotionAssets)
         .run(move |cx| {
             gpui_kit::init(cx);
+            if potion_gpui::theme::pref::reduce_motion() {
+                cx.set_reduce_motion(true);
+            }
             register_fonts(cx);
             let bounds = Bounds::centered(None, size(px(1280.0), px(820.0)), cx);
             let options = WindowOptions {

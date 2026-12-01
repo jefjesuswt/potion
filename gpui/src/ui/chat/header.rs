@@ -5,7 +5,7 @@ use crate::protocol::persona::PersonaSummary;
 use crate::state::panel_state::RightPanelTab;
 use crate::theme::theme_colors;
 use crate::ui::kit::{icon_button, IconFill};
-use crate::ui::mascot::mascot_for;
+use crate::ui::mascot::{animated_mascot_for, MascotState};
 use crate::ui::sidebar_state::{session_label, session_state_label};
 use gpui_kit::{div, px, Context, FontWeight, IntoElement, ParentElement, StatefulInteractiveElement, Styled};
 
@@ -19,6 +19,7 @@ pub fn render_chat_header<V: ChatHeaderHost>(
     host: &V,
     session: Option<&SessionSummary>,
     persona: Option<&PersonaSummary>,
+    mascot_state: MascotState,
     dark: bool,
     cx: &mut Context<V>,
 ) -> impl IntoElement {
@@ -41,8 +42,9 @@ pub fn render_chat_header<V: ChatHeaderHost>(
     if session.is_some() || persona.is_some() {
         let name = persona.map_or(tr("Assistant"), |p| p.name.as_str()).to_string();
         let title = session.map_or_else(|| tr("New session").to_string(), |s| session_label(&s.title));
+        let key = format!("chat_header:{}", session.map_or("draft", |s| s.id.as_str()));
         bar = bar
-            .child(mascot_for(persona, 28.0, dark, session.map(|s| s.state)))
+            .child(animated_mascot_for(key, persona, 28.0, dark, mascot_state))
             .child(div().font_weight(FontWeight::MEDIUM).text_color(c.fg).child(name))
             .child(div().text_color(c.muted).child("/"))
             .child(div().flex_1().min_w_0().truncate().font_weight(FontWeight::MEDIUM).text_color(c.fg).child(title));

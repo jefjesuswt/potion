@@ -47,7 +47,7 @@ Los 9 de Compose (`MascotState`): Idle, Starting, Running, WaitingPermission, Er
 | 4 | Trabajando | Mientras corre `Read`, `Edit` o `Bash` | `mascot_activity` = `working` y su matiz (`reading`/`editing`/`running`) |
 | 5 | Termina | Llega `turn_end` | Done (un saltito y destello) y vuelta a Idle |
 | 6 | Pide permiso o pregunta | Una herramienta pide permiso | WaitingPermission (la de Compose) |
-| 7 | Movimiento reducido | El sistema pide menos movimiento (o modo lúdico «Off», cuando exista) | Sin gestos ni rebotes. Quedan la respiración (más suave), el parpadeo y el cambio de cara o de ojos que dice el estado. Así se sigue sabiendo qué hace cada una |
+| 7 | Movimiento reducido | El sistema pide menos movimiento o el ajuste «Reduce motion» (`reduce_motion_toggle`) en Ajustes → General (o modo lúdico «Off», cuando exista) | Sin gestos ni rebotes. Quedan la respiración (más suave), el parpadeo y el cambio de cara o de ojos que dice el estado. Así se sigue sabiendo qué hace cada una |
 | 8 | Muchas en pantalla | Barra lateral con 10 o más personas | Fluido (sin caída visible de fps). Solo se animan las mascotas visibles; las que quedan fuera del scroll no piden frames |
 
 ## Reglas (0043)

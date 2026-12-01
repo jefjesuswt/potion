@@ -10,6 +10,7 @@ Todos los cambios que notan los usuarios de Potion. Formato [Keep a Changelog](h
 ## [Unreleased]
 
 ### Added
+- **Mascotas animadas en GPUI:** motor de animación vectorial nativo con reloj compartido por ventana y culling fuera de pantalla, respiración, parpadeo, mirada 2D, 6 gestos variados en reposo, los 9 estados de Compose más Thinking, Writing y Working (`reading`/`editing`/`running`) conectados a la barra lateral, cabecera del chat y fila «X is thinking…», con ajuste «Reduce motion» (`reduce_motion_toggle`) en Ajustes → General.
 - **Verificación real para agentes (decisión 0045).**
   - GPUI tiene un puerto de control opcional (feature `control` y CLI `potion-ctl`): lista los elementos por test tag, pulsa, escribe y espera dentro de la ventana, sin tocar el cursor ni el foco del sistema. No va en el paquete de release.
   - Skills `verify-potion-desktop` (pantalla oculta y puerto de control) y `verify-potion-android` (hub aislado, emparejado por PIN y pulsaciones por test tag), generadas con `create-verification-skill` de pstack. Sustituyen a `control-desktop` y `control-android`.

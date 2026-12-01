@@ -153,8 +153,8 @@ fn eyes(s: &mut String, spec: &MascotSpec, eye: &str) {
             let p = look.pose;
             let _ = write!(
                 s,
-                r#"<g transform="translate(0 {}) scale({} {})" fill="{eye}"><ellipse cx="{}" rx="{EYE_RX}" ry="{EYE_RY}"/><ellipse cx="{g}" rx="{EYE_RX}" ry="{EYE_RY}"/></g>"#,
-                p.ty, p.sx, p.sy, -g
+                r#"<g transform="translate({} {}) scale({} {})" fill="{eye}"><ellipse cx="{}" rx="{EYE_RX}" ry="{EYE_RY}"/><ellipse cx="{g}" rx="{EYE_RX}" ry="{EYE_RY}"/></g>"#,
+                p.tx, p.ty, p.sx, p.sy, -g
             );
         }
         EyeVariant::Closed => s.push_str(&(stroke(EYE_CLOSED, -g) + &stroke(EYE_CLOSED, g))),
