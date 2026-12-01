@@ -59,5 +59,21 @@ El hub del PC no puede continuar una sesión de la laptop: ni tiene su historial
   - un nodo solo ejecuta lo que el principal le pide para sus propias sesiones, con los permisos de siempre (las peticiones de permiso llegan al usuario por el principal);
   - el canal de nodo nunca acepta peticiones de clientes.
 - **Mientras tanto**, para seguir una sesión concreta de Claude Code desde el móvil existe Remote Control de la app de Claude. Potion no lo sustituye en la fase 1: lo amplía a varios runtimes y lo junta con el resto de Potion.
-- **Antes de programar la fase 1,** un spike confirma cómo listar y retomar sesiones de opencode y agy (y si alguno permite copiar), y deja el resultado en este documento.
+- **Antes de programar la fase 1** se hizo un spike (abajo).
 - El contrato de pantallas y estados está en `docs/features/sesiones.md`.
+
+## Spike (2026-11-30): qué permite cada runtime
+
+Probado en la laptop con las versiones instaladas: Agent SDK 0.3.330, opencode 2.3.0 y agy 1.5.17. Script: `hub/spikes/loose-claude.ts`.
+
+| | Listar | Leer el historial | Copiar (fork) | Continuar |
+|---|---|---|---|---|
+| **Claude Code** | ✅ `listSessions()`: toda la máquina (115 sesiones en 65 carpetas), o `{dir}` por carpeta. Trae título, primer mensaje, `cwd`, rama de git y fechas | ✅ `getSessionMessages(id, {dir, limit, offset})` | ✅ `forkSession(id, {dir, title, upToMessageId})` | ✅ `query({resume: copia})`. La copia respondió («ok», $0.0095) y el `.jsonl` original no cambió ni un byte |
+| **opencode** | ✅ `opencode session list --format json`, pero **solo de la carpeta donde se ejecuta**. Para toda la máquina hay que recorrer las carpetas conocidas o usar `opencode api` | ✅ `opencode session export <id>` (JSON con los mensajes) | ✅ `opencode run --session <id> --fork` | ✅ La copia respondió («ok») y el original siguió con 35 mensajes. La copia se borra con `opencode session delete` |
+| **Antigravity (agy)** | ✅ Leyendo, en solo lectura, `~/.gemini/antigravity-cli/conversation_summaries.db` (tabla `conversation_summaries`): vista previa, número de pasos, fechas, carpeta (`workspace_uris`) y `not_fully_idle`. El título suele venir vacío; se usa la vista previa. No hay comando para listar | ⚠️ Cada conversación es un SQLite propio (`conversations/<id>.db`, tabla `steps`) en formato interno. La v1 muestra solo la vista previa; leer el historial completo queda para después | ❌ No hay fork | ✅ `--conversation <id>`. El runtime agy del hub ya lo usa en producción |
+
+Lo que cambia en el diseño:
+- **Claude Code y opencode:** «Continue in a copy» (estado 4 del contrato).
+- **Antigravity:** siempre el estado 5 (aviso y «Continue here»). Si `not_fully_idle` está activo, el aviso dice que la conversación **está** en uso, no que «puede estar».
+- **opencode:** el hub lista las sesiones de las carpetas recientes de la máquina (las de sus sesiones y las del navegador de carpetas), no de todo el disco.
+- **Lectura:** los almacenes de los runtimes se leen siempre en solo lectura. Potion nunca escribe en `~/.claude`, en el almacén de opencode ni en `~/.gemini`, salvo a través del propio runtime (fork o continuar).
