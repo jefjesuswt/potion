@@ -39,7 +39,6 @@ import dev.potion.ui.persona.sessionTransitionCue
 import dev.potion.ui.persona.toMascot
 import dev.potion.ui.sessions.LooseRuntimeBadge
 import dev.potion.ui.sessions.runtimeDisplayName
-import dev.potion.ui.sessions.shortFolder
 import dev.potion.ui.theme.Potion
 
 /** Cabecera del chat: mascota, persona y sesión. El selector de sesión vive aquí (y solo aquí). */
@@ -69,7 +68,8 @@ fun ChatHeader(
     }
     val loose = persona == null && session.isLoose
     val runtimeTitle = runtimeDisplayName(session.effectiveRuntime)
-    val title = persona?.name ?: if (loose) shortFolder(session.projectDir) else session.personaId
+    // Loose sessions: badge + conversation title. The folder is in the composer footer; on a phone there is no room for both.
+    val title = persona?.name ?: if (loose) "" else session.personaId
     val forkedTag = if (session.isLoose && session.title.startsWith("Copy of ")) Modifier.testTag("loose_forked_from") else Modifier
     ScreenHeader(
         title, onBack, compact = true,
@@ -116,4 +116,5 @@ fun ChatHeader(
 
 /** El hub titula las sesiones "Ada · plan fase 2": la persona ya está al lado, así que sobra. */
 fun sessionLabel(s: SessionSummary): String =
-    if (s.isLoose) s.title.ifBlank { "Session" } else s.title.substringAfter(" · ", s.title).ifBlank { "Session" }
+    if (s.isLoose) s.title.removePrefix("${runtimeDisplayName(s.effectiveRuntime)} · ").ifBlank { "Session" }
+    else s.title.substringAfter(" · ", s.title).ifBlank { "Session" }

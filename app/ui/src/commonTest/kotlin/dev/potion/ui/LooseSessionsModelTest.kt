@@ -88,6 +88,8 @@ class LooseSessionsModelTest {
         )
         assertEquals("Copy of Auth · Timeout", sessionLabel(looseSession))
         assertEquals("Plan", sessionLabel(personaSession))
+        val newLoose = looseSession.copy(title = "Claude Code · Hola desde el móvil")
+        assertEquals("Hola desde el móvil", sessionLabel(newLoose))
         assertEquals("potion", shortFolder("/code/potion"))
         assertEquals("No environment", shortFolder("/home/u/.potion/chats"))
         assertEquals("Claude Code", runtimeDisplayName("claude"))
