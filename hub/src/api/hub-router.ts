@@ -1,5 +1,6 @@
 import { browserHandlers } from "./browser-handlers.ts";
 import { boardHandlers, changesHandlers, debateHandlers, evalHandlers, harnessHandlers, memoryHandlers, modelHandlers, personaHandlers, permissionHandlers, routineHandlers, searchHandlers, sessionHandlers, taskHandlers, terminalHandlers, workspaceHandlers } from "./handlers.ts";
+import { looseHandlers } from "./loose-handlers.ts";
 import { planHandlers } from "./plan-handlers.ts";
 import { questionHandlers } from "./question-handlers.ts";
 import { Router } from "./router.ts";
@@ -13,6 +14,7 @@ import type { EvalRunner } from "../evals/eval-runner.ts";
 import type { GateService } from "../gates/gate-service.ts";
 import { harnessFile } from "../gates/harness.ts";
 import type { HubBus } from "../hub-events.ts";
+import type { LooseSessionService } from "../loose/loose-session-service.ts";
 import type { ModelCatalog } from "../models/model-catalog.ts";
 import type { PairingPinStore } from "../pairing/pairing-pin.ts";
 import type { PermissionBroker } from "../permissions/permission-broker.ts";
@@ -38,6 +40,7 @@ export type HubRouterDeps = {
   userProfile: UserProfileFile;
   sessions: SessionService;
   sessionQueries: SessionQueries;
+  loose: LooseSessionService;
   models: ModelCatalog;
   runtimes: RuntimeRegistry;
   git: GitChanges;
@@ -73,6 +76,7 @@ export function createHubRouter(d: HubRouterDeps): Router {
   return new Router()
     .register(personaHandlers(d.personas, d.userProfile))
     .register(sessionHandlers(d.sessions, d.sessionQueries))
+    .register(looseHandlers(d.loose))
     .register(modelHandlers(d.models, d.runtimes))
     .register(changesHandlers(d.sessionQueries, d.git, d.chatsDir))
     .register(permissionHandlers(d.permissions))

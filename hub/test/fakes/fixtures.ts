@@ -38,6 +38,7 @@ export async function startTestHub(
     authenticate?: boolean;
     folders?: HubOptions["folders"];
     github?: HubOptions["github"];
+    looseSources?: HubOptions["looseSources"];
     gateSpawn?: HubOptions["gateSpawn"];
     ptySpawn?: HubOptions["ptySpawn"];
     reflectAsk?: HubOptions["reflectAsk"];
@@ -68,6 +69,7 @@ export async function startTestHub(
     interruptTurnEndTimeoutMs: opts.interruptTurnEndTimeoutMs,
     folders: opts.folders,
     github: opts.github,
+    looseSources: opts.looseSources ?? {},
     reflectAsk: opts.reflectAsk,
     browser,
     search: opts.search,

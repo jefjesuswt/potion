@@ -62,11 +62,12 @@ function fakeProcess(lines: string[], code = 0, opts: { hold?: boolean; stderr?:
   return proc;
 }
 
-function opencodeHarness(script: Array<() => ReturnType<typeof fakeProcess>>) {
+function opencodeHarness(script: Array<() => ReturnType<typeof fakeProcess>>, major?: number) {
   const calls: string[][] = [];
   const procs: ReturnType<typeof fakeProcess>[] = [];
   const runtime = new OpencodeRuntime({
     executable: "opencode",
+    major,
     // El mensaje va por stdin: se guarda al final de la llamada para comprobarlo con at(-1).
     spawn: (args, _cwd, stdin) => {
       calls.push([...args, stdin]);
@@ -327,5 +328,34 @@ describe("eval a ciegas de dos soul.md", () => {
     expect(parseJudgement('texto {"x":1} y {"A":{"score":7,"reason":"a"},"B":{"score":3,"reason":"b"},"winner":"A"}').winner).toBe("A");
     expect(() => parseJudgement('{"A":{"score":11,"reason":""},"B":{"score":1,"reason":""},"winner":"A"}')).toThrow("requested JSON");
     expect(() => parseJudgement("sin json")).toThrow("requested JSON");
+  });
+});
+
+describe("opencode 2.x (sin --dir, --variant ni --command)", () => {
+  test("el turno no lleva --dir ni --command: la carpeta es el cwd y el /comando va como texto", async () => {
+    const h = opencodeHarness([() => fakeProcess(FIXTURE), () => fakeProcess(FIXTURE)], 2);
+    h.session.send("lee nota.txt", "steer");
+    await Bun.sleep(5);
+    h.session.send("/review el diff", "steer");
+    await Bun.sleep(5);
+    expect(h.calls[0]).not.toContain("--dir");
+    expect(h.calls[0]!.at(-1)).toBe("ERES REX\n\n---\n\nlee nota.txt");
+    expect(h.calls[1]).not.toContain("--command");
+    expect(h.calls[1]!.at(-1)).toBe("/review el diff");
+  });
+
+  test("parsea la versión mayor", async () => {
+    const { parseOpencodeMajor } = await import("../src/runtime/opencode/opencode-version.ts");
+    expect(parseOpencodeMajor("opencode v2.3.0\n")).toBe(2);
+    expect(parseOpencodeMajor("1.19.0\n")).toBe(1);
+    expect(parseOpencodeMajor("")).toBe(1);
+  });
+
+  test("el esfuerzo va en el modelo y no hay --variant", async () => {
+    const { settingsArgs } = await import("../src/runtime/opencode/opencode-runtime.ts");
+    const s = { model: "opencode-go/glm-5.3", effort: "high" as const, permissionMode: "default" as const };
+    expect(settingsArgs(s, undefined, 2)).toEqual(["-m", "opencode-go/glm-5.3#high"]);
+    expect(settingsArgs(s, undefined, 1)).toEqual(["-m", "opencode-go/glm-5.3", "--variant", "high"]);
+    expect(settingsArgs({ ...s, model: "default" }, undefined, 2)).toEqual([]);
   });
 });

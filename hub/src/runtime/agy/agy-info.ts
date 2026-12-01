@@ -38,7 +38,7 @@ export function parseAgyModels(out: string): ModelOption[] {
  * y modo (`accept-edits`, `auto`, `plan`, o `--dangerously-skip-permissions` para `dontAsk`).
  */
 export function agySettingsArgs(settings: SessionSettings): string[] {
-  const args = ["--model", settings.model];
+  const args = settings.model && settings.model !== "default" ? ["--model", settings.model] : [];
   if (settings.effort && settings.effort !== "none" && settings.effort !== "minimal" && !BUILTIN_EFFORT_SUFFIX.test(settings.model)) {
     args.push("--effort", settings.effort);
   }

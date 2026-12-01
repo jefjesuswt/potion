@@ -1,4 +1,4 @@
-export type QueuedStart = { sessionId: string; runtime: string; text?: string };
+export type QueuedStart = { sessionId: string; runtime: string; text?: string; resumeId?: string; fork?: boolean };
 
 /** Cola FIFO de sesiones que esperan capacidad para arrancar (cada runtime puede avanzar sin bloquear a los demás). */
 export class SessionQueue {

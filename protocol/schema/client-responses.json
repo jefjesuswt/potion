@@ -1,5 +1,5 @@
 {
-  "protocolVersion": "0.26.0",
+  "protocolVersion": "0.27.0",
   "responses": {
     "hello": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -126,6 +126,16 @@
           "personaId": {
             "type": "string"
           },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "persona",
+              "loose"
+            ]
+          },
+          "runtime": {
+            "type": "string"
+          },
           "projectDir": {
             "type": "string"
           },
@@ -219,6 +229,16 @@
         "personaId": {
           "type": "string"
         },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "persona",
+            "loose"
+          ]
+        },
+        "runtime": {
+          "type": "string"
+        },
         "projectDir": {
           "type": "string"
         },
@@ -309,6 +329,16 @@
           "type": "string"
         },
         "personaId": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "persona",
+            "loose"
+          ]
+        },
+        "runtime": {
           "type": "string"
         },
         "projectDir": {
@@ -5951,6 +5981,16 @@
         "personaId": {
           "type": "string"
         },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "persona",
+            "loose"
+          ]
+        },
+        "runtime": {
+          "type": "string"
+        },
         "projectDir": {
           "type": "string"
         },
@@ -11527,6 +11567,199 @@
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
       "properties": {},
+      "additionalProperties": false
+    },
+    "loose.list": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "runtime": {
+            "type": "string",
+            "enum": [
+              "claude",
+              "opencode",
+              "agy"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "title": {
+            "type": "string"
+          },
+          "projectDir": {
+            "type": "string"
+          },
+          "gitBranch": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "number"
+          },
+          "createdAt": {
+            "type": "number"
+          },
+          "canFork": {
+            "type": "boolean"
+          },
+          "inUse": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "runtime",
+          "id",
+          "title",
+          "projectDir",
+          "updatedAt",
+          "canFork"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "loose.history": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "messages": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "role": {
+                "type": "string",
+                "enum": [
+                  "user",
+                  "assistant",
+                  "system"
+                ]
+              },
+              "text": {
+                "type": "string"
+              },
+              "at": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "role",
+              "text"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "partial": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "messages"
+      ],
+      "additionalProperties": false
+    },
+    "loose.continue": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "model": {
+          "type": "string",
+          "minLength": 1
+        },
+        "effort": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "none",
+                "minimal",
+                "low",
+                "medium",
+                "high",
+                "xhigh",
+                "max"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "permissionMode": {
+          "type": "string",
+          "enum": [
+            "default",
+            "acceptEdits",
+            "plan",
+            "dontAsk",
+            "auto"
+          ]
+        },
+        "id": {
+          "type": "string"
+        },
+        "personaId": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "persona",
+            "loose"
+          ]
+        },
+        "runtime": {
+          "type": "string"
+        },
+        "projectDir": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "queued",
+            "starting",
+            "idle",
+            "running",
+            "waiting_permission",
+            "stopped",
+            "error"
+          ]
+        },
+        "parentSessionId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "preview": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "model",
+        "effort",
+        "permissionMode",
+        "id",
+        "personaId",
+        "projectDir",
+        "title",
+        "state",
+        "parentSessionId",
+        "createdAt",
+        "updatedAt"
+      ],
       "additionalProperties": false
     }
   }

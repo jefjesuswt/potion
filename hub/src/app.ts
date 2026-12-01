@@ -11,6 +11,8 @@ import { DEFAULT_SEARXNG_URL, resolveRuntimeLimits } from "./config/config.ts";
 import { CoordinatorNotifier } from "./coordinator/coordinator-notifier.ts";
 import { HubToolset } from "./coordinator/hub-toolset.ts";
 import { createHubBus, type HubBus } from "./hub-events.ts";
+import { createDefaultLooseSources } from "./loose/default-sources.ts";
+import { LooseSessionService } from "./loose/loose-session-service.ts";
 import { FALLBACK_MODELS, ModelCatalog } from "./models/model-catalog.ts";
 import { PairingPinStore, pairRoute } from "./pairing/pairing-pin.ts";
 import { resolveReachableWsUrl } from "./pairing/pairing-url.ts";
@@ -43,6 +45,7 @@ import { SessionRepository } from "./store/session-repository.ts";
 import { BackgroundTasks } from "./tasks/background-tasks.ts";
 import { bunPty } from "./terminal/pty.ts";
 import { TerminalService } from "./terminal/terminal-service.ts";
+import { FolderBrowser } from "./workspace/folder-browser.ts";
 import { GitChanges } from "./workspace/git-changes.ts";
 import { WorktreeManager } from "./workspace/worktree-manager.ts";
 
@@ -111,13 +114,15 @@ export function createHub(o: HubOptions) {
   permissionsRepo.expireAllPending(now());
 
   const bus = createHubBus();
-  const personas = new PersonaRepository(o.personasDir);
+  const runtimes = new RuntimeRegistry({ claude: o.runtime, ...o.extraRuntimes });
+  const personas = new PersonaRepository(o.personasDir, undefined, () => runtimes.names());
   const models = new ModelCatalog();
-  // Sesiones de antes de que existieran los ajustes por sesión: heredan los de su persona.
+  // Sesiones de antes de que existieran los ajustes o el runtime por sesión: heredan los de su persona.
   sessionsRepo.backfillSettings((personaId) => {
     const p = personas.get(personaId);
     return p ? settingsFor(p) : { model: FALLBACK_MODELS[1]!.value, effort: null, permissionMode: "default" };
   });
+  sessionsRepo.backfillRuntime((personaId) => personas.get(personaId)?.runtime ?? "claude");
   const permissions = new PermissionBroker(permissionsRepo, bus);
   // SessionStatus y SessionService se crean después: el broker los usa por cierre.
   let sessions: SessionService | undefined;
@@ -142,7 +147,6 @@ export function createHub(o: HubOptions) {
   });
   loadExtraRuntimeModels(models, o.extraRuntimes);
 
-  const runtimes = new RuntimeRegistry({ claude: o.runtime, ...o.extraRuntimes });
   status = new SessionStatus(sessionsRepo, bus);
   const backgroundTasks = new BackgroundTasks(bus);
   const terminals = new TerminalService(o.ptySpawn ?? bunPty, bus);
@@ -150,6 +154,8 @@ export function createHub(o: HubOptions) {
   // El Chromium del hub corre en esta máquina: 0.0.0.0 no es una dirección a la que ir.
   const hubOrigin = () => `http://${["0.0.0.0", "::"].includes(o.host) ? "127.0.0.1" : o.host}:${server.port}`;
   const browser = createBrowserModule({ home, bus, origin: hubOrigin, ...o.browser });
+  const chatsDir = join(home, "chats");
+  const folders = o.folders ?? new FolderBrowser();
   sessions = new SessionService({
     sessions: sessionsRepo,
     personas,
@@ -164,8 +170,16 @@ export function createHub(o: HubOptions) {
     bridge: new RuntimeEventBridge({ status, recorder, sessions: sessionsRepo, quota, permissions, questions, bus, models, tasks: backgroundTasks, plans }),
     specs: new LaunchSpecBuilder(roles, toolset, userProfile, browser.sessionMcp),
     interruptTurnEndTimeoutMs: o.interruptTurnEndTimeoutMs,
-    chatsDir: join(home, "chats"),
+    chatsDir,
   });
+  const looseSources = o.looseSources ?? createDefaultLooseSources({
+    runtimes,
+    sessions: sessionsRepo,
+    folders,
+    chatsDir,
+    opencodeExecutable: o.opencodeExecutable,
+  });
+  const loose = new LooseSessionService({ sources: looseSources, sessions });
   new CoordinatorNotifier(bus, sessionsRepo, sessions).start();
 
   const git = o.git ?? new GitChanges();
@@ -189,11 +203,11 @@ export function createHub(o: HubOptions) {
   };
 
   router = createHubRouter({
-    chatsDir: join(home, "chats"),
-    personas, userProfile, sessions, sessionQueries, models, runtimes, git, permissions, questions,
+    chatsDir,
+    personas, userProfile, sessions, sessionQueries, loose, models, runtimes, git, permissions, questions,
     board, evidenceLinks, review, gates, arena, debates, terminals, backgroundTasks, evals, routines,
     reflector, plans, browser, bus, hubOrigin, searchService: search.service, requestShutdown,
-    folders: o.folders, github: o.github, pairingUrl, pairingPins,
+    folders, github: o.github, pairingUrl, pairingPins,
   });
 
   const presence = new Presence();

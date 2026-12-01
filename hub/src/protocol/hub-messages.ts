@@ -27,9 +27,16 @@ export const PersonaSummary = z.object({
   memoryChars: z.number().int().nonnegative().optional(),
 });
 
+export const SessionKind = z.enum(["persona", "loose"]);
+export type SessionKind = z.infer<typeof SessionKind>;
+
 export const SessionSummary = SessionSettings.extend({
   id: z.string(),
   personaId: z.string(),
+  /** "persona" (por defecto) o "loose" (sesión suelta sin persona). */
+  kind: SessionKind.optional(),
+  /** Runtime de la sesión ("claude", "opencode", "agy"). */
+  runtime: z.string().optional(),
   projectDir: z.string(),
   title: z.string(),
   state: SessionState,

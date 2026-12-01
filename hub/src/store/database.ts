@@ -106,6 +106,9 @@ const MIGRATIONS: string[] = [
    );
    CREATE INDEX question_sets_session ON question_sets(session_id, created_at DESC);
    CREATE INDEX question_sets_status ON question_sets(status);`,
+  // Sesiones sueltas (docs/decisions/0046): tipo ("persona" | "loose") y runtime de cada sesión.
+  `ALTER TABLE sessions ADD COLUMN kind TEXT NOT NULL DEFAULT 'persona';
+   ALTER TABLE sessions ADD COLUMN runtime TEXT;`,
 ];
 
 /** Abre la base (o `:memory:` en tests) y aplica las migraciones pendientes. */

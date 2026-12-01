@@ -106,7 +106,7 @@ export class ClaudeRuntime implements AgentRuntime {
         q.close();
       },
       async configure(settings) {
-        await q.setModel(settings.model);
+        if (settings.model && settings.model !== "default") await q.setModel(settings.model);
         // null vuelve al esfuerzo por defecto del modelo.
         await q.applyFlagSettings({ effortLevel: claudeEffort(settings.effort) ?? null });
         await q.setPermissionMode(settings.permissionMode);
@@ -115,31 +115,7 @@ export class ClaudeRuntime implements AgentRuntime {
   }
 
   private buildOptions(spec: RuntimeStartSpec, canUseTool: CanUseTool): Options {
-    const { persona, settings } = spec;
-    const hubTools = spec.hubTools ?? [];
-    const external = spec.mcpServers ?? {};
-    const mcpServers = {
-      ...Object.fromEntries(Object.entries(external).map(([name, m]) => [name, { type: "stdio" as const, ...m }])),
-      ...(hubTools.length ? { [HUB_MCP]: hubMcpServer(hubTools) } : {}),
-    };
-    return {
-      model: settings.model,
-      effort: claudeEffort(settings.effort),
-      permissionMode: settings.permissionMode,
-      maxTurns: persona.maxTurns,
-      // Las herramientas del hub son nuestras: no piden permiso.
-      allowedTools: [...persona.tools.allow, ...hubTools.map((t) => `mcp__${HUB_MCP}__${t.name}`), ...Object.keys(external).map((n) => `mcp__${n}`)],
-      disallowedTools: [...persona.tools.deny, ...(spec.extraDeniedTools ?? [])],
-      mcpServers: Object.keys(mcpServers).length ? mcpServers : undefined,
-      cwd: spec.projectDir,
-      additionalDirectories: [persona.memoryDir],
-      systemPrompt: { type: "preset", preset: "claude_code", append: spec.systemPromptAppend, excludeDynamicSections: true },
-      pathToClaudeCodeExecutable: this.opts.executable,
-      settingSources: this.opts.settingSources,
-      includePartialMessages: true,
-      resume: spec.resumeId,
-      canUseTool,
-    };
+    return buildClaudeOptions(spec, this.opts, canUseTool);
   }
 
   /** Conecta canUseTool del SDK con RuntimeCallbacks.askPermission. */
@@ -172,6 +148,40 @@ export class ClaudeRuntime implements AgentRuntime {
       return answer.remember && suggestions.length ? { behavior: "allow", updatedPermissions: suggestions, ...updated } : { behavior: "allow", ...updated };
     };
   }
+}
+
+/** Arma las opciones del Agent SDK para una sesión (persona o suelta, con resume/fork opcional). */
+export function buildClaudeOptions(spec: RuntimeStartSpec, opts: ClaudeRuntimeOptions, canUseTool: CanUseTool): Options {
+  const { persona, settings } = spec;
+  const hubTools = spec.hubTools ?? [];
+  const external = spec.mcpServers ?? {};
+  const mcpServers = {
+    ...Object.fromEntries(Object.entries(external).map(([name, m]) => [name, { type: "stdio" as const, ...m }])),
+    ...(hubTools.length ? { [HUB_MCP]: hubMcpServer(hubTools) } : {}),
+  };
+  const allowedTools = [...persona.tools.allow, ...hubTools.map((t) => `mcp__${HUB_MCP}__${t.name}`), ...Object.keys(external).map((n) => `mcp__${n}`)];
+  const disallowedTools = [...persona.tools.deny, ...(spec.extraDeniedTools ?? [])];
+  return {
+    model: settings.model && settings.model !== "default" ? settings.model : undefined,
+    effort: claudeEffort(settings.effort),
+    permissionMode: settings.permissionMode,
+    maxTurns: persona.maxTurns,
+    // Las herramientas del hub son nuestras: no piden permiso.
+    allowedTools: persona.loose && !allowedTools.length ? undefined : allowedTools,
+    disallowedTools: persona.loose && !disallowedTools.length ? undefined : disallowedTools,
+    mcpServers: Object.keys(mcpServers).length ? mcpServers : undefined,
+    cwd: spec.projectDir,
+    additionalDirectories: persona.memoryDir ? [persona.memoryDir] : undefined,
+    systemPrompt: spec.systemPromptAppend
+      ? { type: "preset", preset: "claude_code", append: spec.systemPromptAppend, excludeDynamicSections: true }
+      : { type: "preset", preset: "claude_code" },
+    pathToClaudeCodeExecutable: opts.executable,
+    settingSources: persona.loose ? ["user", "project", "local"] : opts.settingSources,
+    includePartialMessages: true,
+    resume: spec.resumeId,
+    forkSession: spec.fork ? true : undefined,
+    canUseTool,
+  };
 }
 
 /** Expone las HubTool como servidor MCP en proceso. Siempre cargadas: no se esconden tras la búsqueda de herramientas. */
