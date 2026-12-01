@@ -1,0 +1,38 @@
+# Feature: sesiones sueltas y máquinas (nodos)
+
+> Decisión: `docs/decisions/0046-sesiones-sueltas-y-nodos.md`. Lo usan los verificadores (skill `verify-feature`).
+
+## Propósito
+Seguir desde cualquier cliente (escritorio o móvil) una conversación normal de Claude Code, opencode o Antigravity (agy), sin persona, corra en la máquina que corra. Cada agente trabaja en la máquina donde está su código, y en la app se ven todas juntas con su máquina.
+
+## Archivos (a crear)
+- Hub: `hub/src/loose/` (descubrir y abrir sesiones de cada runtime), `hub/src/nodes/` (registro, canal y reenvío) y `hub/src/protocol/` (`kind`, `runtime`, `nodeId`, mensajes `loose.*` y `node*`).
+- Compose: `app/ui/.../sessions/LooseSessions.kt` y `app/ui/.../settings/NodesSection.kt`.
+- GPUI: `gpui/src/ui/sessions/loose.rs` y `gpui/src/ui/settings_nodes.rs`.
+- Tests: descubrir sesiones con carpetas de ejemplo de cada runtime, reenvío por un nodo falso y tests de vista por estado.
+
+## Datos de prueba
+- Máquina del hub con dos sesiones de Claude Code en `~/.claude/projects` (una con título y otra sin él), una de opencode y una de agy.
+- Un nodo «laptop» emparejado con una sesión de Claude Code en un repo que solo existe en la laptop.
+- El mismo nodo apagado (fase 2).
+
+## Estados esperados
+| # | Estado | Cómo llegar | Qué debe verse (test tag / texto) |
+|---|---|---|---|
+| 1 | Sección | Barra lateral (escritorio) o portada (móvil): «Sessions» (`loose_sessions_nav`) | Lista `loose_session_row_<id>`, de la más reciente a la más antigua. Cada fila muestra título (o el primer mensaje), carpeta, fecha relativa, insignia del runtime (`loose_runtime_badge`: «Claude Code», «opencode», «Antigravity») y, con más de una máquina, su máquina (`loose_machine`: «PC», «laptop»). Filtros `loose_filter_<runtime>` y por máquina. |
+| 2 | Vacía | Ninguna sesión encontrada | `empty_state`: «No sessions found on this machine» y, debajo, qué carpetas se miraron |
+| 3 | Leer | Tocar una fila | Su historial en el chat de siempre, en solo lectura hasta continuar. Cabecera con runtime, máquina y carpeta. Pie: «Continue in a copy» (`loose_continue_fork`), y debajo «The original stays as it is; you can keep using it in its app.» |
+| 4 | Continuar con copia | Pulsar «Continue in a copy» y escribir | Se crea una sesión nueva con `origin` = la original (`loose_forked_from`: «Copy of …»). El agente responde en la carpeta de la máquina de la sesión. La original no cambia (Claude Code: su `.jsonl` sigue igual). |
+| 5 | Sin copia posible | Abrir una sesión de un runtime que no puede copiarla | Aviso `loose_in_use_warning`: «This session may be open in another app. Writing here and there at once can mix the conversation.» Botones «Continue here» (`loose_continue_here`) y «Just read» |
+| 6 | Nueva sesión suelta | «+» → «New session» (`loose_new`) | Elegir runtime (solo los instalados en la máquina elegida), máquina (`loose_pick_machine`, con más de una) y carpeta (las recientes de esa máquina, «No environment» o explorar). El primer mensaje arranca la sesión allí. |
+| 7 | Máquina apagada (fase 2) | Apagar el nodo con una sesión abierta | La fila y la cabecera dicen «laptop · offline» (`loose_machine_offline`). El historial se puede leer y el compositor queda deshabilitado con «laptop is offline. The conversation continues when it reconnects.» |
+| 8 | Máquinas en Ajustes (fase 2) | Ajustes → Hub → «Machines» (`nodes_section`) | Una fila por máquina (`node_row_<id>`) con nombre, estado («Online»/«Offline · seen 5 min ago»), runtimes y versión. «Pair a machine» (`node_pair`) muestra un PIN, y «Remove» (`node_remove_<id>`) revoca su token. |
+| 9 | Permiso o pregunta en un nodo (fase 2) | El agente de una sesión de la laptop pide permiso | Llega igual que cualquier otro (tarjeta de permiso, «Permissions · 1 waiting»), con la máquina en el texto: «Claude Code on laptop wants to run …» |
+
+## Textos (inglés en la app; español en `tr()` de GPUI)
+- «Sessions», «No sessions found on this machine», «Continue in a copy», «Copy of …», «Continue here», «Just read», «Machines», «Pair a machine», «Remove», «Online», «Offline · seen N min ago», «… is offline. The conversation continues when it reconnects.»
+
+## Fuera de alcance
+- Editar o borrar las sesiones originales de cada runtime: Potion las lee y las copia, nunca las modifica.
+- Sincronizar código entre máquinas: cada agente usa el código de su máquina (git sigue siendo la forma de moverlo).
+- Personas y tarjetas en nodos: fase 3, con su propio contrato.
