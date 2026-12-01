@@ -54,3 +54,12 @@ pub fn short_folder(dir: &str) -> String {
 pub fn loose_persona_label(persona_id: &str) -> Option<&'static str> {
     LooseRuntime::from_persona_id(persona_id).map(LooseRuntime::display_name)
 }
+
+/// Who speaks in a chat: the persona's name, the runtime of a loose session («Claude Code»…), or `fallback`.
+pub fn agent_name<'a>(
+    persona: Option<&'a crate::protocol::persona::PersonaSummary>,
+    persona_id: Option<&str>,
+    fallback: &'static str,
+) -> &'a str {
+    persona.map(|p| p.name.as_str()).or_else(|| persona_id.and_then(loose_persona_label)).unwrap_or(fallback)
+}
