@@ -9,6 +9,7 @@ import dev.potion.shared.data.BrowserRepository
 import dev.potion.shared.data.DebateRepository
 import dev.potion.shared.data.EnvironmentRepository
 import dev.potion.shared.data.EvidenceRepository
+import dev.potion.shared.data.LooseSessionRepository
 import dev.potion.shared.data.MemoryProposalRepository
 import dev.potion.shared.data.PlanReviewRepository
 import dev.potion.shared.data.QuestionRepository
@@ -65,6 +66,7 @@ class PotionGraph(
     val hub = HubClient(socket, endpoint, seqStore, scope)
     val personas = PersonaRepository(hub, scope)
     val sessions = SessionRepository(hub, scope)
+    val loose = LooseSessionRepository(hub)
     val transcripts = TranscriptRepository(hub, scope)
     val permissions = PermissionRepository(hub, scope)
     val quota = QuotaRepository(hub, scope)

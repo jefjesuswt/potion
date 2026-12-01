@@ -124,4 +124,25 @@ class ProtocolFixturesTest {
         val v = read("plan-version.json", dev.potion.shared.protocol.PlanVersion.serializer())
         assertEquals(2, v.version)
     }
+
+    @Test fun sesionesSueltasRuntimesYHistorial() {
+        val runtimes = read("loose-runtimes.json", ListSerializer(dev.potion.shared.protocol.LooseRuntimeInfo.serializer()))
+        assertEquals(
+            listOf(dev.potion.shared.protocol.LooseRuntime.Claude, dev.potion.shared.protocol.LooseRuntime.Opencode, dev.potion.shared.protocol.LooseRuntime.Agy),
+            runtimes.map { it.runtime },
+        )
+        assertEquals(listOf(true, true, false), runtimes.map { it.canFork })
+        assertTrue(runtimes.all { it.searched.isNotEmpty() })
+
+        val sessions = read("loose-sessions.json", ListSerializer(dev.potion.shared.protocol.LooseSession.serializer()))
+        assertEquals(listOf("cc-9f8e7d6c", "ses_oc_42", "conv-agy-7"), sessions.map { it.id })
+        assertEquals(true, sessions.last().inUse)
+        assertEquals(false, sessions.last().canFork)
+
+        val history = read("loose-history.json", dev.potion.shared.protocol.LooseHistory.serializer())
+        assertEquals(
+            listOf(dev.potion.shared.protocol.LooseMessageRole.User, dev.potion.shared.protocol.LooseMessageRole.Assistant),
+            history.messages.map { it.role },
+        )
+    }
 }
