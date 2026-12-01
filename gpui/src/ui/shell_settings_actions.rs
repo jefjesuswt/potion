@@ -48,6 +48,12 @@ impl SettingsHost for ShellView {
         cx.notify();
     }
 
+    fn on_set_reduce_motion(&mut self, reduced: bool, cx: &mut Context<Self>) {
+        crate::theme::pref::set_reduce_motion(reduced);
+        cx.set_reduce_motion(reduced);
+        cx.notify();
+    }
+
     fn settings_inputs(&self) -> &crate::ui::phase4_inputs::Phase4Inputs {
         &self.phase4_inputs
     }

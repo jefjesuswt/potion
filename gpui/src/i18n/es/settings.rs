@@ -27,6 +27,8 @@ pub const ENTRIES: &[(&str, &str)] = &[
     ("Language", "Idioma"),
     ("Light", "Claro"),
     ("Follow the system, or always light or dark", "Como el sistema, o siempre claro u oscuro"),
+    ("Reduce motion", "Reducir movimiento"),
+    ("Softer breathing, no bounces or idle gestures", "Respiración más suave, sin rebotes ni gestos de reposo"),
     ("System", "Sistema"),
     ("Limits", "Límites"),
     ("MCP servers", "Servidores MCP"),

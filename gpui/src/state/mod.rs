@@ -11,9 +11,12 @@ pub mod plan_state;
 pub mod questions_state;
 pub mod routes;
 pub mod services_state;
+pub mod session_activity;
 pub mod transcript;
 
 #[cfg(test)]
 mod app_state_test;
+#[cfg(test)]
+mod session_activity_test;
 #[cfg(test)]
 mod transcript_test;
