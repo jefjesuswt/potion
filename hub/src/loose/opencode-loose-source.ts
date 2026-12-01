@@ -7,7 +7,8 @@ export type RunOpencodeCli = (args: string[], cwd?: string) => Promise<string | 
 export type OpencodeLooseSourceOptions = {
   executable?: string;
   /** Carpetas recientes de la máquina (sesiones del hub + navegador de carpetas). */
-  recentDirs: () => string[];
+  /** Carpetas donde buscar (opencode solo lista por carpeta). Puede ser asíncrono: sale de las otras fuentes. */
+  recentDirs: () => string[] | Promise<string[]>;
   cli?: RunOpencodeCli;
 };
 
@@ -15,6 +16,8 @@ export type OpencodeLooseSourceOptions = {
  * Descubre sesiones de opencode ejecutando `opencode session list --format json` en cada carpeta
  * reciente sin repetir, y lee su historial con `opencode session export <id>`. Solo lectura.
  */
+const LIST_CONCURRENCY = 8;
+
 export class OpencodeLooseSource implements LooseSource {
   readonly runtime = "opencode" as const;
   readonly canFork = true;
@@ -25,15 +28,19 @@ export class OpencodeLooseSource implements LooseSource {
   }
 
   async list(opts?: LooseListOptions): Promise<LooseSession[]> {
-    const dirs = uniqueDirs(this.opts.recentDirs());
+    const dirs = uniqueDirs(await this.opts.recentDirs());
     const byId = new Map<string, LooseSession>();
-    for (const dir of dirs) {
-      const out = await this.cli(["session", "list", "--format", "json"], dir).catch(() => null);
-      if (!out) continue;
-      for (const s of parseOpencodeList(out, dir)) {
-        const prev = byId.get(s.id);
-        if (!prev || s.updatedAt > prev.updatedAt) byId.set(s.id, s);
-      }
+    // Una llamada a la CLI por carpeta: de 8 en 8 para que listar decenas de carpetas no tarde decenas de segundos.
+    for (let i = 0; i < dirs.length; i += LIST_CONCURRENCY) {
+      const batch = dirs.slice(i, i + LIST_CONCURRENCY);
+      const outs = await Promise.all(batch.map((dir) => this.cli(["session", "list", "--format", "json"], dir).catch(() => null)));
+      outs.forEach((out, j) => {
+        if (!out) return;
+        for (const s of parseOpencodeList(out, batch[j])) {
+          const prev = byId.get(s.id);
+          if (!prev || s.updatedAt > prev.updatedAt) byId.set(s.id, s);
+        }
+      });
     }
     const sorted = [...byId.values()].sort((a, b) => b.updatedAt - a.updatedAt);
     return opts?.limit !== undefined ? sorted.slice(0, opts.limit) : sorted;

@@ -1,4 +1,5 @@
 import type { ModelOption, RuntimeUsage, SessionSettings, SlashCommand } from "../../protocol/index.ts";
+import { opencodeMajor } from "./opencode-version.ts";
 import { opencodeSources, parseSlash, scanCommands } from "../slash-commands.ts";
 import { readLines } from "../../shared/read-lines.ts";
 import type { AgentRuntime, AgentSession, RuntimeCallbacks, RuntimeStartSpec } from "../agent-runtime.ts";
@@ -12,7 +13,8 @@ export type SpawnOpencode = (args: string[], cwd: string, stdin: string) => Open
 /** Una orden corta de opencode (`models`, `db`) y su salida. Inyectable para tests. */
 export type RunOpencode = (args: string[]) => Promise<string>;
 
-export type OpencodeRuntimeOptions = { executable: string; spawn?: SpawnOpencode; cli?: RunOpencode };
+/** `major`: versión mayor de la CLI (ver opencode-version.ts); sin ella, se pregunta a `opencode --version`. */
+export type OpencodeRuntimeOptions = { executable: string; spawn?: SpawnOpencode; cli?: RunOpencode; major?: number };
 
 /**
  * Adaptador de AgentRuntime sobre `opencode run --format json` (opencode 2.x).
@@ -25,10 +27,12 @@ export type OpencodeRuntimeOptions = { executable: string; spawn?: SpawnOpencode
 export class OpencodeRuntime implements AgentRuntime {
   readonly capabilities = { steer: false, hubTools: false, liveSettings: true } as const;
   private readonly spawn: SpawnOpencode;
+  private readonly major: number;
   private readonly cli: RunOpencode;
 
   constructor(opts: OpencodeRuntimeOptions) {
     this.spawn = opts.spawn ?? bunSpawn(opts.executable);
+    this.major = opts.major ?? (opts.spawn ? 1 : opencodeMajor(opts.executable));
     this.cli = opts.cli ?? ((args) => new Response(Bun.spawn([opts.executable, ...args], { stdout: "pipe", stderr: "ignore" }).stdout).text());
   }
 
@@ -63,16 +67,16 @@ export class OpencodeRuntime implements AgentRuntime {
     const pending: string[] = [];
     let stopped = false;
 
+    const v2 = this.major >= 2;
     const args = (command?: string) => [
       "run",
-      ...(command ? ["--command", command] : []),
+      ...(command && !v2 ? ["--command", command] : []),
       "--format",
       "json",
-      // --dir explícito: opencode no hace caso del cwd del proceso (usa la carpeta desde la que arrancó el hub),
-      // y un worker de un worktree acababa escribiendo en el repo del hub.
-      "--dir",
-      spec.projectDir,
-      ...settingsArgs(settings, spec.persona.agent),
+      // 1.x: --dir explícito, porque no hace caso del cwd del proceso (usaba la carpeta desde la que arrancó el
+      // hub, y un worker de un worktree acababa escribiendo en el repo del hub). 2.x quitó --dir y usa el cwd.
+      ...(v2 ? [] : ["--dir", spec.projectDir]),
+      ...settingsArgs(settings, spec.persona.agent, this.major),
       // Sin --title: opencode genera el título de la sesión, y el hub lo recoge (sessionTitle).
       ...(runtimeSessionId ? (forkPending ? ["--session", runtimeSessionId, "--fork"] : ["-s", runtimeSessionId]) : []),
     ];
@@ -82,11 +86,12 @@ export class OpencodeRuntime implements AgentRuntime {
       // `opencode run` no interpreta "/nombre": va como --command, y el resto, como sus argumentos.
       // ponytail: un comando en el primer turno no lleva las instrucciones de la persona; las lleva el siguiente mensaje.
       const slash = parseSlash(text);
-      const message = slash ? slash.args : firstTurn && spec.systemPromptAppend ? `${spec.systemPromptAppend}\n\n---\n\n${text}` : text;
+      // 2.x no tiene --command: el /comando va tal cual como mensaje.
+      const message = slash && !v2 ? slash.args : firstTurn && spec.systemPromptAppend && !slash ? `${spec.systemPromptAppend}\n\n---\n\n${text}` : text;
       if (!slash) firstTurn = false;
       // El mensaje va por stdin: como argumento, en Windows unas comillas dentro rompen la línea de órdenes
       // (opencode es un .exe intermedio de bun) y el modelo recibe el texto mutilado.
-      const turn = { proc: this.spawn(args(slash?.name), spec.projectDir, message), interrupted: false };
+      const turn = { proc: this.spawn(args(v2 ? undefined : slash?.name), spec.projectDir, message), interrupted: false };
       current = turn;
       // Al copiar (--fork) aún no conocemos el id de la copia: el mapper debe informar el sessionID que devuelva opencode.
       const mapper = new OpencodeEventMapper(forkPending ? undefined : runtimeSessionId);
@@ -148,15 +153,18 @@ export class OpencodeRuntime implements AgentRuntime {
 }
 
 /**
- * Ajustes de Potion → flags de `opencode run`. El esfuerzo es la `--variant` del modelo. El modo elige el
+ * Ajustes de Potion → flags de `opencode run`. El esfuerzo es la `--variant` del modelo (1.x) o `#variant` en el modelo (2.x). El modo elige el
  * agente: Plan → el agente "plan" (solo lectura); el resto, el de la persona (por defecto "build"). Auto
  * añade `--auto`, que aprueba lo que opencode preguntaría y no está denegado.
  */
-export function settingsArgs(settings: SessionSettings, personaAgent?: string): string[] {
+export function settingsArgs(settings: SessionSettings, personaAgent?: string, major = 1): string[] {
   const agent = settings.permissionMode === "plan" ? "plan" : personaAgent;
+  const model = settings.model && settings.model !== "default" ? settings.model : undefined;
+  // 2.x: el esfuerzo va dentro del modelo (provider/model#variant); sin modelo explícito no se puede fijar.
+  const v2 = major >= 2;
   return [
-    ...(settings.model && settings.model !== "default" ? ["-m", settings.model] : []),
-    ...(settings.effort ? ["--variant", settings.effort] : []),
+    ...(model ? ["-m", v2 && settings.effort ? `${model}#${settings.effort}` : model] : []),
+    ...(!v2 && settings.effort ? ["--variant", settings.effort] : []),
     ...(agent ? ["--agent", agent] : []),
     ...(settings.permissionMode === "auto" ? ["--auto"] : []),
   ];

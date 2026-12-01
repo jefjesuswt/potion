@@ -508,3 +508,23 @@ describe("LooseSessionService y protocolo WebSocket del hub", () => {
     ).toThrow("resumeId and fork are only supported for loose sessions.");
   });
 });
+
+describe("carpetas donde buscar sesiones de opencode", () => {
+  test("incluye las de Claude Code y agy, sin repetir, las más recientes primero y con tope", async () => {
+    const { opencodeCandidateDirs, OPENCODE_MAX_DIRS } = await import("../src/loose/default-sources.ts");
+    const root = mkdtempSync(join(tmpdir(), "oc-dirs-"));
+    const dirs = Array.from({ length: OPENCODE_MAX_DIRS + 5 }, (_, i) => {
+      const d = join(root, `p${i}`);
+      mkdirSync(d);
+      return d;
+    });
+    const claude = { list: async () => dirs.slice(1).map((d, i) => ({ projectDir: d, updatedAt: 1000 - i }) as never) };
+    const agy = { list: async () => [{ projectDir: dirs[2], updatedAt: 5000 } as never, { projectDir: join(root, "no-existe"), updatedAt: 9000 } as never] };
+    const out = await opencodeCandidateDirs([dirs[0]], [claude, agy]);
+    expect(out[0]).toBe(dirs[0]); // las del hub primero
+    expect(out[1]).toBe(dirs[2]); // luego la más reciente de los otros runtimes
+    expect(out).not.toContain(join(root, "no-existe"));
+    expect(new Set(out).size).toBe(out.length);
+    expect(out.length).toBe(OPENCODE_MAX_DIRS);
+  });
+});

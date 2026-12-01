@@ -38,6 +38,7 @@ Todos los cambios que notan los usuarios de Potion. Formato [Keep a Changelog](h
 - GPUI: el estado de la conexión ya no sale bajo el pie «Menu»; sale en el aviso sobre el contenido (sin emparejar, sin hub o token rechazado).
 
 ### Fixed
+- opencode 2.x: el runtime ya no pasa `--dir`, `--variant` ni `--command`, que la 2.x quitó y hacían fallar todo turno (Rex incluido). Detecta la versión instalada y sigue funcionando con la 1.x.
 - `invariants` ya no da un falso rojo de versión en un checkout de Windows con CRLF (`core.autocrlf`), y `version.ts set` conserva los fines de línea.
 - La vista previa de un artefacto se escribe a un temporal y se renombra: ya no se puede leer un PNG a medias.
 - GPUI compila y pasa sus tests en Windows (el binario del hub se busca sin el bit de ejecución de Unix, y la regla de tipografía reconoce rutas con `\`).

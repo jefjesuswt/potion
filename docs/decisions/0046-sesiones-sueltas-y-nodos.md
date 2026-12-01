@@ -77,3 +77,20 @@ Lo que cambia en el diseño:
 - **Antigravity:** siempre el estado 5 (aviso y «Continue here»). Si `not_fully_idle` está activo, el aviso dice que la conversación **está** en uso, no que «puede estar».
 - **opencode:** el hub lista las sesiones de las carpetas recientes de la máquina (las de sus sesiones y las del navegador de carpetas), no de todo el disco.
 - **Lectura:** los almacenes de los runtimes se leen siempre en solo lectura. Potion nunca escribe en `~/.claude`, en el almacén de opencode ni en `~/.gemini`, salvo a través del propio runtime (fork o continuar).
+
+## Fase 1, parte del hub (2026-11-30): cómo quedó
+- **Persona implícita por runtime** (`loose-claude`, `loose-opencode`, `loose-agy`). Se usa en lugar de hacer opcional `personaId`: así se reutilizan `SessionService`, la cola, los permisos y los eventos sin duplicar nada. No vive en disco, no sale en `personas.list` y no lleva alma, memoria, rol ni herramientas del hub. Su modelo es `"default"`: cada runtime usa el que el usuario tenga por defecto.
+- `SessionSummary` gana `kind` y `runtime` (opcionales; los ejemplos del protocolo los añaden cuando los clientes los lean). El protocolo pasa a 0.27.0.
+- **opencode:**
+  - Lista en las carpetas recientes del hub **y** en las de las sesiones de Claude Code y agy (las 30 más recientes, 8 a la vez). Con solo las del hub no salía ninguna.
+  - El runtime distingue la CLI 1.x (`--dir`, `--variant`, `--command`) de la 2.x, que quitó los tres: usa la carpeta del proceso, el esfuerzo va en `modelo#variante` y los `/comandos` van como texto. La 2.3 hacía fallar **todo** turno de opencode, Rex incluido. El PC tiene 1.19 y la laptop 2.3.
+- **Probado contra los runtimes reales** (hub de prueba en la laptop):
+  - `loose.list` devuelve 115 sesiones de Claude Code, 30 de agy y 17 de opencode, en unos 6 s;
+  - esta sesión de Claude Code (`1e198584`) aparece y su historial se lee;
+  - continuar en una copia funciona con Claude Code (el `.jsonl` original no cambió) y con opencode;
+  - agy rechaza copiar con un mensaje claro.
+
+  Las copias de prueba se borraron.
+- **Pendiente para las pantallas:**
+  - una sesión cuya carpeta ya no existe se puede leer pero no continuar (el hub responde «Project folder not found»): mostrarla como «folder missing»;
+  - una sesión hija de opencode (subagente, «Task (from the session…)») no respondió al copiarla: ocultar las hijas o avisar.

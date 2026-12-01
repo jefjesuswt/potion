@@ -43,12 +43,33 @@ export function collectRecentDirs(
 export function createDefaultLooseSources(d: DefaultLooseSourcesDeps): Partial<Record<LooseRuntime, LooseSource>> {
   const sources: Partial<Record<LooseRuntime, LooseSource>> = {};
   if (d.runtimes.has("claude")) sources.claude = new ClaudeLooseSource();
+  if (d.runtimes.has("agy")) sources.agy = new AgyLooseSource();
   if (d.runtimes.has("opencode")) {
+    const others = [sources.claude, sources.agy].filter((s): s is LooseSource => !!s);
     sources.opencode = new OpencodeLooseSource({
       executable: d.opencodeExecutable ?? "opencode",
-      recentDirs: () => collectRecentDirs(d.sessions, d.folders, d.chatsDir),
+      recentDirs: () => opencodeCandidateDirs(collectRecentDirs(d.sessions, d.folders, d.chatsDir), others),
     });
   }
-  if (d.runtimes.has("agy")) sources.agy = new AgyLooseSource();
   return sources;
+}
+
+/** Máximo de carpetas en las que se pregunta a opencode (una llamada a la CLI por carpeta). */
+export const OPENCODE_MAX_DIRS = 30;
+
+/**
+ * Dónde buscar sesiones de opencode: las carpetas recientes del hub y las de las sesiones de los otros runtimes
+ * (Claude Code y agy saben listar toda la máquina; opencode no). Las más recientes primero, hasta OPENCODE_MAX_DIRS.
+ */
+export async function opencodeCandidateDirs(hubDirs: string[], others: Pick<LooseSource, "list">[]): Promise<string[]> {
+  const fromOthers = (await Promise.all(others.map((s) => s.list().catch(() => [])))).flat().sort((a, b) => b.updatedAt - a.updatedAt);
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const dir of [...hubDirs, ...fromOthers.map((s) => s.projectDir)]) {
+    if (!dir || seen.has(dir) || !existsSync(dir)) continue;
+    seen.add(dir);
+    out.push(dir);
+    if (out.length >= OPENCODE_MAX_DIRS) break;
+  }
+  return out;
 }
