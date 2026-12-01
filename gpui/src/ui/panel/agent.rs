@@ -44,7 +44,12 @@ pub fn render_agent_panel<V: PanelHost>(host: &V, o: &AgentOverview, dark: bool,
     let Some(session) = o.session else {
         return div().p(px(18.0)).child(empty_hint(tr("Open a session to see what its agent is doing."), c)).into_any_element();
     };
-    let name = o.persona.map_or(tr("Assistant"), |p| p.name.as_str()).to_string();
+    let name = o
+        .persona
+        .map(|p| p.name.as_str())
+        .or_else(|| session.loose_runtime().map(|r| r.display_name()))
+        .unwrap_or(tr("Assistant"))
+        .to_string();
     let percent = (o.context_tokens * 100 / CONTEXT_WINDOW_TOKENS).min(100);
     div()
         .id("agent_panel_scroll")

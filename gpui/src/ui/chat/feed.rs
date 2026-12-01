@@ -48,7 +48,10 @@ pub fn render_chat_feed<V: ChatFeedHost>(
     cx: &mut Context<V>,
 ) -> impl IntoElement {
     let c = theme_colors(dark);
-    let persona_name = persona.map(|p| p.name.as_str()).unwrap_or(tr("Assistant"));
+    let persona_name = persona
+        .map(|p| p.name.as_str())
+        .or_else(|| session.and_then(|s| s.loose_runtime()).map(|r| r.display_name()))
+        .unwrap_or(tr("Assistant"));
     let is_busy = session.is_some_and(|s| s.state.is_busy());
 
     let items = transcript.map(|t| t.items.as_slice()).unwrap_or(&[]);
@@ -243,7 +246,10 @@ fn render_permission<V: ChatFeedHost>(
     let rid_rem = p.request_id.clone();
     let rid_deny = p.request_id.clone();
     let tool = p.display_name.as_deref().unwrap_or(&p.tool_name);
-    let who = persona.map_or(tr("The agent"), |p| p.name.as_str());
+    let who = persona
+        .map(|p| p.name.as_str())
+        .or_else(|| crate::ui::sessions::loose::loose_persona_label(&p.persona_id))
+        .unwrap_or(tr("The agent"));
     let title = crate::i18n::fill(tr("{} wants to use {}"), &[who, tool]);
 
     let mut body: Vec<gpui_kit::AnyElement> = Vec::new();

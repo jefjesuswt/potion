@@ -12,6 +12,8 @@ fn sample_session(id: &str, updated_at: i64) -> SessionSummary {
     SessionSummary {
         id: id.into(),
         persona_id: "ada".into(),
+        kind: None,
+        runtime: None,
         project_dir: "/tmp/p".into(),
         title: format!("Title {id}"),
         state: SessionState::Idle,

@@ -107,6 +107,9 @@ impl Render for ShellView {
                 cx,
             )
             .into_any_element(),
+            AppRoute::LooseSessions
+            | AppRoute::LooseSessionRead
+            | AppRoute::NewLooseSession { .. } => self.render_loose_route(window, cx),
             AppRoute::Board => {
                 let board_width = (f32::from(window.viewport_size().width) - 300.0).max(320.0);
                 render_board_area(

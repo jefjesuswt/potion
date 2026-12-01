@@ -195,7 +195,18 @@ impl ComposerHost for ShellView {
             self.composer.file_suggestions.clear();
         }
         if let Some(q) = slash {
-            let runtime = self.state.active_persona().map(|p| p.runtime.clone()).unwrap_or_else(|| CLAUDE.into());
+            let runtime = self
+                .state
+                .active_session()
+                .and_then(|s| s.effective_runtime().map(str::to_string))
+                .or_else(|| self.state.active_persona().map(|p| p.runtime.clone()))
+                .or_else(|| match self.state.route {
+                    AppRoute::NewLooseSession { runtime } => runtime
+                        .or_else(|| self.state.loose.default_runtime())
+                        .map(|r| r.as_str().to_string()),
+                    _ => None,
+                })
+                .unwrap_or_else(|| CLAUDE.into());
             let dir = active_dir.unwrap_or_default();
             let client = Arc::clone(&self.client);
             cx.spawn(async move |this, cx| {
@@ -229,12 +240,19 @@ impl ComposerHost for ShellView {
                 let _: Result<serde_json::Value, _> = client.call("session.send", &payload).await;
             })
             .detach();
-        } else if let Some(persona) = self.state.active_persona().cloned() {
+        } else if let Some(persona_id) = self.state.active_persona().map(|p| p.id.clone()).or_else(|| {
+            match self.state.route {
+                AppRoute::NewLooseSession { runtime } => runtime
+                    .or_else(|| self.state.loose.default_runtime())
+                    .map(|r| r.persona_id().to_string()),
+                _ => None,
+            }
+        }) {
             let project_dir = self.state.draft_project_dir.clone().filter(|d| !d.is_empty());
             let draft = self.state.draft_settings.clone();
             cx.spawn(async move |this, cx| {
                 let payload = SessionStartPayload {
-                    persona_id: persona.id,
+                    persona_id,
                     project_dir,
                     title: None,
                     text: Some(text),

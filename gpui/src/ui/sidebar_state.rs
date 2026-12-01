@@ -69,6 +69,39 @@ pub fn persona_groups<'a>(
     groups
 }
 
+/// Loose sessions (or any session whose `persona_id` is not in `personas.list`), newest first.
+pub fn loose_sessions<'a>(
+    personas: &[PersonaSummary],
+    sessions: &'a [SessionSummary],
+    debates: &[Debate],
+    query: &str,
+) -> Vec<&'a SessionSummary> {
+    let in_debates: HashSet<&str> = debates
+        .iter()
+        .flat_map(|d| d.session_ids.values().map(String::as_str))
+        .collect();
+    let known_personas: HashSet<&str> = personas.iter().map(|p| p.id.as_str()).collect();
+    let q = query.trim().to_lowercase();
+    let hit = |s: &str| s.to_lowercase().contains(&q);
+    let mut out: Vec<&SessionSummary> = sessions
+        .iter()
+        .filter(|s| {
+            !in_debates.contains(s.id.as_str())
+                && !session_label(&s.title).starts_with("Debate: ")
+                && (s.is_loose() || !known_personas.contains(s.persona_id.as_str()))
+        })
+        .filter(|s| {
+            q.is_empty()
+                || hit(&s.title)
+                || hit(&s.project_dir)
+                || s.loose_runtime().is_some_and(|rt| hit(rt.display_name()) || hit(rt.as_str()))
+                || hit(&s.persona_id)
+        })
+        .collect();
+    out.sort_by_key(|s| std::cmp::Reverse(s.updated_at));
+    out
+}
+
 /// Session title without the hub's "Persona · " prefix (Compose `sessionLabel`).
 pub fn session_label(title: &str) -> String {
     let label = title.split_once(" · ").map_or(title, |(_, rest)| rest);
@@ -169,7 +202,7 @@ mod tests {
 
     fn session(id: &str, persona: &str, title: &str, at: i64) -> SessionSummary {
         SessionSummary {
-            id: id.into(), persona_id: persona.into(), project_dir: "/p".into(), title: title.into(),
+            id: id.into(), persona_id: persona.into(), kind: None, runtime: None, project_dir: "/p".into(), title: title.into(),
             state: SessionState::Idle, parent_session_id: None, preview: None, model: String::new(),
             effort: None, permission_mode: Default::default(), created_at: at, updated_at: at,
         }
