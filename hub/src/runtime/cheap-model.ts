@@ -8,6 +8,9 @@ import { runOnce } from "./run-once.ts";
 import type { RuntimeRegistry } from "./runtime-registry.ts";
 
 /** Un modelo ligero para tareas auxiliares del hub (títulos, reflect). */
+/** Prefijo de las carpetas temporales de los turnos auxiliares (títulos, resúmenes): no son conversaciones del usuario. */
+export const AUX_DIR_PREFIX = "potion-aux-";
+
 export type CheapModel = { runtime: string; model: string };
 
 /**
@@ -51,7 +54,7 @@ async function resolveModel(runtime: AgentRuntime, want: string): Promise<string
 
 /** Un turno aislado en una carpeta vacía, sin herramientas útiles ni memoria: solo el texto. */
 const askOnce: AskModel = async (runtime, runtimeName, model, prompt) => {
-  const dir = mkdtempSync(join(tmpdir(), "potion-aux-"));
+  const dir = mkdtempSync(join(tmpdir(), AUX_DIR_PREFIX));
   const persona = {
     id: "aux", name: "Aux", role: "worker", runtime: runtimeName, model, permissionMode: "default",
     tools: { allow: [], deny: [] }, maxTurns: 1, reflect: false, dir, memoryDir: join(dir, ".memory"), soul: "", memoryIndex: "",
