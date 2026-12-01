@@ -5,6 +5,7 @@ use super::phase4_state::Phase4State;
 use super::plan_state::PlanState;
 use super::questions_state::QuestionsState;
 use super::services_state::ServicesState;
+use super::session_activity::{ActivityTracker, SessionActivity};
 use super::transcript::Transcript;
 use crate::client::ConnectionState;
 use crate::protocol::debate::Debate;
@@ -32,6 +33,7 @@ pub struct AppState {
     pub sessions: Vec<SessionSummary>,
     pub models: Vec<ModelOption>,
     pub transcripts: HashMap<String, Transcript>,
+    pub activities: HashMap<String, ActivityTracker>,
     pub permissions: Vec<PermissionRequest>,
     pub debates: Vec<Debate>,
     pub quota: Option<Quota>,
@@ -58,6 +60,7 @@ impl AppState {
             sessions: Vec::new(),
             models: Vec::new(),
             transcripts: HashMap::new(),
+            activities: HashMap::new(),
             permissions: Vec::new(),
             debates: Vec::new(),
             quota: None,
@@ -117,8 +120,16 @@ impl AppState {
     }
 
     pub fn set_history(&mut self, session_id: &str, envs: &[SessionEventEnvelope]) {
-        let entry = self.transcripts.entry(session_id.to_string()).or_default();
-        entry.reduce_all(envs);
+        self.transcripts.entry(session_id.to_string()).or_default().reduce_all(envs);
+        self.activities.entry(session_id.to_string()).or_default().apply_all(envs);
+    }
+
+    pub fn session_activity(&self, s: &SessionSummary, now_ms: i64) -> SessionActivity {
+        let waiting = self.permissions.iter().any(|p| p.session_id == s.id)
+            || self.questions.pending_for(&s.id) > 0;
+        self.activities
+            .get(&s.id)
+            .map_or_else(|| ActivityTracker::default().resolve(s.state, waiting, now_ms), |t| t.resolve(s.state, waiting, now_ms))
     }
 
     pub fn active_session(&self) -> Option<&SessionSummary> {
@@ -193,6 +204,10 @@ impl AppState {
                 if turn_ended && self.active_session().is_some_and(|s| s.id == sid) {
                     effects.refresh_changes_for = Some(sid.clone());
                 }
+                let live_ts = std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map_or(env.ts, |d| d.as_millis() as i64);
+                self.activities.entry(sid.clone()).or_default().apply(env.seq, live_ts, &env.event);
                 self.transcripts.entry(sid).or_default().reduce(&env);
             }
             HubMessage::PermissionRequested(req) => {

@@ -7,7 +7,7 @@ use crate::theme::{theme_colors, PotionColors};
 use crate::ui::chat::model_labels::model_label;
 use crate::ui::icons::icon;
 use crate::ui::kit::{icon_button, pill_input, popover_card, row_text, Density, IconFill};
-use crate::ui::mascot::persona_mascot;
+use crate::ui::mascot::{animated_persona_mascot, MascotState};
 use crate::ui::menu::menu_option;
 use crate::ui::sidebar_rows::{debate_row, group_label, persona_row, session_row, session_subtitle, sidebar_row};
 use crate::ui::sidebar_state::{ago, filter_debates, is_coordinator, persona_groups, session_label, SidebarUi};
@@ -139,11 +139,19 @@ fn list<V: SidebarHost>(host: &V, state: &AppState, c: PotionColors, cx: &mut Co
         let pid = g.persona.id.clone();
         let open = ui.expanded.contains(&pid) || !query.trim().is_empty();
         let (toggle_id, edit_id) = (pid.clone(), pid.clone());
+        let headline = g
+            .sessions
+            .iter()
+            .map(|s| state.session_activity(s, now))
+            .max_by_key(|a| a.headline_priority())
+            .filter(|a| a.headline_priority() > 0)
+            .map_or(MascotState::Idle, MascotState::from_activity);
         out.push(
             persona_row(
                 ix,
                 g,
                 model_label(&g.persona.model, &state.models),
+                headline,
                 open,
                 dark,
                 c,
@@ -180,10 +188,11 @@ fn list<V: SidebarHost>(host: &V, state: &AppState, c: PotionColors, cx: &mut Co
             } else {
                 session_subtitle(s)
             };
+            let mstate = MascotState::from_activity(state.session_activity(s, now));
             out.push(
                 session_row(
                     gpui_kit::ElementId::Name(format!("session_row_{}", s.id).into()),
-                    persona_mascot(g.persona, 18.0, dark, Some(s.state)).into_any_element(),
+                    animated_persona_mascot(format!("sidebar_session:{}", s.id), g.persona, 18.0, dark, mstate).into_any_element(),
                     session_label(&s.title),
                     Some(subtitle),
                     active_sid.as_deref() == Some(s.id.as_str()),
