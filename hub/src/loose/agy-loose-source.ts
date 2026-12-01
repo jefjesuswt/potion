@@ -30,6 +30,10 @@ export class AgyLooseSource implements LooseSource {
 
   constructor(private readonly dbPath: string = DEFAULT_AGY_DB_PATH) {}
 
+  async searched(): Promise<string[]> {
+    return [this.dbPath];
+  }
+
   async list(opts?: LooseListOptions): Promise<LooseSession[]> {
     const rows = this.queryRows((db) =>
       db.query(`SELECT ${SELECT_COLS} FROM conversation_summaries`).all() as SummaryRow[],

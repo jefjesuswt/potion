@@ -1,0 +1,5 @@
+[
+  { "runtime": "claude", "name": "Claude Code", "canFork": true, "searched": ["/home/ana/.claude/projects"] },
+  { "runtime": "opencode", "name": "opencode", "canFork": true, "searched": ["/home/ana/code/shop", "/home/ana/code/notes"] },
+  { "runtime": "agy", "name": "Antigravity", "canFork": false, "searched": ["/home/ana/.gemini/antigravity-cli/conversation_summaries.db"] }
+]

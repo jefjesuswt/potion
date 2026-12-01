@@ -501,6 +501,20 @@ describe("LooseSessionService y protocolo WebSocket del hub", () => {
     expect(await rejectionOf(svc2.continue({ runtime: "claude", id: "missing", mode: "fork" }))).toMatchObject({ code: "not_found" });
   });
 
+  test("loose.runtimes: solo los instalados, con nombre, si copian y dónde miran", async () => {
+    const claude = new ClaudeLooseSource({ listSessions: async () => [], getSessionMessages: async () => [] });
+    const agy = new AgyLooseSource("/tmp/no-such-agy.db");
+    const svc = new LooseSessionService({ sources: { claude, agy }, sessions: { start: () => { throw new Error("no"); } } });
+    const infos = await svc.runtimes();
+    expect(infos.map((i) => [i.runtime, i.name, i.canFork])).toEqual([
+      ["claude", "Claude Code", true],
+      ["agy", "Antigravity", false],
+    ]);
+    expect(infos[0]!.searched[0]).toEndWith("/projects");
+    expect(infos[1]!.searched).toEqual(["/tmp/no-such-agy.db"]);
+    expect(await new LooseSessionService({ sources: {}, sessions: { start: () => { throw new Error("no"); } } }).runtimes()).toEqual([]);
+  });
+
   test("SessionService.start rechaza resumeId y fork en personas normales", async () => {
     current = await startTestHub();
     expect(() =>

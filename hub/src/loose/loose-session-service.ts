@@ -1,5 +1,5 @@
 import { LOOSE_RUNTIME_NAMES, loosePersonaId } from "../personas/loose-personas.ts";
-import type { Actor, LooseContinueMode, LooseHistory, LooseRuntime, LooseSession, SessionSummary } from "../protocol/index.ts";
+import type { Actor, LooseContinueMode, LooseHistory, LooseRuntime, LooseRuntimeInfo, LooseSession, SessionSummary } from "../protocol/index.ts";
 import { DomainError } from "../shared/domain-error.ts";
 import type { LooseSource } from "./loose-source.ts";
 
@@ -23,6 +23,18 @@ const HUMAN: Actor = { kind: "human" };
  */
 export class LooseSessionService {
   constructor(private readonly d: LooseSessionServiceDeps) {}
+
+  async runtimes(): Promise<LooseRuntimeInfo[]> {
+    const entries = Object.entries(this.d.sources) as [LooseRuntime, LooseSource | undefined][];
+    return Promise.all(
+      entries.filter((e): e is [LooseRuntime, LooseSource] => !!e[1]).map(async ([runtime, source]) => ({
+        runtime,
+        name: LOOSE_RUNTIME_NAMES[runtime],
+        canFork: source.canFork,
+        searched: await source.searched().catch(() => []),
+      })),
+    );
+  }
 
   async list(input: { runtime?: LooseRuntime; limit?: number } = {}): Promise<LooseSession[]> {
     const selected = input.runtime ? [this.d.sources[input.runtime]].filter(isDefined) : Object.values(this.d.sources).filter(isDefined);

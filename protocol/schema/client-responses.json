@@ -1,5 +1,5 @@
 {
-  "protocolVersion": "0.27.0",
+  "protocolVersion": "0.28.0",
   "responses": {
     "hello": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -11568,6 +11568,42 @@
       "type": "object",
       "properties": {},
       "additionalProperties": false
+    },
+    "loose.runtimes": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "runtime": {
+            "type": "string",
+            "enum": [
+              "claude",
+              "opencode",
+              "agy"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "canFork": {
+            "type": "boolean"
+          },
+          "searched": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "runtime",
+          "name",
+          "canFork",
+          "searched"
+        ],
+        "additionalProperties": false
+      }
     },
     "loose.list": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",

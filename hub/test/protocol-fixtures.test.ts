@@ -32,6 +32,7 @@ describe("protocol/examples", () => {
     ["browser-state.json", ClientResponses["browser.open"]],
     ["browser-frame.json", HubMessages["browser.frame"]],
     ["artifacts.json", ClientResponses["artifacts.list"]],
+    ["loose-runtimes.json", ClientResponses["loose.runtimes"]],
     ["loose-sessions.json", ClientResponses["loose.list"]],
     ["loose-history.json", ClientResponses["loose.history"]],
   ] as const)("%s cumple el esquema", (file, schema) => {
