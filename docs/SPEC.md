@@ -307,6 +307,7 @@ potion/
 
 | Prioridad | Tarea | Dónde |
 |---|---|---|
+| 🟠 **Importante** | **Los debates tienen que servir para algo.** Hoy son personas discutiendo hasta que pasan o se acaban los turnos (0021); verlas debatir no basta. Un debate empieza con un **objetivo** y termina con un **resultado** que se pueda usar. Ejemplos: «elegir entre A y B», con la opción ganadora y sus motivos; un borrador de decisión para `docs/decisions/`; tarjetas nuevas en el tablero con lo acordado; una lista de riesgos o de preguntas abiertas. Al cerrarlo, alguien (el coordinador o una persona que haga de moderadora) redacta ese resultado, y tú lo apruebas o lo descartas, como una propuesta de memoria. | docs/decisions/0021; contrato pendiente en `docs/features/` |
 | 🔴 **URGENTE — muy importante** | **Sombreros por rol en las mascotas.** Cada rol lleva el suyo: coordinador, gorra de capitán; worker, casco de obra; verificador, gorra de detective; revisor, birrete. Después: que cada persona elija su sombrero en el editor (`hat` en `persona.yaml`) y que se le caiga al recibir un golpe en las peleas. | PR #19, docs/decisions/0023 |
 
 ## 21. Preguntas abiertas
