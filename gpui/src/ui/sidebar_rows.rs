@@ -8,7 +8,7 @@ use crate::ui::icons::icon;
 use crate::ui::kit::{icon_button, list_row, pill, row_text, section_label, Density, IconFill, PillSize, Tone};
 use crate::ui::sessions::loose::runtime_badge;
 use gpui_kit::base::ObservedElement;
-use crate::ui::mascot::{persona_mascot, mascot_for};
+use crate::ui::mascot::{animated_persona_mascot, mascot_for, MascotState};
 use crate::ui::sidebar_state::{debate_subtitle, role_label, session_label, session_state_label, PersonaGroup};
 use gpui_kit::{
     div, px, AnyElement, ClickEvent, Div, ElementId, FontWeight, IntoElement, ParentElement, Stateful,
@@ -66,6 +66,7 @@ pub fn persona_row(
     ix: usize,
     g: &PersonaGroup,
     model: String,
+    headline: MascotState,
     open: bool,
     dark: bool,
     c: PotionColors,
@@ -75,11 +76,10 @@ pub fn persona_row(
     let p = g.persona;
     let latest = g.sessions.first();
     let subtitle = latest.map_or_else(|| tr("No sessions yet").to_string(), |s| session_label(&s.title));
-    let headline = g.sessions.iter().map(|s| s.state).find(|s| s.is_busy());
     sidebar_row(("persona_row", ix), Density::Media, false, c)
         .pr(px(4.0))
         .on_click(on_toggle)
-        .child(persona_mascot(p, 36.0, dark, headline))
+        .child(animated_persona_mascot(format!("sidebar_persona:{}", p.id), p, 36.0, dark, headline))
         .child(row_text(
             div()
                 .flex()

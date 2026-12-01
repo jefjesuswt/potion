@@ -7,7 +7,7 @@ use crate::theme::{theme_colors, PotionColors};
 use crate::ui::debates::DebateHost;
 use crate::ui::kit::{agent_bubble, card, composer_shell, icon_button, page_column, page_header, page_scroll, pill, pill_button, section_label, user_bubble, IconFill, PillSize, PillVariant, Tone, FORM_WIDTH};
 use crate::ui::markdown::markdown;
-use crate::ui::mascot::{mascot_look, MascotLook, MascotState};
+use crate::ui::mascot::{animated_mascot_for, mascot_look, MascotLook, MascotState};
 use crate::ui::sidebar_state::debate_end_label;
 use gpui_kit::base::Disableable;
 use gpui_kit::component::input::Input;
@@ -34,7 +34,13 @@ fn stage(d: &Debate, personas: &[PersonaSummary], dark: bool, c: PotionColors) -
             .flex_col()
             .items_center()
             .gap(px(6.0))
-            .child(mascot_look(&MascotLook::of(p), 56.0, dark, if active { MascotState::Running } else { MascotState::Idle }))
+            .child(animated_mascot_for(
+                format!("debate_stage:{}:{id}", d.id),
+                p,
+                56.0,
+                dark,
+                if active { MascotState::Thinking } else { MascotState::Idle },
+            ))
             .child(Label::new(p.map_or(id.clone(), |p| p.name.clone())).text_color(if active { c.info } else { c.muted }).when(active, |l| l.font_weight(FontWeight::MEDIUM)))
     }))
 }
@@ -106,7 +112,7 @@ pub fn render_debate_room<V: DebateHost>(host: &V, d: &Debate, personas: &[Perso
                 .flex()
                 .items_center()
                 .gap(px(10.0))
-                .child(mascot_look(&MascotLook::of(Some(p)), 32.0, dark, MascotState::Running))
+                .child(animated_mascot_for(format!("debate_thinking:{}", d.id), Some(p), 32.0, dark, MascotState::Thinking))
                 .child(Label::new(fill(tr("{} is thinking…"), &[&p.name])).text_color(c.muted))
                 .into_any_element(),
         ),

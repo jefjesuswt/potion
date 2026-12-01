@@ -1,7 +1,7 @@
 //! Light, dark or follow the system (Compose `ThemeMode`), saved like the language in `<config>/theme`.
 use gpui_kit::WindowAppearance;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU8, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 use std::sync::OnceLock;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -50,6 +50,44 @@ impl ThemePref {
 
 static PREF: AtomicU8 = AtomicU8::new(0);
 static STORE: OnceLock<PathBuf> = OnceLock::new();
+static REDUCE_MOTION: AtomicBool = AtomicBool::new(false);
+static REDUCE_MOTION_STORE: OnceLock<PathBuf> = OnceLock::new();
+
+#[cfg(test)]
+std::thread_local! {
+    static TEST_REDUCE_MOTION: std::cell::Cell<Option<bool>> = const { std::cell::Cell::new(None) };
+}
+
+pub fn reduce_motion() -> bool {
+    #[cfg(test)]
+    if let Some(v) = TEST_REDUCE_MOTION.with(|c| c.get()) {
+        return v;
+    }
+    REDUCE_MOTION.load(Ordering::Relaxed)
+}
+
+pub fn set_reduce_motion(reduced: bool) {
+    #[cfg(test)]
+    {
+        TEST_REDUCE_MOTION.with(|c| c.set(Some(reduced)));
+        return;
+    }
+    #[cfg(not(test))]
+    {
+        REDUCE_MOTION.store(reduced, Ordering::Relaxed);
+        if let Some(path) = REDUCE_MOTION_STORE.get() {
+            let _ = std::fs::write(path, if reduced { "1" } else { "0" });
+        }
+    }
+}
+
+pub fn load_reduce_motion(path: &Path) {
+    let saved = std::fs::read_to_string(path)
+        .map(|s| matches!(s.trim(), "1" | "true" | "on"))
+        .unwrap_or(false);
+    let _ = REDUCE_MOTION_STORE.set(path.to_path_buf());
+    REDUCE_MOTION.store(saved, Ordering::Relaxed);
+}
 
 pub fn current() -> ThemePref {
     ThemePref::ALL[PREF.load(Ordering::Relaxed) as usize]

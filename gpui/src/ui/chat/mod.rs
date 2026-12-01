@@ -34,6 +34,7 @@ use crate::protocol::plan::PlanReview;
 use crate::protocol::workspace::WorkspaceChanges;
 use crate::ui::plan::card::render_plan_card;
 use crate::ui::plan::PlanHost;
+use crate::state::session_activity::SessionActivity;
 use crate::state::transcript::Transcript;
 use gpui_kit::{div, px, Context, IntoElement, ParentElement, Styled};
 
@@ -63,6 +64,7 @@ pub fn render_chat_area<V: ChatHost>(
     session: Option<&SessionSummary>,
     persona: Option<&PersonaSummary>,
     transcript: Option<&Transcript>,
+    activity: Option<SessionActivity>,
     permissions: &[PermissionRequest],
     plan: Option<&PlanReview>,
     questions: questions::QuestionCards,
@@ -112,6 +114,7 @@ pub fn render_chat_area<V: ChatHost>(
             session,
             persona,
             transcript,
+            activity,
             permissions,
             questions,
             dark,

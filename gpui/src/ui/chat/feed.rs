@@ -1,8 +1,9 @@
 use super::stick_to_bottom::{render_jump_to_latest, StickToBottom};
 use crate::i18n::tr;
-use crate::protocol::models::{PermissionDecision, PermissionRequest, SessionState, SessionSummary};
+use crate::protocol::models::{PermissionDecision, PermissionRequest, SessionSummary};
 use crate::protocol::persona::PersonaSummary;
 use crate::protocol::session::{TurnOutcome, UserMessageMode};
+use crate::state::session_activity::SessionActivity;
 use crate::state::transcript::{Transcript, TranscriptItem};
 use crate::theme::theme_colors;
 use crate::ui::kit::{
@@ -10,8 +11,9 @@ use crate::ui::kit::{
     PillVariant, Tone, READING_WIDTH,
 };
 use crate::ui::markdown::markdown;
-use crate::ui::mascot::mascot_for;
+use crate::ui::mascot::{animated_mascot_for, MascotState};
 use crate::ui::request_card::RequestCard;
+use gpui_kit::base::TestSupportExt;
 use gpui_kit::component::label::Label;
 use gpui_kit::component::Sizable;
 use gpui_kit::prelude::FluentBuilder;
@@ -42,6 +44,7 @@ pub fn render_chat_feed<V: ChatFeedHost>(
     session: Option<&SessionSummary>,
     persona: Option<&PersonaSummary>,
     transcript: Option<&Transcript>,
+    activity: Option<SessionActivity>,
     permissions: &[PermissionRequest],
     mut questions: super::questions::QuestionCards,
     dark: bool,
@@ -82,7 +85,16 @@ pub fn render_chat_feed<V: ChatFeedHost>(
                 _ => render_item(host, idx, item, is_busy, turn_ended_after, dark, cx),
             }
         }))
-        .children(questions.into_trailing()));
+        .children(questions.into_trailing())
+        .children(activity.filter(|a| matches!(a, SessionActivity::Thinking | SessionActivity::Starting)).map(|act| {
+            let key = format!("chat_thinking:{}", session.map_or("draft", |s| s.id.as_str()));
+            div()
+                .id("chat_thinking_row")
+                .w_full().flex().items_center().gap(px(10.0)).py(px(4.0))
+                .child(animated_mascot_for(key, persona, 28.0, dark, MascotState::from_activity(act)))
+                .child(Label::new(crate::i18n::fill(tr("{} is thinking…"), &[persona_name])).text_color(c.muted))
+                .test_support()
+        })));
 
     let feed_wrap = div()
         .relative().flex_1().min_h_0().flex().flex_col()
@@ -275,7 +287,7 @@ fn render_permission<V: ChatFeedHost>(
         view.on_respond_permission(rid_deny.clone(), PermissionDecision::Deny, false, cx);
     }));
     let mut card = RequestCard::new(format!("permission_card_{}", p.request_id), title, true)
-        .leading(mascot_for(persona, 36.0, dark, Some(SessionState::WaitingPermission)))
+        .leading(animated_mascot_for(format!("perm_mascot:{}", p.request_id), persona, 36.0, dark, MascotState::WaitingPermission))
         .body(body)
         .action(allow);
     if p.can_remember {
