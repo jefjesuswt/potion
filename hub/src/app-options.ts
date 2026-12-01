@@ -3,7 +3,9 @@ import type { Screenshot } from "./artifacts/artifact-thumbnails.ts";
 import type { Cdp } from "./browser/cdp-client.ts";
 import type { LaunchChromium } from "./browser/chromium-process.ts";
 import type { Spawn } from "./gates/gate-runner.ts";
+import type { LooseSource } from "./loose/loose-source.ts";
 import type { PlanFiles } from "./plans/plan-files.ts";
+import type { LooseRuntime } from "./protocol/index.ts";
 import type { PushDetail } from "./push/push-dispatcher.ts";
 import type { PushNotifier } from "./push/push-notifier.ts";
 import type { AgentRuntime } from "./runtime/agent-runtime.ts";
@@ -51,6 +53,10 @@ export type HubOptions = {
   runtime: AgentRuntime;
   /** Otros runtimes por nombre, p. ej. { opencode }. */
   extraRuntimes?: Record<string, AgentRuntime>;
+  /** Binario de opencode para descubrir sesiones sueltas (`opencode session list`/`export`). */
+  opencodeExecutable?: string;
+  /** Solo tests: fuentes de sesiones sueltas por runtime (sin tocar ~/.claude, ~/.gemini ni opencode real). */
+  looseSources?: Partial<Record<LooseRuntime, LooseSource>>;
   tokens: TokenStore;
   memoryProbe?: MemoryProbe;
   /** Plazos ajustables; solo los tests los cambian. */

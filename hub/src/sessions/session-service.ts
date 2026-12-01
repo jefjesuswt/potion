@@ -13,9 +13,10 @@ import type { SessionEventRecorder } from "./session-event-recorder.ts";
 import { toSummary } from "./session-queries.ts";
 import type { Admission, SessionScheduler } from "./session-scheduler.ts";
 import type { SessionStatus } from "./session-status.ts";
-import type { LaunchSpecBuilder } from "./launch-spec.ts";
+import { settingsFor, titleFrom, type LaunchSpecBuilder, type ResumeOptions } from "./launch-spec.ts";
 
 export { SessionError } from "./session-error.ts";
+export { settingsFor, titleFrom } from "./launch-spec.ts";
 
 const DEFAULT_INTERRUPT_TURN_END_TIMEOUT_MS = 5_000;
 const HUMAN: Actor = { kind: "human" };
@@ -45,6 +46,8 @@ export type SessionServiceDeps = {
  */
 export class SessionService {
   private readonly live = new Map<string, LiveSession>();
+  /** Fork pendiente cuando una sesión suelta se pausa antes de emitir su id de copia. */
+  private readonly pendingFork = new Map<string, ResumeOptions>();
   private readonly newId: () => string;
   private readonly now: () => number;
 
@@ -53,9 +56,16 @@ export class SessionService {
     this.now = d.now ?? Date.now;
   }
 
-  /** Si la lanza una sesión (el coordinador), queda como su hija. */
-  start(input: { personaId: string; projectDir?: string; title?: string; text?: string } & Partial<SessionSettings>, actor: Actor = HUMAN): SessionSummary {
+  /** Si la lanza una sesión (el coordinador), queda como su hija. `resumeId`/`fork` son solo para personas sueltas. */
+  start(
+    input: { personaId: string; projectDir?: string; title?: string; text?: string; resumeId?: string; fork?: boolean } & Partial<SessionSettings>,
+    actor: Actor = HUMAN,
+  ): SessionSummary {
     const persona = this.requirePersona(input.personaId);
+    if ((input.resumeId || input.fork) && !persona.loose) {
+      throw new SessionError("invalid", "resumeId and fork are only supported for loose sessions.");
+    }
+    if (input.fork && !input.resumeId) throw new SessionError("invalid", "fork requires resumeId.");
     const projectDir = input.projectDir ?? this.chatsDir();
     if (!existsSync(projectDir) || !statSync(projectDir).isDirectory()) {
       throw new SessionError("invalid", `Project folder not found: ${projectDir}`);
@@ -66,18 +76,22 @@ export class SessionService {
     const record: SessionRecord = {
       id: this.newId(),
       personaId: persona.id,
+      kind: persona.loose ? "loose" : "persona",
+      runtime: persona.runtime,
       projectDir,
       title: input.title?.trim() || `${persona.name} · ${titleFrom(input.text) || (input.projectDir ? basename(projectDir) : "chat")}`,
       state: admission.ok ? "starting" : "queued",
-      runtimeSessionId: null,
+      runtimeSessionId: input.resumeId && !input.fork ? input.resumeId : null,
       parentSessionId: actor.kind === "session" ? actor.sessionId : null,
       ...settingsFor(persona, input),
       createdAt: now,
       updatedAt: now,
     };
+    const resume = input.resumeId ? { resumeId: input.resumeId, fork: input.fork } : undefined;
+    if (resume?.fork) this.pendingFork.set(record.id, resume);
     this.d.sessions.insert(record, !input.title?.trim());
-    if (admission.ok) this.begin(record, persona, input.text);
-    else this.d.scheduler.enqueue({ sessionId: record.id, runtime: persona.runtime, text: input.text }, record.title, admission.reason);
+    if (admission.ok) this.begin(record, persona, input.text, resume);
+    else this.d.scheduler.enqueue({ sessionId: record.id, runtime: persona.runtime, text: input.text, ...resume }, record.title, admission.reason);
     return toSummary(this.requireRecord(record.id));
   }
 
@@ -174,8 +188,8 @@ export class SessionService {
 
   // ---- internos ----
 
-  private begin(record: SessionRecord, persona: Persona, text?: string): void {
-    this.launch(record, persona);
+  private begin(record: SessionRecord, persona: Persona, text?: string, resume?: ResumeOptions): void {
+    this.launch(record, persona, resume);
     if (text) this.send(record.id, text, "steer");
     else this.d.status.signal(record.id, "ready");
   }
@@ -197,17 +211,18 @@ export class SessionService {
       try {
         const persona = this.requirePersona(record.personaId);
         this.d.status.signal(record.id, "dequeued");
-        this.begin({ ...record, state: "starting" }, persona, next.text);
+        const resume = next.resumeId ? { resumeId: next.resumeId, fork: next.fork } : undefined;
+        this.begin({ ...record, state: "starting" }, persona, next.text, resume);
       } catch (err) {
         this.failToStart(record.id, "No pude arrancar la sesión encolada", err);
       }
     }
   }
 
-  private launch(record: SessionRecord, persona: Persona): LiveSession {
+  private launch(record: SessionRecord, persona: Persona, resume?: ResumeOptions): LiveSession {
     const runtime = this.d.runtimes.get(persona.runtime);
     const agent = runtime.start(
-      this.d.specs.build(record, persona, runtime.capabilities),
+      this.d.specs.build(record, persona, runtime.capabilities, resume),
       this.d.bridge.callbacks(record.id, persona.id, {
         onTurnEnd: () => {
           this.live.get(record.id)?.turnEnded();
@@ -229,8 +244,9 @@ export class SessionService {
     const persona = this.requirePersona(record.personaId);
     if (!this.admitPausingIdle(persona).ok) this.d.scheduler.requireSlot(this.liveCountFor(persona.runtime), persona.runtime);
     this.d.status.signal(sessionId, "resumed");
+    const pending = record.runtimeSessionId ? (this.pendingFork.delete(sessionId), undefined) : this.pendingFork.get(sessionId);
     try {
-      return this.launch(record, persona);
+      return this.launch(record, persona, pending);
     } catch (err) {
       this.failToStart(sessionId, "No pude reanudar la sesión", err);
       throw new SessionError("not_live", `Couldn't resume the session: ${(err as Error).message}`);
@@ -312,20 +328,4 @@ export class SessionService {
     if (!record) throw new SessionError("not_found", `Session "${id}" not found.`);
     return record;
   }
-}
-
-/** Título de sesión a partir del primer mensaje, como hace Claude: la primera línea, recortada. */
-export function titleFrom(text?: string): string | undefined {
-  const line = text?.trim().split("\n")[0]?.trim();
-  if (!line) return undefined;
-  return line.length <= 48 ? line : line.slice(0, 47).trimEnd() + "…";
-}
-
-/** Ajustes de una sesión nueva: los indicados al crearla y, para el resto, los de la persona. */
-export function settingsFor(persona: Persona, input: Partial<SessionSettings> = {}): SessionSettings {
-  return {
-    model: input.model ?? persona.model,
-    effort: input.effort !== undefined ? input.effort : (persona.effort ?? null),
-    permissionMode: input.permissionMode ?? persona.permissionMode,
-  };
 }

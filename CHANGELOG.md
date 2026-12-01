@@ -11,6 +11,7 @@ Todos los cambios que notan los usuarios de Potion. Formato [Keep a Changelog](h
 
 ### Added
 - **Mascotas animadas en GPUI:** motor de animación vectorial nativo con reloj compartido por ventana y culling fuera de pantalla, respiración, parpadeo, mirada 2D, 6 gestos variados en reposo, los 9 estados de Compose más Thinking, Writing y Working (`reading`/`editing`/`running`) conectados a la barra lateral, cabecera del chat y fila «X is thinking…», con ajuste «Reduce motion» (`reduce_motion_toggle`) en Ajustes → General.
+- **Sesiones sueltas en el hub (decisión 0046, fase 1).** Personas implícitas por runtime instalado (`loose-claude`, `loose-opencode`, `loose-agy`) sin alma, memoria ni rol; fuentes de solo lectura para Claude Code (Agent SDK), opencode (carpetas recientes + `session export`) y Antigravity (`conversation_summaries.db` en `readonly`); peticiones `loose.list`, `loose.history` y `loose.continue` (`fork` en Claude y opencode, `here` en agy) y `kind`/`runtime` en `SessionSummary` (protocolo 0.27.0).
 - **Verificación real para agentes (decisión 0045).**
   - GPUI tiene un puerto de control opcional (feature `control` y CLI `potion-ctl`): lista los elementos por test tag, pulsa, escribe y espera dentro de la ventana, sin tocar el cursor ni el foco del sistema. No va en el paquete de release.
   - Skills `verify-potion-desktop` (pantalla oculta y puerto de control) y `verify-potion-android` (hub aislado, emparejado por PIN y pulsaciones por test tag), generadas con `create-verification-skill` de pstack. Sustituyen a `control-desktop` y `control-android`.
@@ -38,6 +39,7 @@ Todos los cambios que notan los usuarios de Potion. Formato [Keep a Changelog](h
 - GPUI: el estado de la conexión ya no sale bajo el pie «Menu»; sale en el aviso sobre el contenido (sin emparejar, sin hub o token rechazado).
 
 ### Fixed
+- opencode 2.x: el runtime ya no pasa `--dir`, `--variant` ni `--command`, que la 2.x quitó y hacían fallar todo turno (Rex incluido). Detecta la versión instalada y sigue funcionando con la 1.x.
 - `invariants` ya no da un falso rojo de versión en un checkout de Windows con CRLF (`core.autocrlf`), y `version.ts set` conserva los fines de línea.
 - La vista previa de un artefacto se escribe a un temporal y se renombra: ya no se puede leer un PNG a medias.
 - GPUI compila y pasa sus tests en Windows (el binario del hub se busca sin el bit de ejecución de Unix, y la regla de tipografía reconoce rutas con `\`).

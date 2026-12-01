@@ -12,6 +12,7 @@ import { MemoryMessages } from "./memory.ts";
 import { PlanMessages } from "./plan.ts";
 import { QuestionMessages } from "./questions.ts";
 import { SearchMessages } from "./search.ts";
+import { LooseMessages } from "./loose.ts";
 
 /** Mensajes app → hub. Cada uno va en un sobre `{ type, id, payload }` y se responde con `ack` o `error`. */
 export const ClientMessages = {
@@ -147,6 +148,7 @@ export const ClientMessages = {
   ...QuestionMessages,
   ...BrowserMessages,
   ...SearchMessages,
+  ...LooseMessages,
 } as const;
 
 export type ClientMessageType = keyof typeof ClientMessages;

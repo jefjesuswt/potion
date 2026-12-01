@@ -8,6 +8,7 @@ import { PersonaProfile, UserProfile } from "./persona-config.ts";
 import { BackgroundTask, TaskOutput, TerminalInfo } from "./terminal.ts";
 import { BrowserResponses } from "./browser.ts";
 import { SearchResponses } from "./search.ts";
+import { LooseResponses } from "./loose.ts";
 import { EvalResult } from "./eval.ts";
 import { Routine, RoutineRun } from "./routine.ts";
 import { MemoryProposal } from "./memory.ts";
@@ -99,6 +100,7 @@ export const ClientResponses = {
   "questions.answer": QuestionSet,
   ...BrowserResponses,
   ...SearchResponses,
+  ...LooseResponses,
 } as const satisfies Record<ClientMessageType, z.ZodType>;
 
 export type ClientResponse<T extends ClientMessageType> = z.infer<(typeof ClientResponses)[T]>;
