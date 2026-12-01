@@ -10,6 +10,7 @@ Todos los cambios que notan los usuarios de Potion. Formato [Keep a Changelog](h
 ## [Unreleased]
 
 ### Added
+- **Sesiones sueltas en Android/Compose (0046, fase 1).** Protocolo `loose.*` y repositorio en `app/shared`; sección «Sessions» en portada móvil y barra lateral con filtros por runtime instalado, recarga no bloqueante y estado vacío con rutas buscadas; lectura de historial con el render del chat, aviso de vista previa parcial, «Continue in a copy» (cabecera `Copy of …`) y aviso + «Continue here» / «Just read» cuando el runtime no permite copia; «New session» en el menú «+» reutilizando el selector de entornos; e insignia del runtime para sesiones `kind: "loose"` en la lista de conversaciones.
 - **Sesiones sueltas, pantallas (0046, fase 1).** Petición `loose.runtimes` (runtimes instalados, si copian y dónde mira cada uno, para filtros, «New session» y el estado vacío; protocolo 0.28.0).
 - **Sesiones sueltas en el hub (decisión 0046, fase 1).** Personas implícitas por runtime instalado (`loose-claude`, `loose-opencode`, `loose-agy`) sin alma, memoria ni rol; fuentes de solo lectura para Claude Code (Agent SDK), opencode (carpetas recientes + `session export`) y Antigravity (`conversation_summaries.db` en `readonly`); peticiones `loose.list`, `loose.history` y `loose.continue` (`fork` en Claude y opencode, `here` en agy) y `kind`/`runtime` en `SessionSummary` (protocolo 0.27.0).
 - **Verificación real para agentes (decisión 0045).**

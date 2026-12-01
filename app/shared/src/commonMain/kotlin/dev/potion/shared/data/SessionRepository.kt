@@ -50,8 +50,13 @@ class SessionRepository(private val api: HubApi, scope: CoroutineScope) {
             Requests.SessionStart,
             SessionStartPayload(personaId, projectDir, title, text?.takeIf { it.isNotBlank() }, settings?.model, settings?.effort, settings?.permissionMode),
         )
-        _sessions.update { list -> (listOf(s) + list.filter { it.id != s.id }).sortedByRecent() }
+        upsert(s)
         return s
+    }
+
+    /** Inserta o actualiza una sesión ya creada en el hub (p. ej. tras `loose.continue`). */
+    fun upsert(s: SessionSummary) {
+        _sessions.update { list -> (listOf(s) + list.filter { it.id != s.id }).sortedByRecent() }
     }
 
     /** Cambia modelo, esfuerzo o modo; si la sesión está viva, el hub lo aplica en el acto. */

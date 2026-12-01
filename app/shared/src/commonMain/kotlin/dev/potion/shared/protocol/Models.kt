@@ -116,6 +116,12 @@ data class UsageWindow(val tokens: Long = 0, val costUsd: Double = 0.0)
 data class RuntimeUsage(val fiveHour: UsageWindow, val sevenDay: UsageWindow)
 
 @Serializable
+enum class SessionKind {
+    @SerialName("persona") Persona,
+    @SerialName("loose") Loose,
+}
+
+@Serializable
 data class SessionSummary(
     val id: String,
     val personaId: String,
@@ -130,8 +136,14 @@ data class SessionSummary(
     val permissionMode: PermissionMode = PermissionMode.Default,
     val createdAt: Long,
     val updatedAt: Long,
+    /** "persona" (por defecto) o "loose" (sesión suelta sin persona). */
+    val kind: SessionKind? = null,
+    /** Runtime de la sesión ("claude", "opencode", "agy"). */
+    val runtime: String? = null,
 ) {
     val settings: SessionSettings get() = SessionSettings(model, effort, permissionMode)
+    val isLoose: Boolean get() = kind == SessionKind.Loose || personaId.startsWith("loose-")
+    val effectiveRuntime: String? get() = runtime ?: personaId.removePrefix("loose-").takeIf { personaId.startsWith("loose-") }
 }
 
 @Serializable
