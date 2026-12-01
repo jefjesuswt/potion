@@ -57,6 +57,7 @@ export class OpencodeRuntime implements AgentRuntime {
   start(spec: RuntimeStartSpec, cb: RuntimeCallbacks): AgentSession {
     let settings = spec.settings;
     let runtimeSessionId = spec.resumeId;
+    let forkPending = Boolean(spec.resumeId && spec.fork);
     let firstTurn = !spec.resumeId;
     let current: { proc: OpencodeProcess; interrupted: boolean } | null = null;
     const pending: string[] = [];
@@ -73,7 +74,7 @@ export class OpencodeRuntime implements AgentRuntime {
       spec.projectDir,
       ...settingsArgs(settings, spec.persona.agent),
       // Sin --title: opencode genera el título de la sesión, y el hub lo recoge (sessionTitle).
-      ...(runtimeSessionId ? ["-s", runtimeSessionId] : []),
+      ...(runtimeSessionId ? (forkPending ? ["--session", runtimeSessionId, "--fork"] : ["-s", runtimeSessionId]) : []),
     ];
 
     const runTurn = async (text: string) => {
@@ -81,13 +82,14 @@ export class OpencodeRuntime implements AgentRuntime {
       // `opencode run` no interpreta "/nombre": va como --command, y el resto, como sus argumentos.
       // ponytail: un comando en el primer turno no lleva las instrucciones de la persona; las lleva el siguiente mensaje.
       const slash = parseSlash(text);
-      const message = slash ? slash.args : firstTurn ? `${spec.systemPromptAppend}\n\n---\n\n${text}` : text;
+      const message = slash ? slash.args : firstTurn && spec.systemPromptAppend ? `${spec.systemPromptAppend}\n\n---\n\n${text}` : text;
       if (!slash) firstTurn = false;
       // El mensaje va por stdin: como argumento, en Windows unas comillas dentro rompen la línea de órdenes
       // (opencode es un .exe intermedio de bun) y el modelo recibe el texto mutilado.
       const turn = { proc: this.spawn(args(slash?.name), spec.projectDir, message), interrupted: false };
       current = turn;
-      const mapper = new OpencodeEventMapper(runtimeSessionId);
+      // Al copiar (--fork) aún no conocemos el id de la copia: el mapper debe informar el sessionID que devuelva opencode.
+      const mapper = new OpencodeEventMapper(forkPending ? undefined : runtimeSessionId);
       try {
         for await (const raw of turn.proc.lines) {
           const line = parseLine(raw);
@@ -95,6 +97,7 @@ export class OpencodeRuntime implements AgentRuntime {
           for (const item of mapper.map(line)) {
             if (item.type === "runtime_session_id") {
               runtimeSessionId = item.id;
+              forkPending = false;
               cb.onRuntimeSessionId(item.id);
             } else cb.onEvent(item.event);
           }
@@ -152,8 +155,7 @@ export class OpencodeRuntime implements AgentRuntime {
 export function settingsArgs(settings: SessionSettings, personaAgent?: string): string[] {
   const agent = settings.permissionMode === "plan" ? "plan" : personaAgent;
   return [
-    "-m",
-    settings.model,
+    ...(settings.model && settings.model !== "default" ? ["-m", settings.model] : []),
     ...(settings.effort ? ["--variant", settings.effort] : []),
     ...(agent ? ["--agent", agent] : []),
     ...(settings.permissionMode === "auto" ? ["--auto"] : []),

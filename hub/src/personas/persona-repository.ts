@@ -2,7 +2,8 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { join } from "node:path";
 import { DomainError } from "../shared/domain-error.ts";
 import { formatIssues } from "../shared/format-issues.ts";
-import { MEMORY_MAX, type PersonaProfile } from "../protocol/persona-config.ts";
+import { MEMORY_MAX, type LooseRuntime, type PersonaProfile } from "../protocol/index.ts";
+import { buildLoosePersona, isLoosePersonaId, looseRuntimeOf } from "./loose-personas.ts";
 import { PersonaConfig, type Persona } from "./persona.ts";
 
 /** persona.yaml ilegible, con esquema inválido o con un id que no coincide con su carpeta. */
@@ -21,6 +22,10 @@ export class PersonaRepository {
     private readonly personasDir: string,
     /** Se llama por cada persona que se omite de `list()` por estar mal formada. */
     private readonly onInvalid: (error: PersonaError) => void = (e) => console.warn(`[personas] omitida: ${e.message}`),
+    /** Runtimes instalados: habilita `loose-<runtime>` en `get()` (nunca en `list()`). */
+    private readonly installedRuntimes: () => Iterable<string> = () => [],
+    /** Modelo por defecto del usuario para una sesión suelta de ese runtime. */
+    private readonly defaultModel: (runtime: LooseRuntime) => string = () => "default",
   ) {}
 
   list(): Persona[] {
@@ -40,15 +45,23 @@ export class PersonaRepository {
   }
 
   get(id: string): Persona | null {
+    const looseRuntime = looseRuntimeOf(id);
+    if (looseRuntime) {
+      for (const rt of this.installedRuntimes()) {
+        if (rt === looseRuntime) return buildLoosePersona(looseRuntime, this.defaultModel(looseRuntime));
+      }
+      return null;
+    }
     if (!/^[a-z0-9-]+$/.test(id)) return null;
     return existsSync(join(this.personasDir, id, "persona.yaml")) ? this.load(id) : null;
   }
 
-  /** Perfil editable: persona.yaml más soul.md y MEMORY.md. */
+  /** Perfil editable: persona.yaml más soul.md y MEMORY.md. Las personas sueltas no se editan. */
   profile(id: string): PersonaProfile | null {
+    if (isLoosePersonaId(id)) return null;
     const p = this.get(id);
     if (!p) return null;
-    const { dir: _d, memoryDir: _m, soul, memoryIndex, ...config } = p;
+    const { dir: _d, memoryDir: _m, soul, memoryIndex, loose: _l, ...config } = p;
     return { ...config, soul, memory: memoryIndex };
   }
 
@@ -58,6 +71,9 @@ export class PersonaRepository {
    */
   save(profile: PersonaProfile, create: boolean): Persona {
     const { soul, memory, ...raw } = profile;
+    if (isLoosePersonaId(raw.id)) {
+      throw new PersonaError(`"${raw.id}" is reserved for loose sessions.`);
+    }
     if (memory.length > MEMORY_MAX) {
       throw new DomainError("memory_full", `MEMORY.md is full: ${MEMORY_MAX} characters max. Delete what's least useful.`);
     }

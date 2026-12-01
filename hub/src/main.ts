@@ -40,6 +40,7 @@ const shutdown = async () => {
 };
 const hub = createHub({
   ...config,
+  opencodeExecutable: opencode ?? undefined,
   runtime: new ClaudeRuntime({ executable, settingSources: ["user", "project", "local"] }),
   extraRuntimes,
   tokens,

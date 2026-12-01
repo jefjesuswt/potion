@@ -1,0 +1,30 @@
+[
+  {
+    "runtime": "claude",
+    "id": "cc-9f8e7d6c",
+    "title": "Fix OAuth callback timeout",
+    "projectDir": "/home/user/coding/potion",
+    "gitBranch": "fix/oauth-timeout",
+    "updatedAt": 1795351200000,
+    "createdAt": 1795348000000,
+    "canFork": true
+  },
+  {
+    "runtime": "opencode",
+    "id": "ses_oc_42",
+    "title": "Refactor SQLite queries",
+    "projectDir": "/home/user/coding/kitto",
+    "updatedAt": 1795349500000,
+    "createdAt": 1795347000000,
+    "canFork": true
+  },
+  {
+    "runtime": "agy",
+    "id": "conv-agy-7",
+    "title": "Investigate memory spike on Android",
+    "projectDir": "/home/user/coding/potion",
+    "updatedAt": 1795346000000,
+    "canFork": false,
+    "inUse": true
+  }
+]

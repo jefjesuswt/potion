@@ -25,6 +25,8 @@ export type RuntimeStartSpec = {
   systemPromptAppend: string;
   /** Id de sesión del propio runtime, para reanudar (`resume`). */
   resumeId?: string;
+  /** Con `resumeId`: crea una copia (fork) en el primer turno en vez de continuar sobre la original. */
+  fork?: boolean;
   /** Herramientas del runtime prohibidas además de las de la persona (p. ej. las del rol). */
   extraDeniedTools?: string[];
   /** Herramientas del hub que el agente puede usar. */

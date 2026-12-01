@@ -56,7 +56,7 @@ export class FakeRuntime implements AgentRuntime {
       },
     };
     this.sessions.push(s);
-    cb.onRuntimeSessionId(`runtime-${n}`);
+    cb.onRuntimeSessionId(spec.resumeId && !spec.fork ? spec.resumeId : `runtime-${n}`);
     return {
       send: (text, mode) => {
         s.sent.push({ text, mode });

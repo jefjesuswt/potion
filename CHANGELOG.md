@@ -10,6 +10,7 @@ Todos los cambios que notan los usuarios de Potion. Formato [Keep a Changelog](h
 ## [Unreleased]
 
 ### Added
+- **Sesiones sueltas en el hub (decisión 0046, fase 1).** Personas implícitas por runtime instalado (`loose-claude`, `loose-opencode`, `loose-agy`) sin alma, memoria ni rol; fuentes de solo lectura para Claude Code (Agent SDK), opencode (carpetas recientes + `session export`) y Antigravity (`conversation_summaries.db` en `readonly`); peticiones `loose.list`, `loose.history` y `loose.continue` (`fork` en Claude y opencode, `here` en agy) y `kind`/`runtime` en `SessionSummary` (protocolo 0.27.0).
 - **Verificación real para agentes (decisión 0045).**
   - GPUI tiene un puerto de control opcional (feature `control` y CLI `potion-ctl`): lista los elementos por test tag, pulsa, escribe y espera dentro de la ventana, sin tocar el cursor ni el foco del sistema. No va en el paquete de release.
   - Skills `verify-potion-desktop` (pantalla oculta y puerto de control) y `verify-potion-android` (hub aislado, emparejado por PIN y pulsaciones por test tag), generadas con `create-verification-skill` de pstack. Sustituyen a `control-desktop` y `control-android`.
