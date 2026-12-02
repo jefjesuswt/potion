@@ -1,0 +1,234 @@
+[
+  {
+    "id": "debate-choose-1",
+    "topic": "Local storage engine for hub state",
+    "goal": {
+      "kind": "choose",
+      "question": "Which local database should the hub use?",
+      "options": ["SQLite (bun:sqlite)", "JSON files on disk", "Embedded PostgreSQL"]
+    },
+    "personaIds": ["ada", "kai", "rex"],
+    "moderatorId": "ada",
+    "maxTurns": 12,
+    "sessionIds": {
+      "ada": "s-ada-1",
+      "kai": "s-kai-1",
+      "rex": "s-rex-1"
+    },
+    "turns": [
+      {
+        "personaId": "ada",
+        "round": 0,
+        "text": "SQLite gives us transactions and WAL with zero extra processes.",
+        "passed": false,
+        "at": 1764001000000
+      },
+      {
+        "personaId": "kai",
+        "round": 0,
+        "text": "Agree with SQLite; JSON files would risk partial writes under concurrent updates.",
+        "passed": false,
+        "at": 1764001010000
+      },
+      {
+        "personaId": "rex",
+        "round": 0,
+        "text": "No objections, SQLite fits a single-node local hub cleanly.",
+        "passed": false,
+        "at": 1764001020000
+      }
+    ],
+    "round": 0,
+    "speaking": null,
+    "status": "closed",
+    "endedBy": "coordinator",
+    "outcome": {
+      "status": "proposed",
+      "moderatorId": "ada",
+      "updatedAt": 1764001030000,
+      "draft": {
+        "winner": 0,
+        "reasons": [
+          "Bundled in Bun with zero external daemon to manage.",
+          "ACID transactions and WAL mode prevent partial-write corruption."
+        ],
+        "rejected": [
+          {
+            "option": "JSON files on disk",
+            "why": "No atomic multi-record updates and prone to race conditions."
+          },
+          {
+            "option": "Embedded PostgreSQL",
+            "why": "Too heavy in RAM and startup time for a local hub."
+          }
+        ]
+      }
+    },
+    "createdAt": 1764000990000,
+    "updatedAt": 1764001030000
+  },
+  {
+    "id": "debate-decision-1",
+    "topic": "How to store debate outcomes across restarts",
+    "goal": {
+      "kind": "decision",
+      "question": "Should debate outcomes live inside the debates table or a separate table?"
+    },
+    "personaIds": ["kai", "rex"],
+    "moderatorId": "rex",
+    "maxTurns": 10,
+    "sessionIds": {
+      "kai": "s-kai-2",
+      "rex": "s-rex-2"
+    },
+    "turns": [
+      {
+        "personaId": "kai",
+        "round": 0,
+        "text": "Each debate has at most one current outcome; storing it inside the Debate JSON keeps reads atomic.",
+        "passed": false,
+        "at": 1764002000000
+      },
+      {
+        "personaId": "rex",
+        "round": 0,
+        "text": "",
+        "passed": true,
+        "at": 1764002010000
+      }
+    ],
+    "round": 0,
+    "speaking": null,
+    "status": "closed",
+    "endedBy": "others_passed",
+    "outcome": {
+      "status": "proposed",
+      "moderatorId": "rex",
+      "updatedAt": 1764002020000,
+      "draft": {
+        "title": "Persist debate outcomes in DebateRepository",
+        "context": "Debates are already serialized as JSON in the debates SQLite table. Outcomes are 1:1 with debates and always loaded alongside them.",
+        "decision": "Store Debate.outcome inside the existing Debate JSON payload in DebateRepository, marking drafting outcomes as failed on hub restart.",
+        "consequences": [
+          "No schema migration needed for existing SQLite databases.",
+          "Pending proposals survive hub restarts automatically."
+        ]
+      }
+    },
+    "createdAt": 1764001990000,
+    "updatedAt": 1764002020000
+  },
+  {
+    "id": "debate-cards-1",
+    "topic": "Roll out goal-driven debates",
+    "goal": {
+      "kind": "cards",
+      "question": "What work is needed to ship goal-driven debates across hub and clients?"
+    },
+    "personaIds": ["ada", "kai"],
+    "moderatorId": "ada",
+    "maxTurns": 10,
+    "sessionIds": {
+      "ada": "s-ada-3",
+      "kai": "s-kai-3"
+    },
+    "turns": [
+      {
+        "personaId": "ada",
+        "round": 0,
+        "text": "Split into hub protocol/drafting first, then Android and GPUI screens.",
+        "passed": false,
+        "at": 1764003000000
+      },
+      {
+        "personaId": "kai",
+        "round": 0,
+        "text": "",
+        "passed": true,
+        "at": 1764003010000
+      }
+    ],
+    "round": 0,
+    "speaking": null,
+    "status": "closed",
+    "endedBy": "others_passed",
+    "outcome": {
+      "status": "proposed",
+      "moderatorId": "ada",
+      "updatedAt": 1764003020000,
+      "draft": {
+        "cards": [
+          {
+            "title": "Debate goal and outcome drafting in hub",
+            "body": "Add DebateGoal, moderator drafting with one validation retry, and outcome apply actions.\n\nAcceptance criteria:\n- All 4 goal kinds validate and draft JSON.\n- Decision writes docs/decisions/NNNN-<slug>.md without overwriting."
+          },
+          {
+            "title": "Debate outcome UI in GPUI and Android",
+            "body": "Render goal banner and outcome review card (Approve, Edit, Discard, Draft again).\n\nAcceptance criteria:\n- Matches all 10 states in docs/features/debates.md."
+          }
+        ]
+      }
+    },
+    "createdAt": 1764002990000,
+    "updatedAt": 1764003020000
+  },
+  {
+    "id": "debate-risks-1",
+    "topic": "Auto-writing decision files from debate outcomes",
+    "goal": {
+      "kind": "risks",
+      "question": "What can go wrong when approving a decision debate?"
+    },
+    "personaIds": ["kai", "rex"],
+    "moderatorId": "kai",
+    "maxTurns": 10,
+    "sessionIds": {
+      "kai": "s-kai-4",
+      "rex": "s-rex-4"
+    },
+    "turns": [
+      {
+        "personaId": "kai",
+        "round": 0,
+        "text": "The project folder might have been moved or deleted before approval.",
+        "passed": false,
+        "at": 1764004000000
+      },
+      {
+        "personaId": "rex",
+        "round": 0,
+        "text": "Also watch out for overwriting an existing ADR number if two debates approve back-to-back.",
+        "passed": false,
+        "at": 1764004010000
+      }
+    ],
+    "round": 0,
+    "speaking": null,
+    "status": "closed",
+    "endedBy": "max_turns",
+    "outcome": {
+      "status": "proposed",
+      "moderatorId": "kai",
+      "updatedAt": 1764004020000,
+      "draft": {
+        "items": [
+          {
+            "risk": "Project folder no longer exists when user clicks Approve",
+            "severity": "medium",
+            "mitigation": "Check directory existence before writing and keep outcome in proposed on error."
+          },
+          {
+            "risk": "Overwriting an existing decision file",
+            "severity": "high",
+            "mitigation": "Scan existing prefixes for the next 4-digit number and open with wx exclusive flag."
+          }
+        ],
+        "openQuestions": [
+          "Should decision drafts warn when the repo has uncommitted changes?"
+        ]
+      }
+    },
+    "createdAt": 1764003990000,
+    "updatedAt": 1764004020000
+  }
+]

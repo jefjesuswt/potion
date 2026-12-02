@@ -3,13 +3,15 @@ import { join } from "node:path";
 import { afterTurn, countPersonaTurns, readTurn, roundOrder } from "../src/debates/debate-rules.ts";
 import { DebateService } from "../src/debates/debate-service.ts";
 import { createHubBus } from "../src/hub-events.ts";
-import { DEBATE_HUMAN_ID, type Debate, type DebateTurn } from "../src/protocol/index.ts";
+import { DEBATE_HUMAN_ID, type Debate, type DebateGoal, type DebateTurn } from "../src/protocol/index.ts";
 import { openDatabase } from "../src/store/database.ts";
 import { DebateRepository } from "../src/store/debate-repository.ts";
 import { FakeRuntime } from "./fakes/fake-runtime.ts";
 import { startTestHub, tempHome } from "./fakes/fixtures.ts";
 
 const ids = ["ada", "kai", "rex"];
+const defaultGoal: DebateGoal = { kind: "choose", question: "¿Tabs o espacios?", options: ["Tabs", "Espacios"] };
+const risksGoal: DebateGoal = { kind: "risks", question: "¿Qué puede salir mal?" };
 const t = (personaId: string, round: number, passed = false): DebateTurn => ({ personaId, round, text: passed ? "" : "algo", passed, at: 0 });
 const state = (turns: DebateTurn[], round = 0, maxTurns = 50) => ({ personaIds: ids, maxTurns, round, turns });
 
@@ -70,7 +72,7 @@ describe("servicio de debates", () => {
       await Bun.sleep(0);
     };
 
-    const d = svc.open({ topic: "¿Tabs o espacios?", personaIds: ["ada", "kai"], maxTurns: 10 }, { kind: "human" });
+    const d = svc.open({ topic: "¿Tabs o espacios?", personaIds: ["ada", "kai"], maxTurns: 10, goal: defaultGoal }, { kind: "human" });
     expect(started[0]).toMatchObject({ personaId: "ada" });
     expect(started[0]!.text).toContain("Eres el coordinador");
 
@@ -87,14 +89,14 @@ describe("servicio de debates", () => {
 
     await reply("s-ada", "[PASS]");
     const last = changes.at(-1)!;
-    expect(last).toMatchObject({ id: d.id, status: "closed", endedBy: "others_passed", speaking: null });
+    expect(last).toMatchObject({ id: d.id, status: "closed", endedBy: "others_passed", speaking: null, outcome: { status: "drafting", moderatorId: "ada" } });
     expect(last.turns.map((x) => [x.personaId, x.round, x.passed])).toEqual([["ada", 0, false], ["kai", 0, false], ["kai", 1, false], ["ada", 1, true]]);
   });
 
   test("hacen falta dos personas que existan", () => {
     const svc = new DebateService({ sessions: { start: () => ({}) as never, send: () => {} }, members: () => [], bus: createHubBus() });
-    expect(() => svc.open({ topic: "x", personaIds: ["ada"], maxTurns: 5 }, { kind: "human" })).toThrow(/two personas/);
-    expect(() => svc.open({ topic: "x", personaIds: ["ada", "kai"], maxTurns: 5 }, { kind: "human" })).toThrow(/don't exist/);
+    expect(() => svc.open({ topic: "x", personaIds: ["ada"], maxTurns: 5, goal: risksGoal }, { kind: "human" })).toThrow(/two personas/);
+    expect(() => svc.open({ topic: "x", personaIds: ["ada", "kai"], maxTurns: 5, goal: risksGoal }, { kind: "human" })).toThrow(/don't exist/);
   });
 
   test("steer en marcha: todos los participantes (incluido quien estaba hablando) reciben la intervención en su siguiente turno y no gasta maxTurns", async () => {
@@ -117,7 +119,7 @@ describe("servicio de debates", () => {
       await Bun.sleep(0);
     };
 
-    svc.open({ topic: "SQLite vs Postgres", personaIds: ["ada", "kai"], maxTurns: 4 }, { kind: "human" });
+    svc.open({ topic: "SQLite vs Postgres", personaIds: ["ada", "kai"], maxTurns: 4, goal: risksGoal }, { kind: "human" });
     await reply("s-ada", "SQLite es más simple.");
     // Ahora está pensando Kai; el usuario interviene a mitad del turno de Kai.
     const steered = svc.steer("d-steer", "Fijaos en el rendimiento con WAL.", { kind: "human" });
@@ -157,7 +159,7 @@ describe("servicio de debates", () => {
       await Bun.sleep(0);
     };
 
-    svc.open({ topic: "Tema", personaIds: ["ada", "kai"], maxTurns: 2 }, { kind: "human" });
+    svc.open({ topic: "Tema", personaIds: ["ada", "kai"], maxTurns: 2, goal: risksGoal }, { kind: "human" });
     await reply("s-ada", "Uno.");
     await reply("s-kai", "Dos.");
     expect(svc.list()[0]).toMatchObject({ status: "closed", endedBy: "max_turns" });
@@ -173,7 +175,7 @@ describe("servicio de debates", () => {
     const dirs = tempHome();
     const dbPath = join(dirs.home, "hub.sqlite");
     const first = await startTestHub({ reuse: { dbPath, dirs }, extraRuntimes: { opencode: new FakeRuntime() } });
-    const opened = (await first.client.request("debate.start", { topic: "Persistencia", personaIds: ["kai", "rex"], maxTurns: 6 })) as Debate;
+    const opened = (await first.client.request("debate.start", { topic: "Persistencia", personaIds: ["kai", "rex"], maxTurns: 6, goal: risksGoal })) as Debate;
     first.runtime.last.reply("Primer argumento.");
     await first.client.waitFor("debate.changed", (d) => d.turns.length === 1);
     first.client.close();
@@ -201,7 +203,7 @@ describe("servicio de debates", () => {
     const db = openDatabase(":memory:");
     const repo = new DebateRepository(db);
     const debate: Debate = {
-      id: "d1", topic: "t", personaIds: ["ada", "kai"], maxTurns: 10, sessionIds: { ada: "s1" },
+      id: "d1", topic: "t", goal: risksGoal, personaIds: ["ada", "kai"], moderatorId: "ada", maxTurns: 10, sessionIds: { ada: "s1" },
       turns: [], round: 0, speaking: "ada", status: "running", endedBy: null, createdAt: 1, updatedAt: 2,
     };
     repo.save({ debate, seen: { ada: 1 }, projectDir: "/tmp/p" });

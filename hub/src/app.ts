@@ -187,7 +187,7 @@ export function createHub(o: HubOptions) {
     db, home, bus, personas, roles, runtimes, sessionsRepo, sessions, sessionQueries, worktrees, git, gateSpawn: o.gateSpawn,
   });
   const { evals, debates, routines, reflector } = createTeamServices({
-    db, home, bus, personas, roles, runtimes, sessionsRepo, sessions, sessionQueries, titleModels: o.titleModels, reflectAsk: o.reflectAsk,
+    db, home, bus, personas, roles, runtimes, sessionsRepo, sessions, sessionQueries, board, titleModels: o.titleModels, reflectAsk: o.reflectAsk,
   });
 
   const pairingPins = new PairingPinStore(o.tokens.token);
