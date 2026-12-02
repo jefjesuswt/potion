@@ -33,3 +33,17 @@ Prueba en la app real del 2026-12-02, sobre un hub aislado (`skills/verify-potio
   - Ahora van fijos en una barra abajo, como en el editor de personas, y la columna se desplaza.
   - Test de regresión: `routine_editor_keeps_save_in_view_in_a_short_window`. Falla con el diseño anterior (Save en y=1304 en una ventana de 700) y pasa con el nuevo.
 - El editor ya no tiene el interruptor «Enabled» (09): una rutina nueva nace activa (probado: el hub la guarda con `enabled: true`) y se pausa o reanuda desde el interruptor de su tarjeta.
+
+## Android (emulador, 2026-12-02)
+
+- **Lista (10):** la misma tarjeta que en escritorio, en una columna, con Schedule y Trigger apilados.
+- **Run now en «Estado del repo» (11):** pastilla «Running», barrita azul y la mascota trabajando. La rutina terminó bien: el agente corrió `git status` y `git log` sin preguntar.
+- **Historial (12):** sale justo debajo de su tarjeta, con estado, disparador, duración y resumen.
+- **Editor (13, 14):** hoja por secciones, sin interruptor de activa, y Save fijo abajo.
+- **Rutina nueva desde el móvil (15):** cada hora, persona Rex, comando `ls` y web activada. El hub la guardó con `enabled: true`.
+- **Arreglado tras las primeras capturas:**
+  - los interruptores apagados casi no se veían; ahora usan `PotionSwitch`, con los colores del tema;
+  - «Read files» y «No edits» no tenían fondo;
+  - el historial salía al final de la lista;
+  - el error del hub quedaba arriba, fuera de la vista al pulsar Save;
+  - las etiquetas de prueba de las hojas no llegaban a uiautomator (`exposeTestTags`).

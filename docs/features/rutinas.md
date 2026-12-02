@@ -8,12 +8,12 @@ Programar trabajo para una persona y saber, de un vistazo, cuándo corre, qué h
 - `hub/src/store/routine-repository.ts`, `hub/src/routines/routine-schedule.ts` y `hub/src/routines/routine-service.ts` — persistencia SQLite (migración #7), cálculo `computeNextRun` y planificador.
 - `hub/src/coordinator/hub-toolset.ts` — herramientas MCP `routines_list`, `routine_save`, `routine_delete`, `routine_run`.
 - `app/shared/src/commonMain/kotlin/dev/potion/shared/protocol/Routine.kt` y `data/RoutineRepository.kt` — contrato y repositorio compartido (Android, Compose Desktop y GPUI).
-- `app/ui/src/commonMain/kotlin/dev/potion/ui/routines/RoutinesScreen.kt`, `RoutineEditor.kt` y `RoutineRunsSection.kt` — lista, editor y corridas de rutinas en Compose Multiplatform (Android y escritorio).
+- `app/ui/src/commonMain/kotlin/dev/potion/ui/routines/`: `RoutinesScreen.kt` (lista), `RoutineCard.kt` y `RoutineCardParts.kt` (tarjeta), `RoutineText.kt` (textos puros: horario, cron, estado, próxima y última corrida), `RoutineForm.kt` (campos y validación del editor), `RoutineEditor.kt`, `RoutineScheduleSection.kt` y `RoutineAccessSection.kt` (editor por secciones), `RoutineRunsSection.kt` (historial) y `LocalClock.kt` (hora local, `expect`/`actual`).
 - `gpui/src/ui/routines.rs`, `gpui/src/ui/routines_editor.rs`, `gpui/src/ui/routines_runs.rs` — lista, editor y corridas de rutinas en GPUI.
-- Tests: `hub/test/routines.test.ts`, `app/shared/src/commonTest/kotlin/dev/potion/shared/RoutineRepositoryTest.kt`, `app/desktopApp/src/test/kotlin/dev/potion/desktop/RoutinesScreenTest.kt`, `gpui/src/ui/phase4_test.rs`.
+- Tests: `hub/test/routines.test.ts`, `hub/test/routines-v2.test.ts`, `app/shared/src/commonTest/kotlin/dev/potion/shared/RoutineRepositoryTest.kt`, `app/ui/src/commonTest/kotlin/dev/potion/ui/RoutineTextTest.kt`, `app/desktopApp/src/test/kotlin/dev/potion/desktop/RoutinesScreenTest.kt`, `gpui/src/ui/phase4_test.rs`, `gpui/src/ui/routine_text_test.rs`.
 
 ## Datos de prueba
-- Fixture en `protocol/examples/routines.json` (`rt-daily-audit` diaria 09:00 `success`, `rt-weekly-cleanup` semanal, `rt-interval-ping` por intervalo pausada con `lastStatus: "error"`).
+- Fixture en `protocol/examples/routines.json` (`rt-daily-audit` diaria 09:00 `success`, `rt-weekly-cleanup` semanal, `rt-interval-ping` por intervalo pausada con `lastStatus: "error"`, y `rt-cron-repo` v2: cron con zona, comandos permitidos, `skip`, `always` y dos errores seguidos).
 
 ## Modelo (protocolo 0.30.0)
 - **`schedule`:** `daily`, `weekly`, `interval`, `cron` (5 campos: `0 9 * * 1-5`) o `once` (un instante). Además, `timezone` (IANA) o null, que significa la del hub.
@@ -39,8 +39,8 @@ Programar trabajo para una persona y saber, de un vistazo, cuándo corre, qué h
 2. **Schedule** (`routine_schedule_<id>`), en lenguaje natural:
    - «Weekdays at 09:00», «Every Friday at 17:30», «Every 2 hours», «Once on Dec 4 at 10:00»;
    - debajo, en monoespaciada, el cron equivalente y la zona («0 9 * * 1-5 · America/Caracas»);
-   - y «Next in 10 h 12 min», «Overdue since 09:00» o «No next run».
-3. **Trigger** (`routine_trigger_<id>`): «Schedule», «Missed runs: run once on wake» o «skip», y «Result: notification on failure», «always» o «never».
+   - y «Next in 2 h», «Next tomorrow at 09:00», «Next Fri at 17:30», «Overdue since 09:00» o «No next run». Con zona horaria propia, la próxima va en la hora del dispositivo y lo dice («· your time»).
+3. **Trigger** (`routine_trigger_<id>`): «On schedule, or by hand», «Missed runs: run once on wake» o «skip», y «Result: notify on failure», «always notify» o «no notification».
 4. **Does** (`routine_prompt_<id>`): el prompt, en hasta 3 líneas.
 5. **Can run without asking** (`routine_access_<id>`): chips con cada comando (monoespaciado), «Read files» siempre, «Edits files» o «No edits», y «Web» si está activada.
 6. **Pie** (`routine_footer_<id>`):
@@ -57,7 +57,7 @@ Programar trabajo para una persona y saber, de un vistazo, cuándo corre, qué h
 | 4 | En marcha | «Run now» | Pastilla «Running», barrita azul animada y la mascota en actividad |
 | 5 | Fallando | 2 errores seguidos | Pastilla «Failing» (roja) y el resumen del error en el pie |
 | 6 | Vencida | Hub apagado más de 15 min a su hora | Pastilla «Overdue» y «Overdue since …» |
-| 7 | Editor | «New routine» o «Edit» | `routine_editor` con secciones en este orden: **Basics** (nombre, persona, carpeta); **Schedule** (pestañas Daily, Weekly, Interval, Cron y Once; con Cron, el campo y la vista previa de las 3 próximas en vivo; zona horaria con la del hub por defecto); **What it does** (prompt); **Access** (interruptores Edits y Web, y la lista de comandos con añadir y quitar); **Missed runs y Result**. «Save» con el error del hub si el cron o la zona no valen. |
+| 7 | Editor | «New routine» o «Edit» | `routine_editor`, sin interruptor de activa (una rutina nueva nace activa y se pausa desde su tarjeta), con secciones en este orden: **Basics** (nombre, persona, carpeta); **Schedule** (pestañas Daily, Weekly, Interval, Cron y Once; con Cron, el campo y la vista previa de las 3 próximas en vivo; zona horaria con la del hub por defecto); **What it does** (prompt); **Access** (interruptores Edits y Web, y la lista de comandos con añadir y quitar); **Missed runs y Result**. «Save» con el error del hub si el cron o la zona no valen. |
 | 8 | Historial | Botón de historial | `routine_runs_<id>`: corridas con estado, disparador (schedule o manual), hora, duración y resumen. Las `missed` también salen. Al pulsar una, se abre su sesión. |
 | 9 | Error | Falla `routine.save` o `routine.run` | `routines_error` con el mensaje del hub |
 
