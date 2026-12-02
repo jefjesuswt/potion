@@ -776,3 +776,33 @@ fn spanish_translations_cover_debates_contract() {
         assert!(es_lookup(key).is_some(), "missing Spanish translation for `{key}`");
     }
 }
+
+/// El menú «+» tapa lo que hay debajo: con un debate abierto, «New debate» abre el formulario y no la fila de debajo.
+#[gpui_kit::test]
+async fn new_debate_from_the_plus_menu_is_not_swallowed_by_the_row_below(cx: &mut TestAppContext) {
+    let open = json!({
+        "id": "deb-open", "topic": "Decide storage",
+        "goal": {"kind": "decision", "question": "Where to store outcomes?"},
+        "personaIds": ["kai", "rex"], "maxTurns": 10, "sessionIds": {}, "turns": [], "round": 0,
+        "speaking": null, "status": "closed", "endedBy": "others_passed", "createdAt": 10, "updatedAt": 20
+    });
+    let (window, view, _shared, _task) = open_shell(
+        cx,
+        FakeDebateHub { personas: default_personas(), sessions: json!([]), debates: json!([open]), ..Default::default() },
+    )
+    .await;
+    view.update(cx, |v, cx| {
+        v.state.route = AppRoute::Debate { debate_id: Some("deb-open".into()) };
+        cx.notify();
+    });
+    cx.update_window(window, |_, win, cx| {
+        win.render_frame(cx);
+        win.click("sidebar_plus", cx);
+        win.render_frame(cx);
+        win.click("new_debate", cx);
+        win.render_frame(cx);
+        assert!(win.try_find("start_debate_btn").is_some(), "New debate must open the form");
+        assert!(win.try_find("debate_goal_banner").is_none());
+    })
+    .unwrap();
+}

@@ -44,6 +44,7 @@ Todos los cambios que notan los usuarios de Potion. Formato [Keep a Changelog](h
 - GPUI: el estado de la conexión ya no sale bajo el pie «Menu»; sale en el aviso sobre el contenido (sin emparejar, sin hub o token rechazado).
 
 ### Fixed
+- GPUI: un clic en un menú desplegable ya no llega a lo que hay debajo (con un debate abierto, «+» → «New debate» abría el debate de debajo), y el texto de un segmento con icono se lee cuando está elegido.
 - opencode 2.x: el runtime ya no pasa `--dir`, `--variant` ni `--command`, que la 2.x quitó y hacían fallar todo turno (Rex incluido). Detecta la versión instalada y sigue funcionando con la 1.x.
 - `invariants` ya no da un falso rojo de versión en un checkout de Windows con CRLF (`core.autocrlf`), y `version.ts set` conserva los fines de línea.
 - La vista previa de un artefacto se escribe a un temporal y se renombra: ya no se puede leer un PNG a medias.
