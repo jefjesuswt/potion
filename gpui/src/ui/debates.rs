@@ -193,21 +193,26 @@ fn render_new_debate<V: DebateHost>(
             },
         )));
 
-    let column = page_column(FORM_WIDTH)
-        .px(px(24.0))
-        .pb(px(24.0))
-        .gap(px(16.0))
+    // Dos columnas cuando cabe (qué se debate | quién y dónde); en una ventana estrecha bajan una debajo de otra.
+    let col = || div().flex().flex_col().gap(px(16.0)).flex_1().min_w(px(360.0));
+    let what = col()
         .child(goal_chips)
         .child(labeled(
             "What should come out of this?",
             Input::new(&draft.question_input).id("debate_goal_question"),
         ))
         .children(options_block)
-        .child(labeled("Topic (optional)", Input::new(&draft.topic_input).id("debate_topic")))
+        .child(labeled("Topic (optional)", Input::new(&draft.topic_input).id("debate_topic")));
+    let who = col()
         .child(folder_section)
         .child(labeled("Pick at least 2 participants:", participants))
         .children(moderator_section)
-        .child(turns_row)
+        .child(turns_row);
+    let column = page_column(FORM_WIDTH * 2.0 + 32.0)
+        .px(px(24.0))
+        .pb(px(24.0))
+        .gap(px(16.0))
+        .child(div().flex().flex_wrap().items_start().gap(px(32.0)).child(what).child(who))
         .children(
             draft.start_error.as_ref().map(|e| banner(Tone::Err, "shield", Label::new(e.clone()), c)),
         );
