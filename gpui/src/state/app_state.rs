@@ -231,6 +231,7 @@ impl AppState {
             }
             HubMessage::TaskChanged(task) => self.panel.upsert_task(task),
             HubMessage::RoutineChanged(routine) => self.phase4.upsert_routine(routine),
+            HubMessage::PersonasChanged(personas) => self.personas = personas,
             HubMessage::RoutineDeleted { routine_id } => self.phase4.remove_routine(&routine_id),
             HubMessage::MemoryProposalChanged(proposal) => self.phase4.upsert_proposal(proposal),
             HubMessage::PlanChanged(plan) => self.plans.upsert(plan),

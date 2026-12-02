@@ -121,6 +121,15 @@ describe("sesiones", () => {
     expect(await userTexts(second.id)).toEqual(["espero turno"]);
   });
 
+  test("guardar una persona avisa a todos los clientes con la lista nueva (personas.changed)", async () => {
+    const { client } = await start();
+    const profile = (await client.request("persona.get", { personaId: "kai" })) as Record<string, unknown>;
+    const changed = client.waitFor("personas.changed");
+    await client.request("persona.save", { profile: { ...profile, id: "nova", name: "Nova" }, create: true });
+    const list = (await changed) as { id: string }[];
+    expect(list.map((p) => p.id)).toContain("nova");
+  });
+
   test("con poca RAM no arranca", async () => {
     const { client, projectDir } = await start({ freeMemoryMb: 100 });
     expect(await rejectionOf(client.request("session.start", { personaId: "kai", projectDir }))).toMatchObject({ code: "capacity" });
