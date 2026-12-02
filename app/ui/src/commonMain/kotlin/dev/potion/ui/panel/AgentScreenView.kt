@@ -83,6 +83,7 @@ private fun StatusCard(s: SessionSummary, persona: PersonaSummary?, transcript: 
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text("${persona?.name ?: s.personaId} · ${s.state.label()}", style = MaterialTheme.typography.titleSmall)
             val line = when {
+                s.state == dev.potion.shared.protocol.SessionState.Queued -> dev.potion.ui.persona.QUEUED_HINT
                 now != null -> now.summary
                 last != null -> "Last: ${last.summary}"
                 else -> "Hasn't used any tools yet."

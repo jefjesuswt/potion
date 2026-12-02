@@ -17,26 +17,32 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.potion.shared.protocol.PersonaSummary
 import dev.potion.shared.protocol.SessionState
 import dev.potion.shared.protocol.SessionSummary
 import dev.potion.ui.components.IconAction
+import dev.potion.ui.components.PillSize
 import dev.potion.ui.components.PotionIcons
 import dev.potion.ui.components.ComposerMenu
 import dev.potion.ui.components.MenuDivider
 import dev.potion.ui.components.MenuOption
 import dev.potion.ui.components.MenuTitle
 import dev.potion.ui.components.ScreenHeader
+import dev.potion.ui.components.StatusPill
 import dev.potion.ui.persona.PersonaMascot
 import dev.potion.ui.mascot.Mascot
 import dev.potion.ui.mascot.MascotCue
 import dev.potion.ui.persona.PersonaLooks
+import dev.potion.ui.persona.QUEUED_HINT
 import dev.potion.ui.persona.expression
 import dev.potion.ui.persona.label
 import dev.potion.ui.persona.sessionTransitionCue
 import dev.potion.ui.persona.toMascot
+import dev.potion.ui.persona.tone
 import dev.potion.ui.sessions.LooseRuntimeBadge
 import dev.potion.ui.sessions.runtimeDisplayName
 import dev.potion.ui.theme.Potion
@@ -106,7 +112,18 @@ fun ChatHeader(
             }
         },
     ) {
-        Text(session.state.label(), style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(end = 8.dp))
+        if (session.state == SessionState.Queued) {
+            StatusPill(
+                session.state.label(),
+                session.state.tone(),
+                Modifier.padding(end = 8.dp)
+                    .semantics { contentDescription = "Queued · $QUEUED_HINT" }
+                    .testTag("session_state_pill"),
+                size = PillSize.Small,
+            )
+        } else {
+            Text(session.state.label(), style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(end = 8.dp))
+        }
         if (session.state.isLive && onStopSession != null) {
             IconAction(PotionIcons.Stop, "Stop session", onStopSession, Modifier.testTag("stop_session"))
         }
