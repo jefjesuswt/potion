@@ -8,6 +8,7 @@ import type { RuntimeRegistry } from "../runtime/runtime-registry.ts";
 import type { SessionRecord, SessionRepository } from "../store/session-repository.ts";
 import { LiveSession } from "./live-session.ts";
 import type { RuntimeEventBridge } from "./runtime-event-bridge.ts";
+import { SessionAccess } from "./session-access.ts";
 import { SessionError } from "./session-error.ts";
 import type { SessionEventRecorder } from "./session-event-recorder.ts";
 import { toSummary } from "./session-queries.ts";
@@ -48,10 +49,12 @@ export class SessionService {
   private readonly live = new Map<string, LiveSession>();
   /** Fork pendiente cuando una sesión suelta se pausa antes de emitir su id de copia. */
   private readonly pendingFork = new Map<string, ResumeOptions>();
+  private readonly access: SessionAccess;
   private readonly newId: () => string;
   private readonly now: () => number;
 
   constructor(private readonly d: SessionServiceDeps) {
+    this.access = new SessionAccess(d.personas, d.sessions);
     this.newId = d.newId ?? (() => crypto.randomUUID());
     this.now = d.now ?? Date.now;
   }
@@ -61,7 +64,7 @@ export class SessionService {
     input: { personaId: string; projectDir?: string; title?: string; text?: string; resumeId?: string; fork?: boolean } & Partial<SessionSettings>,
     actor: Actor = HUMAN,
   ): SessionSummary {
-    const persona = this.requirePersona(input.personaId);
+    const persona = this.access.persona(input.personaId);
     if ((input.resumeId || input.fork) && !persona.loose) {
       throw new SessionError("invalid", "resumeId and fork are only supported for loose sessions.");
     }
@@ -96,7 +99,7 @@ export class SessionService {
       if (input.text) this.d.recorder.record(record.id, { kind: "user_message", text: input.text, mode: "queue" });
       this.d.scheduler.enqueue({ sessionId: record.id, runtime: persona.runtime, text: input.text, ...resume }, record.title, admission.reason);
     }
-    return toSummary(this.requireRecord(record.id));
+    return toSummary(this.access.record(record.id));
   }
 
   private chatsDir(): string {
@@ -109,7 +112,7 @@ export class SessionService {
    * (si el runtime no sabe hacerlo en vivo, se pide detenerla antes). Una sesión detenida lo usa al reanudarse.
    */
   async configure(sessionId: string, patch: Partial<SessionSettings>, actor: Actor = HUMAN): Promise<SessionSummary> {
-    const record = this.requireControllable(sessionId, actor);
+    const record = this.access.controllable(sessionId, actor);
     const next: SessionSettings = {
       model: patch.model ?? record.model,
       effort: patch.effort !== undefined ? patch.effort : record.effort,
@@ -123,12 +126,12 @@ export class SessionService {
       await live.agent.configure(next);
     }
     this.d.sessions.updateSettings(sessionId, next, this.now());
-    return toSummary(this.requireRecord(sessionId));
+    return toSummary(this.access.record(sessionId));
   }
 
   /** Si la sesión no está viva (p. ej. tras reiniciar el hub), se reanuda con el runtime. */
   send(sessionId: string, text: string, mode: "steer" | "queue", actor: Actor = HUMAN): void {
-    const record = this.requireControllable(sessionId, actor);
+    const record = this.access.controllable(sessionId, actor);
     if (record.state === "queued") {
       throw new SessionError("not_live", "The session is queued; it starts when there's a free slot.");
     }
@@ -139,11 +142,11 @@ export class SessionService {
   }
 
   async interrupt(sessionId: string, text?: string, actor: Actor = HUMAN): Promise<void> {
-    this.requireControllable(sessionId, actor);
+    this.access.controllable(sessionId, actor);
     const session = this.live.get(sessionId);
     if (!session) throw new SessionError("not_live", "The session isn't active.");
     // Sin turno en curso no hay nada que cortar: interrumpir marcaría como "interrupted" el turno siguiente.
-    if (this.requireRecord(sessionId).state !== "idle") {
+    if (this.access.record(sessionId).state !== "idle") {
       // Registrar la espera antes de interrumpir: el turn_end del turno cortado puede llegar enseguida.
       const turnClosed = session.whenTurnEnds(this.d.interruptTurnEndTimeoutMs ?? DEFAULT_INTERRUPT_TURN_END_TIMEOUT_MS);
       this.d.permissions.expireForSession(sessionId);
@@ -159,7 +162,7 @@ export class SessionService {
   }
 
   stop(sessionId: string, opts: { drain?: boolean; actor?: Actor } = {}): void {
-    this.requireControllable(sessionId, opts.actor ?? HUMAN);
+    this.access.controllable(sessionId, opts.actor ?? HUMAN);
     this.d.scheduler.remove(sessionId);
     const session = this.live.get(sessionId);
     this.live.delete(sessionId);
@@ -215,7 +218,7 @@ export class SessionService {
       const record = this.d.sessions.get(next.sessionId);
       if (!record || record.state !== "queued") continue;
       try {
-        const persona = this.requirePersona(record.personaId);
+        const persona = this.access.persona(record.personaId);
         this.d.status.signal(record.id, "dequeued");
         const resume = next.resumeId ? { resumeId: next.resumeId, fork: next.fork } : undefined;
         this.begin({ ...record, state: "starting" }, persona, next.text, resume, true);
@@ -246,8 +249,8 @@ export class SessionService {
   private liveOrResume(sessionId: string): LiveSession {
     const existing = this.live.get(sessionId);
     if (existing) return existing;
-    const record = this.requireRecord(sessionId);
-    const persona = this.requirePersona(record.personaId);
+    const record = this.access.record(sessionId);
+    const persona = this.access.persona(record.personaId);
     if (!this.admitPausingIdle(persona).ok) this.d.scheduler.requireSlot(this.liveCountFor(persona.runtime), persona.runtime);
     this.d.status.signal(sessionId, "resumed");
     const pending = record.runtimeSessionId ? (this.pendingFork.delete(sessionId), undefined) : this.pendingFork.get(sessionId);
@@ -309,29 +312,5 @@ export class SessionService {
     this.d.permissions.expireForSession(sessionId);
     if (error) this.d.recorder.record(sessionId, { kind: "runtime_error", message: error });
     this.d.status.signal(sessionId, error ? "failed" : "stopped");
-  }
-
-  private requirePersona(id: string): Persona {
-    const persona = this.d.personas.get(id);
-    if (!persona) throw new SessionError("not_found", `Persona "${id}" not found.`);
-    return persona;
-  }
-
-  /**
-   * Tú puedes controlar cualquier sesión. Una sesión (el coordinador) solo controla a sus hijas:
-   * así un agente nunca puede dirigir tus sesiones ni las de otro coordinador.
-   */
-  private requireControllable(sessionId: string, actor: Actor): SessionRecord {
-    const record = this.requireRecord(sessionId);
-    if (actor.kind === "session" && record.parentSessionId !== actor.sessionId) {
-      throw new SessionError("forbidden", "A session can only control the sessions it started.");
-    }
-    return record;
-  }
-
-  private requireRecord(id: string): SessionRecord {
-    const record = this.d.sessions.get(id);
-    if (!record) throw new SessionError("not_found", `Session "${id}" not found.`);
-    return record;
   }
 }
