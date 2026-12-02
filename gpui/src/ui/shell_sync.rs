@@ -101,6 +101,23 @@ impl ShellView {
         self.load_session_changes(session_id_for_questions, cx);
     }
 
+    pub fn refresh_personas(&self, cx: &mut Context<Self>) {
+        if !matches!(self.state.connection, crate::client::ConnectionState::Connected { .. }) {
+            return;
+        }
+        let client = Arc::clone(&self.client);
+        cx.spawn(async move |this, cx| {
+            let empty = serde_json::json!({});
+            if let Ok(personas) = client.call::<_, Vec<PersonaSummary>>("personas.list", &empty).await {
+                let _ = this.update(cx, |v, cx| {
+                    v.state.personas = personas;
+                    cx.notify();
+                });
+            }
+        })
+        .detach();
+    }
+
     pub fn refresh_on_connect(&self, cx: &mut Context<Self>) {
         let client = Arc::clone(&self.client);
         cx.spawn(async move |this, cx| {

@@ -73,14 +73,14 @@ fn open_footer(
     };
     cx.update(|cx| {
         gpui_kit::open_window(opts, cx, move |_, cx| {
-            cx.new(|_| FooterHarness {
+            cx.new(|cx| FooterHarness {
                 settings: SessionSettings {
                     model: "sonnet".into(),
                     effort: None,
                     permission_mode: PermissionMode::Default,
                 },
                 models: vec![],
-                picker: ModelPickerState::default(),
+                picker: ModelPickerState::new(cx),
                 env,
                 footer_width,
             })

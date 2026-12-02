@@ -72,4 +72,16 @@ pub const ENTRIES: &[(&str, &str)] = &[
     ("Interrupt", "Interrumpir"),
     ("Show result", "Ver resultado"),
     ("Collapse", "Plegar"),
+    // Routine schedule & relative next run
+    ("Sun", "Dom"),
+    ("Mon", "Lun"),
+    ("Tue", "Mar"),
+    ("Wed", "Mié"),
+    ("Thu", "Jue"),
+    ("Fri", "Vie"),
+    ("Sat", "Sáb"),
+    ("next {}", "próxima: {}"),
+    ("soon", "en breve"),
+    ("in {}", "en {}"),
+    ("tomorrow {}", "mañana {}"),
 ];

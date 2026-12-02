@@ -42,6 +42,7 @@ Todos los cambios que notan los usuarios de Potion. Formato [Keep a Changelog](h
 - GPUI: el estado de la conexión ya no sale bajo el pie «Menu»; sale en el aviso sobre el contenido (sin emparejar, sin hub o token rechazado).
 
 ### Fixed
+- GPUI: la lista de personas se recarga al recuperar el foco de la ventana y al reconectar, los menús del compositor (modelo, esfuerzo, modo de permisos y sugerencias) se cierran con Escape y al pulsar fuera, Rutinas muestra la próxima ejecución en formato relativo y el día semanal por nombre («weekly Fri 17:30»), `potion-ctl key enter` envía desde el compositor sin salto extra (y Shift+Enter sigue insertando salto de línea), y las sesiones en cola (`queued`) muestran tu burbuja, chip «Queued» con «Starts when a slot frees up» en cabecera/barra lateral/panel/compositor, botón de parar y mascota en reposo.
 - Hub: si una sesión nueva espera hueco (en cola), tu primer mensaje ya sale en el chat; antes no se veía hasta que arrancaba.
 - opencode 2.x: el runtime ya no pasa `--dir`, `--variant` ni `--command`, que la 2.x quitó y hacían fallar todo turno (Rex incluido). Detecta la versión instalada y sigue funcionando con la 1.x.
 - `invariants` ya no da un falso rojo de versión en un checkout de Windows con CRLF (`core.autocrlf`), y `version.ts set` conserva los fines de línea.

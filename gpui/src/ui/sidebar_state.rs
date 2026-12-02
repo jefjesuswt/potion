@@ -169,15 +169,19 @@ pub fn debate_end_label(end: DebateEnd) -> &'static str {
     }
 }
 
-/// Short age for tight rows ("now", "3 min", "2 h"), `now`/`then` in epoch millis.
-pub fn ago(then: i64, now: i64) -> String {
-    let mins = (now - then).max(0) / 60_000;
-    match mins {
+/// Short duration for tight rows ("now", "3 min", "2 h", "4 d").
+pub fn duration_short(mins: i64) -> String {
+    match mins.max(0) {
         0 => tr("now").into(),
         1..=59 => format!("{mins} min"),
         60..=1439 => format!("{} h", mins / 60),
-        _ => format!("{} d", mins / 1440),
+        m => format!("{} d", m / 1440),
     }
+}
+
+/// Short age for tight rows ("now", "3 min", "2 h"), `now`/`then` in epoch millis.
+pub fn ago(then: i64, now: i64) -> String {
+    duration_short((now - then).max(0) / 60_000)
 }
 
 /// Age as a phrase ("just now", "9h ago" / "hace 9 h"), like Claude's artifact cards.

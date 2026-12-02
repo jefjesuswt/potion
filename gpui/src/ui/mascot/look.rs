@@ -57,11 +57,11 @@ fn java_hash(s: &str) -> i32 {
 
 pub fn mascot_state(status: Option<SessionState>) -> MascotState {
     match status {
-        Some(SessionState::Queued | SessionState::Starting) => MascotState::Starting,
+        Some(SessionState::Starting) => MascotState::Starting,
         Some(SessionState::Running) => MascotState::Running,
         Some(SessionState::WaitingPermission) => MascotState::WaitingPermission,
         Some(SessionState::Error) => MascotState::Error,
         Some(SessionState::Stopped) => MascotState::Stopped,
-        Some(SessionState::Idle) | None => MascotState::Idle,
+        Some(SessionState::Queued | SessionState::Idle) | None => MascotState::Idle,
     }
 }

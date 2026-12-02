@@ -1,10 +1,10 @@
 //! Chat header after Compose `ChatHeader`: "mascot Persona / title", state and icon buttons.
 use crate::i18n::tr;
-use crate::protocol::models::SessionSummary;
+use crate::protocol::models::{SessionState, SessionSummary};
 use crate::protocol::persona::PersonaSummary;
 use crate::state::panel_state::RightPanelTab;
 use crate::theme::theme_colors;
-use crate::ui::kit::{icon_button, IconFill, PillSize};
+use crate::ui::kit::{icon_button, pill, IconFill, PillSize, Tone};
 use crate::ui::mascot::{animated_mascot_for, MascotState};
 use crate::ui::sessions::loose::runtime_badge;
 use crate::ui::sidebar_state::{session_label, session_state_label};
@@ -81,7 +81,24 @@ pub fn render_chat_header<V: ChatHeaderHost>(
         bar = bar.child(div().flex_1());
     }
 
-    bar.children(session.map(|s| div().text_color(c.muted).child(session_state_label(s.state))))
+    bar.children(session.map(|s| match s.state {
+        SessionState::Queued => div()
+            .id("chat_header_queued")
+            .flex()
+            .items_center()
+            .gap(px(8.0))
+            .child(pill(tr("Queued"), Tone::Warn, PillSize::Small, c))
+            .child(Label::new(tr("Starts when a slot frees up")).text_color(c.muted))
+            .test_support()
+            .into_any_element(),
+        SessionState::WaitingPermission => {
+            div().text_color(c.warn).child(session_state_label(s.state)).into_any_element()
+        }
+        SessionState::Error => {
+            div().text_color(c.err).child(session_state_label(s.state)).into_any_element()
+        }
+        _ => div().text_color(c.muted).child(session_state_label(s.state)).into_any_element(),
+    }))
         .children(session.filter(|s| s.state.is_live()).map(|s| {
             let sid = s.id.clone();
             icon_button("stop_session", "stop", 32.0, IconFill::Ghost, false, c).on_click(cx.listener(move |v, _, _, cx| v.on_stop_session(sid.clone(), cx)))
