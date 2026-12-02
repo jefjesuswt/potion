@@ -12,7 +12,6 @@ use gpui_kit::base::TestSupportExt;
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::input::{Input, Textarea};
 use gpui_kit::component::label::Label;
-use gpui_kit::component::switch::Switch;
 use gpui_kit::{div, px, AnyElement, Context, InteractiveElement, IntoElement, ParentElement, SharedString, Stateful, Styled, Div};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -79,7 +78,6 @@ pub fn routine_editor<V: RoutinesHost>(host: &V, state: &AppState, cx: &mut Cont
     };
     let c = theme_colors(state.dark_mode);
     let inputs = host.routine_inputs();
-    let weak = cx.entity().downgrade();
 
     let personas = div().flex().flex_wrap().gap(px(6.0)).children(state.personas.iter().map(|p| {
         let pid = p.id.clone();
@@ -112,11 +110,7 @@ pub fn routine_editor<V: RoutinesHost>(host: &V, state: &AppState, cx: &mut Cont
         .flex_row()
         .items_center()
         .gap(px(8.0))
-        .child(
-            Switch::new("routine_editor_enabled").checked(draft.enabled).label(tr("Enabled")).on_change(move |checked, _, cx| {
-                let _ = weak.update(cx, |v, cx| v.on_toggle_routine_editor_enabled(*checked, cx));
-            }),
-        )
+        // Sin interruptor de activa: una rutina nueva nace activa y se pausa desde su tarjeta.
         .child(div().flex_1())
         .children(draft.id.clone().map(|id| {
             Button::new("routine_delete").danger().label(tr("Delete")).on_click(cx.listener(move |v, _, _, cx| v.on_delete_routine(id.clone(), cx)))

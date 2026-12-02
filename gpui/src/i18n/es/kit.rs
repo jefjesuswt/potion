@@ -24,7 +24,6 @@ pub const ENTRIES: &[(&str, &str)] = &[
     ("Clone", "Clonar"),
     ("Comments", "Comentarios"),
     ("Discard all", "Descartar todos"),
-    ("Enabled", "Activa"),
     ("Evidence", "Evidencia"),
     ("Gates · deterministic", "Puertas · deterministas"),
     ("Harden repo", "Blindar el repo"),

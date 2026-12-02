@@ -32,3 +32,4 @@ Prueba en la app real del 2026-12-02, sobre un hub aislado (`skills/verify-potio
 - **Editor:** Save y Cancel no se veían en una ventana normal, porque quedaban bajo el formulario y la columna no se desplazaba.
   - Ahora van fijos en una barra abajo, como en el editor de personas, y la columna se desplaza.
   - Test de regresión: `routine_editor_keeps_save_in_view_in_a_short_window`. Falla con el diseño anterior (Save en y=1304 en una ventana de 700) y pasa con el nuevo.
+- El editor ya no tiene el interruptor «Enabled» (09): una rutina nueva nace activa (probado: el hub la guarda con `enabled: true`) y se pausa o reanuda desde el interruptor de su tarjeta.

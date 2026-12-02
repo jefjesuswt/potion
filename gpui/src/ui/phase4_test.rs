@@ -62,7 +62,6 @@ impl RoutinesHost for Phase4Harness {
     fn on_remove_routine_command(&mut self, _: usize, _: &mut Context<Self>) {}
     fn on_set_routine_missed(&mut self, _: crate::protocol::routine::RoutineMissedRuns, _: &mut Context<Self>) {}
     fn on_set_routine_notify(&mut self, _: crate::protocol::routine::RoutineNotify, _: &mut Context<Self>) {}
-    fn on_toggle_routine_editor_enabled(&mut self, _: bool, _: &mut Context<Self>) {}
 }
 
 impl MemoryHost for Phase4Harness {
@@ -246,6 +245,7 @@ fn routines_covers_empty_list_paused_editor_runs_and_error(cx: &mut TestAppConte
             assert!(win.try_find(tag).is_some(), "missing {tag}");
         }
         assert!(win.try_find("routine_item_r1").is_none(), "the editor replaces the list");
+        assert!(win.try_find("routine_editor_enabled").is_none(), "pausing lives on the card, not in the editor");
     }).unwrap();
 }
 

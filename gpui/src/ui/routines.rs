@@ -40,7 +40,6 @@ pub trait RoutinesHost: Sized + 'static {
     fn on_remove_routine_command(&mut self, index: usize, cx: &mut Context<Self>);
     fn on_set_routine_missed(&mut self, missed: RoutineMissedRuns, cx: &mut Context<Self>);
     fn on_set_routine_notify(&mut self, notify: RoutineNotify, cx: &mut Context<Self>);
-    fn on_toggle_routine_editor_enabled(&mut self, checked: bool, cx: &mut Context<Self>);
 }
 
 pub const ROUTINES_EMPTY_TITLE: &str = "Schedule work for your team";

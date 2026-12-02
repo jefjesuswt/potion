@@ -254,11 +254,4 @@ impl RoutinesHost for ShellView {
         }
         cx.notify();
     }
-
-    fn on_toggle_routine_editor_enabled(&mut self, checked: bool, cx: &mut Context<Self>) {
-        if let Some(draft) = self.state.phase4.editing_routine.as_mut() {
-            draft.enabled = checked;
-        }
-        cx.notify();
-    }
 }
