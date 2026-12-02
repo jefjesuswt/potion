@@ -106,6 +106,21 @@ describe("sesiones", () => {
     expect(second.state).toBe("queued");
   });
 
+  test("en cola: tu primer mensaje se ve en el historial ya, y al arrancar se entrega una sola vez", async () => {
+    const { client, runtime, projectDir } = await start({ maxConcurrentSessions: 1 });
+    const first = (await client.request("session.start", { personaId: "kai", projectDir, text: "trabaja" })) as { id: string };
+    const second = (await client.request("session.start", { personaId: "kai", projectDir, text: "espero turno" })) as { id: string; state: string };
+    expect(second.state).toBe("queued");
+    const userTexts = async (id: string) =>
+      ((await client.request("session.history", { sessionId: id })) as { event: { kind: string; text?: string } }[])
+        .filter((e) => e.event.kind === "user_message").map((e) => e.event.text);
+    expect(await userTexts(second.id)).toEqual(["espero turno"]);
+    await client.request("session.stop", { sessionId: first.id });
+    await Bun.sleep(20);
+    expect(runtime.last.sent.map((m) => m.text)).toEqual(["espero turno"]);
+    expect(await userTexts(second.id)).toEqual(["espero turno"]);
+  });
+
   test("con poca RAM no arranca", async () => {
     const { client, projectDir } = await start({ freeMemoryMb: 100 });
     expect(await rejectionOf(client.request("session.start", { personaId: "kai", projectDir }))).toMatchObject({ code: "capacity" });

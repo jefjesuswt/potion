@@ -91,7 +91,11 @@ export class SessionService {
     if (resume?.fork) this.pendingFork.set(record.id, resume);
     this.d.sessions.insert(record, !input.title?.trim());
     if (admission.ok) this.begin(record, persona, input.text, resume);
-    else this.d.scheduler.enqueue({ sessionId: record.id, runtime: persona.runtime, text: input.text, ...resume }, record.title, admission.reason);
+    else {
+      // Tu mensaje se ve ya en el chat aunque la sesión espere hueco; al arrancar se entrega sin volver a registrarlo.
+      if (input.text) this.d.recorder.record(record.id, { kind: "user_message", text: input.text, mode: "queue" });
+      this.d.scheduler.enqueue({ sessionId: record.id, runtime: persona.runtime, text: input.text, ...resume }, record.title, admission.reason);
+    }
     return toSummary(this.requireRecord(record.id));
   }
 
@@ -188,10 +192,12 @@ export class SessionService {
 
   // ---- internos ----
 
-  private begin(record: SessionRecord, persona: Persona, text?: string, resume?: ResumeOptions): void {
-    this.launch(record, persona, resume);
-    if (text) this.send(record.id, text, "steer");
-    else this.d.status.signal(record.id, "ready");
+  private begin(record: SessionRecord, persona: Persona, text?: string, resume?: ResumeOptions, alreadyRecorded = false): void {
+    const session = this.launch(record, persona, resume);
+    if (!text) return this.d.status.signal(record.id, "ready");
+    if (!alreadyRecorded) return this.send(record.id, text, "steer");
+    session.agent.send(text, "steer");
+    this.d.status.signal(record.id, "message_sent");
   }
 
   /**
@@ -212,7 +218,7 @@ export class SessionService {
         const persona = this.requirePersona(record.personaId);
         this.d.status.signal(record.id, "dequeued");
         const resume = next.resumeId ? { resumeId: next.resumeId, fork: next.fork } : undefined;
-        this.begin({ ...record, state: "starting" }, persona, next.text, resume);
+        this.begin({ ...record, state: "starting" }, persona, next.text, resume, true);
       } catch (err) {
         this.failToStart(record.id, "No pude arrancar la sesión encolada", err);
       }
