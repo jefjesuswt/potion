@@ -44,6 +44,8 @@ sealed interface HubMessage {
     data class TaskChanged(val task: BackgroundTask) : HubMessage
     /** Una rutina se creó, actualizó o terminó una corrida. */
     data class RoutineChanged(val routine: Routine) : HubMessage
+    /** Se creó o cambió una persona: la lista entera, como `personas.list`. */
+    data class PersonasChanged(val personas: List<PersonaSummary>) : HubMessage
     /** Una rutina se borró. */
     @Serializable data class RoutineDeleted(val routineId: String) : HubMessage
     /** Una propuesta de memoria (reflect) se creó o resolvió. */
@@ -82,6 +84,7 @@ object HubMessageCodec {
             "terminal.exit" -> json.decodeFromJsonElement<HubMessage.TerminalExit>(p)
             "task.changed" -> HubMessage.TaskChanged(json.decodeFromJsonElement(p))
             "routine.changed" -> HubMessage.RoutineChanged(json.decodeFromJsonElement(p))
+            "personas.changed" -> HubMessage.PersonasChanged(json.decodeFromJsonElement(p))
             "routine.deleted" -> json.decodeFromJsonElement<HubMessage.RoutineDeleted>(p)
             "memory.proposal.changed" -> HubMessage.MemoryProposalChanged(json.decodeFromJsonElement(p))
             "plan.changed" -> HubMessage.PlanChanged(json.decodeFromJsonElement(p))

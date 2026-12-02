@@ -70,14 +70,14 @@ fun LooseRuntimeBadge(runtime: String?, modifier: Modifier = Modifier) {
     )
 }
 
-/** Sesiones de Potion sin persona en `personas.list` (p. ej. `kind: "loose"`), filtradas por búsqueda. */
+/** Sesiones sueltas de Potion (`kind: "loose"` o persona `loose-*`), filtradas por búsqueda. `personas` ya no decide nada. */
 fun filterLoosePotionSessions(
     sessions: List<SessionSummary>,
     personas: List<PersonaSummary>,
     query: String,
 ): List<SessionSummary> {
-    val known = personas.mapTo(HashSet()) { it.id }
-    val loose = sessions.filter { it.personaId !in known }
+    // Solo las sueltas de verdad: una sesión de persona que aún no está en la lista no es «Claude Code».
+    val loose = sessions.filter { it.isLoose }
     val q = query.trim()
     if (q.isEmpty()) return loose
     fun String.hit() = contains(q, ignoreCase = true)

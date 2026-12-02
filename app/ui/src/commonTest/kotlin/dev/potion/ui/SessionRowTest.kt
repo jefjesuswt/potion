@@ -46,6 +46,9 @@ class SessionRowTest {
         assertEquals(emptyList(), filterGroups(groups, "https://example.com"), "la búsqueda no debe casar con la URL oculta del enlace")
         assertEquals(listOf("l1"), filterLoosePotionSessions(listOf(loose), listOf(nova), "2 commits").map { it.id })
         assertEquals(emptyList(), filterLoosePotionSessions(listOf(loose), listOf(nova), "https://x.y"))
+        // Una sesión de persona que aún no está en la lista no es una sesión suelta («Claude Code»).
+        val ada = loose.copy(id = "a1", personaId = "ada", kind = null)
+        assertEquals(listOf("l1"), filterLoosePotionSessions(listOf(loose, ada), listOf(nova), "").map { it.id })
     }
 
     @Test fun unMensajeNuevoPasaASerLaVistaPreviaYLoDemasNo() {
