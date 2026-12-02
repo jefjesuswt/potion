@@ -15,7 +15,7 @@ Programar trabajo para una persona y saber, de un vistazo, cuándo corre, qué h
 ## Datos de prueba
 - Fixture en `protocol/examples/routines.json` (`rt-daily-audit` diaria 09:00 `success`, `rt-weekly-cleanup` semanal, `rt-interval-ping` por intervalo pausada con `lastStatus: "error"`).
 
-## Modelo (protocolo 0.29.0)
+## Modelo (protocolo 0.30.0)
 - **`schedule`:** `daily`, `weekly`, `interval`, `cron` (5 campos: `0 9 * * 1-5`) o `once` (un instante). Además, `timezone` (IANA) o null, que significa la del hub.
 - **`access`:** `{ edits, web, commands[] }`. Leer y buscar, siempre. Editar y la web, si están activados. Comandos, solo los de la lista: la orden exacta o seguida de argumentos, nunca encadenada ni con redirecciones. El resto se rechaza solo, con el motivo en la sesión.
 - **`missedRuns`:** `run_once` (corre una vez al volver el hub) o `skip` (se anota como `missed`).

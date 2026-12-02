@@ -19,8 +19,15 @@ pub mod personas_evals;
 pub mod phase4_helpers;
 pub mod phase4_inputs;
 pub mod plan;
+pub mod routine_card;
+pub mod routine_draft;
+pub mod routine_text;
+pub mod routine_time;
+#[cfg(test)]
+mod routine_text_test;
 pub mod routines;
 pub mod routines_editor;
+pub mod routines_editor_sections;
 pub mod routines_runs;
 pub mod sessions;
 pub mod settings;
