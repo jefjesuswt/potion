@@ -1,9 +1,14 @@
 package dev.potion.ui.chat
 
+import dev.potion.ui.components.Banner
 import dev.potion.ui.components.ReadingWidth
 import dev.potion.ui.components.EmptyHint
+import dev.potion.ui.components.Tone
 import dev.potion.shared.protocol.PlanReview
 import dev.potion.ui.plan.PlanCard
+import androidx.compose.ui.platform.testTag
+import dev.potion.ui.persona.QUEUED_HINT
+import dev.potion.ui.persona.tone
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -105,6 +110,17 @@ fun ChatScreen(
     val stick = rememberStickToBottom(list, session.id, listOf(transcript.items.size, mine.size, gated.size, trailing.size, transcript.items.lastOrNull(), plan?.status))
 
     Column(modifier.fillMaxSize()) {
+        if (session.state == SessionState.Queued) {
+            Box(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
+                Banner(
+                    tone = session.state.tone(),
+                    modifier = Modifier.widthIn(max = ReadingWidth).testTag("queued_banner"),
+                    title = "Queued",
+                    text = QUEUED_HINT,
+                    compact = true,
+                )
+            }
+        }
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
             LazyColumn(
                 state = list,
@@ -112,7 +128,7 @@ fun ChatScreen(
                 contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                if (transcript.items.isEmpty() && mine.isEmpty()) {
+                if (transcript.items.isEmpty() && mine.isEmpty() && session.state != SessionState.Queued) {
                     item { EmptyHint("No messages in this session yet.") }
                 }
                 items(transcript.items, key = { it.key }) { item ->
@@ -149,7 +165,7 @@ fun ChatScreen(
                 enabled = connected && session.state != SessionState.Queued,
                 placeholder = when {
                     !connected -> "Can't reach the hub"
-                    session.state == SessionState.Queued -> "Queued: it starts when there's a free slot"
+                    session.state == SessionState.Queued -> "Queued · $QUEUED_HINT"
                     !session.state.isLive -> "Message to resume the session…"
                     session.state.isBusy -> "Message $agentRef to steer…"
                     else -> "Message $agentRef…"

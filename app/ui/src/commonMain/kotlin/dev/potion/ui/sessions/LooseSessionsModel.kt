@@ -16,6 +16,7 @@ import dev.potion.shared.protocol.LooseSession
 import dev.potion.shared.protocol.OPENCODE
 import dev.potion.shared.protocol.PersonaSummary
 import dev.potion.shared.protocol.SessionEvent.UserMessage.Mode
+import dev.potion.shared.protocol.SessionState
 import dev.potion.shared.protocol.SessionSummary
 import dev.potion.shared.transcript.TranscriptItem
 import dev.potion.ui.chat.sessionLabel
@@ -24,6 +25,7 @@ import dev.potion.ui.components.StatusPill
 import dev.potion.ui.components.Tone
 import dev.potion.ui.environment.Environment
 import dev.potion.ui.environment.isNoEnvironment
+import dev.potion.ui.persona.QUEUED_HINT
 import dev.potion.ui.persona.label
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -80,14 +82,17 @@ fun filterLoosePotionSessions(
     if (q.isEmpty()) return loose
     fun String.hit() = contains(q, ignoreCase = true)
     return loose.filter { s ->
-        sessionLabel(s).hit() || s.title.hit() || s.projectDir.hit() || runtimeDisplayName(s.effectiveRuntime).hit()
+        sessionLabel(s).hit() || s.title.hit() || s.projectDir.hit() || runtimeDisplayName(s.effectiveRuntime).hit() ||
+            plainPreview(s.preview.orEmpty()).hit()
     }
 }
 
 /** Subtítulo de una sesión suelta de Potion en la lista normal de conversaciones. */
-internal fun looseRowPreview(s: SessionSummary): String =
-    s.preview?.replace(Regex("\\s+"), " ")?.trim()?.takeIf { it.isNotEmpty() }
+internal fun looseRowPreview(s: SessionSummary): String = when {
+    s.state == SessionState.Queued -> "Queued · $QUEUED_HINT"
+    else -> s.preview?.let(::plainPreview)?.takeIf { it.isNotEmpty() }
         ?: listOf(shortFolder(s.projectDir), s.state.label()).filter { it.isNotEmpty() }.joinToString(" · ")
+}
 
 /** Texto con las rutas buscadas por runtime para el estado vacío. */
 fun searchedPathsText(runtimes: List<LooseRuntimeInfo>, filter: LooseRuntime? = null): String? {

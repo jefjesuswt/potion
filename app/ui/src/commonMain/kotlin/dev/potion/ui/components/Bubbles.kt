@@ -29,7 +29,15 @@ fun UserBubble(
     val c = Potion.colors
     val box = modifier.widthIn(max = maxWidth).background(c.bubbleMe, PotionShapes.lg).padding(horizontal = 14.dp, vertical = 10.dp)
     SelectionContainer {
-        if (markdown) MarkdownText(text, color = c.onBubbleMe, style = style, fillWidth = false, modifier = box)
+        if (markdown) MarkdownText(
+            text,
+            color = c.onBubbleMe,
+            inlineCodeColor = c.onBubbleMe,
+            inlineCodeBackground = c.onBubbleMe.copy(alpha = 0.18f),
+            style = style,
+            fillWidth = false,
+            modifier = box,
+        )
         else Text(text, box, color = c.onBubbleMe, style = style)
     }
 }

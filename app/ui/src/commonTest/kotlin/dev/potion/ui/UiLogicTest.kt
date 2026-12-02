@@ -15,6 +15,8 @@ import dev.potion.shared.client.normalizeHubUrl
 import dev.potion.ui.persona.PersonaLooks
 import dev.potion.ui.mascot.MascotHat
 import dev.potion.ui.persona.listMascot
+import dev.potion.ui.persona.toMascot
+import dev.potion.ui.persona.tone
 import dev.potion.ui.sessions.PersonaGroup
 import dev.potion.shared.protocol.CardStatus
 import dev.potion.ui.board.EvidenceView
@@ -270,6 +272,9 @@ class UiLogicTest {
     @Test fun laMascotaEnLaListaMiraSuChatEnReposo() {
         assertEquals(dev.potion.ui.mascot.MascotState.Reading, SessionState.Idle.listMascot())
         assertEquals(dev.potion.ui.mascot.MascotState.Reading, SessionState.Stopped.listMascot())
+        assertEquals(dev.potion.ui.mascot.MascotState.Reading, SessionState.Queued.listMascot())
+        assertEquals(dev.potion.ui.mascot.MascotState.Idle, SessionState.Queued.toMascot())
+        assertEquals(Tone.Warn, SessionState.Queued.tone())
         assertEquals(dev.potion.ui.mascot.MascotState.Running, SessionState.Running.listMascot())
         assertEquals(dev.potion.ui.mascot.MascotState.WaitingPermission, SessionState.WaitingPermission.listMascot())
     }

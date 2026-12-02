@@ -42,6 +42,7 @@ Todos los cambios que notan los usuarios de Potion. Formato [Keep a Changelog](h
 - GPUI: el estado de la conexión ya no sale bajo el pie «Menu»; sale en el aviso sobre el contenido (sin emparejar, sin hub o token rechazado).
 
 ### Fixed
+- Android (Compose): el código en línea dentro de tu burbuja de mensaje usa fondo y texto con contraste (sin cambiar las burbujas del agente); las vistas previas de sesiones y la búsqueda quitan el markdown crudo con `plainPreview`; las rutinas semanales muestran el nombre del día (`weekly Fri 17:30`); y las sesiones en cola (`queued`) muestran tu mensaje, el chip/aviso «Queued» con «Starts when a slot frees up» en cabecera y listas, la mascota en reposo, el botón de parar activo y el compositor desactivado.
 - Hub: si una sesión nueva espera hueco (en cola), tu primer mensaje ya sale en el chat; antes no se veía hasta que arrancaba.
 - opencode 2.x: el runtime ya no pasa `--dir`, `--variant` ni `--command`, que la 2.x quitó y hacían fallar todo turno (Rex incluido). Detecta la versión instalada y sigue funcionando con la 1.x.
 - `invariants` ya no da un falso rojo de versión en un checkout de Windows con CRLF (`core.autocrlf`), y `version.ts set` conserva los fines de línea.
