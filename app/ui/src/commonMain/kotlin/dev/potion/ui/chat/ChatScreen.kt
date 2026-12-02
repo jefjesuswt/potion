@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -24,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import dev.potion.shared.data.ModelRepository
 import dev.potion.shared.data.QuotaRepository
@@ -43,11 +45,16 @@ import dev.potion.shared.data.BoardRepository
 import dev.potion.shared.data.EnvironmentRepository
 import dev.potion.shared.data.WorkspaceRepository
 import dev.potion.shared.protocol.WorkspaceChanges
+import dev.potion.shared.session.SessionActivity
 import dev.potion.ui.board.GateRunCard
 import dev.potion.ui.panel.GateLog
 import dev.potion.ui.panel.finishedTurns
 import dev.potion.ui.components.LocalActions
+import dev.potion.ui.persona.PersonaLooks
+import dev.potion.ui.persona.PersonaMascot
+import dev.potion.ui.persona.toMascotState
 import dev.potion.ui.sessions.runtimeDisplayName
+import dev.potion.ui.theme.Potion
 
 /** Lo que el chat necesita del hub. */
 class ChatDeps(
@@ -75,6 +82,7 @@ fun ChatScreen(
     plan: PlanReview? = null,
     onOpenPlan: () -> Unit = {},
     wide: Boolean = true,
+    activity: SessionActivity? = null,
 ) {
     val actions = LocalActions.current
     val transcript by produceState(Transcript.Empty, session.id) {
@@ -102,7 +110,9 @@ fun ChatScreen(
         }
     }
     val list = rememberLazyListState()
-    val stick = rememberStickToBottom(list, session.id, listOf(transcript.items.size, mine.size, gated.size, trailing.size, transcript.items.lastOrNull(), plan?.status))
+    val stick = rememberStickToBottom(list, session.id, listOf(transcript.items.size, mine.size, gated.size, trailing.size, transcript.items.lastOrNull(), plan?.status, activity))
+    val agentName = persona?.name ?: if (session.isLoose) runtimeDisplayName(session.effectiveRuntime) else "The agent"
+    val showThinking = !session.isLoose && (activity == SessionActivity.Thinking || activity == SessionActivity.Starting)
 
     Column(modifier.fillMaxSize()) {
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
@@ -112,7 +122,7 @@ fun ChatScreen(
                 contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                if (transcript.items.isEmpty() && mine.isEmpty()) {
+                if (transcript.items.isEmpty() && mine.isEmpty() && !showThinking) {
                     item { EmptyHint("No messages in this session yet.") }
                 }
                 items(transcript.items, key = { it.key }) { item ->
@@ -120,6 +130,11 @@ fun ChatScreen(
                     if (set != null) QuestionCard(set, persona, { answer(set.id, it) }) else TranscriptRow(item)
                 }
                 items(trailing, key = { "q:" + it.id }) { set -> QuestionCard(set, persona, { answer(set.id, it) }) }
+                if (showThinking && activity != null) {
+                    item(key = "thinking") {
+                        ThinkingRow(persona, agentName, activity.toMascotState())
+                    }
+                }
                 items(mine, key = { "p:" + it.requestId }) { req ->
                     PermissionCard(req, persona = persona, onRespond = { decision, remember ->
                         actions.run { deps.permissions.respond(req.requestId, decision, remember) }
@@ -139,7 +154,6 @@ fun ChatScreen(
             JumpToLatest(stick, writing = session.state.isBusy, Modifier.align(Alignment.BottomEnd).padding(end = 16.dp, bottom = 8.dp))
         }
         val runtime = session.effectiveRuntime ?: persona?.runtime ?: CLAUDE
-        val agentName = persona?.name ?: if (session.isLoose) runtimeDisplayName(session.effectiveRuntime) else "The agent"
         val agentRef = persona?.name ?: if (session.isLoose) runtimeDisplayName(session.effectiveRuntime) else "the agent"
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Composer(
@@ -173,5 +187,19 @@ fun ChatScreen(
                 modifier = Modifier.widthIn(max = 720.dp),
             )
         }
+    }
+}
+
+@Composable
+private fun ThinkingRow(persona: PersonaSummary?, agentName: String, state: dev.potion.ui.mascot.MascotState) {
+    val look = PersonaLooks.of(persona)
+    val mascotTag = persona?.id?.let { Modifier.testTag("mascot_$it") } ?: Modifier
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = 4.dp).testTag("chat_thinking_row"),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        PersonaMascot(look, state, 28.dp, modifier = mascotTag, primary = look.primary)
+        Text("$agentName is thinking…", style = MaterialTheme.typography.bodyMedium, color = Potion.colors.muted)
     }
 }

@@ -3,6 +3,8 @@ package dev.potion.ui.persona
 import dev.potion.shared.protocol.PersonaProfile
 import dev.potion.shared.protocol.PersonaSummary
 import dev.potion.shared.protocol.SessionState
+import dev.potion.shared.session.SessionActivity
+import dev.potion.shared.session.WorkKind
 import dev.potion.ui.mascot.MascotHat
 import dev.potion.ui.mascot.MascotState
 
@@ -46,6 +48,29 @@ fun SessionState?.toMascot(): MascotState = when (this) {
 fun SessionState?.listMascot(): MascotState = when (this) {
     SessionState.Idle, SessionState.Stopped, null -> MascotState.Reading
     else -> toMascot()
+}
+
+/** Traduce la actividad en vivo de una sesión a su estado de mascota (`docs/features/mascotas-animadas.md`). */
+fun SessionActivity.toMascotState(): MascotState = when (this) {
+    SessionActivity.Idle -> MascotState.Idle
+    SessionActivity.Starting -> MascotState.Starting
+    SessionActivity.Thinking -> MascotState.Thinking
+    SessionActivity.Writing -> MascotState.Writing
+    is SessionActivity.Working -> when (kind) {
+        WorkKind.Reading -> MascotState.WorkingReading
+        WorkKind.Editing -> MascotState.WorkingEditing
+        WorkKind.Running -> MascotState.WorkingRunning
+    }
+    SessionActivity.WaitingPermission -> MascotState.WaitingPermission
+    SessionActivity.Done -> MascotState.Done
+    SessionActivity.Error -> MascotState.Error
+    SessionActivity.Stopped -> MascotState.Stopped
+}
+
+/** En una lista de sesiones, en reposo miran a su chat (`Reading`); en marcha muestran su actividad real. */
+fun SessionActivity.listMascot(): MascotState = when (this) {
+    SessionActivity.Idle, SessionActivity.Stopped -> MascotState.Reading
+    else -> toMascotState()
 }
 
 /** Texto del estado (los colores nunca van solos). */

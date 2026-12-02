@@ -20,12 +20,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.potion.shared.protocol.Debate
 import dev.potion.shared.protocol.PersonaSummary
 import dev.potion.shared.protocol.SessionState
 import dev.potion.shared.protocol.SessionSummary
+import dev.potion.shared.session.SessionActivity
 import dev.potion.ui.board.ago
 import dev.potion.ui.persona.PersonaMascot
 import dev.potion.ui.chat.modelLabel
@@ -41,6 +43,7 @@ import dev.potion.ui.persona.label
 import dev.potion.ui.persona.listMascot
 import dev.potion.ui.persona.roleLabel
 import dev.potion.ui.persona.toMascot
+import dev.potion.ui.persona.toMascotState
 import dev.potion.ui.theme.Potion
 import kotlin.time.Clock
 
@@ -100,6 +103,8 @@ fun SessionList(
     top: @Composable () -> Unit = {},
     /** Sesiones de Potion sin persona en `personas.list` (`kind: "loose"`). */
     looseSessions: List<SessionSummary> = emptyList(),
+    /** Actividad en vivo por sesión, para las mascotas del sidebar. */
+    activities: Map<String, SessionActivity> = emptyMap(),
 ) {
     val now = Clock.System.now().toEpochMilliseconds()
     val listState = rememberLazyListState()
@@ -153,10 +158,12 @@ fun SessionList(
                 }
             }
             val open = g.persona.id in expanded
+            val headlineActivity = g.sessions.mapNotNull { activities[it.id] }.maxByOrNull { it.headlinePriority }
             item(key = "p:" + g.persona.id) {
                 PersonaRow(
-                    g, open,
+                    g, i, open,
                     pending = g.sessions.sumOf { pendingBySession[it.id] ?: 0 },
+                    headlineActivity = headlineActivity,
                     onEdit = { onEditPersona(g.persona) },
                     onClick = { onPersonaTap(g.persona) },
                 )
@@ -169,7 +176,7 @@ fun SessionList(
                     ) { onNewSession(g.persona) }
                 }
                 items(g.sessions, key = { "s:" + it.id }) { s ->
-                    SessionRow(s, g.persona, selected = s.id == selectedSessionId, pending = pendingBySession[s.id] ?: 0, onClick = { onSelect(s) })
+                    SessionRow(s, g.persona, selected = s.id == selectedSessionId, pending = pendingBySession[s.id] ?: 0, activity = activities[s.id], onClick = { onSelect(s) })
                 }
             }
         }
@@ -177,14 +184,23 @@ fun SessionList(
 }
 
 @Composable
-private fun PersonaRow(g: PersonaGroup, open: Boolean, pending: Int, onEdit: () -> Unit, onClick: () -> Unit) {
+private fun PersonaRow(
+    g: PersonaGroup,
+    index: Int,
+    open: Boolean,
+    pending: Int,
+    headlineActivity: SessionActivity?,
+    onEdit: () -> Unit,
+    onClick: () -> Unit,
+) {
     val c = Potion.colors
     val look = PersonaLooks.of(g.persona)
     val turn by animateFloatAsState(if (open) 0f else -90f)
     val latest = g.sessions.firstOrNull()
+    val mascotState = headlineActivity?.toMascotState() ?: g.headline.toMascot()
     ListRow(
-        onClick, Modifier.padding(horizontal = 8.dp),
-        leading = { PersonaMascot(look, g.headline.toMascot(), 36.dp, primary = look.primary) },
+        onClick, Modifier.padding(horizontal = 8.dp).testTag("persona_row-$index"),
+        leading = { PersonaMascot(look, mascotState, 36.dp, Modifier.testTag("mascot_${g.persona.id}"), primary = look.primary) },
         trailing = {
             IconAction(PotionIcons.Edit, "Edit ${g.persona.name}", onEdit, size = 28.dp)
             Icon(PotionIcons.ChevronDown, null, Modifier.size(14.dp).rotate(turn), tint = c.muted)
@@ -213,13 +229,23 @@ private fun PersonaRow(g: PersonaGroup, open: Boolean, pending: Int, onEdit: () 
 }
 
 @Composable
-private fun SessionRow(s: SessionSummary, persona: PersonaSummary, selected: Boolean, pending: Int, onClick: () -> Unit) {
+private fun SessionRow(
+    s: SessionSummary,
+    persona: PersonaSummary,
+    selected: Boolean,
+    pending: Int,
+    activity: SessionActivity?,
+    onClick: () -> Unit,
+) {
     val look = PersonaLooks.of(persona)
+    val mascotState = activity?.listMascot() ?: s.state.listMascot()
     SubRow(
-        { PersonaMascot(look, s.state.listMascot(), 18.dp) },
+        { PersonaMascot(look, mascotState, 18.dp, Modifier.testTag("mascot_${persona.id}")) },
         sessionLabel(s),
         if (pending > 0) "Waiting for permission ($pending)" else s.state.label() + if (s.parentSessionId != null) " · started by the coordinator" else "",
-        selected, warn = pending > 0, onClick,
+        selected, warn = pending > 0,
+        modifier = Modifier.testTag("session_row_${s.id}"),
+        onClick = onClick,
     )
 }
 
@@ -236,9 +262,17 @@ private fun LooseSidebarRow(s: SessionSummary, selected: Boolean, pending: Int, 
 
 /** Fila bajo una persona: una sesión o "New session". */
 @Composable
-private fun SubRow(leading: @Composable () -> Unit, title: String, subtitle: String?, selected: Boolean, warn: Boolean, onClick: () -> Unit) {
+private fun SubRow(
+    leading: @Composable () -> Unit,
+    title: String,
+    subtitle: String?,
+    selected: Boolean,
+    warn: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
     ListRow(
-        title, onClick, Modifier.padding(horizontal = 8.dp),
+        title, onClick, modifier.padding(horizontal = 8.dp),
         subtitle = subtitle, subtitleColor = if (warn) Potion.colors.warn else Potion.colors.muted,
         leading = leading, selected = selected, indent = 20.dp,
     )

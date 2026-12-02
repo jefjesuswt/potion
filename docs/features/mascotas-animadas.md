@@ -10,7 +10,10 @@ Que las mascotas de GPUI estén vivas como las de Compose: respiran y hacen cosa
   - `gpui/src/ui/mascot/`: el motor de animación, a la par con `MascotLife`, `MascotAnimator`, `Keyframes` y `MascotStates` de Compose; las capas y pivotes de `PORTING.md`;
   - `gpui/src/state/`: la actividad de la sesión (lógica pura);
   - quién la usa: la barra lateral (fila de persona y de sesión), la cabecera del chat y la fila «X is thinking…» del chat.
-- Compose: `app/ui/.../mascot/MascotStates.kt` gana los mismos estados de actividad (fase 2 de este contrato).
+- Compose:
+  - `app/shared/src/commonMain/kotlin/dev/potion/shared/session/SessionActivity.kt`: función pura `sessionActivity` y `ActivityTracker` (conectado a `SessionRepository` y `TranscriptRepository`);
+  - `app/ui/src/commonMain/kotlin/dev/potion/ui/mascot/`: `MascotStates.kt`, `MascotAnims.kt`, `MascotMotion.kt`, `MascotLife.kt`, `MascotAction.kt`, `MascotAnimator.kt`, `MascotTime.kt` (reloj compartido `MascotClock`), `Mascot.kt` (`mascot_activity` y visibilidad) y `SystemReducedMotion.kt` (fase 2 de este contrato);
+  - quién la usa: `MobileHome.kt`, `SessionList.kt`, `ChatHeader.kt`, `ChatScreen.kt` (fila `chat_thinking_row`), `DebateScreen.kt` y `SettingsSections.kt` (`reduce_motion_toggle`).
 - Tests: la actividad a partir de los eventos (pura, en los dos clientes), el planificador de reposo con semilla fija y un test de vista por estado en GPUI.
 
 ## Estados de la mascota

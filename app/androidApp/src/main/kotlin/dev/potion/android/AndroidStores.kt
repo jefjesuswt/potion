@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
 import dev.potion.shared.EndpointStore
+import dev.potion.shared.ReduceMotionStore
 import dev.potion.shared.ThemeMode
 import dev.potion.shared.ThemeStore
 import dev.potion.shared.client.HubEndpoint
@@ -48,5 +49,13 @@ class PrefsThemeStore(context: Context) : ThemeStore {
     override fun load(): ThemeMode = ThemeMode.fromCode(prefs.getString("theme", null))
     override fun save(mode: ThemeMode) {
         prefs.edit().putString("theme", mode.code).apply()
+    }
+}
+
+class PrefsReduceMotionStore(context: Context) : ReduceMotionStore {
+    private val prefs = context.getSharedPreferences("potion-prefs", Context.MODE_PRIVATE)
+    override fun load(): Boolean = prefs.getBoolean("reduce_motion", false)
+    override fun save(reduced: Boolean) {
+        prefs.edit().putBoolean("reduce_motion", reduced).apply()
     }
 }

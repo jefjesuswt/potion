@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import dev.potion.shared.protocol.PersonaSummary
 import dev.potion.shared.protocol.SessionState
 import dev.potion.shared.protocol.SessionSummary
+import dev.potion.shared.session.SessionActivity
 import dev.potion.ui.components.IconAction
 import dev.potion.ui.components.PotionIcons
 import dev.potion.ui.components.ComposerMenu
@@ -37,6 +38,7 @@ import dev.potion.ui.persona.expression
 import dev.potion.ui.persona.label
 import dev.potion.ui.persona.sessionTransitionCue
 import dev.potion.ui.persona.toMascot
+import dev.potion.ui.persona.toMascotState
 import dev.potion.ui.sessions.LooseRuntimeBadge
 import dev.potion.ui.sessions.runtimeDisplayName
 import dev.potion.ui.theme.Potion
@@ -52,6 +54,8 @@ fun ChatHeader(
     onBack: (() -> Unit)?,
     onStopSession: (() -> Unit)? = null,
     trailing: @Composable () -> Unit = {},
+    activity: SessionActivity? = null,
+    activities: Map<String, SessionActivity> = emptyMap(),
 ) {
     val c = Potion.colors
     val look = PersonaLooks.of(persona)
@@ -77,9 +81,13 @@ fun ChatHeader(
             if (loose) {
                 LooseRuntimeBadge(session.effectiveRuntime)
             } else {
+                val mascotState = activity?.toMascotState() ?: session.state.toMascot()
+                val expr = if (activity != null) null else session.state.expression()
+                val mascotTag = persona?.id?.let { Modifier.testTag("mascot_$it") } ?: Modifier
                 PersonaMascot(
-                    look, session.state.toMascot(), 28.dp,
-                    primary = look.primary, expression = session.state.expression(), cue = cue,
+                    look, mascotState, 28.dp,
+                    modifier = mascotTag,
+                    primary = look.primary, expression = expr, cue = cue,
                 )
             }
         },
@@ -97,7 +105,7 @@ fun ChatHeader(
                     siblings.forEach { s ->
                         MenuOption(
                             sessionLabel(s), selected = s.id == session.id,
-                            leading = if (loose) null else { { PersonaMascot(look, s.state.toMascot(), 18.dp) } },
+                            leading = if (loose) null else { { PersonaMascot(look, activities[s.id]?.toMascotState() ?: s.state.toMascot(), 18.dp) } },
                         ) { menu = false; onSelectSession(s.id) }
                     }
                     MenuDivider()

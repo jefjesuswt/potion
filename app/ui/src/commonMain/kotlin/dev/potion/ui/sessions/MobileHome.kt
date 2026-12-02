@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -46,6 +47,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.potion.shared.protocol.PersonaSummary
 import dev.potion.shared.protocol.SessionSummary
+import dev.potion.shared.session.SessionActivity
 import dev.potion.ui.app.NewMenu
 import dev.potion.ui.persona.PersonaMascot
 import dev.potion.ui.board.ago
@@ -110,6 +112,8 @@ fun MobileHome(
     onNewLooseSession: () -> Unit = {},
     /** Sesiones de Potion sin persona en `personas.list` (`kind: "loose"`). */
     looseSessions: List<SessionSummary> = emptyList(),
+    /** Actividad en vivo por sesión (thinking/writing/working/done…), para las mascotas. */
+    activities: Map<String, SessionActivity> = emptyMap(),
 ) {
     var searching by remember { mutableStateOf(search.isNotEmpty()) }
     val byId = groups.associate { it.persona.id to it.persona }
@@ -138,7 +142,9 @@ fun MobileHome(
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 96.dp)) {
             item(key = "personas") {
                 LazyRow(contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    items(groups, key = { it.persona.id }) { g -> PersonaBubble(g, { onNewChat(g.persona) }, { onEditPersona(g.persona) }) }
+                    itemsIndexed(groups, key = { _, it -> it.persona.id }) { i, g ->
+                        PersonaBubble(g, i, { onNewChat(g.persona) }, { onEditPersona(g.persona) })
+                    }
                 }
             }
             item(key = "attention") {
@@ -163,7 +169,7 @@ fun MobileHome(
                 val persona = byId[s.personaId]
                 val pending = pendingBySession[s.id] ?: 0
                 val time = ago(s.updatedAt, now)
-                if (persona != null) SessionItem(s, persona, pending, time) { onSelect(s) }
+                if (persona != null) SessionItem(s, persona, pending, time, activities[s.id]) { onSelect(s) }
                 else LoosePotionSessionItem(s, pending, time) { onSelect(s) }
             }
         }
@@ -203,28 +209,30 @@ private fun ExpandingSearch(open: Boolean, query: String, onQuery: (String) -> U
 /** Persona en la fila de arriba: mascota grande (con el estado de su sesión más urgente) y el nombre. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun PersonaBubble(g: PersonaGroup, onClick: () -> Unit, onLongClick: () -> Unit) {
+private fun PersonaBubble(g: PersonaGroup, index: Int, onClick: () -> Unit, onLongClick: () -> Unit) {
     val look = PersonaLooks.of(g.persona)
     Column(
-        Modifier.width(92.dp).clip(MaterialTheme.shapes.medium).combinedClickable(role = Role.Button, onClickLabel = "New chat with ${g.persona.name}", onLongClickLabel = "Edit ${g.persona.name}", onLongClick = onLongClick, onClick = onClick).padding(vertical = 6.dp),
+        Modifier.width(92.dp).testTag("persona_row-$index").clip(MaterialTheme.shapes.medium).combinedClickable(role = Role.Button, onClickLabel = "New chat with ${g.persona.name}", onLongClickLabel = "Edit ${g.persona.name}", onLongClick = onLongClick, onClick = onClick).padding(vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         // Arriba todas duermen; lo que hacen se ve en la lista de abajo.
-        PersonaMascot(look, MascotState.Sleeping, 72.dp, primary = look.primary)
+        PersonaMascot(look, MascotState.Sleeping, 72.dp, Modifier.testTag("mascot_${g.persona.id}"), primary = look.primary)
         Text(g.persona.name, style = MaterialTheme.typography.bodyMedium, color = Potion.colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
     }
 }
 
 @Composable
-private fun SessionItem(s: SessionSummary, persona: PersonaSummary, pending: Int, time: String, onClick: () -> Unit) {
+private fun SessionItem(s: SessionSummary, persona: PersonaSummary, pending: Int, time: String, activity: SessionActivity?, onClick: () -> Unit) {
     val c = Potion.colors
     val look = PersonaLooks.of(persona)
+    val mascotState = activity?.listMascot() ?: s.state.listMascot()
     ListRow(
         sessionLabel(s), onClick,
+        modifier = Modifier.testTag("session_row_${s.id}"),
         subtitle = if (pending > 0) "${persona.name} · Waiting for permission" else rowPreview(s, persona),
         subtitleColor = if (pending > 0) c.warn else c.muted,
         meta = time,
-        leading = { PersonaMascot(look, s.state.listMascot(), 44.dp) },
+        leading = { PersonaMascot(look, mascotState, 44.dp, Modifier.testTag("mascot_${persona.id}")) },
         density = RowDensity.Media,
         shape = RectangleShape,
     )
