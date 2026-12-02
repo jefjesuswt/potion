@@ -1,5 +1,6 @@
 //! Spanish UI text keyed by the English source text (see `tr`), split by domain.
 mod core;
+mod debates;
 mod kit;
 mod panel;
 mod questions;
@@ -7,6 +8,7 @@ mod settings;
 
 const TABLES: &[&[(&str, &str)]] = &[
     core::ENTRIES,
+    debates::ENTRIES,
     settings::ENTRIES,
     panel::ENTRIES,
     questions::ENTRIES,
