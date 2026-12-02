@@ -99,8 +99,17 @@ pub fn routine_editor<V: RoutinesHost>(host: &V, state: &AppState, cx: &mut Cont
         .child(field("Project folder (empty = no environment)", Input::new(&inputs.routine_project)));
     let does = editor_section("routine_does", "What it does", c).child(Textarea::new(&inputs.routine_prompt));
 
+    // Fija bajo el scroll, como en el editor de personas: Save siempre a la vista.
     let footer = div()
+        .flex_none()
         .flex()
+        .justify_center()
+        .px(px(24.0))
+        .py(px(12.0))
+        .border_t_1()
+        .border_color(c.border);
+    let actions = page_column(FORM_WIDTH)
+        .flex_row()
         .items_center()
         .gap(px(8.0))
         .child(
@@ -114,9 +123,11 @@ pub fn routine_editor<V: RoutinesHost>(host: &V, state: &AppState, cx: &mut Cont
         }))
         .child(Button::new("routine_editor_cancel").ghost().label(tr("Cancel")).on_click(cx.listener(|v, _, _, cx| v.on_close_routine_editor(cx))))
         .child(Button::new("routine_save").primary().label(tr("Save")).on_click(cx.listener(|v, _, w, cx| v.on_save_routine(w, cx))));
+    let footer = footer.child(actions);
 
     let title = if draft.id.is_some() { tr("Edit routine") } else { tr("New routine") };
     let column = page_column(FORM_WIDTH)
+        .flex_none()
         .px(px(24.0))
         .py(px(24.0))
         .gap(px(14.0))
@@ -125,10 +136,9 @@ pub fn routine_editor<V: RoutinesHost>(host: &V, state: &AppState, cx: &mut Cont
         .child(schedule_section(host, draft, c, cx))
         .child(does.test_support())
         .child(access_section(host, draft, c, cx))
-        .child(delivery_section(draft, c, cx))
-        .child(footer);
+        .child(delivery_section(draft, c, cx));
 
     page(c)
-        .child(div().id("routine_editor").size_full().flex().flex_col().child(page_header(title, None, c)).child(page_scroll("routine_editor_scroll").items_center().child(column)).test_support())
+        .child(div().id("routine_editor").size_full().flex().flex_col().child(page_header(title, None, c)).child(page_scroll("routine_editor_scroll").items_center().child(column).test_support()).child(footer).test_support())
         .into_any_element()
 }

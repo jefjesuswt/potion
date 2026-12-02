@@ -84,12 +84,16 @@ impl Render for Phase4Harness {
 }
 
 fn open_p4(cx: &mut TestAppContext, mode: Mode, init_fn: impl FnOnce(&mut AppState)) -> (gpui_kit::AnyWindowHandle, gpui_kit::Entity<Phase4Harness>) {
+    open_p4_sized(cx, mode, 3200.0, init_fn)
+}
+
+fn open_p4_sized(cx: &mut TestAppContext, mode: Mode, height: f32, init_fn: impl FnOnce(&mut AppState)) -> (gpui_kit::AnyWindowHandle, gpui_kit::Entity<Phase4Harness>) {
     cx.update(gpui_kit::init);
     let mut app = AppState::new(ConnectionState::NotPaired);
     init_fn(&mut app);
     cx.update(|cx| {
         // Tall enough that the whole persona editor (evals at the bottom) is laid out.
-        let tall = WindowOptions { window_bounds: Some(gpui_kit::WindowBounds::Windowed(gpui_kit::Bounds::new(gpui_kit::point(gpui_kit::px(0.0), gpui_kit::px(0.0)), gpui_kit::size(gpui_kit::px(1280.0), gpui_kit::px(3200.0))))), ..Default::default() };
+        let tall = WindowOptions { window_bounds: Some(gpui_kit::WindowBounds::Windowed(gpui_kit::Bounds::new(gpui_kit::point(gpui_kit::px(0.0), gpui_kit::px(0.0)), gpui_kit::size(gpui_kit::px(1280.0), gpui_kit::px(height))))), ..Default::default() };
         gpui_kit::open_window(tall, cx, move |window, cx| {
             cx.new(|cx| {
                 let inputs = Phase4Inputs::new(window, cx);
@@ -242,6 +246,25 @@ fn routines_covers_empty_list_paused_editor_runs_and_error(cx: &mut TestAppConte
             assert!(win.try_find(tag).is_some(), "missing {tag}");
         }
         assert!(win.try_find("routine_item_r1").is_none(), "the editor replaces the list");
+    }).unwrap();
+}
+
+/// En una ventana baja, Save y Cancel siguen a la vista: van fijos bajo el scroll, no al final del formulario.
+#[gpui_kit::test]
+fn routine_editor_keeps_save_in_view_in_a_short_window(cx: &mut TestAppContext) {
+    let (w, view) = open_p4_sized(cx, Mode::Routines, 700.0, |_| {});
+    view.update(cx, |v, cx| {
+        v.app.phase4.editing_routine = Some(RoutineDraft {
+            id: None, name: String::new(), persona_id: "ada".into(), project_dir: None,
+            prompt: String::new(), schedule: RoutineSchedule::Cron { expr: "0 9 * * 1-5".into() }, enabled: true,
+            timezone: None, access: Default::default(), missed_runs: Default::default(), notify: Default::default(),
+        });
+        cx.notify();
+    });
+    cx.update_window(w, |_, win, _| {
+        let save = win.find("routine_save").bounds();
+        let bottom = save.origin.y + save.size.height;
+        assert!(bottom <= gpui_kit::px(700.0), "Save sits below the window: {save:?}");
     }).unwrap();
 }
 

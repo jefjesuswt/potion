@@ -70,17 +70,22 @@ pub fn render_routines_area<V: RoutinesHost>(host: &V, state: &AppState, cx: &mu
             .iter()
             .map(|r| {
                 let persona = state.personas.iter().find(|p| p.id == r.persona_id);
-                div().flex_1().min_w(px(CARD_MIN_W)).child(routine_card(r, persona, state.dark_mode, now, cx))
+                div().flex_1().min_w(px(CARD_MIN_W)).flex().flex_col().child(routine_card(r, persona, state.dark_mode, now, cx)).into_any_element()
             })
             .collect();
-        div().id("routines_list").flex().flex_wrap().items_start().gap(px(12.0)).children(cards).into_any_element()
+        // Huecos invisibles del mismo ancho: la última fila no estira una tarjeta suelta a todo el ancho.
+        let fillers = (0..2).map(|_| div().flex_1().min_w(px(CARD_MIN_W)).h(px(0.0)).into_any_element());
+        div().id("routines_list").flex().flex_wrap().gap(px(12.0)).children(cards).children(fillers).into_any_element()
     };
 
     let runs = phase
         .selected_routine_runs
         .as_ref()
         .and_then(|id| phase.routine_runs.get(id).map(|runs| (id, runs)))
-        .map(|(id, runs)| runs_section(id, runs, state, now));
+        .map(|(id, runs)| {
+            let name = phase.routines.iter().find(|r| &r.id == id).map(|r| r.name.as_str()).unwrap_or_default();
+            runs_section(id, name, runs, state, now)
+        });
 
     page(c)
         .child(

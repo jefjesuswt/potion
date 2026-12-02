@@ -67,16 +67,18 @@ pub fn routine_card<V: RoutinesHost>(
             }),
         );
 
-    let next = if r.enabled { next_run_label(r.next_run_at, now) } else { tr("No next run").to_string() };
+    let next = match (r.enabled, r.timezone.is_some()) {
+        (false, _) => tr("No next run").to_string(),
+        (true, false) => next_run_label(r.next_run_at, now),
+        (true, true) => format!("{} · {}", next_run_label(r.next_run_at, now), tr("your time")),
+    };
+    let cron_line = [cron_of(&r.schedule), r.timezone.clone()].into_iter().flatten().collect::<Vec<_>>().join(" · ");
     let schedule = block(
         "clock",
         tr("Schedule"),
         vec![
             Label::new(describe_schedule(&r.schedule)).text_color(c.fg).into_any_element(),
-            mono(
-                [cron_of(&r.schedule), r.timezone.clone()].into_iter().flatten().collect::<Vec<_>>().join(" · "),
-                c,
-            ),
+            (!cron_line.is_empty()).then(|| mono(cron_line, c)).unwrap_or_else(|| div().into_any_element()),
             Label::new(next).text_color(if state == Some(CardState::Overdue) { c.warn } else { c.info }).into_any_element(),
         ],
         c,
@@ -88,7 +90,7 @@ pub fn routine_card<V: RoutinesHost>(
         "refresh",
         tr("Trigger"),
         vec![
-            Label::new(tr("Schedule")).text_color(c.fg).into_any_element(),
+            Label::new(tr("On schedule, or by hand")).text_color(c.fg).into_any_element(),
             Label::new(missed_label(r.missed_runs)).text_color(c.muted).into_any_element(),
             Label::new(notify_label(r.notify)).text_color(c.muted).into_any_element(),
         ],
@@ -107,6 +109,7 @@ pub fn routine_card<V: RoutinesHost>(
 
     card(c.surface2, 12.0, 16.0, true, c)
         .id(tag("routine_item"))
+        .flex_1()
         .gap(px(14.0))
         .when(!r.enabled, |d| d.opacity(0.7))
         .child(header)
@@ -143,16 +146,16 @@ fn footer<V: RoutinesHost>(r: &Routine, now: i64, c: PotionColors, cx: &mut Cont
         }),
     );
     let tip = r.recent.first().map(|s| run_status_label(*s)).unwrap_or_default();
-    div()
-        .id(SharedString::from(format!("routine_footer_{}", r.id)))
+    let status = div()
         .flex()
         .items_center()
         .gap(px(10.0))
-        .pt(px(12.0))
-        .border_t_1()
-        .border_color(c.border)
         .child(bars.aria_value(tip).test_support())
-        .child(div().flex_1().min_w_0().truncate().text_color(c.muted).child(last_run_line(r, now)))
+        .child(div().flex_1().min_w_0().truncate().text_color(c.muted).child(last_run_line(r, now)));
+    let buttons = div()
+        .flex()
+        .justify_end()
+        .gap(px(6.0))
         .child(
             Button::new(SharedString::from(format!("routine_run_{run_id}")))
                 .label(tr("Run now"))
@@ -169,7 +172,18 @@ fn footer<V: RoutinesHost>(r: &Routine, now: i64, c: PotionColors, cx: &mut Cont
                 .ghost()
                 .label(tr("History"))
                 .on_click(cx.listener(move |v, _, _, cx| v.on_toggle_routine_runs(runs_id.clone(), cx))),
-        )
+        );
+    div()
+        .id(SharedString::from(format!("routine_footer_{}", r.id)))
+        .mt_auto()
+        .flex()
+        .flex_col()
+        .gap(px(8.0))
+        .pt(px(12.0))
+        .border_t_1()
+        .border_color(c.border)
+        .child(status)
+        .child(buttons)
         .test_support()
 }
 
