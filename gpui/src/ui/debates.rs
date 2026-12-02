@@ -208,7 +208,7 @@ fn render_new_debate<V: DebateHost>(
         .child(labeled("Pick at least 2 participants:", participants))
         .children(moderator_section)
         .child(turns_row);
-    let column = page_column(FORM_WIDTH * 2.0 + 32.0)
+    let column = page_column(FORM_WIDTH * 1.5 + 32.0)
         .px(px(24.0))
         .pb(px(24.0))
         .gap(px(16.0))
@@ -225,5 +225,8 @@ fn render_new_debate<V: DebateHost>(
 
     page(c)
         .child(header)
-        .child(page_scroll("new_debate_scroll").items_center().child(column))
+        // Centrado en alto y ancho mientras cabe: un formulario corto no se queda pegado arriba con todo vacío debajo.
+        .child(page_scroll("new_debate_scroll").child(
+            div().min_h_full().flex().flex_col().justify_center().items_center().child(column),
+        ))
 }
