@@ -114,7 +114,11 @@ fun ChatHeader(
             }
         },
     ) {
-        Text(session.state.label(), style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(end = 8.dp))
+        // Con tope: un estado largo («Waiting for permission») no puede dejar sin sitio al título de la sesión.
+        Text(
+            session.state.label(), style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.widthIn(max = 72.dp).padding(end = 8.dp).testTag("chat_header_state"),
+        )
         if (session.state.isLive && onStopSession != null) {
             IconAction(PotionIcons.Stop, "Stop session", onStopSession, Modifier.testTag("stop_session"))
         }
