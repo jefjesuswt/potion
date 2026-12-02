@@ -131,7 +131,7 @@ fn render_item<V: ChatFeedHost>(
     let c = theme_colors(dark);
     match item {
         TranscriptItem::User { text, mode, .. } => {
-            let bubble = user_bubble(text.clone(), 620.0, c);
+            let bubble = user_bubble(Label::new(text.clone()).text_color(c.on_bubble_me), 620.0, c);
             // A queued message stops being "Queued" once a turn has ended after it: the hub has delivered it.
             if *mode == UserMessageMode::Steer || (*mode == UserMessageMode::Queue && turn_ended_after) {
                 return bubble.into_any_element();

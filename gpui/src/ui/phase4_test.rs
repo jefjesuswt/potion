@@ -254,3 +254,66 @@ fn memory_proposals_covers_empty_pending_resolve_and_error(cx: &mut TestAppConte
         assert!(after.iter().any(|s| s == MEMORY_EMPTY_TITLE));
     }).unwrap();
 }
+
+#[test]
+fn routine_schedule_names_weekday_and_next_run_is_human_readable() {
+    use crate::ui::routines::{next_run_label_with, schedule_label, LocalClock};
+
+    assert_eq!(schedule_label(&RoutineSchedule::Weekly { day_of_week: 0, hour: 9, minute: 0 }), "weekly Sun 09:00");
+    assert_eq!(schedule_label(&RoutineSchedule::Weekly { day_of_week: 5, hour: 17, minute: 30 }), "weekly Fri 17:30");
+    assert_eq!(schedule_label(&RoutineSchedule::Weekly { day_of_week: 6, hour: 8, minute: 5 }), "weekly Sat 08:05");
+
+    // Synthetic local clock anchored at UTC (day_index 20788 = 2026-12-01, Tuesday, wday=2).
+    let utc = |ms: i64| {
+        let secs = ms.div_euclid(1_000);
+        let day_index = secs.div_euclid(86_400);
+        let rem = secs.rem_euclid(86_400);
+        LocalClock {
+            day_index,
+            wday: (day_index + 4).rem_euclid(7) as u8,
+            hour: (rem / 3_600) as u8,
+            minute: ((rem % 3_600) / 60) as u8,
+        }
+    };
+    let now = 20_788 * 86_400_000 + 12 * 3_600_000;
+    assert_eq!(next_run_label_with(None, now, utc), "next —");
+    assert_eq!(next_run_label_with(Some(now + 30_000), now, utc), "next soon");
+    assert_eq!(next_run_label_with(Some(now + 15 * 60_000), now, utc), "next in 15 min");
+    assert_eq!(next_run_label_with(Some(now + 2 * 3_600_000), now, utc), "next in 2 h");
+    let tomorrow_1730 = 20_789 * 86_400_000 + 17 * 3_600_000 + 30 * 60_000;
+    assert_eq!(next_run_label_with(Some(tomorrow_1730), now, utc), "next tomorrow 17:30");
+    let friday_1730 = 20_791 * 86_400_000 + 17 * 3_600_000 + 30 * 60_000;
+    assert_eq!(next_run_label_with(Some(friday_1730), now, utc), "next Fri 17:30");
+}
+
+#[gpui_kit::test]
+fn routines_view_renders_weekday_name_and_relative_next_run(cx: &mut TestAppContext) {
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_millis() as i64;
+    let in_two_hours = now + 2 * 3_600_000 + 30_000;
+    let raw_ts = in_two_hours.to_string();
+    let (w, view) = open_p4(cx, Mode::Routines, |app| {
+        app.personas.push(PersonaSummary {
+            id: "ada".into(), name: "Ada".into(), role: "coordinador".into(), model: "opus".into(),
+            color: None, shape: None, effort: None, permission_mode: Default::default(),
+            runtime: "claude".into(), memory_chars: None,
+        });
+    });
+    view.update(cx, |v, cx| {
+        v.app.phase4.upsert_routine(Routine {
+            id: "r-fri".into(), name: "Friday digest".into(), persona_id: "ada".into(), project_dir: None,
+            prompt: "summarize".into(), schedule: RoutineSchedule::Weekly { day_of_week: 5, hour: 17, minute: 30 },
+            enabled: true, last_run_at: None, next_run_at: Some(in_two_hours), last_status: None, created_at: 1, updated_at: 1,
+        });
+        cx.notify();
+    });
+    cx.update_window(w, |_, win, cx| {
+        let t = texts(win, cx);
+        assert!(t.iter().any(|s| s == "Ada · weekly Fri 17:30"), "expected weekday name in {t:?}");
+        assert!(t.iter().any(|s| s == "next in 2 h"), "expected relative next run in {t:?}");
+        assert!(!t.iter().any(|s| s.contains(&raw_ts)), "raw epoch ms leaked into {t:?}");
+    })
+    .unwrap();
+}

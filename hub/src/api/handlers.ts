@@ -9,6 +9,7 @@ import type { EvidenceLinks } from "../board/evidence-links.ts";
 import type { PersonaRepository } from "../personas/persona-repository.ts";
 import type { Persona } from "../personas/persona.ts";
 import type { UserProfileFile } from "../personas/user-profile.ts";
+import type { HubPayload } from "../protocol/index.ts";
 import type { PermissionBroker } from "../permissions/permission-broker.ts";
 import type { SessionService } from "../sessions/session-service.ts";
 import type { SessionQueries } from "../sessions/session-queries.ts";
@@ -28,7 +29,11 @@ import type { SearxngService } from "../search/searxng-autostart.ts";
 import { ApiError, type CommandContext, type HandlerMap } from "./router.ts";
 
 /** Handlers de personas. */
-export const personaHandlers = (personas: PersonaRepository, user: UserProfileFile): HandlerMap => ({
+export const personaHandlers = (
+  personas: PersonaRepository,
+  user: UserProfileFile,
+  onChanged: (list: HubPayload<"personas.changed">) => void = () => {},
+): HandlerMap => ({
   "persona.memory": ({ personaId }) => {
     const p = personas.get(personaId);
     if (!p) throw new ApiError("not_found", `Persona "${personaId}" not found.`);
@@ -36,7 +41,11 @@ export const personaHandlers = (personas: PersonaRepository, user: UserProfileFi
   },
   "personas.list": () => personas.list().map(summary),
   "persona.get": ({ personaId }) => personas.profile(personaId) ?? notFound(personaId),
-  "persona.save": ({ profile, create }) => summary(personas.save(profile, create)),
+  "persona.save": ({ profile, create }) => {
+    const saved = summary(personas.save(profile, create));
+    onChanged(personas.list().map(summary));
+    return saved;
+  },
   "user.get": () => ({ text: user.read() }),
   "user.save": ({ text }) => void user.write(text),
 });

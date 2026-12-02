@@ -68,9 +68,12 @@ fun MarkdownText(
     streaming: Boolean = false,
     /** false = ocupa solo lo que mide el texto (p. ej. dentro de una burbuja). */
     fillWidth: Boolean = true,
+    inlineCodeColor: Color = Color.Unspecified,
+    inlineCodeBackground: Color = Potion.colors.surface2,
 ) {
     val blocks = remember(markdown) { parseMarkdown(markdown) }
     val mono = monoFamily()
+    val codeColors = InlineCodeColors(inlineCodeColor, inlineCodeBackground)
     if (blocks.isEmpty()) {
         if (streaming) Text("▍", modifier, style = style, color = color)
         return
@@ -78,13 +81,22 @@ fun MarkdownText(
     Column(if (fillWidth) modifier.fillMaxWidth() else modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         blocks.forEachIndexed { index, block ->
             val cursor = streaming && index == blocks.lastIndex
-            BlockView(block, style, color, mono, cursor)
+            BlockView(block, style, color, mono, codeColors, cursor)
         }
     }
 }
 
+private data class InlineCodeColors(val color: Color, val background: Color)
+
 @Composable
-private fun BlockView(block: MdBlock, baseStyle: TextStyle, color: Color, mono: FontFamily, cursor: Boolean) {
+private fun BlockView(
+    block: MdBlock,
+    baseStyle: TextStyle,
+    color: Color,
+    mono: FontFamily,
+    codeColors: InlineCodeColors,
+    cursor: Boolean,
+) {
     val c = Potion.colors
     when (block) {
         is MdBlock.Heading -> {
@@ -94,14 +106,14 @@ private fun BlockView(block: MdBlock, baseStyle: TextStyle, color: Color, mono: 
                 3 -> MaterialTheme.typography.titleSmall
                 else -> MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
             }
-            InlineText(block.text, headingStyle, color, mono, cursor, Modifier.padding(top = 4.dp))
+            InlineText(block.text, headingStyle, color, mono, codeColors, cursor, Modifier.padding(top = 4.dp))
         }
-        is MdBlock.Paragraph -> InlineText(block.text, baseStyle, color, mono, cursor)
+        is MdBlock.Paragraph -> InlineText(block.text, baseStyle, color, mono, codeColors, cursor)
         is MdBlock.CodeBlock -> CodeBlockView(block.language, if (cursor) block.code + " ▍" else block.code, block.code, mono)
-        is MdBlock.BlockQuote -> BlockQuoteView(block.blocks, baseStyle, mono, cursor)
-        is MdBlock.BulletList -> ListView(block.items, baseStyle, color, mono, cursor)
-        is MdBlock.OrderedList -> ListView(block.items, baseStyle, color, mono, cursor)
-        is MdBlock.Table -> TableView(block, baseStyle, color, mono)
+        is MdBlock.BlockQuote -> BlockQuoteView(block.blocks, baseStyle, mono, codeColors, cursor)
+        is MdBlock.BulletList -> ListView(block.items, baseStyle, color, mono, codeColors, cursor)
+        is MdBlock.OrderedList -> ListView(block.items, baseStyle, color, mono, codeColors, cursor)
+        is MdBlock.Table -> TableView(block, baseStyle, color, mono, codeColors)
         MdBlock.ThematicBreak -> HorizontalDivider(Modifier.padding(vertical = 4.dp), color = c.border)
     }
 }
@@ -112,6 +124,7 @@ private fun InlineText(
     style: TextStyle,
     color: Color,
     mono: FontFamily,
+    codeColors: InlineCodeColors,
     cursor: Boolean,
     modifier: Modifier = Modifier,
     textAlign: TextAlign? = null,
@@ -119,9 +132,9 @@ private fun InlineText(
     val c = Potion.colors
     val uriHandler = LocalUriHandler.current
     val inlines = remember(raw) { parseInline(raw) }
-    val annotated = remember(inlines, c, mono, cursor) {
+    val annotated = remember(inlines, c, mono, codeColors, cursor) {
         buildAnnotatedString {
-            appendInlines(inlines, c, mono) { url -> runCatching { uriHandler.openUri(url) } }
+            appendInlines(inlines, c, mono, codeColors) { url -> runCatching { uriHandler.openUri(url) } }
             if (cursor) append(" ▍")
         }
     }
@@ -134,27 +147,30 @@ private fun AnnotatedString.Builder.appendInlines(
     nodes: List<MdInline>,
     c: PotionColors,
     mono: FontFamily,
+    codeColors: InlineCodeColors,
     onOpenUrl: (String) -> Unit,
 ) {
     for (node in nodes) {
         when (node) {
             is MdInline.Text -> append(node.text)
-            is MdInline.Bold -> withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { appendInlines(node.children, c, mono, onOpenUrl) }
-            is MdInline.Italic -> withStyle(SpanStyle(fontStyle = FontStyle.Italic)) { appendInlines(node.children, c, mono, onOpenUrl) }
+            is MdInline.Bold -> withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { appendInlines(node.children, c, mono, codeColors, onOpenUrl) }
+            is MdInline.Italic -> withStyle(SpanStyle(fontStyle = FontStyle.Italic)) { appendInlines(node.children, c, mono, codeColors, onOpenUrl) }
             is MdInline.BoldItalic -> withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, fontStyle = FontStyle.Italic)) {
-                appendInlines(node.children, c, mono, onOpenUrl)
+                appendInlines(node.children, c, mono, codeColors, onOpenUrl)
             }
             is MdInline.Strike -> withStyle(SpanStyle(textDecoration = TextDecoration.LineThrough, color = c.muted)) {
-                appendInlines(node.children, c, mono, onOpenUrl)
+                appendInlines(node.children, c, mono, codeColors, onOpenUrl)
             }
-            is MdInline.Code -> withStyle(SpanStyle(fontFamily = mono, background = c.surface2)) { append(" ${node.code} ") }
+            is MdInline.Code -> withStyle(SpanStyle(fontFamily = mono, color = codeColors.color, background = codeColors.background)) {
+                append(" ${node.code} ")
+            }
             is MdInline.Link -> withLink(
                 LinkAnnotation.Url(
                     url = node.url,
                     styles = TextLinkStyles(SpanStyle(color = c.info, textDecoration = TextDecoration.Underline)),
                     linkInteractionListener = { onOpenUrl(node.url) },
                 ),
-            ) { appendInlines(node.label, c, mono, onOpenUrl) }
+            ) { appendInlines(node.label, c, mono, codeColors, onOpenUrl) }
         }
     }
 }
@@ -166,88 +182,57 @@ private fun CodeBlockView(language: String?, displayCode: String, copyCode: Stri
     val c = Potion.colors
     val clipboard = LocalClipboardManager.current
     var copied by remember(copyCode) { mutableStateOf(false) }
-    LaunchedEffect(copied) {
-        if (copied) {
-            delay(1_800)
-            copied = false
-        }
-    }
-    Column(
-        Modifier.fillMaxWidth().clip(PotionShapes.md).background(c.surface2).border(1.dp, c.border, PotionShapes.md),
-    ) {
+    LaunchedEffect(copied) { if (copied) { delay(1_800); copied = false } }
+    Column(Modifier.fillMaxWidth().clip(PotionShapes.md).background(c.surface2).border(1.dp, c.border, PotionShapes.md)) {
         Row(
             Modifier.fillMaxWidth().background(c.surface3.copy(alpha = 0.5f)).padding(horizontal = 12.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                language ?: "code",
-                style = MaterialTheme.typography.labelSmall.copy(fontFamily = mono),
-                color = c.muted,
-                modifier = Modifier.weight(1f),
-            )
+            Text(language ?: "code", Modifier.weight(1f), color = c.muted, style = MaterialTheme.typography.labelSmall.copy(fontFamily = mono))
             Row(
                 Modifier.clip(PotionShapes.xs)
-                    .clickable(role = Role.Button, onClickLabel = "Copy code") {
-                        clipboard.setText(AnnotatedString(copyCode))
-                        copied = true
-                    }
+                    .clickable(role = Role.Button, onClickLabel = "Copy code") { clipboard.setText(AnnotatedString(copyCode)); copied = true }
                     .padding(horizontal = 6.dp, vertical = 3.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Icon(
-                    if (copied) PotionIcons.Check else PotionIcons.Copy,
-                    contentDescription = if (copied) "Copied" else "Copy",
-                    modifier = Modifier.size(13.dp),
-                    tint = if (copied) c.ok else c.muted,
-                )
-                Text(
-                    if (copied) "Copied" else "Copy",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (copied) c.ok else c.muted,
-                )
+                val tint = if (copied) c.ok else c.muted
+                val label = if (copied) "Copied" else "Copy"
+                Icon(if (copied) PotionIcons.Check else PotionIcons.Copy, label, Modifier.size(13.dp), tint = tint)
+                Text(label, style = MaterialTheme.typography.labelSmall, color = tint)
             }
         }
         HorizontalDivider(color = c.border)
         SelectionContainer {
             Box(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(12.dp)) {
-                Text(
-                    displayCode,
-                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = mono, color = c.fg),
-                )
+                Text(displayCode, style = MaterialTheme.typography.bodySmall.copy(fontFamily = mono, color = c.fg))
             }
         }
     }
 }
 
 @Composable
-private fun BlockQuoteView(blocks: List<MdBlock>, baseStyle: TextStyle, mono: FontFamily, cursor: Boolean) {
+private fun BlockQuoteView(blocks: List<MdBlock>, baseStyle: TextStyle, mono: FontFamily, codeColors: InlineCodeColors, cursor: Boolean) {
     val c = Potion.colors
     Row(
-        Modifier.fillMaxWidth().height(IntrinsicSize.Min)
-            .clip(PotionShapes.xs).background(c.surface2.copy(alpha = 0.55f))
-            .padding(end = 12.dp, top = 8.dp, bottom = 8.dp),
+        Modifier.fillMaxWidth().height(IntrinsicSize.Min).clip(PotionShapes.xs)
+            .background(c.surface2.copy(alpha = 0.55f)).padding(end = 12.dp, top = 8.dp, bottom = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Box(Modifier.width(3.dp).fillMaxHeight().background(c.muted.copy(alpha = 0.5f)))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            blocks.forEachIndexed { idx, child ->
-                BlockView(child, baseStyle, c.muted, mono, cursor && idx == blocks.lastIndex)
-            }
+            blocks.forEachIndexed { idx, child -> BlockView(child, baseStyle, c.muted, mono, codeColors, cursor && idx == blocks.lastIndex) }
         }
     }
 }
 
 @Composable
-private fun ListView(items: List<MdListItem>, baseStyle: TextStyle, color: Color, mono: FontFamily, cursor: Boolean) {
+private fun ListView(items: List<MdListItem>, baseStyle: TextStyle, color: Color, mono: FontFamily, codeColors: InlineCodeColors, cursor: Boolean) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         items.forEachIndexed { idx, item ->
-            Row(
-                Modifier.fillMaxWidth().padding(start = (item.level * 16).dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
+            Row(Modifier.fillMaxWidth().padding(start = (item.level * 16).dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(item.marker, style = baseStyle, color = Potion.colors.muted)
-                InlineText(item.text, baseStyle, color, mono, cursor && idx == items.lastIndex, Modifier.weight(1f))
+                InlineText(item.text, baseStyle, color, mono, codeColors, cursor && idx == items.lastIndex, Modifier.weight(1f))
             }
         }
     }
@@ -255,50 +240,30 @@ private fun ListView(items: List<MdListItem>, baseStyle: TextStyle, color: Color
 
 /** Tabla GFM con scroll horizontal para que nunca se aplaste en móvil y con formato inline por celda. */
 @Composable
-private fun TableView(table: MdBlock.Table, baseStyle: TextStyle, color: Color, mono: FontFamily) {
+private fun TableView(table: MdBlock.Table, baseStyle: TextStyle, color: Color, mono: FontFamily, codeColors: InlineCodeColors) {
     val c = Potion.colors
     val widths = remember(table) {
         table.headers.indices.map { col ->
-            val maxChars = maxOf(
-                table.headers[col].length,
-                table.rows.maxOfOrNull { it.getOrElse(col) { "" }.length } ?: 0,
-            )
+            val maxChars = maxOf(table.headers[col].length, table.rows.maxOfOrNull { it.getOrElse(col) { "" }.length } ?: 0)
             (maxChars * 8 + 28).coerceIn(96, 260).dp
         }
     }
     val cellStyle = baseStyle.copy(fontSize = MaterialTheme.typography.bodySmall.fontSize, lineHeight = MaterialTheme.typography.bodyMedium.lineHeight)
+    val headerStyle = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold)
     Box(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
-        Column(
-            Modifier.width(IntrinsicSize.Max)
-                .clip(PotionShapes.sm)
-                .border(1.dp, c.border, PotionShapes.sm),
-        ) {
+        Column(Modifier.width(IntrinsicSize.Max).clip(PotionShapes.sm).border(1.dp, c.border, PotionShapes.sm)) {
             Row(Modifier.fillMaxWidth().background(c.surface2)) {
                 table.headers.forEachIndexed { col, cell ->
-                    InlineText(
-                        cell,
-                        MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                        color,
-                        mono,
-                        cursor = false,
-                        modifier = Modifier.width(widths[col]).padding(horizontal = 12.dp, vertical = 8.dp),
-                        textAlign = table.alignments.getOrElse(col) { TableAlign.Left }.toTextAlign(),
-                    )
+                    val align = table.alignments.getOrElse(col) { TableAlign.Left }.toTextAlign()
+                    InlineText(cell, headerStyle, color, mono, codeColors, false, Modifier.width(widths[col]).padding(horizontal = 12.dp, vertical = 8.dp), align)
                 }
             }
             table.rows.forEach { row ->
                 HorizontalDivider(color = c.border)
                 Row(Modifier.fillMaxWidth().background(c.surface)) {
                     row.forEachIndexed { col, cell ->
-                        InlineText(
-                            cell,
-                            cellStyle,
-                            color,
-                            mono,
-                            cursor = false,
-                            modifier = Modifier.width(widths[col]).padding(horizontal = 12.dp, vertical = 8.dp),
-                            textAlign = table.alignments.getOrElse(col) { TableAlign.Left }.toTextAlign(),
-                        )
+                        val align = table.alignments.getOrElse(col) { TableAlign.Left }.toTextAlign()
+                        InlineText(cell, cellStyle, color, mono, codeColors, false, Modifier.width(widths[col]).padding(horizontal = 12.dp, vertical = 8.dp), align)
                     }
                 }
             }

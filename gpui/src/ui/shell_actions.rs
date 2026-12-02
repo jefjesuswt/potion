@@ -1,5 +1,7 @@
 use crate::i18n::tr;
-use crate::protocol::models::{PermissionDecision, SendMode, SessionSettings, SessionSummary};
+use crate::protocol::models::{
+    PermissionDecision, SendMode, SessionSettings, SessionState, SessionSummary,
+};
 use crate::protocol::persona::{SlashCommand, CLAUDE};
 use crate::protocol::requests::{
     session_configure_payload, FileMatches, FsFilesPayload, PermissionRespondPayload,
@@ -227,6 +229,9 @@ impl ComposerHost for ShellView {
     }
 
     fn on_send_message(&mut self, mode: SendMode, window: &mut Window, cx: &mut Context<Self>) {
+        if self.state.active_session().is_some_and(|s| s.state == SessionState::Queued) {
+            return;
+        }
         let text = self.composer.text(cx);
         if text.trim().is_empty() {
             return;
@@ -265,7 +270,7 @@ impl ComposerHost for ShellView {
                         let sid = s.id.clone();
                         v.state.route = AppRoute::Chat { session_id: Some(sid.clone()), persona_id: None };
                         v.state.upsert_session(s);
-                        v.load_session_changes(sid, cx);
+                        v.load_history(sid, cx);
                         cx.notify();
                     });
                 }

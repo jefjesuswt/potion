@@ -26,7 +26,7 @@ import dev.potion.ui.theme.Potion
 
 fun scheduleLabel(schedule: RoutineSchedule): String = when (schedule) {
     is RoutineSchedule.Daily -> "daily ${pad2(schedule.hour)}:${pad2(schedule.minute)}"
-    is RoutineSchedule.Weekly -> "weekly ${schedule.dayOfWeek} ${pad2(schedule.hour)}:${pad2(schedule.minute)}"
+    is RoutineSchedule.Weekly -> "weekly ${weekDayName(schedule.dayOfWeek)} ${pad2(schedule.hour)}:${pad2(schedule.minute)}"
     is RoutineSchedule.Interval -> "interval ${schedule.everyMinutes}m"
 }
 

@@ -110,3 +110,11 @@ fn updates_sessions_permissions_quota_debates_and_notices() {
     }));
     assert_eq!(state.debates.len(), 1);
 }
+
+#[test]
+fn personas_changed_replaces_the_persona_list() {
+    let mut state = AppState::new(ConnectionState::NotPaired);
+    let text = r#"{"type":"personas.changed","payload":[{"id":"nova","name":"Nova","role":"worker","model":"sonnet"}]}"#;
+    state.apply_hub_message(crate::protocol::decode_hub_message(text).unwrap());
+    assert_eq!(state.personas.iter().map(|p| p.id.as_str()).collect::<Vec<_>>(), vec!["nova"]);
+}
