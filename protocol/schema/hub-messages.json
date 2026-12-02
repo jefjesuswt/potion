@@ -1,5 +1,5 @@
 {
-  "protocolVersion": "0.28.0",
+  "protocolVersion": "0.29.0",
   "messages": {
     "welcome": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -114,6 +114,8 @@
             "forbidden",
             "memory_full",
             "unavailable",
+            "node_offline",
+            "node_timeout",
             "transition",
             "needs_pass",
             "needs_human",
@@ -1759,6 +1761,46 @@
         "createdAt",
         "resolvedAt"
       ]
+    },
+    "nodes.changed": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "online": {
+            "type": "boolean"
+          },
+          "lastSeenAt": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "version": {
+            "type": "string"
+          },
+          "runtimes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "online",
+          "lastSeenAt",
+          "runtimes"
+        ]
+      }
     },
     "notice": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",

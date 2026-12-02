@@ -207,7 +207,7 @@ export class SessionService {
         return;
       }
       const record = this.d.sessions.get(next.sessionId);
-      if (!record || record.state !== "queued") continue;
+      if (!record || record.state !== "queued" || record.nodeId) continue;
       try {
         const persona = this.requirePersona(record.personaId);
         this.d.status.signal(record.id, "dequeued");
@@ -276,7 +276,7 @@ export class SessionService {
     for (const [id, session] of this.live) {
       if (runtime !== undefined && session.runtime !== runtime) continue;
       const record = this.d.sessions.get(id);
-      if (record?.state === "idle" && (!oldest || record.updatedAt < oldest.updatedAt)) oldest = record;
+      if (record && !record.nodeId && record.state === "idle" && (!oldest || record.updatedAt < oldest.updatedAt)) oldest = record;
     }
     if (!oldest) return false;
     this.stop(oldest.id, { drain: false });
@@ -311,12 +311,10 @@ export class SessionService {
     return persona;
   }
 
-  /**
-   * Tú puedes controlar cualquier sesión. Una sesión (el coordinador) solo controla a sus hijas:
-   * así un agente nunca puede dirigir tus sesiones ni las de otro coordinador.
-   */
+  /** Tú controlas cualquier sesión local; una sesión solo a sus hijas; los espejos de nodos los gestiona su nodo. */
   private requireControllable(sessionId: string, actor: Actor): SessionRecord {
     const record = this.requireRecord(sessionId);
+    if (record.nodeId) throw new SessionError("invalid", "Remote sessions are managed by their node.");
     if (actor.kind === "session" && record.parentSessionId !== actor.sessionId) {
       throw new SessionError("forbidden", "A session can only control the sessions it started.");
     }

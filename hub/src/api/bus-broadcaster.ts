@@ -20,6 +20,7 @@ const FORWARDED: (keyof HubEvents & HubMessageType)[] = [
   "memory.proposal.changed",
   "plan.changed",
   "questions.changed",
+  "nodes.changed",
   "browser.changed",
   "browser.frame",
   "artifact.changed",

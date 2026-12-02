@@ -1,8 +1,10 @@
 import { mkdirSync } from "node:fs";
+import { hostname } from "node:os";
 import { ConfigError, loadConfig } from "./config/config.ts";
 import { TokenStore } from "./api/token-store.ts";
 import { ClaudeRuntime } from "./runtime/claude/claude-runtime.ts";
 import { createHub } from "./app.ts";
+import { nodeConfigPath, pairWithMain, parseNodePairArgs } from "./nodes/node-pairing.ts";
 import { DEFAULT_TITLE_MODELS } from "./sessions/session-titler.ts";
 import { findExecutable } from "./shared/find-executable.ts";
 import { NtfyNotifier } from "./push/ntfy-notifier.ts";
@@ -20,6 +22,20 @@ const config = (() => {
     process.exit(1);
   }
 })();
+
+// Subcomando CLI: `potion-hub node pair <ws://principal/ws> <PIN> [--name laptop]`
+try {
+  const pairArgs = parseNodePairArgs(process.argv.slice(2), hostname());
+  if (pairArgs) {
+    const saved = await pairWithMain({ ...pairArgs, home: config.home });
+    console.log(`Nodo "${saved.name}" emparejado (${saved.nodeId}). Guardado en ${nodeConfigPath(config.home)}`);
+    process.exit(0);
+  }
+} catch (err) {
+  console.error(err instanceof Error ? err.message : String(err));
+  process.exit(1);
+}
+
 mkdirSync(config.personasDir, { recursive: true });
 
 const executable = config.claudeExecutable ?? findExecutable("claude");
@@ -61,11 +77,15 @@ console.log(
 );
 console.log(config.push ? `Push: ntfy ${config.push.ntfyUrl} (detalle: ${config.push.detail})` : "Push: desactivado (añade push: a config.yaml)");
 
-const pairing = hub.createPairing();
-const qr = await renderTerminalQr(buildPairingUri(pairing.wsUrl, tokens.token));
-console.log(`\nEmparejar dispositivo (escanea el QR o usa URL + PIN):\n${qr}WS:  ${pairing.wsUrl}\nPIN: ${pairing.pin} (válido 5 min)`);
-if (pairing.isLocalOnly) {
-  console.log(`Nota: el hub escucha solo en 127.0.0.1; para conectar el móvil por red pon host: 0.0.0.0 en ${config.home}/config.yaml (o usa adb reverse tcp:${config.port} tcp:${config.port}).`);
+if (hub.nodeMode && hub.nodeConfig) {
+  console.log(`Modo nodo: "${hub.nodeConfig.name}" (${hub.nodeConfig.nodeId}) → ${hub.nodeConfig.main}`);
+} else {
+  const pairing = hub.createPairing();
+  const qr = await renderTerminalQr(buildPairingUri(pairing.wsUrl, tokens.token));
+  console.log(`\nEmparejar dispositivo (escanea el QR o usa URL + PIN):\n${qr}WS:  ${pairing.wsUrl}\nPIN: ${pairing.pin} (válido 5 min)`);
+  if (pairing.isLocalOnly) {
+    console.log(`Nota: el hub escucha solo en 127.0.0.1; para conectar el móvil por red pon host: 0.0.0.0 en ${config.home}/config.yaml (o usa adb reverse tcp:${config.port} tcp:${config.port}).`);
+  }
 }
 
 process.on("SIGINT", shutdown);

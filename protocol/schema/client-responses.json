@@ -1,5 +1,5 @@
 {
-  "protocolVersion": "0.28.0",
+  "protocolVersion": "0.29.0",
   "responses": {
     "hello": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -136,6 +136,9 @@
           "runtime": {
             "type": "string"
           },
+          "nodeId": {
+            "type": "string"
+          },
           "projectDir": {
             "type": "string"
           },
@@ -239,6 +242,9 @@
         "runtime": {
           "type": "string"
         },
+        "nodeId": {
+          "type": "string"
+        },
         "projectDir": {
           "type": "string"
         },
@@ -339,6 +345,9 @@
           ]
         },
         "runtime": {
+          "type": "string"
+        },
+        "nodeId": {
           "type": "string"
         },
         "projectDir": {
@@ -5991,6 +6000,9 @@
         "runtime": {
           "type": "string"
         },
+        "nodeId": {
+          "type": "string"
+        },
         "projectDir": {
           "type": "string"
         },
@@ -11594,6 +11606,9 @@
             "items": {
               "type": "string"
             }
+          },
+          "nodeId": {
+            "type": "string"
           }
         },
         "required": [
@@ -11643,6 +11658,9 @@
           },
           "inUse": {
             "type": "boolean"
+          },
+          "nodeId": {
+            "type": "string"
           }
         },
         "required": [
@@ -11749,6 +11767,9 @@
         "runtime": {
           "type": "string"
         },
+        "nodeId": {
+          "type": "string"
+        },
         "projectDir": {
           "type": "string"
         },
@@ -11797,6 +11818,68 @@
         "updatedAt"
       ],
       "additionalProperties": false
+    },
+    "nodes.list": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "online": {
+            "type": "boolean"
+          },
+          "lastSeenAt": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "version": {
+            "type": "string"
+          },
+          "runtimes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "online",
+          "lastSeenAt",
+          "runtimes"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "node.pair.create": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "pin": {
+          "type": "string"
+        },
+        "expiresAt": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "pin",
+        "expiresAt"
+      ],
+      "additionalProperties": false
+    },
+    "node.remove": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "null"
     }
   }
 }

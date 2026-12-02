@@ -1,7 +1,8 @@
 import { randomBytes } from "node:crypto";
 import { join } from "node:path";
 import type { Database } from "bun:sqlite";
-import type { HubOptions } from "./app-options.ts";
+import type { Router } from "./api/router.ts";
+import type { HubOptions, NodeChannelTimings } from "./app-options.ts";
 import { ArenaService } from "./board/arena-service.ts";
 import { BoardService } from "./board/board-service.ts";
 import { CardReview } from "./board/card-review.ts";
@@ -14,6 +15,13 @@ import { GateService } from "./gates/gate-service.ts";
 import { harnessFile } from "./gates/harness.ts";
 import { workspaceFingerprint } from "./gates/workspace-fingerprint.ts";
 import type { HubBus } from "./hub-events.ts";
+import { NodeChannel } from "./nodes/node-channel.ts";
+import { NodeForwarder } from "./nodes/node-forwarder.ts";
+import { nodePairRoute } from "./nodes/node-pairing.ts";
+import { NodeRepository } from "./nodes/node-repository.ts";
+import { RemotePermissions } from "./nodes/remote-permissions.ts";
+import { RemoteSessionMirror } from "./nodes/remote-session-mirror.ts";
+import { PairingPinStore } from "./pairing/pairing-pin.ts";
 import { MemoryReflector } from "./personas/memory-reflector.ts";
 import type { PersonaRepository } from "./personas/persona-repository.ts";
 import type { RoleRepository } from "./roles/role-repository.ts";
@@ -25,6 +33,7 @@ import { firstUserText, SessionTitler } from "./sessions/session-titler.ts";
 import { runCommand } from "./shared/run-command.ts";
 import { CardRepository } from "./store/card-repository.ts";
 import { DebateRepository } from "./store/debate-repository.ts";
+import type { EventRepository } from "./store/event-repository.ts";
 import { MemoryProposalRepository } from "./store/memory-proposal-repository.ts";
 import { RoutineRepository } from "./store/routine-repository.ts";
 import type { SessionRepository } from "./store/session-repository.ts";
@@ -156,4 +165,44 @@ export function createTeamServices(d: TeamServicesDeps) {
   });
   d.bus.on("session.status", ({ sessionId, state }) => state === "stopped" && void reflector.onSessionStopped(sessionId), { deferred: true });
   return { evals, debates, routines, reflector };
+}
+
+export type MainNodeStackDeps = {
+  db: Database;
+  bus: HubBus;
+  sessionsRepo: SessionRepository;
+  events: EventRepository;
+  personas: PersonaRepository;
+  timings?: NodeChannelTimings;
+};
+
+/** Pila de nodos del hub principal: repositorio, PINs propios, canal `/node`, espejo, permisos y reenvío. */
+export function createMainNodeStack(d: MainNodeStackDeps) {
+  const repo = new NodeRepository(d.db);
+  const pins = new PairingPinStore();
+  const remotePermissions = new RemotePermissions(d.bus, (id) => d.personas.get(id)?.name);
+  const mirror = new RemoteSessionMirror(d.sessionsRepo, d.events, d.bus);
+  const channel = new NodeChannel({
+    repo,
+    bus: d.bus,
+    ...d.timings,
+    onBusEvent(nodeId, nodeName, type, payload) {
+      if (type === "session.event") mirror.onSessionEvent(nodeId, payload);
+      else if (type === "session.status") mirror.onSessionStatus(nodeId, payload);
+      else if (type === "permission.requested") remotePermissions.onPermissionRequested(nodeId, nodeName, payload);
+      else if (type === "permission.resolved") remotePermissions.onPermissionResolved(nodeId, payload);
+      else if (type === "questions.changed") remotePermissions.onQuestionsChanged(nodeId, payload);
+    },
+  });
+  return {
+    repo,
+    pins,
+    channel,
+    remotePermissions,
+    mirror,
+    handlersDeps: { repo, pins, channel, remotePermissions },
+    pairRoute: nodePairRoute(pins, repo, () => channel.emitChanged()),
+    wrapRouter: (inner: Pick<Router, "dispatch">) =>
+      new NodeForwarder({ inner, channel, sessions: d.sessionsRepo, mirror, remotePermissions, bus: d.bus, fanoutTimeoutMs: d.timings?.fanoutTimeoutMs }),
+  };
 }

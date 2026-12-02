@@ -9,6 +9,7 @@ type Row = {
   persona_id: string;
   kind: SessionKind | null;
   runtime: string | null;
+  node_id: string | null;
   project_dir: string;
   title: string;
   state: SessionState;
@@ -31,14 +32,15 @@ export class SessionRepository {
     const runtime = s.runtime ?? looseRuntimeOf(s.personaId) ?? null;
     this.db
       .query(
-        `INSERT INTO sessions (id, persona_id, kind, runtime, project_dir, title, state, runtime_session_id, parent_session_id, model, effort, permission_mode, created_at, updated_at, title_auto)
-         VALUES ($id, $personaId, $kind, $runtime, $projectDir, $title, $state, $runtimeSessionId, $parentSessionId, $model, $effort, $permissionMode, $createdAt, $updatedAt, $titleAuto)`,
+        `INSERT INTO sessions (id, persona_id, kind, runtime, node_id, project_dir, title, state, runtime_session_id, parent_session_id, model, effort, permission_mode, created_at, updated_at, title_auto)
+         VALUES ($id, $personaId, $kind, $runtime, $nodeId, $projectDir, $title, $state, $runtimeSessionId, $parentSessionId, $model, $effort, $permissionMode, $createdAt, $updatedAt, $titleAuto)`,
       )
       .run({
         id: s.id,
         personaId: s.personaId,
         kind,
         runtime,
+        nodeId: s.nodeId ?? null,
         projectDir: s.projectDir,
         title: s.title,
         state: s.state,
@@ -112,10 +114,10 @@ export class SessionRepository {
     return rows.length;
   }
 
-  /** Al arrancar el hub: las sesiones que quedaron vivas ya no tienen proceso. */
+  /** Al arrancar el hub: las sesiones locales que quedaron vivas ya no tienen proceso. Los espejos de nodos no se tocan. */
   markOrphansStopped(now: number): number {
     return this.db
-      .query("UPDATE sessions SET state = 'stopped', updated_at = $now WHERE state NOT IN ('stopped', 'error')")
+      .query("UPDATE sessions SET state = 'stopped', updated_at = $now WHERE node_id IS NULL AND state NOT IN ('stopped', 'error')")
       .run({ now }).changes;
   }
 }
@@ -128,6 +130,7 @@ function toRecord(r: Row): SessionRecord {
     personaId: r.persona_id,
     kind,
     ...(runtime ? { runtime } : {}),
+    ...(r.node_id ? { nodeId: r.node_id } : {}),
     projectDir: r.project_dir,
     title: r.title,
     state: r.state,
