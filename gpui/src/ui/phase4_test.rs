@@ -54,10 +54,14 @@ impl RoutinesHost for Phase4Harness {
     fn on_save_routine(&mut self, _: &mut Window, _: &mut Context<Self>) {}
     fn on_close_routine_editor(&mut self, _: &mut Context<Self>) {}
     fn on_delete_routine(&mut self, _: String, _: &mut Context<Self>) {}
-    fn on_schedule_daily(&mut self, _: &mut Context<Self>) {}
-    fn on_schedule_weekly(&mut self, _: &mut Context<Self>) {}
-    fn on_schedule_interval(&mut self, _: &mut Context<Self>) {}
-    fn on_toggle_routine_editor_enabled(&mut self, _: bool, _: &mut Context<Self>) {}
+    fn on_schedule_kind(&mut self, _: super::routines_editor::ScheduleKind, _: &mut Window, _: &mut Context<Self>) {}
+    fn on_set_routine_weekday(&mut self, _: u8, _: &mut Context<Self>) {}
+    fn on_set_routine_persona(&mut self, _: String, _: &mut Context<Self>) {}
+    fn on_toggle_routine_access(&mut self, _: super::routines::AccessFlag, _: bool, _: &mut Context<Self>) {}
+    fn on_add_routine_command(&mut self, _: &mut Window, _: &mut Context<Self>) {}
+    fn on_remove_routine_command(&mut self, _: usize, _: &mut Context<Self>) {}
+    fn on_set_routine_missed(&mut self, _: crate::protocol::routine::RoutineMissedRuns, _: &mut Context<Self>) {}
+    fn on_set_routine_notify(&mut self, _: crate::protocol::routine::RoutineNotify, _: &mut Context<Self>) {}
 }
 
 impl MemoryHost for Phase4Harness {
@@ -79,12 +83,16 @@ impl Render for Phase4Harness {
 }
 
 fn open_p4(cx: &mut TestAppContext, mode: Mode, init_fn: impl FnOnce(&mut AppState)) -> (gpui_kit::AnyWindowHandle, gpui_kit::Entity<Phase4Harness>) {
+    open_p4_sized(cx, mode, 3200.0, init_fn)
+}
+
+fn open_p4_sized(cx: &mut TestAppContext, mode: Mode, height: f32, init_fn: impl FnOnce(&mut AppState)) -> (gpui_kit::AnyWindowHandle, gpui_kit::Entity<Phase4Harness>) {
     cx.update(gpui_kit::init);
     let mut app = AppState::new(ConnectionState::NotPaired);
     init_fn(&mut app);
     cx.update(|cx| {
         // Tall enough that the whole persona editor (evals at the bottom) is laid out.
-        let tall = WindowOptions { window_bounds: Some(gpui_kit::WindowBounds::Windowed(gpui_kit::Bounds::new(gpui_kit::point(gpui_kit::px(0.0), gpui_kit::px(0.0)), gpui_kit::size(gpui_kit::px(1280.0), gpui_kit::px(3200.0))))), ..Default::default() };
+        let tall = WindowOptions { window_bounds: Some(gpui_kit::WindowBounds::Windowed(gpui_kit::Bounds::new(gpui_kit::point(gpui_kit::px(0.0), gpui_kit::px(0.0)), gpui_kit::size(gpui_kit::px(1280.0), gpui_kit::px(height))))), ..Default::default() };
         gpui_kit::open_window(tall, cx, move |window, cx| {
             cx.new(|cx| {
                 let inputs = Phase4Inputs::new(window, cx);
@@ -194,33 +202,74 @@ fn routines_covers_empty_list_paused_editor_runs_and_error(cx: &mut TestAppConte
     }).unwrap();
 
     view.update(cx, |v, cx| {
-        v.app.phase4.upsert_routine(Routine {
-            id: "r1".into(), name: "Audit".into(), persona_id: "ada".into(), project_dir: None,
-            prompt: "check".into(), schedule: RoutineSchedule::Daily { hour: 9, minute: 0 },
-            enabled: false, last_run_at: None, next_run_at: None, last_status: None, created_at: 1, updated_at: 1,
-        });
+        v.app.phase4.upsert_routine(routine_json(serde_json::json!({
+            "id": "r1", "name": "Audit", "personaId": "ada", "prompt": "check",
+            "schedule": {"kind": "daily", "hour": 9, "minute": 0}, "enabled": false,
+            "access": {"edits": false, "web": false, "commands": ["git status"]},
+            "recent": ["success", "error"], "lastRunAt": 100, "lastSummary": "all good", "lastDurationMs": 4000,
+            "createdAt": 1, "updatedAt": 1
+        })));
         v.app.phase4.set_routine_runs("r1".into(), vec![RoutineRun {
             id: "run1".into(), routine_id: "r1".into(), session_id: Some("s1".into()),
-            trigger: RoutineTrigger::Manual, status: RoutineRunStatus::Success, started_at: 100, ended_at: Some(200), summary: None, error: None,
+            trigger: RoutineTrigger::Manual, status: RoutineRunStatus::Success, started_at: 100, ended_at: Some(200), summary: Some("all good".into()), error: None,
         }]);
         v.app.phase4.selected_routine_runs = Some("r1".into());
-        v.app.phase4.editing_routine = Some(RoutineDraft {
-            id: Some("r1".into()), name: "Audit".into(), persona_id: "ada".into(), project_dir: None,
-            prompt: "check".into(), schedule: RoutineSchedule::Daily { hour: 9, minute: 0 }, enabled: false,
-        });
         v.app.phase4.routines_error = Some("save failed".into());
         cx.notify();
     });
     cx.update_window(w, |_, win, cx| {
         let t = texts(win, cx);
         assert!(t.iter().any(|s| s == "Audit"));
-        assert!(t.iter().any(|s| s == "Paused"));
+        assert!(t.iter().any(|s| s == "Paused"), "paused pill in {t:?}");
+        assert!(t.iter().any(|s| s == "Every day at 09:00"));
+        assert!(t.iter().any(|s| s == "git status"));
         assert!(t.iter().any(|s| s == "save failed"));
-        assert!(win.try_find("routine_toggle_r1").is_some());
-        assert!(win.try_find("routine_run_r1").is_some());
-        assert!(win.try_find("routine_save").is_some());
-        assert!(win.try_find("routines_error").is_some());
+        for tag in ["routine_item_r1", "routine_toggle_r1", "routine_run_r1", "routine_edit_r1", "routine_schedule_r1", "routine_trigger_r1", "routine_access_r1", "routine_recent_r1", "routine_runs_r1", "routines_error"] {
+            assert!(win.try_find(tag).is_some(), "missing {tag}");
+        }
     }).unwrap();
+
+    // Al editar, el editor ocupa la página, por secciones.
+    view.update(cx, |v, cx| {
+        v.app.phase4.editing_routine = Some(RoutineDraft {
+            id: Some("r1".into()), name: "Audit".into(), persona_id: "ada".into(), project_dir: None,
+            prompt: "check".into(), schedule: RoutineSchedule::Cron { expr: "0 9 * * 1-5".into() }, enabled: false,
+            timezone: None, access: Default::default(), missed_runs: Default::default(), notify: Default::default(),
+        });
+        cx.notify();
+    });
+    cx.update_window(w, |_, win, cx| {
+        let t = texts(win, cx);
+        assert!(t.iter().any(|s| s == "Weekdays at 09:00"), "cron described in {t:?}");
+        for tag in ["routine_editor", "routine_basics", "routine_schedule_editor", "routine_kind_cron", "routine_does", "routine_access_editor", "routine_access_edits", "routine_command_add", "routine_delivery_editor", "routine_persona_ada", "routine_save"] {
+            assert!(win.try_find(tag).is_some(), "missing {tag}");
+        }
+        assert!(win.try_find("routine_item_r1").is_none(), "the editor replaces the list");
+        assert!(win.try_find("routine_editor_enabled").is_none(), "pausing lives on the card, not in the editor");
+    }).unwrap();
+}
+
+/// En una ventana baja, Save y Cancel siguen a la vista: van fijos bajo el scroll, no al final del formulario.
+#[gpui_kit::test]
+fn routine_editor_keeps_save_in_view_in_a_short_window(cx: &mut TestAppContext) {
+    let (w, view) = open_p4_sized(cx, Mode::Routines, 700.0, |_| {});
+    view.update(cx, |v, cx| {
+        v.app.phase4.editing_routine = Some(RoutineDraft {
+            id: None, name: String::new(), persona_id: "ada".into(), project_dir: None,
+            prompt: String::new(), schedule: RoutineSchedule::Cron { expr: "0 9 * * 1-5".into() }, enabled: true,
+            timezone: None, access: Default::default(), missed_runs: Default::default(), notify: Default::default(),
+        });
+        cx.notify();
+    });
+    cx.update_window(w, |_, win, _| {
+        let save = win.find("routine_save").bounds();
+        let bottom = save.origin.y + save.size.height;
+        assert!(bottom <= gpui_kit::px(700.0), "Save sits below the window: {save:?}");
+    }).unwrap();
+}
+
+fn routine_json(v: serde_json::Value) -> Routine {
+    serde_json::from_value(v).expect("routine fixture")
 }
 
 #[gpui_kit::test]
@@ -255,45 +304,10 @@ fn memory_proposals_covers_empty_pending_resolve_and_error(cx: &mut TestAppConte
     }).unwrap();
 }
 
-#[test]
-fn routine_schedule_names_weekday_and_next_run_is_human_readable() {
-    use crate::ui::routines::{next_run_label_with, schedule_label, LocalClock};
-
-    assert_eq!(schedule_label(&RoutineSchedule::Weekly { day_of_week: 0, hour: 9, minute: 0 }), "weekly Sun 09:00");
-    assert_eq!(schedule_label(&RoutineSchedule::Weekly { day_of_week: 5, hour: 17, minute: 30 }), "weekly Fri 17:30");
-    assert_eq!(schedule_label(&RoutineSchedule::Weekly { day_of_week: 6, hour: 8, minute: 5 }), "weekly Sat 08:05");
-
-    // Synthetic local clock anchored at UTC (day_index 20788 = 2026-12-01, Tuesday, wday=2).
-    let utc = |ms: i64| {
-        let secs = ms.div_euclid(1_000);
-        let day_index = secs.div_euclid(86_400);
-        let rem = secs.rem_euclid(86_400);
-        LocalClock {
-            day_index,
-            wday: (day_index + 4).rem_euclid(7) as u8,
-            hour: (rem / 3_600) as u8,
-            minute: ((rem % 3_600) / 60) as u8,
-        }
-    };
-    let now = 20_788 * 86_400_000 + 12 * 3_600_000;
-    assert_eq!(next_run_label_with(None, now, utc), "next —");
-    assert_eq!(next_run_label_with(Some(now + 30_000), now, utc), "next soon");
-    assert_eq!(next_run_label_with(Some(now + 15 * 60_000), now, utc), "next in 15 min");
-    assert_eq!(next_run_label_with(Some(now + 2 * 3_600_000), now, utc), "next in 2 h");
-    let tomorrow_1730 = 20_789 * 86_400_000 + 17 * 3_600_000 + 30 * 60_000;
-    assert_eq!(next_run_label_with(Some(tomorrow_1730), now, utc), "next tomorrow 17:30");
-    let friday_1730 = 20_791 * 86_400_000 + 17 * 3_600_000 + 30 * 60_000;
-    assert_eq!(next_run_label_with(Some(friday_1730), now, utc), "next Fri 17:30");
-}
-
 #[gpui_kit::test]
 fn routines_view_renders_weekday_name_and_relative_next_run(cx: &mut TestAppContext) {
-    let now = std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .unwrap()
-        .as_millis() as i64;
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as i64;
     let in_two_hours = now + 2 * 3_600_000 + 30_000;
-    let raw_ts = in_two_hours.to_string();
     let (w, view) = open_p4(cx, Mode::Routines, |app| {
         app.personas.push(PersonaSummary {
             id: "ada".into(), name: "Ada".into(), role: "coordinador".into(), model: "opus".into(),
@@ -302,18 +316,19 @@ fn routines_view_renders_weekday_name_and_relative_next_run(cx: &mut TestAppCont
         });
     });
     view.update(cx, |v, cx| {
-        v.app.phase4.upsert_routine(Routine {
-            id: "r-fri".into(), name: "Friday digest".into(), persona_id: "ada".into(), project_dir: None,
-            prompt: "summarize".into(), schedule: RoutineSchedule::Weekly { day_of_week: 5, hour: 17, minute: 30 },
-            enabled: true, last_run_at: None, next_run_at: Some(in_two_hours), last_status: None, created_at: 1, updated_at: 1,
-        });
+        v.app.phase4.upsert_routine(routine_json(serde_json::json!({
+            "id": "r-fri", "name": "Friday digest", "personaId": "ada", "prompt": "summarize",
+            "schedule": {"kind": "weekly", "dayOfWeek": 5, "hour": 17, "minute": 30}, "enabled": true,
+            "nextRunAt": in_two_hours, "createdAt": 1, "updatedAt": 1
+        })));
         cx.notify();
     });
     cx.update_window(w, |_, win, cx| {
         let t = texts(win, cx);
-        assert!(t.iter().any(|s| s == "Ada · weekly Fri 17:30"), "expected weekday name in {t:?}");
-        assert!(t.iter().any(|s| s == "next in 2 h"), "expected relative next run in {t:?}");
-        assert!(!t.iter().any(|s| s.contains(&raw_ts)), "raw epoch ms leaked into {t:?}");
+        assert!(t.iter().any(|s| s == "Every Friday at 17:30"), "expected weekday name in {t:?}");
+        assert!(t.iter().any(|s| s == "30 17 * * 5"), "expected cron in {t:?}");
+        assert!(t.iter().any(|s| s == "Next in 2 h"), "expected relative next run in {t:?}");
+        assert!(!t.iter().any(|s| s.contains(&in_two_hours.to_string())), "raw epoch ms leaked into {t:?}");
     })
     .unwrap();
 }

@@ -6,6 +6,9 @@ import { summarizeToolInput } from "../shared/tool-summary.ts";
 
 type Pending = { request: PermissionRequest; resolve: (a: PermissionAnswer) => void; detach: () => void };
 
+/** Decide sola una petición (p. ej. una rutina sin nadie delante), o null para preguntar a la persona. */
+export type AutoAnswer = (sessionId: string, ask: PermissionAsk) => PermissionAnswer | null;
+
 export type RespondInput = { requestId: string; decision: "allow" | "deny"; message?: string; remember?: boolean };
 
 /**
@@ -14,12 +17,18 @@ export type RespondInput = { requestId: string; decision: "allow" | "deny"; mess
  */
 export class PermissionBroker {
   private readonly pending = new Map<string, Pending>();
+  private autoAnswer: AutoAnswer | null = null;
 
   constructor(
     private readonly repo: PermissionRepository,
     private readonly bus: HubBus,
     private readonly now: () => number = Date.now,
   ) {}
+
+  /** Solo para sesiones cuyo dueño fijó de antemano qué se permite (las rutinas). Nunca aprueba por su cuenta. */
+  setAutoAnswer(fn: AutoAnswer | null): void {
+    this.autoAnswer = fn;
+  }
 
   request(sessionId: string, personaId: string, ask: PermissionAsk, signal: AbortSignal): Promise<PermissionAnswer> {
     const request: PermissionRequest = {
@@ -37,6 +46,12 @@ export class PermissionBroker {
       createdAt: this.now(),
     };
     this.repo.insert(request);
+    const auto = this.autoAnswer?.(sessionId, ask) ?? null;
+    if (auto) {
+      // Queda registrada como resuelta, igual que si hubieras respondido tú.
+      this.repo.resolve(request.requestId, auto.behavior === "allow" ? "allow" : "deny", this.now());
+      return Promise.resolve(auto);
+    }
     return new Promise((resolve) => {
       const onAbort = () => this.expire(request.requestId);
       const detach = () => signal.removeEventListener("abort", onAbort);

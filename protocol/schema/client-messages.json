@@ -1,5 +1,5 @@
 {
-  "protocolVersion": "0.29.0",
+  "protocolVersion": "0.30.0",
   "messages": {
     "hello": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -1337,12 +1337,98 @@
                     "kind",
                     "everyMinutes"
                   ]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "cron"
+                    },
+                    "expr": {
+                      "type": "string",
+                      "minLength": 9,
+                      "maxLength": 120
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "expr"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "once"
+                    },
+                    "at": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "at"
+                  ]
                 }
               ]
             },
             "enabled": {
               "default": true,
               "type": "boolean"
+            },
+            "timezone": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "access": {
+              "type": "object",
+              "properties": {
+                "edits": {
+                  "default": false,
+                  "type": "boolean"
+                },
+                "web": {
+                  "default": false,
+                  "type": "boolean"
+                },
+                "commands": {
+                  "default": [],
+                  "maxItems": 30,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                }
+              }
+            },
+            "missedRuns": {
+              "type": "string",
+              "enum": [
+                "run_once",
+                "skip"
+              ]
+            },
+            "notify": {
+              "type": "string",
+              "enum": [
+                "always",
+                "on_failure",
+                "never"
+              ]
             }
           },
           "required": [

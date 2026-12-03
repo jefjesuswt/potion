@@ -1,10 +1,9 @@
 use crate::protocol::board_requests::{RoutineIdPayload, RoutineSavePayload};
-use crate::protocol::routine::{Routine, RoutineRun, RoutineSchedule};
-use crate::ui::phase4_helpers::{
-    apply_routine_inputs, current_hour_minute, current_interval, draft_from_routine,
-    fill_routine_inputs,
-};
-use crate::ui::routines::RoutinesHost;
+use crate::protocol::routine::{Routine, RoutineMissedRuns, RoutineNotify, RoutineRun, RoutineSchedule};
+use crate::ui::phase4_inputs::{read_input, write_input};
+use crate::ui::routine_draft::{apply_routine_inputs, draft_from_routine, fill_routine_inputs, new_routine_draft, schedule_of_kind};
+use crate::ui::routines::{AccessFlag, RoutinesHost};
+use crate::ui::routines_editor::ScheduleKind;
 use crate::ui::shell::ShellView;
 use gpui_kit::component::notification::Notification;
 use gpui_kit::component::WindowExt;
@@ -23,15 +22,7 @@ impl RoutinesHost for ShellView {
             .first()
             .map(|p| p.id.clone())
             .unwrap_or_default();
-        let draft = crate::protocol::routine::RoutineDraft {
-            id: None,
-            name: String::new(),
-            persona_id,
-            project_dir: None,
-            prompt: String::new(),
-            schedule: RoutineSchedule::Daily { hour: 9, minute: 0 },
-            enabled: true,
-        };
+        let draft = new_routine_draft(persona_id);
         fill_routine_inputs(&self.phase4_inputs, &draft, window, cx);
         self.state.phase4.editing_routine = Some(draft);
         self.state.phase4.routines_error = None;
@@ -194,37 +185,72 @@ impl RoutinesHost for ShellView {
         .detach();
     }
 
-    fn on_schedule_daily(&mut self, cx: &mut Context<Self>) {
-        let (hour, minute) = current_hour_minute(&self.phase4_inputs, cx);
+    fn on_schedule_kind(&mut self, kind: ScheduleKind, _window: &mut Window, cx: &mut Context<Self>) {
+        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64);
+        let schedule = schedule_of_kind(kind, &self.phase4_inputs, now, cx);
         if let Some(draft) = self.state.phase4.editing_routine.as_mut() {
-            draft.schedule = RoutineSchedule::Daily { hour, minute };
+            draft.schedule = schedule;
         }
         cx.notify();
     }
 
-    fn on_schedule_weekly(&mut self, cx: &mut Context<Self>) {
-        let (hour, minute) = current_hour_minute(&self.phase4_inputs, cx);
-        if let Some(draft) = self.state.phase4.editing_routine.as_mut() {
-            draft.schedule = RoutineSchedule::Weekly {
-                day_of_week: 1,
-                hour,
-                minute,
-            };
+    fn on_set_routine_weekday(&mut self, day: u8, cx: &mut Context<Self>) {
+        if let Some(RoutineSchedule::Weekly { day_of_week, .. }) = self.state.phase4.editing_routine.as_mut().map(|d| &mut d.schedule) {
+            *day_of_week = day;
         }
         cx.notify();
     }
 
-    fn on_schedule_interval(&mut self, cx: &mut Context<Self>) {
-        let every_minutes = current_interval(&self.phase4_inputs, cx);
+    fn on_set_routine_persona(&mut self, persona_id: String, cx: &mut Context<Self>) {
         if let Some(draft) = self.state.phase4.editing_routine.as_mut() {
-            draft.schedule = RoutineSchedule::Interval { every_minutes };
+            draft.persona_id = persona_id;
         }
         cx.notify();
     }
 
-    fn on_toggle_routine_editor_enabled(&mut self, checked: bool, cx: &mut Context<Self>) {
+    fn on_toggle_routine_access(&mut self, flag: AccessFlag, on: bool, cx: &mut Context<Self>) {
         if let Some(draft) = self.state.phase4.editing_routine.as_mut() {
-            draft.enabled = checked;
+            match flag {
+                AccessFlag::Edits => draft.access.edits = on,
+                AccessFlag::Web => draft.access.web = on,
+            }
+        }
+        cx.notify();
+    }
+
+    fn on_add_routine_command(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let cmd = read_input(&self.phase4_inputs.routine_command, cx).trim().to_string();
+        if cmd.is_empty() {
+            return;
+        }
+        if let Some(draft) = self.state.phase4.editing_routine.as_mut() {
+            if !draft.access.commands.contains(&cmd) {
+                draft.access.commands.push(cmd);
+            }
+        }
+        write_input(&self.phase4_inputs.routine_command, String::new(), window, cx);
+        cx.notify();
+    }
+
+    fn on_remove_routine_command(&mut self, index: usize, cx: &mut Context<Self>) {
+        if let Some(draft) = self.state.phase4.editing_routine.as_mut() {
+            if index < draft.access.commands.len() {
+                draft.access.commands.remove(index);
+            }
+        }
+        cx.notify();
+    }
+
+    fn on_set_routine_missed(&mut self, missed: RoutineMissedRuns, cx: &mut Context<Self>) {
+        if let Some(draft) = self.state.phase4.editing_routine.as_mut() {
+            draft.missed_runs = missed;
+        }
+        cx.notify();
+    }
+
+    fn on_set_routine_notify(&mut self, notify: RoutineNotify, cx: &mut Context<Self>) {
+        if let Some(draft) = self.state.phase4.editing_routine.as_mut() {
+            draft.notify = notify;
         }
         cx.notify();
     }

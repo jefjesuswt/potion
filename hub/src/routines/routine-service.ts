@@ -2,7 +2,11 @@ import type { HubBus } from "../hub-events.ts";
 import type { Actor, Routine, RoutineDraft, RoutineRun, RoutineTrigger, SessionSummary } from "../protocol/index.ts";
 import { DomainError } from "../shared/domain-error.ts";
 import type { RoutineRepository } from "../store/routine-repository.ts";
-import { computeNextRun } from "./routine-schedule.ts";
+import { computeNextRun, validateSchedule } from "./routine-schedule.ts";
+import { RECENT_RUNS, withStats } from "./routine-stats.ts";
+
+/** Si una rutina con `missedRuns: "skip"` lleva más que esto vencida, se anota como perdida y no corre. */
+const MISSED_GRACE_MS = 5 * 60_000;
 
 export type RoutineServiceDeps = {
   store: RoutineRepository;
@@ -48,7 +52,8 @@ export class RoutineService {
       if (routine) {
         const updated: Routine = { ...routine, lastStatus: outcome, updatedAt: t };
         this.d.store.save(updated);
-        this.d.bus.emit("routine.changed", updated);
+        this.emitChanged(updated);
+        this.notify(updated, outcome, lastText);
       }
     });
     this.timer = setInterval(() => void this.tick(), this.d.tickMs ?? 30_000);
@@ -64,7 +69,13 @@ export class RoutineService {
   }
 
   list(personaId?: string): Routine[] {
-    return this.d.store.list(personaId);
+    return this.d.store.list(personaId).map((r) => this.stats(r));
+  }
+
+  /** La rutina cuya corrida está en esa sesión, para responder sola a sus permisos. */
+  routineForSession(sessionId: string): Routine | null {
+    const ref = this.inFlight.get(sessionId);
+    return ref ? this.d.store.get(ref.routineId) : null;
   }
 
   runs(routineId: string, limit = 20): RoutineRun[] {
@@ -77,6 +88,8 @@ export class RoutineService {
       throw new DomainError("not_found", `Persona "${draft.personaId}" not found.`);
     }
     const existing = draft.id ? this.requireRoutine(draft.id) : null;
+    const timezone = draft.timezone === undefined ? (existing?.timezone ?? null) : draft.timezone;
+    validateSchedule(draft.schedule, timezone);
     const t = this.now();
     const routine: Routine = {
       id: existing?.id ?? this.newId(),
@@ -87,14 +100,21 @@ export class RoutineService {
       schedule: draft.schedule,
       enabled: draft.enabled,
       lastRunAt: existing?.lastRunAt ?? null,
-      nextRunAt: draft.enabled ? computeNextRun(draft.schedule, t) : null,
+      nextRunAt: draft.enabled ? computeNextRun(draft.schedule, t, timezone) : null,
       lastStatus: existing?.lastStatus ?? null,
+      timezone,
+      access: draft.access ?? existing?.access ?? { edits: false, web: false, commands: [] },
+      missedRuns: draft.missedRuns ?? existing?.missedRuns ?? "run_once",
+      notify: draft.notify ?? existing?.notify ?? "on_failure",
+      recent: [],
+      failureStreak: 0,
+      lastSummary: null,
+      lastDurationMs: null,
       createdAt: existing?.createdAt ?? t,
       updatedAt: t,
     };
     this.d.store.save(routine);
-    this.d.bus.emit("routine.changed", routine);
-    return routine;
+    return this.emitChanged(routine);
   }
 
   delete(routineId: string): void {
@@ -124,11 +144,11 @@ export class RoutineService {
       ...routine,
       lastRunAt: t,
       lastStatus: "running",
-      nextRunAt: routine.enabled ? computeNextRun(routine.schedule, t) : null,
+      nextRunAt: routine.enabled ? computeNextRun(routine.schedule, t, routine.timezone) : null,
       updatedAt: t,
     };
     this.d.store.save(updated);
-    this.d.bus.emit("routine.changed", updated);
+    this.emitChanged(updated);
 
     try {
       const session = await this.d.sessions.start(
@@ -146,7 +166,8 @@ export class RoutineService {
       this.d.store.saveRun(run);
       updated = { ...updated, lastStatus: "error", updatedAt: end };
       this.d.store.save(updated);
-      this.d.bus.emit("routine.changed", updated);
+      this.emitChanged(updated);
+      this.notify(updated, "error", message);
       return run;
     }
   }
@@ -157,8 +178,43 @@ export class RoutineService {
     const active = new Set([...this.inFlight.values()].map((v) => v.routineId));
     const due = this.d.store.list().filter((r) => r.enabled && r.nextRunAt !== null && r.nextRunAt <= now && !active.has(r.id));
     const launched: RoutineRun[] = [];
-    for (const r of due) launched.push(await this.runNow(r.id, "schedule"));
+    for (const r of due) {
+      if (r.missedRuns === "skip" && now - r.nextRunAt! > MISSED_GRACE_MS) launched.push(this.markMissed(r, now));
+      else launched.push(await this.runNow(r.id, "schedule"));
+    }
     return launched;
+  }
+
+  /** Le tocaba mientras el hub estaba apagado y la rutina dice «skip»: se anota y se pasa a la siguiente. */
+  private markMissed(r: Routine, now: number): RoutineRun {
+    const run: RoutineRun = {
+      id: this.newId(), routineId: r.id, sessionId: null, trigger: "schedule", status: "missed",
+      startedAt: r.nextRunAt!, endedAt: r.nextRunAt!, summary: null, error: null,
+    };
+    this.d.store.saveRun(run);
+    const updated: Routine = { ...r, nextRunAt: computeNextRun(r.schedule, now, r.timezone), updatedAt: now };
+    this.d.store.save(updated);
+    this.emitChanged(updated);
+    return run;
+  }
+
+  private stats(r: Routine): Routine {
+    return withStats(r, this.d.store.listRuns(r.id, RECENT_RUNS));
+  }
+
+  private emitChanged(r: Routine): Routine {
+    const full = this.stats(r);
+    this.d.bus.emit("routine.changed", full);
+    return full;
+  }
+
+  /** Aviso al terminar, según `notify`. Va como `notice`, que la app muestra y el push puede reenviar. */
+  private notify(r: Routine, outcome: string, text: string): void {
+    const failed = outcome !== "success";
+    if (r.notify === "never" || (r.notify === "on_failure" && !failed)) return;
+    const head = failed ? `Routine «${r.name}» failed` : `Routine «${r.name}» finished`;
+    const detail = text.trim().split("\n")[0]?.slice(0, 160) ?? "";
+    this.d.bus.emit("notice", { level: failed ? "error" : "info", message: detail ? `${head}: ${detail}` : head });
   }
 
   private requireRoutine(id: string): Routine {

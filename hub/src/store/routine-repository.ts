@@ -1,5 +1,8 @@
 import type { Database } from "bun:sqlite";
-import type { Routine, RoutineRun } from "../protocol/index.ts";
+import { Routine, type RoutineRun } from "../protocol/index.ts";
+
+/** Las rutinas guardadas antes de un campo nuevo lo reciben con su valor por defecto. */
+const parseRoutine = (data: string): Routine => Routine.parse(JSON.parse(data));
 
 /** Persistencia SQLite de rutinas programadas y su historial de corridas. */
 export class RoutineRepository {
@@ -9,12 +12,12 @@ export class RoutineRepository {
     const rows = personaId
       ? (this.db.query("SELECT data FROM routines WHERE persona_id = $personaId ORDER BY updated_at DESC").all({ personaId }) as DataRow[])
       : (this.db.query("SELECT data FROM routines ORDER BY updated_at DESC").all() as DataRow[]);
-    return rows.map((r) => JSON.parse(r.data) as Routine);
+    return rows.map((r) => parseRoutine(r.data));
   }
 
   get(id: string): Routine | null {
     const row = this.db.query("SELECT data FROM routines WHERE id = $id").get({ id }) as DataRow | null;
-    return row ? (JSON.parse(row.data) as Routine) : null;
+    return row ? parseRoutine(row.data) : null;
   }
 
   save(routine: Routine): void {
