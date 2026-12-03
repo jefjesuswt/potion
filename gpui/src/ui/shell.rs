@@ -178,14 +178,7 @@ impl ShellView {
             return;
         }
         self.last_lang = current;
-        self.sidebar.refresh_placeholders(window, cx);
-        self.composer.refresh_placeholders(window, cx);
-        self.debate_draft.refresh_placeholders(window, cx);
-        self.board_inputs.refresh_placeholders(window, cx);
-        self.phase4_inputs.refresh_placeholders(window, cx);
-        self.plan_inputs.refresh_placeholders(window, cx);
-        self.question_inputs.refresh_placeholders(window, cx);
-        self.browser_ui.refresh_placeholders(window, cx);
+        crate::ui::kit::relocalize_placeholders(window, cx);
     }
 
     pub fn configure_local_services(

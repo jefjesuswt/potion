@@ -31,11 +31,8 @@ pub struct ComposerState {
 
 impl ComposerState {
     pub fn new<V: ComposerHost>(window: &mut Window, cx: &mut Context<V>) -> Self {
-        let input = cx.new(|cx| {
-            TextareaState::new(window, cx)
-                .placeholder(tr("Message… (@ file, / command)"))
-                .submit_on_enter(true)
-        });
+        let input = cx.new(|cx| TextareaState::new(window, cx).submit_on_enter(true));
+        let input = crate::ui::kit::localize(input, "Message… (@ file, / command)", window, cx);
         let sub = cx.subscribe_in(&input, window, |view, state, event, window, cx| match event {
             InputEvent::Change => {
                 let txt = state.read(cx).value().to_string();
@@ -73,10 +70,6 @@ impl ComposerState {
 
     pub fn text(&self, cx: &App) -> String {
         self.input.read(cx).value().to_string()
-    }
-
-    pub fn refresh_placeholders<V: 'static>(&self, window: &mut Window, cx: &mut Context<V>) {
-        self.input.update(cx, |s, cx| s.set_placeholder(tr("Message… (@ file, / command)"), window, cx));
     }
 
     pub fn clear(&mut self, window: &mut Window, cx: &mut App) {

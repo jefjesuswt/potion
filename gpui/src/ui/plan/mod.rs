@@ -11,10 +11,10 @@ pub mod status;
 #[cfg(test)]
 mod plan_test;
 
-use crate::i18n::tr;
+use crate::ui::kit::{localized_input, localized_textarea};
 use crate::state::plan_state::PlanMode;
 use gpui_kit::component::input::{InputState, TextareaState};
-use gpui_kit::{AppContext, Context, Entity, Window};
+use gpui_kit::{Context, Entity, Window};
 
 /// What the plan views ask of the shell. Calls to the hub live in `shell_plan_actions.rs`.
 pub trait PlanHost: Sized + 'static {
@@ -42,13 +42,9 @@ pub struct PlanInputs {
 impl PlanInputs {
     pub fn new<V: 'static>(window: &mut Window, cx: &mut Context<V>) -> Self {
         Self {
-            comment: cx.new(|cx| InputState::new(window, cx).placeholder(tr("Comment on this block…"))),
-            editor: cx.new(|cx| TextareaState::new(window, cx).placeholder(tr("The plan in markdown")).rows(24)),
+            comment: localized_input(window, cx, "Comment on this block…"),
+            editor: localized_textarea(window, cx, "The plan in markdown", 24),
         }
     }
 
-    pub fn refresh_placeholders<V: 'static>(&self, window: &mut Window, cx: &mut Context<V>) {
-        self.comment.update(cx, |s, cx| s.set_placeholder(tr("Comment on this block…"), window, cx));
-        self.editor.update(cx, |s, cx| s.set_placeholder(tr("The plan in markdown"), window, cx));
-    }
 }
