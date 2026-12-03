@@ -10,6 +10,11 @@ class PotionApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        graph = PotionGraph(KeystoreEndpointStore(this), PrefsSeqStore(this), themeStore = PrefsThemeStore(this))
+        graph = PotionGraph(
+            KeystoreEndpointStore(this),
+            PrefsSeqStore(this),
+            themeStore = PrefsThemeStore(this),
+            reduceMotionStore = PrefsReduceMotionStore(this),
+        )
     }
 }

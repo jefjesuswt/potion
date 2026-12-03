@@ -24,6 +24,9 @@ import dev.potion.shared.protocol.Routine
 import dev.potion.shared.protocol.RoutineDraft
 import dev.potion.shared.protocol.RoutineIdPayload
 import dev.potion.shared.protocol.RoutineRun
+import dev.potion.shared.protocol.RoutineNotify
+import dev.potion.shared.protocol.RoutineMissedRuns
+import dev.potion.shared.protocol.RoutineAccess
 import dev.potion.shared.protocol.RoutineRunStatus
 import dev.potion.shared.protocol.RoutineRunsPayload
 import dev.potion.shared.protocol.RoutineSavePayload
@@ -50,11 +53,14 @@ private class FakeRoutinesHub(initial: List<Routine> = emptyList()) : HubApi {
     val saved = mutableListOf<RoutineDraft>()
     val runNowIds = mutableListOf<String>()
     val deletedIds = mutableListOf<String>()
+    /** Si no es null, `routine.save` falla con este mensaje (como un cron que el hub no acepta). */
+    var saveError: String? = null
 
     @Suppress("UNCHECKED_CAST")
     override suspend fun <P, R> call(request: Request<P, R>, payload: P): R = when (request.type) {
         "routines.list" -> routines.toList()
         "routine.save" -> {
+            saveError?.let { throw IllegalStateException(it) }
             val draft = (payload as RoutineSavePayload).routine
             saved += draft
             val id = draft.id ?: "rt-${saved.size}"
@@ -66,6 +72,10 @@ private class FakeRoutinesHub(initial: List<Routine> = emptyList()) : HubApi {
                 prompt = draft.prompt,
                 schedule = draft.schedule,
                 enabled = draft.enabled,
+                timezone = draft.timezone,
+                access = draft.access,
+                missedRuns = draft.missedRuns,
+                notify = draft.notify,
                 nextRunAt = if (draft.enabled) System.currentTimeMillis() + 3_600_000L else null,
                 createdAt = 1_000L,
                 updatedAt = 2_000L,
@@ -134,7 +144,7 @@ class RoutinesScreenTest {
         }
         waitForIdle()
         onNodeWithTag("routines_empty").assertIsDisplayed()
-        onNodeWithText("No routines yet").assertIsDisplayed()
+        onNodeWithText("Schedule work for your team").assertIsDisplayed()
         onNodeWithTag("routine_new").assertIsDisplayed()
     }
 
@@ -165,7 +175,7 @@ class RoutinesScreenTest {
         onNodeWithTag("routine_runs_toggle_rt-1").performClick()
         waitForIdle()
         onNodeWithTag("routine_runs_rt-1").assertIsDisplayed()
-        onNodeWithText("Run history").assertIsDisplayed()
+        onNodeWithText("Run history · Daily audit").assertIsDisplayed()
 
         onNodeWithTag("routine_toggle_rt-1").performClick()
         waitForIdle()
@@ -223,7 +233,7 @@ class RoutinesScreenTest {
             }
         }
         waitForIdle()
-        onNodeWithTag("routine_item_rt-1").performClick()
+        onNodeWithTag("routine_edit_rt-1").performClick()
         waitForIdle()
         onNodeWithTag("routine_editor").assertIsDisplayed()
 
@@ -231,7 +241,7 @@ class RoutinesScreenTest {
         waitForIdle()
 
         assertEquals(listOf("rt-1"), hub.deletedIds)
-        onNodeWithText("No routines yet").assertIsDisplayed()
+        onNodeWithText("Schedule work for your team").assertIsDisplayed()
     }
 
     @Test fun historialMuestraTituloDeSesionORunEnVezDelId() = runComposeUiTest {
@@ -267,5 +277,97 @@ class RoutinesScreenTest {
 
         onNodeWithText("Audit blocked cards").performClick()
         assertEquals(listOf("s-raw-1"), opened)
+    }
+
+    @Test fun rutinaSemanalMuestraNombreDelDiaYProximaEjecucionLegible() = runComposeUiTest {
+        val nextAt = System.currentTimeMillis() + 3 * 86_400_000L + 60_000L
+        val weekly = sampleRoutine.copy(
+            id = "rt-weekly",
+            name = "Friday digest",
+            schedule = RoutineSchedule.Weekly(5, 17, 30),
+            nextRunAt = nextAt,
+        )
+        val hub = FakeRoutinesHub(listOf(weekly))
+        val repo = RoutineRepository(hub, CoroutineScope(Dispatchers.Unconfined))
+
+        setContent {
+            PotionTheme(dark = true) {
+                Box(Modifier.size(960.dp, 640.dp)) {
+                    RoutinesScreen(repo, personas)
+                }
+            }
+        }
+        waitForIdle()
+        onNodeWithText("Every Friday at 17:30").assertIsDisplayed()
+        onNodeWithText("30 17 * * 5").assertIsDisplayed()
+        onNodeWithText("Ada · Coordinator · potion").assertIsDisplayed()
+        onNodeWithText("Next", substring = true).assertIsDisplayed()
+        onNodeWithText(nextAt.toString(), substring = true).assertDoesNotExist()
+    }
+
+    /** Estados 2 y 5: la tarjeta v2 dice qué comandos corre sin preguntar, cómo se dispara y que está fallando. */
+    @Test fun tarjetaV2MuestraAccesoDisparadorYFallando() = runComposeUiTest {
+        val failing = sampleRoutine.copy(
+            id = "rt-v2",
+            schedule = RoutineSchedule.Cron("30 8 * * 1-5"),
+            timezone = "Europe/Madrid",
+            access = RoutineAccess(edits = false, web = true, commands = listOf("git status", "git log")),
+            missedRuns = RoutineMissedRuns.Skip,
+            notify = RoutineNotify.Always,
+            recent = listOf(RoutineRunStatus.Error, RoutineRunStatus.Error, RoutineRunStatus.Success),
+            failureStreak = 2,
+            lastRunAt = System.currentTimeMillis() - 3_600_000L,
+            lastSummary = "git status failed: not a repository",
+        )
+        val repo = RoutineRepository(FakeRoutinesHub(listOf(failing)), CoroutineScope(Dispatchers.Unconfined))
+        setContent { PotionTheme(dark = true) { Box(Modifier.size(420.dp, 1400.dp)) { RoutinesScreen(repo, personas, wide = false) } } }
+        waitForIdle()
+        onNodeWithTag("routine_state_rt-v2").assertIsDisplayed()
+        onNodeWithText("Failing").assertIsDisplayed()
+        onNodeWithText("Weekdays at 08:30").assertIsDisplayed()
+        onNodeWithText("30 8 * * 1-5 · Europe/Madrid").assertIsDisplayed()
+        onNodeWithText("On schedule, or by hand").assertIsDisplayed()
+        onNodeWithText("Missed runs: skip").assertIsDisplayed()
+        onNodeWithText("Result: always notify").assertIsDisplayed()
+        onNodeWithText("git status").assertIsDisplayed()
+        onNodeWithText("No edits").assertIsDisplayed()
+        onNodeWithText("Web").assertIsDisplayed()
+        onNodeWithText("git status failed", substring = true).assertIsDisplayed()
+        onNodeWithTag("routine_recent_rt-v2").assertIsDisplayed()
+    }
+
+    /** Estados 7 y 9: el editor va por secciones, sin interruptor de activa, y enseña el error del hub al guardar. */
+    @Test fun editorPorSeccionesGuardaAccesoYMuestraErrorDelHub() = runComposeUiTest {
+        val hub = FakeRoutinesHub()
+        val repo = RoutineRepository(hub, CoroutineScope(Dispatchers.Unconfined))
+        setContent { PotionTheme(dark = true) { Box(Modifier.size(420.dp, 2400.dp)) { RoutinesScreen(repo, personas, wide = false) } } }
+        waitForIdle()
+        onNodeWithTag("routine_new").performClick()
+        waitForIdle()
+        listOf("routine_basics", "routine_schedule_editor", "routine_does", "routine_access_editor", "routine_delivery_editor").forEach {
+            onNodeWithTag(it).performScrollTo().assertIsDisplayed()
+        }
+        onNodeWithTag("routine_editor_enabled").assertDoesNotExist()
+        onNodeWithTag("routine_name").performScrollTo().performTextInput("Repo status")
+        onNodeWithTag("routine_prompt").performScrollTo().performTextInput("Run git status.")
+        onNodeWithText("Weekdays at 09:00").assertIsDisplayed()
+        onNodeWithTag("routine_command").performScrollTo().performTextInput("git status")
+        onNodeWithTag("routine_command_add").performScrollTo().performClick()
+        onNodeWithTag("routine_notify_Always").performScrollTo().performClick()
+
+        hub.saveError = "Invalid cron expression"
+        onNodeWithTag("routine_save").performClick()
+        waitForIdle()
+        onNodeWithTag("routine_editor_error").assertIsDisplayed()
+        onNodeWithText("Invalid cron expression", substring = true).assertIsDisplayed()
+
+        hub.saveError = null
+        onNodeWithTag("routine_save").performClick()
+        waitForIdle()
+        val draft = hub.saved.last()
+        assertEquals(RoutineSchedule.Cron("0 9 * * 1-5"), draft.schedule)
+        assertEquals(listOf("git status"), draft.access.commands)
+        assertEquals(RoutineNotify.Always, draft.notify)
+        assertEquals(true, draft.enabled)
     }
 }

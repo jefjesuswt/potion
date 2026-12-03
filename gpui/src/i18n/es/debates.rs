@@ -25,7 +25,6 @@ pub const ENTRIES: &[(&str, &str)] = &[
     ("Discarded", "Descartado"),
     ("Draft again", "Redactar de nuevo"),
     ("Close without result", "Cerrar sin resultado"),
-    ("Failed", "Falló"),
     ("Couldn't get a valid result", "No se pudo obtener un resultado válido"),
     ("Show raw output", "Ver texto crudo"),
     ("Hide raw output", "Ocultar texto crudo"),

@@ -226,13 +226,13 @@ private fun Speaking(p: PersonaSummary, draft: String?) {
     val look = PersonaLooks.of(p)
     if (draft == null) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            PersonaMascot(look, MascotState.Running, 32.dp, primary = look.primary, expression = MascotExpression.Focused)
+            PersonaMascot(look, MascotState.Thinking, 32.dp, primary = look.primary)
             Text("${p.name} is thinking…", style = MaterialTheme.typography.bodyMedium, color = c.muted)
         }
         return
     }
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        PersonaMascot(look, MascotState.Running, 32.dp, primary = look.primary, expression = MascotExpression.Focused)
+        PersonaMascot(look, MascotState.Writing, 32.dp, primary = look.primary)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(p.name, style = MaterialTheme.typography.labelLarge, color = c.muted)
             AgentBubble(draft, Modifier.testTag("debate-draft"), streaming = true)

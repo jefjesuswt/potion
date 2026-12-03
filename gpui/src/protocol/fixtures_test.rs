@@ -99,6 +99,7 @@ fn parses_all_15_protocol_examples_strictly() {
                 minute: 30
             },
             RoutineSchedule::Interval { every_minutes: 60 },
+            RoutineSchedule::Cron { expr: "30 8 * * 1-5".into() },
         ]
     );
 
@@ -220,7 +221,7 @@ fn encodes_critical_requests_and_decodes_hub_envelopes() {
     assert!(loose_summary.is_loose());
     assert_eq!(loose_summary.loose_runtime(), Some(LooseRuntime::Claude));
 
-    // Goal-driven debates protocol fixtures (0.29.0).
+    // Goal-driven debates protocol fixtures (0.31.0).
     let debates: Vec<Debate> = read_example("debates.json");
     assert_eq!(debates.len(), 4);
     assert!(matches!(debates[0].goal, StoredDebateGoal::Choose { ref options, .. } if options.len() == 3));

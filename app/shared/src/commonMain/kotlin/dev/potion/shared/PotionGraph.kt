@@ -56,6 +56,7 @@ class PotionGraph(
     pairingHttp: PairingHttp = KtorPairingHttp(),
     val scope: CoroutineScope = CoroutineScope(SupervisorJob()),
     private val themeStore: ThemeStore = InMemoryThemeStore(),
+    private val reduceMotionStore: ReduceMotionStore = InMemoryReduceMotionStore(),
 ) {
     private val _endpoint = MutableStateFlow(endpoints.load())
     val endpoint: StateFlow<HubEndpoint?> = _endpoint.asStateFlow()
@@ -63,11 +64,14 @@ class PotionGraph(
     private val _theme = MutableStateFlow(themeStore.load())
     val theme: StateFlow<ThemeMode> = _theme.asStateFlow()
 
+    private val _reduceMotion = MutableStateFlow(reduceMotionStore.load())
+    val reduceMotion: StateFlow<Boolean> = _reduceMotion.asStateFlow()
+
     val hub = HubClient(socket, endpoint, seqStore, scope)
     val personas = PersonaRepository(hub, scope)
     val sessions = SessionRepository(hub, scope)
     val loose = LooseSessionRepository(hub)
-    val transcripts = TranscriptRepository(hub, scope)
+    val transcripts = TranscriptRepository(hub, scope, sessions::applyHistory)
     val permissions = PermissionRepository(hub, scope)
     val quota = QuotaRepository(hub, scope)
     val environments = EnvironmentRepository(hub)
@@ -109,6 +113,11 @@ class PotionGraph(
     fun setTheme(mode: ThemeMode) {
         themeStore.save(mode)
         _theme.value = mode
+    }
+
+    fun setReduceMotion(reduced: Boolean) {
+        reduceMotionStore.save(reduced)
+        _reduceMotion.value = reduced
     }
 
     fun close() = scope.cancel()

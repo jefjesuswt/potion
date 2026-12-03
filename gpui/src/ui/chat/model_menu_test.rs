@@ -73,11 +73,11 @@ fn open_menu_harness(
     let rt = runtime.to_string();
     cx.update(|cx| {
         gpui_kit::open_window(WindowOptions::default(), cx, move |_, cx| {
-            cx.new(|_| MenuTestHarness {
+            cx.new(|cx| MenuTestHarness {
                 settings,
                 models,
                 runtime: rt,
-                picker: ModelPickerState::default(),
+                picker: ModelPickerState::new(cx),
             })
         })
         .expect("open menu test window")
@@ -165,4 +165,87 @@ fn claude_few_models_fit_without_scrolling(cx: &mut TestAppContext) {
 
     let max_offset = view.read_with(cx, |v, _| v.picker.scroll_handle.max_offset().y);
     assert!(max_offset <= px(1.0), "few claude models should fit without scroll, max_offset={max_offset:?}");
+}
+
+#[gpui_kit::test]
+fn model_effort_and_mode_menus_close_on_escape_outside_click_and_trigger(cx: &mut TestAppContext) {
+    let models = vec![
+        ModelOption { value: "opus".into(), display_name: "Opus 5.5".into(), efforts: vec![EffortLevel::Medium, EffortLevel::High], runtime: CLAUDE.into() },
+        ModelOption { value: "sonnet".into(), display_name: "Sonnet 5.5".into(), efforts: vec![EffortLevel::Medium, EffortLevel::High], runtime: CLAUDE.into() },
+    ];
+    let settings = SessionSettings {
+        model: "sonnet".into(),
+        effort: Some(EffortLevel::Medium),
+        permission_mode: PermissionMode::Default,
+    };
+    let (window, view) = open_menu_harness(cx, settings, models, CLAUDE);
+    let outside = gpui_kit::point(px(24.0), px(24.0));
+
+    // Model menu: Escape closes it.
+    click_model_btn(cx, window);
+    view.read_with(cx, |v, _| assert!(v.picker.model.open));
+    cx.simulate_keystrokes(window, "escape");
+    cx.update_window(window, |_, win, cx| {
+        win.render_frame(cx);
+        assert!(win.try_find("model_menu_popup").is_none());
+    })
+    .unwrap();
+    view.read_with(cx, |v, _| assert!(!v.picker.model.open));
+
+    // Model menu: outside click closes it; clicking trigger again stays closed.
+    click_model_btn(cx, window);
+    gpui_kit::VisualTestContext::from_window(window, cx).simulate_click(outside, Default::default());
+    view.read_with(cx, |v, _| assert!(!v.picker.model.open));
+    click_model_btn(cx, window);
+    view.read_with(cx, |v, _| assert!(v.picker.model.open));
+    click_model_btn(cx, window);
+    view.read_with(cx, |v, _| assert!(!v.picker.model.open));
+
+    // Effort subpage: Escape and outside click both close and reset effort_page.
+    click_model_btn(cx, window);
+    cx.update_window(window, |_, win, cx| {
+        win.click("effort_entry", cx);
+        win.render_frame(cx);
+    })
+    .unwrap();
+    view.read_with(cx, |v, _| assert!(v.picker.model.open && v.picker.effort_page));
+    cx.simulate_keystrokes(window, "escape");
+    view.read_with(cx, |v, _| assert!(!v.picker.model.open && !v.picker.effort_page));
+
+    click_model_btn(cx, window);
+    cx.update_window(window, |_, win, cx| {
+        win.click("effort_entry", cx);
+        win.render_frame(cx);
+    })
+    .unwrap();
+    gpui_kit::VisualTestContext::from_window(window, cx).simulate_click(outside, Default::default());
+    view.read_with(cx, |v, _| assert!(!v.picker.model.open && !v.picker.effort_page));
+
+    // Permission mode menu: Escape, outside click, and re-clicking trigger close it.
+    let click_mode = |cx: &mut TestAppContext| {
+        cx.update_window(window, |_, win, cx| {
+            win.render_frame(cx);
+            win.click("permission_mode_btn", cx);
+            win.render_frame(cx);
+        })
+        .unwrap();
+    };
+    click_mode(cx);
+    view.read_with(cx, |v, _| assert!(v.picker.mode.open));
+    cx.simulate_keystrokes(window, "escape");
+    cx.update_window(window, |_, win, cx| {
+        win.render_frame(cx);
+        assert!(win.try_find("mode_menu_popup").is_none());
+    })
+    .unwrap();
+    view.read_with(cx, |v, _| assert!(!v.picker.mode.open));
+
+    click_mode(cx);
+    gpui_kit::VisualTestContext::from_window(window, cx).simulate_click(outside, Default::default());
+    view.read_with(cx, |v, _| assert!(!v.picker.mode.open));
+
+    click_mode(cx);
+    view.read_with(cx, |v, _| assert!(v.picker.mode.open));
+    click_mode(cx);
+    view.read_with(cx, |v, _| assert!(!v.picker.mode.open));
 }
