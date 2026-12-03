@@ -45,8 +45,6 @@ fun boardColumns(cards: List<Card>, projectDir: String?, filter: BoardFilter): L
 
 fun projectsOf(cards: List<Card>): List<String> = cards.map { it.projectDir }.distinct().sorted()
 
-fun projectName(dir: String): String = dir.trimEnd('/', '\\').substringAfterLast('/').substringAfterLast('\\').ifEmpty { dir }
-
 fun actorName(a: Actor, personas: List<PersonaSummary>): String = when (a) {
     Actor.Human -> "You"
     is Actor.Session -> personas.firstOrNull { it.id == a.personaId }?.name ?: a.personaId

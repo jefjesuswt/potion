@@ -1,12 +1,14 @@
 package dev.potion.ui.environment
 
+import dev.potion.ui.components.folderName
+
 /** Dónde trabaja una sesión nueva. */
 sealed interface Environment {
     /** Solo chatear: el hub la pone en su carpeta de chats (persiste). */
     data object None : Environment
     data class Folder(val path: String) : Environment {
-        /** El último tramo; con `/` o `\` (el hub puede estar en Windows). */
-        val name: String get() = path.trimEnd('/', '\\').substringAfterLast('/').substringAfterLast('\\').ifEmpty { path }
+        /** El último tramo (ver [folderName]). */
+        val name: String get() = folderName(path)
     }
 }
 

@@ -3,11 +3,11 @@ package dev.potion.ui
 import dev.potion.shared.protocol.PersonaSummary
 import dev.potion.shared.protocol.SessionState
 import dev.potion.shared.protocol.SessionSummary
-import dev.potion.ui.chat.contextFraction
+import dev.potion.ui.components.contextFraction
 import dev.potion.ui.chat.formatUsd
-import dev.potion.ui.chat.effortLabel
-import dev.potion.ui.chat.modeLabel
-import dev.potion.ui.chat.modelLabel
+import dev.potion.ui.components.effortLabel
+import dev.potion.ui.components.modeLabel
+import dev.potion.ui.components.modelLabel
 import dev.potion.ui.environment.breadcrumb
 import dev.potion.ui.environment.recentFolders
 import dev.potion.ui.chat.sessionLabel
@@ -136,7 +136,7 @@ class UiLogicTest {
         assertEquals(listOf(CardStatus.Blocked), dev.potion.ui.board.boardColumns(cards, null, dev.potion.ui.board.BoardFilter.Blocked).map { it.first })
         assertEquals(listOf("c"), dev.potion.ui.board.boardColumns(cards, "/p/other", dev.potion.ui.board.BoardFilter.All).flatMap { it.second }.map { it.id })
         assertEquals(listOf("/p/other", "/p/potion"), dev.potion.ui.board.projectsOf(cards))
-        assertEquals("potion", dev.potion.ui.board.projectName("/home/u/potion/"))
+        assertEquals("potion", dev.potion.ui.components.folderName("/home/u/potion/"))
     }
 
     @Test fun laEvidenciaSeAbreSegunSuTipoYLaHoraEsRelativa() {

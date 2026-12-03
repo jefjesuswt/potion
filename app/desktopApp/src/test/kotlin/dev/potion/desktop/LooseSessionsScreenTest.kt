@@ -1,5 +1,7 @@
 package dev.potion.desktop
 
+import dev.potion.ui.sessions.HomeListModel
+import dev.potion.ui.sessions.HomeListActions
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.SnackbarHostState
@@ -281,25 +283,15 @@ class LooseSessionsScreenTest {
                 Box(Modifier.size(412.dp, 800.dp)) {
                     if (!newLooseClicked) {
                         MobileHome(
-                            groups = PersonaGroup.build(personas, emptyList()),
-                            personas = personas,
+                            HomeListModel(PersonaGroup.build(personas, emptyList()), personas, looseSessions = listOf(loosePotionSession)),
+                            HomeListActions(onNewLooseSession = { newLooseClicked = true }),
                             search = "",
                             onSearch = {},
-                            pendingBySession = emptyMap(),
                             attention = {},
                             fab = {},
                             onSettings = {},
                             onArtifacts = {},
-                            onNewChat = {},
-                            onNewPersona = {},
-                            onNewDebate = {},
-                            debates = emptyList(),
-                            onOpenDebate = {},
-                            onEditPersona = {},
-                            onSelect = {},
                             onLooseSessions = { navOpened = true },
-                            onNewLooseSession = { newLooseClicked = true },
-                            looseSessions = listOf(loosePotionSession),
                         )
                     } else {
                         LooseNewScreen(

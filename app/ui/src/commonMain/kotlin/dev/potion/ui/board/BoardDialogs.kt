@@ -1,5 +1,6 @@
 package dev.potion.ui.board
 
+import dev.potion.ui.components.folderName
 import dev.potion.ui.components.LabeledField
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -43,7 +44,7 @@ fun NewCardDialog(projects: List<String>, initialProject: String?, onCreate: (Ne
             LabeledField("Project folder (on the hub)", project) { project = it }
             if (projects.isNotEmpty()) {
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    projects.forEach { p -> SegmentChip(projectName(p), selected = p == project) { project = p } }
+                    projects.forEach { p -> SegmentChip(folderName(p), selected = p == project) { project = p } }
                 }
             }
         }

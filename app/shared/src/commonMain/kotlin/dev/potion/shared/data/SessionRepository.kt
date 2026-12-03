@@ -5,7 +5,6 @@ import dev.potion.shared.protocol.HubMessage
 import dev.potion.shared.protocol.Requests
 import dev.potion.shared.protocol.SendMode
 import dev.potion.shared.protocol.SessionEvent
-import dev.potion.shared.protocol.SessionEventEnvelope
 import dev.potion.shared.protocol.SessionInterruptPayload
 import dev.potion.shared.protocol.SessionSettings
 import dev.potion.shared.protocol.sessionConfigurePayload
@@ -14,20 +13,16 @@ import dev.potion.shared.protocol.SessionStartPayload
 import dev.potion.shared.protocol.SessionStopPayload
 import dev.potion.shared.protocol.SessionSummary
 import dev.potion.shared.protocol.SessionsListPayload
-import dev.potion.shared.session.ActivityTracker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
-/** Lista de sesiones (las más recientes primero) y las órdenes sobre una sesión. */
+/** Lista de sesiones (las más recientes primero) y las órdenes sobre una sesión. La actividad en vivo: [SessionActivityStore]. */
 class SessionRepository(private val api: HubApi, scope: CoroutineScope) {
     private val _sessions = MutableStateFlow<List<SessionSummary>>(emptyList())
     val sessions: StateFlow<List<SessionSummary>> = _sessions.asStateFlow()
-
-    private val _activities = MutableStateFlow<Map<String, ActivityTracker>>(emptyMap())
-    val activities: StateFlow<Map<String, ActivityTracker>> = _activities.asStateFlow()
 
     init {
         scope.onMessage(api) { msg ->
@@ -41,24 +36,11 @@ class SessionRepository(private val api: HubApi, scope: CoroutineScope) {
                     _sessions.update { list ->
                         list.map { if (it.id == env.sessionId) it.withEvent(env.ts, env.event) else it }.sortedByRecent()
                     }
-                    _activities.update { map ->
-                        val cur = map[env.sessionId] ?: ActivityTracker()
-                        map + (env.sessionId to cur.apply(env.seq, env.ts, env.event))
-                    }
                 }
                 else -> Unit
             }
         }
         scope.onEachConnect(api) { refresh() }
-    }
-
-    /** Alimenta el rastreador de actividad con el historial cargado al abrir una sesión en marcha. */
-    fun applyHistory(sessionId: String, envs: List<SessionEventEnvelope>) {
-        if (envs.isEmpty()) return
-        _activities.update { map ->
-            val cur = map[sessionId] ?: ActivityTracker()
-            map + (sessionId to cur.applyAll(envs))
-        }
     }
 
     suspend fun refresh() {

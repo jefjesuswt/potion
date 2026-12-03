@@ -12,7 +12,7 @@ import dev.potion.ui.components.SecondaryPill
 import androidx.compose.ui.platform.testTag
 import dev.potion.shared.protocol.SessionSummary
 import dev.potion.ui.chat.PermissionCard
-import dev.potion.ui.chat.modeLabel
+import dev.potion.ui.components.modeLabel
 import dev.potion.ui.chat.sessionLabel
 import dev.potion.ui.components.EmptyHint
 import dev.potion.ui.components.Page

@@ -8,7 +8,6 @@ import {
   IMPORT_RULES,
   isSourceFile,
   MAX_LINES,
-  OVERSIZED,
 } from "./invariants.ts";
 
 const rule = (id: string) => IMPORT_RULES.find((r) => r.id === id)!;
@@ -34,12 +33,9 @@ describe("invariantes del repo (capa 3)", () => {
     expect(isSourceFile("gpui/target/debug/build/x.rs")).toBe(false);
   });
 
-  test("un archivo nuevo no pasa de 300 líneas; los que ya pasaban no pueden crecer", () => {
+  test("ningún archivo de producción pasa de 300 líneas (sin excepciones)", () => {
     expect(checkFileSizes([{ path: "hub/src/x.ts", lines: MAX_LINES }])).toEqual([]);
     expect(checkFileSizes([{ path: "hub/src/x.ts", lines: MAX_LINES + 1 }])[0]!.message).toContain("Split it");
-    const [old, max] = Object.entries(OVERSIZED)[0]!;
-    expect(checkFileSizes([{ path: old, lines: max }])).toEqual([]);
-    expect(checkFileSizes([{ path: old, lines: max + 1 }])[0]!.message).toContain("can't grow");
   });
 
   test("el manifest de Android conserva lo que necesita para llegar al hub", () => {

@@ -1,5 +1,6 @@
 package dev.potion.ui.persona
 
+import dev.potion.ui.components.ModelMenuOptions
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -48,10 +49,10 @@ import dev.potion.shared.protocol.PermissionMode
 import dev.potion.shared.protocol.PersonaProfile
 import dev.potion.ui.components.ComposerMenu
 import dev.potion.ui.components.MenuOption
-import dev.potion.ui.chat.effortLabel
-import dev.potion.ui.chat.modeLabel
-import dev.potion.ui.chat.modelLabel
-import dev.potion.ui.chat.runtimeLabel
+import dev.potion.ui.components.effortLabel
+import dev.potion.ui.components.modeLabel
+import dev.potion.ui.components.modelLabel
+import dev.potion.ui.components.runtimeLabel
 import dev.potion.ui.components.BottomAction
 import dev.potion.ui.components.LabeledField
 import dev.potion.ui.components.LoadingBox
@@ -178,12 +179,12 @@ private fun PersonaForm(
             Crossfade(colorTab) { showColors ->
                 FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (showColors) MascotPalette.all.forEach { col ->
-                        Ring(col.id == look.color, col.name, { p = p.copy(color = col.id); previewCue = MascotCue(MascotAction.Bounce, cueId++) }) {
+                        SelectionHalo(col.id == look.color, col.name, { p = p.copy(color = col.id); previewCue = MascotCue(MascotAction.Bounce, cueId++) }) {
                             Box(Modifier.size(30.dp).clip(CircleShape).background(col.fill))
                         }
                     }
                     else MascotShapes.all.forEach { s ->
-                        Ring(s.id == look.shape, "Shape ${s.id}", { p = p.copy(shape = s.id); previewCue = MascotCue(MascotAction.Bounce, cueId++) }) {
+                        SelectionHalo(s.id == look.shape, "Shape ${s.id}", { p = p.copy(shape = s.id); previewCue = MascotCue(MascotAction.Bounce, cueId++) }) {
                             PersonaMascot(look.copy(shape = s.id), MascotState.Idle, 34.dp)
                         }
                     }
@@ -225,7 +226,7 @@ private fun lines(text: String): List<String> = text.lines().map { it.trim() }.f
 
 /** Elegible con un aro alrededor cuando está elegido (formas y colores). */
 @Composable
-private fun Ring(selected: Boolean, description: String, onClick: () -> Unit, content: @Composable () -> Unit) {
+private fun SelectionHalo(selected: Boolean, description: String, onClick: () -> Unit, content: @Composable () -> Unit) {
     Box(
         Modifier.size(44.dp).clip(CircleShape)
             .border(2.dp, if (selected) Potion.colors.fg.copy(alpha = 0.5f) else Potion.colors.surface, CircleShape)
@@ -257,7 +258,7 @@ private fun ModelPicker(model: String, options: List<ModelOption>, onPick: (Stri
             }
             ComposerMenu(open, { open = false }, width = 300.dp, maxHeight = 360.dp) {
                 if (options.isEmpty()) MenuOption("The hub hasn't listed models for this runtime", enabled = false) {}
-                options.forEach { m -> MenuOption(m.displayName, selected = m.value == model, description = m.value) { onPick(m.value); open = false } }
+                ModelMenuOptions(options, model, showId = true) { m -> onPick(m.value); open = false }
             }
         }
     }

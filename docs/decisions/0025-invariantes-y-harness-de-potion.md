@@ -19,3 +19,4 @@ Con 0024, los gates deciden si una tarjeta entra en review. Faltaba la capa 3 de
 
 - Arreglos de Windows que salieron al correr el harness: `writePrivate` mueve con `REPLACE_EXISTING` (antes no se guardaba un segundo emparejamiento), y el test de `control-android` busca bash en el PATH.
 - Partir los archivos de `OVERSIZED` queda pendiente. El ratchet impide que crezcan.
+- **2026-12-02:** ya no queda ninguno. Con la auditoría de arquitectura se partieron los últimos (`session-service.ts`, `PotionApp.kt`, `MarkdownParser.kt`, `MarkdownText.kt` ya estaba por debajo) y `OVERSIZED` desapareció: el límite de 300 líneas vale para todos, sin excepciones.

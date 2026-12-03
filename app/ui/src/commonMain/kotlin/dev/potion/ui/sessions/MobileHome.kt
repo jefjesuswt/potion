@@ -78,45 +78,27 @@ import androidx.compose.foundation.layout.fillMaxSize
  */
 @Composable
 fun MobileHome(
-    groups: List<PersonaGroup>,
-    personas: List<PersonaSummary>,
+    model: HomeListModel,
+    actions: HomeListActions,
     search: String,
     onSearch: (String) -> Unit,
-    pendingBySession: Map<String, Int>,
     /** Lo que te espera, en píldoras bajo las personas. */
     attention: @Composable () -> Unit,
     /** Botón flotante abajo a la derecha (el Board). */
     fab: @Composable () -> Unit,
-    /** Comandos que los agentes tienen en segundo plano (docs/decisions/0032). */
-    tasks: @Composable () -> Unit = {},
     /** El botón de arriba a la izquierda: tú, es decir, Settings. */
     onSettings: () -> Unit,
-    /** Rutinas programadas (docs/features/rutinas.md). */
-    onRoutines: () -> Unit = {},
     /** Galería de artefactos (docs/features/browser.md). */
     onArtifacts: () -> Unit,
-    /** Un chat nuevo con la persona (tocar su mascota). */
-    onNewChat: (PersonaSummary) -> Unit,
-    /** "+": crear una persona. */
-    onNewPersona: () -> Unit,
-    /** "+": abrir un debate en grupo. */
-    onNewDebate: () -> Unit,
-    /** Los debates, arriba de las sesiones. */
-    debates: List<Debate>,
-    onOpenDebate: (Debate) -> Unit,
-    /** Mantener pulsada una mascota: editar la persona. */
-    onEditPersona: (PersonaSummary) -> Unit,
-    onSelect: (SessionSummary) -> Unit,
     modifier: Modifier = Modifier,
+    /** Comandos que los agentes tienen en segundo plano (docs/decisions/0032). */
+    tasks: @Composable () -> Unit = {},
+    /** Rutinas programadas (docs/features/rutinas.md). */
+    onRoutines: () -> Unit = {},
     /** Sección «Sessions» (sesiones sueltas de runtimes locales). */
     onLooseSessions: () -> Unit = {},
-    /** "+": nueva sesión suelta sin persona. */
-    onNewLooseSession: () -> Unit = {},
-    /** Sesiones de Potion sin persona en `personas.list` (`kind: "loose"`). */
-    looseSessions: List<SessionSummary> = emptyList(),
-    /** Actividad en vivo por sesión (thinking/writing/working/done…), para las mascotas. */
-    activities: Map<String, SessionActivity> = emptyMap(),
 ) {
+    val (groups, personas, debates, looseSessions, pendingBySession, activities) = model
     var searching by remember { mutableStateOf(search.isNotEmpty()) }
     val byId = groups.associate { it.persona.id to it.persona }
     val sessions = (groups.flatMap { it.sessions } + looseSessions).distinctBy { it.id }.sortedByDescending { it.updatedAt }
@@ -137,7 +119,7 @@ fun MobileHome(
             Box {
                 var plusOpen by remember { mutableStateOf(false) }
                 CircleButton(PotionIcons.Plus, "New", { plusOpen = true })
-                NewMenu(plusOpen, personas.size >= 2, { plusOpen = false }, onNewPersona, onNewDebate, onNewLooseSession)
+                NewMenu(plusOpen, personas.size >= 2, { plusOpen = false }, actions.onNewPersona, actions.onNewDebate, actions.onNewLooseSession)
             }
         }
         // Margen abajo para que el botón flotante no tape la última sesión.
@@ -145,7 +127,7 @@ fun MobileHome(
             item(key = "personas") {
                 LazyRow(contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     itemsIndexed(groups, key = { _, it -> it.persona.id }) { i, g ->
-                        PersonaBubble(g, i, { onNewChat(g.persona) }, { onEditPersona(g.persona) })
+                        PersonaBubble(g, i, { actions.onNewChat(g.persona) }, { actions.onEditPersona(g.persona) })
                     }
                 }
             }
@@ -166,13 +148,13 @@ fun MobileHome(
             }
             item(key = "tasks") { tasks() }
             if (groups.isEmpty() && debates.isEmpty() && looseSessions.isEmpty()) item { EmptyHint("No personas yet. Create one with +.", Modifier.padding(16.dp)) }
-            items(debates, key = { "d:" + it.id }) { d -> DebateItem(d, personas, ago(d.updatedAt, now)) { onOpenDebate(d) } }
+            items(debates, key = { "d:" + it.id }) { d -> DebateItem(d, personas, ago(d.updatedAt, now)) { actions.onOpenDebate(d) } }
             items(sessions, key = { it.id }) { s ->
                 val persona = byId[s.personaId]
                 val pending = pendingBySession[s.id] ?: 0
                 val time = ago(s.updatedAt, now)
-                if (persona != null) SessionItem(s, persona, pending, time, activities[s.id]) { onSelect(s) }
-                else LoosePotionSessionItem(s, pending, time) { onSelect(s) }
+                if (persona != null) SessionItem(s, persona, pending, time, activities[s.id]) { actions.onSelect(s) }
+                else LoosePotionSessionItem(s, pending, time) { actions.onSelect(s) }
             }
         }
     }
