@@ -1,6 +1,6 @@
 use crate::i18n::tr;
 use crate::protocol::models::{
-    PermissionDecision, SendMode, SessionSettings, SessionState, SessionSummary,
+    SendMode, SessionSettings, SessionState, SessionSummary,
 };
 use crate::protocol::persona::{SlashCommand, CLAUDE};
 use crate::protocol::requests::{
@@ -106,16 +106,6 @@ impl ChatFeedHost for ShellView {
             })
             .detach();
         }
-    }
-
-    fn on_respond_permission(
-        &mut self,
-        request_id: String,
-        decision: PermissionDecision,
-        remember: bool,
-        cx: &mut Context<Self>,
-    ) {
-        self.respond_permission(request_id, decision, remember, cx);
     }
 }
 

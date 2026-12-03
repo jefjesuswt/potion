@@ -15,6 +15,20 @@ use gpui_kit::{div, px, Context, InteractiveElement, IntoElement, ParentElement,
 pub use crate::ui::routine_text::{run_status_label, weekday_name};
 pub use crate::ui::routine_time::next_run_label;
 
+/// Un cambio del editor en el borrador abierto (lo que no es un campo de texto).
+#[derive(Debug, Clone)]
+pub enum RoutineDraftEdit {
+    ScheduleKind(ScheduleKind),
+    Weekday(u8),
+    Persona(String),
+    Access(AccessFlag, bool),
+    /// Añade el comando escrito en su campo.
+    AddCommand,
+    RemoveCommand(usize),
+    Missed(RoutineMissedRuns),
+    Notify(RoutineNotify),
+}
+
 /// Qué interruptor de acceso se toca en el editor.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum AccessFlag {
@@ -32,14 +46,8 @@ pub trait RoutinesHost: Sized + 'static {
     fn on_save_routine(&mut self, window: &mut Window, cx: &mut Context<Self>);
     fn on_close_routine_editor(&mut self, cx: &mut Context<Self>);
     fn on_delete_routine(&mut self, routine_id: String, cx: &mut Context<Self>);
-    fn on_schedule_kind(&mut self, kind: ScheduleKind, window: &mut Window, cx: &mut Context<Self>);
-    fn on_set_routine_weekday(&mut self, day: u8, cx: &mut Context<Self>);
-    fn on_set_routine_persona(&mut self, persona_id: String, cx: &mut Context<Self>);
-    fn on_toggle_routine_access(&mut self, flag: AccessFlag, on: bool, cx: &mut Context<Self>);
-    fn on_add_routine_command(&mut self, window: &mut Window, cx: &mut Context<Self>);
-    fn on_remove_routine_command(&mut self, index: usize, cx: &mut Context<Self>);
-    fn on_set_routine_missed(&mut self, missed: RoutineMissedRuns, cx: &mut Context<Self>);
-    fn on_set_routine_notify(&mut self, notify: RoutineNotify, cx: &mut Context<Self>);
+    /// Every field of the open draft that isn't a text input (schedule kind, weekday, persona, access…).
+    fn on_edit_routine_draft(&mut self, edit: RoutineDraftEdit, window: &mut Window, cx: &mut Context<Self>);
 }
 
 pub const ROUTINES_EMPTY_TITLE: &str = "Schedule work for your team";

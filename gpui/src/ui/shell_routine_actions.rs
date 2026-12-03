@@ -1,9 +1,8 @@
 use crate::protocol::board_requests::{RoutineIdPayload, RoutineSavePayload};
-use crate::protocol::routine::{Routine, RoutineMissedRuns, RoutineNotify, RoutineRun, RoutineSchedule};
+use crate::protocol::routine::{Routine, RoutineRun, RoutineSchedule};
 use crate::ui::phase4_inputs::{read_input, write_input};
 use crate::ui::routine_draft::{apply_routine_inputs, draft_from_routine, fill_routine_inputs, new_routine_draft, schedule_of_kind};
-use crate::ui::routines::{AccessFlag, RoutinesHost};
-use crate::ui::routines_editor::ScheduleKind;
+use crate::ui::routines::{AccessFlag, RoutineDraftEdit, RoutinesHost};
 use crate::ui::shell::ShellView;
 use gpui_kit::component::notification::Notification;
 use gpui_kit::component::WindowExt;
@@ -185,72 +184,52 @@ impl RoutinesHost for ShellView {
         .detach();
     }
 
-    fn on_schedule_kind(&mut self, kind: ScheduleKind, _window: &mut Window, cx: &mut Context<Self>) {
-        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64);
-        let schedule = schedule_of_kind(kind, &self.phase4_inputs, now, cx);
-        if let Some(draft) = self.state.phase4.editing_routine.as_mut() {
-            draft.schedule = schedule;
-        }
-        cx.notify();
-    }
-
-    fn on_set_routine_weekday(&mut self, day: u8, cx: &mut Context<Self>) {
-        if let Some(RoutineSchedule::Weekly { day_of_week, .. }) = self.state.phase4.editing_routine.as_mut().map(|d| &mut d.schedule) {
-            *day_of_week = day;
-        }
-        cx.notify();
-    }
-
-    fn on_set_routine_persona(&mut self, persona_id: String, cx: &mut Context<Self>) {
-        if let Some(draft) = self.state.phase4.editing_routine.as_mut() {
-            draft.persona_id = persona_id;
-        }
-        cx.notify();
-    }
-
-    fn on_toggle_routine_access(&mut self, flag: AccessFlag, on: bool, cx: &mut Context<Self>) {
-        if let Some(draft) = self.state.phase4.editing_routine.as_mut() {
-            match flag {
-                AccessFlag::Edits => draft.access.edits = on,
-                AccessFlag::Web => draft.access.web = on,
+    fn on_edit_routine_draft(&mut self, edit: RoutineDraftEdit, window: &mut Window, cx: &mut Context<Self>) {
+        if let RoutineDraftEdit::AddCommand = edit {
+            let cmd = read_input(&self.phase4_inputs.routine_command, cx).trim().to_string();
+            if cmd.is_empty() {
+                return;
             }
-        }
-        cx.notify();
-    }
-
-    fn on_add_routine_command(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let cmd = read_input(&self.phase4_inputs.routine_command, cx).trim().to_string();
-        if cmd.is_empty() {
+            if let Some(draft) = self.state.phase4.editing_routine.as_mut() {
+                if !draft.access.commands.contains(&cmd) {
+                    draft.access.commands.push(cmd);
+                }
+            }
+            write_input(&self.phase4_inputs.routine_command, String::new(), window, cx);
+            cx.notify();
             return;
         }
-        if let Some(draft) = self.state.phase4.editing_routine.as_mut() {
-            if !draft.access.commands.contains(&cmd) {
-                draft.access.commands.push(cmd);
+        let schedule = match edit {
+            RoutineDraftEdit::ScheduleKind(kind) => {
+                let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64);
+                Some(schedule_of_kind(kind, &self.phase4_inputs, now, cx))
             }
-        }
-        write_input(&self.phase4_inputs.routine_command, String::new(), window, cx);
-        cx.notify();
-    }
-
-    fn on_remove_routine_command(&mut self, index: usize, cx: &mut Context<Self>) {
+            _ => None,
+        };
         if let Some(draft) = self.state.phase4.editing_routine.as_mut() {
-            if index < draft.access.commands.len() {
-                draft.access.commands.remove(index);
+            match edit {
+                RoutineDraftEdit::ScheduleKind(_) => {
+                    if let Some(schedule) = schedule {
+                        draft.schedule = schedule;
+                    }
+                }
+                RoutineDraftEdit::Weekday(day) => {
+                    if let RoutineSchedule::Weekly { day_of_week, .. } = &mut draft.schedule {
+                        *day_of_week = day;
+                    }
+                }
+                RoutineDraftEdit::Persona(persona_id) => draft.persona_id = persona_id,
+                RoutineDraftEdit::Access(AccessFlag::Edits, on) => draft.access.edits = on,
+                RoutineDraftEdit::Access(AccessFlag::Web, on) => draft.access.web = on,
+                RoutineDraftEdit::RemoveCommand(index) => {
+                    if index < draft.access.commands.len() {
+                        draft.access.commands.remove(index);
+                    }
+                }
+                RoutineDraftEdit::Missed(missed) => draft.missed_runs = missed,
+                RoutineDraftEdit::Notify(notify) => draft.notify = notify,
+                RoutineDraftEdit::AddCommand => {}
             }
-        }
-        cx.notify();
-    }
-
-    fn on_set_routine_missed(&mut self, missed: RoutineMissedRuns, cx: &mut Context<Self>) {
-        if let Some(draft) = self.state.phase4.editing_routine.as_mut() {
-            draft.missed_runs = missed;
-        }
-        cx.notify();
-    }
-
-    fn on_set_routine_notify(&mut self, notify: RoutineNotify, cx: &mut Context<Self>) {
-        if let Some(draft) = self.state.phase4.editing_routine.as_mut() {
-            draft.notify = notify;
         }
         cx.notify();
     }

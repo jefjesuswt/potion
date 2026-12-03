@@ -10,13 +10,14 @@ use crate::ui::kit::{
 };
 use crate::ui::mascot::persona_mascot;
 use crate::ui::memory::render_proposals_section;
-use crate::ui::settings::SettingsHost;
+use crate::ui::memory::MemoryHost;
+use crate::ui::phase4_inputs::Phase4Inputs;
 use gpui_kit::component::input::Textarea;
 use gpui_kit::component::label::Label;
 use gpui_kit::component::Sizable;
 use gpui_kit::{
     div, px, AnyElement, Context, FontWeight, Hsla, IntoElement, ParentElement, SharedString,
-    StatefulInteractiveElement, Styled,
+    StatefulInteractiveElement, Styled, Window,
 };
 
 const WARN_RATIO: f32 = 0.85;
@@ -31,14 +32,22 @@ fn usage_color(len: usize, max: usize, normal: Hsla, c: PotionColors) -> Hsla {
     }
 }
 
-pub fn render_knowledge_section<V: SettingsHost>(
+/// Settings → Knowledge: USER.md, each persona's MEMORY.md and the learnings to review.
+pub trait KnowledgeHost: MemoryHost {
+    fn knowledge_inputs(&self) -> &Phase4Inputs;
+    fn on_save_user(&mut self, window: &mut Window, cx: &mut Context<Self>);
+    fn on_toggle_persona_memory(&mut self, persona_id: String, window: &mut Window, cx: &mut Context<Self>);
+    fn on_save_persona_memory(&mut self, persona_id: String, window: &mut Window, cx: &mut Context<Self>);
+}
+
+pub fn render_knowledge_section<V: KnowledgeHost>(
     host: &V,
     state: &AppState,
     cx: &mut Context<V>,
 ) -> Vec<AnyElement> {
     let dark = state.dark_mode;
     let c = theme_colors(dark);
-    let inputs = host.settings_inputs();
+    let inputs = host.knowledge_inputs();
 
     // 1. About you (USER.md)
     let user_len = inputs.user_profile.read(cx).value().chars().count();

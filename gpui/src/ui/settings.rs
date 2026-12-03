@@ -1,39 +1,32 @@
 //! Settings pane after Compose `SettingsPane`: 232px nav column and the selected section on the right.
 use crate::i18n::{tr, Lang};
-use crate::protocol::models::PermissionDecision;
-use crate::protocol::search::SearchControlAction;
 use crate::state::app_state::{AppState, SettingsSection};
 use crate::theme::theme_colors;
 use crate::ui::icons::icon;
 use crate::ui::kit::{list_row, page_header, page_scroll, Density};
-use crate::ui::phase4_inputs::Phase4Inputs;
+use crate::ui::settings_knowledge::KnowledgeHost;
+use crate::ui::settings_pairing::PairingHost;
+use crate::ui::settings_services::LocalServicesHost;
 use crate::ui::settings_sections::render_section;
 use gpui_kit::{
     div, px, Context, IntoElement, ParentElement, SharedString, StatefulInteractiveElement, Styled,
     Window,
 };
 
-pub trait SettingsHost: crate::ui::memory::MemoryHost + Sized + 'static {
-    fn settings_inputs(&self) -> &Phase4Inputs;
-    fn pairing_token(&self) -> Option<String> { None }
+/// Theme, language and motion (Settings → General).
+pub trait AppearanceHost: Sized + 'static {
     fn on_set_theme(&mut self, pref: crate::theme::pref::ThemePref, cx: &mut Context<Self>);
     fn on_set_language(&mut self, lang: Lang, window: &mut Window, cx: &mut Context<Self>);
     fn on_set_reduce_motion(&mut self, reduced: bool, cx: &mut Context<Self>) {
         let _ = (reduced, cx);
     }
+}
+
+/// The settings overlay itself; each section asks for its own host.
+pub trait SettingsHost: AppearanceHost + KnowledgeHost + PairingHost + LocalServicesHost {
     fn on_select_settings_section(&mut self, section: SettingsSection, cx: &mut Context<Self>);
     fn on_close_settings(&mut self, cx: &mut Context<Self>);
     fn on_edit_persona_page(&mut self, persona_id: String, cx: &mut Context<Self>);
-    fn on_save_user(&mut self, window: &mut Window, cx: &mut Context<Self>);
-    fn on_toggle_persona_memory(&mut self, persona_id: String, window: &mut Window, cx: &mut Context<Self>);
-    fn on_save_persona_memory(&mut self, persona_id: String, window: &mut Window, cx: &mut Context<Self>);
-    fn on_refresh_pairing(&mut self, cx: &mut Context<Self>);
-    fn on_pair(&mut self, window: &mut Window, cx: &mut Context<Self>);
-    fn on_respond_permission(&mut self, request_id: String, decision: PermissionDecision, cx: &mut Context<Self>);
-    fn on_start_hub(&mut self, cx: &mut Context<Self>);
-    fn on_stop_hub(&mut self, cx: &mut Context<Self>);
-    fn on_restart_hub(&mut self, cx: &mut Context<Self>);
-    fn on_control_search(&mut self, action: SearchControlAction, cx: &mut Context<Self>);
 }
 
 pub fn render_settings_nav<V: SettingsHost>(state: &AppState, cx: &mut Context<V>) -> impl IntoElement {

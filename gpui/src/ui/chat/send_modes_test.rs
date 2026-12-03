@@ -93,6 +93,10 @@ impl ComposerHost for ChatHarness {
     fn on_interrupt_session(&mut self, _: &mut Context<Self>) {}
 }
 
+impl crate::ui::permissions::PermissionReplyHost for ChatHarness {
+    fn on_respond_permission(&mut self, _: String, _: PermissionDecision, _: bool, _: &mut Context<Self>) {}
+}
+
 impl ChatFeedHost for ChatHarness {
     fn chat_scroll(&self) -> &StickToBottom {
         &self.chat_scroll
@@ -119,7 +123,6 @@ impl ChatFeedHost for ChatHarness {
         self.interrupted_with.push(text);
         cx.notify();
     }
-    fn on_respond_permission(&mut self, _: String, _: PermissionDecision, _: bool, _: &mut Context<Self>) {}
 }
 
 impl ChatHeaderHost for ChatHarness {

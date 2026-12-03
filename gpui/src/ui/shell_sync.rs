@@ -87,7 +87,7 @@ impl ShellView {
                 if v.state.nav.is_settings_at(crate::state::app_state::SettingsSection::Hub)
                 {
                     v.refresh_search_status(cx);
-                    crate::ui::settings::SettingsHost::on_refresh_pairing(v, cx);
+                    crate::ui::settings_pairing::PairingHost::on_refresh_pairing(v, cx);
                 }
                 cx.notify();
             });

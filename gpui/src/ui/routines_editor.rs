@@ -88,7 +88,7 @@ pub fn routine_editor<V: RoutinesHost>(host: &V, state: &AppState, cx: &mut Cont
             SegmentLook::Outline,
             Some(persona_mascot(p, 18.0, state.dark_mode, None).into_any_element()),
         )
-        .on_click(cx.listener(move |v, _, _, cx| v.on_set_routine_persona(pid.clone(), cx)))
+        .on_click(cx.listener(move |v, _, w, cx| v.on_edit_routine_draft(crate::ui::routines::RoutineDraftEdit::Persona(pid.clone()), w, cx)))
     }));
 
     let basics = editor_section("routine_basics", "Basics", c)

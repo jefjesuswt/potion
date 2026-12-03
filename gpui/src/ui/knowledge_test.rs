@@ -1,11 +1,13 @@
 use super::memory::{is_memory_full_error, MemoryHost};
 use super::phase4_inputs::{read_textarea, write_textarea, Phase4Inputs};
-use super::settings::{render_settings_area, SettingsHost};
+use super::settings::{render_settings_area, AppearanceHost, SettingsHost};
+use super::settings_knowledge::KnowledgeHost;
+use super::settings_pairing::PairingHost;
+use super::settings_services::LocalServicesHost;
 use super::sidebar_nav::nav_item_ids;
 use crate::client::ConnectionState;
 use crate::i18n::{fill, tr, Lang};
 use crate::protocol::memory::{MemoryProposal, MemoryProposalDecision, MemoryProposalStatus};
-use crate::protocol::models::PermissionDecision;
 use crate::protocol::persona::{PersonaProfile, PersonaSummary, PersonaTools, MEMORY_MAX, USER_MAX};
 use crate::state::app_state::{AppState, SettingsSection};
 use crate::theme::pref::ThemePref;
@@ -54,18 +56,24 @@ impl MemoryHost for KnowledgeHarness {
     }
 }
 
-impl SettingsHost for KnowledgeHarness {
-    fn settings_inputs(&self) -> &Phase4Inputs {
-        &self.inputs
-    }
+impl AppearanceHost for KnowledgeHarness {
     fn on_set_theme(&mut self, _: ThemePref, _: &mut Context<Self>) {}
     fn on_set_language(&mut self, _: Lang, _: &mut Window, _: &mut Context<Self>) {}
+}
+
+impl SettingsHost for KnowledgeHarness {
     fn on_select_settings_section(&mut self, section: SettingsSection, cx: &mut Context<Self>) {
         self.app.nav.select_settings_section(section);
         cx.notify();
     }
     fn on_close_settings(&mut self, _: &mut Context<Self>) {}
     fn on_edit_persona_page(&mut self, _: String, _: &mut Context<Self>) {}
+}
+
+impl KnowledgeHost for KnowledgeHarness {
+    fn knowledge_inputs(&self) -> &Phase4Inputs {
+        &self.inputs
+    }
     fn on_save_user(&mut self, _: &mut Window, _: &mut Context<Self>) {}
     fn on_toggle_persona_memory(&mut self, persona_id: String, window: &mut Window, cx: &mut Context<Self>) {
         if self.app.phase4.knowledge_expanded.as_deref() == Some(persona_id.as_str()) {
@@ -97,9 +105,17 @@ impl SettingsHost for KnowledgeHarness {
         self.saved_memory.push((persona_id, memory));
         cx.notify();
     }
+}
+
+impl PairingHost for KnowledgeHarness {
+    fn pairing_inputs(&self) -> &Phase4Inputs {
+        &self.inputs
+    }
     fn on_refresh_pairing(&mut self, _: &mut Context<Self>) {}
     fn on_pair(&mut self, _: &mut Window, _: &mut Context<Self>) {}
-    fn on_respond_permission(&mut self, _: String, _: PermissionDecision, _: &mut Context<Self>) {}
+}
+
+impl LocalServicesHost for KnowledgeHarness {
     fn on_start_hub(&mut self, _: &mut Context<Self>) {}
     fn on_stop_hub(&mut self, _: &mut Context<Self>) {}
     fn on_restart_hub(&mut self, _: &mut Context<Self>) {}

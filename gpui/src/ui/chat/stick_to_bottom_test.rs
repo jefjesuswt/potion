@@ -71,6 +71,10 @@ impl ComposerHost for ScrollHarness {
     fn on_send_message(&mut self, _: SendMode, _: &mut Window, _: &mut Context<Self>) {}
     fn on_interrupt_session(&mut self, _: &mut Context<Self>) {}
 }
+impl crate::ui::permissions::PermissionReplyHost for ScrollHarness {
+    fn on_respond_permission(&mut self, _: String, _: PermissionDecision, _: bool, _: &mut Context<Self>) {}
+}
+
 impl ChatFeedHost for ScrollHarness {
     fn chat_scroll(&self) -> &StickToBottom { &self.chat_scroll }
     fn on_chat_scroll_up(&mut self, cx: &mut Context<Self>) {
@@ -85,7 +89,6 @@ impl ChatFeedHost for ScrollHarness {
     fn is_tool_expanded(&self, _: &str) -> bool { false }
     fn on_toggle_tool(&mut self, _: String, _: &mut Context<Self>) {}
     fn on_interrupt_with_text(&mut self, _: String, _: &mut Context<Self>) {}
-    fn on_respond_permission(&mut self, _: String, _: PermissionDecision, _: bool, _: &mut Context<Self>) {}
 }
 impl ChatHeaderHost for ScrollHarness {
     fn panel_tab(&self) -> RightPanelTab { RightPanelTab::Closed }

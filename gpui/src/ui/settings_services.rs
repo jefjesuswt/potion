@@ -9,7 +9,6 @@ use crate::theme::{theme_colors, PotionColors};
 use crate::ui::kit::{
     empty_hint, loading, page_section, pill, pill_button, text_tooltip, PillSize, PillVariant, Tone,
 };
-use crate::ui::settings::SettingsHost;
 use gpui_kit::component::label::Label;
 use gpui_kit::component::{Disableable, Sizable};
 use gpui_kit::prelude::FluentBuilder;
@@ -18,7 +17,15 @@ use gpui_kit::{
     SharedString, StatefulInteractiveElement, Styled,
 };
 
-pub fn local_services_section<V: SettingsHost>(
+/// Settings → Hub: start, stop and restart the local hub and the search service.
+pub trait LocalServicesHost: Sized + 'static {
+    fn on_start_hub(&mut self, cx: &mut Context<Self>);
+    fn on_stop_hub(&mut self, cx: &mut Context<Self>);
+    fn on_restart_hub(&mut self, cx: &mut Context<Self>);
+    fn on_control_search(&mut self, action: SearchControlAction, cx: &mut Context<Self>);
+}
+
+pub fn local_services_section<V: LocalServicesHost>(
     state: &AppState,
     cx: &mut Context<V>,
 ) -> impl IntoElement {
@@ -126,7 +133,7 @@ pub fn hub_meta(state: &AppState) -> (Option<String>, Option<String>) {
     (text, tooltip)
 }
 
-fn hub_row<V: SettingsHost>(
+fn hub_row<V: LocalServicesHost>(
     state: &AppState,
     c: PotionColors,
     cx: &mut Context<V>,
@@ -185,7 +192,7 @@ fn hub_row<V: SettingsHost>(
     )
 }
 
-fn searxng_row<V: SettingsHost>(
+fn searxng_row<V: LocalServicesHost>(
     state: &AppState,
     c: PotionColors,
     cx: &mut Context<V>,

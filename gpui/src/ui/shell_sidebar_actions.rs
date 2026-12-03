@@ -3,7 +3,7 @@
 use crate::protocol::models::SessionSettings;
 use crate::state::app_state::{AppRoute, SettingsSection};
 use crate::ui::personas::PersonasHost;
-use crate::ui::settings::SettingsHost;
+
 use crate::ui::shell::ShellView;
 use crate::ui::sidebar::SidebarHost;
 use crate::ui::sidebar_state::SidebarUi;
@@ -65,7 +65,7 @@ impl SidebarHost for ShellView {
         cx.notify();
         self.load_user_profile(window, cx);
         self.load_memory(cx);
-        SettingsHost::on_refresh_pairing(self, cx);
+        crate::ui::settings_pairing::PairingHost::on_refresh_pairing(self, cx);
         self.refresh_search_status(cx);
     }
 

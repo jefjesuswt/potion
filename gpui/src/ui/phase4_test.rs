@@ -54,14 +54,7 @@ impl RoutinesHost for Phase4Harness {
     fn on_save_routine(&mut self, _: &mut Window, _: &mut Context<Self>) {}
     fn on_close_routine_editor(&mut self, _: &mut Context<Self>) {}
     fn on_delete_routine(&mut self, _: String, _: &mut Context<Self>) {}
-    fn on_schedule_kind(&mut self, _: super::routines_editor::ScheduleKind, _: &mut Window, _: &mut Context<Self>) {}
-    fn on_set_routine_weekday(&mut self, _: u8, _: &mut Context<Self>) {}
-    fn on_set_routine_persona(&mut self, _: String, _: &mut Context<Self>) {}
-    fn on_toggle_routine_access(&mut self, _: super::routines::AccessFlag, _: bool, _: &mut Context<Self>) {}
-    fn on_add_routine_command(&mut self, _: &mut Window, _: &mut Context<Self>) {}
-    fn on_remove_routine_command(&mut self, _: usize, _: &mut Context<Self>) {}
-    fn on_set_routine_missed(&mut self, _: crate::protocol::routine::RoutineMissedRuns, _: &mut Context<Self>) {}
-    fn on_set_routine_notify(&mut self, _: crate::protocol::routine::RoutineNotify, _: &mut Context<Self>) {}
+    fn on_edit_routine_draft(&mut self, _: super::routines::RoutineDraftEdit, _: &mut Window, _: &mut Context<Self>) {}
 }
 
 impl MemoryHost for Phase4Harness {

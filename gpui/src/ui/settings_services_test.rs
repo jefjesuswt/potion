@@ -1,10 +1,12 @@
 use super::memory::MemoryHost;
 use super::phase4_inputs::Phase4Inputs;
-use super::settings::{render_settings_area, SettingsHost};
+use super::settings::{render_settings_area, AppearanceHost, SettingsHost};
+use super::settings_knowledge::KnowledgeHost;
+use super::settings_pairing::PairingHost;
+use super::settings_services::LocalServicesHost;
 use crate::client::ConnectionState;
 use crate::i18n::Lang;
 use crate::protocol::memory::MemoryProposalDecision;
-use crate::protocol::models::PermissionDecision;
 use crate::protocol::search::{SearchControlAction, SearchServiceState, SearchStatus};
 use crate::state::app_state::{AppState, SettingsSection};
 use crate::state::services_state::HubOp;
@@ -27,24 +29,41 @@ impl MemoryHost for ServicesHarness {
     fn on_resolve_proposal(&mut self, _: String, _: MemoryProposalDecision, _: &mut Context<Self>) {}
 }
 
-impl SettingsHost for ServicesHarness {
-    fn settings_inputs(&self) -> &Phase4Inputs {
-        &self.inputs
-    }
+impl AppearanceHost for ServicesHarness {
     fn on_set_theme(&mut self, _: ThemePref, _: &mut Context<Self>) {}
     fn on_set_language(&mut self, _: Lang, _: &mut Window, _: &mut Context<Self>) {}
+}
+
+impl SettingsHost for ServicesHarness {
     fn on_select_settings_section(&mut self, section: SettingsSection, cx: &mut Context<Self>) {
         self.app.nav.select_settings_section(section);
         cx.notify();
     }
     fn on_close_settings(&mut self, _: &mut Context<Self>) {}
     fn on_edit_persona_page(&mut self, _: String, _: &mut Context<Self>) {}
+}
+
+impl KnowledgeHost for ServicesHarness {
+    fn knowledge_inputs(&self) -> &Phase4Inputs {
+        &self.inputs
+    }
     fn on_save_user(&mut self, _: &mut Window, _: &mut Context<Self>) {}
     fn on_toggle_persona_memory(&mut self, _: String, _: &mut Window, _: &mut Context<Self>) {}
     fn on_save_persona_memory(&mut self, _: String, _: &mut Window, _: &mut Context<Self>) {}
+}
+
+impl PairingHost for ServicesHarness {
+    fn pairing_inputs(&self) -> &Phase4Inputs {
+        &self.inputs
+    }
+    fn pairing_token(&self) -> Option<String> {
+        Some("tok_test_1234567890".into())
+    }
     fn on_refresh_pairing(&mut self, _: &mut Context<Self>) {}
     fn on_pair(&mut self, _: &mut Window, _: &mut Context<Self>) {}
-    fn on_respond_permission(&mut self, _: String, _: PermissionDecision, _: &mut Context<Self>) {}
+}
+
+impl LocalServicesHost for ServicesHarness {
     fn on_start_hub(&mut self, _: &mut Context<Self>) {
         self.hub_actions.push("start");
     }
@@ -56,9 +75,6 @@ impl SettingsHost for ServicesHarness {
     }
     fn on_control_search(&mut self, action: SearchControlAction, _: &mut Context<Self>) {
         self.search_actions.push(action);
-    }
-    fn pairing_token(&self) -> Option<String> {
-        Some("tok_test_1234567890".into())
     }
 }
 

@@ -51,6 +51,7 @@ pub mod shell_browser_actions;
 pub mod shell_knowledge_actions;
 pub mod shell_loose_actions;
 pub mod shell_memory_actions;
+pub mod shell_pairing_actions;
 pub mod shell_panel_actions;
 pub mod shell_phase4_actions;
 pub mod shell_plan_actions;

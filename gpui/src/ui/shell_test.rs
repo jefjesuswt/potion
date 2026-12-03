@@ -339,7 +339,7 @@ fn shell_home_without_session_omits_persona_and_new_session_header(cx: &mut Test
 fn shell_language_switch_updates_all_input_placeholders(cx: &mut TestAppContext) {
     use crate::i18n::Lang;
     use crate::protocol::questions::{Question, QuestionSet, QuestionSetStatus, QuestionSource};
-    use crate::ui::settings::SettingsHost;
+    use crate::ui::settings::AppearanceHost;
 
     let c = client(FakeHubSocket::new(FakeMode::Connected), false);
     cx.update(gpui_kit::init);

@@ -5,7 +5,7 @@ use crate::protocol::routine::{RoutineDraft, RoutineMissedRuns, RoutineNotify, R
 use crate::theme::{PotionColors, FONT_MONO};
 use crate::ui::kit::{field, segment, SegmentLook};
 use crate::ui::routine_text::{cron_of, describe_schedule, weekday_name};
-use crate::ui::routines::{AccessFlag, RoutinesHost};
+use crate::ui::routines::{AccessFlag, RoutineDraftEdit, RoutinesHost};
 use crate::ui::routines_editor::{editor_section, ScheduleKind};
 use gpui_kit::base::TestSupportExt;
 use gpui_kit::component::button::{Button, ButtonVariants};
@@ -19,7 +19,7 @@ pub(crate) fn schedule_section<V: RoutinesHost>(host: &V, draft: &RoutineDraft, 
     let current = ScheduleKind::of(&draft.schedule);
     let kinds = div().flex().flex_wrap().gap(px(6.0)).children(ScheduleKind::ALL.map(|k| {
         segment(k.tag(), k.label(), k == current, SegmentLook::Outline, None)
-            .on_click(cx.listener(move |v, _, w, cx| v.on_schedule_kind(k, w, cx)))
+            .on_click(cx.listener(move |v, _, w, cx| v.on_edit_routine_draft(RoutineDraftEdit::ScheduleKind(k), w, cx)))
     }));
     let time = || {
         div()
@@ -39,7 +39,7 @@ pub(crate) fn schedule_section<V: RoutinesHost>(host: &V, draft: &RoutineDraft, 
                 .gap(px(8.0))
                 .child(div().flex().gap(px(6.0)).children((0..7u8).map(|d| {
                     segment(SharedString::from(format!("routine_weekday_{d}")), weekday_name(d), d == day, SegmentLook::Outline, None)
-                        .on_click(cx.listener(move |v, _, _, cx| v.on_set_routine_weekday(d, cx)))
+                        .on_click(cx.listener(move |v, _, w, cx| v.on_edit_routine_draft(RoutineDraftEdit::Weekday(d), w, cx)))
                 })))
                 .child(time())
                 .into_any_element()
@@ -76,8 +76,8 @@ pub(crate) fn access_section<V: RoutinesHost>(host: &V, draft: &RoutineDraft, c:
     let inputs = host.routine_inputs();
     let toggle = |id: &'static str, label: &'static str, flag: AccessFlag, on: bool, cx: &mut Context<V>| {
         let weak = cx.entity().downgrade();
-        Switch::new(id).checked(on).label(tr(label)).on_change(move |checked, _, cx| {
-            let _ = weak.update(cx, |v, cx| v.on_toggle_routine_access(flag, *checked, cx));
+        Switch::new(id).checked(on).label(tr(label)).on_change(move |checked, window, cx| {
+            let _ = weak.update(cx, |v, cx| v.on_edit_routine_draft(RoutineDraftEdit::Access(flag, *checked), window, cx));
         })
     };
     let commands = div().flex().flex_wrap().gap(px(6.0)).children(draft.access.commands.iter().enumerate().map(|(i, cmd)| {
@@ -93,7 +93,7 @@ pub(crate) fn access_section<V: RoutinesHost>(host: &V, draft: &RoutineDraft, c:
                 Button::new(SharedString::from(format!("routine_command_remove_{i}")))
                     .ghost()
                     .label("×")
-                    .on_click(cx.listener(move |v, _, _, cx| v.on_remove_routine_command(i, cx))),
+                    .on_click(cx.listener(move |v, _, w, cx| v.on_edit_routine_draft(RoutineDraftEdit::RemoveCommand(i), w, cx))),
             )
     }));
     editor_section("routine_access_editor", "Access", c)
@@ -108,7 +108,7 @@ pub(crate) fn access_section<V: RoutinesHost>(host: &V, draft: &RoutineDraft, c:
                 .items_end()
                 .gap(px(8.0))
                 .child(div().flex_1().child(Input::new(&inputs.routine_command)))
-                .child(Button::new("routine_command_add").label(tr("Add")).on_click(cx.listener(|v, _, w, cx| v.on_add_routine_command(w, cx)))),
+                .child(Button::new("routine_command_add").label(tr("Add")).on_click(cx.listener(|v, _, w, cx| v.on_edit_routine_draft(RoutineDraftEdit::AddCommand, w, cx)))),
         )
         .test_support()
         .into_any_element()
@@ -117,12 +117,12 @@ pub(crate) fn access_section<V: RoutinesHost>(host: &V, draft: &RoutineDraft, c:
 pub(crate) fn delivery_section<V: RoutinesHost>(draft: &RoutineDraft, c: PotionColors, cx: &mut Context<V>) -> AnyElement {
     let missed = div().flex().gap(px(6.0)).children([(RoutineMissedRuns::RunOnce, "Run once on wake"), (RoutineMissedRuns::Skip, "Skip")].map(|(m, label)| {
         segment(SharedString::from(format!("routine_missed_{m:?}")), tr(label), draft.missed_runs == m, SegmentLook::Outline, None)
-            .on_click(cx.listener(move |v, _, _, cx| v.on_set_routine_missed(m, cx)))
+            .on_click(cx.listener(move |v, _, w, cx| v.on_edit_routine_draft(RoutineDraftEdit::Missed(m), w, cx)))
     }));
     let notify = div().flex().gap(px(6.0)).children(
         [(RoutineNotify::OnFailure, "On failure"), (RoutineNotify::Always, "Always"), (RoutineNotify::Never, "Never")].map(|(n, label)| {
             segment(SharedString::from(format!("routine_notify_{n:?}")), tr(label), draft.notify == n, SegmentLook::Outline, None)
-                .on_click(cx.listener(move |v, _, _, cx| v.on_set_routine_notify(n, cx)))
+                .on_click(cx.listener(move |v, _, w, cx| v.on_edit_routine_draft(RoutineDraftEdit::Notify(n), w, cx)))
         }),
     );
     editor_section("routine_delivery_editor", "Missed runs and result", c)
