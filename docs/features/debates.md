@@ -11,8 +11,13 @@ Poner a varias personas a discutir algo concreto y salir con un resultado que se
   - `hub/src/store/debate-repository.ts`;
   - `hub/src/protocol/debate.ts`.
 - **GPUI:** `gpui/src/ui/debates.rs` (formulario), `gpui/src/ui/debate_room.rs` y `gpui/src/ui/debate_outcome.rs`.
-- **Compose:** `app/ui/.../debate/NewDebateSheet.kt`, `DebateScreen.kt` y `DebateOutcome.kt`.
-- **Tests:** reglas y validación de cada tipo, redacción con JSON inválido y su reintento, aplicar cada tipo, persistencia tras reiniciar y tests de vista por estado.
+- **Compose (Android):**
+  - formulario: `app/ui/.../debate/NewDebateSheet.kt` y `NewDebateGoalFields.kt` (tipo, pregunta, opciones y moderador);
+  - sala: `DebateScreen.kt` y `DebateGoalBanner.kt`;
+  - resultado: `DebateOutcome.kt` (estados), `DebateOutcomeViews.kt` (cada tipo), `DebateOutcomeEdit.kt` (editar) y `DebateOutcomeActions.kt` (llamadas al hub);
+  - modelo sin interfaz: `DebateGoalModel.kt` (formulario, borrador por tipo y textos);
+  - protocolo: `app/shared/.../protocol/DebateGoal.kt`.
+- **Tests:** reglas y validación de cada tipo, redacción con JSON inválido y su reintento, aplicar cada tipo, persistencia tras reiniciar y tests de vista por estado. En Compose: `DebateGoalModelTest`, `DebateOutcomeScreenTest`, `ProtocolFixturesTest.debatesConObjetivo` y el paso 2 de `DesktopParityTest`.
 
 ## Datos de prueba
 - Personas Kai (worker), Rex (revisor) y Ada (coordinadora), con runtime falso en los tests.
