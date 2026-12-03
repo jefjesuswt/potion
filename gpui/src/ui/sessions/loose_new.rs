@@ -1,11 +1,10 @@
 //! New loose session screen: pick an installed runtime and a folder, then send the first message
 //! (`docs/features/sesiones.md`, state 6). Reuses `new_chat::render_folder_picker` and `composer::render_composer`.
-use super::loose::{runtime_badge, LooseSessionsHost};
+use super::loose::runtime_badge;
 use crate::i18n::tr;
-use crate::protocol::loose::LooseRuntime;
+use crate::protocol::loose::{LooseRuntime, LooseRuntimeInfo};
 use crate::protocol::models::{PermissionMode, SessionSettings};
 use crate::protocol::persona::{ModelOption, CLAUDE};
-use crate::state::loose_state::LooseSessionsState;
 use crate::theme::theme_colors;
 use crate::ui::chat::composer::{render_composer, ComposerHost};
 use crate::ui::chat::environment_chip::environment_label;
@@ -19,10 +18,16 @@ use gpui_kit::{
     div, px, Context, FontWeight, IntoElement, ParentElement, SharedString, Styled,
 };
 
+/// The runtime picker of "New session" (the rest of the page is the shell's composer and folder picker).
+pub trait NewLooseHost: Sized + 'static {
+    fn on_select_new_loose_runtime(&mut self, runtime: LooseRuntime, cx: &mut Context<Self>);
+}
+
 #[allow(clippy::too_many_arguments)]
-pub fn render_new_loose_session<V: LooseSessionsHost + NewChatHost + ComposerHost>(
+pub fn render_new_loose_session<V: NewLooseHost + NewChatHost + ComposerHost>(
     host: &V,
-    loose: &LooseSessionsState,
+    runtimes: &[LooseRuntimeInfo],
+    runtimes_loaded: bool,
     selected_runtime: Option<LooseRuntime>,
     draft: &NewChatDraft<'_>,
     models: &[ModelOption],
@@ -31,7 +36,7 @@ pub fn render_new_loose_session<V: LooseSessionsHost + NewChatHost + ComposerHos
     cx: &mut Context<V>,
 ) -> impl IntoElement {
     let c = theme_colors(dark);
-    let effective_rt = selected_runtime.or_else(|| loose.default_runtime());
+    let effective_rt = selected_runtime.or_else(|| runtimes.first().map(|r| r.runtime));
 
     let header = page_header(
         tr("New session"),
@@ -40,14 +45,14 @@ pub fn render_new_loose_session<V: LooseSessionsHost + NewChatHost + ComposerHos
     )
     .children(effective_rt.map(|rt| runtime_badge(rt, PillSize::Small, c)));
 
-    let runtime_picker = if !loose.runtimes_loaded && loose.runtimes.is_empty() {
+    let runtime_picker = if !runtimes_loaded && runtimes.is_empty() {
         div()
             .flex()
             .items_center()
             .gap(px(8.0))
             .child(spinner_ring("loose_new_rt_spinner", 16.0, c.muted))
             .child(loading(Some(tr("Checking installed runtimes…")), c))
-    } else if loose.runtimes.is_empty() {
+    } else if runtimes.is_empty() {
         div().child(empty_hint(tr("No runtimes installed on this machine."), c))
     } else {
         div()
@@ -61,7 +66,7 @@ pub fn render_new_loose_session<V: LooseSessionsHost + NewChatHost + ComposerHos
                     .flex()
                     .flex_wrap()
                     .gap(px(6.0))
-                    .children(loose.runtimes.iter().map(|info| {
+                    .children(runtimes.iter().map(|info| {
                         let rt = info.runtime;
                         let id = SharedString::from(format!("loose_pick_runtime_{}", rt.as_str()));
                         segment(

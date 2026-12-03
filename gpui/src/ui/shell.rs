@@ -7,6 +7,7 @@ use crate::state::app_state::AppState;
 use crate::state::services_state::HubOp;
 use crate::client::board_api::HubBoardApi;
 use crate::ui::board::view::BoardView;
+use crate::ui::sessions::loose_view::LooseSessionsView;
 use crate::ui::chat::composer::ComposerState;
 use crate::ui::chat::stick_to_bottom::StickToBottom;
 use crate::ui::debates_view::DebatesView;
@@ -29,6 +30,8 @@ pub struct ShellView {
     pub debates: Entity<DebatesView>,
     /// The Board feature: owns its cards, inputs and handlers.
     pub board: Entity<BoardView>,
+    /// Loose sessions (no persona): list, read-only history and runtimes.
+    pub loose: Entity<LooseSessionsView>,
     pub persona_inputs: PersonaInputs,
     /// The Routines feature: owns its routines, editor inputs and handlers.
     pub routines: Entity<RoutinesView>,
@@ -46,6 +49,7 @@ pub struct ShellView {
     _activation_sub: Subscription,
     _appearance_sub: Subscription,
     _board_sub: Subscription,
+    _loose_sub: Subscription,
     _debates_sub: Subscription,
 }
 
@@ -148,6 +152,9 @@ impl ShellView {
         let board = cx.new(|cx| BoardView::new(board_api, window, cx));
         let routines_api = std::rc::Rc::new(crate::client::routines_api::HubRoutinesApi(Arc::clone(&client)));
         let routines = cx.new(|cx| RoutinesView::new(routines_api, window, cx));
+        let loose_api = std::rc::Rc::new(crate::client::loose_api::HubLooseApi(Arc::clone(&client)));
+        let loose = cx.new(|_| LooseSessionsView::new(loose_api));
+        let loose_sub = cx.subscribe(&loose, |v, _, event, cx| v.on_loose_event(event, cx));
         let board_sub = cx.subscribe(&board, |v, _, event, cx| v.on_board_event(event, cx));
         let plan_inputs = PlanInputs::new(window, cx);
         // "System" theme: follow the OS while the app runs.
@@ -166,6 +173,7 @@ impl ShellView {
             chat_scroll: StickToBottom::default(),
             debates,
             board,
+            loose,
             persona_inputs: PersonaInputs::new(window, cx),
             routines,
             knowledge_inputs: KnowledgeInputs::new(window, cx),
@@ -182,6 +190,7 @@ impl ShellView {
             _activation_sub: activation_sub,
             _appearance_sub: appearance_sub,
             _board_sub: board_sub,
+            _loose_sub: loose_sub,
             _debates_sub: debates_sub,
         };
         view.state.services.endpoint_url = view.client.current_endpoint().map(|e| e.url);

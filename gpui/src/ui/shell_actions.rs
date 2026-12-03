@@ -167,7 +167,7 @@ impl ComposerHost for ShellView {
                 .or_else(|| self.state.active_persona().map(|p| p.runtime.clone()))
                 .or_else(|| match *self.state.nav.route() {
                     AppRoute::NewLooseSession { runtime } => runtime
-                        .or_else(|| self.state.loose.default_runtime())
+                        .or_else(|| self.default_loose_runtime(cx))
                         .map(|r| r.as_str().to_string()),
                     _ => None,
                 })
@@ -211,7 +211,7 @@ impl ComposerHost for ShellView {
         } else if let Some(persona_id) = self.state.active_persona().map(|p| p.id.clone()).or_else(|| {
             match *self.state.nav.route() {
                 AppRoute::NewLooseSession { runtime } => runtime
-                    .or_else(|| self.state.loose.default_runtime())
+                    .or_else(|| self.default_loose_runtime(cx))
                     .map(|r| r.persona_id().to_string()),
                 _ => None,
             }

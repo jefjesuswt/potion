@@ -100,7 +100,7 @@ impl ShellView {
             AppRoute::NewLooseSession { runtime } => {
                 self.sidebar.plus.close(cx);
                 let dir = self.state.recent_folders().into_iter().next();
-                let runtime = runtime.or_else(|| self.state.loose.default_runtime());
+                let runtime = runtime.or_else(|| self.default_loose_runtime(cx));
                 self.state.nav.start_draft(AppRoute::NewLooseSession { runtime }, dir, None);
             }
             AppRoute::Debate { debate_id: None } => {
@@ -120,11 +120,11 @@ impl ShellView {
     fn load_route_data(&mut self, cx: &mut Context<Self>) {
         match self.state.nav.route().clone() {
             AppRoute::Chat { session_id: Some(id), .. } => self.load_history(id, cx),
-            AppRoute::NewLooseSession { .. } => self.load_loose_runtimes(cx),
-            AppRoute::LooseSessions => {
-                self.load_loose_runtimes(cx);
-                self.load_loose_sessions(cx);
-            }
+            AppRoute::NewLooseSession { .. } => self.loose.update(cx, |l, cx| l.load_runtimes(cx)),
+            AppRoute::LooseSessions => self.loose.update(cx, |l, cx| {
+                l.load_runtimes(cx);
+                l.load_sessions(cx);
+            }),
             AppRoute::Board => self.board.update(cx, |b, cx| b.load(cx)),
             AppRoute::Routines => self.routines.update(cx, |r, cx| r.load(cx)),
             AppRoute::Artifacts => self.load_artifact_library(cx),
