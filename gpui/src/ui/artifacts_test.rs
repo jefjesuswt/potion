@@ -100,7 +100,7 @@ fn gallery_shows_cards_and_the_viewer_shows_the_artifact(cx: &mut TestAppContext
 
     view.update(cx, |v, cx| {
         v.viewing = true;
-        v.app.sessions = Vec::new();
+        v.app.sessions = Default::default();
         v.app.artifacts.viewer.show_project(ARTIFACT_VIEWER.into());
         v.app.artifacts.viewer.apply_state(BrowserState { project_dir: ARTIFACT_VIEWER.into(), running: true, tabs: vec![], active_target_id: None, error: None });
         cx.notify();

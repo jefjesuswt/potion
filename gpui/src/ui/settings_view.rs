@@ -22,8 +22,8 @@ use std::rc::Rc;
 
 /// What the overlay shows but doesn't own.
 pub struct SettingsContext {
-    pub personas: Vec<PersonaSummary>,
-    pub models: Vec<ModelOption>,
+    pub personas: Rc<Vec<PersonaSummary>>,
+    pub models: Rc<Vec<ModelOption>>,
     pub services: ServicesState,
     pub connection: ConnectionState,
     /// The open chat (where «look for learnings» looks).
@@ -83,8 +83,8 @@ impl SettingsView {
             open: false,
             section: SettingsSection::default(),
             context: SettingsContext {
-                personas: Vec::new(),
-                models: Vec::new(),
+                personas: Rc::default(),
+                models: Rc::default(),
                 services: ServicesState::default(),
                 connection: ConnectionState::NotPaired,
                 active_session: None,

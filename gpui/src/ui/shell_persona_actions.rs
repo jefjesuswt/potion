@@ -48,8 +48,9 @@ impl ShellView {
         match event {
             PersonaEvent::Saved { summary, profile } => {
                 self.settings.update(cx, |s, _| s.cache_profile(profile.clone()));
-                self.state.personas.retain(|p| p.id != summary.id);
-                self.state.personas.push(summary.clone());
+                let personas = std::rc::Rc::make_mut(&mut self.state.personas);
+                personas.retain(|p| p.id != summary.id);
+                personas.push(summary.clone());
             }
         }
         cx.notify();

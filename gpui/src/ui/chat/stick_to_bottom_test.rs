@@ -145,7 +145,7 @@ fn is_at_bottom_respects_overflow_and_epsilon() {
 #[test]
 fn home_without_session_has_no_active_persona() {
     let mut app = AppState::new(ConnectionState::NotPaired);
-    app.personas.push(PersonaSummary {
+    std::rc::Rc::make_mut(&mut app.personas).push(PersonaSummary {
         id: "kai".into(),
         name: "Kai".into(),
         role: "worker".into(),

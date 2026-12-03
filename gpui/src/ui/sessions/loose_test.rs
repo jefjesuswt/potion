@@ -612,7 +612,7 @@ async fn sidebar_shows_loose_sessions_with_runtime_badge_and_unknown_persona_is_
             permission_mode: Default::default(),
             runtime: "claude".into(),
             memory_chars: None,
-        }];
+        }].into();
         v.state.set_sessions(vec![
             SessionSummary {
                 id: "s-loose-1".into(),
@@ -647,7 +647,7 @@ async fn sidebar_shows_loose_sessions_with_runtime_badge_and_unknown_persona_is_
                 updated_at: 15,
             },
         ]);
-        v.state.permissions.push(PermissionRequest {
+        std::rc::Rc::make_mut(&mut v.state.permissions).push(PermissionRequest {
             request_id: "pr-1".into(),
             session_id: "s-loose-1".into(),
             persona_id: "loose-claude".into(),

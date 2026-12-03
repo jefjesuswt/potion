@@ -52,8 +52,8 @@ fn agent_tab_summarises_the_session_and_opens_the_plan_in_the_panel(cx: &mut Tes
         gpui_kit::open_window(WindowOptions::default(), cx, move |window, cx| cx.new(|cx| ShellView::new(client, window, cx))).unwrap()
     });
     view.update(cx, |v, cx| {
-        v.state.personas = vec![persona()];
-        v.state.sessions = vec![session()];
+        v.state.personas = vec![persona()].into();
+        v.state.sessions = vec![session()].into();
         v.state.nav.open_session("s-1".into());
         v.plan.update(cx, |p, cx| p.apply_changed(plan(), cx));
         v.state.panel.tab = RightPanelTab::Agent;

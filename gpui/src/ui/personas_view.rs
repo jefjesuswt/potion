@@ -24,8 +24,8 @@ pub struct PersonasView {
     api: Rc<dyn PersonaApi>,
     pub editor: PersonaEditorState,
     pub inputs: PersonaInputs,
-    personas: Vec<PersonaSummary>,
-    models: Vec<ModelOption>,
+    personas: Rc<Vec<PersonaSummary>>,
+    models: Rc<Vec<ModelOption>>,
     dark: bool,
 }
 
@@ -34,10 +34,10 @@ impl EventEmitter<PersonaEvent> for PersonasView {}
 impl PersonasView {
     pub fn new(api: Rc<dyn PersonaApi>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let inputs = PersonaInputs::new(window, cx);
-        Self { api, editor: PersonaEditorState::default(), inputs, personas: Vec::new(), models: Vec::new(), dark: true }
+        Self { api, editor: PersonaEditorState::default(), inputs, personas: Rc::default(), models: Rc::default(), dark: true }
     }
 
-    pub fn set_context(&mut self, personas: Vec<PersonaSummary>, models: Vec<ModelOption>, dark: bool) {
+    pub fn set_context(&mut self, personas: Rc<Vec<PersonaSummary>>, models: Rc<Vec<ModelOption>>, dark: bool) {
         self.personas = personas;
         self.models = models;
         self.dark = dark;

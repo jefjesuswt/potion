@@ -234,7 +234,7 @@ fn settings_sections_and_nav_menu_match_knowledge_contract() {
 #[gpui_kit::test]
 fn knowledge_shows_about_you_personas_and_empty_proposals(cx: &mut TestAppContext) {
     let (w, view) = open_knowledge(cx, |app| {
-        app.personas = vec![persona_summary("ada", "Ada"), persona_summary("kai", "Kai")];
+        app.personas = vec![persona_summary("ada", "Ada"), persona_summary("kai", "Kai")].into();
         app.knowledge
             .profiles
             .insert("kai".into(), persona_profile("kai", "Kai", &"- note\n".repeat(300)));
@@ -283,7 +283,7 @@ fn knowledge_shows_collapsed_memory_bar_from_persona_summary_without_profile(cx:
     let (w, _) = open_knowledge(cx, |app| {
         let mut ada = persona_summary("ada", "Ada");
         ada.memory_chars = Some(900);
-        app.personas = vec![ada];
+        app.personas = vec![ada].into();
     });
 
     cx.update_window(w, |_, win, cx| {
@@ -298,7 +298,7 @@ fn knowledge_shows_collapsed_memory_bar_from_persona_summary_without_profile(cx:
 #[gpui_kit::test]
 fn knowledge_compaction_proposal_warns_and_lists_replaced_lines(cx: &mut TestAppContext) {
     let (w, _) = open_knowledge(cx, |app| {
-        app.personas = vec![persona_summary("kai", "Kai")];
+        app.personas = vec![persona_summary("kai", "Kai")].into();
         app.knowledge.upsert_proposal(MemoryProposal {
             id: "mp-plain".into(),
             persona_id: "kai".into(),
@@ -337,7 +337,7 @@ fn knowledge_compaction_proposal_warns_and_lists_replaced_lines(cx: &mut TestApp
 #[gpui_kit::test]
 fn knowledge_shows_pending_proposal_and_expands_persona_when_full(cx: &mut TestAppContext) {
     let (w, view) = open_knowledge(cx, |app| {
-        app.personas = vec![persona_summary("kai", "Kai")];
+        app.personas = vec![persona_summary("kai", "Kai")].into();
         app.knowledge.upsert_proposal(MemoryProposal {
             id: "mp-1".into(),
             persona_id: "kai".into(),

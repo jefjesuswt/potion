@@ -13,13 +13,13 @@ use crate::state::questions_state::QuestionsState;
 use gpui_kit::{Context, EventEmitter, IntoElement, Render, Window};
 use std::rc::Rc;
 
-/// What the board shows but doesn't own, refreshed by the shell each time it lays the board out.
+/// What the board shows but doesn't own, handed over by the shell when it lays the board out (shared, not copied).
 #[derive(Default)]
 pub struct BoardContext {
-    pub personas: Vec<PersonaSummary>,
-    pub sessions: Vec<SessionSummary>,
-    pub permissions: Vec<PermissionRequest>,
-    pub questions: QuestionsState,
+    pub personas: Rc<Vec<PersonaSummary>>,
+    pub sessions: Rc<Vec<SessionSummary>>,
+    pub permissions: Rc<Vec<PermissionRequest>>,
+    pub questions: Rc<QuestionsState>,
     pub width: f32,
     pub dark: bool,
     /// The open chat's folder and the newest folder: where a new card goes when no project is chosen.

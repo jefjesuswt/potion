@@ -75,7 +75,7 @@ impl ShellView {
             }
             SettingsEvent::Language => {}
             SettingsEvent::PersonaSaved(summary) => {
-                if let Some(p) = self.state.personas.iter_mut().find(|p| p.id == summary.id) {
+                if let Some(p) = std::rc::Rc::make_mut(&mut self.state.personas).iter_mut().find(|p| p.id == summary.id) {
                     *p = summary.clone();
                 }
             }

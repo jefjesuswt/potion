@@ -296,7 +296,7 @@ fn shell_home_without_session_omits_persona_and_new_session_header(cx: &mut Test
     });
 
     view.update(cx, |v, cx| {
-        v.state.personas.push(crate::protocol::persona::PersonaSummary {
+        std::rc::Rc::make_mut(&mut v.state.personas).push(crate::protocol::persona::PersonaSummary {
             id: "kai".into(),
             name: "Kai".into(),
             role: "worker".into(),
@@ -352,7 +352,7 @@ fn shell_language_switch_updates_all_input_placeholders(cx: &mut TestAppContext)
 
     // Seed a pending question so QuestionInputs creates a note input too.
     view.update(cx, |v, cx| {
-        v.state.questions.upsert(QuestionSet {
+        std::rc::Rc::make_mut(&mut v.state.questions).upsert(QuestionSet {
             id: "qs-1".into(),
             session_id: "s-1".into(),
             persona_id: "kai".into(),
@@ -696,7 +696,7 @@ async fn queued_session_shows_bubble_header_sidebar_and_idle_mascot(cx: &mut Tes
             id: "kai".into(), name: "Kai".into(), role: "worker".into(), model: "sonnet".into(),
             color: None, shape: None, effort: None, permission_mode: PermissionMode::Default,
             runtime: "claude".into(), memory_chars: None,
-        }];
+        }].into();
         v.state.set_sessions(vec![SessionSummary {
             id: "s-q".into(), persona_id: "kai".into(), kind: None, runtime: None,
             project_dir: "/tmp/p".into(), title: "Kai · queued task".into(),

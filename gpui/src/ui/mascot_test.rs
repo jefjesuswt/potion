@@ -209,7 +209,7 @@ fn shell_connects_sidebar_header_thinking_row_and_reduce_motion_toggle(cx: &mut 
 
     // Populate a persona with a Running session and expand it in the sidebar.
     view.update(cx, |v, cx| {
-        v.state.personas = vec![persona("ada", "Ada", "coordinador"), persona("kai", "Kai", "worker")];
+        v.state.personas = vec![persona("ada", "Ada", "coordinador"), persona("kai", "Kai", "worker")].into();
         v.state.set_sessions(vec![session("s1", "ada", SessionState::Running)]);
         v.state.nav.open_session("s1".into());
         v.sidebar.expanded.insert("ada".into());

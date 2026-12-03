@@ -215,7 +215,7 @@ fn persona_evals_covers_new_loading_empty_runs_and_error(cx: &mut TestAppContext
 #[gpui_kit::test]
 fn routines_covers_empty_list_paused_editor_runs_and_error(cx: &mut TestAppContext) {
     let (w, view) = open_p4(cx, Mode::Routines, |app| {
-        app.personas.push(PersonaSummary { id: "ada".into(), name: "Ada".into(), role: "coordinador".into(), model: "opus".into(), color: None, shape: None, effort: None, permission_mode: Default::default(), runtime: "claude".into(), memory_chars: None });
+        std::rc::Rc::make_mut(&mut app.personas).push(PersonaSummary { id: "ada".into(), name: "Ada".into(), role: "coordinador".into(), model: "opus".into(), color: None, shape: None, effort: None, permission_mode: Default::default(), runtime: "claude".into(), memory_chars: None });
     });
     cx.update_window(w, |_, win, cx| {
         let t = texts(win, cx);
@@ -331,7 +331,7 @@ fn routines_view_renders_weekday_name_and_relative_next_run(cx: &mut TestAppCont
     let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_millis() as i64;
     let in_two_hours = now + 2 * 3_600_000 + 30_000;
     let (w, view) = open_p4(cx, Mode::Routines, |app| {
-        app.personas.push(PersonaSummary {
+        std::rc::Rc::make_mut(&mut app.personas).push(PersonaSummary {
             id: "ada".into(), name: "Ada".into(), role: "coordinador".into(), model: "opus".into(),
             color: None, shape: None, effort: None, permission_mode: Default::default(),
             runtime: "claude".into(), memory_chars: None,

@@ -15,16 +15,16 @@ pub struct RoutinesView {
     pub state: RoutinesState,
     pub inputs: RoutineInputs,
     /// Who can run a routine (the first one is the default of a new routine).
-    pub(crate) personas: Vec<PersonaSummary>,
+    pub(crate) personas: Rc<Vec<PersonaSummary>>,
     pub(crate) dark: bool,
 }
 
 impl RoutinesView {
     pub fn new(api: Rc<dyn RoutinesApi>, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        Self { api, state: RoutinesState::default(), inputs: RoutineInputs::new(window, cx), personas: Vec::new(), dark: true }
+        Self { api, state: RoutinesState::default(), inputs: RoutineInputs::new(window, cx), personas: Rc::default(), dark: true }
     }
 
-    pub fn set_context(&mut self, personas: Vec<PersonaSummary>, dark: bool) {
+    pub fn set_context(&mut self, personas: Rc<Vec<PersonaSummary>>, dark: bool) {
         self.personas = personas;
         self.dark = dark;
     }

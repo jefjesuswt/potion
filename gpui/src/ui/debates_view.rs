@@ -15,7 +15,7 @@ use std::rc::Rc;
 pub struct DebateContext {
     /// The open debate; `None` is the new-debate form.
     pub debate: Option<Debate>,
-    pub personas: Vec<PersonaSummary>,
+    pub personas: Rc<Vec<PersonaSummary>>,
     pub project_dir: Option<String>,
     pub recent_folders: Vec<String>,
     pub dark: bool,

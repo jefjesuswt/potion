@@ -14,6 +14,7 @@ use crate::protocol::persona::{ModelOption, PersonaSummary};
 use crate::protocol::session::{SessionEvent, SessionEventEnvelope};
 use crate::protocol::HubMessage;
 use std::collections::HashMap;
+use std::rc::Rc;
 
 #[derive(Debug, Default)]
 pub struct StateEffects {
@@ -23,22 +24,26 @@ pub struct StateEffects {
 }
 
 /// Pure application state mirror of `PotionGraph` repositories needed in Phase 1.
+///
+/// The lists the feature entities also show (personas, sessions, models, permissions, questions) are
+/// shared (`Rc`): handing them to an entity is a reference count, and a change copies only while an
+/// entity still holds the old version (`Rc::make_mut`).
 #[derive(Debug)]
 pub struct AppState {
     pub connection: ConnectionState,
     pub dark_mode: bool,
-    pub personas: Vec<PersonaSummary>,
-    pub sessions: Vec<SessionSummary>,
-    pub models: Vec<ModelOption>,
+    pub personas: Rc<Vec<PersonaSummary>>,
+    pub sessions: Rc<Vec<SessionSummary>>,
+    pub models: Rc<Vec<ModelOption>>,
     pub transcripts: HashMap<String, Transcript>,
     pub activities: HashMap<String, ActivityTracker>,
-    pub permissions: Vec<PermissionRequest>,
+    pub permissions: Rc<Vec<PermissionRequest>>,
     pub debates: Vec<Debate>,
     pub quota: Option<Quota>,
     /// Route, settings overlay and new-chat draft (the only place that changes them).
     pub nav: Navigator,
     pub panel: PanelState,
-    pub questions: QuestionsState,
+    pub questions: Rc<QuestionsState>,
     pub artifacts: crate::state::artifacts_state::ArtifactsState,
     pub services: ServicesState,
 }
@@ -48,17 +53,17 @@ impl AppState {
         Self {
             connection,
             dark_mode: true,
-            personas: Vec::new(),
-            sessions: Vec::new(),
-            models: Vec::new(),
+            personas: Rc::default(),
+            sessions: Rc::default(),
+            models: Rc::default(),
             transcripts: HashMap::new(),
             activities: HashMap::new(),
-            permissions: Vec::new(),
+            permissions: Rc::default(),
             debates: Vec::new(),
             quota: None,
             nav: Navigator::default(),
             panel: PanelState::default(),
-            questions: QuestionsState::default(),
+            questions: Rc::default(),
             artifacts: Default::default(),
             services: ServicesState::default(),
         }
@@ -71,16 +76,17 @@ impl AppState {
 
     pub fn set_sessions(&mut self, mut list: Vec<SessionSummary>) {
         list.sort_by(|a, b| b.updated_at.cmp(&a.updated_at));
-        self.sessions = list;
+        self.sessions = Rc::new(list);
         if let Some(first) = self.sessions.first() {
             self.nav.default_to_session(&first.id);
         }
     }
 
     pub fn upsert_session(&mut self, s: SessionSummary) {
-        self.sessions.retain(|x| x.id != s.id);
-        self.sessions.insert(0, s);
-        self.sessions.sort_by(|a, b| b.updated_at.cmp(&a.updated_at));
+        let sessions = Rc::make_mut(&mut self.sessions);
+        sessions.retain(|x| x.id != s.id);
+        sessions.insert(0, s);
+        sessions.sort_by(|a, b| b.updated_at.cmp(&a.updated_at));
     }
 
     pub fn upsert_debate(&mut self, d: Debate) {
@@ -92,7 +98,7 @@ impl AppState {
     }
 
     pub fn remove_permission(&mut self, request_id: &str) {
-        self.permissions.retain(|p| p.request_id != request_id);
+        Rc::make_mut(&mut self.permissions).retain(|p| p.request_id != request_id);
     }
 
     pub fn set_history(&mut self, session_id: &str, envs: &[SessionEventEnvelope]) {
@@ -149,7 +155,7 @@ impl AppState {
         let mut effects = StateEffects::default();
         match msg {
             HubMessage::Welcome { quota, .. } => {
-                self.permissions.clear();
+                self.permissions = Rc::default();
                 if let Some(q) = quota {
                     self.quota = Some(q);
                 }
@@ -159,7 +165,7 @@ impl AppState {
                 state,
                 title,
             } => {
-                if let Some(s) = self.sessions.iter_mut().find(|s| s.id == session_id) {
+                if let Some(s) = Rc::make_mut(&mut self.sessions).iter_mut().find(|s| s.id == session_id) {
                     s.state = state;
                     if let Some(t) = title {
                         s.title = t;
@@ -171,9 +177,10 @@ impl AppState {
             HubMessage::Event(env) => {
                 let sid = env.session_id.clone();
                 let turn_ended = matches!(env.event, SessionEvent::TurnEnd { .. });
-                if let Some(s) = self.sessions.iter_mut().find(|s| s.id == sid) {
+                let sessions = Rc::make_mut(&mut self.sessions);
+                if let Some(s) = sessions.iter_mut().find(|s| s.id == sid) {
                     apply_session_preview(s, env.ts, &env.event);
-                    self.sessions.sort_by(|a, b| b.updated_at.cmp(&a.updated_at));
+                    sessions.sort_by(|a, b| b.updated_at.cmp(&a.updated_at));
                 } else {
                     effects.refresh_sessions = true;
                 }
@@ -187,8 +194,9 @@ impl AppState {
                 self.transcripts.entry(sid).or_default().reduce(&env);
             }
             HubMessage::PermissionRequested(req) => {
-                self.permissions.retain(|p| p.request_id != req.request_id);
-                self.permissions.push(req);
+                let permissions = Rc::make_mut(&mut self.permissions);
+                permissions.retain(|p| p.request_id != req.request_id);
+                permissions.push(req);
             }
             HubMessage::PermissionResolved { request_id, .. } => {
                 self.remove_permission(&request_id);
@@ -202,8 +210,8 @@ impl AppState {
                 self.panel.mark_exit(&terminal_id);
             }
             HubMessage::TaskChanged(task) => self.panel.upsert_task(task),
-            HubMessage::PersonasChanged(personas) => self.personas = personas,
-            HubMessage::QuestionsChanged(set) => self.questions.upsert(set),
+            HubMessage::PersonasChanged(personas) => self.personas = Rc::new(personas),
+            HubMessage::QuestionsChanged(set) => Rc::make_mut(&mut self.questions).upsert(set),
             HubMessage::BrowserChanged(state) => {
                 self.artifacts.apply_state(&state);
                 self.panel.browser.apply_state(state);
