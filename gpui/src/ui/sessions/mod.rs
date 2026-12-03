@@ -3,6 +3,7 @@ pub mod loose;
 pub mod loose_list;
 pub mod loose_new;
 pub mod loose_read;
+pub mod loose_view;
 
 #[cfg(test)]
 mod loose_test;

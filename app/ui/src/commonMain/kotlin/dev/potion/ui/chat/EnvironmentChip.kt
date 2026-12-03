@@ -1,5 +1,6 @@
 package dev.potion.ui.chat
 
+import dev.potion.ui.components.folderName
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -39,7 +40,7 @@ data class EnvironmentLabel(
 fun environmentLabel(projectDir: String, changes: WorkspaceChanges? = null): EnvironmentLabel {
     val dir = changes?.projectDir?.takeIf { it.isNotBlank() } ?: projectDir
     if (changes?.chat == true || isNoEnvironment(dir)) return EnvironmentLabel(folder = "No environment", noEnvironment = true)
-    val folder = dir.trimEnd('/', '\\').substringAfterLast('/').substringAfterLast('\\').ifEmpty { dir }
+    val folder = folderName(dir)
     val branch = if (changes?.isGit == true) changes.branch?.takeIf { it.isNotBlank() } else null
     val worktree = changes?.isGit == true && changes.worktree == true
     return EnvironmentLabel(folder = folder, branch = branch, worktree = worktree)

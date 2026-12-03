@@ -1,8 +1,9 @@
 use crate::i18n::tr;
-use crate::state::app_state::AppState;
+use crate::protocol::persona::{ModelOption, PersonaSummary};
+use crate::state::persona_editor_state::PersonaEditorState;
 use crate::theme::theme_colors;
 use crate::ui::persona_editor::persona_editor;
-use crate::ui::phase4_inputs::Phase4Inputs;
+use crate::ui::inputs::PersonaInputs;
 use crate::ui::kit::{empty_hint, icon_button, list_row, page_header, row_text, Density, IconFill};
 use crate::ui::mascot::persona_mascot;
 use crate::ui::sidebar_state::role_label;
@@ -12,7 +13,7 @@ use gpui_kit::{
 };
 
 pub trait PersonasHost: Sized + 'static {
-    fn persona_inputs(&self) -> &Phase4Inputs;
+    fn persona_inputs(&self) -> &PersonaInputs;
     fn on_new_persona(&mut self, window: &mut Window, cx: &mut Context<Self>);
     fn on_edit_persona(&mut self, persona_id: String, cx: &mut Context<Self>);
     fn on_toggle_persona_reflect(&mut self, checked: bool, cx: &mut Context<Self>);
@@ -48,18 +49,26 @@ pub fn persona_id_from_name(name: &str) -> String {
     out.trim_matches('-').to_string()
 }
 
+/// What the personas page shows: the editor's state and the lists it picks from.
+pub struct PersonasPage<'a> {
+    pub persona_editor: &'a PersonaEditorState,
+    pub personas: &'a [PersonaSummary],
+    pub models: &'a [ModelOption],
+    pub dark_mode: bool,
+}
+
 pub fn render_personas_area<V: PersonasHost>(
     host: &V,
-    state: &AppState,
+    state: &PersonasPage,
     cx: &mut Context<V>,
 ) -> impl IntoElement {
     let c = theme_colors(state.dark_mode);
-    let phase = &state.phase4;
+    let phase = &state.persona_editor;
 
     let dark = state.dark_mode;
-    let editing = phase.editing_persona.as_ref().map(|p| p.id.as_str());
+    let editing = phase.editing.as_ref().map(|p| p.id.as_str());
     let mut rows = Vec::with_capacity(state.personas.len());
-    for persona in &state.personas {
+    for persona in state.personas.iter() {
         let pid = persona.id.clone();
         rows.push(
             list_row(SharedString::from(format!("persona_item_{}", persona.id)), Density::Normal, editing == Some(persona.id.as_str()), false, c)
@@ -87,7 +96,7 @@ pub fn render_personas_area<V: PersonasHost>(
         )
         .child(div().px(px(22.0)).flex().flex_col().gap(px(2.0)).children(rows));
 
-    let editor = match phase.editing_persona.as_ref() {
+    let editor = match phase.editing.as_ref() {
         Some(profile) => persona_editor(host, profile, state, cx),
         None => div()
             .flex_1()

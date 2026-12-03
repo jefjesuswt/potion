@@ -33,7 +33,7 @@ use crate::protocol::persona::{ModelOption, PersonaSummary, CLAUDE};
 use crate::protocol::plan::PlanReview;
 use crate::protocol::workspace::WorkspaceChanges;
 use crate::ui::plan::card::render_plan_card;
-use crate::ui::plan::PlanHost;
+use crate::ui::plan::PlanCardHost;
 use crate::state::session_activity::SessionActivity;
 use crate::state::transcript::Transcript;
 use gpui_kit::{div, px, Context, IntoElement, ParentElement, Styled};
@@ -43,7 +43,7 @@ pub trait ChatHost:
     + composer::ComposerHost
     + header::ChatHeaderHost
     + new_chat::NewChatHost
-    + PlanHost
+    + PlanCardHost
     + questions::QuestionsHost
 {
 }
@@ -52,7 +52,7 @@ impl<
             + composer::ComposerHost
             + header::ChatHeaderHost
             + new_chat::NewChatHost
-            + PlanHost
+            + PlanCardHost
             + questions::QuestionsHost,
     > ChatHost for T
 {

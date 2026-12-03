@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { DomainError } from "../shared/domain-error.ts";
+import { runCommand } from "../shared/run-command.ts";
 
 const SKIP = new Set([".git", "node_modules", "build", ".gradle", ".idea", "dist", ".potion"]);
 const MAX_WALK = 20_000;
@@ -18,9 +19,8 @@ export class FileSearch {
 }
 
 function gitFiles(root: string): string[] | null {
-  const r = Bun.spawnSync(["git", "ls-files", "--cached", "--others", "--exclude-standard"], { cwd: root, stdout: "pipe", stderr: "pipe" });
-  if (r.exitCode !== 0) return null;
-  return r.stdout.toString().split("\n").filter(Boolean);
+  const r = runCommand(["git", "ls-files", "--cached", "--others", "--exclude-standard"], root);
+  return r.ok ? r.out.split("\n").filter(Boolean) : null;
 }
 
 function walk(root: string): string[] {

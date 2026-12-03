@@ -7,12 +7,15 @@ import type { PermissionBroker } from "../permissions/permission-broker.ts";
 import type { RuntimeRegistry } from "../runtime/runtime-registry.ts";
 import type { SessionRecord, SessionRepository } from "../store/session-repository.ts";
 import { LiveSession } from "./live-session.ts";
+import { LiveSessions } from "./live-sessions.ts";
+import { QueueDrainer } from "./queue-drainer.ts";
+import type { QueuedStart } from "./session-queue.ts";
 import type { RuntimeEventBridge } from "./runtime-event-bridge.ts";
 import { SessionAccess } from "./session-access.ts";
 import { SessionError } from "./session-error.ts";
 import type { SessionEventRecorder } from "./session-event-recorder.ts";
 import { toSummary } from "./session-queries.ts";
-import type { Admission, SessionScheduler } from "./session-scheduler.ts";
+import type { SessionScheduler } from "./session-scheduler.ts";
 import type { SessionStatus } from "./session-status.ts";
 import { settingsFor, titleFrom, type LaunchSpecBuilder, type ResumeOptions } from "./launch-spec.ts";
 
@@ -43,10 +46,11 @@ export type SessionServiceDeps = {
 /**
  * Casos de uso que cambian sesiones: arrancar, enviar, interrumpir y detener.
  * Las lecturas viven en SessionQueries; el estado, en SessionStatus; la admisión, en SessionScheduler;
- * y la traducción de eventos del runtime, en RuntimeEventBridge.
+ * la capacidad (cola y pausas), en QueueDrainer; y la traducción de eventos del runtime, en RuntimeEventBridge.
  */
 export class SessionService {
-  private readonly live = new Map<string, LiveSession>();
+  private readonly live: LiveSessions;
+  private readonly drainer: QueueDrainer;
   /** Fork pendiente cuando una sesión suelta se pausa antes de emitir su id de copia. */
   private readonly pendingFork = new Map<string, ResumeOptions>();
   private readonly access: SessionAccess;
@@ -57,6 +61,14 @@ export class SessionService {
     this.access = new SessionAccess(d.personas, d.sessions);
     this.newId = d.newId ?? (() => crypto.randomUUID());
     this.now = d.now ?? Date.now;
+    this.live = new LiveSessions(d.sessions);
+    this.drainer = new QueueDrainer({
+      live: this.live,
+      scheduler: d.scheduler,
+      sessions: d.sessions,
+      pause: (id) => this.stop(id, { drain: false }),
+      startQueued: (record, item) => this.startQueued(record, item),
+    });
   }
 
   /** Si la lanza una sesión (el coordinador), queda como su hija. `resumeId`/`fork` son solo para personas sueltas. */
@@ -73,7 +85,7 @@ export class SessionService {
     if (!existsSync(projectDir) || !statSync(projectDir).isDirectory()) {
       throw new SessionError("invalid", `Project folder not found: ${projectDir}`);
     }
-    const admission = this.admitPausingIdle(persona);
+    const admission = this.drainer.admit(persona.runtime);
     if (!admission.ok && !admission.queueable) throw new SessionError("capacity", admission.reason);
     const now = this.now();
     const record: SessionRecord = {
@@ -169,24 +181,17 @@ export class SessionService {
     this.d.permissions.expireForSession(sessionId);
     session?.stop();
     this.d.status.signal(sessionId, "stopped");
-    if (session && opts.drain !== false) this.drainQueue();
+    if (session && opts.drain !== false) this.drainer.drain();
   }
 
   /** Apagado del hub: primero se vacía la cola (sin arrancar nada) y luego se detienen las vivas. */
   stopAll(): void {
     for (const queued of this.d.scheduler.close()) this.d.status.signal(queued.sessionId, "stopped");
-    for (const id of [...this.live.keys()]) this.stop(id, { drain: false });
+    for (const id of this.live.ids()) this.stop(id, { drain: false });
   }
 
   get liveCount(): number {
     return this.live.size;
-  }
-
-  /** Sesiones vivas del runtime indicado: cada runtime compite solo contra su propio límite. */
-  private liveCountFor(runtime: string): number {
-    let n = 0;
-    for (const s of this.live.values()) if (s.runtime === runtime) n++;
-    return n;
   }
 
   isLive(sessionId: string): boolean {
@@ -203,28 +208,14 @@ export class SessionService {
     this.d.status.signal(record.id, "message_sent");
   }
 
-  /**
-   * Arranca sesiones encoladas mientras haya hueco en su runtime; si algún runtime espera y no tiene hueco,
-   * pausa una sesión idle de ese mismo runtime para liberarlo. Una que falla no detiene a las demás.
-   */
-  private drainQueue(): void {
-    for (;;) {
-      const next = this.d.scheduler.next((r) => this.liveCountFor(r));
-      if (!next) {
-        const paused = this.d.scheduler.waitingRuntimes().some((r) => this.pauseOldestIdle(r));
-        if (paused) continue;
-        return;
-      }
-      const record = this.d.sessions.get(next.sessionId);
-      if (!record || record.state !== "queued" || record.nodeId) continue;
-      try {
-        const persona = this.access.persona(record.personaId);
-        this.d.status.signal(record.id, "dequeued");
-        const resume = next.resumeId ? { resumeId: next.resumeId, fork: next.fork } : undefined;
-        this.begin({ ...record, state: "starting" }, persona, next.text, resume, true);
-      } catch (err) {
-        this.failToStart(record.id, "No pude arrancar la sesión encolada", err);
-      }
+  private startQueued(record: SessionRecord, next: QueuedStart): void {
+    try {
+      const persona = this.access.persona(record.personaId);
+      this.d.status.signal(record.id, "dequeued");
+      const resume = next.resumeId ? { resumeId: next.resumeId, fork: next.fork } : undefined;
+      this.begin({ ...record, state: "starting" }, persona, next.text, resume, true);
+    } catch (err) {
+      this.failToStart(record.id, "No pude arrancar la sesión encolada", err);
     }
   }
 
@@ -236,7 +227,7 @@ export class SessionService {
         onTurnEnd: () => {
           this.live.get(record.id)?.turnEnded();
           // La sesión acaba de quedar en reposo: si alguien de su runtime espera en cola, puede ser su hueco.
-          this.drainQueue();
+          this.drainer.drain();
         },
         onExit: (error) => this.onProcessExit(record.id, error),
       }),
@@ -251,7 +242,7 @@ export class SessionService {
     if (existing) return existing;
     const record = this.access.record(sessionId);
     const persona = this.access.persona(record.personaId);
-    if (!this.admitPausingIdle(persona).ok) this.d.scheduler.requireSlot(this.liveCountFor(persona.runtime), persona.runtime);
+    this.drainer.requireSlot(persona.runtime);
     this.d.status.signal(sessionId, "resumed");
     const pending = record.runtimeSessionId ? (this.pendingFork.delete(sessionId), undefined) : this.pendingFork.get(sessionId);
     try {
@@ -262,42 +253,11 @@ export class SessionService {
     }
   }
 
-  /** Admite a la persona en el límite de su runtime; sin hueco, pausa sesiones en reposo de ese runtime (o cualquiera si falta RAM). */
-  private admitPausingIdle(persona: Persona): Admission {
-    const check = () => this.d.scheduler.admit(this.liveCountFor(persona.runtime), persona.runtime, this.live.size);
-    let admission = check();
-    while (!admission.ok && admission.kind !== "closed") {
-      const targetRuntime = admission.kind === "limit" ? persona.runtime : undefined;
-      if (!this.pauseOldestIdle(targetRuntime)) break;
-      admission = check();
-    }
-    return admission;
-  }
-
-  /**
-   * Una sesión en reposo (idle) ocupa hueco en su runtime sin gastar cuota. Para dejar sitio se detiene la
-   * que lleva más tiempo quieta de ese runtime (o de cualquiera si [runtime] es undefined por falta de RAM);
-   * conserva su conversación y se reanuda al escribirle (liveOrResume).
-   * shortcut: se pausa al instante, sin margen; añadir margen mínimo si el coordinador y sus workers se pausan demasiado entre sí.
-   */
-  private pauseOldestIdle(runtime?: string): boolean {
-    let oldest: SessionRecord | undefined;
-    for (const [id, session] of this.live) {
-      if (runtime !== undefined && session.runtime !== runtime) continue;
-      const record = this.d.sessions.get(id);
-      if (record && !record.nodeId && record.state === "idle" && (!oldest || record.updatedAt < oldest.updatedAt)) oldest = record;
-    }
-    if (!oldest) return false;
-    this.stop(oldest.id, { drain: false });
-    this.d.scheduler.paused(oldest.title);
-    return true;
-  }
-
   /** El proceso terminó solo (o se cayó). Si la detuvimos nosotros, ya no está en `live` y no se hace nada. */
   private onProcessExit(sessionId: string, error?: string): void {
     if (!this.live.delete(sessionId)) return;
     this.markEnded(sessionId, error);
-    this.drainQueue();
+    this.drainer.drain();
   }
 
   /** Una sesión no pudo arrancar (desde la cola o al reanudar): termina en error con su motivo. */

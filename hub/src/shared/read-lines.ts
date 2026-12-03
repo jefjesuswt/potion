@@ -12,3 +12,14 @@ export async function* readLines(stream: ReadableStream<Uint8Array>): AsyncItera
   }
   if (buffer) yield buffer;
 }
+
+/** Una línea NDJSON como objeto, o null si no es un objeto JSON (avisos, líneas a medias, ruido de la CLI). */
+export function parseJsonLine<T>(raw: string): T | null {
+  const s = raw.trim();
+  if (!s.startsWith("{")) return null;
+  try {
+    return JSON.parse(s) as T;
+  } catch {
+    return null;
+  }
+}

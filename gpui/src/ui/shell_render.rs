@@ -5,9 +5,7 @@ use crate::state::app_state::AppRoute;
 use crate::state::panel_state::RightPanelTab;
 use crate::state::services_state::HubOp;
 use crate::theme::theme_colors;
-use crate::ui::board::render_board_area;
 use crate::ui::chat::render_chat_area;
-use crate::ui::debates::render_debate_area;
 use crate::ui::kit::{banner, empty_state, pill_button, PillVariant, Tone};
 use crate::ui::panel::agent::AgentOverview;
 use crate::ui::panel::render_right_panel;
@@ -34,14 +32,15 @@ impl Render for ShellView {
             .duration_since(std::time::UNIX_EPOCH)
             .map_or(0, |d| d.as_millis() as i64);
         let active_activity = self.state.active_session().map(|s| self.state.session_activity(s, now_ms));
-        let main_pane = match self.state.route.clone() {
+        let session_plan = self.session_plan(cx);
+        let main_pane = match self.state.nav.route().clone() {
             AppRoute::Chat { session_id: None, persona_id: None } => {
                 empty_state("home_empty", None, tr("Pick a persona to start a chat or open a debate."), c)
                     .gap(px(14.0))
                     .child(
                         pill_button("home_new_debate", tr("New debate"), PillVariant::Ghost)
                             .px(px(16.0))
-                            .on_click(cx.listener(|v, _, _, cx| SidebarHost::on_new_debate(v, cx))),
+                            .on_click(cx.listener(|v, _, _, cx| SidebarHost::on_navigate(v, AppRoute::Debate { debate_id: None }, cx))),
                     )
                     .into_any_element()
             }
@@ -72,8 +71,8 @@ impl Render for ShellView {
                 };
                 let recent = self.state.recent_folders();
                 let new_chat = crate::ui::chat::new_chat::NewChatDraft {
-                    project_dir: self.state.draft_project_dir.as_deref(),
-                    settings: self.state.draft_settings.as_ref(),
+                    project_dir: self.state.nav.draft_project_dir(),
+                    settings: self.state.nav.draft_settings(),
                     recent_folders: &recent,
                 };
                 let content_key = crate::ui::chat::stick_to_bottom::FeedContentKey::from_feed(
@@ -92,7 +91,7 @@ impl Render for ShellView {
                     transcript,
                     active_activity,
                     &perms,
-                    session.and_then(|s| self.state.plans.for_session(&s.id)),
+                    session_plan.as_ref(),
                     questions,
                     new_chat,
                     self.state.panel.changes.as_ref(),
@@ -104,40 +103,14 @@ impl Render for ShellView {
                 .into_any_element()
             }
             AppRoute::Debate { .. } => {
-                let recent = self.state.recent_folders();
-                let folder_draft = crate::ui::chat::new_chat::NewChatDraft {
-                    project_dir: self.state.draft_project_dir.as_deref(),
-                    settings: None,
-                    recent_folders: &recent,
-                };
-                render_debate_area(
-                    self,
-                    self.state.active_debate(),
-                    &self.state.personas,
-                    &folder_draft,
-                    self.state.dark_mode,
-                    matches!(self.state.connection, ConnectionState::Connected { .. }),
-                    cx,
-                )
-                .into_any_element()
+                self.show_debates(cx)
             }
             AppRoute::LooseSessions
             | AppRoute::LooseSessionRead
             | AppRoute::NewLooseSession { .. } => self.render_loose_route(window, cx),
             AppRoute::Board => {
                 let board_width = (f32::from(window.viewport_size().width) - 300.0).max(320.0);
-                render_board_area(
-                    self,
-                    &self.state.board,
-                    &self.state.personas,
-                    &self.state.sessions,
-                    &self.state.permissions,
-                    &self.state.questions,
-                    board_width,
-                    self.state.dark_mode,
-                    cx,
-                )
-                .into_any_element()
+                self.show_board(board_width, cx)
             }
             AppRoute::Artifacts => {
                 let now = std::time::SystemTime::now()
@@ -150,7 +123,7 @@ impl Render for ShellView {
                     .into_any_element()
             }
             AppRoute::Personas | AppRoute::Routines | AppRoute::Permissions => {
-                self.render_phase4_route(cx)
+                self.render_page_route(cx)
             }
         };
 
@@ -190,7 +163,7 @@ impl Render for ShellView {
 
         // The navbar spans the chat and the right panel, so its icons switch the panel without
         // moving it: sidebar | navbar over (main | right panel).
-        let navbar = matches!(self.state.route, AppRoute::Chat { .. })
+        let navbar = matches!(*self.state.nav.route(), AppRoute::Chat { .. })
             .then(|| (self.state.active_session(), self.state.active_persona()))
             .filter(|(s, p)| s.is_some() || p.is_some())
             .map(|(s, p)| {
@@ -202,6 +175,7 @@ impl Render for ShellView {
 
         let mut content = h_resizable("content_split").child(resizable_panel().child(center_column));
         if panel_open {
+            let plan_document = self.show_plan_document(cx);
             let session = self.state.active_session();
             let agent = AgentOverview {
                 session,
@@ -210,7 +184,7 @@ impl Render for ShellView {
                 context_tokens: session
                     .and_then(|s| self.state.transcripts.get(&s.id))
                     .map_or(0, |t| t.context_tokens()),
-                plans: &self.state.plans,
+                plan: session_plan.as_ref(),
                 changes: self.state.panel.changes.as_ref(),
                 running_tasks: self
                     .state
@@ -231,6 +205,7 @@ impl Render for ShellView {
                         self,
                         &self.state.panel,
                         &agent,
+                        plan_document,
                         active_dir.as_deref(),
                         self.state.dark_mode,
                         cx,
@@ -253,6 +228,7 @@ impl Render for ShellView {
                     .children(navbar)
                     .child(div().flex_1().min_h_0().child(content)),
             ));
+        let settings_overlay = self.settings.read(cx).open.then(|| self.show_settings(cx));
 
         div()
             .relative()
@@ -262,13 +238,6 @@ impl Render for ShellView {
             .bg(c.bg)
             .text_color(c.fg)
             .child(split)
-            .when(self.state.settings_open, |d| {
-                d.child(crate::ui::settings_modal::render_settings_modal(
-                    self,
-                    &self.state,
-                    &self.settings_focus,
-                    cx,
-                ))
-            })
+            .children(settings_overlay)
     }
 }

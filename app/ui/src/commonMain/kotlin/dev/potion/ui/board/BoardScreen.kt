@@ -1,5 +1,6 @@
 package dev.potion.ui.board
 
+import dev.potion.ui.components.folderName
 import dev.potion.ui.components.Tone
 import dev.potion.ui.components.Banner
 import dev.potion.ui.components.MenuOption
@@ -141,7 +142,7 @@ fun BoardScreen(
 @Composable
 private fun BoardHeader(projects: List<String>, query: BoardQuery, onQuery: (BoardQuery) -> Unit, onNewCard: () -> Unit, onBack: (() -> Unit)?, filters: Boolean) {
     ScreenHeader("Board", onBack) {
-        if (projects.size > 1) ProjectPicker(projects, query.projectDir) { onQuery(query.copy(projectDir = it)) }
+        if (projects.size > 1) ProjectFilter(projects, query.projectDir) { onQuery(query.copy(projectDir = it)) }
         CircleButton(PotionIcons.Plus, "New card", onNewCard)
     }
     if (filters) Row(
@@ -153,16 +154,16 @@ private fun BoardHeader(projects: List<String>, query: BoardQuery, onQuery: (Boa
 }
 
 @Composable
-private fun ProjectPicker(projects: List<String>, selected: String?, onSelect: (String?) -> Unit) {
+private fun ProjectFilter(projects: List<String>, selected: String?, onSelect: (String?) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
         TextButton({ open = true }) {
-            Text(selected?.let(::projectName) ?: "All projects", maxLines = 1)
+            Text(selected?.let(::folderName) ?: "All projects", maxLines = 1)
             Icon(PotionIcons.ChevronDown, null, Modifier.padding(start = 4.dp).size(14.dp))
         }
         ComposerMenu(open, { open = false }) {
             MenuOption("All projects", selected = selected == null) { onSelect(null); open = false }
-            projects.forEach { p -> MenuOption(projectName(p), selected = p == selected) { onSelect(p); open = false } }
+            projects.forEach { p -> MenuOption(folderName(p), selected = p == selected) { onSelect(p); open = false } }
         }
     }
 }

@@ -64,7 +64,7 @@ fn settings_modal_opens_over_current_route_and_closes_via_button_esc_and_backdro
 
     // Start on a non-default route so we can verify opening Settings keeps it intact.
     view.update(cx, |v, cx| {
-        v.state.route = AppRoute::Board;
+        v.state.nav.navigate(AppRoute::Board);
         cx.notify();
     });
 
@@ -82,9 +82,9 @@ fn settings_modal_opens_over_current_route_and_closes_via_button_esc_and_backdro
     })
     .unwrap();
 
-    view.read_with(cx, |v, _| {
-        assert!(v.state.settings_open);
-        assert_eq!(v.state.route, AppRoute::Board);
+    view.read_with(cx, |v, cx| {
+        assert!(v.settings.read(cx).open);
+        assert_eq!(*v.state.nav.route(), AppRoute::Board);
     });
 
     // Clicking inside the card switches section and does not close the modal.
@@ -95,10 +95,10 @@ fn settings_modal_opens_over_current_route_and_closes_via_button_esc_and_backdro
         assert!(texts.iter().any(|t| t == "ABOUT YOU (USER.MD)"));
     })
     .unwrap();
-    view.read_with(cx, |v, _| {
-        assert!(v.state.settings_open);
-        assert_eq!(v.state.settings_section, SettingsSection::Knowledge);
-        assert_eq!(v.state.route, AppRoute::Board);
+    view.read_with(cx, |v, cx| {
+        assert!(v.settings.read(cx).open);
+        assert_eq!(v.settings.read(cx).section, SettingsSection::Knowledge);
+        assert_eq!(*v.state.nav.route(), AppRoute::Board);
     });
 
     // Clicking ✕ closes the modal and preserves the underlying route.
@@ -108,9 +108,9 @@ fn settings_modal_opens_over_current_route_and_closes_via_button_esc_and_backdro
         assert!(win.try_find("settings_close").is_none());
     })
     .unwrap();
-    view.read_with(cx, |v, _| {
-        assert!(!v.state.settings_open);
-        assert_eq!(v.state.route, AppRoute::Board);
+    view.read_with(cx, |v, cx| {
+        assert!(!v.settings.read(cx).open);
+        assert_eq!(*v.state.nav.route(), AppRoute::Board);
     });
 
     // Reopen and close with Escape.
@@ -126,7 +126,7 @@ fn settings_modal_opens_over_current_route_and_closes_via_button_esc_and_backdro
         assert!(win.try_find("settings_close").is_none());
     })
     .unwrap();
-    view.read_with(cx, |v, _| assert!(!v.state.settings_open));
+    view.read_with(cx, |v, cx| assert!(!v.settings.read(cx).open));
 
     // Reopen and close by clicking on the backdrop outside the centered card.
     cx.update_window(window, |_, win, cx| {
@@ -142,9 +142,9 @@ fn settings_modal_opens_over_current_route_and_closes_via_button_esc_and_backdro
         assert!(win.try_find("settings_close").is_none());
     })
     .unwrap();
-    view.read_with(cx, |v, _| {
-        assert!(!v.state.settings_open);
-        assert_eq!(v.state.route, AppRoute::Board);
+    view.read_with(cx, |v, cx| {
+        assert!(!v.settings.read(cx).open);
+        assert_eq!(*v.state.nav.route(), AppRoute::Board);
     });
 }
 

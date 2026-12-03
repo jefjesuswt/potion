@@ -3,14 +3,13 @@
 use crate::i18n::tr;
 use crate::protocol::models::PermissionMode;
 use crate::protocol::persona::{PersonaProfile, AGY, CLAUDE, OPENCODE};
-use crate::state::app_state::AppState;
 use crate::theme::{theme_colors, PotionColors};
 use crate::ui::chat::model_labels::{effort_label, mode_label, model_label};
 use crate::ui::icons::icon;
 use crate::ui::kit::{card, icon_button, labeled, list_row, page_column, page_scroll, pill_button, row_text, segment, Density, IconFill, PillVariant, SegmentLook};
 use crate::ui::mascot::{hat_for_role, mascot_fill, mascot_look, palette, shapes, MascotLook, MascotState, Outfit};
 use crate::ui::persona_change::{PersonaChange, ROLES};
-use crate::ui::personas::PersonasHost;
+use crate::ui::personas::{PersonasHost, PersonasPage};
 use crate::ui::personas_evals::eval_section;
 use crate::ui::sidebar_state::role_label;
 use gpui_kit::component::button::Button;
@@ -61,16 +60,16 @@ fn ring<V: PersonasHost>(id: SharedString, on: bool, change: PersonaChange, cont
         .child(content)
 }
 
-pub fn persona_editor<V: PersonasHost>(host: &V, p: &PersonaProfile, state: &AppState, cx: &mut Context<V>) -> AnyElement {
+pub fn persona_editor<V: PersonasHost>(host: &V, p: &PersonaProfile, state: &PersonasPage, cx: &mut Context<V>) -> AnyElement {
     let dark = state.dark_mode;
     let c = theme_colors(dark);
-    let ui = &state.phase4;
-    let creating = ui.creating_persona;
+    let ui = &state.persona_editor;
+    let creating = ui.creating;
     let inputs = host.persona_inputs();
     let look = look_of(p);
     let runtime_models: Vec<_> = state.models.iter().filter(|m| m.runtime == p.runtime).collect();
 
-    let swatches: Vec<AnyElement> = if ui.persona_color_tab {
+    let swatches: Vec<AnyElement> = if ui.color_tab {
         palette().iter().map(|col| {
             ring(format!("persona_color_{}", col.id).into(), col.id == look.color, PersonaChange::Color(col.id.into()),
                 div().size(px(30.0)).rounded_full().bg(mascot_fill(Some(col.id), dark)), c, cx).into_any_element()
@@ -95,8 +94,8 @@ pub fn persona_editor<V: PersonasHost>(host: &V, p: &PersonaProfile, state: &App
         .items_center()
         .on_click(cx.listener(|v, _, _, cx| v.on_change_persona(PersonaChange::ToggleModelList, cx)))
         .child(div().flex_1().child(model_label(&p.model, &state.models)))
-        .child(icon(if ui.persona_models_open { "chevron-up" } else { "chevron-down" }, 16.0, c.muted));
-    let model_list = ui.persona_models_open.then(|| {
+        .child(icon(if ui.models_open { "chevron-up" } else { "chevron-down" }, 16.0, c.muted));
+    let model_list = ui.models_open.then(|| {
         let rows: Vec<AnyElement> = if runtime_models.is_empty() {
             vec![div().px(px(12.0)).py(px(8.0)).text_color(c.muted).child(tr("The hub hasn't listed models for this runtime")).into_any_element()]
         } else {
@@ -125,8 +124,8 @@ pub fn persona_editor<V: PersonasHost>(host: &V, p: &PersonaProfile, state: &App
         .child(div().h(px(152.0)).flex().items_center().justify_center().child(mascot_look(&look, 128.0, dark, MascotState::Idle)))
         .child(Input::new(&inputs.persona_name).large())
         .child(div().flex().justify_center().gap(px(6.0))
-            .child(choice("persona_tab_shape", tr("Shape"), !ui.persona_color_tab, PersonaChange::ColorTab(false), cx))
-            .child(choice("persona_tab_color", tr("Color"), ui.persona_color_tab, PersonaChange::ColorTab(true), cx)))
+            .child(choice("persona_tab_shape", tr("Shape"), !ui.color_tab, PersonaChange::ColorTab(false), cx))
+            .child(choice("persona_tab_color", tr("Color"), ui.color_tab, PersonaChange::ColorTab(true), cx)))
         .child(div().flex().flex_wrap().justify_center().gap(px(8.0)).children(swatches))
         .child(group("Role", ROLES.iter().map(|r| choice(SharedString::from(format!("persona_role_{r}")), role_label(r), p.role == *r, PersonaChange::Role((*r).into()), cx)).collect()))
         .child(group("Runtime", RUNTIMES.iter().map(|(id, label)| choice(SharedString::from(format!("persona_runtime_{id}")), *label, p.runtime == *id, PersonaChange::Runtime((*id).into()), cx)).collect()))

@@ -13,17 +13,6 @@ export type Problem = { rule: string; message: string };
 /** Límite de CLAUDE.md (~300 líneas). */
 export const MAX_LINES = 300;
 
-/**
- * Archivos que ya pasaban del límite cuando entró la regla: pueden encoger, no crecer. Si partes uno,
- * baja o quita su entrada.
- */
-export const OVERSIZED: Record<string, number> = {
-  "hub/src/sessions/session-service.ts": 331,
-  "app/ui/src/commonMain/kotlin/dev/potion/ui/app/PotionApp.kt": 343,
-  "app/ui/src/commonMain/kotlin/dev/potion/ui/markdown/MarkdownParser.kt": 374,
-  "app/ui/src/commonMain/kotlin/dev/potion/ui/markdown/MarkdownText.kt": 313,
-};
-
 /** Código de producción que cuenta para el límite (los tests y lo generado, no). */
 export function isSourceFile(path: string): boolean {
   if (/(^|\/)(build|node_modules|target)\//.test(path) || /\/src\/\w*[Tt]est\//.test(path) || /(Test\.kt|\.test\.ts|_test\.rs)$/.test(path)) return false;
@@ -35,12 +24,11 @@ export function isSourceFile(path: string): boolean {
 }
 
 export function checkFileSizes(files: { path: string; lines: number }[]): Problem[] {
-  return files.flatMap(({ path, lines }) => {
-    const max = OVERSIZED[path] ?? MAX_LINES;
-    if (lines <= max) return [];
-    const why = OVERSIZED[path] ? `already over the limit and can't grow past ${max}` : `over the ${MAX_LINES}-line limit`;
-    return [{ rule: "file-size", message: `${path} has ${lines} lines (${why}). Split it by responsibility (CLAUDE.md: SRP, no god classes).` }];
-  });
+  return files.flatMap(({ path, lines }) =>
+    lines <= MAX_LINES
+      ? []
+      : [{ rule: "file-size", message: `${path} has ${lines} lines (over the ${MAX_LINES}-line limit). Split it by responsibility (CLAUDE.md: SRP, no god classes).` }],
+  );
 }
 
 /** Lo que el móvil necesita para hablar con el hub en la red local (Android 17) y sin TLS por Tailscale/localhost. */

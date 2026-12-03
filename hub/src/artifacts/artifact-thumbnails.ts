@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync } from "node:fs";
 import { join } from "node:path";
 import { chromiumExecutable } from "../browser/chromium-process.ts";
 import { artifactsDir, type ArtifactStore } from "./artifact-store.ts";
+import { spawnAndWait } from "../shared/run-command.ts";
 
 /** Captura `url` en un PNG `out`. Los tests ponen una falsa. */
 export type Screenshot = (url: string, out: string) => Promise<void>;
@@ -10,13 +11,10 @@ export type Screenshot = (url: string, out: string) => Promise<void>;
 export function chromiumScreenshot(profileDir: string): Screenshot {
   return async (url, out) => {
     mkdirSync(profileDir, { recursive: true });
-    const proc = Bun.spawn(
+    await spawnAndWait(
       [chromiumExecutable(), "--headless=new", `--user-data-dir=${profileDir}`, "--hide-scrollbars", "--window-size=960,600", `--screenshot=${out}`, url],
-      { stdout: "ignore", stderr: "ignore" },
+      { timeoutMs: 20_000 },
     );
-    const timer = setTimeout(() => proc.kill(), 20_000);
-    await proc.exited;
-    clearTimeout(timer);
   };
 }
 

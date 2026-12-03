@@ -11,7 +11,6 @@ use crate::protocol::requests::{
 };
 use crate::protocol::terminal::{BackgroundTask, TaskOutput, TerminalInfo};
 use crate::protocol::workspace::{FileDiff, RepoHealth, WorkspaceChanges};
-use crate::state::app_state::AppRoute;
 use crate::state::panel_state::{harden_repo_card_payload, RightPanelTab};
 use crate::ui::panel::changes::ChangesHost;
 use crate::ui::panel::environment::EnvironmentHost;
@@ -167,7 +166,7 @@ impl EnvironmentHost for ShellView {
             if let Ok(s) = client.call::<_, SessionSummary>("session.start", &payload).await {
                 let _ = this.update(cx, |v, cx| {
                     let sid = s.id.clone();
-                    v.state.route = AppRoute::Chat { session_id: Some(sid.clone()), persona_id: None };
+                    v.state.nav.open_session(sid.clone());
                     v.state.upsert_session(s);
                     v.load_session_changes(sid, cx);
                     cx.notify();

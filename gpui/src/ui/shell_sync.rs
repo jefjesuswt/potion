@@ -1,5 +1,3 @@
-use crate::protocol::board::Card;
-use crate::protocol::board_requests::BoardGetPayload;
 use crate::protocol::debate::Debate;
 use crate::protocol::models::{PermissionRequest, SessionSummary};
 use crate::protocol::persona::{ModelOption, PersonaSummary};
@@ -45,7 +43,7 @@ impl ShellView {
             let empty = serde_json::json!({});
             if let Ok(personas) = client.call::<_, Vec<PersonaSummary>>("personas.list", &empty).await {
                 let _ = this.update(cx, |v, cx| {
-                    v.state.personas = personas;
+                    v.state.personas = personas.into();
                     cx.notify();
                 });
             }
@@ -66,15 +64,14 @@ impl ShellView {
             let debates = client.call::<_, Vec<Debate>>("debates.list", &empty).await.ok();
             let perms = client.call::<_, Vec<PermissionRequest>>("permissions.list", &empty).await.ok();
             let tasks = client.call::<_, Vec<BackgroundTask>>("tasks.list", &empty).await.ok();
-            let cards = client.call::<_, Vec<Card>>("board.get", &BoardGetPayload::default()).await.ok();
             let _ = this.update(cx, |v, cx| {
-                if let Some(p) = personas { v.state.personas = p; }
+                if let Some(p) = personas { v.state.personas = p.into(); }
                 if let Some(s) = sessions { v.state.set_sessions(s); }
-                if let Some(m) = models { v.state.models = m; }
+                if let Some(m) = models { v.state.models = m.into(); }
                 if let Some(d) = debates { v.state.debates = d; }
-                if let Some(r) = perms { v.state.permissions = r; }
+                if let Some(r) = perms { v.state.permissions = r.into(); }
                 if let Some(t) = tasks { v.state.panel.tasks = t; }
-                if let Some(c) = cards { v.state.board.set_cards(c); }
+                v.board.update(cx, |b, cx| b.load(cx));
                 v.load_questions(
                     None,
                     Some(crate::protocol::questions::QuestionSetStatus::Pending),
@@ -83,12 +80,11 @@ impl ShellView {
                 if let Some(sid) = v.state.active_session().map(|s| s.id.clone()) {
                     v.load_history(sid, cx);
                 }
-                v.load_plans(cx);
-                if v.state.settings_open
-                    && v.state.settings_section == crate::state::app_state::SettingsSection::Hub
+                v.plan.update(cx, |p, cx| p.load(cx));
+                if v.settings.read(cx).is_at(crate::state::app_state::SettingsSection::Hub)
                 {
                     v.refresh_search_status(cx);
-                    crate::ui::settings::SettingsHost::on_refresh_pairing(v, cx);
+                    v.settings.update(cx, |s, cx| crate::ui::settings_pairing::PairingHost::on_refresh_pairing(s, cx));
                 }
                 cx.notify();
             });

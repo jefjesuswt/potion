@@ -22,7 +22,6 @@ pub trait LooseSessionsHost: Sized + 'static {
         cx: &mut Context<Self>,
     );
     fn on_loose_just_read(&mut self, cx: &mut Context<Self>);
-    fn on_select_new_loose_runtime(&mut self, runtime: LooseRuntime, cx: &mut Context<Self>);
 }
 
 /// Runtime badge (`loose_runtime_badge`): "Claude Code", "opencode", or "Antigravity".

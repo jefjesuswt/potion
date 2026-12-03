@@ -11,7 +11,7 @@ Revisar, aprobar o rechazar aprendizajes propuestos automáticamente al terminar
 - `hub/src/personas/memory-reflector.ts` y `hub/src/store/memory-proposal-repository.ts` — extracción con modelo barato (`hub/src/runtime/cheap-model.ts`), compactación (> 85 % de `MEMORY_MAX`), filtrado de `replaces` contra la memoria actual, deduplicación y persistencia SQLite (migración #8).
 - `app/shared/src/commonMain/kotlin/dev/potion/shared/protocol/MemoryProposal.kt` y `data/MemoryProposalRepository.kt` — contrato y repositorio compartido (listo para Android y cliente GPUI).
 - `gpui/src/ui/memory.rs`, `gpui/src/ui/settings_knowledge.rs`, `gpui/src/ui/personas.rs` — bandeja `memory_proposals_*` dentro de Ajustes → Knowledge (`docs/features/conocimiento.md`) y toggle `persona_reflect_toggle` en GPUI.
-- Tests: `hub/test/memory-reflect.test.ts`, `app/shared/src/commonTest/kotlin/dev/potion/shared/MemoryProposalRepositoryTest.kt`, `gpui/src/ui/phase4_test.rs`, `gpui/src/ui/knowledge_test.rs`.
+- Tests: `hub/test/memory-reflect.test.ts`, `app/shared/src/commonTest/kotlin/dev/potion/shared/MemoryProposalRepositoryTest.kt`, `gpui/src/ui/personas_routines_memory_test.rs`, `gpui/src/ui/knowledge_test.rs`.
 
 ## Datos de prueba
 - Fixture en `protocol/examples/memory-proposals.json` (`mp-1` pendiente y `mp-2` aprobada con `replaces` para `kai`).

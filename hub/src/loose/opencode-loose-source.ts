@@ -1,5 +1,6 @@
 import type { LooseHistory, LooseHistoryMessage, LooseMessageRole, LooseSession } from "../protocol/index.ts";
 import { sliceMessages, toMillis, type LooseHistoryOptions, type LooseListOptions, type LooseSource } from "./loose-source.ts";
+import { spawnAndWait } from "../shared/run-command.ts";
 
 /** Ejecuta una orden de solo lectura de opencode en una carpeta concreta; null si falla. Inyectable para tests. */
 export type RunOpencodeCli = (args: string[], cwd?: string) => Promise<string | null>;
@@ -191,8 +192,7 @@ function uniqueDirs(dirs: string[]): string[] {
 
 function bunRunOpencode(executable: string): RunOpencodeCli {
   return async (args, cwd) => {
-    const proc = Bun.spawn([executable, ...args], { cwd, stdout: "pipe", stderr: "ignore" });
-    const [stdout, code] = await Promise.all([new Response(proc.stdout).text(), proc.exited]);
-    return code === 0 ? stdout : null;
+    const r = await spawnAndWait([executable, ...args], { cwd });
+    return r.code === 0 ? r.out : null;
   };
 }

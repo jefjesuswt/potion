@@ -103,3 +103,10 @@ export function formatRemotePermissionDescription(
   const what = req.description?.trim() || req.inputSummary || req.displayName || req.toolName;
   return `${who} on ${nodeName} wants to run ${what}`;
 }
+
+type PermissionList = { list(): PermissionRequest[] };
+
+/** Los permisos pendientes de este hub y, si es principal, los de sus nodos: lo que ve un cliente al conectarse. */
+export function withRemotePermissions(local: PermissionList, remote?: PermissionList): PermissionList {
+  return remote ? { list: () => [...local.list(), ...remote.list()] } : local;
+}

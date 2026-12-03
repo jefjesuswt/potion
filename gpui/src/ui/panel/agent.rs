@@ -7,12 +7,10 @@ use crate::protocol::persona::{ModelOption, PersonaSummary};
 use crate::protocol::plan::PlanReview;
 use crate::protocol::workspace::WorkspaceChanges;
 use crate::state::panel_state::RightPanelTab;
-use crate::state::plan_state::PlanState;
 use crate::theme::{theme_colors, PotionColors};
 use crate::ui::chat::model_labels::{mode_label, model_label, CONTEXT_WINDOW_TOKENS};
 use crate::ui::icons::icon;
 use crate::ui::kit::{card, empty_hint, pill, progress, PillSize, Tone};
-use crate::ui::plan::document::render_plan_document;
 use crate::ui::plan::status::status_pill;
 use crate::ui::sidebar_state::session_state_label;
 use gpui_kit::component::label::Label;
@@ -25,21 +23,13 @@ pub struct AgentOverview<'a> {
     pub persona: Option<&'a PersonaSummary>,
     pub models: &'a [ModelOption],
     pub context_tokens: u64,
-    pub plans: &'a PlanState,
+    /// The open session's plan, if its agent presented one.
+    pub plan: Option<&'a PlanReview>,
     pub changes: Option<&'a WorkspaceChanges>,
     pub running_tasks: usize,
 }
 
-impl AgentOverview<'_> {
-    fn plan(&self) -> Option<&PlanReview> {
-        self.session.and_then(|s| self.plans.for_session(&s.id))
-    }
-}
-
-pub fn render_agent_panel<V: PanelHost>(host: &V, o: &AgentOverview, dark: bool, cx: &mut Context<V>) -> AnyElement {
-    if o.plans.open.is_some() {
-        return render_plan_document(host, o.plans, dark, cx);
-    }
+pub fn render_agent_panel<V: PanelHost>(o: &AgentOverview, dark: bool, cx: &mut Context<V>) -> AnyElement {
     let c = theme_colors(dark);
     let Some(session) = o.session else {
         return div().p(px(18.0)).child(empty_hint(tr("Open a session to see what its agent is doing."), c)).into_any_element();
@@ -88,7 +78,7 @@ pub fn render_agent_panel<V: PanelHost>(host: &V, o: &AgentOverview, dark: bool,
         } else {
             row("brain", SharedString::from(fill(tr("{} tokens"), &[&o.context_tokens.to_string()])), Some(meter(percent, c)), c)
         }))
-        .child(section(tr("Plan"), c).child(plan_row(o.plan(), c, cx)))
+        .child(section(tr("Plan"), c).child(plan_row(o.plan, c, cx)))
         .child(section(tr("Changes"), c).child(changes_row(o.changes, c, cx)))
         .child(section(tr("Tasks"), c).child(
             row("queue", SharedString::from(fill(tr("{} running"), &[&o.running_tasks.to_string()])), None, c)

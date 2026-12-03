@@ -251,7 +251,7 @@ async fn state_1_section_lists_sessions_filters_installed_runtimes_and_refreshes
 
     let v_obs = view.clone();
     cx.wait_for(window, Duration::from_secs(2), move |_, cx| {
-        !v_obs.read(cx).state.loose.loading && v_obs.read(cx).state.loose.sessions.len() == 2
+        !v_obs.read(cx).loose.read(cx).state.loading && v_obs.read(cx).loose.read(cx).state.sessions.len() == 2
     })
     .await;
 
@@ -320,7 +320,7 @@ async fn state_2_empty_state_shows_no_sessions_and_searched_paths(cx: &mut TestA
 
     let v_obs = view.clone();
     cx.wait_for(window, Duration::from_secs(2), move |_, cx| {
-        !v_obs.read(cx).state.loose.loading && v_obs.read(cx).state.loose.runtimes_loaded
+        !v_obs.read(cx).loose.read(cx).state.loading && v_obs.read(cx).loose.read(cx).state.runtimes_loaded
     })
     .await;
 
@@ -363,7 +363,7 @@ async fn state_3_and_4_read_history_and_continue_in_copy_opens_forked_chat(cx: &
     .unwrap();
     let v_obs = view.clone();
     cx.wait_for(window, Duration::from_secs(2), move |_, cx| {
-        v_obs.read(cx).state.loose.sessions.len() == 2
+        v_obs.read(cx).loose.read(cx).state.sessions.len() == 2
     })
     .await;
 
@@ -375,7 +375,7 @@ async fn state_3_and_4_read_history_and_continue_in_copy_opens_forked_chat(cx: &
     .unwrap();
     let v_obs2 = view.clone();
     cx.wait_for(window, Duration::from_secs(2), move |_, cx| {
-        v_obs2.read(cx).state.loose.reading.as_ref().is_some_and(|r| !r.loading && r.history.is_some())
+        v_obs2.read(cx).loose.read(cx).state.reading.as_ref().is_some_and(|r| !r.loading && r.history.is_some())
     })
     .await;
 
@@ -398,7 +398,7 @@ async fn state_3_and_4_read_history_and_continue_in_copy_opens_forked_chat(cx: &
 
     let v_obs3 = view.clone();
     cx.wait_for(window, Duration::from_secs(2), move |_, cx| {
-        matches!(v_obs3.read(cx).state.route, AppRoute::Chat { session_id: Some(ref id), .. } if id == "s-continued")
+        matches!(v_obs3.read(cx).state.nav.route(), AppRoute::Chat { session_id: Some(id), .. } if id == "s-continued")
     })
     .await;
 
@@ -459,7 +459,7 @@ async fn state_5_non_forkable_shows_warning_partial_notice_just_read_and_continu
     .unwrap();
     let v_obs = view.clone();
     cx.wait_for(window, Duration::from_secs(2), move |_, cx| {
-        v_obs.read(cx).state.loose.sessions.len() == 2
+        v_obs.read(cx).loose.read(cx).state.sessions.len() == 2
     })
     .await;
 
@@ -470,7 +470,7 @@ async fn state_5_non_forkable_shows_warning_partial_notice_just_read_and_continu
     .unwrap();
     let v_obs2 = view.clone();
     cx.wait_for(window, Duration::from_secs(2), move |_, cx| {
-        v_obs2.read(cx).state.loose.reading.as_ref().is_some_and(|r| !r.loading && r.history.is_some())
+        v_obs2.read(cx).loose.read(cx).state.reading.as_ref().is_some_and(|r| !r.loading && r.history.is_some())
     })
     .await;
 
@@ -500,7 +500,7 @@ async fn state_5_non_forkable_shows_warning_partial_notice_just_read_and_continu
 
     let v_obs3 = view.clone();
     cx.wait_for(window, Duration::from_secs(2), move |_, cx| {
-        matches!(v_obs3.read(cx).state.route, AppRoute::Chat { session_id: Some(ref id), .. } if id == "s-continued")
+        matches!(v_obs3.read(cx).state.nav.route(), AppRoute::Chat { session_id: Some(id), .. } if id == "s-continued")
     })
     .await;
 
@@ -547,7 +547,7 @@ async fn state_6_plus_menu_new_loose_session_starts_with_loose_persona_id(cx: &m
 
     let v_obs = view.clone();
     cx.wait_for(window, Duration::from_secs(2), move |_, cx| {
-        v_obs.read(cx).state.loose.runtimes_loaded
+        v_obs.read(cx).loose.read(cx).state.runtimes_loaded
     })
     .await;
 
@@ -570,7 +570,7 @@ async fn state_6_plus_menu_new_loose_session_starts_with_loose_persona_id(cx: &m
 
     let v_obs2 = view.clone();
     cx.wait_for(window, Duration::from_secs(2), move |_, cx| {
-        matches!(v_obs2.read(cx).state.route, AppRoute::Chat { session_id: Some(ref id), .. } if id == "s-new-loose")
+        matches!(v_obs2.read(cx).state.nav.route(), AppRoute::Chat { session_id: Some(id), .. } if id == "s-new-loose")
     })
     .await;
 
@@ -612,7 +612,7 @@ async fn sidebar_shows_loose_sessions_with_runtime_badge_and_unknown_persona_is_
             permission_mode: Default::default(),
             runtime: "claude".into(),
             memory_chars: None,
-        }];
+        }].into();
         v.state.set_sessions(vec![
             SessionSummary {
                 id: "s-loose-1".into(),
@@ -647,7 +647,7 @@ async fn sidebar_shows_loose_sessions_with_runtime_badge_and_unknown_persona_is_
                 updated_at: 15,
             },
         ]);
-        v.state.permissions.push(PermissionRequest {
+        std::rc::Rc::make_mut(&mut v.state.permissions).push(PermissionRequest {
             request_id: "pr-1".into(),
             session_id: "s-loose-1".into(),
             persona_id: "loose-claude".into(),
@@ -692,8 +692,8 @@ async fn state_1_loading_and_missing_folder_error_display_cleanly(cx: &mut TestA
 
     // While `loose.list` is still running (slow opencode CLI), show loading state without empty_state.
     view.update(cx, |v, cx| {
-        v.state.route = AppRoute::LooseSessions;
-        v.state.loose.loading = true;
+        v.state.nav.navigate(AppRoute::LooseSessions);
+        v.loose.update(cx, |l, _| l.state.loading = true);
         cx.notify();
     });
     cx.update_window(window, |_, win, cx| {
@@ -716,16 +716,17 @@ async fn state_1_loading_and_missing_folder_error_display_cleanly(cx: &mut TestA
             "canFork": true
         }))
         .unwrap();
-        v.state.loose.open_session(s);
-        if let Some(read) = v.state.loose.reading.as_mut() {
+        let loose = v.loose.clone();
+        loose.update(cx, |l, _| l.state.open_session(s));
+        loose.update(cx, |l, _| if let Some(read) = l.state.reading.as_mut() {
             read.loading = false;
             read.history = Some(crate::protocol::loose::LooseHistory {
                 messages: vec![],
                 partial: None,
             });
             read.continue_error = Some("not_found: Project folder not found".into());
-        }
-        v.state.route = AppRoute::LooseSessionRead;
+        });
+        v.state.nav.navigate(AppRoute::LooseSessionRead);
         cx.notify();
     });
     cx.update_window(window, |_, win, cx| {

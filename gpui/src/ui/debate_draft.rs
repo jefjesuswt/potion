@@ -3,6 +3,7 @@ use crate::i18n::{fill, tr};
 use crate::protocol::debate::{DebateGoal, DebateGoalKind, StoredDebateGoal};
 use crate::protocol::persona::PersonaSummary;
 use crate::ui::debate_outcome_edit::OutcomeEditorState;
+use crate::ui::kit::{localize_with, localized_input};
 use crate::ui::sidebar_state::is_coordinator;
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::{App, AppContext, Context, Entity, Subscription, Window};
@@ -32,13 +33,10 @@ pub struct DebateDraftState {
 
 impl DebateDraftState {
     pub fn new<V: 'static>(window: &mut Window, cx: &mut Context<V>) -> Self {
-        let topic_input = cx.new(|cx| InputState::new(window, cx).placeholder(tr("Debate topic…")));
-        let question_input =
-            cx.new(|cx| InputState::new(window, cx).placeholder(tr("What should come out of this?")));
+        let topic_input = localized_input(window, cx, "Debate topic…");
+        let question_input = localized_input(window, cx, "What should come out of this?");
         let question_sub = subscribe_change(&question_input, window, cx);
-        let steer_input = cx.new(|cx| {
-            InputState::new(window, cx).placeholder(tr("Write to reopen and steer the debate…"))
-        });
+        let steer_input = localized_input(window, cx, "Write to reopen and steer the debate…");
         let option_inputs = (0..2).map(|i| new_option_input(i, window, cx)).collect();
         Self {
             goal_kind: DebateGoalKind::Choose,
@@ -83,20 +81,9 @@ impl DebateDraftState {
         self.start_error = None;
     }
 
-    pub fn refresh_placeholders(&self, window: &mut Window, cx: &mut App) {
-        self.topic_input.update(cx, |s, cx| s.set_placeholder(tr("Debate topic…"), window, cx));
-        self.question_input
-            .update(cx, |s, cx| s.set_placeholder(tr("What should come out of this?"), window, cx));
-        self.steer_input.update(cx, |s, cx| {
-            s.set_placeholder(tr("Write to reopen and steer the debate…"), window, cx)
-        });
-        self.refresh_option_placeholders(window, cx);
-    }
-
     fn refresh_option_placeholders(&self, window: &mut Window, cx: &mut App) {
         for (i, opt) in self.option_inputs.iter().enumerate() {
-            let ph = option_placeholder(i);
-            opt.input.update(cx, |s, cx| s.set_placeholder(ph, window, cx));
+            localize_with(&opt.input, move || option_placeholder(i).into(), window, cx);
         }
     }
 }
@@ -122,8 +109,8 @@ fn new_option_input<V: 'static>(
     window: &mut Window,
     cx: &mut Context<V>,
 ) -> OptionInput {
-    let ph = option_placeholder(index);
-    let input = cx.new(|cx| InputState::new(window, cx).placeholder(ph));
+    let input = cx.new(|cx| InputState::new(window, cx));
+    localize_with(&input, move || option_placeholder(index).into(), window, cx);
     let sub = subscribe_change(&input, window, cx);
     OptionInput { input, _sub: sub }
 }

@@ -2,7 +2,7 @@
 
 use crate::i18n::tr;
 use crate::protocol::routine::{Routine, RoutineDraft, RoutineSchedule};
-use crate::ui::phase4_inputs::{read_input, read_textarea, write_input, write_textarea, Phase4Inputs};
+use crate::ui::inputs::{read_input, read_textarea, write_input, write_textarea, RoutineInputs};
 use crate::ui::routine_time::{format_local_datetime, parse_local_datetime};
 use crate::ui::routines_editor::ScheduleKind;
 use gpui_kit::{App, Context, Window};
@@ -40,7 +40,7 @@ pub fn new_routine_draft(persona_id: String) -> RoutineDraft {
 }
 
 /// Un horario por defecto de ese tipo, con la hora que ya hubiera en los campos.
-pub fn schedule_of_kind(kind: ScheduleKind, inputs: &Phase4Inputs, now: i64, cx: &App) -> RoutineSchedule {
+pub fn schedule_of_kind(kind: ScheduleKind, inputs: &RoutineInputs, now: i64, cx: &App) -> RoutineSchedule {
     let hour = parse_num(&read_input(&inputs.routine_hour, cx), 0, 23).unwrap_or(9) as u8;
     let minute = parse_num(&read_input(&inputs.routine_minute, cx), 0, 59).unwrap_or(0) as u8;
     match kind {
@@ -53,7 +53,7 @@ pub fn schedule_of_kind(kind: ScheduleKind, inputs: &Phase4Inputs, now: i64, cx:
 }
 
 /// Lee los campos y completa el borrador. Error en el idioma de la app si algo falta o no se entiende.
-pub fn apply_routine_inputs(draft: &mut RoutineDraft, inputs: &Phase4Inputs, cx: &App) -> Result<(), String> {
+pub fn apply_routine_inputs(draft: &mut RoutineDraft, inputs: &RoutineInputs, cx: &App) -> Result<(), String> {
     let name = read_input(&inputs.routine_name, cx).trim().to_string();
     if name.is_empty() {
         return Err(tr("The routine needs a name.").to_string());
@@ -96,7 +96,7 @@ pub fn apply_routine_inputs(draft: &mut RoutineDraft, inputs: &Phase4Inputs, cx:
     Ok(())
 }
 
-pub fn fill_routine_inputs<V: 'static>(inputs: &Phase4Inputs, draft: &RoutineDraft, window: &mut Window, cx: &mut Context<V>) {
+pub fn fill_routine_inputs<V: 'static>(inputs: &RoutineInputs, draft: &RoutineDraft, window: &mut Window, cx: &mut Context<V>) {
     write_input(&inputs.routine_name, draft.name.clone(), window, cx);
     write_input(&inputs.routine_project, draft.project_dir.clone().unwrap_or_default(), window, cx);
     write_textarea(&inputs.routine_prompt, draft.prompt.clone(), window, cx);

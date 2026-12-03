@@ -27,52 +27,24 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import dev.potion.shared.data.ModelRepository
-import dev.potion.shared.data.QuotaRepository
-import dev.potion.shared.data.PermissionRepository
-import dev.potion.shared.data.QuestionRepository
-import dev.potion.shared.protocol.QuestionSetStatus
 import dev.potion.shared.transcript.TranscriptItem
-import androidx.compose.runtime.LaunchedEffect
-import dev.potion.shared.data.SessionRepository
-import dev.potion.shared.data.TranscriptRepository
 import dev.potion.shared.protocol.CLAUDE
 import dev.potion.shared.protocol.PersonaSummary
 import dev.potion.shared.protocol.SessionState
 import dev.potion.shared.protocol.SessionSummary
-import dev.potion.shared.transcript.Transcript
-import dev.potion.shared.data.BoardRepository
-import dev.potion.shared.data.EnvironmentRepository
-import dev.potion.shared.data.WorkspaceRepository
-import dev.potion.shared.protocol.WorkspaceChanges
 import dev.potion.shared.session.SessionActivity
 import dev.potion.ui.board.GateRunCard
 import dev.potion.ui.panel.GateLog
-import dev.potion.ui.panel.finishedTurns
 import dev.potion.ui.components.LocalActions
 import dev.potion.ui.persona.PersonaLooks
 import dev.potion.ui.persona.PersonaMascot
 import dev.potion.ui.persona.toMascotState
 import dev.potion.ui.sessions.runtimeDisplayName
 import dev.potion.ui.theme.Potion
-
-/** Lo que el chat necesita del hub. */
-class ChatDeps(
-    val sessions: SessionRepository,
-    val transcripts: TranscriptRepository,
-    val permissions: PermissionRepository,
-    val models: ModelRepository,
-    val quota: QuotaRepository,
-    val board: BoardRepository,
-    val environments: EnvironmentRepository,
-    val questions: QuestionRepository,
-    val workspace: WorkspaceRepository? = null,
-)
 
 @Composable
 fun ChatScreen(
@@ -90,30 +62,14 @@ fun ChatScreen(
     activity: SessionActivity? = null,
 ) {
     val actions = LocalActions.current
-    val transcript by produceState(Transcript.Empty, session.id) {
-        deps.transcripts.open(session.id).collect { value = it }
-    }
-    val pending by deps.permissions.pending.collectAsState()
-    val models by deps.models.models.collectAsState()
-    val quota by deps.quota.quota.collectAsState()
-    val mine = pending.filter { it.sessionId == session.id }
-    // Preguntas del agente (docs/features/clarify.md): las respondidas van en el sitio de su tool_use; las pendientes, al final.
-    val questionSets by deps.questions.sets.collectAsState()
-    LaunchedEffect(session.id) { runCatching { deps.questions.refresh(sessionId = session.id) } }
-    val asked = questionSets.filter { it.sessionId == session.id }.sortedBy { it.createdAt }
-    val toolIds = transcript.items.mapNotNullTo(HashSet()) { (it as? TranscriptItem.Tool)?.toolUseId }
-    val inline = asked.filter { it.status != QuestionSetStatus.Pending && it.toolUseId in toolIds }.associateBy { it.toolUseId!! }
-    val trailing = asked.filter { it.status == QuestionSetStatus.Pending || it.toolUseId !in toolIds }
-    val answer = { setId: String, answers: Map<String, dev.potion.shared.protocol.QuestionAnswer> -> actions.run { deps.questions.answer(setId, answers) } }
-    // Los gates de las tarjetas de esta sesión: el worker ve aquí por qué su tarjeta no entró en review.
-    val cards by deps.board.cards.collectAsState()
-    val gated = cards.filter { it.ownerSessionId == session.id && it.gateRun != null }
-    val turns = finishedTurns(transcript)
-    val changes by produceState<WorkspaceChanges?>(null, session.id, turns, connected) {
-        if (connected && deps.workspace != null) {
-            runCatching { deps.workspace.changes(session.id) }.onSuccess { value = it }
-        }
-    }
+    val holder = rememberChatState(session.id, deps, connected)
+    val ui by holder.state.collectAsState()
+    val transcript = ui.transcript
+    val mine = ui.permissions
+    val inline = ui.inlineQuestions
+    val trailing = ui.trailingQuestions
+    val gated = ui.gatedCards
+    val answer = { setId: String, answers: Map<String, dev.potion.shared.protocol.QuestionAnswer> -> actions.run { holder.answer(setId, answers) } }
     val list = rememberLazyListState()
     val stick = rememberStickToBottom(list, session.id, listOf(transcript.items.size, mine.size, gated.size, trailing.size, transcript.items.lastOrNull(), plan?.status, activity))
     val agentName = persona?.name ?: if (session.isLoose) runtimeDisplayName(session.effectiveRuntime) else "The agent"
@@ -153,14 +109,14 @@ fun ChatScreen(
                 }
                 items(mine, key = { "p:" + it.requestId }) { req ->
                     PermissionCard(req, persona = persona, onRespond = { decision, remember ->
-                        actions.run { deps.permissions.respond(req.requestId, decision, remember) }
+                        actions.run { holder.respond(req.requestId, decision, remember) }
                     })
                 }
                 plan?.let { p -> item(key = "plan:" + p.id) { PlanCard(p, onOpenPlan) } }
                 items(gated, key = { "g:" + it.id }) { card -> 
                     GateRunCard(
                         card.gateRun!!, title = card.title,
-                        onRerun = { g -> actions.run { deps.board.rerunGate(card.id, g) } },
+                        onRerun = { g -> actions.run { holder.rerunGate(card.id, g) } },
                         onOpenLog = { step -> onOpenGateLog(GateLog("${card.title} · ${step.name}", step.output.orEmpty())) },
                         failures = card.gateFailures,
                     )
@@ -184,21 +140,21 @@ fun ChatScreen(
                     session.state.isBusy -> "Message $agentRef to steer…"
                     else -> "Message $agentRef…"
                 },
-                onSend = { text, mode -> actions.run { deps.sessions.send(session.id, text, mode) } },
-                onInterrupt = { actions.run { deps.sessions.interrupt(session.id) } },
+                onSend = { text, mode -> actions.run { holder.send(text, mode) } },
+                onInterrupt = { actions.run { holder.interrupt() } },
                 modifier = Modifier.widthIn(max = 720.dp),
-                triggers = remember(session.projectDir, runtime) { chatTriggers(deps.environments, runtime, session.projectDir) },
+                triggers = remember(session.projectDir, runtime) { holder.triggers(runtime, session.projectDir) },
             )
             ComposerFooter(
                 settings = session.settings.let { if (it.model.isEmpty()) it.copy(model = persona?.model ?: "") else it },
-                models = models,
+                models = ui.models,
                 contextTokens = transcript.contextTokens,
-                quota = quota,
-                onChange = { s -> actions.run { deps.sessions.configure(session.id, s) } },
+                quota = ui.quota,
+                onChange = { s -> actions.run { holder.configure(s) } },
                 enabled = connected,
                 runtime = runtime,
-                usage = { deps.quota.runtimeUsage(runtime) },
-                environment = environmentLabel(session.projectDir, changes),
+                usage = { holder.runtimeUsage(runtime) },
+                environment = environmentLabel(session.projectDir, ui.changes),
                 compactEnvironment = !wide,
                 modifier = Modifier.widthIn(max = 720.dp),
             )

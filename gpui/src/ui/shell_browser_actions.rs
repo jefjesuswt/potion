@@ -1,5 +1,4 @@
 //! ShellView side of the Browser panel: opens the project's shared browser, URL bar and history.
-use crate::i18n::tr;
 use crate::protocol::browser::{BrowserHistoryPayload, BrowserNavigatePayload, BrowserOpenPayload, BrowserSelectTabPayload, BrowserState, HistoryAction};
 use crate::state::panel_state::RightPanelTab;
 use crate::ui::panel::browser::BrowserHost;
@@ -7,7 +6,7 @@ use crate::ui::panel::screen::Screen;
 use crate::ui::shell::ShellView;
 use crate::ui::shell_screen::ScreenUi;
 use gpui_kit::component::input::{InputEvent, InputState};
-use gpui_kit::{AppContext, Context, Entity, Focusable, Subscription, Window};
+use gpui_kit::{Context, Entity, Focusable, Subscription, Window};
 use std::sync::Arc;
 
 pub struct BrowserUi {
@@ -19,7 +18,7 @@ pub struct BrowserUi {
 
 impl BrowserUi {
     pub fn new(window: &mut Window, cx: &mut Context<ShellView>) -> Self {
-        let url = cx.new(|cx| InputState::new(window, cx).placeholder(tr("Address or search")));
+        let url = crate::ui::kit::localized_input(window, cx, "Address or search");
         let sub = cx.subscribe_in(&url, window, |view, state, event, _, cx| {
             if let InputEvent::PressEnter { .. } = event {
                 let text = state.read(cx).value().trim().to_string();
@@ -31,9 +30,6 @@ impl BrowserUi {
         Self { url, panel: ScreenUi::new(cx), viewer: ScreenUi::new(cx), _sub: sub }
     }
 
-    pub fn refresh_placeholders(&self, window: &mut Window, cx: &mut Context<ShellView>) {
-        self.url.update(cx, |s, cx| s.set_placeholder(tr("Address or search"), window, cx));
-    }
 }
 
 impl BrowserHost for ShellView {
@@ -81,7 +77,7 @@ impl ShellView {
     /// Called on every render: both live screens, plus the Browser panel's URL bar.
     pub fn sync_browser(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let panel_visible = self.state.panel.tab == RightPanelTab::Browser;
-        let viewer_visible = matches!(self.state.route, crate::state::app_state::AppRoute::ArtifactView { .. });
+        let viewer_visible = matches!(*self.state.nav.route(), crate::state::app_state::AppRoute::ArtifactView { .. });
         self.sync_screen(Screen::Panel, panel_visible, window, cx);
         self.sync_screen(Screen::Viewer, viewer_visible, window, cx);
         if !panel_visible {

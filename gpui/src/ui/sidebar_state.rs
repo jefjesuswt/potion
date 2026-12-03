@@ -4,7 +4,7 @@ use crate::protocol::models::{SessionState, SessionSummary};
 use crate::protocol::persona::PersonaSummary;
 use crate::ui::kit::PopoverState;
 use gpui_kit::component::input::{InputEvent, InputState};
-use gpui_kit::{AppContext, Context, Entity, Subscription, Window};
+use gpui_kit::{Context, Entity, Subscription, Window};
 use std::collections::HashSet;
 
 /// UI-only state of the sidebar: search box, expanded personas and floating menus ("+" and nav).
@@ -18,7 +18,7 @@ pub struct SidebarUi {
 
 impl SidebarUi {
     pub fn new<V: 'static>(window: &mut Window, cx: &mut Context<V>) -> Self {
-        let search = cx.new(|cx| InputState::new(window, cx).placeholder(tr("Search")));
+        let search = crate::ui::kit::localized_input(window, cx, "Search");
         let sub = cx.subscribe_in(&search, window, |_, _, event, _, cx| {
             if matches!(event, InputEvent::Change) {
                 cx.notify();
@@ -27,9 +27,6 @@ impl SidebarUi {
         Self { search, expanded: HashSet::new(), plus: PopoverState::new(cx), nav: PopoverState::new(cx), _sub: sub }
     }
 
-    pub fn refresh_placeholders<V: 'static>(&self, window: &mut Window, cx: &mut Context<V>) {
-        self.search.update(cx, |s, cx| s.set_placeholder(tr("Search"), window, cx));
-    }
 }
 
 /// One persona with its sessions, newest first (Compose `PersonaGroup`).

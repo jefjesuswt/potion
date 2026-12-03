@@ -1,9 +1,13 @@
 package dev.potion.ui.chat
 
+import dev.potion.ui.components.ModelMenuOptions
 import dev.potion.ui.components.MenuDivider
 import dev.potion.ui.components.MenuTitle
 import dev.potion.ui.components.MenuOption
 import dev.potion.ui.components.ComposerMenu
+import dev.potion.ui.components.effortLabel
+import dev.potion.ui.components.modeLabel
+import dev.potion.ui.components.modelLabel
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -112,8 +116,8 @@ private fun ModelPicker(settings: SessionSettings, models: List<ModelOption>, ru
                         effortPage = true
                     }
                 }
-                val option = @Composable { m: ModelOption ->
-                    MenuOption(m.displayName, selected = m.value == settings.model) {
+                val options = @Composable { list: List<ModelOption> ->
+                    ModelMenuOptions(list, settings.model) { m ->
                         close()
                         // Si el modelo nuevo no admite el esfuerzo elegido, vuelve al suyo por defecto.
                         onChange(settings.copy(model = m.value, effort = settings.effort?.takeIf { it in m.efforts }))
@@ -126,11 +130,11 @@ private fun ModelPicker(settings: SessionSettings, models: List<ModelOption>, ru
                     all.groupBy { modelGroupKey(it.value, runtime) }.forEach { (group, list) ->
                         MenuDivider()
                         MenuTitle(providerLabel(group))
-                        list.forEach { option(it) }
+                        options(list)
                     }
                 } else {
                     MenuTitle("Model")
-                    all.forEach { option(it) }
+                    options(all)
                     MenuDivider()
                     effortRow()
                 }
@@ -208,14 +212,6 @@ private fun modelGroupKey(value: String, runtime: String): String = when {
     else -> runtime
 }
 
-/** Nombre visible de un runtime. */
-fun runtimeLabel(runtime: String): String = when (runtime) {
-    CLAUDE -> "Claude"
-    OPENCODE -> "OpenCode"
-    AGY -> "Gemini (agy)"
-    else -> runtime
-}
-
 /** Nombre visible de un proveedor/familia de modelos. */
 fun providerLabel(provider: String): String = when (provider) {
     "opencode" -> "OpenCode Zen"
@@ -250,37 +246,3 @@ fun modeColor(m: PermissionMode): Color = Potion.colors.let { c ->
         PermissionMode.DontAsk -> c.err
     }
 }
-
-/** Nombre visible del modelo: el del catálogo de la cuenta y, si no está, el del alias del SDK. */
-fun modelLabel(model: String, models: List<ModelOption> = emptyList()): String =
-    models.firstOrNull { it.value == model }?.displayName ?: when (model.lowercase()) {
-        "opus" -> "Opus 5.5"
-        "sonnet" -> "Sonnet 5.5"
-        "haiku" -> "Haiku 5.5"
-        "fable" -> "Fable 5.2"
-        else -> model.substringAfter('/')
-    }
-
-fun effortLabel(e: EffortLevel?): String = when (e) {
-    null -> "Default"
-    EffortLevel.None -> "Off"
-    EffortLevel.Minimal -> "Minimal"
-    EffortLevel.Low -> "Low"
-    EffortLevel.Medium -> "Medium"
-    EffortLevel.High -> "High"
-    EffortLevel.XHigh -> "Extra high"
-    EffortLevel.Max -> "Max"
-}
-
-fun modeLabel(m: PermissionMode): String = when (m) {
-    PermissionMode.Auto -> "Auto"
-    PermissionMode.Plan -> "Plan"
-    PermissionMode.Default -> "Manual"
-    PermissionMode.AcceptEdits -> "Accept edits"
-    PermissionMode.DontAsk -> "Don't ask"
-}
-
-const val CONTEXT_WINDOW_TOKENS = 200_000L
-
-/** Fracción de la ventana de contexto usada (0–1). */
-fun contextFraction(tokens: Long): Float = (tokens.toFloat() / CONTEXT_WINDOW_TOKENS).coerceIn(0f, 1f)

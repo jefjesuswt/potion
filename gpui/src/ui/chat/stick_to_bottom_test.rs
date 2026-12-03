@@ -15,9 +15,8 @@ use crate::protocol::persona::PersonaSummary;
 use crate::protocol::session::UserMessageMode;
 use crate::state::app_state::{AppRoute, AppState};
 use crate::state::panel_state::RightPanelTab;
-use crate::state::plan_state::PlanMode;
 use crate::state::transcript::{Transcript, TranscriptItem};
-use crate::ui::plan::{PlanHost, PlanInputs};
+use crate::ui::plan::PlanCardHost;
 use gpui_kit::test::TestWindowExt;
 use gpui_kit::{
     point, px, size, AppContext, Bounds, Context, IntoElement, Render, TestAppContext, Window,
@@ -29,7 +28,6 @@ struct ScrollHarness {
     transcript: Transcript,
     composer: ComposerState,
     chat_scroll: StickToBottom,
-    plan_inputs: PlanInputs,
 }
 
 impl ScrollHarness {
@@ -54,7 +52,6 @@ impl ScrollHarness {
             transcript: Transcript { items, last_seq: 1 },
             composer: ComposerState::new(window, cx),
             chat_scroll: StickToBottom::default(),
-            plan_inputs: PlanInputs::new(window, cx),
         }
     }
 }
@@ -71,6 +68,10 @@ impl ComposerHost for ScrollHarness {
     fn on_send_message(&mut self, _: SendMode, _: &mut Window, _: &mut Context<Self>) {}
     fn on_interrupt_session(&mut self, _: &mut Context<Self>) {}
 }
+impl crate::ui::permissions::PermissionReplyHost for ScrollHarness {
+    fn on_respond_permission(&mut self, _: String, _: PermissionDecision, _: bool, _: &mut Context<Self>) {}
+}
+
 impl ChatFeedHost for ScrollHarness {
     fn chat_scroll(&self) -> &StickToBottom { &self.chat_scroll }
     fn on_chat_scroll_up(&mut self, cx: &mut Context<Self>) {
@@ -85,25 +86,14 @@ impl ChatFeedHost for ScrollHarness {
     fn is_tool_expanded(&self, _: &str) -> bool { false }
     fn on_toggle_tool(&mut self, _: String, _: &mut Context<Self>) {}
     fn on_interrupt_with_text(&mut self, _: String, _: &mut Context<Self>) {}
-    fn on_respond_permission(&mut self, _: String, _: PermissionDecision, _: bool, _: &mut Context<Self>) {}
 }
 impl ChatHeaderHost for ScrollHarness {
     fn panel_tab(&self) -> RightPanelTab { RightPanelTab::Closed }
     fn on_toggle_panel_tab(&mut self, _: RightPanelTab, _: &mut Context<Self>) {}
     fn on_stop_session(&mut self, _: String, _: &mut Context<Self>) {}
 }
-impl PlanHost for ScrollHarness {
-    fn plan_inputs(&self) -> &PlanInputs { &self.plan_inputs }
+impl PlanCardHost for ScrollHarness {
     fn on_open_plan(&mut self, _: String, _: &mut Context<Self>) {}
-    fn on_close_plan(&mut self, _: &mut Context<Self>) {}
-    fn on_show_plan_version(&mut self, _: u32, _: &mut Context<Self>) {}
-    fn on_set_plan_mode(&mut self, _: PlanMode, _: &mut Window, _: &mut Context<Self>) {}
-    fn on_start_plan_comment(&mut self, _: Option<usize>, _: &mut Window, _: &mut Context<Self>) {}
-    fn on_send_plan_comment(&mut self, _: &mut Window, _: &mut Context<Self>) {}
-    fn on_delete_plan_comment(&mut self, _: String, _: &mut Context<Self>) {}
-    fn on_save_plan_edit(&mut self, _: &mut Window, _: &mut Context<Self>) {}
-    fn on_approve_plan(&mut self, _: &mut Context<Self>) {}
-    fn on_request_plan_changes(&mut self, _: &mut Context<Self>) {}
 }
 impl QuestionsHost for ScrollHarness {
     fn on_pick_question_option(&mut self, _: String, _: String, _: String, _: &mut Context<Self>) {}
@@ -155,7 +145,7 @@ fn is_at_bottom_respects_overflow_and_epsilon() {
 #[test]
 fn home_without_session_has_no_active_persona() {
     let mut app = AppState::new(ConnectionState::NotPaired);
-    app.personas.push(PersonaSummary {
+    std::rc::Rc::make_mut(&mut app.personas).push(PersonaSummary {
         id: "kai".into(),
         name: "Kai".into(),
         role: "worker".into(),
@@ -167,11 +157,11 @@ fn home_without_session_has_no_active_persona() {
         runtime: "claude".into(),
         memory_chars: None,
     });
-    assert_eq!(app.route, AppRoute::Chat { session_id: None, persona_id: None });
+    assert_eq!(*app.nav.route(), AppRoute::Chat { session_id: None, persona_id: None });
     assert!(app.active_session().is_none());
     assert!(app.active_persona().is_none());
 
-    app.route = AppRoute::Chat { session_id: None, persona_id: Some("kai".into()) };
+    app.nav.navigate(AppRoute::Chat { session_id: None, persona_id: Some("kai".into()) });
     assert_eq!(app.active_persona().map(|p| p.name.as_str()), Some("Kai"));
 }
 

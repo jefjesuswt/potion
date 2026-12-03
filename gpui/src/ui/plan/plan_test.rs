@@ -46,9 +46,12 @@ struct Harness {
     card: bool,
 }
 
+impl super::PlanCardHost for Harness {
+    fn on_open_plan(&mut self, id: String, _: &mut Context<Self>) { self.calls.push(format!("open {id}")); }
+}
+
 impl PlanHost for Harness {
     fn plan_inputs(&self) -> &PlanInputs { &self.inputs }
-    fn on_open_plan(&mut self, id: String, _: &mut Context<Self>) { self.calls.push(format!("open {id}")); }
     fn on_close_plan(&mut self, _: &mut Context<Self>) { self.calls.push("close".into()); }
     fn on_show_plan_version(&mut self, v: u32, cx: &mut Context<Self>) {
         self.plans.open.as_mut().unwrap().shown = v;

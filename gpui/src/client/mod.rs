@@ -1,5 +1,13 @@
 use crate::i18n::tr;
+pub mod api;
+pub mod board_api;
+pub mod debates_api;
+pub mod routines_api;
 pub mod http;
+pub mod loose_api;
+pub mod persona_api;
+pub mod plan_api;
+pub mod settings_api;
 pub mod pending;
 pub mod transport;
 pub mod ws;

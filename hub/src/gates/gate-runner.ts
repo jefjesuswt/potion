@@ -1,5 +1,6 @@
 import { resolve } from "node:path";
 import type { GateStep } from "../protocol/index.ts";
+import { spawnAndWait } from "../shared/run-command.ts";
 import type { Gate, Harness } from "./harness.ts";
 
 /** Lo que devuelve un comando: código de salida (null si se mató por tiempo) y su salida mezclada. */
@@ -22,12 +23,8 @@ export const OUTPUT_TAIL = 4_000;
 
 export const bunSpawn: Spawn = async (cmd, cwd, timeoutMs, env) => {
   try {
-    const p = Bun.spawn(cmd, { cwd, stdout: "pipe", stderr: "pipe", env: env ? { ...process.env, ...env } : undefined });
-    let timedOut = false;
-    const timer = setTimeout(() => ((timedOut = true), p.kill()), timeoutMs);
-    const [out, err, code] = await Promise.all([new Response(p.stdout).text(), new Response(p.stderr).text(), p.exited]);
-    clearTimeout(timer);
-    return { exitCode: timedOut ? null : code, output: out + err };
+    const r = await spawnAndWait(cmd, { cwd, timeoutMs, env });
+    return { exitCode: r.code, output: r.out + r.err };
   } catch (err) {
     return { exitCode: 127, output: (err as Error).message }; // el ejecutable no existe
   }

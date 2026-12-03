@@ -1,6 +1,6 @@
 use crate::i18n::{fill, tr};
 use crate::protocol::memory::{MemoryProposal, MemoryProposalDecision};
-use crate::state::app_state::AppState;
+use crate::ui::settings::SettingsPage;
 use crate::theme::theme_colors;
 use crate::ui::kit::{card, empty_hint, pill_button, section_label, PillVariant};
 use gpui_kit::component::label::Label;
@@ -33,11 +33,11 @@ pub fn is_memory_full_error(msg: &str) -> bool {
 /// "Learnings to review" section embedded in Settings → Knowledge.
 pub fn render_proposals_section<V: MemoryHost>(
     host: &V,
-    state: &AppState,
+    state: &SettingsPage,
     cx: &mut Context<V>,
 ) -> impl IntoElement {
     let c = theme_colors(state.dark_mode);
-    let pending: Vec<&MemoryProposal> = state.phase4.pending_proposals().collect();
+    let pending: Vec<&MemoryProposal> = state.knowledge.pending_proposals().collect();
 
     let body: AnyElement = if pending.is_empty() {
         div()
@@ -81,7 +81,7 @@ pub fn render_proposals_section<V: MemoryHost>(
             card(c.surface, 20.0, 16.0, false, c)
                 .py(px(4.0))
                 .gap(px(8.0))
-                .children(state.phase4.memory_error.as_ref().map(|error| {
+                .children(state.knowledge.proposals_error.as_ref().map(|error| {
                     div().pt(px(8.0)).child(
                         Label::new(error.clone())
                             .id("memory_proposals_error")
@@ -95,7 +95,7 @@ pub fn render_proposals_section<V: MemoryHost>(
 fn proposal_row<V: MemoryHost>(
     _host: &V,
     proposal: &MemoryProposal,
-    state: &AppState,
+    state: &SettingsPage,
     cx: &mut Context<V>,
 ) -> impl IntoElement + use<V> {
     let c = theme_colors(state.dark_mode);

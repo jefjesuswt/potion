@@ -9,7 +9,7 @@ Ver si una tarjeta pasó la verificación determinista del harness (`.potion/har
 - `app/ui/src/commonMain/kotlin/dev/potion/ui/board/BoardTile.kt` — puntos + resumen en la tarjeta
 - `app/ui/src/commonMain/kotlin/dev/potion/ui/board/CardDetail.kt` — `GateRunCard` antes del feedback loop; los veredictos van en "Agent review"
 - `app/ui/src/commonMain/kotlin/dev/potion/ui/board/GateHistory.kt` — `GateHistory` ("Previous runs"), `gateChanges`
-- `app/ui/src/commonMain/kotlin/dev/potion/ui/chat/ChatScreen.kt` — gates de las tarjetas de la sesión, con re-run y "abrir en terminal"
+- `app/ui/src/commonMain/kotlin/dev/potion/ui/chat/ChatScreen.kt` — gates de las tarjetas de la sesión, con re-run y "abrir en terminal" (las filtra `ChatStateHolder` en `chat/ChatState.kt`)
 - `app/ui/src/commonMain/kotlin/dev/potion/ui/panel/TerminalView.kt` — la salida del gate abierta, arriba (`gate_log`)
 - `app/shared/src/commonMain/kotlin/dev/potion/shared/protocol/Board.kt` — `GateRun`, `GateStep`, `GateStatus`
 - `gpui/src/state/pipeline.rs`, `gpui/src/ui/board/detail.rs`, `gpui/src/ui/board/tile.rs` — resumen, pasos, re-run e historial de gates en GPUI

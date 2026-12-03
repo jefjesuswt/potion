@@ -1,5 +1,6 @@
 package dev.potion.ui.panel
 
+import dev.potion.ui.components.folderName
 import androidx.compose.runtime.getValue
 import androidx.compose.foundation.layout.PaddingValues
 import dev.potion.ui.components.ProgressBar
@@ -25,12 +26,12 @@ import dev.potion.shared.protocol.MemoryNote
 import dev.potion.shared.protocol.PersonaSummary
 import dev.potion.shared.protocol.SessionSummary
 import dev.potion.shared.protocol.WorkspaceChanges
-import dev.potion.ui.chat.CONTEXT_WINDOW_TOKENS
+import dev.potion.ui.components.CONTEXT_WINDOW_TOKENS
 import dev.potion.ui.persona.PersonaMascot
-import dev.potion.ui.chat.contextFraction
-import dev.potion.ui.chat.effortLabel
-import dev.potion.ui.chat.modeLabel
-import dev.potion.ui.chat.modelLabel
+import dev.potion.ui.components.contextFraction
+import dev.potion.ui.components.effortLabel
+import dev.potion.ui.components.modeLabel
+import dev.potion.ui.components.modelLabel
 import dev.potion.ui.chat.sessionLabel
 import dev.potion.ui.persona.PersonaLooks
 import dev.potion.ui.persona.label
@@ -64,7 +65,7 @@ fun EnvironmentView(
 
     Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
         PanelSection("Environment") {
-            Fact("Folder", session.projectDir.substringAfterLast('/').ifEmpty { "/" }, session.projectDir)
+            Fact("Folder", folderName(session.projectDir), session.projectDir)
             Fact("Branch", changes?.let { c -> if (c.isGit) c.branch ?: "detached" else "not a git repo" } ?: "…")
             Fact("Model", "${modelLabel(session.model)} · ${effortLabel(session.effort)} · ${modeLabel(session.permissionMode)}")
         }

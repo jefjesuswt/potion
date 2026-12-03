@@ -1,5 +1,6 @@
 package dev.potion.ui.evidence
 
+import dev.potion.ui.components.folderName
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.PaddingValues
 import dev.potion.ui.components.InsetCard
@@ -40,7 +41,6 @@ import dev.potion.ui.board.VerdictChip
 import dev.potion.ui.board.actorName
 import dev.potion.ui.board.ago
 import dev.potion.ui.board.label
-import dev.potion.ui.board.projectName
 import dev.potion.ui.board.reverifyTarget
 import dev.potion.ui.board.takesVerdict
 import dev.potion.ui.components.PrimaryPill
@@ -74,7 +74,7 @@ fun EvidenceViewer(
             card.title, onBack, Modifier.fillMaxWidth().background(Potion.colors.surface), compact = true, backLabel = "Back to the card",
             subtitle = {
                 Text(
-                    listOfNotNull(card.id.take(8), card.status.label(), projectName(card.projectDir), card.feature?.let { "feature $it" }).joinToString(" · "),
+                    listOfNotNull(card.id.take(8), card.status.label(), folderName(card.projectDir), card.feature?.let { "feature $it" }).joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall, color = Potion.colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             },

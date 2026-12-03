@@ -7,19 +7,25 @@ pub mod diff;
 pub mod document;
 pub mod comments;
 pub mod status;
+pub mod view;
+mod view_actions;
 
 #[cfg(test)]
 mod plan_test;
 
-use crate::i18n::tr;
+use crate::ui::kit::{localized_input, localized_textarea};
 use crate::state::plan_state::PlanMode;
 use gpui_kit::component::input::{InputState, TextareaState};
-use gpui_kit::{AppContext, Context, Entity, Window};
+use gpui_kit::{Context, Entity, Window};
 
-/// What the plan views ask of the shell. Calls to the hub live in `shell_plan_actions.rs`.
+/// Opening a plan from where it shows up (the chat card, the Agent tab).
+pub trait PlanCardHost: Sized + 'static {
+    fn on_open_plan(&mut self, plan_id: String, cx: &mut Context<Self>);
+}
+
+/// What the plan document asks of its view (`PlanView`, in `view_actions.rs`).
 pub trait PlanHost: Sized + 'static {
     fn plan_inputs(&self) -> &PlanInputs;
-    fn on_open_plan(&mut self, plan_id: String, cx: &mut Context<Self>);
     fn on_close_plan(&mut self, cx: &mut Context<Self>);
     fn on_show_plan_version(&mut self, version: u32, cx: &mut Context<Self>);
     /// Entering `Edit` fills the editor with the shown version.
@@ -42,13 +48,9 @@ pub struct PlanInputs {
 impl PlanInputs {
     pub fn new<V: 'static>(window: &mut Window, cx: &mut Context<V>) -> Self {
         Self {
-            comment: cx.new(|cx| InputState::new(window, cx).placeholder(tr("Comment on this block…"))),
-            editor: cx.new(|cx| TextareaState::new(window, cx).placeholder(tr("The plan in markdown")).rows(24)),
+            comment: localized_input(window, cx, "Comment on this block…"),
+            editor: localized_textarea(window, cx, "The plan in markdown", 24),
         }
     }
 
-    pub fn refresh_placeholders<V: 'static>(&self, window: &mut Window, cx: &mut Context<V>) {
-        self.comment.update(cx, |s, cx| s.set_placeholder(tr("Comment on this block…"), window, cx));
-        self.editor.update(cx, |s, cx| s.set_placeholder(tr("The plan in markdown"), window, cx));
-    }
 }

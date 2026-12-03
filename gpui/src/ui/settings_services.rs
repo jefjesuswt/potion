@@ -3,13 +3,12 @@ use crate::client::ConnectionState;
 use crate::i18n::{fill, tr};
 use crate::protocol::search::{SearchControlAction, SearchServiceState};
 use crate::services::hub_launcher::parse_ws_host_port;
-use crate::state::app_state::AppState;
+use crate::ui::settings::SettingsPage;
 use crate::state::services_state::HubOp;
 use crate::theme::{theme_colors, PotionColors};
 use crate::ui::kit::{
     empty_hint, loading, page_section, pill, pill_button, text_tooltip, PillSize, PillVariant, Tone,
 };
-use crate::ui::settings::SettingsHost;
 use gpui_kit::component::label::Label;
 use gpui_kit::component::{Disableable, Sizable};
 use gpui_kit::prelude::FluentBuilder;
@@ -18,8 +17,16 @@ use gpui_kit::{
     SharedString, StatefulInteractiveElement, Styled,
 };
 
-pub fn local_services_section<V: SettingsHost>(
-    state: &AppState,
+/// Settings → Hub: start, stop and restart the local hub and the search service.
+pub trait LocalServicesHost: Sized + 'static {
+    fn on_start_hub(&mut self, cx: &mut Context<Self>);
+    fn on_stop_hub(&mut self, cx: &mut Context<Self>);
+    fn on_restart_hub(&mut self, cx: &mut Context<Self>);
+    fn on_control_search(&mut self, action: SearchControlAction, cx: &mut Context<Self>);
+}
+
+pub fn local_services_section<V: LocalServicesHost>(
+    state: &SettingsPage,
     cx: &mut Context<V>,
 ) -> impl IntoElement {
     let c = theme_colors(state.dark_mode);
@@ -80,7 +87,7 @@ fn service_row(
     .child(div().flex().items_center().gap(px(6.0)).children(actions))
 }
 
-fn hub_status_pill(state: &AppState, c: PotionColors) -> AnyElement {
+fn hub_status_pill(state: &SettingsPage, c: PotionColors) -> AnyElement {
     let (label, tone) = match state.services.hub_op {
         Some(HubOp::Restarting) => (tr("Restarting…"), Tone::Warn),
         Some(HubOp::Starting) => (tr("Starting"), Tone::Warn),
@@ -98,7 +105,7 @@ fn hub_status_pill(state: &AppState, c: PotionColors) -> AnyElement {
 
 /// Returns `(display_meta, protocol_tooltip)` for the Hub service row.
 /// Shows `"Potion <potionVersion> · :<port>"` with protocol in tooltip when available; falls back to `"v<hubVersion>"`.
-pub fn hub_meta(state: &AppState) -> (Option<String>, Option<String>) {
+pub fn hub_meta(state: &SettingsPage) -> (Option<String>, Option<String>) {
     let (version, tooltip) = match &state.connection {
         ConnectionState::Connected {
             hub_version,
@@ -126,8 +133,8 @@ pub fn hub_meta(state: &AppState) -> (Option<String>, Option<String>) {
     (text, tooltip)
 }
 
-fn hub_row<V: SettingsHost>(
-    state: &AppState,
+fn hub_row<V: LocalServicesHost>(
+    state: &SettingsPage,
     c: PotionColors,
     cx: &mut Context<V>,
 ) -> impl IntoElement {
@@ -185,8 +192,8 @@ fn hub_row<V: SettingsHost>(
     )
 }
 
-fn searxng_row<V: SettingsHost>(
-    state: &AppState,
+fn searxng_row<V: LocalServicesHost>(
+    state: &SettingsPage,
     c: PotionColors,
     cx: &mut Context<V>,
 ) -> impl IntoElement {

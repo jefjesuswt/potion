@@ -1,5 +1,6 @@
 package dev.potion.ui.sessions
 
+import dev.potion.ui.components.folderName
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -23,7 +24,6 @@ import dev.potion.ui.chat.sessionLabel
 import dev.potion.ui.components.PillSize
 import dev.potion.ui.components.StatusPill
 import dev.potion.ui.components.Tone
-import dev.potion.ui.environment.Environment
 import dev.potion.ui.environment.isNoEnvironment
 import dev.potion.ui.persona.QUEUED_HINT
 import dev.potion.ui.persona.label
@@ -52,10 +52,13 @@ fun runtimeTone(runtime: String?): Tone = when (runtime) {
     else -> Tone.Neutral
 }
 
-/** Carpeta corta de una sesión, igual que en el resto de la app. */
+/**
+ * Etiqueta de carpeta de una sesión: como [folderName], pero la carpeta de chats del hub (o una ruta vacía) se
+ * muestra como «No environment». Para sesiones usa esta; para cualquier otra ruta, [folderName].
+ */
 fun shortFolder(path: String): String = when {
     isNoEnvironment(path) -> "No environment"
-    else -> Environment.Folder(path).name
+    else -> folderName(path)
 }
 
 /** Insignia compacta del runtime («Claude Code», «opencode», «Antigravity»). */
