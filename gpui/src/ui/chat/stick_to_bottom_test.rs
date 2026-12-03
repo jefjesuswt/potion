@@ -167,11 +167,11 @@ fn home_without_session_has_no_active_persona() {
         runtime: "claude".into(),
         memory_chars: None,
     });
-    assert_eq!(app.route, AppRoute::Chat { session_id: None, persona_id: None });
+    assert_eq!(*app.nav.route(), AppRoute::Chat { session_id: None, persona_id: None });
     assert!(app.active_session().is_none());
     assert!(app.active_persona().is_none());
 
-    app.route = AppRoute::Chat { session_id: None, persona_id: Some("kai".into()) };
+    app.nav.navigate(AppRoute::Chat { session_id: None, persona_id: Some("kai".into()) });
     assert_eq!(app.active_persona().map(|p| p.name.as_str()), Some("Kai"));
 }
 

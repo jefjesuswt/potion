@@ -20,7 +20,7 @@ impl SettingsHost for ShellView {
     }
 
     fn on_select_settings_section(&mut self, section: SettingsSection, cx: &mut Context<Self>) {
-        self.state.settings_section = section;
+        self.state.nav.select_settings_section(section);
         cx.notify();
         if section == SettingsSection::Knowledge {
             self.load_memory(cx);
@@ -31,13 +31,13 @@ impl SettingsHost for ShellView {
     }
 
     fn on_close_settings(&mut self, cx: &mut Context<Self>) {
-        self.state.settings_open = false;
+        self.state.nav.close_settings();
         cx.notify();
     }
 
     fn on_edit_persona_page(&mut self, persona_id: String, cx: &mut Context<Self>) {
-        self.state.settings_open = false;
-        self.state.route = crate::state::app_state::AppRoute::Personas;
+        self.state.nav.close_settings();
+        self.state.nav.navigate(crate::state::app_state::AppRoute::Personas);
         crate::ui::personas::PersonasHost::on_edit_persona(self, persona_id, cx);
     }
 
@@ -282,8 +282,7 @@ impl ShellView {
                     view.state.connection,
                     crate::client::ConnectionState::Connected { .. }
                 );
-                if view.state.settings_open
-                    && view.state.settings_section == SettingsSection::Hub
+                if view.state.nav.is_settings_at(SettingsSection::Hub)
                     && connected
                 {
                     SettingsHost::on_refresh_pairing(view, cx);

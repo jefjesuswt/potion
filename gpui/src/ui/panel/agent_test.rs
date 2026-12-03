@@ -6,7 +6,6 @@ use crate::protocol::persona::PersonaSummary;
 use crate::protocol::plan::PlanReview;
 use crate::protocol::terminal::{BackgroundTask, TaskStatus};
 use crate::protocol::workspace::{ChangedFile, WorkspaceChanges};
-use crate::state::app_state::AppRoute;
 use crate::state::panel_state::RightPanelTab;
 use crate::stores::InMemorySeqStore;
 use crate::ui::shell::ShellView;
@@ -55,7 +54,7 @@ fn agent_tab_summarises_the_session_and_opens_the_plan_in_the_panel(cx: &mut Tes
     view.update(cx, |v, cx| {
         v.state.personas = vec![persona()];
         v.state.sessions = vec![session()];
-        v.state.route = AppRoute::Chat { session_id: Some("s-1".into()), persona_id: None };
+        v.state.nav.open_session("s-1".into());
         v.state.plans.upsert(plan());
         v.state.panel.tab = RightPanelTab::Agent;
         v.state.panel.changes = Some(WorkspaceChanges {

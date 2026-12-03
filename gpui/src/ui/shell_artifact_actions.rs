@@ -11,7 +11,7 @@ use std::sync::Arc;
 
 impl ArtifactsHost for ShellView {
     fn on_view_artifact(&mut self, project_dir: String, name: String, cx: &mut Context<Self>) {
-        self.state.route = AppRoute::ArtifactView { project_dir: project_dir.clone(), name: name.clone() };
+        self.state.nav.navigate(AppRoute::ArtifactView { project_dir: project_dir.clone(), name: name.clone() });
         let viewer = &mut self.state.artifacts.viewer;
         viewer.show_project(ARTIFACT_VIEWER.to_string());
         viewer.error = None;
@@ -42,7 +42,7 @@ impl ArtifactsHost for ShellView {
         let Some(session) = self.state.sessions.iter().filter(|s| s.project_dir == project_dir).max_by_key(|s| s.updated_at) else {
             return;
         };
-        self.state.route = AppRoute::Chat { session_id: Some(session.id.clone()), persona_id: None };
+        self.state.nav.open_session(session.id.clone());
         self.load_session_changes(session.id.clone(), cx);
         self.state.panel.tab = RightPanelTab::Browser;
         self.open_browser_pane(false, cx);
@@ -68,7 +68,7 @@ impl ArtifactsHost for ShellView {
 impl ShellView {
     /// Bottom menu → Artifacts.
     pub fn show_artifacts(&mut self, cx: &mut Context<Self>) {
-        self.state.route = AppRoute::Artifacts;
+        self.state.nav.navigate(AppRoute::Artifacts);
         self.load_artifact_library(cx);
         cx.notify();
     }

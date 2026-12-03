@@ -1,6 +1,5 @@
 //! ShellView side of agent questions: load them, mark options, send all answers at once.
 use crate::protocol::questions::{QuestionSet, QuestionSetStatus, QuestionsAnswerPayload, QuestionsListPayload};
-use crate::state::app_state::AppRoute;
 use crate::ui::chat::questions::QuestionsHost;
 use crate::ui::shell::ShellView;
 use gpui_kit::component::notification::Notification;
@@ -51,7 +50,7 @@ impl QuestionsHost for ShellView {
 
     fn on_open_questions(&mut self, set_id: String, window: &mut Window, cx: &mut Context<Self>) {
         let Some(session_id) = self.state.questions.get(&set_id).map(|s| s.session_id.clone()) else { return };
-        self.state.route = AppRoute::Chat { session_id: Some(session_id.clone()), persona_id: None };
+        self.state.nav.open_session(session_id.clone());
         let _ = window;
         cx.notify();
         self.load_history(session_id, cx);

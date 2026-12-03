@@ -42,7 +42,7 @@ pub fn nav_item_ids() -> Vec<&'static str> {
 /// no shadow or gap between the options and the trigger row).
 pub fn nav_footer<V: SidebarHost>(state: &AppState, ui: &SidebarUi, cx: &mut Context<V>) -> impl IntoElement {
     let c = theme_colors(state.dark_mode);
-    let current = match state.route {
+    let current = match *state.nav.route() {
         AppRoute::LooseSessions | AppRoute::LooseSessionRead => Some(Nav::Sessions),
         AppRoute::Board => Some(Nav::Board),
         AppRoute::Permissions => Some(Nav::Permissions),

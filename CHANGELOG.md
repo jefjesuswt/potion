@@ -31,7 +31,7 @@ Todos los cambios que notan los usuarios de Potion. Formato [Keep a Changelog](h
 - Android: los test tags llegan a uiautomator como `resource-id`, y la pantalla de emparejamiento tiene tags.
 
 ### Changed
-- **Escritorio (GPUI), arquitectura interna sin cambios visibles.** Una sola respuesta a permisos para el chat y Ajustes. Los placeholders traducidos recuerdan su clave y se vuelven a traducir todos al cambiar de idioma.
+- **Escritorio (GPUI), arquitectura interna sin cambios visibles.** Una sola respuesta a permisos para el chat y Ajustes. Los placeholders traducidos recuerdan su clave y se vuelven a traducir todos al cambiar de idioma. La ruta, Ajustes y el borrador de chat nuevo tienen un dueño (`Navigator`).
 - Hub: `session.changes` dice si la carpeta es un worktree, y `welcome` trae la versión de Potion (protocolo 0.26.0).
 - Android (Compose): tira del pipeline a todo el ancho con tooltips al mantener pulsado, animaciones por actividad de paso, aviso visual y pastilla en tarjetas que te necesitan, y ajuste del tablero en pantallas pequeñas.
 - Android (Compose): el pie del compositor muestra el entorno actual (carpeta, rama y worktree; compacto con iconos y tooltip al mantener pulsado en móvil) y Ajustes → Hub muestra la versión de Potion.

@@ -19,12 +19,12 @@ impl SidebarHost for ShellView {
     }
 
     fn on_open_permissions(&mut self, cx: &mut Context<Self>) {
-        self.state.route = AppRoute::Permissions;
+        self.state.nav.navigate(AppRoute::Permissions);
         cx.notify();
     }
 
     fn on_open_settings_at(&mut self, section: crate::state::app_state::SettingsSection, window: &mut Window, cx: &mut Context<Self>) {
-        self.state.settings_section = section;
+        self.state.nav.select_settings_section(section);
         SidebarHost::on_open_settings(self, window, cx);
     }
 
@@ -45,46 +45,45 @@ impl SidebarHost for ShellView {
     }
 
     fn on_edit_persona_from_sidebar(&mut self, persona_id: String, _window: &mut Window, cx: &mut Context<Self>) {
-        self.state.route = AppRoute::Personas;
+        self.state.nav.navigate(AppRoute::Personas);
         self.on_edit_persona(persona_id, cx);
     }
 
     fn on_new_persona_from_sidebar(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.sidebar.plus.close(cx);
-        self.state.route = AppRoute::Personas;
+        self.state.nav.navigate(AppRoute::Personas);
         self.on_new_persona(window, cx);
     }
 
     fn on_new_loose_session(&mut self, cx: &mut Context<Self>) {
         self.sidebar.plus.close(cx);
-        self.state.draft_project_dir = self.state.recent_folders().into_iter().next();
-        self.state.draft_settings = None;
-        let default_rt = self.state.loose.default_runtime();
-        self.state.route = AppRoute::NewLooseSession { runtime: default_rt };
+        let dir = self.state.recent_folders().into_iter().next();
+        let runtime = self.state.loose.default_runtime();
+        self.state.nav.start_draft(AppRoute::NewLooseSession { runtime }, dir, None);
         cx.notify();
         self.load_loose_runtimes(cx);
     }
 
     fn on_open_loose_sessions(&mut self, cx: &mut Context<Self>) {
-        self.state.route = AppRoute::LooseSessions;
+        self.state.nav.navigate(AppRoute::LooseSessions);
         cx.notify();
         self.load_loose_runtimes(cx);
         self.load_loose_sessions(cx);
     }
 
     fn on_open_board(&mut self, cx: &mut Context<Self>) {
-        self.state.route = AppRoute::Board;
+        self.state.nav.navigate(AppRoute::Board);
         cx.notify();
         self.load_board(cx);
     }
 
     fn on_open_personas(&mut self, _window: &mut Window, cx: &mut Context<Self>) {
-        self.state.route = AppRoute::Personas;
+        self.state.nav.navigate(AppRoute::Personas);
         cx.notify();
     }
 
     fn on_open_routines(&mut self, _window: &mut Window, cx: &mut Context<Self>) {
-        self.state.route = AppRoute::Routines;
+        self.state.nav.navigate(AppRoute::Routines);
         cx.notify();
         self.load_routines(cx);
     }
@@ -94,7 +93,7 @@ impl SidebarHost for ShellView {
     }
 
     fn on_open_settings(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.state.settings_open = true;
+        self.state.nav.open_settings();
         self.settings_focus.focus(window, cx);
         cx.notify();
         self.load_user_profile(window, cx);
@@ -104,21 +103,11 @@ impl SidebarHost for ShellView {
     }
 
     fn on_select_persona(&mut self, persona_id: String, cx: &mut Context<Self>) {
-        self.state.draft_project_dir = self.state.recent_folders().into_iter().next();
-        self.state.draft_settings = self
-            .state
-            .personas
-            .iter()
-            .find(|p| p.id == persona_id)
-            .map(|p| crate::protocol::models::SessionSettings {
-                model: p.model.clone(),
-                effort: p.effort,
-                permission_mode: p.permission_mode,
-            });
-        self.state.route = AppRoute::Chat {
-            session_id: None,
-            persona_id: Some(persona_id),
-        };
+        let dir = self.state.recent_folders().into_iter().next();
+        let settings = self.state.personas.iter().find(|p| p.id == persona_id).map(|p| {
+            crate::protocol::models::SessionSettings { model: p.model.clone(), effort: p.effort, permission_mode: p.permission_mode }
+        });
+        self.state.nav.start_draft(AppRoute::Chat { session_id: None, persona_id: Some(persona_id) }, dir, settings);
         cx.notify();
     }
 
@@ -126,10 +115,7 @@ impl SidebarHost for ShellView {
         if self.state.active_session().map(|s| s.id.as_str()) != Some(session_id.as_str()) {
             self.state.panel.changes = None;
         }
-        self.state.route = AppRoute::Chat {
-            session_id: Some(session_id.clone()),
-            persona_id: None,
-        };
+        self.state.nav.open_session(session_id.clone());
         cx.notify();
         self.load_history(session_id, cx);
     }
@@ -137,7 +123,7 @@ impl SidebarHost for ShellView {
     fn on_new_debate(&mut self, cx: &mut Context<Self>) {
         self.sidebar.plus.close(cx);
         self.debate_draft.start_error = None;
-        self.state.route = AppRoute::Debate { debate_id: None };
+        self.state.nav.navigate(AppRoute::Debate { debate_id: None });
         cx.notify();
     }
 
@@ -146,9 +132,9 @@ impl SidebarHost for ShellView {
         if self.debate_draft.outcome_editor.as_ref().is_some_and(|e| e.debate_id != debate_id) {
             self.debate_draft.outcome_editor = None;
         }
-        self.state.route = AppRoute::Debate {
+        self.state.nav.navigate(AppRoute::Debate {
             debate_id: Some(debate_id),
-        };
+        });
         cx.notify();
     }
 

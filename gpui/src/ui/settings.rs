@@ -38,7 +38,7 @@ pub trait SettingsHost: crate::ui::memory::MemoryHost + Sized + 'static {
 
 pub fn render_settings_nav<V: SettingsHost>(state: &AppState, cx: &mut Context<V>) -> impl IntoElement {
     let c = theme_colors(state.dark_mode);
-    let current = state.settings_section;
+    let current = state.nav.settings_section();
 
     div()
         .w(px(232.0))
@@ -64,7 +64,7 @@ pub fn render_settings_nav<V: SettingsHost>(state: &AppState, cx: &mut Context<V
 
 pub fn render_settings_content<V: SettingsHost>(host: &V, state: &AppState, cx: &mut Context<V>) -> impl IntoElement {
     let c = theme_colors(state.dark_mode);
-    let current = state.settings_section;
+    let current = state.nav.settings_section();
 
     div()
         .flex_1()

@@ -4,6 +4,7 @@ pub mod board_helpers;
 pub mod board_state;
 pub mod browser_state;
 pub mod loose_state;
+pub mod navigator;
 pub mod panel_state;
 pub mod phase4_state;
 pub mod pipeline;

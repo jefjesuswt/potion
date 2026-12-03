@@ -117,7 +117,7 @@ impl PersonasHost for ShellView {
 
 impl ShellView {
     pub fn render_phase4_route(&mut self, cx: &mut Context<Self>) -> gpui_kit::AnyElement {
-        match self.state.route.clone() {
+        match self.state.nav.route().clone() {
             crate::state::app_state::AppRoute::Personas => {
                 render_personas_area(self, &self.state, cx).into_any_element()
             }

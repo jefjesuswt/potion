@@ -398,7 +398,7 @@ async fn state_3_and_4_read_history_and_continue_in_copy_opens_forked_chat(cx: &
 
     let v_obs3 = view.clone();
     cx.wait_for(window, Duration::from_secs(2), move |_, cx| {
-        matches!(v_obs3.read(cx).state.route, AppRoute::Chat { session_id: Some(ref id), .. } if id == "s-continued")
+        matches!(v_obs3.read(cx).state.nav.route(), AppRoute::Chat { session_id: Some(id), .. } if id == "s-continued")
     })
     .await;
 
@@ -500,7 +500,7 @@ async fn state_5_non_forkable_shows_warning_partial_notice_just_read_and_continu
 
     let v_obs3 = view.clone();
     cx.wait_for(window, Duration::from_secs(2), move |_, cx| {
-        matches!(v_obs3.read(cx).state.route, AppRoute::Chat { session_id: Some(ref id), .. } if id == "s-continued")
+        matches!(v_obs3.read(cx).state.nav.route(), AppRoute::Chat { session_id: Some(id), .. } if id == "s-continued")
     })
     .await;
 
@@ -570,7 +570,7 @@ async fn state_6_plus_menu_new_loose_session_starts_with_loose_persona_id(cx: &m
 
     let v_obs2 = view.clone();
     cx.wait_for(window, Duration::from_secs(2), move |_, cx| {
-        matches!(v_obs2.read(cx).state.route, AppRoute::Chat { session_id: Some(ref id), .. } if id == "s-new-loose")
+        matches!(v_obs2.read(cx).state.nav.route(), AppRoute::Chat { session_id: Some(id), .. } if id == "s-new-loose")
     })
     .await;
 
@@ -692,7 +692,7 @@ async fn state_1_loading_and_missing_folder_error_display_cleanly(cx: &mut TestA
 
     // While `loose.list` is still running (slow opencode CLI), show loading state without empty_state.
     view.update(cx, |v, cx| {
-        v.state.route = AppRoute::LooseSessions;
+        v.state.nav.navigate(AppRoute::LooseSessions);
         v.state.loose.loading = true;
         cx.notify();
     });
@@ -725,7 +725,7 @@ async fn state_1_loading_and_missing_folder_error_display_cleanly(cx: &mut TestA
             });
             read.continue_error = Some("not_found: Project folder not found".into());
         }
-        v.state.route = AppRoute::LooseSessionRead;
+        v.state.nav.navigate(AppRoute::LooseSessionRead);
         cx.notify();
     });
     cx.update_window(window, |_, win, cx| {

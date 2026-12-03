@@ -1,7 +1,6 @@
 //! ShellView handlers for Board-level actions (filters, card creation, selection, move, load).
 use crate::protocol::board::{Card, CardStatus};
 use crate::protocol::board_requests::{BoardGetPayload, CardCreatePayload, CardMovePayload};
-use crate::state::app_state::AppRoute;
 use crate::state::board_state::{BoardFilter, MoveRejection};
 use crate::ui::board::tile::CardTileHost;
 use crate::ui::board::BoardHost;
@@ -86,10 +85,7 @@ impl CardTileHost for ShellView {
     }
 
     fn on_open_owner_chat(&mut self, session_id: String, _window: &mut Window, cx: &mut Context<Self>) {
-        self.state.route = AppRoute::Chat {
-            session_id: Some(session_id.clone()),
-            persona_id: None,
-        };
+        self.state.nav.open_session(session_id.clone());
         cx.notify();
         self.load_history(session_id, cx);
     }

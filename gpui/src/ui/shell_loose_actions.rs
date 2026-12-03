@@ -26,13 +26,13 @@ impl LooseSessionsHost for ShellView {
         let runtime = session.runtime;
         let id = session.id.clone();
         self.state.loose.open_session(session);
-        self.state.route = AppRoute::LooseSessionRead;
+        self.state.nav.navigate(AppRoute::LooseSessionRead);
         cx.notify();
         self.load_loose_history(runtime, id, cx);
     }
 
     fn on_back_to_loose_list(&mut self, cx: &mut Context<Self>) {
-        self.state.route = AppRoute::LooseSessions;
+        self.state.nav.navigate(AppRoute::LooseSessions);
         cx.notify();
     }
 
@@ -63,10 +63,7 @@ impl LooseSessionsHost for ShellView {
                         let sid = session.id.clone();
                         v.state.loose.reading = None;
                         v.state.upsert_session(session);
-                        v.state.route = AppRoute::Chat {
-                            session_id: Some(sid.clone()),
-                            persona_id: None,
-                        };
+                        v.state.nav.open_session(sid.clone());
                         v.load_history(sid, cx);
                     }
                     Err(err) => {
@@ -92,10 +89,10 @@ impl LooseSessionsHost for ShellView {
     }
 
     fn on_select_new_loose_runtime(&mut self, runtime: LooseRuntime, cx: &mut Context<Self>) {
-        self.state.draft_settings = None;
-        self.state.route = AppRoute::NewLooseSession {
+        self.state.nav.set_draft_settings(None);
+        self.state.nav.navigate(AppRoute::NewLooseSession {
             runtime: Some(runtime),
-        };
+        });
         cx.notify();
     }
 }
@@ -103,7 +100,7 @@ impl LooseSessionsHost for ShellView {
 impl ShellView {
     /// Renders `LooseSessions`, `LooseSessionRead` or `NewLooseSession` routes.
     pub fn render_loose_route(&self, window: &Window, cx: &mut Context<Self>) -> AnyElement {
-        match self.state.route {
+        match *self.state.nav.route() {
             AppRoute::LooseSessions => {
                 let now = std::time::SystemTime::now()
                     .duration_since(std::time::UNIX_EPOCH)
@@ -132,8 +129,8 @@ impl ShellView {
             AppRoute::NewLooseSession { runtime } => {
                 let recent = self.state.recent_folders();
                 let draft = crate::ui::chat::new_chat::NewChatDraft {
-                    project_dir: self.state.draft_project_dir.as_deref(),
-                    settings: self.state.draft_settings.as_ref(),
+                    project_dir: self.state.nav.draft_project_dir(),
+                    settings: self.state.nav.draft_settings(),
                     recent_folders: &recent,
                 };
                 let footer_width = (f32::from(window.viewport_size().width) - 300.0 - 48.0)
@@ -164,10 +161,10 @@ impl ShellView {
                 let _ = this.update(cx, |v, cx| {
                     v.state.loose.runtimes = runtimes;
                     v.state.loose.runtimes_loaded = true;
-                    if let AppRoute::NewLooseSession { runtime: None } = v.state.route {
-                        v.state.route = AppRoute::NewLooseSession {
+                    if let AppRoute::NewLooseSession { runtime: None } = *v.state.nav.route() {
+                        v.state.nav.navigate(AppRoute::NewLooseSession {
                             runtime: v.state.loose.default_runtime(),
-                        };
+                        });
                     }
                     cx.notify();
                 });

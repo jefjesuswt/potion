@@ -321,10 +321,10 @@ fn shell_home_without_session_omits_persona_and_new_session_header(cx: &mut Test
 
     // Selecting a persona opens the chat header for that persona.
     view.update(cx, |v, cx| {
-        v.state.route = crate::state::app_state::AppRoute::Chat {
+        v.state.nav.navigate(crate::state::app_state::AppRoute::Chat {
             session_id: None,
             persona_id: Some("kai".into()),
-        };
+        });
         cx.notify();
     });
     cx.update_window(window, |_, win, cx| {
@@ -668,7 +668,6 @@ async fn queued_session_shows_bubble_header_sidebar_and_idle_mascot(cx: &mut Tes
     use crate::protocol::models::{PermissionMode, SessionState, SessionSummary};
     use crate::protocol::persona::PersonaSummary;
     use crate::protocol::session::{SessionEvent, SessionEventEnvelope, UserMessageMode};
-    use crate::state::app_state::AppRoute;
     use crate::ui::mascot::MascotState;
 
     let socket = FakeHubSocket::new(FakeMode::Connected);
@@ -708,7 +707,7 @@ async fn queued_session_shows_bubble_header_sidebar_and_idle_mascot(cx: &mut Tes
             seq: Some(1), session_id: "s-q".into(), ts: 1,
             event: SessionEvent::UserMessage { text: "Wait for a slot".into(), mode: UserMessageMode::Queue },
         }]);
-        v.state.route = AppRoute::Chat { session_id: Some("s-q".into()), persona_id: None };
+        v.state.nav.open_session("s-q".into());
         v.sidebar.expanded.insert("kai".into());
         cx.notify();
     });

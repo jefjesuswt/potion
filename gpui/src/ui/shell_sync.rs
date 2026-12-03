@@ -84,8 +84,7 @@ impl ShellView {
                     v.load_history(sid, cx);
                 }
                 v.load_plans(cx);
-                if v.state.settings_open
-                    && v.state.settings_section == crate::state::app_state::SettingsSection::Hub
+                if v.state.nav.is_settings_at(crate::state::app_state::SettingsSection::Hub)
                 {
                     v.refresh_search_status(cx);
                     crate::ui::settings::SettingsHost::on_refresh_pairing(v, cx);

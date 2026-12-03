@@ -34,7 +34,7 @@ impl Render for ShellView {
             .duration_since(std::time::UNIX_EPOCH)
             .map_or(0, |d| d.as_millis() as i64);
         let active_activity = self.state.active_session().map(|s| self.state.session_activity(s, now_ms));
-        let main_pane = match self.state.route.clone() {
+        let main_pane = match self.state.nav.route().clone() {
             AppRoute::Chat { session_id: None, persona_id: None } => {
                 empty_state("home_empty", None, tr("Pick a persona to start a chat or open a debate."), c)
                     .gap(px(14.0))
@@ -72,8 +72,8 @@ impl Render for ShellView {
                 };
                 let recent = self.state.recent_folders();
                 let new_chat = crate::ui::chat::new_chat::NewChatDraft {
-                    project_dir: self.state.draft_project_dir.as_deref(),
-                    settings: self.state.draft_settings.as_ref(),
+                    project_dir: self.state.nav.draft_project_dir(),
+                    settings: self.state.nav.draft_settings(),
                     recent_folders: &recent,
                 };
                 let content_key = crate::ui::chat::stick_to_bottom::FeedContentKey::from_feed(
@@ -106,7 +106,7 @@ impl Render for ShellView {
             AppRoute::Debate { .. } => {
                 let recent = self.state.recent_folders();
                 let folder_draft = crate::ui::chat::new_chat::NewChatDraft {
-                    project_dir: self.state.draft_project_dir.as_deref(),
+                    project_dir: self.state.nav.draft_project_dir(),
                     settings: None,
                     recent_folders: &recent,
                 };
@@ -190,7 +190,7 @@ impl Render for ShellView {
 
         // The navbar spans the chat and the right panel, so its icons switch the panel without
         // moving it: sidebar | navbar over (main | right panel).
-        let navbar = matches!(self.state.route, AppRoute::Chat { .. })
+        let navbar = matches!(*self.state.nav.route(), AppRoute::Chat { .. })
             .then(|| (self.state.active_session(), self.state.active_persona()))
             .filter(|(s, p)| s.is_some() || p.is_some())
             .map(|(s, p)| {
@@ -262,7 +262,7 @@ impl Render for ShellView {
             .bg(c.bg)
             .text_color(c.fg)
             .child(split)
-            .when(self.state.settings_open, |d| {
+            .when(self.state.nav.settings_open(), |d| {
                 d.child(crate::ui::settings_modal::render_settings_modal(
                     self,
                     &self.state,

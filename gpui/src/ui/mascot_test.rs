@@ -10,7 +10,7 @@ use crate::protocol::models::{SessionState, SessionSummary, Usage};
 use crate::protocol::persona::PersonaSummary;
 use crate::protocol::session::{SessionEvent, SessionEventEnvelope, UserMessageMode};
 use crate::protocol::HubMessage;
-use crate::state::app_state::{AppRoute, SettingsSection};
+use crate::state::app_state::SettingsSection;
 use crate::state::session_activity::WorkKind;
 use crate::stores::InMemorySeqStore;
 use gpui_kit::test::{TestQueryExt, TestWindowExt};
@@ -211,7 +211,7 @@ fn shell_connects_sidebar_header_thinking_row_and_reduce_motion_toggle(cx: &mut 
     view.update(cx, |v, cx| {
         v.state.personas = vec![persona("ada", "Ada", "coordinador"), persona("kai", "Kai", "worker")];
         v.state.set_sessions(vec![session("s1", "ada", SessionState::Running)]);
-        v.state.route = AppRoute::Chat { session_id: Some("s1".into()), persona_id: None };
+        v.state.nav.open_session("s1".into());
         v.sidebar.expanded.insert("ada".into());
         v.state.apply_hub_message(HubMessage::Event(SessionEventEnvelope {
             seq: Some(1),

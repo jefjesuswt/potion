@@ -77,7 +77,7 @@ impl ShellView {
     /// Called on every render: both live screens, plus the Browser panel's URL bar.
     pub fn sync_browser(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let panel_visible = self.state.panel.tab == RightPanelTab::Browser;
-        let viewer_visible = matches!(self.state.route, crate::state::app_state::AppRoute::ArtifactView { .. });
+        let viewer_visible = matches!(*self.state.nav.route(), crate::state::app_state::AppRoute::ArtifactView { .. });
         self.sync_screen(Screen::Panel, panel_visible, window, cx);
         self.sync_screen(Screen::Viewer, viewer_visible, window, cx);
         if !panel_visible {

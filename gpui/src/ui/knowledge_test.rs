@@ -61,7 +61,7 @@ impl SettingsHost for KnowledgeHarness {
     fn on_set_theme(&mut self, _: ThemePref, _: &mut Context<Self>) {}
     fn on_set_language(&mut self, _: Lang, _: &mut Window, _: &mut Context<Self>) {}
     fn on_select_settings_section(&mut self, section: SettingsSection, cx: &mut Context<Self>) {
-        self.app.settings_section = section;
+        self.app.nav.select_settings_section(section);
         cx.notify();
     }
     fn on_close_settings(&mut self, _: &mut Context<Self>) {}
@@ -158,7 +158,7 @@ fn open_knowledge(
 ) -> (gpui_kit::AnyWindowHandle, gpui_kit::Entity<KnowledgeHarness>) {
     cx.update(gpui_kit::init);
     let mut app = AppState::new(ConnectionState::NotPaired);
-    app.settings_section = SettingsSection::Knowledge;
+    app.nav.select_settings_section(SettingsSection::Knowledge);
     init_fn(&mut app);
     cx.update(|cx| {
         let tall = WindowOptions {

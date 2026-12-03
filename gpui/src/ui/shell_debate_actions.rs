@@ -32,7 +32,7 @@ impl DebateHost for ShellView {
             .iter()
             .filter(|p| self.debate_draft.selected_personas.contains(&p.id))
             .collect();
-        let project_dir = self.state.draft_project_dir.clone().filter(|d| !d.trim().is_empty());
+        let project_dir = self.state.nav.draft_project_dir().map(str::to_string).filter(|d| !d.trim().is_empty());
         let Some(goal) = build_goal(
             self.debate_draft.goal_kind,
             &question,
@@ -70,7 +70,7 @@ impl DebateHost for ShellView {
                 match res {
                     Ok(d) => {
                         v.debate_draft.reset_after_start(window, cx);
-                        v.state.route = AppRoute::Debate { debate_id: Some(d.id.clone()) };
+                        v.state.nav.navigate(AppRoute::Debate { debate_id: Some(d.id.clone()) });
                         v.state.upsert_debate(d);
                     }
                     Err(err) => {

@@ -34,7 +34,7 @@ impl SettingsHost for ServicesHarness {
     fn on_set_theme(&mut self, _: ThemePref, _: &mut Context<Self>) {}
     fn on_set_language(&mut self, _: Lang, _: &mut Window, _: &mut Context<Self>) {}
     fn on_select_settings_section(&mut self, section: SettingsSection, cx: &mut Context<Self>) {
-        self.app.settings_section = section;
+        self.app.nav.select_settings_section(section);
         cx.notify();
     }
     fn on_close_settings(&mut self, _: &mut Context<Self>) {}
@@ -77,7 +77,7 @@ fn open_hub_settings(
         hub_version: "0.11.0".into(),
         potion_version: None,
     });
-    app.settings_section = SettingsSection::Hub;
+    app.nav.select_settings_section(SettingsSection::Hub);
     app.services.endpoint_url = Some("ws://127.0.0.1:7317/ws".into());
     app.services.hub_command = Some("bun /path/to/potion/hub/src/main.ts".into());
     init_fn(&mut app);

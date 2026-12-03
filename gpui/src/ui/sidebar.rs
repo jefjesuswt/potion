@@ -109,11 +109,11 @@ fn list<V: SidebarHost>(host: &V, state: &AppState, c: PotionColors, cx: &mut Co
     let dark = state.dark_mode;
     let ui = host.sidebar_ui();
     let query = ui.search.read(cx).value().to_string();
-    let (active_sid, draft_pid) = match &state.route {
+    let (active_sid, draft_pid) = match state.nav.route() {
         AppRoute::Chat { session_id, persona_id } => (session_id.clone(), persona_id.clone()),
         _ => (None, None),
     };
-    let active_did = match &state.route {
+    let active_did = match state.nav.route() {
         AppRoute::Debate { debate_id } => debate_id.clone(),
         _ => None,
     };

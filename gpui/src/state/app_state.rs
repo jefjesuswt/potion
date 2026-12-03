@@ -1,3 +1,4 @@
+pub use super::navigator::Navigator;
 pub use super::routes::{AppRoute, SettingsSection};
 use super::board_state::BoardState;
 use super::loose_state::LooseSessionsState;
@@ -11,7 +12,7 @@ use super::transcript::Transcript;
 use crate::client::ConnectionState;
 use crate::protocol::debate::Debate;
 use crate::protocol::models::{
-    NoticeLevel, PermissionRequest, Quota, SessionSettings, SessionState, SessionSummary,
+    NoticeLevel, PermissionRequest, Quota, SessionState, SessionSummary,
 };
 use crate::protocol::persona::{ModelOption, PersonaSummary};
 use crate::protocol::session::{SessionEvent, SessionEventEnvelope};
@@ -38,9 +39,8 @@ pub struct AppState {
     pub permissions: Vec<PermissionRequest>,
     pub debates: Vec<Debate>,
     pub quota: Option<Quota>,
-    pub route: AppRoute,
-    pub settings_open: bool,
-    pub settings_section: SettingsSection,
+    /// Route, settings overlay and new-chat draft (the only place that changes them).
+    pub nav: Navigator,
     pub panel: PanelState,
     pub board: BoardState,
     pub loose: LooseSessionsState,
@@ -49,8 +49,6 @@ pub struct AppState {
     pub questions: QuestionsState,
     pub artifacts: crate::state::artifacts_state::ArtifactsState,
     pub services: ServicesState,
-    pub draft_project_dir: Option<String>,
-    pub draft_settings: Option<SessionSettings>,
 }
 
 impl AppState {
@@ -66,9 +64,7 @@ impl AppState {
             permissions: Vec::new(),
             debates: Vec::new(),
             quota: None,
-            route: AppRoute::default(),
-            settings_open: false,
-            settings_section: SettingsSection::default(),
+            nav: Navigator::default(),
             panel: PanelState::default(),
             board: BoardState::default(),
             loose: LooseSessionsState::default(),
@@ -77,8 +73,6 @@ impl AppState {
             questions: QuestionsState::default(),
             artifacts: Default::default(),
             services: ServicesState::default(),
-            draft_project_dir: None,
-            draft_settings: None,
         }
     }
 
@@ -90,17 +84,8 @@ impl AppState {
     pub fn set_sessions(&mut self, mut list: Vec<SessionSummary>) {
         list.sort_by(|a, b| b.updated_at.cmp(&a.updated_at));
         self.sessions = list;
-        if let AppRoute::Chat {
-            session_id: None,
-            persona_id: None,
-        } = self.route
-        {
-            if let Some(first) = self.sessions.first() {
-                self.route = AppRoute::Chat {
-                    session_id: Some(first.id.clone()),
-                    persona_id: None,
-                };
-            }
+        if let Some(first) = self.sessions.first() {
+            self.nav.default_to_session(&first.id);
         }
     }
 
@@ -136,7 +121,7 @@ impl AppState {
     }
 
     pub fn active_session(&self) -> Option<&SessionSummary> {
-        match &self.route {
+        match self.nav.route() {
             AppRoute::Chat {
                 session_id: Some(id),
                 ..
@@ -146,7 +131,7 @@ impl AppState {
     }
 
     pub fn active_persona(&self) -> Option<&PersonaSummary> {
-        match &self.route {
+        match self.nav.route() {
             AppRoute::Chat {
                 session_id: Some(id),
                 ..
@@ -164,7 +149,7 @@ impl AppState {
     }
 
     pub fn active_debate(&self) -> Option<&Debate> {
-        match &self.route {
+        match self.nav.route() {
             AppRoute::Debate {
                 debate_id: Some(id),
             } => self.debates.iter().find(|d| &d.id == id),

@@ -260,7 +260,7 @@ async fn state_1_new_debate_form_validation_options_folder_and_moderator(cx: &mu
 
         // Picking a folder enables Start for decision and cards.
         view.update(cx, |v, cx| {
-            v.state.draft_project_dir = Some("/repo/demo-app".into());
+            v.state.nav.set_draft_project_dir(Some("/repo/demo-app".into()));
             cx.notify();
         });
         win.render_frame(cx);
@@ -285,7 +285,7 @@ async fn state_1_new_debate_form_validation_options_folder_and_moderator(cx: &mu
 
     let v_obs = view.clone();
     cx.wait_for(window, Duration::from_secs(2), move |_, cx| {
-        matches!(v_obs.read(cx).state.route, AppRoute::Debate { debate_id: Some(ref id) } if id == "deb-started")
+        matches!(v_obs.read(cx).state.nav.route(), AppRoute::Debate { debate_id: Some(id) } if id == "deb-started")
     })
     .await;
 
@@ -361,7 +361,7 @@ async fn state_2_and_9_running_banner_legacy_free_and_close_without_result(cx: &
     let (window, view, shared, _task) = open_shell(cx, data).await;
 
     view.update(cx, |v, cx| {
-        v.state.route = AppRoute::Debate { debate_id: Some("deb-run".into()) };
+        v.state.nav.navigate(AppRoute::Debate { debate_id: Some("deb-run".into()) });
         cx.notify();
     });
 
@@ -392,7 +392,7 @@ async fn state_2_and_9_running_banner_legacy_free_and_close_without_result(cx: &
 
     // Legacy free debate shows "Free discussion" and no outcome card.
     view.update(cx, |v, cx| {
-        v.state.route = AppRoute::Debate { debate_id: Some("deb-free".into()) };
+        v.state.nav.navigate(AppRoute::Debate { debate_id: Some("deb-free".into()) });
         cx.notify();
     });
     cx.update_window(window, |_, win, cx| {
@@ -430,7 +430,7 @@ async fn state_3_drafting_shows_moderator_writing_mascot(cx: &mut TestAppContext
     .await;
 
     view.update(cx, |v, cx| {
-        v.state.route = AppRoute::Debate { debate_id: Some("deb-draft".into()) };
+        v.state.nav.navigate(AppRoute::Debate { debate_id: Some("deb-draft".into()) });
         cx.notify();
     });
 
@@ -464,7 +464,7 @@ async fn state_4_proposed_renders_all_four_kinds_buttons_and_sidebar_pill(cx: &m
         ("debate-risks-1", "Overwriting an existing decision file"),
     ] {
         view.update(cx, |v, cx| {
-            v.state.route = AppRoute::Debate { debate_id: Some(id.into()) };
+            v.state.nav.navigate(AppRoute::Debate { debate_id: Some(id.into()) });
             cx.notify();
         });
         cx.update_window(window, |_, win, cx| {
@@ -500,7 +500,7 @@ async fn state_5_edit_saves_via_update_and_displays_hub_validation_error(cx: &mu
     let (window, view, shared, _task) = open_shell(cx, data).await;
 
     view.update(cx, |v, cx| {
-        v.state.route = AppRoute::Debate { debate_id: Some("debate-decision-1".into()) };
+        v.state.nav.navigate(AppRoute::Debate { debate_id: Some("debate-decision-1".into()) });
         cx.notify();
     });
 
@@ -591,7 +591,7 @@ async fn state_6_approved_shows_applied_variants_and_board_link(cx: &mut TestApp
         ("debate-cards-1", "3 cards added to Backlog"),
     ] {
         view.update(cx, |v, cx| {
-            v.state.route = AppRoute::Debate { debate_id: Some(id.into()) };
+            v.state.nav.navigate(AppRoute::Debate { debate_id: Some(id.into()) });
             cx.notify();
         });
         cx.update_window(window, |_, win, cx| {
@@ -611,7 +611,7 @@ async fn state_6_approved_shows_applied_variants_and_board_link(cx: &mut TestApp
     })
     .unwrap();
     cx.run_until_parked();
-    view.read_with(cx, |v, _| assert_eq!(v.state.route, AppRoute::Board));
+    view.read_with(cx, |v, _| assert_eq!(*v.state.nav.route(), AppRoute::Board));
 }
 
 #[gpui_kit::test]
@@ -652,7 +652,7 @@ async fn state_7_and_8_discarded_and_failed_support_raw_toggle_and_redraft(cx: &
 
     // State 7: Discard -> Discarded + Draft again -> Drafting.
     view.update(cx, |v, cx| {
-        v.state.route = AppRoute::Debate { debate_id: Some("debate-choose-1".into()) };
+        v.state.nav.navigate(AppRoute::Debate { debate_id: Some("debate-choose-1".into()) });
         cx.notify();
     });
     cx.update_window(window, |_, win, cx| {
@@ -680,7 +680,7 @@ async fn state_7_and_8_discarded_and_failed_support_raw_toggle_and_redraft(cx: &
 
     // State 8: Failed -> collapsed raw output, toggle expands, Draft again calls redraft.
     view.update(cx, |v, cx| {
-        v.state.route = AppRoute::Debate { debate_id: Some("debate-risks-1".into()) };
+        v.state.nav.navigate(AppRoute::Debate { debate_id: Some("debate-risks-1".into()) });
         cx.notify();
     });
     cx.update_window(window, |_, win, cx| {
@@ -792,7 +792,7 @@ async fn new_debate_from_the_plus_menu_is_not_swallowed_by_the_row_below(cx: &mu
     )
     .await;
     view.update(cx, |v, cx| {
-        v.state.route = AppRoute::Debate { debate_id: Some("deb-open".into()) };
+        v.state.nav.navigate(AppRoute::Debate { debate_id: Some("deb-open".into()) });
         cx.notify();
     });
     cx.update_window(window, |_, win, cx| {
