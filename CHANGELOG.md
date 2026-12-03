@@ -9,6 +9,8 @@ Todos los cambios que notan los usuarios de Potion. Formato [Keep a Changelog](h
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-03
+
 ### Added
 - **Rutinas v2 (Android).** La misma tarjeta que en escritorio, en una columna en el móvil: Schedule en palabras con su cron, zona y próxima corrida («Next tomorrow at 03:30 · your time»), Trigger, Does, comandos permitidos y las 10 últimas corridas. Editor por secciones en una hoja (Basics, Schedule con Daily, Weekly, Interval, Cron y Once, What it does, Access, Missed runs y Result), sin interruptor de activa (se pausa desde la tarjeta) y con el error del hub junto a Save. El historial sale justo debajo de su tarjeta, con disparador y duración. Interruptor `PotionSwitch` con los colores del tema.
 - **Rutinas v2 (escritorio).** Tarjeta nueva: persona, Schedule en palabras con su cron y zona, Trigger, Does, Can run without asking y las últimas 10 corridas. La pastilla de estado solo sale si hace falta. Editor por secciones (Basics, Schedule con Daily, Weekly, Interval, Cron y Once, What it does, Access con comandos, Missed runs y Result) e historial con duración y resumen.
