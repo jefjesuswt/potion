@@ -1,9 +1,10 @@
 import type { SessionEvent, SessionSettings } from "../protocol/index.ts";
 import { parseJsonLine } from "../shared/read-lines.ts";
+import type { LineProcess } from "../shared/run-command.ts";
 import type { AgentSession, RuntimeCallbacks } from "./agent-runtime.ts";
 
 /** El proceso de un turno: sus líneas de salida (NDJSON), su código de salida, su stderr y cómo matarlo. */
-export type TurnProcess = { lines: AsyncIterable<string>; exited: Promise<number>; stderr: Promise<string>; kill(): void };
+export type TurnProcess = LineProcess;
 
 export type TurnMapped = { type: "event"; event: SessionEvent } | { type: "runtime_session_id"; id: string };
 

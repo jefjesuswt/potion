@@ -1,7 +1,7 @@
 import type { ModelOption, RuntimeUsage, SessionSettings, SlashCommand } from "../../protocol/index.ts";
 import { opencodeMajor } from "./opencode-version.ts";
 import { opencodeSources, parseSlash, scanCommands } from "../slash-commands.ts";
-import { readLines } from "../../shared/read-lines.ts";
+import { spawnAndWait, spawnLines } from "../../shared/run-command.ts";
 import type { AgentRuntime, AgentSession, RuntimeCallbacks, RuntimeStartSpec } from "../agent-runtime.ts";
 import { createTurnSession, type TurnProcess } from "../process-turn-session.ts";
 import { OpencodeEventMapper, type OpencodeLine } from "./opencode-event-mapper.ts";
@@ -32,9 +32,9 @@ export class OpencodeRuntime implements AgentRuntime {
   private readonly cli: RunOpencode;
 
   constructor(opts: OpencodeRuntimeOptions) {
-    this.spawn = opts.spawn ?? bunSpawn(opts.executable);
+    this.spawn = opts.spawn ?? ((args, cwd, stdin) => spawnLines([opts.executable, ...args], { cwd, stdin }));
     this.major = opts.major ?? (opts.spawn ? 1 : opencodeMajor(opts.executable));
-    this.cli = opts.cli ?? ((args) => new Response(Bun.spawn([opts.executable, ...args], { stdout: "pipe", stderr: "ignore" }).stdout).text());
+    this.cli = opts.cli ?? (async (args) => (await spawnAndWait([opts.executable, ...args])).out);
   }
 
   /**
@@ -123,19 +123,6 @@ export function settingsArgs(settings: SessionSettings, personaAgent?: string, m
     ...(agent ? ["--agent", agent] : []),
     ...(settings.permissionMode === "auto" ? ["--auto"] : []),
   ];
-}
-
-/** Lanzador real con Bun.spawn: lee stdout línea a línea. */
-function bunSpawn(executable: string): SpawnOpencode {
-  return (args, cwd, stdin) => {
-    const proc = Bun.spawn([executable, ...args], { cwd, stdout: "pipe", stderr: "pipe", stdin: new Blob([stdin]) });
-    return {
-      lines: readLines(proc.stdout),
-      exited: proc.exited,
-      stderr: new Response(proc.stderr).text(),
-      kill: () => proc.kill(),
-    };
-  };
 }
 
 /** El título de una sesión en `opencode session list --format json`; el de por defecto ("New session - …") no cuenta. */

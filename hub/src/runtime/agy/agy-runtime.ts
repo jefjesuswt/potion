@@ -1,6 +1,6 @@
 import type { ModelOption, SlashCommand } from "../../protocol/index.ts";
 import { agySources, scanCommands } from "../slash-commands.ts";
-import { readLines } from "../../shared/read-lines.ts";
+import { spawnAndWait, spawnLines } from "../../shared/run-command.ts";
 import type { AgentRuntime, AgentSession, RuntimeCallbacks, RuntimeStartSpec } from "../agent-runtime.ts";
 import { createTurnSession, type TurnProcess } from "../process-turn-session.ts";
 import { AgyEventMapper, type AgyLine } from "./agy-event-mapper.ts";
@@ -24,8 +24,8 @@ export class AgyRuntime implements AgentRuntime {
   private readonly cli: RunAgy;
 
   constructor(opts: AgyRuntimeOptions) {
-    this.spawn = opts.spawn ?? bunSpawn(opts.executable);
-    this.cli = opts.cli ?? ((args) => new Response(Bun.spawn([opts.executable, ...args], { stdout: "pipe", stderr: "ignore" }).stdout).text());
+    this.spawn = opts.spawn ?? ((args, cwd) => spawnLines([opts.executable, ...args], { cwd }));
+    this.cli = opts.cli ?? (async (args) => (await spawnAndWait([opts.executable, ...args])).out);
   }
 
   async listModels(): Promise<ModelOption[]> {
@@ -65,16 +65,4 @@ export class AgyRuntime implements AgentRuntime {
       cb,
     );
   }
-}
-
-function bunSpawn(executable: string): SpawnAgy {
-  return (args, cwd) => {
-    const proc = Bun.spawn([executable, ...args], { cwd, stdout: "pipe", stderr: "pipe", stdin: "ignore" });
-    return {
-      lines: readLines(proc.stdout),
-      exited: proc.exited,
-      stderr: new Response(proc.stderr).text(),
-      kill: () => proc.kill(),
-    };
-  };
 }
