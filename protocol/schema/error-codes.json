@@ -1,5 +1,5 @@
 {
-  "protocolVersion": "0.31.0",
+  "protocolVersion": "0.32.0",
   "schema": {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "type": "string",
@@ -23,6 +23,8 @@
       "forbidden",
       "memory_full",
       "unavailable",
+      "node_offline",
+      "node_timeout",
       "transition",
       "needs_pass",
       "needs_human",

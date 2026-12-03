@@ -94,3 +94,21 @@ Lo que cambia en el diseño:
 - **Pendiente para las pantallas:**
   - una sesión cuya carpeta ya no existe se puede leer pero no continuar (el hub responde «Project folder not found»): mostrarla como «folder missing»;
   - una sesión hija de opencode (subagente, «Task (from the session…)») no respondió al copiarla: ocultar las hijas o avisar.
+
+## Fase 2: diseño (2026-12-01)
+- **El nodo es un hub completo** (`createHub`) que escucha solo en 127.0.0.1 y abre él la conexión al principal por `/node`. Lo que el principal le pide (`node.call`) lo despacha con su propio `Router`: no hay handlers duplicados.
+  - El nodo solo acepta tipos de una lista blanca: sesiones sueltas, sesión, `fs.*`, permisos y preguntas. Personas, tablero, rutinas, GitHub y terminal no entran en la fase 2.
+- **Emparejar:**
+  - «Pair a machine» en el cliente pide un PIN de nodo, con un almacén distinto del de dispositivos.
+  - En la laptop se ejecuta `potion-hub node pair <ws://PC/ws> <PIN> --name laptop`. Eso guarda `node.json` (id y token propio) y desde entonces el hub arranca en modo nodo.
+  - El principal guarda solo el hash del token. `node.remove` lo revoca.
+- **Reenvío:**
+  - Las peticiones con `nodeId` (`loose.*`, `session.start` y `fs.*`) van a ese nodo.
+  - Las de una sesión (`send`, `interrupt`, `stop`, `configure`, `changes`, `diff`) van al nodo si el registro de esa sesión tiene `nodeId`.
+  - `permission.respond` va al nodo que pidió el permiso.
+- **Espejo:**
+  - Las sesiones de un nodo tienen un registro espejo en el principal, con el mismo id y `node_id`.
+  - El principal graba sus eventos en su propio registro. Así el historial y el replay funcionan con el nodo apagado, y escribir entonces da `node_offline`.
+  - La cola y los límites de `SessionService` ignoran los espejos.
+- **Presencia:** latido cada 15 s; sin latido en 45 s, el nodo pasa a offline. `nodes.changed` avisa a los clientes, que cruzan `nodeId` con `nodes.list` para pintar «offline».
+- Tarea del hub: `docs/paridad/tarea-27-nodos-hub.md`.

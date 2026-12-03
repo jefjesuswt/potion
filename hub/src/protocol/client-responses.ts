@@ -9,6 +9,7 @@ import { BackgroundTask, TaskOutput, TerminalInfo } from "./terminal.ts";
 import { BrowserResponses } from "./browser.ts";
 import { SearchResponses } from "./search.ts";
 import { LooseResponses } from "./loose.ts";
+import { NodeResponses } from "./nodes.ts";
 import { EvalResult } from "./eval.ts";
 import { Routine, RoutineRun } from "./routine.ts";
 import { MemoryProposal } from "./memory.ts";
@@ -98,6 +99,7 @@ export const ClientResponses = {
   ...BrowserResponses,
   ...SearchResponses,
   ...LooseResponses,
+  ...NodeResponses,
 } as const satisfies Record<ClientMessageType, z.ZodType>;
 
 export type ClientResponse<T extends ClientMessageType> = z.infer<(typeof ClientResponses)[T]>;

@@ -19,6 +19,8 @@ export const LooseSession = z.object({
   canFork: z.boolean(),
   /** true cuando el runtime indica que la conversación sigue activa (agy: not_fully_idle). */
   inUse: z.boolean().optional(),
+  /** Nodo al que pertenece la sesión; ausente = máquina del principal. */
+  nodeId: z.string().optional(),
 });
 export type LooseSession = z.infer<typeof LooseSession>;
 
@@ -48,6 +50,8 @@ export const LooseRuntimeInfo = z.object({
   canFork: z.boolean(),
   /** Carpetas o archivos que se miran al listar. */
   searched: z.array(z.string()),
+  /** Nodo donde está instalado este runtime; ausente = máquina del principal. */
+  nodeId: z.string().optional(),
 });
 export type LooseRuntimeInfo = z.infer<typeof LooseRuntimeInfo>;
 
@@ -57,22 +61,25 @@ export type LooseContinueMode = z.infer<typeof LooseContinueMode>;
 /** Peticiones del cliente para sesiones sueltas (docs/decisions/0046). */
 export const LooseMessages = {
   /** Runtimes instalados (para filtros, «New session» y el estado vacío). */
-  "loose.runtimes": z.object({}),
+  "loose.runtimes": z.object({ nodeId: z.string().min(1).optional() }),
   "loose.list": z.object({
     runtime: LooseRuntime.optional(),
     limit: z.number().int().positive().max(500).optional(),
+    nodeId: z.string().min(1).optional(),
   }),
   "loose.history": z.object({
     runtime: LooseRuntime,
     id: z.string().min(1),
     limit: z.number().int().positive().max(1000).optional(),
     offset: z.number().int().nonnegative().optional(),
+    nodeId: z.string().min(1).optional(),
   }),
   "loose.continue": z.object({
     runtime: LooseRuntime,
     id: z.string().min(1),
     mode: LooseContinueMode,
     text: z.string().optional(),
+    nodeId: z.string().min(1).optional(),
   }),
 } as const;
 

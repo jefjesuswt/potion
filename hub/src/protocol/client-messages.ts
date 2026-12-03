@@ -13,6 +13,7 @@ import { PlanMessages } from "./plan.ts";
 import { QuestionMessages } from "./questions.ts";
 import { SearchMessages } from "./search.ts";
 import { LooseMessages } from "./loose.ts";
+import { NodeMessages } from "./nodes.ts";
 
 /** Mensajes app → hub. Cada uno va en un sobre `{ type, id, payload }` y se responde con `ack` o `error`. */
 export const ClientMessages = {
@@ -27,6 +28,8 @@ export const ClientMessages = {
     projectDir: z.string().optional(),
     title: z.string().optional(),
     text: z.string().optional(),
+    /** Nodo donde arrancar la sesión; ausente = máquina del principal. */
+    nodeId: z.string().min(1).optional(),
     /** Lo que no se indique sale de la persona. */
     ...SessionSettings.partial().shape,
   }),
@@ -37,7 +40,7 @@ export const ClientMessages = {
   /** Lo usado con un runtime sin cuota propia (opencode) en las últimas 5 h y 7 días. */
   "runtime.usage": z.object({ runtime: z.string() }),
   /** Comandos de barra del runtime en esa carpeta, para el autocompletado del chat. */
-  "runtime.commands": z.object({ runtime: z.string(), projectDir: z.string() }),
+  "runtime.commands": z.object({ runtime: z.string(), projectDir: z.string(), nodeId: z.string().min(1).optional() }),
   "session.send": z.object({
     sessionId: z.string(),
     text: z.string().min(1),
@@ -72,12 +75,12 @@ export const ClientMessages = {
     remember: z.boolean().optional(),
   }),
   /** Carpetas de un directorio del equipo del hub (por defecto, el home), para elegir el entorno. */
-  "fs.list": z.object({ path: z.string().optional(), showHidden: z.boolean().optional() }),
+  "fs.list": z.object({ path: z.string().optional(), showHidden: z.boolean().optional(), nodeId: z.string().min(1).optional() }),
   /** Repos de tu cuenta de GitHub (vía `gh`). */
   /** Archivos de un proyecto (relativos) que encajan con `query`, para referenciarlos con @. */
   /** Qué tiene el repo para verificarse (harness, linter, tests, feature maps, CI). */
-  "fs.health": z.object({ dir: z.string() }),
-  "fs.files": z.object({ dir: z.string(), query: z.string().default(""), limit: z.number().int().min(1).max(200).default(30) }),
+  "fs.health": z.object({ dir: z.string(), nodeId: z.string().min(1).optional() }),
+  "fs.files": z.object({ dir: z.string(), query: z.string().default(""), limit: z.number().int().min(1).max(200).default(30), nodeId: z.string().min(1).optional() }),
   "github.repos": z.object({}),
   /** Clona un repo (`dueño/nombre`) dentro de `parentDir`; si ya estaba clonado, lo reutiliza. */
   "github.clone": z.object({ repo: z.string(), parentDir: z.string() }),
@@ -131,6 +134,7 @@ export const ClientMessages = {
   ...BrowserMessages,
   ...SearchMessages,
   ...LooseMessages,
+  ...NodeMessages,
 } as const;
 
 export type ClientMessageType = keyof typeof ClientMessages;

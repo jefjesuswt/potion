@@ -24,11 +24,13 @@ export class SessionAccess {
   }
 
   /**
-   * Tú puedes controlar cualquier sesión. Una sesión (el coordinador) solo controla a sus hijas:
-   * así un agente nunca puede dirigir tus sesiones ni las de otro coordinador.
+   * Tú puedes controlar cualquier sesión local. Una sesión (el coordinador) solo controla a sus hijas:
+   * así un agente nunca puede dirigir tus sesiones ni las de otro coordinador. Los espejos de sesiones
+   * de un nodo los gestiona su nodo.
    */
   controllable(sessionId: string, actor: Actor): SessionRecord {
     const record = this.record(sessionId);
+    if (record.nodeId) throw new SessionError("invalid", "Remote sessions are managed by their node.");
     if (actor.kind === "session" && record.parentSessionId !== actor.sessionId) {
       throw new SessionError("forbidden", "A session can only control the sessions it started.");
     }

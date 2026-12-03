@@ -22,6 +22,7 @@ export type HubEvents = {
   "memory.proposal.changed": HubPayload<"memory.proposal.changed">;
   "plan.changed": HubPayload<"plan.changed">;
   "questions.changed": HubPayload<"questions.changed">;
+  "nodes.changed": HubPayload<"nodes.changed">;
   "browser.changed": HubPayload<"browser.changed">;
   "browser.frame": HubPayload<"browser.frame">;
   "artifact.changed": HubPayload<"artifact.changed">;

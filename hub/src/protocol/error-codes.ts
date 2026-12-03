@@ -27,6 +27,9 @@ export const ErrorCode = z.enum([
   "memory_full",
   /** Una herramienta externa no está disponible o falló (p. ej. `gh` sin sesión). */
   "unavailable",
+  // Nodos (0046)
+  "node_offline",
+  "node_timeout",
   // Guardrails del tablero
   "transition",
   "needs_pass",

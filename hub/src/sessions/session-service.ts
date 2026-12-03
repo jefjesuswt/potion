@@ -216,7 +216,7 @@ export class SessionService {
         return;
       }
       const record = this.d.sessions.get(next.sessionId);
-      if (!record || record.state !== "queued") continue;
+      if (!record || record.state !== "queued" || record.nodeId) continue;
       try {
         const persona = this.access.persona(record.personaId);
         this.d.status.signal(record.id, "dequeued");
@@ -285,7 +285,7 @@ export class SessionService {
     for (const [id, session] of this.live) {
       if (runtime !== undefined && session.runtime !== runtime) continue;
       const record = this.d.sessions.get(id);
-      if (record?.state === "idle" && (!oldest || record.updatedAt < oldest.updatedAt)) oldest = record;
+      if (record && !record.nodeId && record.state === "idle" && (!oldest || record.updatedAt < oldest.updatedAt)) oldest = record;
     }
     if (!oldest) return false;
     this.stop(oldest.id, { drain: false });

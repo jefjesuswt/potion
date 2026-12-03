@@ -4,6 +4,7 @@ import type { Cdp } from "./browser/cdp-client.ts";
 import type { LaunchChromium } from "./browser/chromium-process.ts";
 import type { Spawn } from "./gates/gate-runner.ts";
 import type { LooseSource } from "./loose/loose-source.ts";
+import type { NodeConfig } from "./nodes/node-pairing.ts";
 import type { PlanFiles } from "./plans/plan-files.ts";
 import type { LooseRuntime } from "./protocol/index.ts";
 import type { PushDetail } from "./push/push-dispatcher.ts";
@@ -28,6 +29,20 @@ export type SearchOptions = {
   run?: AsyncRunCommand;
   which?: (bin: string) => string | null;
   warn?: (message: string) => void;
+};
+
+export type NodeLinkTimings = {
+  heartbeatMs?: number;
+  initialReconnectMs?: number;
+  maxReconnectMs?: number;
+};
+
+export type NodeChannelTimings = {
+  helloTimeoutMs?: number;
+  offlineAfterMs?: number;
+  heartbeatCheckMs?: number;
+  callTimeoutMs?: number;
+  fanoutTimeoutMs?: number;
 };
 
 export type HubOptions = {
@@ -76,6 +91,12 @@ export type HubOptions = {
   browser?: { launch: LaunchChromium; connect: (port: number) => Promise<Cdp>; screenshot?: Screenshot };
   /** Configuración y dependencias inyectables de búsqueda web (SearXNG local). */
   search?: SearchOptions;
+  /** Modo nodo explícito (si se omite, se detecta `$home/node.json` automáticamente). */
+  node?: NodeConfig & NodeLinkTimings;
+  /** Plazos ajustables del NodeLink en tests cuando se usa `$home/node.json`. */
+  nodeTimings?: NodeLinkTimings;
+  /** Plazos ajustables del canal `/node` y reenvío en el principal (tests). */
+  nodes?: NodeChannelTimings;
   /** Cierre limpio invocado por `hub.shutdown` (en producción, el mismo camino que SIGTERM). */
   onShutdown?: () => void | Promise<void>;
 };

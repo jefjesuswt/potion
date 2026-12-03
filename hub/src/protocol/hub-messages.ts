@@ -10,6 +10,7 @@ import { Routine } from "./routine.ts";
 import { MemoryProposal } from "./memory.ts";
 import { PlanReview } from "./plan.ts";
 import { QuestionSet } from "./questions.ts";
+import { NodeSummary } from "./nodes.ts";
 
 export const PersonaSummary = z.object({
   id: z.string(),
@@ -37,6 +38,8 @@ export const SessionSummary = SessionSettings.extend({
   kind: SessionKind.optional(),
   /** Runtime de la sesión ("claude", "opencode", "agy"). */
   runtime: z.string().optional(),
+  /** Nodo en el que corre la sesión; ausente = máquina del hub principal. */
+  nodeId: z.string().optional(),
   projectDir: z.string(),
   title: z.string(),
   state: SessionState,
@@ -130,6 +133,8 @@ export const HubMessages = {
   "plan.changed": PlanReview,
   /** Un set de preguntas del agente se abrió, se respondió o caducó (docs/features/clarify.md). */
   "questions.changed": QuestionSet,
+  /** La lista de nodos cambió (emparejado, conectado, desconectado o borrado). */
+  "nodes.changed": z.array(NodeSummary),
   notice: z.object({ level: z.enum(["info", "warning", "error"]), message: z.string() }),
   ...BrowserEvents,
 } as const;

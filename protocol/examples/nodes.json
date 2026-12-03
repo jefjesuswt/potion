@@ -1,0 +1,18 @@
+[
+  {
+    "id": "node-laptop-1",
+    "name": "laptop",
+    "online": true,
+    "lastSeenAt": 1795351200000,
+    "version": "0.1.0",
+    "runtimes": ["claude", "opencode", "agy"]
+  },
+  {
+    "id": "node-mini-2",
+    "name": "mac-mini",
+    "online": false,
+    "lastSeenAt": 1795348200000,
+    "version": "0.1.0",
+    "runtimes": ["claude"]
+  }
+]
