@@ -1,5 +1,5 @@
 use super::memory::{is_memory_full_error, MemoryHost};
-use super::phase4_inputs::{read_textarea, write_textarea, Phase4Inputs};
+use super::inputs::{read_textarea, write_textarea, KnowledgeInputs, PairingInputs};
 use super::settings::{render_settings_area, AppearanceHost, SettingsHost};
 use super::settings_knowledge::KnowledgeHost;
 use super::settings_pairing::PairingHost;
@@ -18,7 +18,8 @@ use gpui_kit::{
 
 struct KnowledgeHarness {
     app: AppState,
-    inputs: Phase4Inputs,
+    inputs: KnowledgeInputs,
+    pairing: PairingInputs,
     saved_memory: Vec<(String, String)>,
     fail_full_on_approve: bool,
 }
@@ -33,7 +34,7 @@ impl MemoryHost for KnowledgeHarness {
         cx: &mut Context<Self>,
     ) {
         if decision == MemoryProposalDecision::Approve && self.fail_full_on_approve {
-            if let Some(p) = self.app.phase4.memory_proposals.iter().find(|p| p.id == proposal_id) {
+            if let Some(p) = self.app.knowledge.proposals.iter().find(|p| p.id == proposal_id) {
                 let pid = p.persona_id.clone();
                 let name = self
                     .app
@@ -42,16 +43,16 @@ impl MemoryHost for KnowledgeHarness {
                     .find(|x| x.id == pid)
                     .map(|x| x.name.clone())
                     .unwrap_or_else(|| pid.clone());
-                self.app.phase4.memory_error = Some(fill(
+                self.app.knowledge.proposals_error = Some(fill(
                     tr("MEMORY.md of {} is full: trim it above first"),
                     &[&name],
                 ));
-                self.app.phase4.knowledge_expanded = Some(pid);
+                self.app.knowledge.expanded = Some(pid);
                 cx.notify();
                 return;
             }
         }
-        self.app.phase4.remove_proposal(&proposal_id);
+        self.app.knowledge.remove_proposal(&proposal_id);
         cx.notify();
     }
 }
@@ -71,18 +72,18 @@ impl SettingsHost for KnowledgeHarness {
 }
 
 impl KnowledgeHost for KnowledgeHarness {
-    fn knowledge_inputs(&self) -> &Phase4Inputs {
+    fn knowledge_inputs(&self) -> &KnowledgeInputs {
         &self.inputs
     }
     fn on_save_user(&mut self, _: &mut Window, _: &mut Context<Self>) {}
     fn on_toggle_persona_memory(&mut self, persona_id: String, window: &mut Window, cx: &mut Context<Self>) {
-        if self.app.phase4.knowledge_expanded.as_deref() == Some(persona_id.as_str()) {
-            self.app.phase4.knowledge_expanded = None;
-            self.app.phase4.knowledge_memory_error = None;
+        if self.app.knowledge.expanded.as_deref() == Some(persona_id.as_str()) {
+            self.app.knowledge.expanded = None;
+            self.app.knowledge.memory_error = None;
         } else {
-            self.app.phase4.knowledge_expanded = Some(persona_id.clone());
-            self.app.phase4.knowledge_memory_error = None;
-            if let Some(prof) = self.app.phase4.persona_profiles.get(&persona_id) {
+            self.app.knowledge.expanded = Some(persona_id.clone());
+            self.app.knowledge.memory_error = None;
+            if let Some(prof) = self.app.knowledge.profiles.get(&persona_id) {
                 write_textarea(&self.inputs.knowledge_memory, prof.memory.clone(), window, cx);
             }
         }
@@ -91,15 +92,15 @@ impl KnowledgeHost for KnowledgeHarness {
     fn on_save_persona_memory(&mut self, persona_id: String, _: &mut Window, cx: &mut Context<Self>) {
         let memory = read_textarea(&self.inputs.knowledge_memory, cx);
         if memory.chars().count() > MEMORY_MAX {
-            self.app.phase4.knowledge_memory_error = Some(fill(
+            self.app.knowledge.memory_error = Some(fill(
                 tr("MEMORY.md exceeds {} characters. Trim it before saving."),
                 &[&MEMORY_MAX.to_string()],
             ));
             cx.notify();
             return;
         }
-        self.app.phase4.knowledge_memory_error = None;
-        if let Some(prof) = self.app.phase4.persona_profiles.get_mut(&persona_id) {
+        self.app.knowledge.memory_error = None;
+        if let Some(prof) = self.app.knowledge.profiles.get_mut(&persona_id) {
             prof.memory = memory.clone();
         }
         self.saved_memory.push((persona_id, memory));
@@ -108,8 +109,8 @@ impl KnowledgeHost for KnowledgeHarness {
 }
 
 impl PairingHost for KnowledgeHarness {
-    fn pairing_inputs(&self) -> &Phase4Inputs {
-        &self.inputs
+    fn pairing_inputs(&self) -> &PairingInputs {
+        &self.pairing
     }
     fn on_refresh_pairing(&mut self, _: &mut Context<Self>) {}
     fn on_pair(&mut self, _: &mut Window, _: &mut Context<Self>) {}
@@ -186,10 +187,12 @@ fn open_knowledge(
         };
         gpui_kit::open_window(tall, cx, move |window, cx| {
             cx.new(|cx| {
-                let inputs = Phase4Inputs::new(window, cx);
+                let inputs = KnowledgeInputs::new(window, cx);
+                let pairing = PairingInputs::new(window, cx);
                 KnowledgeHarness {
                     app,
                     inputs,
+                    pairing,
                     saved_memory: Vec::new(),
                     fail_full_on_approve: false,
                 }
@@ -230,8 +233,8 @@ fn settings_sections_and_nav_menu_match_knowledge_contract() {
 fn knowledge_shows_about_you_personas_and_empty_proposals(cx: &mut TestAppContext) {
     let (w, view) = open_knowledge(cx, |app| {
         app.personas = vec![persona_summary("ada", "Ada"), persona_summary("kai", "Kai")];
-        app.phase4
-            .persona_profiles
+        app.knowledge
+            .profiles
             .insert("kai".into(), persona_profile("kai", "Kai", &"- note\n".repeat(300)));
     });
 
@@ -294,7 +297,7 @@ fn knowledge_shows_collapsed_memory_bar_from_persona_summary_without_profile(cx:
 fn knowledge_compaction_proposal_warns_and_lists_replaced_lines(cx: &mut TestAppContext) {
     let (w, _) = open_knowledge(cx, |app| {
         app.personas = vec![persona_summary("kai", "Kai")];
-        app.phase4.upsert_proposal(MemoryProposal {
+        app.knowledge.upsert_proposal(MemoryProposal {
             id: "mp-plain".into(),
             persona_id: "kai".into(),
             session_id: "s1".into(),
@@ -305,7 +308,7 @@ fn knowledge_compaction_proposal_warns_and_lists_replaced_lines(cx: &mut TestApp
             resolved_at: None,
             replaces: Vec::new(),
         });
-        app.phase4.upsert_proposal(MemoryProposal {
+        app.knowledge.upsert_proposal(MemoryProposal {
             id: "mp-compact".into(),
             persona_id: "kai".into(),
             session_id: "s1".into(),
@@ -333,7 +336,7 @@ fn knowledge_compaction_proposal_warns_and_lists_replaced_lines(cx: &mut TestApp
 fn knowledge_shows_pending_proposal_and_expands_persona_when_full(cx: &mut TestAppContext) {
     let (w, view) = open_knowledge(cx, |app| {
         app.personas = vec![persona_summary("kai", "Kai")];
-        app.phase4.upsert_proposal(MemoryProposal {
+        app.knowledge.upsert_proposal(MemoryProposal {
             id: "mp-1".into(),
             persona_id: "kai".into(),
             session_id: "s1".into(),

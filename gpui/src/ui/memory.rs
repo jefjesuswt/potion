@@ -37,7 +37,7 @@ pub fn render_proposals_section<V: MemoryHost>(
     cx: &mut Context<V>,
 ) -> impl IntoElement {
     let c = theme_colors(state.dark_mode);
-    let pending: Vec<&MemoryProposal> = state.phase4.pending_proposals().collect();
+    let pending: Vec<&MemoryProposal> = state.knowledge.pending_proposals().collect();
 
     let body: AnyElement = if pending.is_empty() {
         div()
@@ -81,7 +81,7 @@ pub fn render_proposals_section<V: MemoryHost>(
             card(c.surface, 20.0, 16.0, false, c)
                 .py(px(4.0))
                 .gap(px(8.0))
-                .children(state.phase4.memory_error.as_ref().map(|error| {
+                .children(state.knowledge.proposals_error.as_ref().map(|error| {
                     div().pt(px(8.0)).child(
                         Label::new(error.clone())
                             .id("memory_proposals_error")

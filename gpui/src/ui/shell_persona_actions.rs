@@ -1,8 +1,7 @@
 use crate::protocol::eval::EvalResult;
 use crate::protocol::persona::{PersonaProfile, PersonaSummary};
 use crate::protocol::requests::{EvalsListPayload, PersonaIdPayload, PersonaSavePayload};
-use crate::protocol::routine::Routine;
-use crate::ui::phase4_helpers::{apply_profile_inputs, fill_persona_inputs, new_persona_draft};
+use crate::ui::persona_draft::{apply_profile_inputs, fill_persona_inputs, new_persona_draft};
 use crate::ui::personas::{render_personas_area, PersonasHost};
 use crate::ui::routines::render_routines_area;
 use crate::ui::shell::ShellView;
@@ -12,23 +11,23 @@ use gpui_kit::{Context, IntoElement, Window};
 use std::sync::Arc;
 
 impl PersonasHost for ShellView {
-    fn persona_inputs(&self) -> &crate::ui::phase4_inputs::Phase4Inputs {
-        &self.phase4_inputs
+    fn persona_inputs(&self) -> &crate::ui::inputs::PersonaInputs {
+        &self.persona_inputs
     }
 
     fn on_new_persona(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let profile = new_persona_draft(&self.state);
-        fill_persona_inputs(&self.phase4_inputs, &profile, window, cx);
-        self.state.phase4.creating_persona = true;
-        self.state.phase4.clear_evals();
-        self.state.phase4.editing_persona = Some(profile);
+        fill_persona_inputs(&self.persona_inputs, &profile, window, cx);
+        self.state.persona_editor.creating = true;
+        self.state.persona_editor.clear_evals();
+        self.state.persona_editor.editing = Some(profile);
         cx.notify();
     }
 
     fn on_edit_persona(&mut self, persona_id: String, cx: &mut Context<Self>) {
-        self.state.phase4.creating_persona = false;
-        self.state.phase4.editing_persona = None;
-        self.state.phase4.begin_evals();
+        self.state.persona_editor.creating = false;
+        self.state.persona_editor.editing = None;
+        self.state.persona_editor.begin_evals();
         cx.notify();
         let client = Arc::clone(&self.client);
         cx.spawn(async move |this, cx| {
@@ -50,14 +49,14 @@ impl PersonasHost for ShellView {
                 .await;
             let _ = this.update_in(cx, |view, window, cx| {
                 if let Ok(profile) = profile {
-                    fill_persona_inputs(&view.phase4_inputs, &profile, window, cx);
-                    view.state.phase4.editing_persona = Some(profile);
+                    fill_persona_inputs(&view.persona_inputs, &profile, window, cx);
+                    view.state.persona_editor.editing = Some(profile);
                 }
                 match evals {
-                    Ok(list) => view.state.phase4.set_evals(list),
+                    Ok(list) => view.state.persona_editor.set_evals(list),
                     Err(_) => view
                         .state
-                        .phase4
+                        .persona_editor
                         .fail_evals("Couldn't load evals.".to_string()),
                 }
                 cx.notify();
@@ -67,23 +66,23 @@ impl PersonasHost for ShellView {
     }
 
     fn on_change_persona(&mut self, change: crate::ui::persona_change::PersonaChange, cx: &mut Context<Self>) {
-        crate::ui::persona_change::apply(&mut self.state.phase4, change, &self.state.models);
+        crate::ui::persona_change::apply(&mut self.state.persona_editor, change, &self.state.models);
         cx.notify();
     }
 
     fn on_toggle_persona_reflect(&mut self, checked: bool, cx: &mut Context<Self>) {
-        if let Some(profile) = self.state.phase4.editing_persona.as_mut() {
+        if let Some(profile) = self.state.persona_editor.editing.as_mut() {
             profile.reflect = checked;
         }
         cx.notify();
     }
 
     fn on_save_persona(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(mut profile) = self.state.phase4.editing_persona.clone() else {
+        let Some(mut profile) = self.state.persona_editor.editing.clone() else {
             return;
         };
-        let create = self.state.phase4.creating_persona;
-        apply_profile_inputs(&mut profile, &self.phase4_inputs, cx);
+        let create = self.state.persona_editor.creating;
+        apply_profile_inputs(&mut profile, &self.persona_inputs, cx);
         if profile.id.is_empty() || profile.model.is_empty() {
             return;
         }
@@ -97,12 +96,12 @@ impl PersonasHost for ShellView {
             let _ = this.update_in(cx, |view, window, cx| {
                 match result {
                     Ok(summary) => {
-                        view.state.phase4.persona_profiles.insert(summary.id.clone(), saved_profile);
+                        view.state.knowledge.profiles.insert(summary.id.clone(), saved_profile);
                         view.state.personas.retain(|p| p.id != summary.id);
                         view.state.personas.push(summary);
-                        view.state.phase4.editing_persona = None;
-                        view.state.phase4.creating_persona = false;
-                        view.state.phase4.clear_evals();
+                        view.state.persona_editor.editing = None;
+                        view.state.persona_editor.creating = false;
+                        view.state.persona_editor.clear_evals();
                     }
                     Err(error) => {
                         window.push_notification(Notification::error(error.to_string()), cx);
@@ -116,7 +115,7 @@ impl PersonasHost for ShellView {
 }
 
 impl ShellView {
-    pub fn render_phase4_route(&mut self, cx: &mut Context<Self>) -> gpui_kit::AnyElement {
+    pub fn render_page_route(&mut self, cx: &mut Context<Self>) -> gpui_kit::AnyElement {
         match self.state.nav.route().clone() {
             crate::state::app_state::AppRoute::Personas => {
                 render_personas_area(self, &self.state, cx).into_any_element()
@@ -129,58 +128,5 @@ impl ShellView {
             }
             _ => gpui_kit::div().into_any_element(),
         }
-    }
-
-    pub fn load_routines(&mut self, cx: &mut Context<Self>) {
-        let client = Arc::clone(&self.client);
-        cx.spawn(async move |this, cx| {
-            let payload = crate::protocol::board_requests::RoutinesListPayload::default();
-            let result = client
-                .call::<_, Vec<Routine>>("routines.list", &payload)
-                .await;
-            let _ = this.update(cx, |view, cx| {
-                match result {
-                    Ok(list) => {
-                        view.state.phase4.routines = list;
-                        view.state.phase4.routines.sort_by(|a, b| a.name.cmp(&b.name));
-                        view.state.phase4.routines_error = None;
-                    }
-                    Err(error) => {
-                        view.state.phase4.routines_error = Some(error.to_string());
-                    }
-                }
-                cx.notify();
-            });
-        })
-        .detach();
-    }
-
-    pub fn load_memory(&mut self, cx: &mut Context<Self>) {
-        let client = Arc::clone(&self.client);
-        cx.spawn(async move |this, cx| {
-            let payload = crate::protocol::board_requests::MemoryProposalsListPayload {
-                persona_id: None,
-                status: Some(crate::protocol::memory::MemoryProposalStatus::Pending),
-            };
-            let result = client
-                .call::<_, Vec<crate::protocol::memory::MemoryProposal>>(
-                    "memory.proposals.list",
-                    &payload,
-                )
-                .await;
-            let _ = this.update(cx, |view, cx| {
-                match result {
-                    Ok(list) => {
-                        view.state.phase4.memory_proposals = list;
-                        view.state.phase4.memory_error = None;
-                    }
-                    Err(error) => {
-                        view.state.phase4.memory_error = Some(error.to_string());
-                    }
-                }
-                cx.notify();
-            });
-        })
-        .detach();
     }
 }

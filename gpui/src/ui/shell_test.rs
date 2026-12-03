@@ -383,7 +383,7 @@ fn shell_language_switch_updates_all_input_placeholders(cx: &mut TestAppContext)
         win.render_frame(cx);
         view.read_with(cx, |v, cx| {
             assert_eq!(v.sidebar.search.read(cx).presentation().placeholder().as_ref(), "Search");
-            assert_eq!(v.phase4_inputs.user_profile.read(cx).presentation().placeholder().as_ref(), "I am…, I prefer…, I usually…");
+            assert_eq!(v.knowledge_inputs.user_profile.read(cx).presentation().placeholder().as_ref(), "I am…, I prefer…, I usually…");
             assert_eq!(v.composer.input.read(cx).presentation().placeholder().as_ref(), "Message… (@ file, / command)");
             assert_eq!(v.debate_draft.topic_input.read(cx).presentation().placeholder().as_ref(), "Debate topic…");
             assert_eq!(v.board_inputs.title.read(cx).presentation().placeholder().as_ref(), "Card title…");
@@ -395,7 +395,7 @@ fn shell_language_switch_updates_all_input_placeholders(cx: &mut TestAppContext)
         view.update(cx, |v, cx| v.on_set_language(Lang::Es, win, cx));
         view.read_with(cx, |v, cx| {
             assert_eq!(v.sidebar.search.read(cx).presentation().placeholder().as_ref(), "Buscar");
-            assert_eq!(v.phase4_inputs.user_profile.read(cx).presentation().placeholder().as_ref(), "Soy…, prefiero…, suelo…");
+            assert_eq!(v.knowledge_inputs.user_profile.read(cx).presentation().placeholder().as_ref(), "Soy…, prefiero…, suelo…");
             assert_eq!(v.composer.input.read(cx).presentation().placeholder().as_ref(), "Escribe un mensaje… (@ archivo, / comando)");
             assert_eq!(v.debate_draft.topic_input.read(cx).presentation().placeholder().as_ref(), "Tema del debate…");
             assert_eq!(v.board_inputs.title.read(cx).presentation().placeholder().as_ref(), "Título de la tarjeta…");
@@ -512,7 +512,7 @@ async fn pairing_pin_refreshes_on_reconnect_and_on_expiry(cx: &mut TestAppContex
     .unwrap();
     let v_obs = view.clone();
     cx.wait_for(window, Duration::from_secs(2), move |_, cx| {
-        v_obs.read(cx).state.phase4.pairing_info.as_ref().map(|p| p.pin.as_str()) == Some("000001")
+        v_obs.read(cx).state.pairing.info.as_ref().map(|p| p.pin.as_str()) == Some("000001")
     })
     .await;
 
@@ -524,7 +524,7 @@ async fn pairing_pin_refreshes_on_reconnect_and_on_expiry(cx: &mut TestAppContex
     wait_for_state(cx, window, &client, |s| matches!(s, ConnectionState::Connected { .. })).await;
     let v_obs2 = view.clone();
     cx.wait_for(window, Duration::from_secs(2), move |_, cx| {
-        v_obs2.read(cx).state.phase4.pairing_info.as_ref().map(|p| p.pin.as_str()) == Some("000002")
+        v_obs2.read(cx).state.pairing.info.as_ref().map(|p| p.pin.as_str()) == Some("000002")
     })
     .await;
 
@@ -532,7 +532,7 @@ async fn pairing_pin_refreshes_on_reconnect_and_on_expiry(cx: &mut TestAppContex
     cx.background_executor.advance_clock(Duration::from_millis(100));
     let v_obs3 = view.clone();
     cx.wait_for(window, Duration::from_secs(2), move |_, cx| {
-        v_obs3.read(cx).state.phase4.pairing_info.as_ref().map(|p| p.pin.as_str()) == Some("000003")
+        v_obs3.read(cx).state.pairing.info.as_ref().map(|p| p.pin.as_str()) == Some("000003")
     })
     .await;
 }

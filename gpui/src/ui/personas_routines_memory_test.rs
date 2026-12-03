@@ -1,6 +1,6 @@
 use super::memory::{render_proposals_section, MemoryHost, MEMORY_EMPTY_TITLE};
 use super::personas::{render_personas_area, PersonasHost};
-use super::phase4_inputs::Phase4Inputs;
+use super::inputs::{PersonaInputs, RoutineInputs};
 use super::routines::{render_routines_area, RoutinesHost, ROUTINES_EMPTY_TITLE};
 use crate::client::ConnectionState;
 use crate::protocol::eval::{EvalOutcome, EvalResult, VariantScore};
@@ -23,29 +23,30 @@ enum Mode {
     Memory,
 }
 
-struct Phase4Harness {
+struct PagesHarness {
     app: AppState,
-    inputs: Phase4Inputs,
+    persona: PersonaInputs,
+    routine: RoutineInputs,
     mode: Mode,
 }
 
-impl PersonasHost for Phase4Harness {
-    fn persona_inputs(&self) -> &Phase4Inputs { &self.inputs }
+impl PersonasHost for PagesHarness {
+    fn persona_inputs(&self) -> &PersonaInputs { &self.persona }
     fn on_new_persona(&mut self, _: &mut Window, _: &mut Context<Self>) {}
     fn on_edit_persona(&mut self, _: String, _: &mut Context<Self>) {}
     fn on_toggle_persona_reflect(&mut self, c: bool, cx: &mut Context<Self>) {
-        if let Some(p) = &mut self.app.phase4.editing_persona { p.reflect = c; }
+        if let Some(p) = &mut self.app.persona_editor.editing { p.reflect = c; }
         cx.notify();
     }
     fn on_save_persona(&mut self, _: &mut Window, _: &mut Context<Self>) {}
     fn on_change_persona(&mut self, change: crate::ui::persona_change::PersonaChange, cx: &mut Context<Self>) {
-        crate::ui::persona_change::apply(&mut self.app.phase4, change, &[]);
+        crate::ui::persona_change::apply(&mut self.app.persona_editor, change, &[]);
         cx.notify();
     }
 }
 
-impl RoutinesHost for Phase4Harness {
-    fn routine_inputs(&self) -> &Phase4Inputs { &self.inputs }
+impl RoutinesHost for PagesHarness {
+    fn routine_inputs(&self) -> &RoutineInputs { &self.routine }
     fn on_new_routine(&mut self, _: &mut Window, _: &mut Context<Self>) {}
     fn on_edit_routine(&mut self, _: String, _: &mut Window, _: &mut Context<Self>) {}
     fn on_toggle_routine(&mut self, _: String, _: bool, _: &mut Context<Self>) {}
@@ -57,15 +58,15 @@ impl RoutinesHost for Phase4Harness {
     fn on_edit_routine_draft(&mut self, _: super::routines::RoutineDraftEdit, _: &mut Window, _: &mut Context<Self>) {}
 }
 
-impl MemoryHost for Phase4Harness {
+impl MemoryHost for PagesHarness {
     fn on_run_reflect(&mut self, _: &mut Context<Self>) {}
     fn on_resolve_proposal(&mut self, id: String, _: MemoryProposalDecision, cx: &mut Context<Self>) {
-        self.app.phase4.remove_proposal(&id);
+        self.app.knowledge.remove_proposal(&id);
         cx.notify();
     }
 }
 
-impl Render for Phase4Harness {
+impl Render for PagesHarness {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         match self.mode {
             Mode::Personas => render_personas_area(self, &self.app, cx).into_any_element(),
@@ -75,11 +76,11 @@ impl Render for Phase4Harness {
     }
 }
 
-fn open_p4(cx: &mut TestAppContext, mode: Mode, init_fn: impl FnOnce(&mut AppState)) -> (gpui_kit::AnyWindowHandle, gpui_kit::Entity<Phase4Harness>) {
+fn open_p4(cx: &mut TestAppContext, mode: Mode, init_fn: impl FnOnce(&mut AppState)) -> (gpui_kit::AnyWindowHandle, gpui_kit::Entity<PagesHarness>) {
     open_p4_sized(cx, mode, 3200.0, init_fn)
 }
 
-fn open_p4_sized(cx: &mut TestAppContext, mode: Mode, height: f32, init_fn: impl FnOnce(&mut AppState)) -> (gpui_kit::AnyWindowHandle, gpui_kit::Entity<Phase4Harness>) {
+fn open_p4_sized(cx: &mut TestAppContext, mode: Mode, height: f32, init_fn: impl FnOnce(&mut AppState)) -> (gpui_kit::AnyWindowHandle, gpui_kit::Entity<PagesHarness>) {
     cx.update(gpui_kit::init);
     let mut app = AppState::new(ConnectionState::NotPaired);
     init_fn(&mut app);
@@ -88,8 +89,8 @@ fn open_p4_sized(cx: &mut TestAppContext, mode: Mode, height: f32, init_fn: impl
         let tall = WindowOptions { window_bounds: Some(gpui_kit::WindowBounds::Windowed(gpui_kit::Bounds::new(gpui_kit::point(gpui_kit::px(0.0), gpui_kit::px(0.0)), gpui_kit::size(gpui_kit::px(1280.0), gpui_kit::px(height))))), ..Default::default() };
         gpui_kit::open_window(tall, cx, move |window, cx| {
             cx.new(|cx| {
-                let inputs = Phase4Inputs::new(window, cx);
-                Phase4Harness { app, inputs, mode }
+                let (persona, routine) = (PersonaInputs::new(window, cx), RoutineInputs::new(window, cx));
+                PagesHarness { app, persona, routine, mode }
             })
         })
         .unwrap()
@@ -117,8 +118,8 @@ fn texts(win: &mut gpui_kit::Window, cx: &mut gpui_kit::App) -> Vec<String> {
 #[gpui_kit::test]
 fn persona_evals_covers_new_loading_empty_runs_and_error(cx: &mut TestAppContext) {
     let (w, view) = open_p4(cx, Mode::Personas, |app| {
-        app.phase4.creating_persona = true;
-        app.phase4.editing_persona = Some(sample_profile(false));
+        app.persona_editor.creating = true;
+        app.persona_editor.editing = Some(sample_profile(false));
     });
     cx.update_window(w, |_, win, cx| {
         let t = texts(win, cx);
@@ -127,8 +128,8 @@ fn persona_evals_covers_new_loading_empty_runs_and_error(cx: &mut TestAppContext
     }).unwrap();
 
     view.update(cx, |v, cx| {
-        v.app.phase4.creating_persona = false;
-        v.app.phase4.begin_evals();
+        v.app.persona_editor.creating = false;
+        v.app.persona_editor.begin_evals();
         cx.notify();
     });
     cx.update_window(w, |_, win, cx| {
@@ -139,7 +140,7 @@ fn persona_evals_covers_new_loading_empty_runs_and_error(cx: &mut TestAppContext
     }).unwrap();
 
     view.update(cx, |v, cx| {
-        v.app.phase4.set_evals(vec![]);
+        v.app.persona_editor.set_evals(vec![]);
         cx.notify();
     });
     cx.update_window(w, |_, win, cx| {
@@ -149,7 +150,7 @@ fn persona_evals_covers_new_loading_empty_runs_and_error(cx: &mut TestAppContext
     }).unwrap();
 
     view.update(cx, |v, cx| {
-        v.app.phase4.set_evals(vec![
+        v.app.persona_editor.set_evals(vec![
             EvalResult {
                 id: "ev-1".into(), created_at: 1, base_persona_id: Some("kai".into()),
                 judge_persona_id: Some("rex".into()), task: "t".into(), rubric: "r".into(),
@@ -173,7 +174,7 @@ fn persona_evals_covers_new_loading_empty_runs_and_error(cx: &mut TestAppContext
     }).unwrap();
 
     view.update(cx, |v, cx| {
-        v.app.phase4.fail_evals("boom".into());
+        v.app.persona_editor.fail_evals("boom".into());
         cx.notify();
     });
     cx.update_window(w, |_, win, cx| {
@@ -195,19 +196,19 @@ fn routines_covers_empty_list_paused_editor_runs_and_error(cx: &mut TestAppConte
     }).unwrap();
 
     view.update(cx, |v, cx| {
-        v.app.phase4.upsert_routine(routine_json(serde_json::json!({
+        v.app.routines.upsert(routine_json(serde_json::json!({
             "id": "r1", "name": "Audit", "personaId": "ada", "prompt": "check",
             "schedule": {"kind": "daily", "hour": 9, "minute": 0}, "enabled": false,
             "access": {"edits": false, "web": false, "commands": ["git status"]},
             "recent": ["success", "error"], "lastRunAt": 100, "lastSummary": "all good", "lastDurationMs": 4000,
             "createdAt": 1, "updatedAt": 1
         })));
-        v.app.phase4.set_routine_runs("r1".into(), vec![RoutineRun {
+        v.app.routines.set_runs("r1".into(), vec![RoutineRun {
             id: "run1".into(), routine_id: "r1".into(), session_id: Some("s1".into()),
             trigger: RoutineTrigger::Manual, status: RoutineRunStatus::Success, started_at: 100, ended_at: Some(200), summary: Some("all good".into()), error: None,
         }]);
-        v.app.phase4.selected_routine_runs = Some("r1".into());
-        v.app.phase4.routines_error = Some("save failed".into());
+        v.app.routines.selected_runs = Some("r1".into());
+        v.app.routines.error = Some("save failed".into());
         cx.notify();
     });
     cx.update_window(w, |_, win, cx| {
@@ -224,7 +225,7 @@ fn routines_covers_empty_list_paused_editor_runs_and_error(cx: &mut TestAppConte
 
     // Al editar, el editor ocupa la página, por secciones.
     view.update(cx, |v, cx| {
-        v.app.phase4.editing_routine = Some(RoutineDraft {
+        v.app.routines.editing = Some(RoutineDraft {
             id: Some("r1".into()), name: "Audit".into(), persona_id: "ada".into(), project_dir: None,
             prompt: "check".into(), schedule: RoutineSchedule::Cron { expr: "0 9 * * 1-5".into() }, enabled: false,
             timezone: None, access: Default::default(), missed_runs: Default::default(), notify: Default::default(),
@@ -247,7 +248,7 @@ fn routines_covers_empty_list_paused_editor_runs_and_error(cx: &mut TestAppConte
 fn routine_editor_keeps_save_in_view_in_a_short_window(cx: &mut TestAppContext) {
     let (w, view) = open_p4_sized(cx, Mode::Routines, 700.0, |_| {});
     view.update(cx, |v, cx| {
-        v.app.phase4.editing_routine = Some(RoutineDraft {
+        v.app.routines.editing = Some(RoutineDraft {
             id: None, name: String::new(), persona_id: "ada".into(), project_dir: None,
             prompt: String::new(), schedule: RoutineSchedule::Cron { expr: "0 9 * * 1-5".into() }, enabled: true,
             timezone: None, access: Default::default(), missed_runs: Default::default(), notify: Default::default(),
@@ -275,12 +276,12 @@ fn memory_proposals_covers_empty_pending_resolve_and_error(cx: &mut TestAppConte
     }).unwrap();
 
     view.update(cx, |v, cx| {
-        v.app.phase4.upsert_proposal(MemoryProposal {
+        v.app.knowledge.upsert_proposal(MemoryProposal {
             id: "mp-1".into(), persona_id: "kai".into(), session_id: "s1".into(),
             line: "- rule".into(), reason: "why".into(), replaces: Vec::new(), status: MemoryProposalStatus::Pending,
             created_at: 1, resolved_at: None,
         });
-        v.app.phase4.memory_error = Some("MEMORY_MAX".into());
+        v.app.knowledge.proposals_error = Some("MEMORY_MAX".into());
         cx.notify();
     });
     cx.update_window(w, |_, win, cx| {
@@ -309,7 +310,7 @@ fn routines_view_renders_weekday_name_and_relative_next_run(cx: &mut TestAppCont
         });
     });
     view.update(cx, |v, cx| {
-        v.app.phase4.upsert_routine(routine_json(serde_json::json!({
+        v.app.routines.upsert(routine_json(serde_json::json!({
             "id": "r-fri", "name": "Friday digest", "personaId": "ada", "prompt": "summarize",
             "schedule": {"kind": "weekly", "dayOfWeek": 5, "hour": 17, "minute": 30}, "enabled": true,
             "nextRunAt": in_two_hours, "createdAt": 1, "updatedAt": 1

@@ -1,6 +1,6 @@
 use crate::protocol::board_requests::{RoutineIdPayload, RoutineSavePayload};
 use crate::protocol::routine::{Routine, RoutineRun, RoutineSchedule};
-use crate::ui::phase4_inputs::{read_input, write_input};
+use crate::ui::inputs::{read_input, write_input};
 use crate::ui::routine_draft::{apply_routine_inputs, draft_from_routine, fill_routine_inputs, new_routine_draft, schedule_of_kind};
 use crate::ui::routines::{AccessFlag, RoutineDraftEdit, RoutinesHost};
 use crate::ui::shell::ShellView;
@@ -10,8 +10,8 @@ use gpui_kit::{Context, Window};
 use std::sync::Arc;
 
 impl RoutinesHost for ShellView {
-    fn routine_inputs(&self) -> &crate::ui::phase4_inputs::Phase4Inputs {
-        &self.phase4_inputs
+    fn routine_inputs(&self) -> &crate::ui::inputs::RoutineInputs {
+        &self.routine_inputs
     }
 
     fn on_new_routine(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -22,17 +22,17 @@ impl RoutinesHost for ShellView {
             .map(|p| p.id.clone())
             .unwrap_or_default();
         let draft = new_routine_draft(persona_id);
-        fill_routine_inputs(&self.phase4_inputs, &draft, window, cx);
-        self.state.phase4.editing_routine = Some(draft);
-        self.state.phase4.routines_error = None;
+        fill_routine_inputs(&self.routine_inputs, &draft, window, cx);
+        self.state.routines.editing = Some(draft);
+        self.state.routines.error = None;
         cx.notify();
     }
 
     fn on_edit_routine(&mut self, routine_id: String, window: &mut Window, cx: &mut Context<Self>) {
         let Some(routine) = self
             .state
-            .phase4
             .routines
+            .list
             .iter()
             .find(|r| r.id == routine_id)
             .cloned()
@@ -40,16 +40,16 @@ impl RoutinesHost for ShellView {
             return;
         };
         let draft = draft_from_routine(&routine);
-        fill_routine_inputs(&self.phase4_inputs, &draft, window, cx);
-        self.state.phase4.editing_routine = Some(draft);
+        fill_routine_inputs(&self.routine_inputs, &draft, window, cx);
+        self.state.routines.editing = Some(draft);
         cx.notify();
     }
 
     fn on_toggle_routine(&mut self, routine_id: String, enabled: bool, cx: &mut Context<Self>) {
         let Some(routine) = self
             .state
-            .phase4
             .routines
+            .list
             .iter_mut()
             .find(|r| r.id == routine_id)
         else {
@@ -69,9 +69,9 @@ impl RoutinesHost for ShellView {
                 .await;
             let _ = this.update(cx, |view, cx| {
                 match result {
-                    Ok(routine) => view.state.phase4.upsert_routine(routine),
+                    Ok(routine) => view.state.routines.upsert(routine),
                     Err(error) => {
-                        view.state.phase4.routines_error = Some(error.to_string());
+                        view.state.routines.error = Some(error.to_string());
                     }
                 }
                 cx.notify();
@@ -88,9 +88,9 @@ impl RoutinesHost for ShellView {
                 .await;
             let _ = this.update(cx, |view, cx| {
                 match result {
-                    Ok(run) => view.state.phase4.upsert_routine_run(run),
+                    Ok(run) => view.state.routines.upsert_run(run),
                     Err(error) => {
-                        view.state.phase4.routines_error = Some(error.to_string());
+                        view.state.routines.error = Some(error.to_string());
                     }
                 }
                 cx.notify();
@@ -100,12 +100,12 @@ impl RoutinesHost for ShellView {
     }
 
     fn on_toggle_routine_runs(&mut self, routine_id: String, cx: &mut Context<Self>) {
-        if self.state.phase4.selected_routine_runs.as_deref() == Some(routine_id.as_str()) {
-            self.state.phase4.selected_routine_runs = None;
+        if self.state.routines.selected_runs.as_deref() == Some(routine_id.as_str()) {
+            self.state.routines.selected_runs = None;
             cx.notify();
             return;
         }
-        self.state.phase4.selected_routine_runs = Some(routine_id.clone());
+        self.state.routines.selected_runs = Some(routine_id.clone());
         cx.notify();
         let client = Arc::clone(&self.client);
         cx.spawn(async move |this, cx| {
@@ -118,9 +118,9 @@ impl RoutinesHost for ShellView {
                 .await;
             let _ = this.update(cx, |view, cx| {
                 match result {
-                    Ok(runs) => view.state.phase4.set_routine_runs(routine_id, runs),
+                    Ok(runs) => view.state.routines.set_runs(routine_id, runs),
                     Err(error) => {
-                        view.state.phase4.routines_error = Some(error.to_string());
+                        view.state.routines.error = Some(error.to_string());
                     }
                 }
                 cx.notify();
@@ -130,15 +130,15 @@ impl RoutinesHost for ShellView {
     }
 
     fn on_save_routine(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let Some(mut draft) = self.state.phase4.editing_routine.clone() else {
+        let Some(mut draft) = self.state.routines.editing.clone() else {
             return;
         };
-        if let Err(error) = apply_routine_inputs(&mut draft, &self.phase4_inputs, cx) {
-            self.state.phase4.routines_error = Some(error);
+        if let Err(error) = apply_routine_inputs(&mut draft, &self.routine_inputs, cx) {
+            self.state.routines.error = Some(error);
             cx.notify();
             return;
         }
-        self.state.phase4.routines_error = None;
+        self.state.routines.error = None;
         let client = Arc::clone(&self.client);
         cx.spawn_in(window, async move |this, cx| {
             let result = client
@@ -147,11 +147,11 @@ impl RoutinesHost for ShellView {
             let _ = this.update_in(cx, |view, window, cx| {
                 match result {
                     Ok(routine) => {
-                        view.state.phase4.upsert_routine(routine);
-                        view.state.phase4.editing_routine = None;
+                        view.state.routines.upsert(routine);
+                        view.state.routines.editing = None;
                     }
                     Err(error) => {
-                        view.state.phase4.routines_error = Some(error.to_string());
+                        view.state.routines.error = Some(error.to_string());
                         window.push_notification(Notification::error(error.to_string()), cx);
                     }
                 }
@@ -162,12 +162,12 @@ impl RoutinesHost for ShellView {
     }
 
     fn on_close_routine_editor(&mut self, cx: &mut Context<Self>) {
-        self.state.phase4.editing_routine = None;
+        self.state.routines.editing = None;
         cx.notify();
     }
 
     fn on_delete_routine(&mut self, routine_id: String, cx: &mut Context<Self>) {
-        self.state.phase4.remove_routine(&routine_id);
+        self.state.routines.remove(&routine_id);
         cx.notify();
         let client = Arc::clone(&self.client);
         cx.spawn(async move |this, cx| {
@@ -176,7 +176,7 @@ impl RoutinesHost for ShellView {
                 .await;
             if let Err(error) = result {
                 let _ = this.update(cx, |view, cx| {
-                    view.state.phase4.routines_error = Some(error.to_string());
+                    view.state.routines.error = Some(error.to_string());
                     cx.notify();
                 });
             }
@@ -186,27 +186,27 @@ impl RoutinesHost for ShellView {
 
     fn on_edit_routine_draft(&mut self, edit: RoutineDraftEdit, window: &mut Window, cx: &mut Context<Self>) {
         if let RoutineDraftEdit::AddCommand = edit {
-            let cmd = read_input(&self.phase4_inputs.routine_command, cx).trim().to_string();
+            let cmd = read_input(&self.routine_inputs.routine_command, cx).trim().to_string();
             if cmd.is_empty() {
                 return;
             }
-            if let Some(draft) = self.state.phase4.editing_routine.as_mut() {
+            if let Some(draft) = self.state.routines.editing.as_mut() {
                 if !draft.access.commands.contains(&cmd) {
                     draft.access.commands.push(cmd);
                 }
             }
-            write_input(&self.phase4_inputs.routine_command, String::new(), window, cx);
+            write_input(&self.routine_inputs.routine_command, String::new(), window, cx);
             cx.notify();
             return;
         }
         let schedule = match edit {
             RoutineDraftEdit::ScheduleKind(kind) => {
                 let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64);
-                Some(schedule_of_kind(kind, &self.phase4_inputs, now, cx))
+                Some(schedule_of_kind(kind, &self.routine_inputs, now, cx))
             }
             _ => None,
         };
-        if let Some(draft) = self.state.phase4.editing_routine.as_mut() {
+        if let Some(draft) = self.state.routines.editing.as_mut() {
             match edit {
                 RoutineDraftEdit::ScheduleKind(_) => {
                     if let Some(schedule) = schedule {
@@ -232,5 +232,31 @@ impl RoutinesHost for ShellView {
             }
         }
         cx.notify();
+    }
+}
+
+impl ShellView {
+    pub fn load_routines(&mut self, cx: &mut Context<Self>) {
+        let client = Arc::clone(&self.client);
+        cx.spawn(async move |this, cx| {
+            let payload = crate::protocol::board_requests::RoutinesListPayload::default();
+            let result = client
+                .call::<_, Vec<Routine>>("routines.list", &payload)
+                .await;
+            let _ = this.update(cx, |view, cx| {
+                match result {
+                    Ok(list) => {
+                        view.state.routines.list = list;
+                        view.state.routines.list.sort_by(|a, b| a.name.cmp(&b.name));
+                        view.state.routines.error = None;
+                    }
+                    Err(error) => {
+                        view.state.routines.error = Some(error.to_string());
+                    }
+                }
+                cx.notify();
+            });
+        })
+        .detach();
     }
 }

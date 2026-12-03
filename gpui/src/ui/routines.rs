@@ -5,7 +5,7 @@ use crate::protocol::routine::{RoutineMissedRuns, RoutineNotify};
 use crate::state::app_state::AppState;
 use crate::theme::theme_colors;
 use crate::ui::kit::{empty_state, page, page_header, page_scroll, pill_button, PillVariant};
-use crate::ui::phase4_inputs::Phase4Inputs;
+use crate::ui::inputs::RoutineInputs;
 use crate::ui::routine_card::routine_card;
 use crate::ui::routines_editor::{routine_editor, ScheduleKind};
 use crate::ui::routines_runs::runs_section;
@@ -37,7 +37,7 @@ pub enum AccessFlag {
 }
 
 pub trait RoutinesHost: Sized + 'static {
-    fn routine_inputs(&self) -> &Phase4Inputs;
+    fn routine_inputs(&self) -> &RoutineInputs;
     fn on_new_routine(&mut self, window: &mut Window, cx: &mut Context<Self>);
     fn on_edit_routine(&mut self, routine_id: String, window: &mut Window, cx: &mut Context<Self>);
     fn on_toggle_routine(&mut self, routine_id: String, enabled: bool, cx: &mut Context<Self>);
@@ -57,13 +57,13 @@ const CARD_MIN_W: f32 = 460.0;
 
 pub fn render_routines_area<V: RoutinesHost>(host: &V, state: &AppState, cx: &mut Context<V>) -> gpui_kit::AnyElement {
     let c = theme_colors(state.dark_mode);
-    let phase = &state.phase4;
-    if phase.editing_routine.is_some() {
+    let phase = &state.routines;
+    if phase.editing.is_some() {
         return routine_editor(host, state, cx);
     }
     let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64);
 
-    let list: gpui_kit::AnyElement = if phase.routines.is_empty() {
+    let list: gpui_kit::AnyElement = if phase.list.is_empty() {
         empty_state(
             "routines_empty",
             Some(tr(ROUTINES_EMPTY_TITLE)),
@@ -73,7 +73,7 @@ pub fn render_routines_area<V: RoutinesHost>(host: &V, state: &AppState, cx: &mu
         .into_any_element()
     } else {
         let cards: Vec<_> = phase
-            .routines
+            .list
             .iter()
             .map(|r| {
                 let persona = state.personas.iter().find(|p| p.id == r.persona_id);
@@ -86,11 +86,11 @@ pub fn render_routines_area<V: RoutinesHost>(host: &V, state: &AppState, cx: &mu
     };
 
     let runs = phase
-        .selected_routine_runs
+        .selected_runs
         .as_ref()
-        .and_then(|id| phase.routine_runs.get(id).map(|runs| (id, runs)))
+        .and_then(|id| phase.runs.get(id).map(|runs| (id, runs)))
         .map(|(id, runs)| {
-            let name = phase.routines.iter().find(|r| &r.id == id).map(|r| r.name.as_str()).unwrap_or_default();
+            let name = phase.list.iter().find(|r| &r.id == id).map(|r| r.name.as_str()).unwrap_or_default();
             runs_section(id, name, runs, state, now)
         });
 
@@ -102,7 +102,7 @@ pub fn render_routines_area<V: RoutinesHost>(host: &V, state: &AppState, cx: &mu
                     .on_click(cx.listener(|view, _, window, cx| view.on_new_routine(window, cx))),
             ),
         )
-        .children(phase.routines_error.as_ref().map(|e| div().px(px(32.0)).child(Label::new(e.clone()).id("routines_error").text_color(c.err))))
+        .children(phase.error.as_ref().map(|e| div().px(px(32.0)).child(Label::new(e.clone()).id("routines_error").text_color(c.err))))
         .child(page_scroll("routines_scroll").px(px(32.0)).pb(px(24.0)).gap(px(16.0)).child(list).children(runs))
         .into_any_element()
 }

@@ -24,7 +24,7 @@ Registro vivo de pruebas omitidas o pendientes por fase de `docs/gpui-migration.
 - [ ] **Drag & drop de tarjetas y descarga HTTP de evidencia**: test de arrastre entre columnas (`on_drop::<DraggedCard>`) y carga real de imagen/log desde servidor HTTP temporal (`/evidence?...`).
 
 ## Fase 4 — Personas/Evals, Rutinas, Memoria Reflect y Ajustes
-- [x] **Evals, Rutinas y Memoria Reflect** (`gpui/src/ui/phase4_test.rs`): cubre persona nueva vs existente con `persona_evals_loading` / `persona_evals_empty` / `eval_winner_*` / `persona_evals_error`, `routines_empty` / `Paused` / editor / runs / `routines_error`, y `memory_proposals_empty` / aprobar propuesta (`memory_approve_mp-1`) / `memory_proposals_error`.
+- [x] **Evals, Rutinas y Memoria Reflect** (`gpui/src/ui/personas_routines_memory_test.rs`): cubre persona nueva vs existente con `persona_evals_loading` / `persona_evals_empty` / `eval_winner_*` / `persona_evals_error`, `routines_empty` / `Paused` / editor / runs / `routines_error`, y `memory_proposals_empty` / aprobar propuesta (`memory_approve_mp-1`) / `memory_proposals_error`.
 - [ ] **Tests headless para edición/guardado completo de Persona, `Settings` y emparejamiento manual/QR**: validar validación de `persona_id_from_name`, `pairing_url`/`pairing_token` y escaneo QR.
 
 ## Fase 5 — Mascotas y packaging (Linux completado)

@@ -150,7 +150,7 @@ impl Render for ShellView {
                     .into_any_element()
             }
             AppRoute::Personas | AppRoute::Routines | AppRoute::Permissions => {
-                self.render_phase4_route(cx)
+                self.render_page_route(cx)
             }
         };
 

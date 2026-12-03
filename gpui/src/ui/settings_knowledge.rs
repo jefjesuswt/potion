@@ -11,7 +11,7 @@ use crate::ui::kit::{
 use crate::ui::mascot::persona_mascot;
 use crate::ui::memory::render_proposals_section;
 use crate::ui::memory::MemoryHost;
-use crate::ui::phase4_inputs::Phase4Inputs;
+use crate::ui::inputs::KnowledgeInputs;
 use gpui_kit::component::input::Textarea;
 use gpui_kit::component::label::Label;
 use gpui_kit::component::Sizable;
@@ -34,7 +34,7 @@ fn usage_color(len: usize, max: usize, normal: Hsla, c: PotionColors) -> Hsla {
 
 /// Settings → Knowledge: USER.md, each persona's MEMORY.md and the learnings to review.
 pub trait KnowledgeHost: MemoryHost {
-    fn knowledge_inputs(&self) -> &Phase4Inputs;
+    fn knowledge_inputs(&self) -> &KnowledgeInputs;
     fn on_save_user(&mut self, window: &mut Window, cx: &mut Context<Self>);
     fn on_toggle_persona_memory(&mut self, persona_id: String, window: &mut Window, cx: &mut Context<Self>);
     fn on_save_persona_memory(&mut self, persona_id: String, window: &mut Window, cx: &mut Context<Self>);
@@ -61,7 +61,7 @@ pub fn render_knowledge_section<V: KnowledgeHost>(
             .flex_col()
             .gap(px(10.0))
             .child(Textarea::new(&inputs.user_profile).h(px(180.0)))
-            .children(state.phase4.user_error.as_ref().map(|err| {
+            .children(state.knowledge.user_error.as_ref().map(|err| {
                 Label::new(err.clone())
                     .id("knowledge_user_error")
                     .text_color(c.err)
@@ -98,18 +98,18 @@ pub fn render_knowledge_section<V: KnowledgeHost>(
             .map(|p| {
                 let pid = p.id.clone();
                 let save_pid = p.id.clone();
-                let expanded = state.phase4.knowledge_expanded.as_deref() == Some(p.id.as_str());
+                let expanded = state.knowledge.expanded.as_deref() == Some(p.id.as_str());
                 let is_loading =
-                    expanded && state.phase4.knowledge_loading.as_deref() == Some(p.id.as_str());
+                    expanded && state.knowledge.loading.as_deref() == Some(p.id.as_str());
                 let mem_len = if expanded
                     && !is_loading
-                    && state.phase4.persona_profiles.contains_key(&p.id)
+                    && state.knowledge.profiles.contains_key(&p.id)
                 {
                     Some(inputs.knowledge_memory.read(cx).value().chars().count())
                 } else {
                     state
-                        .phase4
-                        .persona_profiles
+                        .knowledge
+                        .profiles
                         .get(&p.id)
                         .map(|prof| prof.memory.chars().count())
                         .or(p.memory_chars)
@@ -160,7 +160,7 @@ pub fn render_knowledge_section<V: KnowledgeHost>(
                         body.child(loading(None, c))
                     } else {
                         body.child(Textarea::new(&inputs.knowledge_memory).h(px(160.0)))
-                            .children(state.phase4.knowledge_memory_error.as_ref().map(|err| {
+                            .children(state.knowledge.memory_error.as_ref().map(|err| {
                                 Label::new(err.clone())
                                     .id("knowledge_memory_error")
                                     .text_color(c.err)

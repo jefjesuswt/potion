@@ -3,7 +3,7 @@ use crate::protocol::workspace::PairingInfo;
 use crate::state::app_state::AppState;
 use crate::theme::theme_colors;
 use crate::ui::kit::{field, pill_button, section, PillVariant};
-use crate::ui::phase4_inputs::Phase4Inputs;
+use crate::ui::inputs::PairingInputs;
 use gpui_kit::base::TestSupportExt;
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::input::Input;
@@ -64,7 +64,7 @@ pub fn pairing_needs_refresh(info: Option<&PairingInfo>, now_ms: i64) -> bool {
 
 /// Settings → Hub: the PIN and QR to pair a phone, and pairing this app with another hub.
 pub trait PairingHost: Sized + 'static {
-    fn pairing_inputs(&self) -> &Phase4Inputs;
+    fn pairing_inputs(&self) -> &PairingInputs;
     fn pairing_token(&self) -> Option<String> { None }
     fn on_refresh_pairing(&mut self, cx: &mut Context<Self>);
     fn on_pair(&mut self, window: &mut Window, cx: &mut Context<Self>);
@@ -77,7 +77,7 @@ pub fn pairing_section<V: PairingHost>(
 ) -> impl IntoElement {
     let c = theme_colors(state.dark_mode);
     let inputs = host.pairing_inputs();
-    let info = state.phase4.pairing_info.as_ref();
+    let info = state.pairing.info.as_ref();
     let token = host.pairing_token().filter(|t| !t.trim().is_empty());
 
     let now_ms = std::time::SystemTime::now()
@@ -152,8 +152,8 @@ pub fn pairing_section<V: PairingHost>(
         .child(details)
         .children(
             state
-                .phase4
-                .pairing_error
+                .pairing
+                .error
                 .as_ref()
                 .map(|error| Label::new(error.clone()).id("pairing_error").text_color(c.err)),
         )

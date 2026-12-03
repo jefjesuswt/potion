@@ -9,7 +9,7 @@ use crate::ui::board::inputs::BoardInputs;
 use crate::ui::chat::composer::ComposerState;
 use crate::ui::chat::stick_to_bottom::StickToBottom;
 use crate::ui::debates::DebateDraftState;
-use crate::ui::phase4_inputs::Phase4Inputs;
+use crate::ui::inputs::{KnowledgeInputs, PairingInputs, PersonaInputs, RoutineInputs};
 use crate::ui::plan::PlanInputs;
 use crate::ui::sidebar_state::SidebarUi;
 use gpui_kit::component::notification::Notification;
@@ -25,7 +25,10 @@ pub struct ShellView {
     pub chat_scroll: StickToBottom,
     pub debate_draft: DebateDraftState,
     pub board_inputs: BoardInputs,
-    pub phase4_inputs: Phase4Inputs,
+    pub persona_inputs: PersonaInputs,
+    pub routine_inputs: RoutineInputs,
+    pub knowledge_inputs: KnowledgeInputs,
+    pub pairing_inputs: PairingInputs,
     pub plan_inputs: PlanInputs,
     pub sidebar: SidebarUi,
     pub terminal_focus: FocusHandle,
@@ -65,7 +68,7 @@ impl ShellView {
                         view.state.services.search = None;
                         view.state.services.search_busy = false;
                         // Never keep a PIN from a previous hub instance across disconnects/restarts.
-                        view.state.phase4.pairing_info = None;
+                        view.state.pairing.info = None;
                         view.pairing_timer = None;
                         if is_disconnected && view.state.services.hub_op == Some(HubOp::Stopping) {
                             view.state.services.hub_op = None;
@@ -132,7 +135,6 @@ impl ShellView {
         let composer = ComposerState::new(window, cx);
         let debate_draft = DebateDraftState::new(window, cx);
         let board_inputs = BoardInputs::new(window, cx);
-        let phase4_inputs = Phase4Inputs::new(window, cx);
         let plan_inputs = PlanInputs::new(window, cx);
         // "System" theme: follow the OS while the app runs.
         let appearance_sub = cx.observe_window_appearance(window, |v, window, cx| {
@@ -150,7 +152,10 @@ impl ShellView {
             chat_scroll: StickToBottom::default(),
             debate_draft,
             board_inputs,
-            phase4_inputs,
+            persona_inputs: PersonaInputs::new(window, cx),
+            routine_inputs: RoutineInputs::new(window, cx),
+            knowledge_inputs: KnowledgeInputs::new(window, cx),
+            pairing_inputs: PairingInputs::new(window, cx),
             plan_inputs,
             sidebar: SidebarUi::new(window, cx),
             terminal_focus: cx.focus_handle(),

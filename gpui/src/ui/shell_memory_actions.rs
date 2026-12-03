@@ -9,7 +9,7 @@ use std::sync::Arc;
 impl MemoryHost for ShellView {
     fn on_run_reflect(&mut self, cx: &mut Context<Self>) {
         let Some(session_id) = self.state.active_session().map(|s| s.id.clone()) else {
-            self.state.phase4.memory_error =
+            self.state.knowledge.proposals_error =
                 Some(tr("Open a session with some activity to look for learnings.").to_string());
             cx.notify();
             return;
@@ -26,12 +26,12 @@ impl MemoryHost for ShellView {
                 match result {
                     Ok(list) => {
                         for proposal in list {
-                            view.state.phase4.upsert_proposal(proposal);
+                            view.state.knowledge.upsert_proposal(proposal);
                         }
-                        view.state.phase4.memory_error = None;
+                        view.state.knowledge.proposals_error = None;
                     }
                     Err(error) => {
-                        view.state.phase4.memory_error = Some(error.to_string());
+                        view.state.knowledge.proposals_error = Some(error.to_string());
                     }
                 }
                 cx.notify();
@@ -48,8 +48,8 @@ impl MemoryHost for ShellView {
     ) {
         let proposal_persona_id = self
             .state
-            .phase4
-            .memory_proposals
+            .knowledge
+            .proposals
             .iter()
             .find(|p| p.id == proposal_id)
             .map(|p| p.persona_id.clone());
@@ -66,11 +66,11 @@ impl MemoryHost for ShellView {
                 match result {
                     Ok(proposal) => {
                         let pid = proposal.persona_id.clone();
-                        view.state.phase4.upsert_proposal(proposal);
-                        view.state.phase4.memory_error = None;
+                        view.state.knowledge.upsert_proposal(proposal);
+                        view.state.knowledge.proposals_error = None;
                         if decision == MemoryProposalDecision::Approve
-                            && (view.state.phase4.persona_profiles.contains_key(&pid)
-                                || view.state.phase4.knowledge_expanded.as_deref() == Some(pid.as_str()))
+                            && (view.state.knowledge.profiles.contains_key(&pid)
+                                || view.state.knowledge.expanded.as_deref() == Some(pid.as_str()))
                         {
                             view.refresh_knowledge_persona(pid, cx);
                         }
@@ -88,7 +88,7 @@ impl MemoryHost for ShellView {
                                     .find(|p| p.id == pid)
                                     .map(|p| p.name.clone())
                                     .unwrap_or_else(|| pid.clone());
-                                view.state.phase4.memory_error = Some(fill(
+                                view.state.knowledge.proposals_error = Some(fill(
                                     tr("MEMORY.md of {} is full: trim it above first"),
                                     &[&name],
                                 ));
@@ -96,7 +96,38 @@ impl MemoryHost for ShellView {
                                 return;
                             }
                         }
-                        view.state.phase4.memory_error = Some(err_text);
+                        view.state.knowledge.proposals_error = Some(err_text);
+                    }
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+}
+
+impl ShellView {
+    pub fn load_memory(&mut self, cx: &mut Context<Self>) {
+        let client = Arc::clone(&self.client);
+        cx.spawn(async move |this, cx| {
+            let payload = crate::protocol::board_requests::MemoryProposalsListPayload {
+                persona_id: None,
+                status: Some(crate::protocol::memory::MemoryProposalStatus::Pending),
+            };
+            let result = client
+                .call::<_, Vec<crate::protocol::memory::MemoryProposal>>(
+                    "memory.proposals.list",
+                    &payload,
+                )
+                .await;
+            let _ = this.update(cx, |view, cx| {
+                match result {
+                    Ok(list) => {
+                        view.state.knowledge.proposals = list;
+                        view.state.knowledge.proposals_error = None;
+                    }
+                    Err(error) => {
+                        view.state.knowledge.proposals_error = Some(error.to_string());
                     }
                 }
                 cx.notify();

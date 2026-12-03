@@ -3,7 +3,10 @@ pub use super::routes::{AppRoute, SettingsSection};
 use super::board_state::BoardState;
 use super::loose_state::LooseSessionsState;
 use super::panel_state::PanelState;
-use super::phase4_state::Phase4State;
+use super::knowledge_state::KnowledgeState;
+use super::pairing_state::PairingState;
+use super::persona_editor_state::PersonaEditorState;
+use super::routines_state::RoutinesState;
 use super::plan_state::PlanState;
 use super::questions_state::QuestionsState;
 use super::services_state::ServicesState;
@@ -44,7 +47,10 @@ pub struct AppState {
     pub panel: PanelState,
     pub board: BoardState,
     pub loose: LooseSessionsState,
-    pub phase4: Phase4State,
+    pub persona_editor: PersonaEditorState,
+    pub routines: RoutinesState,
+    pub knowledge: KnowledgeState,
+    pub pairing: PairingState,
     pub plans: PlanState,
     pub questions: QuestionsState,
     pub artifacts: crate::state::artifacts_state::ArtifactsState,
@@ -68,7 +74,10 @@ impl AppState {
             panel: PanelState::default(),
             board: BoardState::default(),
             loose: LooseSessionsState::default(),
-            phase4: Phase4State::default(),
+            persona_editor: Default::default(),
+            routines: Default::default(),
+            knowledge: Default::default(),
+            pairing: Default::default(),
             plans: PlanState::default(),
             questions: QuestionsState::default(),
             artifacts: Default::default(),
@@ -215,10 +224,10 @@ impl AppState {
                 self.panel.mark_exit(&terminal_id);
             }
             HubMessage::TaskChanged(task) => self.panel.upsert_task(task),
-            HubMessage::RoutineChanged(routine) => self.phase4.upsert_routine(routine),
+            HubMessage::RoutineChanged(routine) => self.routines.upsert(routine),
             HubMessage::PersonasChanged(personas) => self.personas = personas,
-            HubMessage::RoutineDeleted { routine_id } => self.phase4.remove_routine(&routine_id),
-            HubMessage::MemoryProposalChanged(proposal) => self.phase4.upsert_proposal(proposal),
+            HubMessage::RoutineDeleted { routine_id } => self.routines.remove(&routine_id),
+            HubMessage::MemoryProposalChanged(proposal) => self.knowledge.upsert_proposal(proposal),
             HubMessage::PlanChanged(plan) => self.plans.upsert(plan),
             HubMessage::QuestionsChanged(set) => self.questions.upsert(set),
             HubMessage::BrowserChanged(state) => {

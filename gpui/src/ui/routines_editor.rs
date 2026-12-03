@@ -73,7 +73,7 @@ pub(crate) fn editor_section(id: &'static str, title: &'static str, c: PotionCol
 }
 
 pub fn routine_editor<V: RoutinesHost>(host: &V, state: &AppState, cx: &mut Context<V>) -> AnyElement {
-    let Some(draft) = state.phase4.editing_routine.as_ref() else {
+    let Some(draft) = state.routines.editing.as_ref() else {
         return div().into_any_element();
     };
     let c = theme_colors(state.dark_mode);
@@ -125,7 +125,7 @@ pub fn routine_editor<V: RoutinesHost>(host: &V, state: &AppState, cx: &mut Cont
         .px(px(24.0))
         .py(px(24.0))
         .gap(px(14.0))
-        .children(state.phase4.routines_error.as_ref().map(|e| Label::new(e.clone()).id("routines_error").text_color(c.err)))
+        .children(state.routines.error.as_ref().map(|e| Label::new(e.clone()).id("routines_error").text_color(c.err)))
         .child(basics.test_support())
         .child(schedule_section(host, draft, c, cx))
         .child(does.test_support())

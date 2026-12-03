@@ -2,7 +2,7 @@ use crate::i18n::tr;
 use crate::state::app_state::AppState;
 use crate::theme::theme_colors;
 use crate::ui::persona_editor::persona_editor;
-use crate::ui::phase4_inputs::Phase4Inputs;
+use crate::ui::inputs::PersonaInputs;
 use crate::ui::kit::{empty_hint, icon_button, list_row, page_header, row_text, Density, IconFill};
 use crate::ui::mascot::persona_mascot;
 use crate::ui::sidebar_state::role_label;
@@ -12,7 +12,7 @@ use gpui_kit::{
 };
 
 pub trait PersonasHost: Sized + 'static {
-    fn persona_inputs(&self) -> &Phase4Inputs;
+    fn persona_inputs(&self) -> &PersonaInputs;
     fn on_new_persona(&mut self, window: &mut Window, cx: &mut Context<Self>);
     fn on_edit_persona(&mut self, persona_id: String, cx: &mut Context<Self>);
     fn on_toggle_persona_reflect(&mut self, checked: bool, cx: &mut Context<Self>);
@@ -54,10 +54,10 @@ pub fn render_personas_area<V: PersonasHost>(
     cx: &mut Context<V>,
 ) -> impl IntoElement {
     let c = theme_colors(state.dark_mode);
-    let phase = &state.phase4;
+    let phase = &state.persona_editor;
 
     let dark = state.dark_mode;
-    let editing = phase.editing_persona.as_ref().map(|p| p.id.as_str());
+    let editing = phase.editing.as_ref().map(|p| p.id.as_str());
     let mut rows = Vec::with_capacity(state.personas.len());
     for persona in &state.personas {
         let pid = persona.id.clone();
@@ -87,7 +87,7 @@ pub fn render_personas_area<V: PersonasHost>(
         )
         .child(div().px(px(22.0)).flex().flex_col().gap(px(2.0)).children(rows));
 
-    let editor = match phase.editing_persona.as_ref() {
+    let editor = match phase.editing.as_ref() {
         Some(profile) => persona_editor(host, profile, state, cx),
         None => div()
             .flex_1()

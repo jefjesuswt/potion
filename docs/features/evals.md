@@ -11,7 +11,7 @@ Mostrar en el editor de cada persona el historial de sus últimas corridas de ev
 - `app/shared/.../protocol/Eval.kt` y `PersonaRepository.kt` — `evals(personaId)` y `runEval(...)`.
 - `app/ui/.../persona/PersonaEvalsSection.kt` y `PersonaEditor.kt` — sección "Evals" de solo lectura.
 - `gpui/src/ui/personas.rs`, `gpui/src/ui/personas_evals.rs` — editor de personas y sección `persona_evals_section` en GPUI.
-- Tests: `hub/test/evals-api.test.ts`, `app/shared/.../EvalsRepositoryTest.kt`, `app/desktopApp/src/test/.../PersonaEvalsTest.kt`, `gpui/src/ui/phase4_test.rs`.
+- Tests: `hub/test/evals-api.test.ts`, `app/shared/.../EvalsRepositoryTest.kt`, `app/desktopApp/src/test/.../PersonaEvalsTest.kt`, `gpui/src/ui/personas_routines_memory_test.rs`.
 
 ## Datos de prueba
 - Fixture en `protocol/examples/evals.json` (dos corridas para `kai`: `ev-1` con ganador `soul-breve`, `ev-2` empate).

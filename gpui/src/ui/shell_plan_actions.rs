@@ -4,7 +4,7 @@ use crate::protocol::plan::{
     PlanVersion, PlanVersionPayload, PlansListPayload,
 };
 use crate::state::plan_state::PlanMode;
-use crate::ui::phase4_inputs::{read_input, read_textarea, write_input, write_textarea};
+use crate::ui::inputs::{read_input, read_textarea, write_input, write_textarea};
 use crate::ui::plan::blocks::split_blocks;
 use crate::ui::plan::{PlanHost, PlanInputs};
 use crate::ui::shell::ShellView;

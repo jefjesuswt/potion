@@ -17,12 +17,12 @@ pub mod memory;
 pub mod menu;
 pub mod panel;
 pub mod permissions;
+pub mod inputs;
 pub mod persona_change;
+pub mod persona_draft;
 pub mod persona_editor;
 pub mod personas;
 pub mod personas_evals;
-pub mod phase4_helpers;
-pub mod phase4_inputs;
 pub mod plan;
 pub mod routine_card;
 pub mod routine_draft;
@@ -53,7 +53,7 @@ pub mod shell_loose_actions;
 pub mod shell_memory_actions;
 pub mod shell_pairing_actions;
 pub mod shell_panel_actions;
-pub mod shell_phase4_actions;
+pub mod shell_persona_actions;
 pub mod shell_plan_actions;
 pub mod shell_question_actions;
 pub mod shell_render;
@@ -80,7 +80,7 @@ mod knowledge_test;
 #[cfg(test)]
 mod mascot_test;
 #[cfg(test)]
-mod phase4_test;
+mod personas_routines_memory_test;
 #[cfg(test)]
 mod scroll_rule_test;
 #[cfg(test)]

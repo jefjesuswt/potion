@@ -1,5 +1,5 @@
 use super::memory::MemoryHost;
-use super::phase4_inputs::Phase4Inputs;
+use super::inputs::{KnowledgeInputs, PairingInputs};
 use super::settings::{render_settings_area, AppearanceHost, SettingsHost};
 use super::settings_knowledge::KnowledgeHost;
 use super::settings_pairing::PairingHost;
@@ -19,7 +19,8 @@ use gpui_kit::{
 
 struct ServicesHarness {
     app: AppState,
-    inputs: Phase4Inputs,
+    inputs: KnowledgeInputs,
+    pairing: PairingInputs,
     hub_actions: Vec<&'static str>,
     search_actions: Vec<SearchControlAction>,
 }
@@ -44,7 +45,7 @@ impl SettingsHost for ServicesHarness {
 }
 
 impl KnowledgeHost for ServicesHarness {
-    fn knowledge_inputs(&self) -> &Phase4Inputs {
+    fn knowledge_inputs(&self) -> &KnowledgeInputs {
         &self.inputs
     }
     fn on_save_user(&mut self, _: &mut Window, _: &mut Context<Self>) {}
@@ -53,8 +54,8 @@ impl KnowledgeHost for ServicesHarness {
 }
 
 impl PairingHost for ServicesHarness {
-    fn pairing_inputs(&self) -> &Phase4Inputs {
-        &self.inputs
+    fn pairing_inputs(&self) -> &PairingInputs {
+        &self.pairing
     }
     fn pairing_token(&self) -> Option<String> {
         Some("tok_test_1234567890".into())
@@ -107,10 +108,12 @@ fn open_hub_settings(
         };
         gpui_kit::open_window(opts, cx, move |window, cx| {
             cx.new(|cx| {
-                let inputs = Phase4Inputs::new(window, cx);
+                let inputs = KnowledgeInputs::new(window, cx);
+                let pairing = PairingInputs::new(window, cx);
                 ServicesHarness {
                     app,
                     inputs,
+                    pairing,
                     hub_actions: Vec::new(),
                     search_actions: Vec::new(),
                 }
@@ -354,7 +357,7 @@ fn pairing_places_qr_left_details_right_and_manual_form_below(cx: &mut TestAppCo
     assert!(pairing_needs_refresh(Some(&info), info.expires_at));
 
     let (w, _) = open_hub_settings(cx, |app| {
-        app.phase4.pairing_info = Some(info);
+        app.pairing.info = Some(info);
     });
 
     cx.update_window(w, |_, win, cx| {

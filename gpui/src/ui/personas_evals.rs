@@ -25,7 +25,7 @@ pub fn format_eval_score(score: f64) -> String {
 }
 
 pub fn eval_section(state: &AppState) -> impl IntoElement {
-    let phase = &state.phase4;
+    let phase = &state.persona_editor;
     let c = theme_colors(state.dark_mode);
     let inner: gpui_kit::AnyElement = if phase.evals_error.is_some() {
         Label::new(tr("Couldn't load evals."))
