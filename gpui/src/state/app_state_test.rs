@@ -97,7 +97,9 @@ fn updates_sessions_permissions_quota_debates_and_notices() {
     state.apply_hub_message(HubMessage::DebateChanged(Debate {
         id: "d1".into(),
         topic: "Tema".into(),
+        goal: Default::default(),
         persona_ids: vec!["ada".into(), "kai".into()],
+        moderator_id: None,
         max_turns: 4,
         session_ids: HashMap::new(),
         turns: vec![],
@@ -105,6 +107,7 @@ fn updates_sessions_permissions_quota_debates_and_notices() {
         speaking: Some("ada".into()),
         status: DebateStatus::Running,
         ended_by: None,
+        outcome: None,
         created_at: 1,
         updated_at: 2,
     }));

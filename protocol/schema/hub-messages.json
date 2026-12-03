@@ -1,5 +1,5 @@
 {
-  "protocolVersion": "0.30.0",
+  "protocolVersion": "0.31.0",
   "messages": {
     "welcome": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -1063,12 +1063,109 @@
         "topic": {
           "type": "string"
         },
+        "goal": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "choose"
+                },
+                "question": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "options": {
+                  "minItems": 2,
+                  "maxItems": 5,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              },
+              "required": [
+                "kind",
+                "question",
+                "options"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "decision"
+                },
+                "question": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "kind",
+                "question"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "cards"
+                },
+                "question": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "kind",
+                "question"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "risks"
+                },
+                "question": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "kind",
+                "question"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "free"
+                }
+              },
+              "required": [
+                "kind"
+              ]
+            }
+          ]
+        },
         "personaIds": {
           "minItems": 2,
           "type": "array",
           "items": {
             "type": "string"
           }
+        },
+        "moderatorId": {
+          "type": "string"
         },
         "maxTurns": {
           "type": "integer",
@@ -1153,6 +1250,234 @@
             }
           ]
         },
+        "outcome": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string",
+              "enum": [
+                "drafting",
+                "proposed",
+                "approved",
+                "discarded",
+                "failed"
+              ]
+            },
+            "draft": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "winner": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "reasons": {
+                      "minItems": 1,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "rejected": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "option": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "why": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        },
+                        "required": [
+                          "option",
+                          "why"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "winner",
+                    "reasons",
+                    "rejected"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "title": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "context": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "decision": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "consequences": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    }
+                  },
+                  "required": [
+                    "title",
+                    "context",
+                    "decision",
+                    "consequences"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "cards": {
+                      "minItems": 1,
+                      "maxItems": 8,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "title": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "body": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        },
+                        "required": [
+                          "title",
+                          "body"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "cards"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "minItems": 1,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "risk": {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "severity": {
+                            "type": "string",
+                            "enum": [
+                              "low",
+                              "medium",
+                              "high"
+                            ]
+                          },
+                          "mitigation": {
+                            "type": "string",
+                            "minLength": 1
+                          }
+                        },
+                        "required": [
+                          "risk",
+                          "severity",
+                          "mitigation"
+                        ]
+                      }
+                    },
+                    "openQuestions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "openQuestions"
+                  ]
+                }
+              ]
+            },
+            "raw": {
+              "type": "string"
+            },
+            "error": {
+              "type": "string"
+            },
+            "applied": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "path"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "cardIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    }
+                  },
+                  "required": [
+                    "cardIds"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "saved": {
+                      "type": "boolean",
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "saved"
+                  ]
+                }
+              ]
+            },
+            "moderatorId": {
+              "type": "string"
+            },
+            "updatedAt": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "status",
+            "moderatorId",
+            "updatedAt"
+          ]
+        },
         "createdAt": {
           "type": "number"
         },
@@ -1163,6 +1488,7 @@
       "required": [
         "id",
         "topic",
+        "goal",
         "personaIds",
         "maxTurns",
         "sessionIds",

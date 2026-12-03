@@ -103,15 +103,24 @@ impl Render for ShellView {
                 )
                 .into_any_element()
             }
-            AppRoute::Debate { .. } => render_debate_area(
-                self,
-                self.state.active_debate(),
-                &self.state.personas,
-                self.state.dark_mode,
-                matches!(self.state.connection, ConnectionState::Connected { .. }),
-                cx,
-            )
-            .into_any_element(),
+            AppRoute::Debate { .. } => {
+                let recent = self.state.recent_folders();
+                let folder_draft = crate::ui::chat::new_chat::NewChatDraft {
+                    project_dir: self.state.draft_project_dir.as_deref(),
+                    settings: None,
+                    recent_folders: &recent,
+                };
+                render_debate_area(
+                    self,
+                    self.state.active_debate(),
+                    &self.state.personas,
+                    &folder_draft,
+                    self.state.dark_mode,
+                    matches!(self.state.connection, ConnectionState::Connected { .. }),
+                    cx,
+                )
+                .into_any_element()
+            }
             AppRoute::LooseSessions
             | AppRoute::LooseSessionRead
             | AppRoute::NewLooseSession { .. } => self.render_loose_route(window, cx),

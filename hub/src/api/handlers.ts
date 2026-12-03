@@ -137,8 +137,11 @@ export const harnessHandlers = (gates: GateService, file: typeof harnessFile): H
 export const debateHandlers = (debates: DebateService): HandlerMap => ({
   "debates.list": () => debates.list(),
   "debate.start": (p, { actor }) => debates.open(p, actor),
-  "debate.close": ({ debateId }) => debates.close(debateId),
+  "debate.close": ({ debateId, withOutcome }, { actor }) => debates.close(debateId, withOutcome, actor),
   "debate.steer": ({ debateId, text, extraTurns }, { actor }) => debates.steer(debateId, text, actor, extraTurns),
+  "debate.outcome.update": ({ debateId, draft }, ctx) => (humanOnly(ctx), debates.updateOutcome(debateId, draft)),
+  "debate.outcome.resolve": ({ debateId, decision }, ctx) => (humanOnly(ctx), debates.resolveOutcome(debateId, decision)),
+  "debate.outcome.redraft": ({ debateId }, ctx) => (humanOnly(ctx), debates.redraftOutcome(debateId, ctx.actor)),
 });
 
 /** La terminal es una shell completa del equipo: solo para el humano de la app autenticada, nunca para un agente (0032). */

@@ -86,5 +86,6 @@ pub fn popover_card<V: 'static>(
     on_dismiss: impl Fn(&mut V, Option<Point<Pixels>>, &mut Context<V>) + 'static,
     cx: &mut Context<V>,
 ) -> Div {
-    dismissible(menu_card(c), focus, on_dismiss, cx)
+    // occlude: un clic en el menú no llega a lo que hay debajo (antes «New debate» abría la fila de debajo).
+    dismissible(menu_card(c), focus, on_dismiss, cx).occlude()
 }

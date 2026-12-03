@@ -114,6 +114,7 @@ export type TeamServicesDeps = {
   sessionsRepo: SessionRepository;
   sessions: SessionService;
   sessionQueries: SessionQueries;
+  board: BoardService;
   titleModels: HubOptions["titleModels"];
   reflectAsk: HubOptions["reflectAsk"];
 };
@@ -135,6 +136,7 @@ export function createTeamServices(d: TeamServicesDeps) {
     members: (ids) => ids.flatMap((id) => d.personas.get(id) ?? []).map((p) => ({ id: p.id, name: p.name, role: p.role })),
     bus: d.bus,
     store: new DebateRepository(d.db),
+    cards: d.board,
   });
   debates.start();
   const routines = new RoutineService({

@@ -110,7 +110,14 @@ pub fn session_label(title: &str) -> String {
 
 pub fn filter_debates<'a>(debates: &'a [Debate], query: &str) -> Vec<&'a Debate> {
     let q = query.trim().to_lowercase();
-    debates.iter().filter(|d| q.is_empty() || d.topic.to_lowercase().contains(&q)).collect()
+    debates
+        .iter()
+        .filter(|d| {
+            q.is_empty()
+                || d.topic.to_lowercase().contains(&q)
+                || d.goal.question().is_some_and(|g| g.to_lowercase().contains(&q))
+        })
+        .collect()
 }
 
 pub fn is_coordinator(p: &PersonaSummary) -> bool {

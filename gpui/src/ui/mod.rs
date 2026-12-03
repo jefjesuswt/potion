@@ -2,6 +2,11 @@ pub mod request_card;
 pub mod artifacts;
 pub mod board;
 pub mod chat;
+pub mod debate_draft;
+pub mod debate_outcome;
+pub mod debate_outcome_edit;
+pub mod debate_outcome_form;
+pub mod debate_outcome_views;
 pub mod debate_room;
 pub mod debates;
 pub mod icons;
@@ -56,6 +61,7 @@ pub mod shell_screen;
 pub mod shell_services_actions;
 pub mod shell_settings_actions;
 pub mod shell_sidebar_actions;
+pub mod shell_debate_actions;
 pub mod shell_sync;
 pub mod sidebar;
 pub mod sidebar_rows;
@@ -64,6 +70,8 @@ pub mod sidebar_nav;
 
 #[cfg(test)]
 mod artifacts_test;
+#[cfg(test)]
+mod debate_test;
 #[cfg(test)]
 mod kit_rule_test;
 #[cfg(test)]
