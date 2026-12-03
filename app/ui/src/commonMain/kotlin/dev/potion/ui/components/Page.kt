@@ -96,13 +96,23 @@ fun SettingSelect(value: String) {
     }
 }
 
-/** Un interruptor de solo lectura. */
+/** Un interruptor (interactivo si recibe [onCheckedChange]; si es null, de solo lectura). */
 @Composable
-fun SettingSwitch(checked: Boolean) {
+fun SettingSwitch(
+    checked: Boolean,
+    onCheckedChange: ((Boolean) -> Unit)? = null,
+    modifier: Modifier = Modifier,
+) {
     val c = Potion.colors
+    val interactive = onCheckedChange != null
     Switch(
-        checked, onCheckedChange = null, enabled = false, modifier = Modifier.semantics { stateDescription = if (checked) "On" else "Off" },
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+        enabled = interactive,
+        modifier = modifier.semantics { stateDescription = if (checked) "On" else "Off" },
         colors = SwitchDefaults.colors(
+            checkedTrackColor = c.primary, checkedThumbColor = c.onPrimary,
+            uncheckedTrackColor = c.surface3, uncheckedThumbColor = c.muted, uncheckedBorderColor = c.border,
             disabledCheckedTrackColor = c.fg.copy(alpha = 0.5f), disabledCheckedThumbColor = c.surface,
             disabledUncheckedTrackColor = c.surface3, disabledUncheckedThumbColor = c.muted, disabledUncheckedBorderColor = c.border,
         ),

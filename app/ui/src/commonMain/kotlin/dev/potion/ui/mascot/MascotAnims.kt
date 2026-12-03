@@ -110,4 +110,19 @@ internal object MascotAnims {
         f(0f, ty = -2f, o = 0f), f(0.2f, ty = 0f, o = 0.95f), f(0.8f, ty = 5f, o = 0.9f), f(1f, ty = 7f, o = 0f))
     val spark = MascotAnim("spark", 900, Ease.Out, loop = false, amp = null,
         f(0f, r = 0f, s = 0f, o = 1f), f(0.45f, r = 45f, s = 1.1f, o = 1f), f(1f, r = 90f, s = 0f, o = 0f))
+
+    // --- Activity animations (docs/features/mascotas-animadas.md, a la par con GPUI anims.rs) ---
+
+    val thinkSway = MascotAnim("thinkSway", 3600, Ease.InOut, loop = true, amp = MascotAmp.Idle,
+        f(0f, r = 4.5f, ty = 0f), f(0.5f, r = 7.5f, ty = -1.8f), f(1f, r = 4.5f, ty = 0f))
+    val thinkTurn = MascotAnim("thinkTurn", 4600, Ease.InOut, loop = true, amp = MascotAmp.Idle,
+        f(0f, yaw = 10f, pitch = 8f), f(0.5f, yaw = 18f, pitch = 12f), f(1f, yaw = 10f, pitch = 8f))
+    val writeNod = MascotAnim("writeNod", 950, Ease.InOut, loop = true, amp = MascotAmp.Idle,
+        f(0f, ty = 0f, pitch = -8f), f(0.5f, ty = -1.8f, pitch = -14f), f(1f, ty = 0f, pitch = -8f))
+    val scanTurn = MascotAnim("scanTurn", 1700, Ease.InOut, loop = true, amp = MascotAmp.Idle,
+        f(0f, yaw = -18f, pitch = -6f), f(0.5f, yaw = 18f, pitch = -6f), f(1f, yaw = -18f, pitch = -6f))
+    val typeBob = MascotAnim("typeBob", 420, Ease.InOut, loop = true, amp = MascotAmp.Idle,
+        f(0f, ty = 0f, pitch = -10f), f(0.5f, ty = -2.8f, pitch = -15f), f(1f, ty = 0f, pitch = -10f))
+    val typeSquash = MascotAnim("typeSquash", 420, Ease.InOut, loop = true, amp = MascotAmp.Idle,
+        f(0f, sx = 1.035f, sy = 0.96f), f(0.5f, sx = 0.98f, sy = 1.03f), f(1f, sx = 1.035f, sy = 0.96f))
 }

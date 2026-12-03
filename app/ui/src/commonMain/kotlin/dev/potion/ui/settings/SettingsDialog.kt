@@ -49,7 +49,7 @@ import dev.potion.ui.theme.PotionShapes
 
 /** Las secciones del panel de ajustes. [keywords] amplía la búsqueda de la navegación. */
 enum class SettingsSection(val label: String, val icon: ImageVector, val keywords: String) {
-    General("General", PotionIcons.Settings, "theme appearance language dark light"),
+    General("General", PotionIcons.Settings, "theme appearance language dark light motion animation accessibility"),
     Knowledge("Knowledge", PotionIcons.Brain, "user profile memory learnings reflect preferences habits USER.md MEMORY.md"),
     Providers("Providers", PotionIcons.Layers, "claude opencode runtime deepseek"),
     Personas("Personas", PotionIcons.Chat, "worker verifier coordinator reviewer mascot"),

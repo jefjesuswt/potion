@@ -101,18 +101,25 @@ internal fun NavScreen(
         NavItem.Evals, NavItem.Skills, NavItem.Settings -> {
             val endpoint by graph.endpoint.collectAsState()
             val theme by graph.theme.collectAsState()
+            val reduceMotion by graph.reduceMotion.collectAsState()
             val knowledge = rememberKnowledgeAccess(graph, sessions)
             val start = item.settingsSection() ?: SettingsSection.General
             var showPair by remember { mutableStateOf(false) }
             val hub = HubInfo(endpoint?.url, connection, onSwitchHub = { onBack?.invoke(); graph.unpair() }, onPairDevice = { showPair = true })
             if (wide) {
                 SettingsPane(start) { section ->
-                    SettingsSectionContent(section, personas, models, hub, knowledge, theme, graph::setTheme, onEditPersona, onNewPersona)
+                    SettingsSectionContent(
+                        section, personas, models, hub, knowledge, theme, graph::setTheme, onEditPersona, onNewPersona,
+                        reduceMotion = reduceMotion, onSetReduceMotion = graph::setReduceMotion,
+                    )
                 }
             } else {
                 val knowledgeState = rememberKnowledgeSectionState(knowledge)
                 AllSettings(onBack = onBack) {
-                    mobileSettingsItems(personas, models, hub, knowledge, knowledgeState, theme, graph::setTheme)
+                    mobileSettingsItems(
+                        personas, models, hub, knowledge, knowledgeState, theme, graph::setTheme,
+                        reduceMotion = reduceMotion, onSetReduceMotion = graph::setReduceMotion,
+                    )
                 }
             }
             if (showPair) {

@@ -73,9 +73,11 @@ private const val LOOK_PITCH = 22f
  */
 internal class MascotAnimator(random: Random = Random.Default) {
     private val clock = Desync(tempo = 0.9f + random.nextFloat() * 0.2f, phase = random.nextFloat())
+    internal val desync: Desync get() = clock
     private val life = MascotLife(random)
 
     private var current: MascotInput? = null
+    private var mountMs = Long.MIN_VALUE
     private var stateStartMs = 0L
 
     private var action: MascotCue? = null
@@ -84,6 +86,8 @@ internal class MascotAnimator(random: Random = Random.Default) {
 
     private val lookX = floatTween(260, TransitionEase.settle, 0f)
     private val lookY = floatTween(260, TransitionEase.settle, 0f)
+    private val sleepYaw = floatTween(900, Ease.InOut.easing, 0f)
+    private val sleepRoll = floatTween(900, Ease.InOut.easing, 0f)
     private val pose = poseTween(280, TransitionEase.settle, EyePose.Neutral)
     private val face = Tween(180, TransitionEase.settle, MascotFaces.of(MascotExpression.Neutral)) { a, b, t ->
         FaceSpec(lerpEye(a.left, b.left, t), lerpEye(a.right, b.right, t), a.dy + (b.dy - a.dy) * t)
@@ -94,22 +98,31 @@ internal class MascotAnimator(random: Random = Random.Default) {
     private val body = colorTween(450, TransitionEase.css, Color.Unspecified)
 
     fun frame(nowMs: Long, input: MascotInput): MascotFrame {
+        if (mountMs == Long.MIN_VALUE) mountMs = nowMs
         update(input, nowMs)
         val spec = MascotStateSpecs.of(input.state)
         life.tick(nowMs, input.reducedMotion)
         startFidget(nowMs, input)
 
         val act = runningAction(nowMs, input)
-        applyFace(act?.expression ?: input.expression ?: MascotFaces.forEyes(spec.eyes), nowMs, input.reducedMotion)
+        val snapFace = input.reducedMotion || input.state == MascotState.Stopped
+        val stateExpr = spec.expression ?: MascotFaces.forEyes(spec.eyes)
+        applyFace(act?.expression ?: input.expression ?: stateExpr, nowMs, snapFace)
 
         val gx = input.look?.x ?: life.lookX
         val gy = input.look?.y ?: life.lookY
-        lookX.retarget(gx, nowMs, snap = input.reducedMotion)
-        lookY.retarget(gy, nowMs, snap = input.reducedMotion)
+        // El barrido de lectura ya es una curva suave: con tween iría con retraso y apenas se movería.
+        val snapLook = input.reducedMotion || (spec.scanEyes && input.look == null)
+        lookX.retarget(gx, nowMs, snap = snapLook)
+        lookY.retarget(gy, nowMs, snap = snapLook)
+        sleepYaw.retarget(life.sleepYaw, nowMs, snap = input.reducedMotion)
+        sleepRoll.retarget(life.sleepRoll, nowMs, snap = input.reducedMotion)
         val lx = lookX.valueAt(nowMs)
         val ly = lookY.valueAt(nowMs)
 
-        val motion = sampleMotion(spec, (nowMs - stateStartMs).toFloat(), nowMs.toFloat(), clock, input.tier, input.reducedMotion)
+        val elapsed = (nowMs - stateStartMs).coerceAtLeast(0L).toFloat()
+        val sinceMount = (nowMs - mountMs).coerceAtLeast(0L).toFloat()
+        val motion = sampleMotion(spec, elapsed, sinceMount, clock, input.tier, input.reducedMotion)
         val f = face.valueAt(nowMs)
         val eyes = EyeFrame(
             lookX = lx * EyeGlyphs.GLANCE_X,
@@ -122,11 +135,18 @@ internal class MascotAnimator(random: Random = Random.Default) {
             groupAlpha = if (input.state == MascotState.Stopped) 0.85f else 1f,
         )
         val headMoves = !input.reducedMotion
+        val baseXf = act?.xf ?: Xf.Identity
+        val actXf = if (input.state == MascotState.Sleeping && headMoves) {
+            baseXf.copy(r = baseXf.r + sleepRoll.valueAt(nowMs) * input.tier.amp)
+        } else {
+            baseXf
+        }
+        val sleepY = if (input.state == MascotState.Sleeping && headMoves) sleepYaw.valueAt(nowMs) * input.tier.amp else 0f
         val actionFrame = ActionFrame(
-            xf = act?.xf ?: Xf.Identity,
+            xf = actXf,
             // Si la pantalla fija la mirada, manda ella: se apaga el giro de reposo del estado.
-            yaw = (if (input.look != null) 0f else motion.yaw) + (act?.xf?.yaw ?: 0f) + if (headMoves) lx * LOOK_YAW else 0f,
-            pitch = (act?.xf?.pitch ?: 0f) - if (headMoves) ly * LOOK_PITCH else 0f,
+            yaw = (if (input.look != null) 0f else motion.yaw) + actXf.yaw + sleepY + if (headMoves) lx * LOOK_YAW else 0f,
+            pitch = (if (input.look != null) 0f else motion.pitch) + actXf.pitch - if (headMoves) ly * LOOK_PITCH else 0f,
             effects = act?.effects.orEmpty(),
             effectMs = (nowMs - actionStartMs).toFloat(),
             toward = act?.toward ?: 1,
@@ -146,9 +166,9 @@ internal class MascotAnimator(random: Random = Random.Default) {
 
     /** En reposo, de vez en cuando, hace algo sola (si no está ya haciendo otra cosa). */
     private fun startFidget(nowMs: Long, input: MascotInput) {
-        val f = life.takeFidget() ?: return
+        val (f, dir) = life.takeFidget() ?: return
         if (action != null || input.reducedMotion) return
-        action = MascotCue(f, id = -nowMs, toward = if (nowMs % 2L == 0L) 1 else -1)
+        action = MascotCue(f, id = -(nowMs + 1L), toward = dir)
         actionStartMs = nowMs
     }
 
@@ -164,14 +184,18 @@ internal class MascotAnimator(random: Random = Random.Default) {
         if (prev == input) return
         current = input
         val first = prev == null
-        val snap = first || input.reducedMotion
+        val snap = first || input.reducedMotion || input.state == MascotState.Stopped
         val spec = MascotStateSpecs.of(input.state)
 
         if (prev?.state != input.state) {
             stateStartMs = nowMs
+            if ((action?.id ?: 0L) < 0L) action = null
             life.enter(spec, nowMs)
         }
-        if (input.reducedMotion && prev?.reducedMotion == false) life.stopGlancing()
+        if (input.reducedMotion && prev?.reducedMotion == false) {
+            life.stopGlancing()
+            if ((action?.id ?: 0L) < 0L) action = null
+        }
 
         val cue = input.cue
         if (cue != null && cue.id != playedCueId) {

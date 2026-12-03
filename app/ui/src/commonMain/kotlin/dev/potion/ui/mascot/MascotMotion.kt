@@ -36,11 +36,16 @@ internal data class MotionSample(
     val breathe: Xf,
     /** Giro en profundidad (grados). */
     val yaw: Float,
+    /** Cabeceo propio del estado (grados): positivo = arriba, negativo = abajo. */
+    val pitch: Float,
     val satTy: Float,
     val overlays: Map<MascotOverlay, List<Xf>>,
 ) {
     fun overlay(kind: MascotOverlay): List<Xf> = overlays[kind].orEmpty()
 }
+
+/** Escala de respiración en movimiento reducido (contrato estado 7: respiración suave sin rebotes ni gestos). */
+private const val REDUCED_BREATHE_SCALE = 0.4f
 
 /**
  * Pure sampler: what every layer and overlay looks like [elapsedMs] after entering [spec]
@@ -55,19 +60,28 @@ internal fun sampleMotion(
     reduced: Boolean,
 ): MotionSample {
     if (reduced) {
+        val breathe = if (spec.id == "stopped") {
+            Xf.Identity
+        } else {
+            val gentle = if (spec.id == "sleeping") listOf(MascotAnims.doze.at()) else listOf(MascotAnims.breathe.at())
+            gentle.sampleStack(sinceMountMs, clock, { tier.amp * REDUCED_BREATHE_SCALE })
+        }
         return MotionSample(
-            Xf.Identity, Xf.Identity, Xf.Identity, 0f, 0f,
+            Xf.Identity, Xf.Identity, breathe, 0f, 0f, 0f,
             spec.overlays.associateWith { MascotOverlays.reduced.getValue(it) },
         )
     }
     val amp = tier::ampOf
     val sat = if (spec.id == "stopped") 0f
     else MascotAnims.sat.at().sampleAt(sinceMountMs, clock, tier.amp)?.ty ?: 0f
+    val bob = spec.bob.sampleStack(elapsedMs, clock, amp)
+    val turn = spec.turn.sampleStack(elapsedMs, clock, amp)
     return MotionSample(
         hop = spec.hop.sampleStack(elapsedMs, clock, amp),
-        bob = spec.bob.sampleStack(elapsedMs, clock, amp),
+        bob = bob,
         breathe = spec.breathe.sampleStack(elapsedMs, clock, amp),
-        yaw = spec.turn.sampleStack(elapsedMs, clock, amp).yaw,
+        yaw = turn.yaw,
+        pitch = bob.pitch + turn.pitch,
         satTy = sat,
         overlays = spec.overlays.associateWith { kind ->
             val o = MascotOverlays.specs.getValue(kind)

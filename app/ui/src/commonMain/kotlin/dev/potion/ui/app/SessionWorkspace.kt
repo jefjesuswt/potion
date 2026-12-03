@@ -31,6 +31,7 @@ import dev.potion.ui.components.LocalActions
 import dev.potion.ui.theme.Potion
 import dev.potion.ui.components.PotionIcons
 import dev.potion.shared.protocol.SessionSummary
+import dev.potion.shared.session.SessionActivity
 import dev.potion.shared.transcript.Transcript
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.collectAsState
@@ -51,6 +52,7 @@ internal fun SessionWorkspace(
     onSelectSession: (String) -> Unit,
     onNewSession: () -> Unit,
     onBack: (() -> Unit)?,
+    activities: Map<String, SessionActivity> = emptyMap(),
 ) {
     val actions = LocalActions.current
     var panel by remember { mutableStateOf<PanelView?>(null) }
@@ -64,6 +66,8 @@ internal fun SessionWorkspace(
     var planOpen by remember(session.id) { mutableStateOf(false) }
     val subject = PanelSubject(session, persona, transcript, sessions.filter { it.parentSessionId == session.id }, personas, gateLog, plan, planOpen, { planOpen = it })
 
+    val activity = activities[session.id]
+
     Column(Modifier.fillMaxSize()) {
         ChatHeader(
             session, persona, sessions.filter { it.personaId == session.personaId }, onSelectSession, onNewSession, onBack,
@@ -72,6 +76,8 @@ internal fun SessionWorkspace(
                 if (wide) PanelToggles(panel) { panel = togglePanel(panel, it) }
                 else IconAction(PotionIcons.Panel, "Open panel", { sheet = PanelView.Agent }, size = 44.dp, tint = Potion.colors.fg)
             },
+            activity = activity,
+            activities = activities,
         )
         val panelWidth = rememberPaneWidth(400.dp)
         Row(Modifier.weight(1f)) {
@@ -85,6 +91,7 @@ internal fun SessionWorkspace(
                 // El plan vive en la vista Agent del panel; en el móvil, en la hoja inferior.
                 onOpenPlan = { planOpen = true; if (wide) panel = PanelView.Agent else sheet = PanelView.Agent },
                 wide = wide,
+                activity = activity,
             )
             val open = panel
             if (wide && open != null) {
