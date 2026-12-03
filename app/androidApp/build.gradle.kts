@@ -11,8 +11,8 @@ android {
         applicationId = "dev.potion"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 100
-        versionName = "0.1.0"
+        versionCode = 200
+        versionName = "0.2.0"
     }
     signingConfigs {
         // Clave dedicada de Potion en esta máquina (sin pisar ~/.android/debug.keystore de otros proyectos).
