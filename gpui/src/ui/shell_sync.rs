@@ -81,10 +81,10 @@ impl ShellView {
                     v.load_history(sid, cx);
                 }
                 v.plan.update(cx, |p, cx| p.load(cx));
-                if v.state.nav.is_settings_at(crate::state::app_state::SettingsSection::Hub)
+                if v.settings.read(cx).is_at(crate::state::app_state::SettingsSection::Hub)
                 {
                     v.refresh_search_status(cx);
-                    crate::ui::settings_pairing::PairingHost::on_refresh_pairing(v, cx);
+                    v.settings.update(cx, |s, cx| crate::ui::settings_pairing::PairingHost::on_refresh_pairing(s, cx));
                 }
                 cx.notify();
             });

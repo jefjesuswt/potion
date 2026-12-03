@@ -1,13 +1,12 @@
-//! Where the user is: the main route, the settings overlay and the draft of a chat that isn't started yet.
+//! Where the user is: the main route and the draft of a chat that isn't started yet (the settings overlay
+//! keeps its own open/section in `SettingsView`).
 //! The only owner of that state; screens read it and change it through these methods.
-use super::routes::{AppRoute, SettingsSection};
+use super::routes::AppRoute;
 use crate::protocol::models::SessionSettings;
 
 #[derive(Debug, Default)]
 pub struct Navigator {
     route: AppRoute,
-    settings_open: bool,
-    settings_section: SettingsSection,
     draft_project_dir: Option<String>,
     draft_settings: Option<SessionSettings>,
 }
@@ -54,30 +53,5 @@ impl Navigator {
 
     pub fn set_draft_settings(&mut self, settings: Option<SessionSettings>) {
         self.draft_settings = settings;
-    }
-
-    pub fn settings_open(&self) -> bool {
-        self.settings_open
-    }
-
-    pub fn settings_section(&self) -> SettingsSection {
-        self.settings_section
-    }
-
-    /// True while Settings is open on `section`.
-    pub fn is_settings_at(&self, section: SettingsSection) -> bool {
-        self.settings_open && self.settings_section == section
-    }
-
-    pub fn open_settings(&mut self) {
-        self.settings_open = true;
-    }
-
-    pub fn close_settings(&mut self) {
-        self.settings_open = false;
-    }
-
-    pub fn select_settings_section(&mut self, section: SettingsSection) {
-        self.settings_section = section;
     }
 }

@@ -1,5 +1,6 @@
 use super::memory::MemoryHost;
 use super::inputs::{KnowledgeInputs, PairingInputs};
+use super::settings_harness_test::SettingsData;
 use super::settings::{render_settings_area, AppearanceHost, SettingsHost};
 use super::settings_knowledge::KnowledgeHost;
 use super::settings_pairing::PairingHost;
@@ -18,7 +19,7 @@ use gpui_kit::{
 };
 
 struct ServicesHarness {
-    app: AppState,
+    app: SettingsData,
     inputs: KnowledgeInputs,
     pairing: PairingInputs,
     hub_actions: Vec<&'static str>,
@@ -37,7 +38,7 @@ impl AppearanceHost for ServicesHarness {
 
 impl SettingsHost for ServicesHarness {
     fn on_select_settings_section(&mut self, section: SettingsSection, cx: &mut Context<Self>) {
-        self.app.nav.select_settings_section(section);
+        self.app.section = section;
         cx.notify();
     }
     fn on_close_settings(&mut self, _: &mut Context<Self>) {}
@@ -81,22 +82,23 @@ impl LocalServicesHost for ServicesHarness {
 
 impl Render for ServicesHarness {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        render_settings_area(self, &self.app, cx)
+        render_settings_area(self, &self.app.page(), cx).into_any_element()
     }
 }
 
 fn open_hub_settings(
     cx: &mut TestAppContext,
-    init_fn: impl FnOnce(&mut AppState),
+    init_fn: impl FnOnce(&mut SettingsData),
 ) -> (AnyWindowHandle, Entity<ServicesHarness>) {
     cx.update(gpui_kit::init);
     let mut app = AppState::new(ConnectionState::Connected {
         hub_version: "0.11.0".into(),
         potion_version: None,
     });
-    app.nav.select_settings_section(SettingsSection::Hub);
     app.services.endpoint_url = Some("ws://127.0.0.1:7317/ws".into());
     app.services.hub_command = Some("bun /path/to/potion/hub/src/main.ts".into());
+    let mut app = SettingsData::from(app);
+    app.section = SettingsSection::Hub;
     init_fn(&mut app);
     cx.update(|cx| {
         let opts = WindowOptions {
@@ -325,7 +327,7 @@ fn hub_row_shows_potion_version_with_protocol_tooltip(cx: &mut TestAppContext) {
         };
         app.services.endpoint_url = Some("ws://127.0.0.1:7418/ws".into());
         app.services.search = Some(search_status(SearchServiceState::Running));
-        let (text, tip) = super::settings_services::hub_meta(app);
+        let (text, tip) = super::settings_services::hub_meta(&app.page());
         assert_eq!(text.as_deref(), Some("Potion 0.1.0 · :7418"));
         assert_eq!(tip.as_deref(), Some("Protocol v0.26.0"));
     });

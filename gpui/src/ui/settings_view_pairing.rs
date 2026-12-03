@@ -1,40 +1,37 @@
-//! ShellView side of pairing: the PIN for a phone (refreshed when it expires) and pairing with another hub.
+//! SettingsView handlers for pairing: the PIN for a phone (refreshed when it expires) and pairing this app
+//! with another hub.
 use crate::i18n::tr;
 use crate::state::app_state::SettingsSection;
 use crate::ui::inputs::read_input;
 use crate::ui::settings_pairing::PairingHost;
-use crate::ui::shell::ShellView;
+use crate::ui::settings_view::{SettingsEvent, SettingsView};
 use gpui_kit::component::notification::Notification;
 use gpui_kit::component::WindowExt;
 use gpui_kit::{Context, Window};
-use std::sync::Arc;
 
-impl PairingHost for ShellView {
+impl PairingHost for SettingsView {
     fn pairing_inputs(&self) -> &crate::ui::inputs::PairingInputs {
         &self.pairing_inputs
     }
 
     fn pairing_token(&self) -> Option<String> {
-        self.client.current_endpoint().map(|ep| ep.token)
+        self.api.token()
     }
 
     fn on_refresh_pairing(&mut self, cx: &mut Context<Self>) {
-        let client = Arc::clone(&self.client);
+        let call = self.api.pairing_info();
         cx.spawn(async move |this, cx| {
-            let empty = serde_json::json!({});
-            let result = client
-                .call::<_, crate::protocol::workspace::PairingInfo>("pairing.info", &empty)
-                .await;
+            let result = call.await;
             let _ = this.update(cx, |view, cx| {
                 match result {
                     Ok(info) => {
                         let expires_at = info.expires_at;
-                        view.state.pairing.info = Some(info);
-                        view.state.pairing.error = None;
+                        view.pairing.info = Some(info);
+                        view.pairing.error = None;
                         view.schedule_pairing_expiry(expires_at, cx);
                     }
                     Err(error) => {
-                        view.state.pairing.error = Some(error.to_string());
+                        view.pairing.error = Some(error.to_string());
                     }
                 }
                 cx.notify();
@@ -47,7 +44,7 @@ impl PairingHost for ShellView {
         let ws_url = read_input(&self.pairing_inputs.pairing_ws, cx);
         let pin = read_input(&self.pairing_inputs.pairing_pin, cx);
         if ws_url.trim().is_empty() || pin.trim().is_empty() {
-            self.state.pairing.error =
+            self.pairing.error =
                 Some(tr("Enter the WebSocket URL and the PIN.").to_string());
             cx.notify();
             return;
@@ -58,13 +55,12 @@ impl PairingHost for ShellView {
             let _ = this.update_in(cx, |view, window, cx| {
                 match result {
                     Ok(endpoint) => {
-                        view.state.services.endpoint_url = Some(endpoint.url.clone());
-                        view.client.set_endpoint(Some(endpoint));
-                        view.state.pairing.error = None;
+                        cx.emit(SettingsEvent::Paired(endpoint));
+                        view.pairing.error = None;
                         window.push_notification(Notification::info("Emparejado."), cx);
                     }
                     Err(error) => {
-                        view.state.pairing.error = Some(error);
+                        view.pairing.error = Some(error);
                     }
                 }
                 cx.notify();
@@ -74,7 +70,7 @@ impl PairingHost for ShellView {
     }
 }
 
-impl ShellView {
+impl SettingsView {
     /// Counts down the displayed PIN expiry and requests a fresh PIN as soon as it expires.
     pub(crate) fn schedule_pairing_expiry(&mut self, expires_at: i64, cx: &mut Context<Self>) {
         let now_ms = std::time::SystemTime::now()
@@ -94,7 +90,6 @@ impl ShellView {
             }
             let _ = this.update(cx, |view, cx| {
                 let still_same = view
-                    .state
                     .pairing
                     .info
                     .as_ref()
@@ -102,16 +97,12 @@ impl ShellView {
                 if !still_same {
                     return;
                 }
-                let connected = matches!(
-                    view.state.connection,
-                    crate::client::ConnectionState::Connected { .. }
-                );
-                if view.state.nav.is_settings_at(SettingsSection::Hub)
-                    && connected
-                {
+                let ctx = &view.context;
+                let connected = matches!(ctx.connection, crate::client::ConnectionState::Connected { .. });
+                if view.is_at(SettingsSection::Hub) && connected {
                     PairingHost::on_refresh_pairing(view, cx);
                 } else {
-                    view.state.pairing.info = None;
+                    view.pairing.info = None;
                     cx.notify();
                 }
             });

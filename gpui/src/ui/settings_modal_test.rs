@@ -82,8 +82,8 @@ fn settings_modal_opens_over_current_route_and_closes_via_button_esc_and_backdro
     })
     .unwrap();
 
-    view.read_with(cx, |v, _| {
-        assert!(v.state.nav.settings_open());
+    view.read_with(cx, |v, cx| {
+        assert!(v.settings.read(cx).open);
         assert_eq!(*v.state.nav.route(), AppRoute::Board);
     });
 
@@ -95,9 +95,9 @@ fn settings_modal_opens_over_current_route_and_closes_via_button_esc_and_backdro
         assert!(texts.iter().any(|t| t == "ABOUT YOU (USER.MD)"));
     })
     .unwrap();
-    view.read_with(cx, |v, _| {
-        assert!(v.state.nav.settings_open());
-        assert_eq!(v.state.nav.settings_section(), SettingsSection::Knowledge);
+    view.read_with(cx, |v, cx| {
+        assert!(v.settings.read(cx).open);
+        assert_eq!(v.settings.read(cx).section, SettingsSection::Knowledge);
         assert_eq!(*v.state.nav.route(), AppRoute::Board);
     });
 
@@ -108,8 +108,8 @@ fn settings_modal_opens_over_current_route_and_closes_via_button_esc_and_backdro
         assert!(win.try_find("settings_close").is_none());
     })
     .unwrap();
-    view.read_with(cx, |v, _| {
-        assert!(!v.state.nav.settings_open());
+    view.read_with(cx, |v, cx| {
+        assert!(!v.settings.read(cx).open);
         assert_eq!(*v.state.nav.route(), AppRoute::Board);
     });
 
@@ -126,7 +126,7 @@ fn settings_modal_opens_over_current_route_and_closes_via_button_esc_and_backdro
         assert!(win.try_find("settings_close").is_none());
     })
     .unwrap();
-    view.read_with(cx, |v, _| assert!(!v.state.nav.settings_open()));
+    view.read_with(cx, |v, cx| assert!(!v.settings.read(cx).open));
 
     // Reopen and close by clicking on the backdrop outside the centered card.
     cx.update_window(window, |_, win, cx| {
@@ -142,8 +142,8 @@ fn settings_modal_opens_over_current_route_and_closes_via_button_esc_and_backdro
         assert!(win.try_find("settings_close").is_none());
     })
     .unwrap();
-    view.read_with(cx, |v, _| {
-        assert!(!v.state.nav.settings_open());
+    view.read_with(cx, |v, cx| {
+        assert!(!v.settings.read(cx).open);
         assert_eq!(*v.state.nav.route(), AppRoute::Board);
     });
 }

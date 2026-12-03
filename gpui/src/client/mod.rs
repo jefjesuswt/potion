@@ -7,6 +7,7 @@ pub mod http;
 pub mod loose_api;
 pub mod persona_api;
 pub mod plan_api;
+pub mod settings_api;
 pub mod pending;
 pub mod transport;
 pub mod ws;

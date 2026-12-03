@@ -1,7 +1,7 @@
 //! Settings → Knowledge (`docs/features/conocimiento.md`): USER.md, per-persona MEMORY.md and reflect proposals.
 use crate::i18n::tr;
 use crate::protocol::persona::{MEMORY_MAX, USER_MAX};
-use crate::state::app_state::AppState;
+use crate::ui::settings::SettingsPage;
 use crate::theme::{theme_colors, PotionColors};
 use crate::ui::icons::icon;
 use crate::ui::kit::{
@@ -42,7 +42,7 @@ pub trait KnowledgeHost: MemoryHost {
 
 pub fn render_knowledge_section<V: KnowledgeHost>(
     host: &V,
-    state: &AppState,
+    state: &SettingsPage,
     cx: &mut Context<V>,
 ) -> Vec<AnyElement> {
     let dark = state.dark_mode;

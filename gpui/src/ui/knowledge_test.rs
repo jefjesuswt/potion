@@ -1,5 +1,6 @@
 use super::memory::{is_memory_full_error, MemoryHost};
 use super::inputs::{read_textarea, write_textarea, KnowledgeInputs, PairingInputs};
+use super::settings_harness_test::SettingsData;
 use super::settings::{render_settings_area, AppearanceHost, SettingsHost};
 use super::settings_knowledge::KnowledgeHost;
 use super::settings_pairing::PairingHost;
@@ -17,7 +18,7 @@ use gpui_kit::{
 };
 
 struct KnowledgeHarness {
-    app: AppState,
+    app: SettingsData,
     inputs: KnowledgeInputs,
     pairing: PairingInputs,
     saved_memory: Vec<(String, String)>,
@@ -64,7 +65,7 @@ impl AppearanceHost for KnowledgeHarness {
 
 impl SettingsHost for KnowledgeHarness {
     fn on_select_settings_section(&mut self, section: SettingsSection, cx: &mut Context<Self>) {
-        self.app.nav.select_settings_section(section);
+        self.app.section = section;
         cx.notify();
     }
     fn on_close_settings(&mut self, _: &mut Context<Self>) {}
@@ -130,7 +131,7 @@ impl LocalServicesHost for KnowledgeHarness {
 
 impl Render for KnowledgeHarness {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        render_settings_area(self, &self.app, cx)
+        render_settings_area(self, &self.app.page(), cx).into_any_element()
     }
 }
 
@@ -171,11 +172,12 @@ fn persona_profile(id: &str, name: &str, memory: &str) -> PersonaProfile {
 
 fn open_knowledge(
     cx: &mut TestAppContext,
-    init_fn: impl FnOnce(&mut AppState),
+    init_fn: impl FnOnce(&mut SettingsData),
 ) -> (gpui_kit::AnyWindowHandle, gpui_kit::Entity<KnowledgeHarness>) {
     cx.update(gpui_kit::init);
-    let mut app = AppState::new(ConnectionState::NotPaired);
-    app.nav.select_settings_section(SettingsSection::Knowledge);
+    let app = AppState::new(ConnectionState::NotPaired);
+    let mut app = SettingsData::from(app);
+    app.section = SettingsSection::Knowledge;
     init_fn(&mut app);
     cx.update(|cx| {
         let tall = WindowOptions {

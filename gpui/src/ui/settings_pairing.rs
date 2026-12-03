@@ -1,6 +1,6 @@
 use crate::i18n::{fill, tr};
 use crate::protocol::workspace::PairingInfo;
-use crate::state::app_state::AppState;
+use crate::ui::settings::SettingsPage;
 use crate::theme::theme_colors;
 use crate::ui::kit::{field, pill_button, section, PillVariant};
 use crate::ui::inputs::PairingInputs;
@@ -72,7 +72,7 @@ pub trait PairingHost: Sized + 'static {
 
 pub fn pairing_section<V: PairingHost>(
     host: &V,
-    state: &AppState,
+    state: &SettingsPage,
     cx: &mut Context<V>,
 ) -> impl IntoElement {
     let c = theme_colors(state.dark_mode);

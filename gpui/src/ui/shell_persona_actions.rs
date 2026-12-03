@@ -47,7 +47,7 @@ impl ShellView {
     pub(crate) fn on_persona_event(&mut self, event: &PersonaEvent, cx: &mut Context<Self>) {
         match event {
             PersonaEvent::Saved { summary, profile } => {
-                self.state.knowledge.profiles.insert(summary.id.clone(), profile.clone());
+                self.settings.update(cx, |s, _| s.cache_profile(profile.clone()));
                 self.state.personas.retain(|p| p.id != summary.id);
                 self.state.personas.push(summary.clone());
             }

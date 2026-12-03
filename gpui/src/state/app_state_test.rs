@@ -123,9 +123,9 @@ fn personas_changed_replaces_the_persona_list() {
 }
 
 #[test]
-fn navigator_owns_route_settings_and_draft() {
+fn navigator_owns_route_and_draft() {
     use super::navigator::Navigator;
-    use super::routes::{AppRoute, SettingsSection};
+    use super::routes::AppRoute;
     let mut nav = Navigator::default();
     nav.default_to_session("s1");
     assert_eq!(*nav.route(), AppRoute::Chat { session_id: Some("s1".into()), persona_id: None });
@@ -134,10 +134,4 @@ fn navigator_owns_route_settings_and_draft() {
     assert_eq!(*nav.route(), AppRoute::Chat { session_id: Some("s1".into()), persona_id: None });
     nav.start_draft(AppRoute::Chat { session_id: None, persona_id: Some("kai".into()) }, Some("/repo".into()), None);
     assert_eq!(nav.draft_project_dir(), Some("/repo"));
-    assert!(!nav.is_settings_at(SettingsSection::Hub));
-    nav.select_settings_section(SettingsSection::Hub);
-    nav.open_settings();
-    assert!(nav.is_settings_at(SettingsSection::Hub));
-    nav.close_settings();
-    assert!(!nav.settings_open());
 }

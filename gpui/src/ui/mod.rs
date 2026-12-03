@@ -45,16 +45,17 @@ pub mod settings_knowledge;
 pub mod settings_modal;
 pub mod settings_pairing;
 pub mod settings_sections;
+pub mod settings_view;
+mod settings_view_actions;
+mod settings_view_knowledge;
+mod settings_view_pairing;
 pub mod settings_services;
 pub mod shell;
 pub mod shell_actions;
 pub mod shell_artifact_actions;
 pub mod shell_browser_actions;
 pub mod shell_features;
-pub mod shell_knowledge_actions;
 pub mod shell_loose_actions;
-pub mod shell_memory_actions;
-pub mod shell_pairing_actions;
 pub mod shell_panel_actions;
 pub mod shell_persona_actions;
 pub mod shell_plan_actions;
@@ -86,6 +87,8 @@ mod personas_routines_memory_test;
 mod routines_view_test;
 #[cfg(test)]
 mod scroll_rule_test;
+#[cfg(test)]
+mod settings_harness_test;
 #[cfg(test)]
 mod settings_modal_test;
 #[cfg(test)]

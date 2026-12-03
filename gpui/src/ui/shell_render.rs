@@ -228,6 +228,7 @@ impl Render for ShellView {
                     .children(navbar)
                     .child(div().flex_1().min_h_0().child(content)),
             ));
+        let settings_overlay = self.settings.read(cx).open.then(|| self.show_settings(cx));
 
         div()
             .relative()
@@ -237,13 +238,6 @@ impl Render for ShellView {
             .bg(c.bg)
             .text_color(c.fg)
             .child(split)
-            .when(self.state.nav.settings_open(), |d| {
-                d.child(crate::ui::settings_modal::render_settings_modal(
-                    self,
-                    &self.state,
-                    &self.settings_focus,
-                    cx,
-                ))
-            })
+            .children(settings_overlay)
     }
 }

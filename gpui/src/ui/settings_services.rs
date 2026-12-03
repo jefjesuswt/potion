@@ -3,7 +3,7 @@ use crate::client::ConnectionState;
 use crate::i18n::{fill, tr};
 use crate::protocol::search::{SearchControlAction, SearchServiceState};
 use crate::services::hub_launcher::parse_ws_host_port;
-use crate::state::app_state::AppState;
+use crate::ui::settings::SettingsPage;
 use crate::state::services_state::HubOp;
 use crate::theme::{theme_colors, PotionColors};
 use crate::ui::kit::{
@@ -26,7 +26,7 @@ pub trait LocalServicesHost: Sized + 'static {
 }
 
 pub fn local_services_section<V: LocalServicesHost>(
-    state: &AppState,
+    state: &SettingsPage,
     cx: &mut Context<V>,
 ) -> impl IntoElement {
     let c = theme_colors(state.dark_mode);
@@ -87,7 +87,7 @@ fn service_row(
     .child(div().flex().items_center().gap(px(6.0)).children(actions))
 }
 
-fn hub_status_pill(state: &AppState, c: PotionColors) -> AnyElement {
+fn hub_status_pill(state: &SettingsPage, c: PotionColors) -> AnyElement {
     let (label, tone) = match state.services.hub_op {
         Some(HubOp::Restarting) => (tr("Restarting…"), Tone::Warn),
         Some(HubOp::Starting) => (tr("Starting"), Tone::Warn),
@@ -105,7 +105,7 @@ fn hub_status_pill(state: &AppState, c: PotionColors) -> AnyElement {
 
 /// Returns `(display_meta, protocol_tooltip)` for the Hub service row.
 /// Shows `"Potion <potionVersion> · :<port>"` with protocol in tooltip when available; falls back to `"v<hubVersion>"`.
-pub fn hub_meta(state: &AppState) -> (Option<String>, Option<String>) {
+pub fn hub_meta(state: &SettingsPage) -> (Option<String>, Option<String>) {
     let (version, tooltip) = match &state.connection {
         ConnectionState::Connected {
             hub_version,
@@ -134,7 +134,7 @@ pub fn hub_meta(state: &AppState) -> (Option<String>, Option<String>) {
 }
 
 fn hub_row<V: LocalServicesHost>(
-    state: &AppState,
+    state: &SettingsPage,
     c: PotionColors,
     cx: &mut Context<V>,
 ) -> impl IntoElement {
@@ -193,7 +193,7 @@ fn hub_row<V: LocalServicesHost>(
 }
 
 fn searxng_row<V: LocalServicesHost>(
-    state: &AppState,
+    state: &SettingsPage,
     c: PotionColors,
     cx: &mut Context<V>,
 ) -> impl IntoElement {

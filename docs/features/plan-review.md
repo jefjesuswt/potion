@@ -18,7 +18,7 @@ Cuando un agente en modo plan termina su plan (`ExitPlanMode`), en vez de un "Pe
   - `gpui/src/protocol/plan.rs`, `gpui/src/state/plan_state.rs`
   - `gpui/src/ui/plan/`: `document.rs` (cabecera y barra de decisión), `body.rs` (lectura, diff y editor), `blocks.rs` (bloques del markdown), `diff.rs` (diff por líneas), `comments.rs` (comentarios bajo el bloque y caja de comentario), `card.rs` (tarjeta en el chat), `status.rs` (textos y colores del estado)
   - El plan vive en la pestaña Agent del panel derecho: `docs/features/panel-agente.md`
-  - `gpui/src/ui/shell_plan_actions.rs`: llamadas al hub
+  - `gpui/src/ui/plan/view.rs` y `view_actions.rs` (entidad `PlanView`) con `gpui/src/client/plan_api.rs`: llamadas al hub; `gpui/src/ui/shell_plan_actions.rs`: abrir el plan desde el chat y el panel
   - tests: `gpui/src/ui/plan/plan_test.rs`, `blocks.rs`, `diff.rs`
 - Android / Compose
   - `app/shared/.../protocol/PlanReview.kt`, `app/shared/.../data/PlanReviewRepository.kt` (`graph.plans`)

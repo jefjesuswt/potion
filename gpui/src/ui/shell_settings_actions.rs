@@ -1,60 +1,14 @@
-//! ShellView side of the settings overlay: sections, appearance, permission replies and local services.
+//! The shell's side of Settings (the `SettingsView` entity: lays it out, opens it, acts on its events)
+//! and the one reply to permissions that the chat card and the Permissions page share.
 use crate::protocol::models::PermissionDecision;
 use crate::protocol::requests::PermissionRespondPayload;
-use crate::protocol::search::SearchControlAction;
-use crate::state::app_state::SettingsSection;
+use crate::state::app_state::{AppRoute, SettingsSection};
 use crate::ui::permissions::PermissionReplyHost;
-use crate::ui::settings::{AppearanceHost, SettingsHost};
 use crate::ui::settings_pairing::PairingHost;
-use crate::ui::settings_services::LocalServicesHost;
+use crate::ui::settings_view::{SettingsContext, SettingsEvent};
 use crate::ui::shell::ShellView;
-use gpui_kit::{Context, Window};
+use gpui_kit::{AnyElement, Context, IntoElement, Window};
 use std::sync::Arc;
-
-impl SettingsHost for ShellView {
-    fn on_select_settings_section(&mut self, section: SettingsSection, cx: &mut Context<Self>) {
-        self.state.nav.select_settings_section(section);
-        cx.notify();
-        if section == SettingsSection::Knowledge {
-            self.load_memory(cx);
-        } else if section == SettingsSection::Hub {
-            self.refresh_search_status(cx);
-            PairingHost::on_refresh_pairing(self, cx);
-        }
-    }
-
-    fn on_close_settings(&mut self, cx: &mut Context<Self>) {
-        self.state.nav.close_settings();
-        cx.notify();
-    }
-
-    fn on_edit_persona_page(&mut self, persona_id: String, cx: &mut Context<Self>) {
-        self.state.nav.close_settings();
-        self.state.nav.navigate(crate::state::app_state::AppRoute::Personas);
-        self.edit_persona(persona_id, cx);
-    }
-}
-
-impl AppearanceHost for ShellView {
-    fn on_set_theme(&mut self, pref: crate::theme::pref::ThemePref, cx: &mut Context<Self>) {
-        crate::theme::pref::set(pref);
-        self.state.dark_mode = pref.is_dark(cx.window_appearance());
-        crate::theme::apply_component_theme(self.state.dark_mode, cx);
-        cx.notify();
-    }
-
-    fn on_set_language(&mut self, lang: crate::i18n::Lang, window: &mut Window, cx: &mut Context<Self>) {
-        crate::i18n::set_lang(lang);
-        self.sync_language_placeholders(window, cx);
-        cx.notify();
-    }
-
-    fn on_set_reduce_motion(&mut self, reduced: bool, cx: &mut Context<Self>) {
-        crate::theme::pref::set_reduce_motion(reduced);
-        cx.set_reduce_motion(reduced);
-        cx.notify();
-    }
-}
 
 impl PermissionReplyHost for ShellView {
     fn on_respond_permission(
@@ -75,20 +29,65 @@ impl PermissionReplyHost for ShellView {
     }
 }
 
-impl LocalServicesHost for ShellView {
-    fn on_start_hub(&mut self, cx: &mut Context<Self>) {
-        self.start_local_hub(cx);
+impl ShellView {
+    /// The Settings entity with the section, the persona list, local services and the connection.
+    pub(crate) fn show_settings(&mut self, cx: &mut Context<Self>) -> AnyElement {
+        let context = SettingsContext {
+            personas: self.state.personas.clone(),
+            models: self.state.models.clone(),
+            services: self.state.services.clone(),
+            connection: self.state.connection.clone(),
+            active_session: self.state.active_session().map(|s| s.id.clone()),
+            dark: self.state.dark_mode,
+        };
+        self.settings.update(cx, |s, _| s.set_context(context));
+        self.settings.clone().into_any_element()
     }
 
-    fn on_stop_hub(&mut self, cx: &mut Context<Self>) {
-        self.stop_local_hub(cx);
+    /// Opens Settings (where it was): focus, USER.md, learnings, the PIN and the search service.
+    pub(crate) fn open_settings(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.settings.read(cx).focus.clone().focus(window, cx);
+        cx.notify();
+        self.settings.update(cx, |s, cx| {
+            s.open = true;
+            s.load_user_profile(window, cx);
+            s.load_memory(cx);
+            PairingHost::on_refresh_pairing(s, cx);
+        });
+        self.refresh_search_status(cx);
     }
 
-    fn on_restart_hub(&mut self, cx: &mut Context<Self>) {
-        self.restart_local_hub(cx);
-    }
-
-    fn on_control_search(&mut self, action: SearchControlAction, cx: &mut Context<Self>) {
-        self.control_search(action, cx);
+    /// What the Settings overlay asks of the rest of the app.
+    pub(crate) fn on_settings_event(&mut self, event: &SettingsEvent, cx: &mut Context<Self>) {
+        match event {
+            SettingsEvent::Close => {}
+            SettingsEvent::SelectSection(section) => {
+                if *section == SettingsSection::Hub {
+                    self.refresh_search_status(cx);
+                }
+            }
+            SettingsEvent::EditPersona(persona_id) => {
+                self.state.nav.navigate(AppRoute::Personas);
+                self.edit_persona(persona_id.clone(), cx);
+            }
+            SettingsEvent::Appearance => {
+                self.state.dark_mode = crate::theme::pref::current().is_dark(cx.window_appearance());
+            }
+            SettingsEvent::Language => {}
+            SettingsEvent::PersonaSaved(summary) => {
+                if let Some(p) = self.state.personas.iter_mut().find(|p| p.id == summary.id) {
+                    *p = summary.clone();
+                }
+            }
+            SettingsEvent::Paired(endpoint) => {
+                self.state.services.endpoint_url = Some(endpoint.url.clone());
+                self.client.set_endpoint(Some(endpoint.clone()));
+            }
+            SettingsEvent::StartHub => self.start_local_hub(cx),
+            SettingsEvent::StopHub => self.stop_local_hub(cx),
+            SettingsEvent::RestartHub => self.restart_local_hub(cx),
+            SettingsEvent::Search(action) => self.control_search(*action, cx),
+        }
+        cx.notify();
     }
 }

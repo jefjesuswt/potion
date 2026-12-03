@@ -11,7 +11,7 @@ use crate::ui::sessions::loose_view::LooseSessionsView;
 use crate::ui::chat::composer::ComposerState;
 use crate::ui::chat::stick_to_bottom::StickToBottom;
 use crate::ui::debates_view::DebatesView;
-use crate::ui::inputs::{KnowledgeInputs, PairingInputs};
+use crate::ui::settings_view::SettingsView;
 use crate::ui::personas_view::PersonasView;
 use crate::ui::routines_view::RoutinesView;
 use crate::ui::plan::view::PlanView;
@@ -37,21 +37,20 @@ pub struct ShellView {
     pub personas: Entity<PersonasView>,
     /// The Routines feature: owns its routines, editor inputs and handlers.
     pub routines: Entity<RoutinesView>,
-    pub knowledge_inputs: KnowledgeInputs,
-    pub pairing_inputs: PairingInputs,
+    /// The Settings overlay: Knowledge, pairing and appearance.
+    pub settings: Entity<SettingsView>,
     /// Plan review: the plans, the open document and its inputs.
     pub plan: Entity<PlanView>,
     pub sidebar: SidebarUi,
     pub terminal_focus: FocusHandle,
-    pub settings_focus: FocusHandle,
     pub question_inputs: crate::ui::chat::question_inputs::QuestionInputs,
     pub expanded_tools: std::collections::HashSet<String>,
     pub browser_ui: crate::ui::shell_browser_actions::BrowserUi,
-    pub(crate) pairing_timer: Option<gpui_kit::Task<()>>,
     last_lang: crate::i18n::Lang,
     _activation_sub: Subscription,
     _appearance_sub: Subscription,
     _board_sub: Subscription,
+    _settings_sub: Subscription,
     _personas_sub: Subscription,
     _loose_sub: Subscription,
     _debates_sub: Subscription,
@@ -83,8 +82,7 @@ impl ShellView {
                         view.state.services.search = None;
                         view.state.services.search_busy = false;
                         // Never keep a PIN from a previous hub instance across disconnects/restarts.
-                        view.state.pairing.info = None;
-                        view.pairing_timer = None;
+                        view.settings.update(cx, |s, _| s.forget_pairing());
                         if is_disconnected && view.state.services.hub_op == Some(HubOp::Stopping) {
                             view.state.services.hub_op = None;
                         }
@@ -159,8 +157,11 @@ impl ShellView {
         let loose = cx.new(|_| LooseSessionsView::new(loose_api));
         let loose_sub = cx.subscribe(&loose, |v, _, event, cx| v.on_loose_event(event, cx));
         let persona_api = std::rc::Rc::new(crate::client::persona_api::HubPersonaApi(Arc::clone(&client)));
-        let personas = cx.new(|cx| PersonasView::new(persona_api, window, cx));
+        let personas = cx.new(|cx| PersonasView::new(persona_api.clone(), window, cx));
         let personas_sub = cx.subscribe(&personas, |v, _, event, cx| v.on_persona_event(event, cx));
+        let settings_api = std::rc::Rc::new(crate::client::settings_api::HubSettingsApi(Arc::clone(&client)));
+        let settings = cx.new(|cx| SettingsView::new(settings_api, persona_api, window, cx));
+        let settings_sub = cx.subscribe(&settings, |v, _, event, cx| v.on_settings_event(event, cx));
         let board_sub = cx.subscribe(&board, |v, _, event, cx| v.on_board_event(event, cx));
         let plan_api = std::rc::Rc::new(crate::client::plan_api::HubPlanApi(Arc::clone(&client)));
         let plan = cx.new(|cx| PlanView::new(plan_api, window, cx));
@@ -183,20 +184,18 @@ impl ShellView {
             loose,
             personas,
             routines,
-            knowledge_inputs: KnowledgeInputs::new(window, cx),
-            pairing_inputs: PairingInputs::new(window, cx),
+            settings,
             plan,
             sidebar: SidebarUi::new(window, cx),
             terminal_focus: cx.focus_handle(),
-            settings_focus: cx.focus_handle(),
             question_inputs: Default::default(),
             expanded_tools: Default::default(),
             browser_ui: crate::ui::shell_browser_actions::BrowserUi::new(window, cx),
-            pairing_timer: None,
             last_lang: crate::i18n::lang(),
             _activation_sub: activation_sub,
             _appearance_sub: appearance_sub,
             _board_sub: board_sub,
+            _settings_sub: settings_sub,
             _personas_sub: personas_sub,
             _loose_sub: loose_sub,
             _debates_sub: debates_sub,

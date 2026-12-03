@@ -31,7 +31,7 @@ impl SidebarHost for ShellView {
     }
 
     fn on_open_settings_at(&mut self, section: SettingsSection, window: &mut Window, cx: &mut Context<Self>) {
-        self.state.nav.select_settings_section(section);
+        self.settings.update(cx, |s, _| s.section = section);
         SidebarHost::on_open_settings(self, window, cx);
     }
 
@@ -63,13 +63,7 @@ impl SidebarHost for ShellView {
     }
 
     fn on_open_settings(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.state.nav.open_settings();
-        self.settings_focus.focus(window, cx);
-        cx.notify();
-        self.load_user_profile(window, cx);
-        self.load_memory(cx);
-        crate::ui::settings_pairing::PairingHost::on_refresh_pairing(self, cx);
-        self.refresh_search_status(cx);
+        self.open_settings(window, cx);
     }
 
     fn on_select_task(&mut self, session_id: String, task_id: String, cx: &mut Context<Self>) {

@@ -1,6 +1,6 @@
 use crate::i18n::{fill, tr};
 use crate::protocol::memory::{MemoryProposal, MemoryProposalDecision};
-use crate::state::app_state::AppState;
+use crate::ui::settings::SettingsPage;
 use crate::theme::theme_colors;
 use crate::ui::kit::{card, empty_hint, pill_button, section_label, PillVariant};
 use gpui_kit::component::label::Label;
@@ -33,7 +33,7 @@ pub fn is_memory_full_error(msg: &str) -> bool {
 /// "Learnings to review" section embedded in Settings → Knowledge.
 pub fn render_proposals_section<V: MemoryHost>(
     host: &V,
-    state: &AppState,
+    state: &SettingsPage,
     cx: &mut Context<V>,
 ) -> impl IntoElement {
     let c = theme_colors(state.dark_mode);
@@ -95,7 +95,7 @@ pub fn render_proposals_section<V: MemoryHost>(
 fn proposal_row<V: MemoryHost>(
     _host: &V,
     proposal: &MemoryProposal,
-    state: &AppState,
+    state: &SettingsPage,
     cx: &mut Context<V>,
 ) -> impl IntoElement + use<V> {
     let c = theme_colors(state.dark_mode);

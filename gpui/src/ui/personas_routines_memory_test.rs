@@ -27,6 +27,8 @@ enum Mode {
 struct PagesData {
     app: AppState,
     persona_editor: crate::state::persona_editor_state::PersonaEditorState,
+    knowledge: crate::state::knowledge_state::KnowledgeState,
+    pairing: crate::state::pairing_state::PairingState,
 }
 
 impl std::ops::Deref for PagesData {
@@ -94,7 +96,10 @@ impl Render for PagesHarness {
                 render_personas_area(self, &page, cx).into_any_element()
             }
             Mode::Routines => render_routines_area(self, &self.routines, &self.app.personas, self.app.dark_mode, cx).into_any_element(),
-            Mode::Memory => render_proposals_section(self, &self.app, cx).into_any_element(),
+            Mode::Memory => {
+                let page = super::settings_harness_test::page(&self.app.app, &self.app.knowledge, &self.app.pairing, Default::default());
+                render_proposals_section(self, &page, cx).into_any_element()
+            }
         }
     }
 }
@@ -105,7 +110,7 @@ fn open_p4(cx: &mut TestAppContext, mode: Mode, init_fn: impl FnOnce(&mut PagesD
 
 fn open_p4_sized(cx: &mut TestAppContext, mode: Mode, height: f32, init_fn: impl FnOnce(&mut PagesData)) -> (gpui_kit::AnyWindowHandle, gpui_kit::Entity<PagesHarness>) {
     cx.update(gpui_kit::init);
-    let mut app = PagesData { app: AppState::new(ConnectionState::NotPaired), persona_editor: Default::default() };
+    let mut app = PagesData { app: AppState::new(ConnectionState::NotPaired), persona_editor: Default::default(), knowledge: Default::default(), pairing: Default::default() };
     init_fn(&mut app);
     cx.update(|cx| {
         // Tall enough that the whole persona editor (evals at the bottom) is laid out.

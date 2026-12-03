@@ -1,6 +1,11 @@
 //! Settings pane after Compose `SettingsPane`: 232px nav column and the selected section on the right.
 use crate::i18n::{tr, Lang};
-use crate::state::app_state::{AppState, SettingsSection};
+use crate::client::ConnectionState;
+use crate::protocol::persona::{ModelOption, PersonaSummary};
+use crate::state::app_state::SettingsSection;
+use crate::state::knowledge_state::KnowledgeState;
+use crate::state::pairing_state::PairingState;
+use crate::state::services_state::ServicesState;
 use crate::theme::theme_colors;
 use crate::ui::icons::icon;
 use crate::ui::kit::{list_row, page_header, page_scroll, Density};
@@ -29,9 +34,21 @@ pub trait SettingsHost: AppearanceHost + KnowledgeHost + PairingHost + LocalServ
     fn on_edit_persona_page(&mut self, persona_id: String, cx: &mut Context<Self>);
 }
 
-pub fn render_settings_nav<V: SettingsHost>(state: &AppState, cx: &mut Context<V>) -> impl IntoElement {
+/// What the settings overlay shows: its own state (knowledge, pairing) and what it borrows from the app.
+pub struct SettingsPage<'a> {
+    pub knowledge: &'a KnowledgeState,
+    pub pairing: &'a PairingState,
+    pub services: &'a ServicesState,
+    pub connection: &'a ConnectionState,
+    pub personas: &'a [PersonaSummary],
+    pub models: &'a [ModelOption],
+    pub dark_mode: bool,
+    pub section: SettingsSection,
+}
+
+pub fn render_settings_nav<V: SettingsHost>(state: &SettingsPage, cx: &mut Context<V>) -> impl IntoElement {
     let c = theme_colors(state.dark_mode);
-    let current = state.nav.settings_section();
+    let current = state.section;
 
     div()
         .w(px(232.0))
@@ -55,9 +72,9 @@ pub fn render_settings_nav<V: SettingsHost>(state: &AppState, cx: &mut Context<V
         }))
 }
 
-pub fn render_settings_content<V: SettingsHost>(host: &V, state: &AppState, cx: &mut Context<V>) -> impl IntoElement {
+pub fn render_settings_content<V: SettingsHost>(host: &V, state: &SettingsPage, cx: &mut Context<V>) -> impl IntoElement {
     let c = theme_colors(state.dark_mode);
-    let current = state.nav.settings_section();
+    let current = state.section;
 
     div()
         .flex_1()
@@ -79,7 +96,7 @@ pub fn render_settings_content<V: SettingsHost>(host: &V, state: &AppState, cx: 
         )
 }
 
-pub fn render_settings_area<V: SettingsHost>(host: &V, state: &AppState, cx: &mut Context<V>) -> impl IntoElement {
+pub fn render_settings_area<V: SettingsHost>(host: &V, state: &SettingsPage, cx: &mut Context<V>) -> impl IntoElement {
     let c = theme_colors(state.dark_mode);
     div()
         .size_full()

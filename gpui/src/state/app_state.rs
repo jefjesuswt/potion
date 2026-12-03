@@ -1,8 +1,6 @@
 pub use super::navigator::Navigator;
 pub use super::routes::{AppRoute, SettingsSection};
 use super::panel_state::PanelState;
-use super::knowledge_state::KnowledgeState;
-use super::pairing_state::PairingState;
 use super::questions_state::QuestionsState;
 use super::services_state::ServicesState;
 use super::session_activity::{ActivityTracker, SessionActivity};
@@ -40,8 +38,6 @@ pub struct AppState {
     /// Route, settings overlay and new-chat draft (the only place that changes them).
     pub nav: Navigator,
     pub panel: PanelState,
-    pub knowledge: KnowledgeState,
-    pub pairing: PairingState,
     pub questions: QuestionsState,
     pub artifacts: crate::state::artifacts_state::ArtifactsState,
     pub services: ServicesState,
@@ -62,8 +58,6 @@ impl AppState {
             quota: None,
             nav: Navigator::default(),
             panel: PanelState::default(),
-            knowledge: Default::default(),
-            pairing: Default::default(),
             questions: QuestionsState::default(),
             artifacts: Default::default(),
             services: ServicesState::default(),
@@ -209,7 +203,6 @@ impl AppState {
             }
             HubMessage::TaskChanged(task) => self.panel.upsert_task(task),
             HubMessage::PersonasChanged(personas) => self.personas = personas,
-            HubMessage::MemoryProposalChanged(proposal) => self.knowledge.upsert_proposal(proposal),
             HubMessage::QuestionsChanged(set) => self.questions.upsert(set),
             HubMessage::BrowserChanged(state) => {
                 self.artifacts.apply_state(&state);
