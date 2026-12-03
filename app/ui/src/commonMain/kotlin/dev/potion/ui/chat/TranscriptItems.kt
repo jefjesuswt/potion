@@ -1,5 +1,7 @@
 package dev.potion.ui.chat
 
+import dev.potion.ui.components.PillSize
+import dev.potion.ui.components.StatusPill
 import dev.potion.ui.components.Tone
 import dev.potion.ui.components.Banner
 import dev.potion.ui.components.UserBubble
@@ -52,7 +54,12 @@ fun TranscriptRow(item: TranscriptItem) {
 private fun UserMessage(item: TranscriptItem.User) {
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
         if (item.mode != Mode.Steer) {
-            Text(if (item.mode == Mode.Queue) "Queued" else "Interrupt", style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(end = 6.dp, bottom = 2.dp))
+            StatusPill(
+                text = if (item.mode == Mode.Queue) "Queued" else "Interrupt",
+                tone = if (item.mode == Mode.Queue) Tone.Warn else Tone.Neutral,
+                modifier = Modifier.padding(end = 4.dp, bottom = 4.dp),
+                size = PillSize.Small,
+            )
         }
         UserBubble(item.text, markdown = true)
     }

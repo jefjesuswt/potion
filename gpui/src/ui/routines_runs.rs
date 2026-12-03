@@ -4,12 +4,13 @@ use crate::state::app_state::AppState;
 use crate::theme::theme_colors;
 use crate::ui::kit::card;
 use crate::ui::routines::run_status_label;
+use crate::ui::sidebar_state::ago_phrase;
 use gpui_kit::component::label::Label;
 use gpui_kit::{
     div, px, FontWeight, InteractiveElement, IntoElement, ParentElement, SharedString, Styled,
 };
 
-pub fn runs_section(routine_id: &str, runs: &[RoutineRun], state: &AppState) -> impl IntoElement {
+pub fn runs_section(routine_id: &str, runs: &[RoutineRun], state: &AppState, now: i64) -> impl IntoElement {
     let c = theme_colors(state.dark_mode);
     let mut rows = Vec::with_capacity(runs.len());
     for run in runs {
@@ -19,7 +20,7 @@ pub fn runs_section(routine_id: &str, runs: &[RoutineRun], state: &AppState) -> 
                 .items_center()
                 .gap(px(8.0))
                 .child(Label::new(run_status_label(run.status)))
-                .child(Label::new(run.started_at.to_string()))
+                .child(Label::new(ago_phrase(run.started_at, now)))
                 .children(
                     run.session_id
                         .as_ref()

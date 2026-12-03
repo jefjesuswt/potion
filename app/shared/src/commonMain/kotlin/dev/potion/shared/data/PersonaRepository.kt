@@ -2,6 +2,7 @@ package dev.potion.shared.data
 
 import dev.potion.shared.client.HubApi
 import dev.potion.shared.protocol.EvalResult
+import dev.potion.shared.protocol.HubMessage
 import dev.potion.shared.protocol.EvalRunPayload
 import dev.potion.shared.protocol.EvalsListPayload
 import dev.potion.shared.protocol.PersonaIdPayload
@@ -20,6 +21,7 @@ class PersonaRepository(private val api: HubApi, scope: CoroutineScope) {
     val personas: StateFlow<List<PersonaSummary>> = _personas.asStateFlow()
 
     init {
+        scope.onMessage(api) { msg -> if (msg is HubMessage.PersonasChanged) _personas.value = msg.personas }
         scope.onEachConnect(api) { refresh() }
     }
 

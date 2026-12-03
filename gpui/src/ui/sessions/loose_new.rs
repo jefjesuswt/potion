@@ -113,7 +113,7 @@ pub fn render_new_loose_session<V: LooseSessionsHost + NewChatHost + ComposerHos
         models,
         runtime_str,
         0,
-        false,
+        None,
         Some(&env),
         footer_width,
         dark,

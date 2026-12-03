@@ -122,6 +122,8 @@ export const HubMessages = {
   /** Una rutina se creó, actualizó o cambió su última corrida. */
   "routine.changed": Routine,
   "routine.deleted": z.object({ routineId: z.string() }),
+  /** Se creó o cambió una persona (desde cualquier cliente o agente): la lista entera, como `personas.list`. */
+  "personas.changed": z.array(PersonaSummary),
   /** Una propuesta de memoria (reflect) cambió o se creó. */
   "memory.proposal.changed": MemoryProposal,
   /** Un plan cambió: versión nueva, comentario, edición, aprobado o devuelto (docs/decisions/0040). */

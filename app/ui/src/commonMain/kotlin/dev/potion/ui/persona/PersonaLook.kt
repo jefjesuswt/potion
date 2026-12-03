@@ -3,8 +3,12 @@ package dev.potion.ui.persona
 import dev.potion.shared.protocol.PersonaProfile
 import dev.potion.shared.protocol.PersonaSummary
 import dev.potion.shared.protocol.SessionState
+import dev.potion.ui.components.Tone
 import dev.potion.ui.mascot.MascotHat
 import dev.potion.ui.mascot.MascotState
+
+/** Explicación compartida para sesiones en cola (cabecera, banner, lista y compositor). */
+const val QUEUED_HINT = "Starts when a slot frees up"
 
 /** Cómo se ve una persona: forma y color de su mascota, si es el coordinador (estrella) y el sombrero de su rol. */
 data class PersonaLook(val shape: String, val color: String, val primary: Boolean, val hat: MascotHat = MascotHat.None)
@@ -32,20 +36,29 @@ object PersonaLooks {
     }
 }
 
-/** El estado de la sesión es el indicador principal de la mascota. */
+/** El estado de la sesión es el indicador principal de la mascota. En cola queda en reposo. */
 fun SessionState?.toMascot(): MascotState = when (this) {
-    SessionState.Queued, SessionState.Starting -> MascotState.Starting
+    SessionState.Starting -> MascotState.Starting
     SessionState.Running -> MascotState.Running
     SessionState.WaitingPermission -> MascotState.WaitingPermission
     SessionState.Error -> MascotState.Error
     SessionState.Stopped -> MascotState.Stopped
-    SessionState.Idle, null -> MascotState.Idle
+    SessionState.Queued, SessionState.Idle, null -> MascotState.Idle
 }
 
-/** En una lista de sesiones, las que no hacen nada miran su chat; las demás muestran su estado. */
+/** En una lista de sesiones, las que no hacen nada (incluidas las en cola) miran su chat; las demás muestran su estado. */
 fun SessionState?.listMascot(): MascotState = when (this) {
-    SessionState.Idle, SessionState.Stopped, null -> MascotState.Reading
+    SessionState.Idle, SessionState.Stopped, SessionState.Queued, null -> MascotState.Reading
     else -> toMascot()
+}
+
+/** Tono de color de cada estado de sesión para chips y avisos. */
+fun SessionState.tone(): Tone = when (this) {
+    SessionState.Queued, SessionState.WaitingPermission -> Tone.Warn
+    SessionState.Starting, SessionState.Running -> Tone.Info
+    SessionState.Idle -> Tone.Ok
+    SessionState.Stopped -> Tone.Neutral
+    SessionState.Error -> Tone.Err
 }
 
 /** Texto del estado (los colores nunca van solos). */

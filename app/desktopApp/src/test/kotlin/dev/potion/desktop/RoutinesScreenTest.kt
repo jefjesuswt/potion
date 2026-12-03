@@ -268,4 +268,29 @@ class RoutinesScreenTest {
         onNodeWithText("Audit blocked cards").performClick()
         assertEquals(listOf("s-raw-1"), opened)
     }
+
+    @Test fun rutinaSemanalMuestraNombreDelDiaYProximaEjecucionLegible() = runComposeUiTest {
+        val nextAt = System.currentTimeMillis() + 3 * 86_400_000L + 60_000L
+        val weekly = sampleRoutine.copy(
+            id = "rt-weekly",
+            name = "Friday digest",
+            schedule = RoutineSchedule.Weekly(5, 17, 30),
+            nextRunAt = nextAt,
+        )
+        val hub = FakeRoutinesHub(listOf(weekly))
+        val repo = RoutineRepository(hub, CoroutineScope(Dispatchers.Unconfined))
+
+        setContent {
+            PotionTheme(dark = true) {
+                Box(Modifier.size(960.dp, 640.dp)) {
+                    RoutinesScreen(repo, personas)
+                }
+            }
+        }
+        waitForIdle()
+        onNodeWithText("Ada · weekly Fri 17:30").assertIsDisplayed()
+        onNodeWithText("weekly 5", substring = true).assertDoesNotExist()
+        onNodeWithText("next in 3 d").assertIsDisplayed()
+        onNodeWithText(nextAt.toString(), substring = true).assertDoesNotExist()
+    }
 }

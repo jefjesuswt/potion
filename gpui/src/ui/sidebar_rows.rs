@@ -1,13 +1,14 @@
 //! Sidebar rows, measured after Compose `SessionList.kt` (rows 8dp inset, radius 12, mascot 36/18).
 use crate::i18n::tr;
 use crate::protocol::debate::Debate;
-use crate::protocol::models::SessionSummary;
+use crate::protocol::models::{SessionState, SessionSummary};
 use crate::protocol::persona::PersonaSummary;
 use crate::theme::PotionColors;
 use crate::ui::icons::icon;
 use crate::ui::kit::{icon_button, list_row, pill, row_text, section_label, Density, IconFill, PillSize, Tone};
 use crate::ui::sessions::loose::runtime_badge;
 use gpui_kit::base::ObservedElement;
+use gpui_kit::component::label::Label;
 use crate::ui::mascot::{animated_persona_mascot, mascot_for, MascotState};
 use crate::ui::sidebar_state::{debate_subtitle, role_label, session_label, session_state_label, PersonaGroup};
 use gpui_kit::{
@@ -113,7 +114,7 @@ pub fn session_row(
         .child(leading)
         .child(row_text(
             div().truncate().text_color(c.fg).child(title),
-            subtitle.map(|s| div().truncate().text_color(if warn { c.warn } else { c.muted }).child(s).into_any_element()),
+            subtitle.map(|s| div().truncate().child(Label::new(s).text_color(if warn { c.warn } else { c.muted })).into_any_element()),
         ))
 }
 
@@ -148,14 +149,17 @@ pub fn loose_sidebar_session_row(
         Some(
             div()
                 .truncate()
-                .text_color(if warn { c.warn } else { c.muted })
-                .child(subtitle)
+                .child(Label::new(subtitle).text_color(if warn { c.warn } else { c.muted }))
                 .into_any_element(),
         ),
     ))
 }
 
 pub fn session_subtitle(s: &SessionSummary) -> String {
-    let base = session_state_label(s.state);
-    if s.parent_session_id.is_some() { format!("{base} · {}", tr("started by the coordinator")) } else { base.to_string() }
+    let base = if s.state == SessionState::Queued {
+        format!("{} · {}", tr("Queued"), tr("Starts when a slot frees up"))
+    } else {
+        session_state_label(s.state).to_string()
+    };
+    if s.parent_session_id.is_some() { format!("{base} · {}", tr("started by the coordinator")) } else { base }
 }

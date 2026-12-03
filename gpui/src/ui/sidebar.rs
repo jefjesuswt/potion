@@ -150,7 +150,7 @@ fn list<V: SidebarHost>(host: &V, state: &AppState, c: PotionColors, cx: &mut Co
                     s,
                     subtitle,
                     active_sid.as_deref() == Some(s.id.as_str()),
-                    waiting > 0,
+                    waiting > 0 || s.state == crate::protocol::models::SessionState::Queued,
                     c,
                     cx.listener(move |v, _, w, cx| v.on_select_session(sid.clone(), w, cx)),
                 )
@@ -232,7 +232,7 @@ fn list<V: SidebarHost>(host: &V, state: &AppState, c: PotionColors, cx: &mut Co
                     session_label(&s.title),
                     Some(subtitle),
                     active_sid.as_deref() == Some(s.id.as_str()),
-                    waiting > 0,
+                    waiting > 0 || s.state == crate::protocol::models::SessionState::Queued,
                     c,
                     cx.listener(move |v, _, w, cx| v.on_select_session(sid.clone(), w, cx)),
                 )

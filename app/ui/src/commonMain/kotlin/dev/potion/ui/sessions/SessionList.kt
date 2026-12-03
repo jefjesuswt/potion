@@ -36,13 +36,56 @@ import dev.potion.ui.components.ListRow
 import dev.potion.ui.components.PotionIcons
 import dev.potion.ui.debate.DebateItem
 import dev.potion.ui.mascot.Mascot
+import dev.potion.ui.markdown.MdBlock
+import dev.potion.ui.markdown.MdInline
+import dev.potion.ui.markdown.parseInline
+import dev.potion.ui.markdown.parseMarkdown
 import dev.potion.ui.persona.PersonaLooks
+import dev.potion.ui.persona.QUEUED_HINT
 import dev.potion.ui.persona.label
 import dev.potion.ui.persona.listMascot
 import dev.potion.ui.persona.roleLabel
 import dev.potion.ui.persona.toMascot
 import dev.potion.ui.theme.Potion
 import kotlin.time.Clock
+
+private val IMG_MD = Regex("""!\[([^\]]*)]\([^)]*\)""")
+private val TRUNCATED_LINK = Regex("""\[([^\]]+)]\([^)]*$""")
+private val STRAY_DELIMS = Regex("""`+|\*\*|__|~~""")
+private val MULTI_WS = Regex("""\s+""")
+
+/** Texto plano de una línea para vistas previas y búsqueda: quita markdown y colapsa espacios. */
+fun plainPreview(markdown: String): String {
+    if (markdown.isBlank()) return ""
+    val out = StringBuilder()
+    fun add(s: String) { if (s.isNotBlank()) { if (out.isNotEmpty()) out.append(' '); out.append(s) } }
+    fun nodes(list: List<MdInline>, b: StringBuilder) {
+        for (n in list) when (n) {
+            is MdInline.Text -> b.append(n.text.replace(TRUNCATED_LINK, "$1").replace(STRAY_DELIMS, ""))
+            is MdInline.Code -> b.append(n.code)
+            is MdInline.Bold -> nodes(n.children, b)
+            is MdInline.Italic -> nodes(n.children, b)
+            is MdInline.BoldItalic -> nodes(n.children, b)
+            is MdInline.Strike -> nodes(n.children, b)
+            is MdInline.Link -> nodes(n.label, b)
+        }
+    }
+    fun inline(raw: String) = add(buildString { nodes(parseInline(raw.replace(IMG_MD, "$1")), this) })
+    fun blocks(list: List<MdBlock>) {
+        for (b in list) when (b) {
+            is MdBlock.Heading -> inline(b.text)
+            is MdBlock.Paragraph -> inline(b.text)
+            is MdBlock.CodeBlock -> add(b.code)
+            is MdBlock.BlockQuote -> blocks(b.blocks)
+            is MdBlock.BulletList -> b.items.forEach { inline(it.text) }
+            is MdBlock.OrderedList -> b.items.forEach { inline(it.text) }
+            is MdBlock.Table -> { b.headers.forEach(::inline); b.rows.forEach { it.forEach(::inline) } }
+            MdBlock.ThematicBreak -> Unit
+        }
+    }
+    blocks(parseMarkdown(markdown))
+    return out.toString().replace(MULTI_WS, " ").trim()
+}
 
 /** Una persona con sus sesiones (las más recientes primero). */
 data class PersonaGroup(val persona: PersonaSummary, val sessions: List<SessionSummary>) {
@@ -73,7 +116,9 @@ fun filterGroups(groups: List<PersonaGroup>, query: String): List<PersonaGroup> 
     return groups.mapNotNull { g ->
         val p = g.persona
         if (p.name.hit() || p.role.hit() || roleLabel(p.role).hit() || p.model.hit()) g
-        else g.sessions.filter { sessionLabel(it).hit() || it.title.hit() || it.projectDir.hit() }.takeIf { it.isNotEmpty() }?.let { g.copy(sessions = it) }
+        else g.sessions.filter {
+            sessionLabel(it).hit() || it.title.hit() || it.projectDir.hit() || plainPreview(it.preview.orEmpty()).hit()
+        }.takeIf { it.isNotEmpty() }?.let { g.copy(sessions = it) }
     }
 }
 
@@ -199,17 +244,25 @@ private fun PersonaRow(g: PersonaGroup, open: Boolean, pending: Int, onEdit: () 
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         }
+        val queued = pending == 0 && latest?.state == SessionState.Queued
         Text(
             when {
                 pending > 0 -> "Waiting for permission"
+                queued -> "Queued · $QUEUED_HINT"
                 latest != null -> sessionLabel(latest)
                 else -> "No sessions yet"
             },
             style = MaterialTheme.typography.bodySmall,
-            color = if (pending > 0) c.warn else c.muted,
+            color = if (pending > 0 || queued) c.warn else c.muted,
             maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
     }
+}
+
+internal fun sessionRowSubtitle(s: SessionSummary, pending: Int): String = when {
+    pending > 0 -> "Waiting for permission ($pending)"
+    s.state == SessionState.Queued -> "Queued · $QUEUED_HINT"
+    else -> s.state.label() + if (s.parentSessionId != null) " · started by the coordinator" else ""
 }
 
 @Composable
@@ -218,8 +271,8 @@ private fun SessionRow(s: SessionSummary, persona: PersonaSummary, selected: Boo
     SubRow(
         { PersonaMascot(look, s.state.listMascot(), 18.dp) },
         sessionLabel(s),
-        if (pending > 0) "Waiting for permission ($pending)" else s.state.label() + if (s.parentSessionId != null) " · started by the coordinator" else "",
-        selected, warn = pending > 0, onClick,
+        sessionRowSubtitle(s, pending),
+        selected, warn = pending > 0 || s.state == SessionState.Queued, onClick,
     )
 }
 
@@ -228,7 +281,7 @@ private fun LooseSidebarRow(s: SessionSummary, selected: Boolean, pending: Int, 
     ListRow(
         sessionLabel(s), onClick, Modifier.padding(horizontal = 8.dp),
         subtitle = if (pending > 0) "Waiting for permission ($pending)" else looseRowPreview(s),
-        subtitleColor = if (pending > 0) Potion.colors.warn else Potion.colors.muted,
+        subtitleColor = if (pending > 0 || s.state == SessionState.Queued) Potion.colors.warn else Potion.colors.muted,
         leading = { LooseRuntimeBadge(s.effectiveRuntime) },
         selected = selected,
     )

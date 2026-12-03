@@ -20,7 +20,10 @@ import dev.potion.ui.components.SegmentStyle
 
 internal enum class ScheduleKind { Daily, Weekly, Interval }
 
-private val WeekDays = listOf("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")
+internal val WeekDays = listOf("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")
+
+/** Nombre corto del día de la semana (0 = Sun .. 6 = Sat, misma convención que `Date.getDay()` en el hub). */
+internal fun weekDayName(dayOfWeek: Int): String = WeekDays.getOrElse(dayOfWeek) { dayOfWeek.toString() }
 
 /** Selector de programación (diaria, semanal o intervalo) dentro del editor de rutinas. */
 @OptIn(ExperimentalLayoutApi::class)

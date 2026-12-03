@@ -54,12 +54,20 @@ pub async fn execute_command_async(
     if let ControlCommand::Wait { id, state, timeout_ms } = cmd {
         return handle_wait(&id, state, timeout_ms, window, cx).await;
     }
-    match cx.update_window(window, |_, win, cx| handle_command(cmd, win, cx)) {
+    let resp = match cx.update_window(window, |_, win, cx| handle_command(cmd, win, cx)) {
         Ok(resp) => resp,
-        Err(err) => ControlResponse::err(format!(
-            "Main window is no longer available: {err}. Restart Potion with --control."
-        )),
-    }
+        Err(err) => {
+            return ControlResponse::err(format!(
+                "Main window is no longer available: {err}. Restart Potion with --control."
+            ));
+        }
+    };
+    // Flush effects emitted during dispatch (e.g. InputEvent::PressEnter -> send/clear) into a painted frame.
+    let _ = cx.update_window(window, |_, win, cx| {
+        win.render_frame(cx);
+        win.refresh();
+    });
+    resp
 }
 
 /// Executes a synchronous control command directly against `window`.
@@ -127,16 +135,8 @@ fn handle_click(id: &str, index: Option<usize>, window: &mut Window, cx: &mut Ap
     };
     let (pos, modifiers) = (point(px(x), px(y)), window.modifiers());
     dispatch_and_render(window, MouseMoveEvent { position: pos, pressed_button: None, modifiers }, cx);
-    dispatch_and_render(
-        window,
-        MouseDownEvent { button: MouseButton::Left, position: pos, modifiers, click_count: 1, first_mouse: false },
-        cx,
-    );
-    dispatch_and_render(
-        window,
-        MouseUpEvent { button: MouseButton::Left, position: pos, modifiers, click_count: 1 },
-        cx,
-    );
+    dispatch_and_render(window, MouseDownEvent { button: MouseButton::Left, position: pos, modifiers, click_count: 1, first_mouse: false }, cx);
+    dispatch_and_render(window, MouseUpEvent { button: MouseButton::Left, position: pos, modifiers, click_count: 1 }, cx);
     window.refresh();
     ControlResponse::ok(json!({ "id": resolved_id, "x": x, "y": y }))
 }
@@ -155,9 +155,7 @@ fn handle_hover(id: &str, index: Option<usize>, window: &mut Window, cx: &mut Ap
 fn handle_type(text: &str, window: &mut Window, cx: &mut App) -> ControlResponse {
     window.render_frame(cx);
     if window.focused(cx).is_none() {
-        return ControlResponse::err(
-            "No element has keyboard focus. Click an input element first before calling 'type'.",
-        );
+        return ControlResponse::err("No element has keyboard focus. Click an input element first before calling 'type'.");
     }
     window.input(text, cx);
     window.refresh();
@@ -165,18 +163,14 @@ fn handle_type(text: &str, window: &mut Window, cx: &mut App) -> ControlResponse
 }
 
 fn handle_key(keys: &str, window: &mut Window, cx: &mut App) -> ControlResponse {
-    let tokens: Vec<&str> = keys.split_whitespace().collect();
+    let tokens: Vec<String> = keys.split_whitespace().map(normalize_key_token).collect();
     if tokens.is_empty() {
-        return ControlResponse::err(
-            "Empty keys. Pass a keystroke in GPUI format such as 'escape', 'enter', or 'ctrl-a'.",
-        );
+        return ControlResponse::err("Empty keys. Pass a keystroke in GPUI format such as 'escape', 'enter', or 'ctrl-a'.");
     }
     let os = cx.platform_info().os;
     for tok in &tokens {
         if let Err(err) = Keystroke::parse_with_os(tok, os) {
-            return ControlResponse::err(format!(
-                "Invalid keystroke \"{tok}\": {err}. Use GPUI syntax like 'escape', 'enter', 'ctrl-a', or 'shift-tab'."
-            ));
+            return ControlResponse::err(format!("Invalid keystroke \"{tok}\": {err}. Use GPUI syntax like 'escape', 'enter', 'ctrl-a', or 'shift-tab'."));
         }
     }
     for tok in &tokens {
@@ -186,29 +180,22 @@ fn handle_key(keys: &str, window: &mut Window, cx: &mut App) -> ControlResponse 
     ControlResponse::ok(json!({ "keys": keys }))
 }
 
-fn handle_scroll(
-    id: &str,
-    dy: f32,
-    index: Option<usize>,
-    window: &mut Window,
-    cx: &mut App,
-) -> ControlResponse {
+fn normalize_key_token(tok: &str) -> String {
+    match tok.rsplit_once('-') {
+        Some((mods, key)) if key.eq_ignore_ascii_case("return") => format!("{mods}-enter"),
+        None if tok.eq_ignore_ascii_case("return") => "enter".to_string(),
+        _ => tok.to_string(),
+    }
+}
+
+fn handle_scroll(id: &str, dy: f32, index: Option<usize>, window: &mut Window, cx: &mut App) -> ControlResponse {
     let (resolved_id, x, y) = match resolve_target_center(window, cx, id, index, false) {
         Ok(v) => v,
         Err(resp) => return resp,
     };
     let (pos, modifiers) = (point(px(x), px(y)), window.modifiers());
     dispatch_and_render(window, MouseMoveEvent { position: pos, pressed_button: None, modifiers }, cx);
-    dispatch_and_render(
-        window,
-        ScrollEvent {
-            position: pos,
-            delta: ScrollDelta::Pixels(point(px(0.0), px(dy))),
-            modifiers,
-            ..Default::default()
-        },
-        cx,
-    );
+    dispatch_and_render(window, ScrollEvent { position: pos, delta: ScrollDelta::Pixels(point(px(0.0), px(dy))), modifiers, ..Default::default() }, cx);
     window.refresh();
     ControlResponse::ok(json!({ "id": resolved_id, "dy": dy }))
 }
