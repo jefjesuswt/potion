@@ -1,5 +1,6 @@
 package dev.potion.ui.persona
 
+import dev.potion.ui.components.ModelMenuOptions
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -257,7 +258,7 @@ private fun ModelPicker(model: String, options: List<ModelOption>, onPick: (Stri
             }
             ComposerMenu(open, { open = false }, width = 300.dp, maxHeight = 360.dp) {
                 if (options.isEmpty()) MenuOption("The hub hasn't listed models for this runtime", enabled = false) {}
-                options.forEach { m -> MenuOption(m.displayName, selected = m.value == model, description = m.value) { onPick(m.value); open = false } }
+                ModelMenuOptions(options, model, showId = true) { m -> onPick(m.value); open = false }
             }
         }
     }

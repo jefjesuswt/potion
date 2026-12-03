@@ -1,5 +1,6 @@
 package dev.potion.ui.chat
 
+import dev.potion.ui.components.ModelMenuOptions
 import dev.potion.ui.components.MenuDivider
 import dev.potion.ui.components.MenuTitle
 import dev.potion.ui.components.MenuOption
@@ -115,8 +116,8 @@ private fun ModelPicker(settings: SessionSettings, models: List<ModelOption>, ru
                         effortPage = true
                     }
                 }
-                val option = @Composable { m: ModelOption ->
-                    MenuOption(m.displayName, selected = m.value == settings.model) {
+                val options = @Composable { list: List<ModelOption> ->
+                    ModelMenuOptions(list, settings.model) { m ->
                         close()
                         // Si el modelo nuevo no admite el esfuerzo elegido, vuelve al suyo por defecto.
                         onChange(settings.copy(model = m.value, effort = settings.effort?.takeIf { it in m.efforts }))
@@ -129,11 +130,11 @@ private fun ModelPicker(settings: SessionSettings, models: List<ModelOption>, ru
                     all.groupBy { modelGroupKey(it.value, runtime) }.forEach { (group, list) ->
                         MenuDivider()
                         MenuTitle(providerLabel(group))
-                        list.forEach { option(it) }
+                        options(list)
                     }
                 } else {
                     MenuTitle("Model")
-                    all.forEach { option(it) }
+                    options(all)
                     MenuDivider()
                     effortRow()
                 }
