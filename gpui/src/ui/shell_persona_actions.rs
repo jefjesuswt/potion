@@ -3,7 +3,6 @@ use crate::protocol::persona::{PersonaProfile, PersonaSummary};
 use crate::protocol::requests::{EvalsListPayload, PersonaIdPayload, PersonaSavePayload};
 use crate::ui::persona_draft::{apply_profile_inputs, fill_persona_inputs, new_persona_draft};
 use crate::ui::personas::{render_personas_area, PersonasHost};
-use crate::ui::routines::render_routines_area;
 use crate::ui::shell::ShellView;
 use gpui_kit::component::notification::Notification;
 use gpui_kit::component::WindowExt;
@@ -121,7 +120,7 @@ impl ShellView {
                 render_personas_area(self, &self.state, cx).into_any_element()
             }
             crate::state::app_state::AppRoute::Routines => {
-                render_routines_area(self, &self.state, cx).into_any_element()
+                self.show_routines(cx)
             }
             crate::state::app_state::AppRoute::Permissions => {
                 crate::ui::permissions::render_permissions_area::<Self>(&self.state, cx).into_any_element()

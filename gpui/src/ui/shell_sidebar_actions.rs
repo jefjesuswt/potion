@@ -129,7 +129,7 @@ impl ShellView {
                 self.load_loose_sessions(cx);
             }
             AppRoute::Board => self.board.update(cx, |b, cx| b.load(cx)),
-            AppRoute::Routines => self.load_routines(cx),
+            AppRoute::Routines => self.routines.update(cx, |r, cx| r.load(cx)),
             AppRoute::Artifacts => self.load_artifact_library(cx),
             _ => {}
         }

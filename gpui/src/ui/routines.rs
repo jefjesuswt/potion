@@ -2,7 +2,8 @@
 
 use crate::i18n::tr;
 use crate::protocol::routine::{RoutineMissedRuns, RoutineNotify};
-use crate::state::app_state::AppState;
+use crate::protocol::persona::PersonaSummary;
+use crate::state::routines_state::RoutinesState;
 use crate::theme::theme_colors;
 use crate::ui::kit::{empty_state, page, page_header, page_scroll, pill_button, PillVariant};
 use crate::ui::inputs::RoutineInputs;
@@ -55,11 +56,16 @@ pub const ROUTINES_EMPTY_TITLE: &str = "Schedule work for your team";
 /// Ancho mínimo de una tarjeta: con menos, la rejilla pasa a una columna.
 const CARD_MIN_W: f32 = 460.0;
 
-pub fn render_routines_area<V: RoutinesHost>(host: &V, state: &AppState, cx: &mut Context<V>) -> gpui_kit::AnyElement {
-    let c = theme_colors(state.dark_mode);
-    let phase = &state.routines;
+pub fn render_routines_area<V: RoutinesHost>(
+    host: &V,
+    phase: &RoutinesState,
+    personas: &[PersonaSummary],
+    dark: bool,
+    cx: &mut Context<V>,
+) -> gpui_kit::AnyElement {
+    let c = theme_colors(dark);
     if phase.editing.is_some() {
-        return routine_editor(host, state, cx);
+        return routine_editor(host, phase, personas, dark, cx);
     }
     let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64);
 
@@ -76,8 +82,8 @@ pub fn render_routines_area<V: RoutinesHost>(host: &V, state: &AppState, cx: &mu
             .list
             .iter()
             .map(|r| {
-                let persona = state.personas.iter().find(|p| p.id == r.persona_id);
-                div().flex_1().min_w(px(CARD_MIN_W)).flex().flex_col().child(routine_card(r, persona, state.dark_mode, now, cx)).into_any_element()
+                let persona = personas.iter().find(|p| p.id == r.persona_id);
+                div().flex_1().min_w(px(CARD_MIN_W)).flex().flex_col().child(routine_card(r, persona, dark, now, cx)).into_any_element()
             })
             .collect();
         // Huecos invisibles del mismo ancho: la última fila no estira una tarjeta suelta a todo el ancho.
@@ -91,7 +97,7 @@ pub fn render_routines_area<V: RoutinesHost>(host: &V, state: &AppState, cx: &mu
         .and_then(|id| phase.runs.get(id).map(|runs| (id, runs)))
         .map(|(id, runs)| {
             let name = phase.list.iter().find(|r| &r.id == id).map(|r| r.name.as_str()).unwrap_or_default();
-            runs_section(id, name, runs, state, now)
+            runs_section(id, name, runs, dark, now)
         });
 
     page(c)

@@ -2,7 +2,8 @@
 
 use crate::i18n::tr;
 use crate::protocol::routine::RoutineSchedule;
-use crate::state::app_state::AppState;
+use crate::protocol::persona::PersonaSummary;
+use crate::state::routines_state::RoutinesState;
 use crate::theme::{theme_colors, PotionColors};
 use crate::ui::kit::{field, page, page_column, page_header, page_scroll, segment, SegmentLook, FORM_WIDTH};
 use crate::ui::mascot::persona_mascot;
@@ -72,21 +73,27 @@ pub(crate) fn editor_section(id: &'static str, title: &'static str, c: PotionCol
         .child(Label::new(tr(title)).text_color(c.muted))
 }
 
-pub fn routine_editor<V: RoutinesHost>(host: &V, state: &AppState, cx: &mut Context<V>) -> AnyElement {
-    let Some(draft) = state.routines.editing.as_ref() else {
+pub fn routine_editor<V: RoutinesHost>(
+    host: &V,
+    routines: &RoutinesState,
+    all_personas: &[PersonaSummary],
+    dark: bool,
+    cx: &mut Context<V>,
+) -> AnyElement {
+    let Some(draft) = routines.editing.as_ref() else {
         return div().into_any_element();
     };
-    let c = theme_colors(state.dark_mode);
+    let c = theme_colors(dark);
     let inputs = host.routine_inputs();
 
-    let personas = div().flex().flex_wrap().gap(px(6.0)).children(state.personas.iter().map(|p| {
+    let personas = div().flex().flex_wrap().gap(px(6.0)).children(all_personas.iter().map(|p| {
         let pid = p.id.clone();
         segment(
             SharedString::from(format!("routine_persona_{}", p.id)),
             p.name.clone(),
             draft.persona_id == p.id,
             SegmentLook::Outline,
-            Some(persona_mascot(p, 18.0, state.dark_mode, None).into_any_element()),
+            Some(persona_mascot(p, 18.0, dark, None).into_any_element()),
         )
         .on_click(cx.listener(move |v, _, w, cx| v.on_edit_routine_draft(crate::ui::routines::RoutineDraftEdit::Persona(pid.clone()), w, cx)))
     }));
@@ -125,7 +132,7 @@ pub fn routine_editor<V: RoutinesHost>(host: &V, state: &AppState, cx: &mut Cont
         .px(px(24.0))
         .py(px(24.0))
         .gap(px(14.0))
-        .children(state.routines.error.as_ref().map(|e| Label::new(e.clone()).id("routines_error").text_color(c.err)))
+        .children(routines.error.as_ref().map(|e| Label::new(e.clone()).id("routines_error").text_color(c.err)))
         .child(basics.test_support())
         .child(schedule_section(host, draft, c, cx))
         .child(does.test_support())

@@ -34,6 +34,8 @@ pub mod routines;
 pub mod routines_editor;
 pub mod routines_editor_sections;
 pub mod routines_runs;
+pub mod routines_view;
+mod routines_view_actions;
 pub mod sessions;
 pub mod settings;
 pub mod settings_knowledge;
@@ -54,7 +56,6 @@ pub mod shell_persona_actions;
 pub mod shell_plan_actions;
 pub mod shell_question_actions;
 pub mod shell_render;
-pub mod shell_routine_actions;
 pub mod shell_screen;
 pub mod shell_services_actions;
 pub mod shell_settings_actions;
@@ -78,6 +79,8 @@ mod knowledge_test;
 mod mascot_test;
 #[cfg(test)]
 mod personas_routines_memory_test;
+#[cfg(test)]
+mod routines_view_test;
 #[cfg(test)]
 mod scroll_rule_test;
 #[cfg(test)]

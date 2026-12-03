@@ -762,4 +762,16 @@ fn shell_hosts_the_board_entity_with_its_tags_and_handlers(cx: &mut TestAppConte
     })
     .unwrap();
     view.read_with(cx, |v, cx| assert_eq!(v.board.read(cx).state.filter, BoardFilter::Blocked));
+
+    // Routines too: the shell lays out the entity, the page's own button answers.
+    view.update(cx, |v, cx| {
+        v.state.nav.navigate(AppRoute::Routines);
+        cx.notify();
+    });
+    cx.update_window(window, |_, win, cx| {
+        win.render_frame(cx);
+        win.click("routine_new", cx);
+    })
+    .unwrap();
+    view.read_with(cx, |v, cx| assert!(v.routines.read(cx).state.editing.is_some(), "New routine opens the editor"));
 }

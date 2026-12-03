@@ -5,6 +5,7 @@ use crate::protocol::requests::{SessionHistoryPayload, SessionsListPayload};
 use crate::protocol::session::SessionEventEnvelope;
 use crate::protocol::terminal::BackgroundTask;
 use crate::ui::board::view::{BoardContext, BoardEvent};
+use crate::protocol::HubMessage;
 use crate::ui::shell::ShellView;
 use gpui_kit::Context;
 use std::sync::Arc;
@@ -24,6 +25,23 @@ impl ShellView {
         };
         self.board.update(cx, |b, _| b.set_context(context));
         gpui_kit::IntoElement::into_any_element(self.board.clone())
+    }
+
+    /// The Routines entity with the personas that can run a routine and the theme.
+    pub(crate) fn show_routines(&mut self, cx: &mut Context<Self>) -> gpui_kit::AnyElement {
+        let (personas, dark) = (self.state.personas.clone(), self.state.dark_mode);
+        self.routines.update(cx, |r, _| r.set_context(personas, dark));
+        gpui_kit::IntoElement::into_any_element(self.routines.clone())
+    }
+
+    /// Hub messages a feature entity owns the state for (the rest goes to `AppState`).
+    pub(crate) fn fan_out_to_features(&mut self, msg: &HubMessage, cx: &mut Context<Self>) {
+        match msg {
+            HubMessage::BoardChanged(card) => self.board.update(cx, |b, cx| b.apply_card(card.clone(), cx)),
+            HubMessage::RoutineChanged(routine) => self.routines.update(cx, |r, cx| r.apply_changed(routine.clone(), cx)),
+            HubMessage::RoutineDeleted { routine_id } => self.routines.update(cx, |r, cx| r.apply_deleted(routine_id, cx)),
+            _ => {}
+        }
     }
 
     /// What the Board asks of the rest of the app.

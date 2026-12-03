@@ -10,7 +10,8 @@ use crate::ui::board::view::BoardView;
 use crate::ui::chat::composer::ComposerState;
 use crate::ui::chat::stick_to_bottom::StickToBottom;
 use crate::ui::debates::DebateDraftState;
-use crate::ui::inputs::{KnowledgeInputs, PairingInputs, PersonaInputs, RoutineInputs};
+use crate::ui::inputs::{KnowledgeInputs, PairingInputs, PersonaInputs};
+use crate::ui::routines_view::RoutinesView;
 use crate::ui::plan::PlanInputs;
 use crate::ui::sidebar_state::SidebarUi;
 use gpui_kit::component::notification::Notification;
@@ -28,7 +29,8 @@ pub struct ShellView {
     /// The Board feature: owns its cards, inputs and handlers.
     pub board: Entity<BoardView>,
     pub persona_inputs: PersonaInputs,
-    pub routine_inputs: RoutineInputs,
+    /// The Routines feature: owns its routines, editor inputs and handlers.
+    pub routines: Entity<RoutinesView>,
     pub knowledge_inputs: KnowledgeInputs,
     pub pairing_inputs: PairingInputs,
     pub plan_inputs: PlanInputs,
@@ -92,9 +94,7 @@ impl ShellView {
                 let res = this.update_in(cx, |view, window, cx| {
                     // A new artifact version also needs a new preview in the gallery.
                     let new_artifact = matches!(msg, crate::protocol::HubMessage::ArtifactChanged(_));
-                    if let crate::protocol::HubMessage::BoardChanged(card) = &msg {
-                        view.board.update(cx, |b, cx| b.apply_card(card.clone(), cx));
-                    }
+                    view.fan_out_to_features(&msg, cx);
                     let eff = view.state.apply_hub_message(msg);
                     view.load_missing_plan_texts(cx);
                     if new_artifact {
@@ -142,6 +142,8 @@ impl ShellView {
         let debate_draft = DebateDraftState::new(window, cx);
         let board_api = std::rc::Rc::new(HubBoardApi(Arc::clone(&client)));
         let board = cx.new(|cx| BoardView::new(board_api, window, cx));
+        let routines_api = std::rc::Rc::new(crate::client::routines_api::HubRoutinesApi(Arc::clone(&client)));
+        let routines = cx.new(|cx| RoutinesView::new(routines_api, window, cx));
         let board_sub = cx.subscribe(&board, |v, _, event, cx| v.on_board_event(event, cx));
         let plan_inputs = PlanInputs::new(window, cx);
         // "System" theme: follow the OS while the app runs.
@@ -161,7 +163,7 @@ impl ShellView {
             debate_draft,
             board,
             persona_inputs: PersonaInputs::new(window, cx),
-            routine_inputs: RoutineInputs::new(window, cx),
+            routines,
             knowledge_inputs: KnowledgeInputs::new(window, cx),
             pairing_inputs: PairingInputs::new(window, cx),
             plan_inputs,

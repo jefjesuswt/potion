@@ -27,6 +27,7 @@ struct PagesHarness {
     app: AppState,
     persona: PersonaInputs,
     routine: RoutineInputs,
+    routines: crate::state::routines_state::RoutinesState,
     mode: Mode,
 }
 
@@ -70,7 +71,7 @@ impl Render for PagesHarness {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         match self.mode {
             Mode::Personas => render_personas_area(self, &self.app, cx).into_any_element(),
-            Mode::Routines => render_routines_area(self, &self.app, cx).into_any_element(),
+            Mode::Routines => render_routines_area(self, &self.routines, &self.app.personas, self.app.dark_mode, cx).into_any_element(),
             Mode::Memory => render_proposals_section(self, &self.app, cx).into_any_element(),
         }
     }
@@ -90,7 +91,7 @@ fn open_p4_sized(cx: &mut TestAppContext, mode: Mode, height: f32, init_fn: impl
         gpui_kit::open_window(tall, cx, move |window, cx| {
             cx.new(|cx| {
                 let (persona, routine) = (PersonaInputs::new(window, cx), RoutineInputs::new(window, cx));
-                PagesHarness { app, persona, routine, mode }
+                PagesHarness { app, persona, routine, routines: Default::default(), mode }
             })
         })
         .unwrap()
@@ -196,19 +197,19 @@ fn routines_covers_empty_list_paused_editor_runs_and_error(cx: &mut TestAppConte
     }).unwrap();
 
     view.update(cx, |v, cx| {
-        v.app.routines.upsert(routine_json(serde_json::json!({
+        v.routines.upsert(routine_json(serde_json::json!({
             "id": "r1", "name": "Audit", "personaId": "ada", "prompt": "check",
             "schedule": {"kind": "daily", "hour": 9, "minute": 0}, "enabled": false,
             "access": {"edits": false, "web": false, "commands": ["git status"]},
             "recent": ["success", "error"], "lastRunAt": 100, "lastSummary": "all good", "lastDurationMs": 4000,
             "createdAt": 1, "updatedAt": 1
         })));
-        v.app.routines.set_runs("r1".into(), vec![RoutineRun {
+        v.routines.set_runs("r1".into(), vec![RoutineRun {
             id: "run1".into(), routine_id: "r1".into(), session_id: Some("s1".into()),
             trigger: RoutineTrigger::Manual, status: RoutineRunStatus::Success, started_at: 100, ended_at: Some(200), summary: Some("all good".into()), error: None,
         }]);
-        v.app.routines.selected_runs = Some("r1".into());
-        v.app.routines.error = Some("save failed".into());
+        v.routines.selected_runs = Some("r1".into());
+        v.routines.error = Some("save failed".into());
         cx.notify();
     });
     cx.update_window(w, |_, win, cx| {
@@ -225,7 +226,7 @@ fn routines_covers_empty_list_paused_editor_runs_and_error(cx: &mut TestAppConte
 
     // Al editar, el editor ocupa la página, por secciones.
     view.update(cx, |v, cx| {
-        v.app.routines.editing = Some(RoutineDraft {
+        v.routines.editing = Some(RoutineDraft {
             id: Some("r1".into()), name: "Audit".into(), persona_id: "ada".into(), project_dir: None,
             prompt: "check".into(), schedule: RoutineSchedule::Cron { expr: "0 9 * * 1-5".into() }, enabled: false,
             timezone: None, access: Default::default(), missed_runs: Default::default(), notify: Default::default(),
@@ -248,7 +249,7 @@ fn routines_covers_empty_list_paused_editor_runs_and_error(cx: &mut TestAppConte
 fn routine_editor_keeps_save_in_view_in_a_short_window(cx: &mut TestAppContext) {
     let (w, view) = open_p4_sized(cx, Mode::Routines, 700.0, |_| {});
     view.update(cx, |v, cx| {
-        v.app.routines.editing = Some(RoutineDraft {
+        v.routines.editing = Some(RoutineDraft {
             id: None, name: String::new(), persona_id: "ada".into(), project_dir: None,
             prompt: String::new(), schedule: RoutineSchedule::Cron { expr: "0 9 * * 1-5".into() }, enabled: true,
             timezone: None, access: Default::default(), missed_runs: Default::default(), notify: Default::default(),
@@ -310,7 +311,7 @@ fn routines_view_renders_weekday_name_and_relative_next_run(cx: &mut TestAppCont
         });
     });
     view.update(cx, |v, cx| {
-        v.app.routines.upsert(routine_json(serde_json::json!({
+        v.routines.upsert(routine_json(serde_json::json!({
             "id": "r-fri", "name": "Friday digest", "personaId": "ada", "prompt": "summarize",
             "schedule": {"kind": "weekly", "dayOfWeek": 5, "hour": 17, "minute": 30}, "enabled": true,
             "nextRunAt": in_two_hours, "createdAt": 1, "updatedAt": 1
