@@ -3,6 +3,7 @@ import { PROTOCOL_VERSION, type NodeSummary } from "../protocol/index.ts";
 import { NodeToMainFrame, type MainToNodeFrame, type NodeBusEventType } from "../protocol/node-channel.ts";
 import { DomainError } from "../shared/domain-error.ts";
 import type { NodeRepository } from "./node-repository.ts";
+import { PendingCalls } from "./pending-calls.ts";
 
 const DEFAULT_HELLO_TIMEOUT_MS = 5_000;
 const DEFAULT_OFFLINE_AFTER_MS = 45_000;
@@ -17,12 +18,6 @@ export type NodeSocket = {
 
 type SocketState = { nodeId?: string; helloTimer?: ReturnType<typeof setTimeout> };
 type OnlineNode = { ws: NodeSocket; name: string; lastHeartbeatAt: number };
-type PendingCall = {
-  nodeId: string;
-  resolve: (value: unknown) => void;
-  reject: (err: Error) => void;
-  timer: ReturnType<typeof setTimeout>;
-};
 
 export type NodeChannelDeps = {
   repo: NodeRepository;
@@ -42,13 +37,12 @@ export type NodeChannelDeps = {
 export class NodeChannel {
   private readonly sockets = new Map<NodeSocket, SocketState>();
   private readonly online = new Map<string, OnlineNode>();
-  private readonly pending = new Map<string, PendingCall>();
+  private readonly calls = new PendingCalls();
   private readonly now: () => number;
   private readonly helloTimeoutMs: number;
   private readonly offlineAfterMs: number;
   private readonly callTimeoutMs: number;
   private readonly sweepTimer: ReturnType<typeof setInterval>;
-  private nextCallId = 1;
 
   constructor(private readonly d: NodeChannelDeps) {
     this.now = d.now ?? Date.now;
@@ -123,21 +117,13 @@ export class NodeChannel {
       const name = this.d.repo.get(nodeId)?.name ?? nodeId;
       return Promise.reject(offlineError(name));
     }
-    const id = `nc-${this.nextCallId++}`;
-    return new Promise((resolve, reject) => {
-      const timer = setTimeout(() => {
-        this.pending.delete(id);
-        reject(new DomainError("node_timeout", `Node "${conn.name}" timed out handling ${type}.`));
-      }, timeoutMs);
-      this.pending.set(id, { nodeId, resolve, reject, timer });
-      try {
-        this.sendFrame(conn.ws, { type: "node.call", payload: { id, type, payload } });
-      } catch {
-        clearTimeout(timer);
-        this.pending.delete(id);
-        reject(offlineError(conn.name));
-      }
-    });
+    const { id, result } = this.calls.open(nodeId, timeoutMs, () => new DomainError("node_timeout", `Node "${conn.name}" timed out handling ${type}.`));
+    try {
+      this.sendFrame(conn.ws, { type: "node.call", payload: { id, type, payload } });
+    } catch {
+      this.calls.reject(id, offlineError(conn.name));
+    }
+    return result;
   }
 
   /** Cierra la conexión de un nodo (p. ej. tras `node.remove`) y falla sus llamadas en curso. */
@@ -145,7 +131,7 @@ export class NodeChannel {
     const current = this.online.get(nodeId);
     if (!current) return;
     this.online.delete(nodeId);
-    this.rejectPending(nodeId, offlineError(current.name));
+    this.calls.rejectAll(nodeId, offlineError(current.name));
     try {
       current.ws.close(code, reason);
     } catch {
@@ -184,7 +170,7 @@ export class NodeChannel {
     clearInterval(this.sweepTimer);
     for (const [id, conn] of [...this.online.entries()]) {
       this.online.delete(id);
-      this.rejectPending(id, offlineError(conn.name));
+      this.calls.rejectAll(id, offlineError(conn.name));
       try {
         conn.ws.close(1001, "hub shutting down");
       } catch {
@@ -205,7 +191,7 @@ export class NodeChannel {
     state.nodeId = node.id;
     const prev = this.online.get(node.id);
     if (prev && prev.ws !== ws) {
-      this.rejectPending(node.id, offlineError(prev.name));
+      this.calls.rejectAll(node.id, offlineError(prev.name));
       try {
         prev.ws.close(4000, "replaced by new connection");
       } catch {
@@ -221,12 +207,8 @@ export class NodeChannel {
   }
 
   private handleResult(nodeId: string, payload: { replyTo: string; result?: unknown; error?: { code: DomainError["code"]; message: string } }): void {
-    const p = this.pending.get(payload.replyTo);
-    if (!p || p.nodeId !== nodeId) return;
-    clearTimeout(p.timer);
-    this.pending.delete(payload.replyTo);
-    if (payload.error) p.reject(new DomainError(payload.error.code, payload.error.message));
-    else p.resolve(payload.result);
+    if (payload.error) this.calls.reject(payload.replyTo, new DomainError(payload.error.code, payload.error.message), nodeId);
+    else this.calls.resolve(payload.replyTo, payload.result, nodeId);
   }
 
   private sweepStale(): void {
@@ -245,17 +227,8 @@ export class NodeChannel {
 
   private markOffline(nodeId: string, name: string): void {
     this.online.delete(nodeId);
-    this.rejectPending(nodeId, offlineError(name));
+    this.calls.rejectAll(nodeId, offlineError(name));
     this.emitChanged();
-  }
-
-  private rejectPending(nodeId: string, err: Error): void {
-    for (const [id, p] of [...this.pending.entries()]) {
-      if (p.nodeId !== nodeId) continue;
-      clearTimeout(p.timer);
-      this.pending.delete(id);
-      p.reject(err);
-    }
   }
 
   private sendFrame(ws: NodeSocket, frame: MainToNodeFrame): void {
