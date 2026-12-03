@@ -39,6 +39,7 @@ fn updates_sessions_permissions_quota_debates_and_notices() {
         session_id: "s-new".into(),
         state: SessionState::Running,
         title: None,
+        settings: None,
     });
     assert!(eff.refresh_sessions);
 
@@ -134,4 +135,21 @@ fn navigator_owns_route_and_draft() {
     assert_eq!(*nav.route(), AppRoute::Chat { session_id: Some("s1".into()), persona_id: None });
     nav.start_draft(AppRoute::Chat { session_id: None, persona_id: Some("kai".into()) }, Some("/repo".into()), None);
     assert_eq!(nav.draft_project_dir(), Some("/repo"));
+}
+
+/// #45: al aprobar un plan, el hub manda los ajustes nuevos en `session.status` y el modo deja de ser Plan.
+#[test]
+fn session_status_with_settings_updates_the_mode() {
+    use crate::protocol::models::PermissionMode;
+    let mut state = AppState::new(ConnectionState::NotPaired);
+    let mut s = sample_session("s1", 10);
+    s.permission_mode = PermissionMode::Plan;
+    state.set_sessions(vec![s]);
+    let payload = serde_json::json!({ "type": "session.status", "ts": 1, "payload": {
+        "sessionId": "s1", "state": "running",
+        "settings": { "model": "sonnet", "effort": null, "permissionMode": "default" } } });
+    let msg = crate::protocol::decode_hub_message(&payload.to_string()).expect("parses");
+    state.apply_hub_message(msg);
+    assert_eq!(state.sessions[0].permission_mode, PermissionMode::Default);
+    assert_eq!(state.sessions[0].model, "sonnet");
 }

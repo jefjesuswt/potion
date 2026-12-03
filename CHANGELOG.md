@@ -53,6 +53,10 @@ Todos los cambios que notan los usuarios de Potion. Formato [Keep a Changelog](h
 - GPUI: el estado de la conexión ya no sale bajo el pie «Menu»; sale en el aviso sobre el contenido (sin emparejar, sin hub o token rechazado).
 
 ### Fixed
+- Al aprobar un plan, la sesión sale del modo «Plan» y todos los clientes lo ven: `session.status` trae los ajustes de la sesión cuando cambian (modelo, esfuerzo y modo), también al cambiarlos desde otro cliente (protocolo 0.33.0, #45).
+- Android: un `not_pending` ya no dice siempre «That permission was already answered.»; muestra el mensaje del hub (plan, permiso o preguntas que ya no esperan, #46).
+- Android: la Intro del teclado en pantalla envía en las cajas de comentario de tarjetas y planes (#47). El chat sigue usando la Intro para saltar de línea.
+- Diff de planes: «1 line added» / «1 línea añadida» en singular, en escritorio y Android (#53).
 - Android: la lista de personas se actualiza sola (`personas.changed`), y una sesión de una persona que la app aún no conocía ya no sale como sesión suelta «Claude Code».
 - La lista de personas se actualiza sola cuando otro cliente o agente crea o cambia una persona (evento `personas.changed`, protocolo 0.29.0).
 - GPUI: la lista de personas se recarga al recuperar el foco de la ventana y al reconectar, los menús del compositor (modelo, esfuerzo, modo de permisos y sugerencias) se cierran con Escape y al pulsar fuera, Rutinas muestra la próxima ejecución en formato relativo y el día semanal por nombre («weekly Fri 17:30»), `potion-ctl key enter` envía desde el compositor sin salto extra (y Shift+Enter sigue insertando salto de línea), y las sesiones en cola (`queued`) muestran tu burbuja, chip «Queued» con «Starts when a slot frees up» en cabecera/barra lateral/panel/compositor, botón de parar y mascota en reposo.

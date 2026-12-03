@@ -24,6 +24,8 @@ export type PlanReviewDeps = {
   files: PlanFiles;
   bus: HubBus;
   sessions: { get(id: string): { projectDir: string; title: string } | null };
+  /** El plan se aprobó: el agente sale del modo plan y sigue con el trabajo. */
+  onApproved?: (sessionId: string) => void;
   now?: () => number;
   newId?: () => string;
 };
@@ -96,6 +98,7 @@ export class PlanReviewService implements PlanGate {
     const updatedInput = latest.author === "user" ? { ...w.input, plan: this.d.store.text(planId, latest.version) ?? "" } : w.input;
     const next = this.update(planId, (p) => ({ ...p, status: "approved", awaiting: false }));
     this.release(planId, { behavior: "allow", updatedInput });
+    this.d.onApproved?.(plan.sessionId);
     return next;
   }
 

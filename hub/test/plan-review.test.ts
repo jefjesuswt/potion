@@ -90,6 +90,22 @@ describe("revisión de planes (ExitPlanMode)", () => {
     expect(err.code).toBe("not_pending");
   });
 
+  test("al aprobar, la sesión sale del modo plan y todos los clientes lo ven (#45)", async () => {
+    const { t, sessionId, agent } = await planSession();
+    await t.client.request("session.configure", { sessionId, permissionMode: "plan" });
+    const statuses: { sessionId: string; settings?: { permissionMode: string } }[] = [];
+    t.client.onAny((m) => void (m.type === "session.status" && statuses.push(m.payload as (typeof statuses)[number])));
+    const answer = agent.ask("ExitPlanMode", { plan: V1 });
+    await Bun.sleep(10);
+    const [plan] = await plansOf(t, sessionId);
+    await t.client.request("plan.approve", { planId: plan!.id });
+    await answer;
+    await Bun.sleep(10);
+    const sessions = (await t.client.request("sessions.list", {})) as { id: string; permissionMode: string }[];
+    expect(sessions.find((s) => s.id === sessionId)?.permissionMode).toBe("default");
+    expect(statuses.some((s) => s.sessionId === sessionId && s.settings?.permissionMode === "default")).toBe(true);
+  });
+
   test("editar crea una versión tuya y aprobar le pasa tu texto al agente (updatedInput.plan)", async () => {
     const { t, sessionId, agent } = await planSession();
     const answer = agent.ask("ExitPlanMode", { plan: V1, planFilePath: "/p.md" });

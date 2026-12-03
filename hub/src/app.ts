@@ -149,7 +149,7 @@ export function createHub(o: HubOptions) {
   status = new SessionStatus(sessionsRepo, bus);
   const backgroundTasks = new BackgroundTasks(bus);
   const terminals = new TerminalService(o.ptySpawn ?? bunPty, bus);
-  const plans = startPlanReviews(db, bus, sessionsRepo, o.planFiles);
+  const plans = startPlanReviews(db, bus, sessionsRepo, status, o.planFiles);
   // El Chromium del hub corre en esta máquina: 0.0.0.0 no es una dirección a la que ir.
   const hubOrigin = () => `http://${["0.0.0.0", "::"].includes(effectiveHost) ? "127.0.0.1" : effectiveHost}:${server.port}`;
   const browser = createBrowserModule({ home, bus, origin: hubOrigin, ...o.browser });

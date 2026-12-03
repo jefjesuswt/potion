@@ -186,3 +186,11 @@ fn a_new_version_moves_the_open_document_to_it_and_needs_its_text() {
     assert_eq!(plans.missing_texts(), vec![("plan-1".to_string(), 3)]);
     assert!(plans.for_session("s-1").unwrap().awaiting);
 }
+
+/// #53: el resumen del diff usa singular con una línea.
+#[test]
+fn diff_summary_uses_singular_for_one_line() {
+    use crate::ui::plan::body::diff_summary;
+    assert_eq!(diff_summary(1, 2, 1, 1), "v1 → v2: 1 line added, 1 removed");
+    assert_eq!(diff_summary(2, 3, 3, 0), "v2 → v3: 3 lines added, 0 removed");
+}

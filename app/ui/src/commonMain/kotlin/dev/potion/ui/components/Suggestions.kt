@@ -88,6 +88,8 @@ fun SuggestingPromptField(
     tag: String = "composer",
     textStyle: TextStyle = MaterialTheme.typography.bodyLarge,
     maxHeight: Dp = 240.dp,
+    /** Ver [PromptField]: la Intro del teclado en pantalla envía. */
+    sendOnImeEnter: Boolean = false,
     actions: @Composable ColumnScope.() -> Unit,
 ) {
     val token = openToken(value, triggers)
@@ -115,7 +117,7 @@ fun SuggestingPromptField(
         ) { items.forEachIndexed { i, s -> SuggestionRow(s, i == highlighted) { pick(s) } } }
         PromptField(
             value, onValueChange, placeholder, onEnter = { if (open) pick(items[highlighted]) else onEnter() },
-            enabled = enabled, tag = tag, textStyle = textStyle, maxHeight = maxHeight,
+            enabled = enabled, tag = tag, textStyle = textStyle, maxHeight = maxHeight, sendOnImeEnter = sendOnImeEnter,
             onKey = { key ->
                 when {
                     !open -> false

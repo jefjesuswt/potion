@@ -137,7 +137,7 @@ export class SessionService {
       }
       await live.agent.configure(next);
     }
-    this.d.sessions.updateSettings(sessionId, next, this.now());
+    this.d.status.settings(sessionId, next);
     return toSummary(this.access.record(sessionId));
   }
 

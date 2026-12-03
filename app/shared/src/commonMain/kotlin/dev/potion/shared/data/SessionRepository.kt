@@ -30,7 +30,7 @@ class SessionRepository(private val api: HubApi, scope: CoroutineScope) {
             val sessionId = (msg as? HubMessage.Status)?.sessionId ?: (msg as? HubMessage.Event)?.envelope?.sessionId
             if (sessionId != null && _sessions.value.none { it.id == sessionId }) runCatching { refresh() }
             when (msg) {
-                is HubMessage.Status -> _sessions.update { list -> list.map { if (it.id == msg.sessionId) it.copy(state = msg.state, title = msg.title ?: it.title) else it } }
+                is HubMessage.Status -> _sessions.update { list -> list.map { if (it.id == msg.sessionId) it.withStatus(msg) else it } }
                 is HubMessage.Event -> {
                     val env = msg.envelope
                     _sessions.update { list ->
@@ -95,3 +95,10 @@ fun SessionSummary.withEvent(ts: Long, event: SessionEvent): SessionSummary {
 
 /** Lo mismo que recorta el hub. */
 private const val PREVIEW_MAX = 200
+
+/** Aplica un `session.status`: estado, título si viene y ajustes si cambiaron (modelo, esfuerzo y modo). */
+internal fun SessionSummary.withStatus(msg: HubMessage.Status): SessionSummary {
+    val base = copy(state = msg.state, title = msg.title ?: title)
+    val s = msg.settings ?: return base
+    return base.copy(model = s.model, effort = s.effort, permissionMode = s.permissionMode)
+}

@@ -301,6 +301,7 @@ fn shell_connects_sidebar_header_thinking_row_and_reduce_motion_toggle(cx: &mut 
             session_id: "s1".into(),
             state: SessionState::Idle,
             title: None,
+            settings: None,
         });
         cx.notify();
     });

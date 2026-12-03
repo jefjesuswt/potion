@@ -94,7 +94,7 @@ pub fn render_compare<V: PlanHost>(review: &PlanReview, doc: &PlanDoc, plans: &P
             .child(div().flex_1().min_w_0().text_color(if l.kind == DiffKind::Same { c.fg } else { fg }).child(if l.text.is_empty() { " ".to_string() } else { l.text }))
     });
     let prev_comments: Vec<_> = review.comments.iter().filter(|m| m.version == prev).collect();
-    let summary = fill(tr("v{} → v{}: {} lines added, {} removed"), &[&prev.to_string(), &doc.shown.to_string(), &added.to_string(), &removed.to_string()]);
+    let summary = diff_summary(prev, doc.shown, added, removed);
     div()
         .flex()
         .flex_col()
@@ -122,4 +122,11 @@ pub fn render_editor<V: PlanHost>(host: &V, c: PotionColors, cx: &mut Context<V>
                 .child(pill_button("plan_edit_save", tr("Save as new version"), PillVariant::Primary).on_click(cx.listener(|v, _, w, cx| v.on_save_plan_edit(w, cx)))),
         )
         .into_any_element()
+}
+
+/// «v1 → v2: 1 line added, 3 removed», con singular y plural en cada idioma (#53).
+pub(crate) fn diff_summary(prev: u32, shown: u32, added: usize, removed: usize) -> String {
+    let added = if added == 1 { tr("1 line added").to_string() } else { fill(tr("{} lines added"), &[&added.to_string()]) };
+    let removed = if removed == 1 { tr("1 removed").to_string() } else { fill(tr("{} removed"), &[&removed.to_string()]) };
+    format!("v{prev} → v{shown}: {added}, {removed}")
 }
