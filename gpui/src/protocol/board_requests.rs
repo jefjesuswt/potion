@@ -1,4 +1,5 @@
 use super::board::{CardStatus, EvidenceKind, VerdictValue};
+use super::debate::{DebateGoal, DebateOutcomeDecision, DebateOutcomeDraft};
 use super::eval::SoulVariant;
 use super::memory::{MemoryProposalDecision, MemoryProposalStatus};
 use super::routine::RoutineDraft;
@@ -116,12 +117,16 @@ pub struct DebateStartPayload {
     pub max_turns: u32,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub project_dir: Option<String>,
+    pub goal: DebateGoal,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub moderator_id: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DebateClosePayload {
     pub debate_id: String,
+    pub with_outcome: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -131,6 +136,26 @@ pub struct DebateSteerPayload {
     pub text: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub extra_turns: Option<u32>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DebateOutcomeUpdatePayload {
+    pub debate_id: String,
+    pub draft: DebateOutcomeDraft,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DebateOutcomeResolvePayload {
+    pub debate_id: String,
+    pub decision: DebateOutcomeDecision,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DebateOutcomeRedraftPayload {
+    pub debate_id: String,
 }
 
 #[derive(Debug, Clone, Serialize)]

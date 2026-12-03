@@ -99,7 +99,7 @@ fn plus_menu<V: SidebarHost>(ui: &SidebarUi, c: PotionColors, cx: &mut Context<V
                 .w(px(220.0))
                 .child(menu_option("loose_new", "chat", tr("New session"), false, c).on_click(cx.listener(|v, _, _, cx| v.on_new_loose_session(cx))).test_support())
                 .child(menu_option("plus_new_persona", "user", tr("New persona"), false, c).on_click(cx.listener(|v, _, w, cx| v.on_new_persona_from_sidebar(w, cx))))
-                .child(menu_option("new_debate", "chat", tr("New debate"), false, c).on_click(cx.listener(|v, _, _, cx| v.on_new_debate(cx))))
+                .child(menu_option("new_debate", "chat", tr("New debate"), false, c).on_click(cx.listener(|v, _, _, cx| v.on_new_debate(cx))).test_support())
                 .test_support(),
         ),
     ))
@@ -150,7 +150,7 @@ fn list<V: SidebarHost>(host: &V, state: &AppState, c: PotionColors, cx: &mut Co
                     s,
                     subtitle,
                     active_sid.as_deref() == Some(s.id.as_str()),
-                    waiting > 0,
+                    waiting > 0 || s.state == crate::protocol::models::SessionState::Queued,
                     c,
                     cx.listener(move |v, _, w, cx| v.on_select_session(sid.clone(), w, cx)),
                 )
@@ -232,7 +232,7 @@ fn list<V: SidebarHost>(host: &V, state: &AppState, c: PotionColors, cx: &mut Co
                     session_label(&s.title),
                     Some(subtitle),
                     active_sid.as_deref() == Some(s.id.as_str()),
-                    waiting > 0,
+                    waiting > 0 || s.state == crate::protocol::models::SessionState::Queued,
                     c,
                     cx.listener(move |v, _, w, cx| v.on_select_session(sid.clone(), w, cx)),
                 )

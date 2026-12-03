@@ -3,6 +3,7 @@ package dev.potion.ui.mascot
 /** Cosas que una mascota puede hacer una vez (además de lo que hace en bucle según su estado). */
 enum class MascotAction {
     Jump, Bounce, Nod, ShakeHead, Laugh, Angry, Spin, Lunge, Hit, Faint, Celebrate, LookAround, Sigh,
+    Yawn, Stretch, GlanceNeighbor,
 }
 
 /**
@@ -38,6 +39,7 @@ internal data class ActionSpec(
     val motion: MascotAnim,
     val faces: List<FaceCue> = emptyList(),
     val effects: List<EffectCue> = emptyList(),
+    val mirrorPitch: Boolean = false,
 ) {
     val durationMs: Int get() = motion.durationMs
 }
@@ -56,17 +58,18 @@ internal object MascotActions {
                 f(0.86f, ty = -3f, sx = 0.97f, sy = 1.03f), f(1f)),
             faces = listOf(FaceCue(80, MascotExpression.Happy, 820)),
         ),
-        // Tres botes cortos de emoción.
+        // Botecito breve de emoción (< 1,2 s, ADR 0043).
         MascotAction.Bounce to ActionSpec(
-            anim("bounce", 1100,
-                f(0f), f(0.12f, ty = -10f, sy = 1.06f, sx = 0.95f, ease = Ease.In), f(0.24f, ty = 0f, sx = 1.08f, sy = 0.92f, ease = Ease.Out),
-                f(0.38f, ty = -8f, r = -4f, ease = Ease.In), f(0.5f, ty = 0f, sx = 1.06f, sy = 0.94f, ease = Ease.Out),
-                f(0.64f, ty = -6f, r = 4f, ease = Ease.In), f(0.76f, ty = 0f, sx = 1.04f, sy = 0.96f), f(1f)),
-            faces = listOf(FaceCue(0, MascotExpression.Happy, 1050)),
+            anim("bounce", 1020,
+                f(0f), f(0.18f, ty = -9.5f, sx = 0.95f, sy = 1.06f, ease = Ease.In),
+                f(0.36f, ty = 0f, sx = 1.08f, sy = 0.92f, ease = Ease.Out),
+                f(0.58f, ty = -6.5f, r = -4f, ease = Ease.In),
+                f(0.76f, ty = 0f, sx = 1.05f, sy = 0.95f), f(1f)),
+            faces = listOf(FaceCue(0, MascotExpression.Happy, 980)),
         ),
-        // Sí con la cabeza: dos cabeceos.
+        // Sí con la cabeza: dos cabeceos (< 1,2 s, ADR 0043).
         MascotAction.Nod to ActionSpec(
-            anim("nod", 900, f(0f), f(0.2f, pitch = -22f, ty = 1.5f), f(0.4f, pitch = 6f), f(0.6f, pitch = -18f, ty = 1f), f(0.8f, pitch = 4f), f(1f)),
+            anim("nod", 860, f(0f), f(0.22f, pitch = -20f, ty = 1.4f), f(0.44f, pitch = 5f), f(0.66f, pitch = -16f, ty = 1f), f(0.85f, pitch = 3f), f(1f)),
         ),
         // No con la cabeza: gira a un lado y a otro.
         MascotAction.ShakeHead to ActionSpec(
@@ -131,17 +134,39 @@ internal object MascotActions {
             faces = listOf(FaceCue(0, MascotExpression.Happy, 1380)),
             effects = listOf(EffectCue(MascotEffect.Sparkles, 500, 1400)),
         ),
-        // Mira alrededor: a un lado, arriba, al otro y vuelve.
+        // Mira alrededor: a un lado, al otro y vuelve (< 1,2 s, ADR 0043).
         MascotAction.LookAround to ActionSpec(
-            anim("lookAround", 2600,
-                f(0f), f(0.15f, yaw = -38f, pitch = 4f), f(0.35f, yaw = -30f, pitch = 22f), f(0.55f, yaw = 36f, pitch = 10f),
-                f(0.75f, yaw = 32f, pitch = -12f), f(1f)),
-            faces = listOf(FaceCue(0, MascotExpression.Surprised, 400)),
+            anim("lookAround", 1120,
+                f(0f), f(0.24f, yaw = -32f, pitch = 8f), f(0.62f, yaw = 32f, pitch = 4f),
+                f(0.85f, yaw = 16f, pitch = -6f), f(1f)),
+            faces = listOf(FaceCue(0, MascotExpression.Surprised, 360)),
         ),
         // Suspiro: se hunde, mira abajo y se vuelve a enderezar.
         MascotAction.Sigh to ActionSpec(
             anim("sigh", 1800, f(0f), f(0.2f, ty = -2f, sy = 1.04f), f(0.5f, ty = 3f, sx = 1.06f, sy = 0.93f, pitch = -18f), f(0.8f, ty = 2f, pitch = -14f), f(1f)),
             faces = listOf(FaceCue(0, MascotExpression.Sad, 1700)),
+        ),
+        // Bostezo breve en reposo: ojos somnolientos y vuelta (< 1,2 s, ADR 0043).
+        MascotAction.Yawn to ActionSpec(
+            anim("yawn", 1140,
+                f(0f), f(0.28f, ty = -2f, sx = 0.96f, sy = 1.06f, pitch = 12f),
+                f(0.62f, ty = -1f, sx = 0.97f, sy = 1.05f, pitch = 14f),
+                f(0.84f, ty = 1.2f, sx = 1.04f, sy = 0.95f, pitch = -4f), f(1f)),
+            faces = listOf(FaceCue(180, MascotExpression.Sleepy, 920)),
+        ),
+        // Estirarse: se encoge, se estira hacia arriba y se asienta (< 1,2 s, ADR 0043).
+        MascotAction.Stretch to ActionSpec(
+            anim("stretch", 1040,
+                f(0f), f(0.16f, sx = 1.06f, sy = 0.93f, ty = 1.2f),
+                f(0.5f, sx = 0.91f, sy = 1.13f, ty = -3.5f, pitch = 8f),
+                f(0.78f, sx = 1.04f, sy = 0.96f, ty = 0.5f), f(1f)),
+        ),
+        // Girarse a mirar a la mascota de al lado en la lista (< 1,2 s, ADR 0043).
+        MascotAction.GlanceNeighbor to ActionSpec(
+            anim("glanceNeighbor", 1060,
+                f(0f), f(0.24f, yaw = 26f, pitch = 12f, r = 4f),
+                f(0.72f, yaw = 26f, pitch = 12f, r = 4f), f(1f)),
+            mirrorPitch = true,
         ),
     )
 
@@ -156,7 +181,12 @@ internal fun sampleAction(spec: ActionSpec, elapsedMs: Float, toward: Int, amp: 
     if (elapsedMs < 0f || elapsedMs > spec.durationMs) return null
     val raw = spec.motion.sample(elapsedMs / spec.durationMs, amp)
     val dir = if (toward < 0) -1f else 1f
-    val xf = raw.copy(tx = raw.tx * dir, r = raw.r * dir, yaw = raw.yaw * dir)
+    val xf = raw.copy(
+        tx = raw.tx * dir,
+        r = raw.r * dir,
+        yaw = raw.yaw * dir,
+        pitch = if (spec.mirrorPitch) raw.pitch * dir else raw.pitch,
+    )
     val ms = elapsedMs.toInt()
     val face = spec.faces.lastOrNull { ms >= it.atMs && (it.untilMs == null || ms < it.untilMs) }?.expression
     val effects = spec.effects.filter { ms in it.fromMs..it.toMs }.map { it.effect }.toSet()

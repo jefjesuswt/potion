@@ -168,7 +168,8 @@ impl ActivityTracker {
             return SessionActivity::WaitingPermission;
         }
         match state {
-            SessionState::Queued | SessionState::Starting => SessionActivity::Starting,
+            SessionState::Queued => SessionActivity::Idle,
+            SessionState::Starting => SessionActivity::Starting,
             SessionState::Error => SessionActivity::Error,
             SessionState::Stopped => SessionActivity::Stopped,
             SessionState::Idle => {

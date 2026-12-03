@@ -221,7 +221,7 @@ fn permission_question_error_stopped_and_starting_take_precedence() {
     );
     assert_eq!(
         session_activity(SessionState::Queued, &[], false, 300),
-        SessionActivity::Starting
+        SessionActivity::Idle
     );
     assert_eq!(
         session_activity(SessionState::Starting, &[], false, 300),

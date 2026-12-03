@@ -2,6 +2,11 @@ pub mod request_card;
 pub mod artifacts;
 pub mod board;
 pub mod chat;
+pub mod debate_draft;
+pub mod debate_outcome;
+pub mod debate_outcome_edit;
+pub mod debate_outcome_form;
+pub mod debate_outcome_views;
 pub mod debate_room;
 pub mod debates;
 pub mod icons;
@@ -19,8 +24,15 @@ pub mod personas_evals;
 pub mod phase4_helpers;
 pub mod phase4_inputs;
 pub mod plan;
+pub mod routine_card;
+pub mod routine_draft;
+pub mod routine_text;
+pub mod routine_time;
+#[cfg(test)]
+mod routine_text_test;
 pub mod routines;
 pub mod routines_editor;
+pub mod routines_editor_sections;
 pub mod routines_runs;
 pub mod sessions;
 pub mod settings;
@@ -49,6 +61,7 @@ pub mod shell_screen;
 pub mod shell_services_actions;
 pub mod shell_settings_actions;
 pub mod shell_sidebar_actions;
+pub mod shell_debate_actions;
 pub mod shell_sync;
 pub mod sidebar;
 pub mod sidebar_rows;
@@ -57,6 +70,8 @@ pub mod sidebar_nav;
 
 #[cfg(test)]
 mod artifacts_test;
+#[cfg(test)]
+mod debate_test;
 #[cfg(test)]
 mod kit_rule_test;
 #[cfg(test)]

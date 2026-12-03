@@ -1,3 +1,4 @@
+import { routineAnswer } from "./routines/routine-access.ts";
 import { dirname, join } from "node:path";
 import { version as POTION_VERSION } from "../package.json";
 import type { HubOptions, PushOptions } from "./app-options.ts";
@@ -196,7 +197,12 @@ export function createHub(o: HubOptions) {
     db, home, bus, personas, roles, runtimes, sessionsRepo, sessions, sessionQueries, worktrees, git, gateSpawn: o.gateSpawn,
   });
   const { evals, debates, routines, reflector } = createTeamServices({
-    db, home, bus, personas, roles, runtimes, sessionsRepo, sessions, sessionQueries, titleModels: o.titleModels, reflectAsk: o.reflectAsk,
+    db, home, bus, personas, roles, runtimes, sessionsRepo, sessions, sessionQueries, board, titleModels: o.titleModels, reflectAsk: o.reflectAsk,
+  });
+  // Las corridas de una rutina no tienen a nadie delante: sus permisos los responde la política de la rutina.
+  permissions.setAutoAnswer((sessionId, ask) => {
+    const r = routines.routineForSession(sessionId);
+    return r ? routineAnswer(r.name, r.access, ask) : null;
   });
 
   const pairingPins = new PairingPinStore(o.tokens.token);

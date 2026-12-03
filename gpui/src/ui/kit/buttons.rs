@@ -3,7 +3,6 @@ use crate::theme::PotionColors;
 use crate::ui::icons::icon;
 use gpui_kit::base::{ObservedElement, TestSupportExt};
 use gpui_kit::component::button::{Button, ButtonVariants};
-use gpui_kit::component::label::Label;
 use gpui_kit::component::Sizable;
 use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::{div, px, AnyElement, Div, ElementId, InteractiveElement, ParentElement, SharedString, Stateful, Styled};
@@ -48,7 +47,8 @@ pub enum SegmentLook {
 pub fn segment(id: impl Into<ElementId>, label: impl Into<SharedString>, selected: bool, look: SegmentLook, leading: Option<AnyElement>) -> Button {
     let b = Button::new(id).rounded(px(999.0));
     let b = match leading {
-        Some(el) => b.child(el).child(Label::new(label.into())),
+        // Texto plano en un div: hereda el color del botón. `Label` fija el suyo y, elegido (fondo primario), no se leía.
+        Some(el) => b.child(el).child(div().whitespace_nowrap().child(label.into())),
         None => b.label(label),
     };
     let b = if look == SegmentLook::Filled { b } else { b.small() };

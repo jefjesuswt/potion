@@ -27,20 +27,20 @@ async function callTool(session: FakeSession, name: string, args: Record<string,
 describe("computeNextRun", () => {
   test("calcula interval, daily y weekly en hora local", () => {
     const base = new Date(2026, 10, 24, 10, 0, 0, 0).getTime(); // martes 24 nov 2026 10:00
-    expect(computeNextRun({ kind: "interval", everyMinutes: 30 }, base)).toBe(base + 30 * 60_000);
+    expect(computeNextRun({ kind: "interval", everyMinutes: 30 }, base)!).toBe(base + 30 * 60_000);
 
-    const sameDay = computeNextRun({ kind: "daily", hour: 15, minute: 30 }, base);
+    const sameDay = computeNextRun({ kind: "daily", hour: 15, minute: 30 }, base)!;
     expect(new Date(sameDay).getDate()).toBe(24);
     expect(new Date(sameDay).getHours()).toBe(15);
 
-    const nextDay = computeNextRun({ kind: "daily", hour: 9, minute: 0 }, base);
+    const nextDay = computeNextRun({ kind: "daily", hour: 9, minute: 0 }, base)!;
     expect(new Date(nextDay).getDate()).toBe(25);
 
-    const sameWeek = computeNextRun({ kind: "weekly", dayOfWeek: 4, hour: 8, minute: 15 }, base); // jueves
+    const sameWeek = computeNextRun({ kind: "weekly", dayOfWeek: 4, hour: 8, minute: 15 }, base)!; // jueves
     expect(new Date(sameWeek).getDay()).toBe(4);
     expect(new Date(sameWeek).getDate()).toBe(26);
 
-    const nextWeek = computeNextRun({ kind: "weekly", dayOfWeek: 2, hour: 9, minute: 0 }, base); // mismo martes, hora ya pasada
+    const nextWeek = computeNextRun({ kind: "weekly", dayOfWeek: 2, hour: 9, minute: 0 }, base)!; // mismo martes, hora ya pasada
     expect(new Date(nextWeek).getDay()).toBe(2);
     expect(new Date(nextWeek).getDate()).toBe(1); // 1 dic
   });

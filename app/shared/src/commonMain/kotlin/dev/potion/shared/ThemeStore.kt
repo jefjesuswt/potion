@@ -32,3 +32,14 @@ class InMemoryThemeStore(private var value: ThemeMode = ThemeMode.System) : Them
     override fun load(): ThemeMode = value
     override fun save(mode: ThemeMode) { value = mode }
 }
+
+/** Preferencia «Reduce motion» de la app (Android: SharedPreferences; escritorio: archivo `reduce-motion`). */
+interface ReduceMotionStore {
+    fun load(): Boolean
+    fun save(reduced: Boolean)
+}
+
+class InMemoryReduceMotionStore(private var value: Boolean = false) : ReduceMotionStore {
+    override fun load(): Boolean = value
+    override fun save(reduced: Boolean) { value = reduced }
+}

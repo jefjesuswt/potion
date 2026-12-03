@@ -1,14 +1,16 @@
 import type { HubBus } from "../hub-events.ts";
-import type { Actor, SessionSummary } from "../protocol/index.ts";
-import { DEBATE_HUMAN_ID, DEBATE_MAX_TURNS, type Debate, type DebateEnd } from "../protocol/debate.ts";
-import { DomainError } from "../shared/domain-error.ts";
+import type { Actor, Debate, DebateEnd, DebateGoal, DebateOutcomeDraft, SessionSummary } from "../protocol/index.ts";
+import { DEBATE_HUMAN_ID, DEBATE_MAX_TURNS } from "../protocol/debate.ts";
 import type { DebateRepository } from "../store/debate-repository.ts";
+import { COORDINATOR_ROLE, DebateError, parseDebateGoal, resolveModerator, validateModerator } from "./debate-goal.ts";
+import type { CardCreator } from "./debate-outcome-apply.ts";
+import { DebateOutcomeCoordinator } from "./debate-outcome.ts";
 import { openingPrompt, turnPrompt, type Member } from "./debate-prompts.ts";
 import { afterTurn, countPersonaTurns, readTurn, reopenRound, starterOf } from "./debate-rules.ts";
 
-export class DebateError extends DomainError {}
+export { DebateError } from "./debate-goal.ts";
 
-/** Lo que el debate necesita de las sesiones y las personas. */
+/** Lo que el debate necesita de las sesiones, las personas y el tablero. */
 export type DebateDeps = {
   sessions: {
     start(input: { personaId: string; projectDir?: string; title: string; text: string }, actor: Actor): SessionSummary;
@@ -18,17 +20,15 @@ export type DebateDeps = {
   bus: HubBus;
   /** Si se pasa, los debates sobreviven reinicios del hub en SQLite. */
   store?: DebateRepository;
+  /** Para aplicar resultados de tipo `cards` en el Backlog (mismo servicio que `card.create`). */
+  cards?: CardCreator;
   newId?: () => string;
   now?: () => number;
 };
 
-const COORDINATOR_ROLE = "coordinador";
-
 /**
- * Lleva los debates en grupo: a cada persona le toca por turnos en su propia sesión (se ve en la app y
- * recuerda el debate); el hub junta lo que dijo, aplica las reglas (debate-rules) y le pasa el turno al
- * siguiente con lo dicho desde su último turno. Permite intervenir (steer) en marcha o reabrir un debate
- * cerrado, y persiste todo en SQLite si recibe `store`.
+ * Orquesta los debates en grupo: turnos por rondas (debate-rules), objetivo (debate-goal),
+ * redacción y ciclo de vida del resultado (debate-outcome) y persistencia en SQLite.
  */
 export class DebateService {
   private readonly debates = new Map<string, Debate>();
@@ -36,14 +36,23 @@ export class DebateService {
   private readonly listening = new Map<string, { debateId: string; texts: string[] }>();
   /** Por debate: cuántos turnos había cuando se entregó el último turno a cada persona. */
   private readonly seen = new Map<string, Record<string, number>>();
-  /** Carpeta de proyecto opcional por debate (para sesiones que aún no se han abierto). */
+  /** Carpeta de proyecto opcional por debate (para sesiones y para aplicar el resultado). */
   private readonly projectDirs = new Map<string, string | undefined>();
+  private readonly outcomes: DebateOutcomeCoordinator;
   private readonly newId: () => string;
   private readonly now: () => number;
 
   constructor(private readonly d: DebateDeps) {
     this.newId = d.newId ?? (() => crypto.randomUUID());
     this.now = d.now ?? Date.now;
+    this.outcomes = new DebateOutcomeCoordinator({
+      sessions: d.sessions,
+      debate: (id) => this.debates.get(id),
+      projectDir: (id) => this.projectDirs.get(id),
+      changed: (debate) => this.changed(debate),
+      cards: d.cards,
+      now: this.now,
+    });
     this.restore();
   }
 
@@ -51,6 +60,7 @@ export class DebateService {
     return this.d.bus.on(
       "session.event",
       ({ sessionId, event }) => {
+        if (this.outcomes.onSessionEvent(sessionId, event)) return;
         const l = this.listening.get(sessionId);
         if (!l) return;
         if (event.kind === "text") l.texts.push(event.text);
@@ -67,14 +77,32 @@ export class DebateService {
     return [...this.debates.values()].sort((a, b) => b.updatedAt - a.updatedAt);
   }
 
-  open(input: { topic: string; personaIds: string[]; maxTurns: number; projectDir?: string }, actor: Actor): Debate {
+  open(
+    input: { topic: string; personaIds: string[]; maxTurns: number; projectDir?: string; goal: DebateGoal; moderatorId?: string },
+    actor: Actor,
+  ): Debate {
     const ids = [...new Set(input.personaIds)];
     if (ids.length < 2) throw new DebateError("invalid", "A debate needs at least two personas.");
-    if (this.d.members(ids).length !== ids.length) throw new DebateError("not_found", "Some of those personas don't exist.");
+    const members = this.d.members(ids);
+    if (members.length !== ids.length) throw new DebateError("not_found", "Some of those personas don't exist.");
+    const goal = parseDebateGoal(input.goal, input.projectDir);
+    validateModerator(ids, input.moderatorId);
     const now = this.now();
     const debate: Debate = {
-      id: this.newId(), topic: input.topic.trim(), personaIds: ids, maxTurns: Math.min(input.maxTurns, DEBATE_MAX_TURNS),
-      sessionIds: {}, turns: [], round: 0, speaking: starterOf(ids, 0), status: "running", endedBy: null, createdAt: now, updatedAt: now,
+      id: this.newId(),
+      topic: input.topic.trim(),
+      goal,
+      personaIds: ids,
+      moderatorId: resolveModerator(members, input.moderatorId),
+      maxTurns: Math.min(input.maxTurns, DEBATE_MAX_TURNS),
+      sessionIds: {},
+      turns: [],
+      round: 0,
+      speaking: starterOf(ids, 0),
+      status: "running",
+      endedBy: null,
+      createdAt: now,
+      updatedAt: now,
     };
     this.debates.set(debate.id, debate);
     this.seen.set(debate.id, {});
@@ -83,18 +111,13 @@ export class DebateService {
     return structuredClone(debate);
   }
 
-  close(debateId: string): Debate {
+  close(debateId: string, withOutcome = true, actor: Actor = { kind: "human" }): Debate {
     const d = this.require(debateId);
-    if (d.status === "running") this.end(d, "user");
+    if (d.status === "running") this.end(d, "user", withOutcome, actor);
     return structuredClone(d);
   }
 
-  /**
-   * Intervención humana (steer):
-   * - Si el debate está en marcha, se anota ya y todos los participantes la reciben en su siguiente turno
-   *   (incluido quien estaba hablando ahora, en cuanto le vuelva a tocar).
-   * - Si estaba cerrado, lo reabre en una ronda nueva (ampliando turnos si se habían agotado) y pasa el turno.
-   */
+  /** Intervención humana (steer): en marcha la anota; cerrado lo reabre en ronda nueva. */
   steer(debateId: string, text: string, actor: Actor, extraTurns?: number): Debate {
     const clean = text.trim();
     if (!clean) throw new DebateError("invalid", "Message cannot be empty.");
@@ -104,6 +127,8 @@ export class DebateService {
       this.changed(d);
       return structuredClone(d);
     }
+    this.outcomes.cancel(d.id);
+    if (d.outcome && d.outcome.status !== "approved") d.outcome = undefined;
     const nextRound = reopenRound(d);
     d.round = nextRound;
     d.turns.push({ personaId: DEBATE_HUMAN_ID, round: nextRound, text: clean, passed: false, at: this.now() });
@@ -118,6 +143,24 @@ export class DebateService {
     return structuredClone(d);
   }
 
+  updateOutcome(debateId: string, draft: DebateOutcomeDraft): Debate {
+    const d = this.require(debateId);
+    this.outcomes.update(d, draft);
+    return structuredClone(d);
+  }
+
+  resolveOutcome(debateId: string, decision: "approve" | "discard"): Debate {
+    const d = this.require(debateId);
+    this.outcomes.resolve(d, decision);
+    return structuredClone(d);
+  }
+
+  redraftOutcome(debateId: string, actor: Actor = { kind: "human" }): Debate {
+    const d = this.require(debateId);
+    this.outcomes.redraft(d, this.d.members(d.personaIds), this.seenOf(d.id), actor);
+    return structuredClone(d);
+  }
+
   private spoke(debateId: string, raw: string, failed: boolean): void {
     const d = this.debates.get(debateId);
     if (!d || d.status !== "running" || !d.speaking) return;
@@ -126,7 +169,7 @@ export class DebateService {
     const turn = readTurn(raw, isCoordinator);
     d.turns.push({ personaId: who, round: d.round, text: turn.text, passed: turn.passed || failed, at: this.now() });
     const step = afterTurn(d, turn.close);
-    if (step.kind === "end") return this.end(d, step.endedBy);
+    if (step.kind === "end") return this.end(d, step.endedBy, true);
     d.round = step.round;
     d.speaking = step.speaking;
     this.giveTurn(d, { kind: "human" });
@@ -136,8 +179,8 @@ export class DebateService {
     const who = d.speaking!;
     const members = this.d.members(d.personaIds);
     const me = members.find((m) => m.id === who);
-    if (!me) return this.end(d, "error");
-    const seenMap = this.seen.get(d.id) ?? {};
+    if (!me) return this.end(d, "error", false);
+    const seenMap = this.seenOf(d.id);
     const deliveredUpTo = d.turns.length;
     try {
       const sessionId = d.sessionIds[who];
@@ -151,50 +194,62 @@ export class DebateService {
         this.listening.set(s.id, { debateId: d.id, texts: [] });
       } else {
         this.listening.set(sessionId, { debateId: d.id, texts: [] });
-        // Se filtra lo dicho por uno mismo y se corta en `seen[who]` (lo ya entregado antes): así, si el usuario
-        // intervino mientras `who` hablaba, `who` lo recibirá en su siguiente turno.
         const since = d.turns.slice(seenMap[who] ?? 0).filter((t) => t.personaId !== who);
         this.d.sessions.send(sessionId, turnPrompt(d, since, members), "queue", actor);
       }
       seenMap[who] = deliveredUpTo;
-      this.seen.set(d.id, seenMap);
     } catch (err) {
       console.error(`[debate] no se pudo dar el turno a ${who}:`, err);
-      return this.end(d, "error");
+      return this.end(d, "error", false);
     }
     this.changed(d);
   }
 
-  private end(d: Debate, endedBy: DebateEnd): void {
+  private end(d: Debate, endedBy: DebateEnd, withOutcome: boolean, actor: Actor = { kind: "human" }): void {
     d.status = "closed";
     d.endedBy = endedBy;
     d.speaking = null;
     for (const [sid, l] of this.listening) if (l.debateId === d.id) this.listening.delete(sid);
     this.changed(d);
+    if (withOutcome && d.goal.kind !== "free" && endedBy !== "error" && endedBy !== "interrupted") {
+      this.outcomes.begin(d, this.d.members(d.personaIds), this.seenOf(d.id), actor);
+    }
   }
 
   private changed(d: Debate): void {
     d.updatedAt = this.now();
-    this.d.store?.save({ debate: d, seen: this.seen.get(d.id) ?? {}, projectDir: this.projectDirs.get(d.id) });
+    this.d.store?.save({ debate: d, seen: this.seenOf(d.id), projectDir: this.projectDirs.get(d.id) });
     this.d.bus.emit("debate.changed", structuredClone(d));
   }
 
-  /** Al arrancar el hub no hay procesos vivos: los debates que quedaron en marcha se marcan interrumpidos y se pueden reabrir con steer. */
   private restore(): void {
     if (!this.d.store) return;
-    for (const entry of this.d.store.list()) {
-      const { debate, seen, projectDir } = entry;
+    for (const { debate, seen, projectDir } of this.d.store.list()) {
       this.seen.set(debate.id, { ...seen });
       this.projectDirs.set(debate.id, projectDir);
+      let dirty = false;
       if (debate.status === "running") {
         debate.status = "closed";
         debate.endedBy = "interrupted";
         debate.speaking = null;
+        dirty = true;
+      }
+      if (this.outcomes.recoverOnRestart(debate)) dirty = true;
+      if (dirty) {
         debate.updatedAt = this.now();
         this.d.store.save({ debate, seen, projectDir });
       }
       this.debates.set(debate.id, debate);
     }
+  }
+
+  private seenOf(id: string): Record<string, number> {
+    let s = this.seen.get(id);
+    if (!s) {
+      s = {};
+      this.seen.set(id, s);
+    }
+    return s;
   }
 
   private require(id: string): Debate {

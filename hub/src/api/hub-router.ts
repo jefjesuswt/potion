@@ -77,7 +77,7 @@ export type HubRouterDeps = {
 /** Construye el router WebSocket/MCP con todos los módulos del hub. */
 export function createHubRouter(d: HubRouterDeps): Router {
   const router = new Router()
-    .register(personaHandlers(d.personas, d.userProfile))
+    .register(personaHandlers(d.personas, d.userProfile, (list) => d.bus.emit("personas.changed", list)))
     .register(sessionHandlers(d.sessions, d.sessionQueries))
     .register(looseHandlers(d.loose))
     .register(modelHandlers(d.models, d.runtimes))

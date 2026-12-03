@@ -1,16 +1,20 @@
 //! Spanish UI text keyed by the English source text (see `tr`), split by domain.
 mod core;
+mod debates;
 mod kit;
 mod panel;
 mod questions;
+mod routines;
 mod settings;
 
 const TABLES: &[&[(&str, &str)]] = &[
     core::ENTRIES,
+    debates::ENTRIES,
     settings::ENTRIES,
     panel::ENTRIES,
     questions::ENTRIES,
     kit::ENTRIES,
+    routines::ENTRIES,
 ];
 
 pub fn all() -> impl Iterator<Item = &'static (&'static str, &'static str)> {

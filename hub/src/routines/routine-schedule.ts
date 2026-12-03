@@ -1,23 +1,48 @@
+import { Cron } from "croner";
 import type { RoutineSchedule } from "../protocol/index.ts";
+import { DomainError } from "../shared/domain-error.ts";
 
-const DAY_MS = 86_400_000;
+/** Patrón cron de 5 campos equivalente, o null si el horario no es de calendario (intervalo, una vez). */
+export function cronPattern(schedule: RoutineSchedule): string | null {
+  switch (schedule.kind) {
+    case "daily":
+      return `${schedule.minute} ${schedule.hour} * * *`;
+    case "weekly":
+      return `${schedule.minute} ${schedule.hour} * * ${schedule.dayOfWeek}`;
+    case "cron":
+      return schedule.expr;
+    default:
+      return null;
+  }
+}
 
 /**
- * Calcula la próxima ejecución (epoch ms) estrictamente posterior a `afterMs`,
- * usando la hora local del equipo donde corre el hub para `daily` y `weekly`.
+ * Próxima ejecución (epoch ms) estrictamente posterior a `afterMs`, o null si ya no habrá más (una vez, pasada).
+ * Los horarios de calendario usan `timezone` (IANA) o, sin ella, la hora local del equipo del hub.
  */
-export function computeNextRun(schedule: RoutineSchedule, afterMs: number): number {
-  if (schedule.kind === "interval") {
-    return afterMs + schedule.everyMinutes * 60_000;
+export function computeNextRun(schedule: RoutineSchedule, afterMs: number, timezone?: string | null): number | null {
+  if (schedule.kind === "interval") return afterMs + schedule.everyMinutes * 60_000;
+  if (schedule.kind === "once") return schedule.at > afterMs ? schedule.at : null;
+  const cron = new Cron(cronPattern(schedule)!, { paused: true, timezone: timezone ?? undefined });
+  return cron.nextRun(new Date(afterMs))?.getTime() ?? null;
+}
+
+/** Comprueba la expresión cron y la zona horaria antes de guardar. Errores en inglés: los ve la app. */
+export function validateSchedule(schedule: RoutineSchedule, timezone?: string | null): void {
+  if (timezone) {
+    try {
+      new Intl.DateTimeFormat("en", { timeZone: timezone });
+    } catch {
+      throw new DomainError("invalid", `Unknown time zone "${timezone}". Use an IANA name like America/Caracas.`);
+    }
   }
-  const d = new Date(afterMs);
-  d.setHours(schedule.hour, schedule.minute, 0, 0);
-  if (schedule.kind === "daily") {
-    if (d.getTime() <= afterMs) d.setDate(d.getDate() + 1);
-    return d.getTime();
+  if (schedule.kind !== "cron") return;
+  if (schedule.expr.trim().split(/\s+/).length !== 5) {
+    throw new DomainError("invalid", "A cron expression has 5 fields: minute hour day-of-month month day-of-week.");
   }
-  const diffDays = (schedule.dayOfWeek - d.getDay() + 7) % 7;
-  if (diffDays > 0) d.setDate(d.getDate() + diffDays);
-  if (d.getTime() <= afterMs) d.setDate(d.getDate() + 7);
-  return d.getTime();
+  try {
+    new Cron(schedule.expr, { paused: true, timezone: timezone ?? undefined });
+  } catch (err) {
+    throw new DomainError("invalid", `Invalid cron expression: ${(err as Error).message}`);
+  }
 }

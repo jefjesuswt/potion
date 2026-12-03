@@ -136,11 +136,16 @@ impl SidebarHost for ShellView {
 
     fn on_new_debate(&mut self, cx: &mut Context<Self>) {
         self.sidebar.plus.close(cx);
+        self.debate_draft.start_error = None;
         self.state.route = AppRoute::Debate { debate_id: None };
         cx.notify();
     }
 
     fn on_select_debate(&mut self, debate_id: String, cx: &mut Context<Self>) {
+        self.debate_draft.outcome_error = None;
+        if self.debate_draft.outcome_editor.as_ref().is_some_and(|e| e.debate_id != debate_id) {
+            self.debate_draft.outcome_editor = None;
+        }
         self.state.route = AppRoute::Debate {
             debate_id: Some(debate_id),
         };

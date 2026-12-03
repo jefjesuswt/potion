@@ -97,7 +97,9 @@ fn updates_sessions_permissions_quota_debates_and_notices() {
     state.apply_hub_message(HubMessage::DebateChanged(Debate {
         id: "d1".into(),
         topic: "Tema".into(),
+        goal: Default::default(),
         persona_ids: vec!["ada".into(), "kai".into()],
+        moderator_id: None,
         max_turns: 4,
         session_ids: HashMap::new(),
         turns: vec![],
@@ -105,8 +107,17 @@ fn updates_sessions_permissions_quota_debates_and_notices() {
         speaking: Some("ada".into()),
         status: DebateStatus::Running,
         ended_by: None,
+        outcome: None,
         created_at: 1,
         updated_at: 2,
     }));
     assert_eq!(state.debates.len(), 1);
+}
+
+#[test]
+fn personas_changed_replaces_the_persona_list() {
+    let mut state = AppState::new(ConnectionState::NotPaired);
+    let text = r#"{"type":"personas.changed","payload":[{"id":"nova","name":"Nova","role":"worker","model":"sonnet"}]}"#;
+    state.apply_hub_message(crate::protocol::decode_hub_message(text).unwrap());
+    assert_eq!(state.personas.iter().map(|p| p.id.as_str()).collect::<Vec<_>>(), vec!["nova"]);
 }

@@ -1,4 +1,5 @@
 use super::board::{Actor, Card, CardStatus};
+use super::debate::{Debate, DebateOutcomeApplied, DebateOutcomeDraft, DebateOutcomeStatus, RiskSeverity, StoredDebateGoal};
 use super::eval::EvalResult;
 use super::loose::{LooseHistory, LooseMessageRole, LooseRuntime, LooseRuntimeInfo, LooseSession};
 use super::memory::{MemoryProposal, MemoryProposalStatus};
@@ -98,6 +99,7 @@ fn parses_all_15_protocol_examples_strictly() {
                 minute: 30
             },
             RoutineSchedule::Interval { every_minutes: 60 },
+            RoutineSchedule::Cron { expr: "30 8 * * 1-5".into() },
         ]
     );
 
@@ -218,4 +220,36 @@ fn encodes_critical_requests_and_decodes_hub_envelopes() {
     assert_eq!(loose_summary.kind, Some(SessionKind::Loose));
     assert!(loose_summary.is_loose());
     assert_eq!(loose_summary.loose_runtime(), Some(LooseRuntime::Claude));
+
+    // Goal-driven debates protocol fixtures (0.31.0).
+    let debates: Vec<Debate> = read_example("debates.json");
+    assert_eq!(debates.len(), 4);
+    assert!(matches!(debates[0].goal, StoredDebateGoal::Choose { ref options, .. } if options.len() == 3));
+    assert!(matches!(
+        debates[0].outcome.as_ref().and_then(|o| o.draft.as_ref()),
+        Some(DebateOutcomeDraft::Choose(d)) if d.winner == 0 && d.reasons.len() == 2 && d.rejected.len() == 2
+    ));
+    assert!(matches!(debates[1].goal, StoredDebateGoal::Decision { .. }));
+    assert!(matches!(
+        debates[1].outcome.as_ref().and_then(|o| o.draft.as_ref()),
+        Some(DebateOutcomeDraft::Decision(d)) if d.consequences.len() == 2
+    ));
+    assert!(matches!(debates[2].goal, StoredDebateGoal::Cards { .. }));
+    assert!(matches!(
+        debates[2].outcome.as_ref().and_then(|o| o.draft.as_ref()),
+        Some(DebateOutcomeDraft::Cards(d)) if d.cards.len() == 2
+    ));
+    assert!(matches!(debates[3].goal, StoredDebateGoal::Risks { .. }));
+    assert!(matches!(
+        debates[3].outcome.as_ref().and_then(|o| o.draft.as_ref()),
+        Some(DebateOutcomeDraft::Risks(d)) if d.items.len() == 2 && d.items[1].severity == RiskSeverity::High && d.open_questions.len() == 1
+    ));
+    assert!(debates.iter().all(|d| d.outcome.as_ref().is_some_and(|o| o.status == DebateOutcomeStatus::Proposed)));
+
+    let applied_path: DebateOutcomeApplied = serde_json::from_str(r#"{"path":"docs/decisions/0002-foo.md"}"#).unwrap();
+    assert_eq!(applied_path, DebateOutcomeApplied::Path { path: "docs/decisions/0002-foo.md".into() });
+    let applied_cards: DebateOutcomeApplied = serde_json::from_str(r#"{"cardIds":["c1","c2"]}"#).unwrap();
+    assert_eq!(applied_cards, DebateOutcomeApplied::CardIds { card_ids: vec!["c1".into(), "c2".into()] });
+    let applied_saved: DebateOutcomeApplied = serde_json::from_str(r#"{"saved":true}"#).unwrap();
+    assert_eq!(applied_saved, DebateOutcomeApplied::Saved { saved: true });
 }

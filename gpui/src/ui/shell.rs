@@ -42,8 +42,12 @@ pub struct ShellView {
 impl ShellView {
     pub fn new(client: Arc<HubClient>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let initial = client.state();
-        let activation_sub = cx.observe_window_activation(window, |this, window, _cx| {
-            this.client.set_foreground(window.is_window_active());
+        let activation_sub = cx.observe_window_activation(window, |this, window, cx| {
+            let active = window.is_window_active();
+            this.client.set_foreground(active);
+            if active {
+                this.refresh_personas(cx);
+            }
         });
 
         let state_rx = client.state_rx.clone();
