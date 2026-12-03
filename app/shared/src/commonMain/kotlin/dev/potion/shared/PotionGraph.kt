@@ -1,5 +1,6 @@
 package dev.potion.shared
 
+import dev.potion.shared.data.SessionActivityStore
 import dev.potion.shared.client.HubClient
 import dev.potion.shared.client.HubEndpoint
 import dev.potion.shared.client.SeqStore
@@ -71,7 +72,8 @@ class PotionGraph(
     val personas = PersonaRepository(hub, scope)
     val sessions = SessionRepository(hub, scope)
     val loose = LooseSessionRepository(hub)
-    val transcripts = TranscriptRepository(hub, scope, sessions::applyHistory)
+    val activities = SessionActivityStore(hub, scope)
+    val transcripts = TranscriptRepository(hub, scope, activities::applyHistory)
     val permissions = PermissionRepository(hub, scope)
     val quota = QuotaRepository(hub, scope)
     val environments = EnvironmentRepository(hub)

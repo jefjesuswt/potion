@@ -138,7 +138,7 @@ private fun Workspace(graph: PotionGraph, connection: ConnectionState) {
     val looseSessions = remember(personas, visibleSessions, search) { filterLoosePotionSessions(visibleSessions, personas, search) }
     val visibleDebates = remember(debates, personas, search) { filterDebates(debates, personas, search) }
     val pendingBySession = rememberWaitingBySession(pending, graph.questions)
-    val activities = rememberSessionActivities(sessions, graph.sessions.activities, pendingBySession)
+    val activities = rememberSessionActivities(sessions, graph.activities.activities, pendingBySession)
     val connected = connection is ConnectionState.Connected
     fun sessionOf(s: Selection?) = (s as? Selection.Session)?.let { sel -> sessions.firstOrNull { it.id == sel.id } }
     fun draftOf(s: Selection?) = (s as? Selection.Draft)?.let { sel -> personas.firstOrNull { it.id == sel.personaId } }
