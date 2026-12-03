@@ -27,7 +27,6 @@ import androidx.compose.material3.Scaffold
 import dev.potion.ui.components.PotionSnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -56,8 +55,11 @@ import dev.potion.ui.sessions.SessionList
 import dev.potion.ui.theme.Potion
 import dev.potion.ui.theme.PotionTheme
 import dev.potion.shared.protocol.CardStatus
+import dev.potion.shared.protocol.LooseRuntime
 import dev.potion.ui.board.BoardDeps
+import dev.potion.ui.sessions.LooseNewScreen
 import dev.potion.ui.sessions.filterGroups
+import dev.potion.ui.sessions.filterLoosePotionSessions
 import dev.potion.ui.sessions.MobileHome
 import dev.potion.ui.persona.PersonaEditorContent
 import dev.potion.ui.persona.PersonaEditorSheet
@@ -76,12 +78,11 @@ fun PotionApp(graph: PotionGraph, defaultHubUrl: String = "ws://127.0.0.1:7317/w
         val snackbar = remember { SnackbarHostState() }
         val actions = rememberActionRunner(snackbar)
         val connection by graph.hub.connection.collectAsState()
-        CompositionLocalProvider(LocalActions provides actions) {
+        ProvideAppLocals(graph, actions) {
             Scaffold(
                 snackbarHost = { PotionSnackbarHost(snackbar) },
                 containerColor = Potion.colors.bg,
-                // Cada pantalla pinta su fondo detrás de las barras del sistema y se aparta de ellas
-                // ella misma (screenInsets): si lo hiciera el Scaffold, asomaría el fondo de la ventana.
+                // Cada pantalla aplica screenInsets para pintar detrás de las barras del sistema.
                 contentWindowInsets = WindowInsets(0),
             ) { _ ->
                 when (connection) {
@@ -104,6 +105,7 @@ fun PotionApp(graph: PotionGraph, defaultHubUrl: String = "ws://127.0.0.1:7317/w
 private sealed interface Selection {
     data class Session(val id: String) : Selection
     data class Draft(val personaId: String) : Selection
+    data class NewLoose(val runtime: LooseRuntime? = null) : Selection
     data class Nav(val item: NavItem) : Selection
     data class Debate(val id: String) : Selection
 }
@@ -131,9 +133,12 @@ private fun Workspace(graph: PotionGraph, connection: ConnectionState) {
     val boardDeps = remember(graph) { BoardDeps(graph.board, graph.evidence, graph.sessions, graph.environments, graph.permissions, graph.questions) }
     val cards by graph.board.cards.collectAsState()
 
-    val groups = remember(personas, sessions, debates, search) { filterGroups(PersonaGroup.build(personas, sessions.withoutDebateSessions(debates)), search) }
+    val visibleSessions = remember(sessions, debates) { sessions.withoutDebateSessions(debates) }
+    val groups = remember(personas, visibleSessions, search) { filterGroups(PersonaGroup.build(personas, visibleSessions), search) }
+    val looseSessions = remember(personas, visibleSessions, search) { filterLoosePotionSessions(visibleSessions, personas, search) }
     val visibleDebates = remember(debates, personas, search) { filterDebates(debates, personas, search) }
     val pendingBySession = rememberWaitingBySession(pending, graph.questions)
+    val activities = rememberSessionActivities(sessions, graph.sessions.activities, pendingBySession)
     val connected = connection is ConnectionState.Connected
     fun sessionOf(s: Selection?) = (s as? Selection.Session)?.let { sel -> sessions.firstOrNull { it.id == sel.id } }
     fun draftOf(s: Selection?) = (s as? Selection.Draft)?.let { sel -> personas.firstOrNull { it.id == sel.personaId } }
@@ -163,6 +168,7 @@ private fun Workspace(graph: PotionGraph, connection: ConnectionState) {
                     canDebate = personas.size >= 2,
                     onNewPersona = { drawer = SideDrawer.Persona(null) },
                     onNewDebate = { drawer = SideDrawer.NewDebate },
+                    onNewLooseSession = { selection = Selection.NewLoose() },
                 )
                 SessionList(
                     groups, if (search.isBlank()) expanded else groups.map { it.persona.id }.toSet(),
@@ -177,7 +183,9 @@ private fun Workspace(graph: PotionGraph, connection: ConnectionState) {
                     personas = personas,
                     selectedDebateId = selectedDebateId,
                     onSelectDebate = { selection = Selection.Debate(it.id) },
-                    onEditPersona = { drawer = SideDrawer.Persona(it.id) }, top = { dev.potion.ui.terminal.BackgroundTasksSection(graph.tasks, graph.sessions) },
+                    onEditPersona = { drawer = SideDrawer.Persona(it.id) },
+                    top = { dev.potion.ui.terminal.BackgroundTasksSection(graph.tasks, graph.sessions) },
+                    looseSessions = looseSessions, activities = activities,
                 )
                 if (footer) SidebarNav((selection as? Selection.Nav)?.item, badges, ::pick)
             }
@@ -213,6 +221,12 @@ private fun Workspace(graph: PotionGraph, connection: ConnectionState) {
                             onEditPersona = { drawer = SideDrawer.Persona(it.id) },
                             onNewPersona = { drawer = SideDrawer.Persona(null) },
                             onBack = onBack,
+                            onNewLooseSession = { selection = Selection.NewLoose() },
+                        )
+                        sel is Selection.NewLoose -> LooseNewScreen(
+                            graph.loose, recent, graph.environments, connected,
+                            onStart = { rt, env, text -> actions.run { val s = graph.sessions.start(rt.personaId, (env as? Environment.Folder)?.path, text); openSession(s.id, s.personaId) } },
+                            onBack = onBack, initialRuntime = sel.runtime,
                         )
                         draftPersona != null -> NewChatScreen(
                             persona = draftPersona,
@@ -239,8 +253,8 @@ private fun Workspace(graph: PotionGraph, connection: ConnectionState) {
                             connected = connected,
                             wide = wide,
                             onSelectSession = ::openSession,
-                            onNewSession = { selection = Selection.Draft(selectedSession.personaId) },
-                            onBack = onBack,
+                            onNewSession = { selection = if (selectedSession.isLoose) Selection.NewLoose(LooseRuntime.fromWire(selectedSession.effectiveRuntime)) else Selection.Draft(selectedSession.personaId) },
+                            onBack = onBack, activities = activities,
                         )
                         else -> EmptyState(
                             text = if (personas.isEmpty()) "No personas in this hub yet." else "Pick a persona to start a chat or open a debate.",
@@ -306,6 +320,9 @@ private fun Workspace(graph: PotionGraph, connection: ConnectionState) {
                     onEditPersona = { drawer = SideDrawer.Persona(it.id) },
                     onSelect = { openSession(it.id) },
                     modifier = Modifier.screenInsets(Potion.colors.bg),
+                    onLooseSessions = { pick(NavItem.Sessions) },
+                    onNewLooseSession = { selection = Selection.NewLoose() },
+                    looseSessions = looseSessions, activities = activities,
                 )
             }
         }

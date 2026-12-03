@@ -17,6 +17,8 @@ import dev.potion.shared.protocol.MemoryProposalDecision
 import dev.potion.shared.protocol.ModelOption
 import dev.potion.ui.pairing.PairDeviceDialog
 import dev.potion.ui.routines.RoutinesScreen
+import dev.potion.ui.sessions.LooseReadScreen
+import dev.potion.ui.sessions.LooseSessionsScreen
 import dev.potion.ui.settings.AllSettings
 import dev.potion.ui.settings.HubInfo
 import dev.potion.ui.settings.KnowledgeAccess
@@ -43,10 +45,29 @@ internal fun NavScreen(
     onEditPersona: (PersonaSummary) -> Unit,
     onNewPersona: () -> Unit,
     onBack: (() -> Unit)?,
+    onNewLooseSession: () -> Unit = {},
 ) {
     val actions = LocalActions.current
     when (item) {
         NavItem.Board -> BoardRoute(boardDeps, personas, recentFolders, wide, onBack, onOpenSession)
+        NavItem.Sessions -> {
+            var open by remember { mutableStateOf<dev.potion.shared.protocol.LooseSession?>(null) }
+            val current = open
+            if (current == null) {
+                LooseSessionsScreen(graph.loose, onOpen = { open = it }, onBack = onBack, onNewSession = onNewLooseSession)
+            } else {
+                BackHandlerCompat { open = null }
+                LooseReadScreen(
+                    session = current,
+                    repo = graph.loose,
+                    onContinued = { summary ->
+                        graph.sessions.upsert(summary)
+                        onOpenSession(summary.id)
+                    },
+                    onBack = { open = null },
+                )
+            }
+        }
         NavItem.Permissions -> {
             val pending by graph.permissions.pending.collectAsState()
             val questionSets by graph.questions.sets.collectAsState()
@@ -80,18 +101,25 @@ internal fun NavScreen(
         NavItem.Evals, NavItem.Skills, NavItem.Settings -> {
             val endpoint by graph.endpoint.collectAsState()
             val theme by graph.theme.collectAsState()
+            val reduceMotion by graph.reduceMotion.collectAsState()
             val knowledge = rememberKnowledgeAccess(graph, sessions)
             val start = item.settingsSection() ?: SettingsSection.General
             var showPair by remember { mutableStateOf(false) }
             val hub = HubInfo(endpoint?.url, connection, onSwitchHub = { onBack?.invoke(); graph.unpair() }, onPairDevice = { showPair = true })
             if (wide) {
                 SettingsPane(start) { section ->
-                    SettingsSectionContent(section, personas, models, hub, knowledge, theme, graph::setTheme, onEditPersona, onNewPersona)
+                    SettingsSectionContent(
+                        section, personas, models, hub, knowledge, theme, graph::setTheme, onEditPersona, onNewPersona,
+                        reduceMotion = reduceMotion, onSetReduceMotion = graph::setReduceMotion,
+                    )
                 }
             } else {
                 val knowledgeState = rememberKnowledgeSectionState(knowledge)
                 AllSettings(onBack = onBack) {
-                    mobileSettingsItems(personas, models, hub, knowledge, knowledgeState, theme, graph::setTheme)
+                    mobileSettingsItems(
+                        personas, models, hub, knowledge, knowledgeState, theme, graph::setTheme,
+                        reduceMotion = reduceMotion, onSetReduceMotion = graph::setReduceMotion,
+                    )
                 }
             }
             if (showPair) {
@@ -103,7 +131,7 @@ internal fun NavScreen(
 
 /** La sección del panel de ajustes que abre cada entrada del pie; null = es una pantalla propia. */
 internal fun NavItem.settingsSection(): SettingsSection? = when (this) {
-    NavItem.Board, NavItem.Permissions, NavItem.Routines, NavItem.Artifacts -> null
+    NavItem.Board, NavItem.Sessions, NavItem.Permissions, NavItem.Routines, NavItem.Artifacts -> null
     NavItem.Evals -> SettingsSection.Evals
     NavItem.Skills -> SettingsSection.Skills
     NavItem.Settings -> SettingsSection.General

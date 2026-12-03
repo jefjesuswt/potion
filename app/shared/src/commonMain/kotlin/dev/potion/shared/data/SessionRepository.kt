@@ -5,6 +5,7 @@ import dev.potion.shared.protocol.HubMessage
 import dev.potion.shared.protocol.Requests
 import dev.potion.shared.protocol.SendMode
 import dev.potion.shared.protocol.SessionEvent
+import dev.potion.shared.protocol.SessionEventEnvelope
 import dev.potion.shared.protocol.SessionInterruptPayload
 import dev.potion.shared.protocol.SessionSettings
 import dev.potion.shared.protocol.sessionConfigurePayload
@@ -13,6 +14,7 @@ import dev.potion.shared.protocol.SessionStartPayload
 import dev.potion.shared.protocol.SessionStopPayload
 import dev.potion.shared.protocol.SessionSummary
 import dev.potion.shared.protocol.SessionsListPayload
+import dev.potion.shared.session.ActivityTracker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -24,6 +26,9 @@ class SessionRepository(private val api: HubApi, scope: CoroutineScope) {
     private val _sessions = MutableStateFlow<List<SessionSummary>>(emptyList())
     val sessions: StateFlow<List<SessionSummary>> = _sessions.asStateFlow()
 
+    private val _activities = MutableStateFlow<Map<String, ActivityTracker>>(emptyMap())
+    val activities: StateFlow<Map<String, ActivityTracker>> = _activities.asStateFlow()
+
     init {
         scope.onMessage(api) { msg ->
             // Una sesión que no conocemos (p. ej. un worker que lanzó el coordinador): pedimos la lista otra vez.
@@ -31,13 +36,29 @@ class SessionRepository(private val api: HubApi, scope: CoroutineScope) {
             if (sessionId != null && _sessions.value.none { it.id == sessionId }) runCatching { refresh() }
             when (msg) {
                 is HubMessage.Status -> _sessions.update { list -> list.map { if (it.id == msg.sessionId) it.copy(state = msg.state, title = msg.title ?: it.title) else it } }
-                is HubMessage.Event -> _sessions.update { list ->
-                    list.map { if (it.id == msg.envelope.sessionId) it.withEvent(msg.envelope.ts, msg.envelope.event) else it }.sortedByRecent()
+                is HubMessage.Event -> {
+                    val env = msg.envelope
+                    _sessions.update { list ->
+                        list.map { if (it.id == env.sessionId) it.withEvent(env.ts, env.event) else it }.sortedByRecent()
+                    }
+                    _activities.update { map ->
+                        val cur = map[env.sessionId] ?: ActivityTracker()
+                        map + (env.sessionId to cur.apply(env.seq, env.ts, env.event))
+                    }
                 }
                 else -> Unit
             }
         }
         scope.onEachConnect(api) { refresh() }
+    }
+
+    /** Alimenta el rastreador de actividad con el historial cargado al abrir una sesión en marcha. */
+    fun applyHistory(sessionId: String, envs: List<SessionEventEnvelope>) {
+        if (envs.isEmpty()) return
+        _activities.update { map ->
+            val cur = map[sessionId] ?: ActivityTracker()
+            map + (sessionId to cur.applyAll(envs))
+        }
     }
 
     suspend fun refresh() {
@@ -50,8 +71,13 @@ class SessionRepository(private val api: HubApi, scope: CoroutineScope) {
             Requests.SessionStart,
             SessionStartPayload(personaId, projectDir, title, text?.takeIf { it.isNotBlank() }, settings?.model, settings?.effort, settings?.permissionMode),
         )
-        _sessions.update { list -> (listOf(s) + list.filter { it.id != s.id }).sortedByRecent() }
+        upsert(s)
         return s
+    }
+
+    /** Inserta o actualiza una sesión ya creada en el hub (p. ej. tras `loose.continue`). */
+    fun upsert(s: SessionSummary) {
+        _sessions.update { list -> (listOf(s) + list.filter { it.id != s.id }).sortedByRecent() }
     }
 
     /** Cambia modelo, esfuerzo o modo; si la sesión está viva, el hub lo aplica en el acto. */

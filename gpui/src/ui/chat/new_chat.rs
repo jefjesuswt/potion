@@ -36,13 +36,23 @@ pub fn folder_name(path: &str) -> &str {
         .unwrap_or(path)
 }
 
-pub fn render_new_chat_welcome<V: NewChatHost>(
-    persona: &PersonaSummary,
+/// Reusable folder selector card (recent folders, optional "No environment", and "Browse folders…"),
+/// shared by persona new chat, loose new session (`docs/features/sesiones.md`, state 6) and new debate.
+pub fn render_folder_picker<V: NewChatHost>(
     draft: &NewChatDraft<'_>,
-    dark: bool,
+    c: crate::theme::PotionColors,
     cx: &mut Context<V>,
 ) -> impl IntoElement + use<V> {
-    let c = theme_colors(dark);
+    render_folder_picker_options(draft, true, c, cx)
+}
+
+/// Folder selector card with configurable "No environment" row (`false` when a project folder is mandatory).
+pub fn render_folder_picker_options<V: NewChatHost>(
+    draft: &NewChatDraft<'_>,
+    allow_no_env: bool,
+    c: crate::theme::PotionColors,
+    cx: &mut Context<V>,
+) -> impl IntoElement + use<V> {
     let mut folders: Vec<&str> = Vec::new();
     if let Some(sel) = draft.project_dir.filter(|d| !d.is_empty()) {
         folders.push(sel);
@@ -53,6 +63,7 @@ pub fn render_new_chat_welcome<V: NewChatHost>(
         }
     }
 
+    let has_rows = !folders.is_empty() || allow_no_env;
     let folder_rows = folders.into_iter().enumerate().map(|(ix, dir)| {
         let selected = draft.project_dir == Some(dir);
         let dir_owned = dir.to_string();
@@ -70,20 +81,48 @@ pub fn render_new_chat_welcome<V: NewChatHost>(
     });
 
     let no_env_selected = draft.project_dir.is_none();
-    let no_env_row = list_row("new_chat_no_env", Density::Normal, no_env_selected, false, c)
-        .on_click(cx.listener(|v, _, _, cx| v.on_select_new_chat_folder(None, cx)))
-        .child(icon("chat", 18.0, if no_env_selected { c.fg } else { c.muted }))
-        .child(row_text(
-            Label::new(tr("No environment")).text_color(c.fg),
-            Some(div().text_color(c.muted).child(tr("Just chat; the session is still saved")).into_any_element()),
-        ))
-        .children(no_env_selected.then(|| icon("check", 16.0, c.fg)));
+    let no_env_row = allow_no_env.then(|| {
+        list_row("new_chat_no_env", Density::Normal, no_env_selected, false, c)
+            .on_click(cx.listener(|v, _, _, cx| v.on_select_new_chat_folder(None, cx)))
+            .child(icon("chat", 18.0, if no_env_selected { c.fg } else { c.muted }))
+            .child(row_text(
+                Label::new(tr("No environment")).text_color(c.fg),
+                Some(div().text_color(c.muted).child(tr("Just chat; the session is still saved")).into_any_element()),
+            ))
+            .children(no_env_selected.then(|| icon("check", 16.0, c.fg)))
+    });
 
     let browse_row = list_row("new_chat_browse_folder", Density::Normal, false, false, c)
         .on_click(cx.listener(|v, _, _, cx| v.on_browse_new_chat_folder(cx)))
         .child(icon("folder", 18.0, c.fg))
         .child(row_text(Label::new(tr("Browse folders…")).text_color(c.fg), None));
 
+    div()
+        .w_full()
+        .flex()
+        .flex_col()
+        .gap(px(14.0))
+        .children(has_rows.then(|| {
+            card(c.surface, 14.0, 6.0, true, c)
+                .w_full()
+                .gap(px(2.0))
+                .children(folder_rows)
+                .children(no_env_row)
+        }))
+        .child(
+            card(c.surface, 14.0, 6.0, true, c)
+                .w_full()
+                .child(browse_row),
+        )
+}
+
+pub fn render_new_chat_welcome<V: NewChatHost>(
+    persona: &PersonaSummary,
+    draft: &NewChatDraft<'_>,
+    dark: bool,
+    cx: &mut Context<V>,
+) -> impl IntoElement + use<V> {
+    let c = theme_colors(dark);
     let subtitle = format!(
         "{} · {}. {}",
         persona.name,
@@ -121,17 +160,6 @@ pub fn render_new_chat_welcome<V: NewChatHost>(
                         .text_center()
                         .child(subtitle),
                 )
-                .child(
-                    card(c.surface, 14.0, 6.0, true, c)
-                        .w_full()
-                        .gap(px(2.0))
-                        .children(folder_rows)
-                        .child(no_env_row),
-                )
-                .child(
-                    card(c.surface, 14.0, 6.0, true, c)
-                        .w_full()
-                        .child(browse_row),
-                ),
+                .child(render_folder_picker(draft, c, cx)),
         )
 }

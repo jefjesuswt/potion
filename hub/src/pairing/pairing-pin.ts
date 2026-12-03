@@ -17,7 +17,7 @@ export class PairingPinStore {
   private lockedUntil = 0;
 
   constructor(
-    private readonly hubToken: string,
+    private readonly hubToken = "",
     private readonly now: () => number = () => Date.now(),
   ) {}
 
@@ -29,7 +29,8 @@ export class PairingPinStore {
     return { pin, expiresAt };
   }
 
-  exchange(pin: string): { ok: true; token: string } | { ok: false; locked: boolean } {
+  /** Valida y consume el PIN; solo ejecuta `produce` si el PIN es válido y no hay bloqueo. */
+  redeem<T>(pin: string, produce: () => T): { ok: true; value: T } | { ok: false; locked: boolean } {
     const t = this.now();
     if (t < this.lockedUntil) return { ok: false, locked: true };
     this.prune();
@@ -46,7 +47,12 @@ export class PairingPinStore {
     }
     this.active.delete(clean);
     this.failures = 0;
-    return { ok: true, token: this.hubToken };
+    return { ok: true, value: produce() };
+  }
+
+  exchange(pin: string): { ok: true; token: string } | { ok: false; locked: boolean } {
+    const res = this.redeem(pin, () => this.hubToken);
+    return res.ok ? { ok: true, token: res.value } : res;
   }
 
   private prune(): void {

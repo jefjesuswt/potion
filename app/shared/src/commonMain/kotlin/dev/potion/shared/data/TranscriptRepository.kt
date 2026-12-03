@@ -19,7 +19,11 @@ import kotlinx.coroutines.sync.withLock
  * (`session.history`); desde entonces se le aplican los eventos en directo. Los eventos que llegan
  * mientras se carga el historial se guardan y se aplican después: el reductor descarta los repetidos.
  */
-class TranscriptRepository(private val api: HubApi, scope: CoroutineScope) {
+class TranscriptRepository(
+    private val api: HubApi,
+    scope: CoroutineScope,
+    private val onHistory: (String, List<SessionEventEnvelope>) -> Unit = { _, _ -> },
+) {
     private val flows = mutableMapOf<String, MutableStateFlow<Transcript>>()
     private val loading = mutableMapOf<String, MutableList<SessionEventEnvelope>>()
     private val lock = Mutex()
@@ -45,6 +49,7 @@ class TranscriptRepository(private val api: HubApi, scope: CoroutineScope) {
         lock.withLock { loading.getOrPut(sessionId) { mutableListOf() } }
         try {
             val history = api.call(Requests.SessionHistory, SessionHistoryPayload(sessionId, limit = 1000))
+            onHistory(sessionId, history)
             lock.withLock {
                 val buffered = loading.remove(sessionId).orEmpty()
                 val flow = flows[sessionId] ?: return

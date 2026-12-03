@@ -38,12 +38,17 @@ export async function startTestHub(
     authenticate?: boolean;
     folders?: HubOptions["folders"];
     github?: HubOptions["github"];
+    looseSources?: HubOptions["looseSources"];
     gateSpawn?: HubOptions["gateSpawn"];
     ptySpawn?: HubOptions["ptySpawn"];
     reflectAsk?: HubOptions["reflectAsk"];
     browser?: ReturnType<typeof fakeBrowser>;
     search?: HubOptions["search"];
     onShutdown?: HubOptions["onShutdown"];
+    host?: string;
+    node?: HubOptions["node"];
+    nodeTimings?: HubOptions["nodeTimings"];
+    nodes?: HubOptions["nodes"];
   } = {},
 ) {
   const dirs = opts.reuse?.dirs ?? tempHome();
@@ -52,7 +57,7 @@ export async function startTestHub(
   const hub = createHub({
     dbPath: opts.reuse?.dbPath ?? ":memory:",
     personasDir: dirs.personasDir,
-    host: "127.0.0.1",
+    host: opts.host ?? "127.0.0.1",
     port: 0,
     maxConcurrentSessions: opts.maxConcurrentSessions ?? 2,
     gateSpawn: opts.gateSpawn,
@@ -68,10 +73,14 @@ export async function startTestHub(
     interruptTurnEndTimeoutMs: opts.interruptTurnEndTimeoutMs,
     folders: opts.folders,
     github: opts.github,
+    looseSources: opts.looseSources ?? {},
     reflectAsk: opts.reflectAsk,
     browser,
     search: opts.search,
     onShutdown: opts.onShutdown,
+    node: opts.node,
+    nodeTimings: opts.nodeTimings,
+    nodes: opts.nodes,
   });
   const client = await HubClient.connect(hub.url);
   if (opts.authenticate !== false) await client.request("hello", { token: TOKEN });

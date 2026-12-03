@@ -1,6 +1,7 @@
 package dev.potion.desktop
 
 import dev.potion.shared.EndpointStore
+import dev.potion.shared.ReduceMotionStore
 import dev.potion.shared.ThemeMode
 import dev.potion.shared.ThemeStore
 import dev.potion.shared.client.HubEndpoint
@@ -39,6 +40,11 @@ class FileSeqStore(private val file: File) : SeqStore {
 class FileThemeStore(private val file: File) : ThemeStore {
     override fun load(): ThemeMode = ThemeMode.fromCode(runCatching { file.readText() }.getOrNull())
     override fun save(mode: ThemeMode) = writePrivate(file, mode.code)
+}
+
+class FileReduceMotionStore(private val file: File) : ReduceMotionStore {
+    override fun load(): Boolean = runCatching { file.readText().trim().lowercase() }.getOrNull() in setOf("1", "true", "on")
+    override fun save(reduced: Boolean) = writePrivate(file, if (reduced) "1" else "0")
 }
 
 internal fun writePrivate(file: File, text: String) {

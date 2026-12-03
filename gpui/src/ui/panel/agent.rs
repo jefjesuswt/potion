@@ -2,7 +2,7 @@
 //! its plan, its changes and its tasks (docs/features/panel-agente.md). The plan opens here too.
 use super::PanelHost;
 use crate::i18n::{fill, tr};
-use crate::protocol::models::SessionSummary;
+use crate::protocol::models::{SessionState, SessionSummary};
 use crate::protocol::persona::{ModelOption, PersonaSummary};
 use crate::protocol::plan::PlanReview;
 use crate::protocol::workspace::WorkspaceChanges;
@@ -11,7 +11,7 @@ use crate::state::plan_state::PlanState;
 use crate::theme::{theme_colors, PotionColors};
 use crate::ui::chat::model_labels::{mode_label, model_label, CONTEXT_WINDOW_TOKENS};
 use crate::ui::icons::icon;
-use crate::ui::kit::{card, empty_hint, progress};
+use crate::ui::kit::{card, empty_hint, pill, progress, PillSize, Tone};
 use crate::ui::plan::document::render_plan_document;
 use crate::ui::plan::status::status_pill;
 use crate::ui::sidebar_state::session_state_label;
@@ -44,8 +44,25 @@ pub fn render_agent_panel<V: PanelHost>(host: &V, o: &AgentOverview, dark: bool,
     let Some(session) = o.session else {
         return div().p(px(18.0)).child(empty_hint(tr("Open a session to see what its agent is doing."), c)).into_any_element();
     };
-    let name = o.persona.map_or(tr("Assistant"), |p| p.name.as_str()).to_string();
+    let name = o
+        .persona
+        .map(|p| p.name.as_str())
+        .or_else(|| session.loose_runtime().map(|r| r.display_name()))
+        .unwrap_or(tr("Assistant"))
+        .to_string();
     let percent = (o.context_tokens * 100 / CONTEXT_WINDOW_TOKENS).min(100);
+    let state_badge: AnyElement = if session.state == SessionState::Queued {
+        pill(tr("Queued"), Tone::Warn, PillSize::Small, c).into_any_element()
+    } else {
+        let color = match session.state {
+            SessionState::WaitingPermission => c.warn,
+            SessionState::Error => c.err,
+            _ => c.muted,
+        };
+        Label::new(session_state_label(session.state)).text_color(color).into_any_element()
+    };
+    let queued_hint = (session.state == SessionState::Queued)
+        .then(|| div().pl(px(30.0)).text_color(c.muted).child(tr("Starts when a slot frees up")));
     div()
         .id("agent_panel_scroll")
         .flex_1()
@@ -55,7 +72,7 @@ pub fn render_agent_panel<V: PanelHost>(host: &V, o: &AgentOverview, dark: bool,
         .py(px(14.0))
         .flex()
         .flex_col()
-        .child(section(tr("Now"), c).child(row("user", SharedString::from(name), Some(Label::new(session_state_label(session.state)).text_color(c.muted).into_any_element()), c)).children(session.preview.clone().map(|p| {
+        .child(section(tr("Now"), c).child(row("user", SharedString::from(name), Some(state_badge), c)).children(queued_hint).children(session.preview.clone().map(|p| {
             // One paragraph: line_clamp counts wrapped lines but a blank line between paragraphs breaks the clip.
             let p = p.split_whitespace().collect::<Vec<_>>().join(" ");
             div().pl(px(30.0)).text_color(c.muted).line_clamp(3).text_ellipsis().child(p)

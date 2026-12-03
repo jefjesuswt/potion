@@ -1,4 +1,5 @@
 //! Navigation routes and settings pane sections.
+use crate::protocol::loose::LooseRuntime;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum AppRoute {
@@ -8,6 +9,11 @@ pub enum AppRoute {
     },
     Debate {
         debate_id: Option<String>,
+    },
+    LooseSessions,
+    LooseSessionRead,
+    NewLooseSession {
+        runtime: Option<LooseRuntime>,
     },
     Board,
     Personas,

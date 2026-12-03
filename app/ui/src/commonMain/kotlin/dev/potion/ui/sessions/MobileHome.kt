@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -39,12 +40,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.potion.shared.protocol.PersonaSummary
+import dev.potion.shared.protocol.SessionState
 import dev.potion.shared.protocol.SessionSummary
+import dev.potion.shared.session.SessionActivity
 import dev.potion.ui.app.NewMenu
 import dev.potion.ui.persona.PersonaMascot
 import dev.potion.ui.board.ago
@@ -56,10 +60,12 @@ import dev.potion.ui.components.EmptyHint
 import dev.potion.ui.components.ListRow
 import dev.potion.ui.components.PotionIcons
 import dev.potion.ui.components.RowDensity
+import dev.potion.ui.components.SegmentChip
 import androidx.compose.ui.graphics.RectangleShape
 import dev.potion.ui.mascot.Mascot
 import dev.potion.ui.mascot.MascotState
 import dev.potion.ui.persona.PersonaLooks
+import dev.potion.ui.persona.QUEUED_HINT
 import dev.potion.ui.persona.label
 import dev.potion.ui.persona.listMascot
 import dev.potion.ui.theme.Potion
@@ -102,10 +108,18 @@ fun MobileHome(
     onEditPersona: (PersonaSummary) -> Unit,
     onSelect: (SessionSummary) -> Unit,
     modifier: Modifier = Modifier,
+    /** Sección «Sessions» (sesiones sueltas de runtimes locales). */
+    onLooseSessions: () -> Unit = {},
+    /** "+": nueva sesión suelta sin persona. */
+    onNewLooseSession: () -> Unit = {},
+    /** Sesiones de Potion sin persona en `personas.list` (`kind: "loose"`). */
+    looseSessions: List<SessionSummary> = emptyList(),
+    /** Actividad en vivo por sesión (thinking/writing/working/done…), para las mascotas. */
+    activities: Map<String, SessionActivity> = emptyMap(),
 ) {
     var searching by remember { mutableStateOf(search.isNotEmpty()) }
     val byId = groups.associate { it.persona.id to it.persona }
-    val sessions = groups.flatMap { it.sessions }.sortedByDescending { it.updatedAt }
+    val sessions = (groups.flatMap { it.sessions } + looseSessions).distinctBy { it.id }.sortedByDescending { it.updatedAt }
     val now = Clock.System.now().toEpochMilliseconds()
     Box(modifier) {
     Column(Modifier.fillMaxSize()) {
@@ -123,23 +137,42 @@ fun MobileHome(
             Box {
                 var plusOpen by remember { mutableStateOf(false) }
                 CircleButton(PotionIcons.Plus, "New", { plusOpen = true })
-                NewMenu(plusOpen, personas.size >= 2, { plusOpen = false }, onNewPersona, onNewDebate)
+                NewMenu(plusOpen, personas.size >= 2, { plusOpen = false }, onNewPersona, onNewDebate, onNewLooseSession)
             }
         }
         // Margen abajo para que el botón flotante no tape la última sesión.
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(bottom = 96.dp)) {
             item(key = "personas") {
                 LazyRow(contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    items(groups, key = { it.persona.id }) { g -> PersonaBubble(g, { onNewChat(g.persona) }, { onEditPersona(g.persona) }) }
+                    itemsIndexed(groups, key = { _, it -> it.persona.id }) { i, g ->
+                        PersonaBubble(g, i, { onNewChat(g.persona) }, { onEditPersona(g.persona) })
+                    }
                 }
             }
-            item(key = "attention") { Box(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp)) { attention() } }
+            item(key = "attention") {
+                Row(
+                    Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    SegmentChip(
+                        "Sessions", selected = false, role = Role.Button,
+                        modifier = Modifier.testTag("loose_sessions_nav"),
+                        leading = { Icon(PotionIcons.Terminal, null, Modifier.size(16.dp), tint = Potion.colors.fg) },
+                        onClick = onLooseSessions,
+                    )
+                    attention()
+                }
+            }
             item(key = "tasks") { tasks() }
-            if (groups.isEmpty() && debates.isEmpty()) item { EmptyHint("No personas yet. Create one with +.", Modifier.padding(16.dp)) }
+            if (groups.isEmpty() && debates.isEmpty() && looseSessions.isEmpty()) item { EmptyHint("No personas yet. Create one with +.", Modifier.padding(16.dp)) }
             items(debates, key = { "d:" + it.id }) { d -> DebateItem(d, personas, ago(d.updatedAt, now)) { onOpenDebate(d) } }
             items(sessions, key = { it.id }) { s ->
-                val persona = byId[s.personaId] ?: return@items
-                SessionItem(s, persona, pendingBySession[s.id] ?: 0, ago(s.updatedAt, now)) { onSelect(s) }
+                val persona = byId[s.personaId]
+                val pending = pendingBySession[s.id] ?: 0
+                val time = ago(s.updatedAt, now)
+                if (persona != null) SessionItem(s, persona, pending, time, activities[s.id]) { onSelect(s) }
+                else LoosePotionSessionItem(s, pending, time) { onSelect(s) }
             }
         }
     }
@@ -178,33 +211,73 @@ private fun ExpandingSearch(open: Boolean, query: String, onQuery: (String) -> U
 /** Persona en la fila de arriba: mascota grande (con el estado de su sesión más urgente) y el nombre. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun PersonaBubble(g: PersonaGroup, onClick: () -> Unit, onLongClick: () -> Unit) {
+private fun PersonaBubble(g: PersonaGroup, index: Int, onClick: () -> Unit, onLongClick: () -> Unit) {
     val look = PersonaLooks.of(g.persona)
     Column(
-        Modifier.width(92.dp).clip(MaterialTheme.shapes.medium).combinedClickable(role = Role.Button, onClickLabel = "New chat with ${g.persona.name}", onLongClickLabel = "Edit ${g.persona.name}", onLongClick = onLongClick, onClick = onClick).padding(vertical = 6.dp),
+        Modifier.width(92.dp).testTag("persona_row-$index").clip(MaterialTheme.shapes.medium).combinedClickable(role = Role.Button, onClickLabel = "New chat with ${g.persona.name}", onLongClickLabel = "Edit ${g.persona.name}", onLongClick = onLongClick, onClick = onClick).padding(vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         // Arriba todas duermen; lo que hacen se ve en la lista de abajo.
-        PersonaMascot(look, MascotState.Sleeping, 72.dp, primary = look.primary)
+        PersonaMascot(look, MascotState.Sleeping, 72.dp, Modifier.testTag("mascot_${g.persona.id}"), primary = look.primary)
         Text(g.persona.name, style = MaterialTheme.typography.bodyMedium, color = Potion.colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
     }
 }
 
 @Composable
-private fun SessionItem(s: SessionSummary, persona: PersonaSummary, pending: Int, time: String, onClick: () -> Unit) {
+private fun SessionItem(s: SessionSummary, persona: PersonaSummary, pending: Int, time: String, activity: SessionActivity?, onClick: () -> Unit) {
     val c = Potion.colors
     val look = PersonaLooks.of(persona)
+    val mascotState = activity?.listMascot() ?: s.state.listMascot()
     ListRow(
         sessionLabel(s), onClick,
+        modifier = Modifier.testTag("session_row_${s.id}"),
         subtitle = if (pending > 0) "${persona.name} · Waiting for permission" else rowPreview(s, persona),
-        subtitleColor = if (pending > 0) c.warn else c.muted,
+        subtitleColor = if (pending > 0 || s.state == SessionState.Queued) c.warn else c.muted,
         meta = time,
-        leading = { PersonaMascot(look, s.state.listMascot(), 44.dp) },
+        leading = { PersonaMascot(look, mascotState, 44.dp, Modifier.testTag("mascot_${persona.id}")) },
         density = RowDensity.Media,
         shape = RectangleShape,
     )
 }
 
-/** Debajo del título, como en un chat de mensajería: el comienzo del último mensaje; sin mensajes, el estado. */
-internal fun rowPreview(s: SessionSummary, persona: PersonaSummary): String =
-    s.preview?.replace(Regex("\\s+"), " ")?.trim()?.takeIf { it.isNotEmpty() } ?: "${persona.name} · ${s.state.label()}"
+@Composable
+private fun LoosePotionSessionItem(s: SessionSummary, pending: Int, time: String, onClick: () -> Unit) {
+    val c = Potion.colors
+    ListRow(
+        onClick,
+        density = RowDensity.Media,
+        shape = RectangleShape,
+        onClickLabel = "Open session",
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                sessionLabel(s),
+                Modifier.weight(1f),
+                style = MaterialTheme.typography.titleSmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(time, Modifier.padding(start = 8.dp), style = MaterialTheme.typography.bodySmall, color = c.muted)
+        }
+        Row(
+            Modifier.padding(top = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            LooseRuntimeBadge(s.effectiveRuntime)
+            Text(
+                if (pending > 0) "Waiting for permission" else looseRowPreview(s),
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (pending > 0 || s.state == SessionState.Queued) c.warn else c.muted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+/** Debajo del título, como en un chat de mensajería: el comienzo del último mensaje; en cola o sin mensajes, el estado. */
+internal fun rowPreview(s: SessionSummary, persona: PersonaSummary): String = when {
+    s.state == SessionState.Queued -> "Queued · $QUEUED_HINT"
+    else -> s.preview?.let(::plainPreview)?.takeIf { it.isNotEmpty() } ?: "${persona.name} · ${s.state.label()}"
+}

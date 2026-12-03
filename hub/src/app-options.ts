@@ -3,7 +3,10 @@ import type { Screenshot } from "./artifacts/artifact-thumbnails.ts";
 import type { Cdp } from "./browser/cdp-client.ts";
 import type { LaunchChromium } from "./browser/chromium-process.ts";
 import type { Spawn } from "./gates/gate-runner.ts";
+import type { LooseSource } from "./loose/loose-source.ts";
+import type { NodeConfig } from "./nodes/node-pairing.ts";
 import type { PlanFiles } from "./plans/plan-files.ts";
+import type { LooseRuntime } from "./protocol/index.ts";
 import type { PushDetail } from "./push/push-dispatcher.ts";
 import type { PushNotifier } from "./push/push-notifier.ts";
 import type { AgentRuntime } from "./runtime/agent-runtime.ts";
@@ -26,6 +29,20 @@ export type SearchOptions = {
   run?: AsyncRunCommand;
   which?: (bin: string) => string | null;
   warn?: (message: string) => void;
+};
+
+export type NodeLinkTimings = {
+  heartbeatMs?: number;
+  initialReconnectMs?: number;
+  maxReconnectMs?: number;
+};
+
+export type NodeChannelTimings = {
+  helloTimeoutMs?: number;
+  offlineAfterMs?: number;
+  heartbeatCheckMs?: number;
+  callTimeoutMs?: number;
+  fanoutTimeoutMs?: number;
 };
 
 export type HubOptions = {
@@ -51,6 +68,10 @@ export type HubOptions = {
   runtime: AgentRuntime;
   /** Otros runtimes por nombre, p. ej. { opencode }. */
   extraRuntimes?: Record<string, AgentRuntime>;
+  /** Binario de opencode para descubrir sesiones sueltas (`opencode session list`/`export`). */
+  opencodeExecutable?: string;
+  /** Solo tests: fuentes de sesiones sueltas por runtime (sin tocar ~/.claude, ~/.gemini ni opencode real). */
+  looseSources?: Partial<Record<LooseRuntime, LooseSource>>;
   tokens: TokenStore;
   memoryProbe?: MemoryProbe;
   /** Plazos ajustables; solo los tests los cambian. */
@@ -70,6 +91,12 @@ export type HubOptions = {
   browser?: { launch: LaunchChromium; connect: (port: number) => Promise<Cdp>; screenshot?: Screenshot };
   /** Configuración y dependencias inyectables de búsqueda web (SearXNG local). */
   search?: SearchOptions;
+  /** Modo nodo explícito (si se omite, se detecta `$home/node.json` automáticamente). */
+  node?: NodeConfig & NodeLinkTimings;
+  /** Plazos ajustables del NodeLink en tests cuando se usa `$home/node.json`. */
+  nodeTimings?: NodeLinkTimings;
+  /** Plazos ajustables del canal `/node` y reenvío en el principal (tests). */
+  nodes?: NodeChannelTimings;
   /** Cierre limpio invocado por `hub.shutdown` (en producción, el mismo camino que SIGTERM). */
   onShutdown?: () => void | Promise<void>;
 };

@@ -27,7 +27,13 @@ pub fn questions_waiting_section<V: QuestionsHost>(state: &crate::state::app_sta
         .questions
         .pending()
         .map(|set| {
-            let persona = state.personas.iter().find(|p| p.id == set.persona_id).map(|p| p.name.as_str()).unwrap_or(&set.persona_id);
+            let persona = state
+                .personas
+                .iter()
+                .find(|p| p.id == set.persona_id)
+                .map(|p| p.name.as_str())
+                .or_else(|| crate::ui::sessions::loose::loose_persona_label(&set.persona_id))
+                .unwrap_or(&set.persona_id);
             let detail = format!("{persona} · {}", fill(tr("{} questions"), &[&set.open_questions().count().to_string()]));
             let title = set.title.clone().unwrap_or_else(|| tr("Questions for you").to_string());
             let id = set.id.clone();

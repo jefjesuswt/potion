@@ -80,15 +80,25 @@ class ProtocolFixturesTest {
 
     @Test fun rutinas() {
         val list = read("routines.json", ListSerializer(dev.potion.shared.protocol.Routine.serializer()))
-        assertEquals(3, list.size)
+        assertEquals(4, list.size)
         assertEquals(
             listOf(
                 dev.potion.shared.protocol.RoutineSchedule.Daily(9, 0),
                 dev.potion.shared.protocol.RoutineSchedule.Weekly(1, 10, 30),
                 dev.potion.shared.protocol.RoutineSchedule.Interval(60),
+                dev.potion.shared.protocol.RoutineSchedule.Cron("30 8 * * 1-5"),
             ),
             list.map { it.schedule },
         )
+        // Las rutinas v1 leen los valores por defecto; la v2 trae acceso, zona y estadísticas.
+        assertEquals(dev.potion.shared.protocol.RoutineAccess(), list[0].access)
+        val v2 = list[3]
+        assertEquals(listOf("git status", "git log"), v2.access.commands)
+        assertEquals("Europe/Madrid", v2.timezone)
+        assertEquals(dev.potion.shared.protocol.RoutineMissedRuns.Skip, v2.missedRuns)
+        assertEquals(dev.potion.shared.protocol.RoutineNotify.Always, v2.notify)
+        assertEquals(dev.potion.shared.protocol.RoutineRunStatus.Missed, v2.recent.last())
+        assertEquals(2, v2.failureStreak)
     }
 
     @Test fun propuestasDeMemoria() {
@@ -123,5 +133,26 @@ class ProtocolFixturesTest {
         assertEquals(dev.potion.shared.protocol.PlanAuthor.User, plans[1].versions.last().author)
         val v = read("plan-version.json", dev.potion.shared.protocol.PlanVersion.serializer())
         assertEquals(2, v.version)
+    }
+
+    @Test fun sesionesSueltasRuntimesYHistorial() {
+        val runtimes = read("loose-runtimes.json", ListSerializer(dev.potion.shared.protocol.LooseRuntimeInfo.serializer()))
+        assertEquals(
+            listOf(dev.potion.shared.protocol.LooseRuntime.Claude, dev.potion.shared.protocol.LooseRuntime.Opencode, dev.potion.shared.protocol.LooseRuntime.Agy),
+            runtimes.map { it.runtime },
+        )
+        assertEquals(listOf(true, true, false), runtimes.map { it.canFork })
+        assertTrue(runtimes.all { it.searched.isNotEmpty() })
+
+        val sessions = read("loose-sessions.json", ListSerializer(dev.potion.shared.protocol.LooseSession.serializer()))
+        assertEquals(listOf("cc-9f8e7d6c", "ses_oc_42", "conv-agy-7"), sessions.map { it.id })
+        assertEquals(true, sessions.last().inUse)
+        assertEquals(false, sessions.last().canFork)
+
+        val history = read("loose-history.json", dev.potion.shared.protocol.LooseHistory.serializer())
+        assertEquals(
+            listOf(dev.potion.shared.protocol.LooseMessageRole.User, dev.potion.shared.protocol.LooseMessageRole.Assistant),
+            history.messages.map { it.role },
+        )
     }
 }

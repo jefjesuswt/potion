@@ -52,9 +52,11 @@ fun SettingsSectionContent(
     onSetTheme: (ThemeMode) -> Unit = {},
     onEditPersona: (PersonaSummary) -> Unit = {},
     onNewPersona: () -> Unit = {},
+    reduceMotion: Boolean = false,
+    onSetReduceMotion: (Boolean) -> Unit = {},
 ) {
     when (section) {
-        SettingsSection.General -> GeneralSection(theme, onSetTheme)
+        SettingsSection.General -> GeneralSection(theme, onSetTheme, reduceMotion, onSetReduceMotion)
         SettingsSection.Knowledge -> KnowledgeSection(personas, knowledge)
         SettingsSection.Providers -> ProvidersSection(models.count { it.runtime == OPENCODE }, models.count { it.runtime == AGY })
         SettingsSection.Personas -> PersonaSettings(personas, models, onEditPersona, onNewPersona)
@@ -75,6 +77,8 @@ fun LazyListScope.mobileSettingsItems(
     knowledgeState: KnowledgeSectionState,
     theme: ThemeMode = ThemeMode.System,
     onSetTheme: (ThemeMode) -> Unit = {},
+    reduceMotion: Boolean = false,
+    onSetReduceMotion: (Boolean) -> Unit = {},
 ) {
     mobileSettingsSections.forEach { section ->
         if (section == SettingsSection.Knowledge) {
@@ -82,7 +86,10 @@ fun LazyListScope.mobileSettingsItems(
         } else {
             item(key = section.name) {
                 Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                    SettingsSectionContent(section, personas, models, hub, knowledge, theme, onSetTheme)
+                    SettingsSectionContent(
+                        section, personas, models, hub, knowledge, theme, onSetTheme,
+                        reduceMotion = reduceMotion, onSetReduceMotion = onSetReduceMotion,
+                    )
                 }
             }
         }
@@ -96,7 +103,12 @@ fun ReadOnlyNote(where: String) {
 }
 
 @Composable
-private fun GeneralSection(theme: ThemeMode, onSetTheme: (ThemeMode) -> Unit) {
+private fun GeneralSection(
+    theme: ThemeMode,
+    onSetTheme: (ThemeMode) -> Unit,
+    reduceMotion: Boolean,
+    onSetReduceMotion: (Boolean) -> Unit,
+) {
     PageSection("Appearance") {
         SettingRow("Theme", "Light, dark or the same as your system") {
             SettingChoices(
@@ -104,6 +116,13 @@ private fun GeneralSection(theme: ThemeMode, onSetTheme: (ThemeMode) -> Unit) {
                 selected = theme.label,
                 onSelect = { label -> ThemeMode.entries.firstOrNull { it.label == label }?.let(onSetTheme) },
                 tagPrefix = "theme_choice",
+            )
+        }
+        SettingRow("Reduce motion", "Softer breathing, no bounces or idle gestures") {
+            SettingSwitch(
+                checked = reduceMotion,
+                onCheckedChange = onSetReduceMotion,
+                modifier = Modifier.testTag("reduce_motion_toggle"),
             )
         }
         SettingRow("Language", "The app is in English for now") { SettingSelect("English") }

@@ -30,6 +30,10 @@ impl Render for ShellView {
         let active_dir = self.state.active_session().map(|s| s.project_dir.clone());
         let panel_open = self.state.panel.tab != RightPanelTab::Closed;
 
+        let now_ms = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |d| d.as_millis() as i64);
+        let active_activity = self.state.active_session().map(|s| self.state.session_activity(s, now_ms));
         let main_pane = match self.state.route.clone() {
             AppRoute::Chat { session_id: None, persona_id: None } => {
                 empty_state("home_empty", None, tr("Pick a persona to start a chat or open a debate."), c)
@@ -86,6 +90,7 @@ impl Render for ShellView {
                     session,
                     persona,
                     transcript,
+                    active_activity,
                     &perms,
                     session.and_then(|s| self.state.plans.for_session(&s.id)),
                     questions,
@@ -98,15 +103,27 @@ impl Render for ShellView {
                 )
                 .into_any_element()
             }
-            AppRoute::Debate { .. } => render_debate_area(
-                self,
-                self.state.active_debate(),
-                &self.state.personas,
-                self.state.dark_mode,
-                matches!(self.state.connection, ConnectionState::Connected { .. }),
-                cx,
-            )
-            .into_any_element(),
+            AppRoute::Debate { .. } => {
+                let recent = self.state.recent_folders();
+                let folder_draft = crate::ui::chat::new_chat::NewChatDraft {
+                    project_dir: self.state.draft_project_dir.as_deref(),
+                    settings: None,
+                    recent_folders: &recent,
+                };
+                render_debate_area(
+                    self,
+                    self.state.active_debate(),
+                    &self.state.personas,
+                    &folder_draft,
+                    self.state.dark_mode,
+                    matches!(self.state.connection, ConnectionState::Connected { .. }),
+                    cx,
+                )
+                .into_any_element()
+            }
+            AppRoute::LooseSessions
+            | AppRoute::LooseSessionRead
+            | AppRoute::NewLooseSession { .. } => self.render_loose_route(window, cx),
             AppRoute::Board => {
                 let board_width = (f32::from(window.viewport_size().width) - 300.0).max(320.0);
                 render_board_area(
@@ -177,7 +194,8 @@ impl Render for ShellView {
             .then(|| (self.state.active_session(), self.state.active_persona()))
             .filter(|(s, p)| s.is_some() || p.is_some())
             .map(|(s, p)| {
-                crate::ui::chat::header::render_chat_header(self, s, p, self.state.dark_mode, cx)
+                let mstate = active_activity.map_or(crate::ui::mascot::MascotState::Idle, crate::ui::mascot::MascotState::from_activity);
+                crate::ui::chat::header::render_chat_header(self, s, p, mstate, self.state.dark_mode, cx)
                     .into_any_element()
             });
         let panel_open = panel_open && navbar.is_some();

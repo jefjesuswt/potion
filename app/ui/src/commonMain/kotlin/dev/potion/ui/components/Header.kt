@@ -77,9 +77,10 @@ private fun CompactHeader(
             if (onBack != null) IconAction(PotionIcons.Back, backLabel, onBack, size = 44.dp, tint = Potion.colors.fg)
             if (leading != null) Box(Modifier.padding(start = if (onBack == null) 8.dp else 0.dp)) { leading() }
             // The title is measured first (unweighted): the subtitle is what shrinks on a narrow screen.
-            Text(title, style = MaterialTheme.typography.titleSmall, maxLines = 1)
+            // A blank title leaves the whole row to the subtitle (loose sessions: the runtime badge already names it).
+            if (title.isNotBlank()) Text(title, style = MaterialTheme.typography.titleSmall, maxLines = 1)
             if (subtitle != null) {
-                Text("/", color = Potion.colors.muted)
+                if (title.isNotBlank()) Text("/", color = Potion.colors.muted)
                 Box(Modifier.weight(1f)) { subtitle() }
             } else Box(Modifier.weight(1f))
             actions()

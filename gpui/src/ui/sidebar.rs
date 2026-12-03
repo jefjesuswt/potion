@@ -7,10 +7,15 @@ use crate::theme::{theme_colors, PotionColors};
 use crate::ui::chat::model_labels::model_label;
 use crate::ui::icons::icon;
 use crate::ui::kit::{icon_button, pill_input, popover_card, row_text, Density, IconFill};
-use crate::ui::mascot::persona_mascot;
+use crate::ui::mascot::{animated_persona_mascot, MascotState};
 use crate::ui::menu::menu_option;
-use crate::ui::sidebar_rows::{debate_row, group_label, persona_row, session_row, session_subtitle, sidebar_row};
-use crate::ui::sidebar_state::{ago, filter_debates, is_coordinator, persona_groups, session_label, SidebarUi};
+use crate::ui::sidebar_rows::{
+    debate_row, group_label, loose_sidebar_session_row, persona_row, session_row, session_subtitle,
+    sidebar_row,
+};
+use crate::ui::sidebar_state::{
+    ago, filter_debates, is_coordinator, loose_sessions, persona_groups, session_label, SidebarUi,
+};
 use gpui_kit::base::TestSupportExt;
 use gpui_kit::component::input::Input;
 use gpui_kit::prelude::FluentBuilder;
@@ -28,6 +33,8 @@ pub trait SidebarHost: Sized + 'static {
     fn on_close_nav_menu(&mut self, at: Option<gpui_kit::Point<gpui_kit::Pixels>>, cx: &mut Context<Self>);
     fn on_edit_persona_from_sidebar(&mut self, persona_id: String, window: &mut Window, cx: &mut Context<Self>);
     fn on_new_persona_from_sidebar(&mut self, window: &mut Window, cx: &mut Context<Self>);
+    fn on_new_loose_session(&mut self, cx: &mut Context<Self>);
+    fn on_open_loose_sessions(&mut self, cx: &mut Context<Self>);
     fn on_open_board(&mut self, cx: &mut Context<Self>);
     fn on_open_personas(&mut self, window: &mut Window, cx: &mut Context<Self>);
     fn on_open_routines(&mut self, window: &mut Window, cx: &mut Context<Self>);
@@ -90,8 +97,9 @@ fn plus_menu<V: SidebarHost>(ui: &SidebarUi, c: PotionColors, cx: &mut Context<V
             popover_card(&ui.plus.focus, c, |v: &mut V, at, cx| v.on_close_plus_menu(at, cx), cx)
                 .id("sidebar_plus_menu")
                 .w(px(220.0))
+                .child(menu_option("loose_new", "chat", tr("New session"), false, c).on_click(cx.listener(|v, _, _, cx| v.on_new_loose_session(cx))).test_support())
                 .child(menu_option("plus_new_persona", "user", tr("New persona"), false, c).on_click(cx.listener(|v, _, w, cx| v.on_new_persona_from_sidebar(w, cx))))
-                .child(menu_option("new_debate", "chat", tr("New debate"), false, c).on_click(cx.listener(|v, _, _, cx| v.on_new_debate(cx))))
+                .child(menu_option("new_debate", "chat", tr("New debate"), false, c).on_click(cx.listener(|v, _, _, cx| v.on_new_debate(cx))).test_support())
                 .test_support(),
         ),
     ))
@@ -123,6 +131,34 @@ fn list<V: SidebarHost>(host: &V, state: &AppState, c: PotionColors, cx: &mut Co
         }
     }
 
+    let loose = loose_sessions(&state.personas, &state.sessions, &state.debates, &query);
+    if !loose.is_empty() {
+        out.push(group_label(format!("{} · {}", tr("Sessions"), loose.len()), c).into_any_element());
+        for s in loose {
+            let sid = s.id.clone();
+            let asking = state.questions.pending_for(&s.id);
+            let waiting = state.permissions.iter().filter(|p| p.session_id == s.id).count() + asking;
+            let subtitle = if asking > 0 {
+                format!("{} ({waiting})", tr("Waiting for your answer"))
+            } else if waiting > 0 {
+                format!("{} ({waiting})", tr("Waiting for permission"))
+            } else {
+                session_subtitle(s)
+            };
+            out.push(
+                loose_sidebar_session_row(
+                    s,
+                    subtitle,
+                    active_sid.as_deref() == Some(s.id.as_str()),
+                    waiting > 0 || s.state == crate::protocol::models::SessionState::Queued,
+                    c,
+                    cx.listener(move |v, _, w, cx| v.on_select_session(sid.clone(), w, cx)),
+                )
+                .into_any_element(),
+            );
+        }
+    }
+
     let groups = persona_groups(&state.personas, &state.sessions, &state.debates, &query);
     if groups.is_empty() && out.is_empty() {
         out.push(div().p(px(16.0)).text_color(c.muted).child(tr("No results.")).into_any_element());
@@ -139,11 +175,19 @@ fn list<V: SidebarHost>(host: &V, state: &AppState, c: PotionColors, cx: &mut Co
         let pid = g.persona.id.clone();
         let open = ui.expanded.contains(&pid) || !query.trim().is_empty();
         let (toggle_id, edit_id) = (pid.clone(), pid.clone());
+        let headline = g
+            .sessions
+            .iter()
+            .map(|s| state.session_activity(s, now))
+            .max_by_key(|a| a.headline_priority())
+            .filter(|a| a.headline_priority() > 0)
+            .map_or(MascotState::Idle, MascotState::from_activity);
         out.push(
             persona_row(
                 ix,
                 g,
                 model_label(&g.persona.model, &state.models),
+                headline,
                 open,
                 dark,
                 c,
@@ -180,14 +224,15 @@ fn list<V: SidebarHost>(host: &V, state: &AppState, c: PotionColors, cx: &mut Co
             } else {
                 session_subtitle(s)
             };
+            let mstate = MascotState::from_activity(state.session_activity(s, now));
             out.push(
                 session_row(
                     gpui_kit::ElementId::Name(format!("session_row_{}", s.id).into()),
-                    persona_mascot(g.persona, 18.0, dark, Some(s.state)).into_any_element(),
+                    animated_persona_mascot(format!("sidebar_session:{}", s.id), g.persona, 18.0, dark, mstate).into_any_element(),
                     session_label(&s.title),
                     Some(subtitle),
                     active_sid.as_deref() == Some(s.id.as_str()),
-                    waiting > 0,
+                    waiting > 0 || s.state == crate::protocol::models::SessionState::Queued,
                     c,
                     cx.listener(move |v, _, w, cx| v.on_select_session(sid.clone(), w, cx)),
                 )

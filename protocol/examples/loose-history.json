@@ -1,0 +1,14 @@
+{
+  "messages": [
+    {
+      "role": "user",
+      "text": "Why does the OAuth callback time out on slow networks?",
+      "at": 1795348000000
+    },
+    {
+      "role": "assistant",
+      "text": "The token exchange client uses a 5s default timeout. Raising it to 15s and retrying once fixes it.",
+      "at": 1795348042000
+    }
+  ]
+}

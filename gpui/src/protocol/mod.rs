@@ -3,6 +3,7 @@ pub mod browser;
 pub mod board_requests;
 pub mod debate;
 pub mod eval;
+pub mod loose;
 pub mod memory;
 pub mod models;
 pub mod persona;
@@ -98,6 +99,8 @@ pub enum HubMessage {
     },
     TaskChanged(BackgroundTask),
     RoutineChanged(Routine),
+    /// Se creó o cambió una persona: la lista entera, como `personas.list`.
+    PersonasChanged(Vec<persona::PersonaSummary>),
     RoutineDeleted {
         routine_id: String,
     },
@@ -262,6 +265,7 @@ pub fn decode_hub_message(text: &str) -> Result<HubMessage, serde_json::Error> {
         }
         "task.changed" => Ok(HubMessage::TaskChanged(serde_json::from_value(p)?)),
         "routine.changed" => Ok(HubMessage::RoutineChanged(serde_json::from_value(p)?)),
+        "personas.changed" => Ok(HubMessage::PersonasChanged(serde_json::from_value(p)?)),
         "routine.deleted" => {
             let v: RoutineDeletedPayload = serde_json::from_value(p)?;
             Ok(HubMessage::RoutineDeleted {

@@ -1,11 +1,15 @@
 import type { Database } from "bun:sqlite";
-import type { EffortLevel, PermissionMode, SessionSettings, SessionState, SessionSummary } from "../protocol/index.ts";
+import { isLoosePersonaId, looseRuntimeOf } from "../personas/loose-personas.ts";
+import type { EffortLevel, PermissionMode, SessionKind, SessionSettings, SessionState, SessionSummary } from "../protocol/index.ts";
 
 export type SessionRecord = SessionSummary & { runtimeSessionId: string | null };
 
 type Row = {
   id: string;
   persona_id: string;
+  kind: SessionKind | null;
+  runtime: string | null;
+  node_id: string | null;
   project_dir: string;
   title: string;
   state: SessionState;
@@ -24,12 +28,31 @@ export class SessionRepository {
 
   /** [autoTitle]: el título es provisional (del primer mensaje) y se puede cambiar por uno generado. */
   insert(s: SessionRecord, autoTitle = false): void {
+    const kind: SessionKind = s.kind ?? (isLoosePersonaId(s.personaId) ? "loose" : "persona");
+    const runtime = s.runtime ?? looseRuntimeOf(s.personaId) ?? null;
     this.db
       .query(
-        `INSERT INTO sessions (id, persona_id, project_dir, title, state, runtime_session_id, parent_session_id, model, effort, permission_mode, created_at, updated_at, title_auto)
-         VALUES ($id, $personaId, $projectDir, $title, $state, $runtimeSessionId, $parentSessionId, $model, $effort, $permissionMode, $createdAt, $updatedAt, $titleAuto)`,
+        `INSERT INTO sessions (id, persona_id, kind, runtime, node_id, project_dir, title, state, runtime_session_id, parent_session_id, model, effort, permission_mode, created_at, updated_at, title_auto)
+         VALUES ($id, $personaId, $kind, $runtime, $nodeId, $projectDir, $title, $state, $runtimeSessionId, $parentSessionId, $model, $effort, $permissionMode, $createdAt, $updatedAt, $titleAuto)`,
       )
-      .run({ ...s, titleAuto: autoTitle ? 1 : 0 });
+      .run({
+        id: s.id,
+        personaId: s.personaId,
+        kind,
+        runtime,
+        nodeId: s.nodeId ?? null,
+        projectDir: s.projectDir,
+        title: s.title,
+        state: s.state,
+        runtimeSessionId: s.runtimeSessionId,
+        parentSessionId: s.parentSessionId,
+        model: s.model,
+        effort: s.effort,
+        permissionMode: s.permissionMode,
+        createdAt: s.createdAt,
+        updatedAt: s.updatedAt,
+        titleAuto: autoTitle ? 1 : 0,
+      });
   }
 
   /** Reclama el título provisional para generarlo: true solo la primera vez (luego queda fijo). */
@@ -82,18 +105,32 @@ export class SessionRepository {
     return rows.length;
   }
 
-  /** Al arrancar el hub: las sesiones que quedaron vivas ya no tienen proceso. */
+  /** Al arrancar el hub: sesiones anteriores a la migración sin runtime guardado heredan el de su persona. */
+  backfillRuntime(runtimeFor: (personaId: string) => string): number {
+    const rows = this.db.query("SELECT id, persona_id FROM sessions WHERE runtime IS NULL").all() as { id: string; persona_id: string }[];
+    for (const r of rows) {
+      this.db.query("UPDATE sessions SET runtime = $runtime WHERE id = $id").run({ id: r.id, runtime: runtimeFor(r.persona_id) });
+    }
+    return rows.length;
+  }
+
+  /** Al arrancar el hub: las sesiones locales que quedaron vivas ya no tienen proceso. Los espejos de nodos no se tocan. */
   markOrphansStopped(now: number): number {
     return this.db
-      .query("UPDATE sessions SET state = 'stopped', updated_at = $now WHERE state NOT IN ('stopped', 'error')")
+      .query("UPDATE sessions SET state = 'stopped', updated_at = $now WHERE node_id IS NULL AND state NOT IN ('stopped', 'error')")
       .run({ now }).changes;
   }
 }
 
 function toRecord(r: Row): SessionRecord {
+  const kind: SessionKind = r.kind ?? (isLoosePersonaId(r.persona_id) ? "loose" : "persona");
+  const runtime = r.runtime ?? looseRuntimeOf(r.persona_id);
   return {
     id: r.id,
     personaId: r.persona_id,
+    kind,
+    ...(runtime ? { runtime } : {}),
+    ...(r.node_id ? { nodeId: r.node_id } : {}),
     projectDir: r.project_dir,
     title: r.title,
     state: r.state,

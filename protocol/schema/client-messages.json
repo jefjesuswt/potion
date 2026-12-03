@@ -1,5 +1,5 @@
 {
-  "protocolVersion": "0.26.0",
+  "protocolVersion": "0.32.0",
   "messages": {
     "hello": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -60,6 +60,10 @@
         },
         "text": {
           "type": "string"
+        },
+        "nodeId": {
+          "type": "string",
+          "minLength": 1
         },
         "model": {
           "type": "string",
@@ -170,6 +174,10 @@
         },
         "projectDir": {
           "type": "string"
+        },
+        "nodeId": {
+          "type": "string",
+          "minLength": 1
         }
       },
       "required": [
@@ -477,6 +485,10 @@
         },
         "showHidden": {
           "type": "boolean"
+        },
+        "nodeId": {
+          "type": "string",
+          "minLength": 1
         }
       }
     },
@@ -486,6 +498,10 @@
       "properties": {
         "dir": {
           "type": "string"
+        },
+        "nodeId": {
+          "type": "string",
+          "minLength": 1
         }
       },
       "required": [
@@ -508,6 +524,10 @@
           "type": "integer",
           "minimum": 1,
           "maximum": 200
+        },
+        "nodeId": {
+          "type": "string",
+          "minLength": 1
         }
       },
       "required": [
@@ -998,11 +1018,98 @@
         },
         "projectDir": {
           "type": "string"
+        },
+        "goal": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "choose"
+                },
+                "question": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "options": {
+                  "minItems": 2,
+                  "maxItems": 5,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              },
+              "required": [
+                "kind",
+                "question",
+                "options"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "decision"
+                },
+                "question": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "kind",
+                "question"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "cards"
+                },
+                "question": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "kind",
+                "question"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "risks"
+                },
+                "question": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "kind",
+                "question"
+              ]
+            }
+          ]
+        },
+        "moderatorId": {
+          "type": "string",
+          "minLength": 1
         }
       },
       "required": [
         "topic",
-        "personaIds"
+        "personaIds",
+        "goal"
       ]
     },
     "debate.close": {
@@ -1011,6 +1118,10 @@
       "properties": {
         "debateId": {
           "type": "string"
+        },
+        "withOutcome": {
+          "default": true,
+          "type": "boolean"
         }
       },
       "required": [
@@ -1037,6 +1148,207 @@
       "required": [
         "debateId",
         "text"
+      ]
+    },
+    "debate.outcome.update": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "debateId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "draft": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "winner": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "reasons": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "rejected": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "option": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "why": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "required": [
+                      "option",
+                      "why"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "winner",
+                "reasons",
+                "rejected"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "title": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "context": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "decision": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "consequences": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              },
+              "required": [
+                "title",
+                "context",
+                "decision",
+                "consequences"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "cards": {
+                  "minItems": 1,
+                  "maxItems": 8,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "title": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "body": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "required": [
+                      "title",
+                      "body"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "cards"
+              ]
+            },
+            {
+              "type": "object",
+              "properties": {
+                "items": {
+                  "minItems": 1,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "risk": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "severity": {
+                        "type": "string",
+                        "enum": [
+                          "low",
+                          "medium",
+                          "high"
+                        ]
+                      },
+                      "mitigation": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "required": [
+                      "risk",
+                      "severity",
+                      "mitigation"
+                    ]
+                  }
+                },
+                "openQuestions": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                }
+              },
+              "required": [
+                "items",
+                "openQuestions"
+              ]
+            }
+          ]
+        }
+      },
+      "required": [
+        "debateId",
+        "draft"
+      ]
+    },
+    "debate.outcome.resolve": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "debateId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "decision": {
+          "type": "string",
+          "enum": [
+            "approve",
+            "discard"
+          ]
+        }
+      },
+      "required": [
+        "debateId",
+        "decision"
+      ]
+    },
+    "debate.outcome.redraft": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "debateId": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "debateId"
       ]
     },
     "pairing.info": {
@@ -1337,12 +1649,98 @@
                     "kind",
                     "everyMinutes"
                   ]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "cron"
+                    },
+                    "expr": {
+                      "type": "string",
+                      "minLength": 9,
+                      "maxLength": 120
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "expr"
+                  ]
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "once"
+                    },
+                    "at": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "at"
+                  ]
                 }
               ]
             },
             "enabled": {
               "default": true,
               "type": "boolean"
+            },
+            "timezone": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "access": {
+              "type": "object",
+              "properties": {
+                "edits": {
+                  "default": false,
+                  "type": "boolean"
+                },
+                "web": {
+                  "default": false,
+                  "type": "boolean"
+                },
+                "commands": {
+                  "default": [],
+                  "maxItems": 30,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                }
+              }
+            },
+            "missedRuns": {
+              "type": "string",
+              "enum": [
+                "run_once",
+                "skip"
+              ]
+            },
+            "notify": {
+              "type": "string",
+              "enum": [
+                "always",
+                "on_failure",
+                "never"
+              ]
             }
           },
           "required": [
@@ -2001,6 +2399,135 @@
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
       "properties": {}
+    },
+    "loose.runtimes": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "nodeId": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "loose.list": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "runtime": {
+          "type": "string",
+          "enum": [
+            "claude",
+            "opencode",
+            "agy"
+          ]
+        },
+        "limit": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 500
+        },
+        "nodeId": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "loose.history": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "runtime": {
+          "type": "string",
+          "enum": [
+            "claude",
+            "opencode",
+            "agy"
+          ]
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "limit": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 1000
+        },
+        "offset": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "nodeId": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "runtime",
+        "id"
+      ]
+    },
+    "loose.continue": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "runtime": {
+          "type": "string",
+          "enum": [
+            "claude",
+            "opencode",
+            "agy"
+          ]
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "fork",
+            "here"
+          ]
+        },
+        "text": {
+          "type": "string"
+        },
+        "nodeId": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "runtime",
+        "id",
+        "mode"
+      ]
+    },
+    "nodes.list": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {}
+    },
+    "node.pair.create": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {}
+    },
+    "node.remove": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "nodeId": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "nodeId"
+      ]
     }
   }
 }

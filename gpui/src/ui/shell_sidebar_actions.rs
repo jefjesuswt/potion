@@ -55,6 +55,23 @@ impl SidebarHost for ShellView {
         self.on_new_persona(window, cx);
     }
 
+    fn on_new_loose_session(&mut self, cx: &mut Context<Self>) {
+        self.sidebar.plus.close(cx);
+        self.state.draft_project_dir = self.state.recent_folders().into_iter().next();
+        self.state.draft_settings = None;
+        let default_rt = self.state.loose.default_runtime();
+        self.state.route = AppRoute::NewLooseSession { runtime: default_rt };
+        cx.notify();
+        self.load_loose_runtimes(cx);
+    }
+
+    fn on_open_loose_sessions(&mut self, cx: &mut Context<Self>) {
+        self.state.route = AppRoute::LooseSessions;
+        cx.notify();
+        self.load_loose_runtimes(cx);
+        self.load_loose_sessions(cx);
+    }
+
     fn on_open_board(&mut self, cx: &mut Context<Self>) {
         self.state.route = AppRoute::Board;
         cx.notify();
@@ -119,11 +136,16 @@ impl SidebarHost for ShellView {
 
     fn on_new_debate(&mut self, cx: &mut Context<Self>) {
         self.sidebar.plus.close(cx);
+        self.debate_draft.start_error = None;
         self.state.route = AppRoute::Debate { debate_id: None };
         cx.notify();
     }
 
     fn on_select_debate(&mut self, debate_id: String, cx: &mut Context<Self>) {
+        self.debate_draft.outcome_error = None;
+        if self.debate_draft.outcome_editor.as_ref().is_some_and(|e| e.debate_id != debate_id) {
+            self.debate_draft.outcome_editor = None;
+        }
         self.state.route = AppRoute::Debate {
             debate_id: Some(debate_id),
         };

@@ -125,6 +125,7 @@ fun MenuOption(
     leading: (@Composable () -> Unit)? = null,
     trailingIcon: ImageVector? = null,
     trailingDescription: String? = null,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
     val c = Potion.colors
@@ -133,7 +134,7 @@ fun MenuOption(
     // Espera al primer frame: antes de medir no hay posición a la que desplazarse.
     LaunchedEffect(selected) { if (selected) { withFrameNanos { }; visible.bringIntoView() } }
     Row(
-        Modifier.bringIntoViewRequester(visible).fillMaxWidth().clip(PotionShapes.xs).clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+        modifier.bringIntoViewRequester(visible).fillMaxWidth().clip(PotionShapes.xs).clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .alpha(if (enabled) 1f else 0.4f).padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(if (icon != null || leading != null) 10.dp else 8.dp),

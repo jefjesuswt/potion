@@ -52,5 +52,42 @@
     "lastStatus": "error",
     "createdAt": 1763960000000,
     "updatedAt": 1763980000000
+  },
+  {
+    "id": "rt-cron-repo",
+    "name": "Estado del repo",
+    "personaId": "kai",
+    "projectDir": "/home/jeffrey/coding/proyectos/potion",
+    "prompt": "Ejecuta git status y resume si hay cambios sin commitear.",
+    "schedule": {
+      "kind": "cron",
+      "expr": "30 8 * * 1-5"
+    },
+    "enabled": true,
+    "lastRunAt": 1763990000000,
+    "nextRunAt": 1764076200000,
+    "lastStatus": "error",
+    "timezone": "Europe/Madrid",
+    "access": {
+      "edits": false,
+      "web": false,
+      "commands": [
+        "git status",
+        "git log"
+      ]
+    },
+    "missedRuns": "skip",
+    "notify": "always",
+    "recent": [
+      "error",
+      "error",
+      "success",
+      "missed"
+    ],
+    "failureStreak": 2,
+    "lastSummary": "git status falló: no es un repositorio.",
+    "lastDurationMs": 4200,
+    "createdAt": 1763900000000,
+    "updatedAt": 1763990000000
   }
 ]

@@ -1,9 +1,11 @@
 use super::board::{Actor, Card, CardStatus};
+use super::debate::{Debate, DebateOutcomeApplied, DebateOutcomeDraft, DebateOutcomeStatus, RiskSeverity, StoredDebateGoal};
 use super::eval::EvalResult;
+use super::loose::{LooseHistory, LooseMessageRole, LooseRuntime, LooseRuntimeInfo, LooseSession};
 use super::memory::{MemoryProposal, MemoryProposalStatus};
 use super::models::{
-    FolderListing, GithubRepo, PermissionMode, PermissionRequest, Quota, SessionSettings,
-    SessionSummary,
+    FolderListing, GithubRepo, PermissionMode, PermissionRequest, Quota, SessionKind,
+    SessionSettings, SessionSummary,
 };
 use super::persona::PersonaSummary;
 use super::plan::{PlanAuthor, PlanReview, PlanStatus, PlanVersion};
@@ -97,6 +99,7 @@ fn parses_all_15_protocol_examples_strictly() {
                 minute: 30
             },
             RoutineSchedule::Interval { every_minutes: 60 },
+            RoutineSchedule::Cron { expr: "30 8 * * 1-5".into() },
         ]
     );
 
@@ -191,4 +194,62 @@ fn encodes_critical_requests_and_decodes_hub_envelopes() {
     )
     .unwrap();
     assert_eq!(wt_changes.worktree, Some(true));
+
+    // Loose session protocol fixtures (0.28.0).
+    let runtimes: Vec<LooseRuntimeInfo> = read_example("loose-runtimes.json");
+    assert_eq!(runtimes.len(), 3);
+    assert_eq!(runtimes[0].runtime, LooseRuntime::Claude);
+    assert!(runtimes[0].can_fork);
+    assert!(!runtimes[2].can_fork);
+    assert!(!runtimes[1].searched.is_empty());
+
+    let loose_sessions: Vec<LooseSession> = read_example("loose-sessions.json");
+    assert_eq!(loose_sessions.len(), 3);
+    assert_eq!(loose_sessions[0].id, "cc-9f8e7d6c");
+    assert_eq!(loose_sessions[2].in_use, Some(true));
+
+    let loose_history: LooseHistory = read_example("loose-history.json");
+    assert_eq!(loose_history.messages.len(), 2);
+    assert_eq!(loose_history.messages[0].role, LooseMessageRole::User);
+    assert_eq!(loose_history.messages[1].role, LooseMessageRole::Assistant);
+
+    let loose_summary: SessionSummary = serde_json::from_str(
+        r#"{"id":"s-l1","personaId":"loose-claude","kind":"loose","runtime":"claude","projectDir":"/repo","title":"Copy of Fix OAuth","state":"idle","parentSessionId":null,"model":"default","permissionMode":"default","createdAt":1,"updatedAt":2}"#,
+    )
+    .unwrap();
+    assert_eq!(loose_summary.kind, Some(SessionKind::Loose));
+    assert!(loose_summary.is_loose());
+    assert_eq!(loose_summary.loose_runtime(), Some(LooseRuntime::Claude));
+
+    // Goal-driven debates protocol fixtures (0.31.0).
+    let debates: Vec<Debate> = read_example("debates.json");
+    assert_eq!(debates.len(), 4);
+    assert!(matches!(debates[0].goal, StoredDebateGoal::Choose { ref options, .. } if options.len() == 3));
+    assert!(matches!(
+        debates[0].outcome.as_ref().and_then(|o| o.draft.as_ref()),
+        Some(DebateOutcomeDraft::Choose(d)) if d.winner == 0 && d.reasons.len() == 2 && d.rejected.len() == 2
+    ));
+    assert!(matches!(debates[1].goal, StoredDebateGoal::Decision { .. }));
+    assert!(matches!(
+        debates[1].outcome.as_ref().and_then(|o| o.draft.as_ref()),
+        Some(DebateOutcomeDraft::Decision(d)) if d.consequences.len() == 2
+    ));
+    assert!(matches!(debates[2].goal, StoredDebateGoal::Cards { .. }));
+    assert!(matches!(
+        debates[2].outcome.as_ref().and_then(|o| o.draft.as_ref()),
+        Some(DebateOutcomeDraft::Cards(d)) if d.cards.len() == 2
+    ));
+    assert!(matches!(debates[3].goal, StoredDebateGoal::Risks { .. }));
+    assert!(matches!(
+        debates[3].outcome.as_ref().and_then(|o| o.draft.as_ref()),
+        Some(DebateOutcomeDraft::Risks(d)) if d.items.len() == 2 && d.items[1].severity == RiskSeverity::High && d.open_questions.len() == 1
+    ));
+    assert!(debates.iter().all(|d| d.outcome.as_ref().is_some_and(|o| o.status == DebateOutcomeStatus::Proposed)));
+
+    let applied_path: DebateOutcomeApplied = serde_json::from_str(r#"{"path":"docs/decisions/0002-foo.md"}"#).unwrap();
+    assert_eq!(applied_path, DebateOutcomeApplied::Path { path: "docs/decisions/0002-foo.md".into() });
+    let applied_cards: DebateOutcomeApplied = serde_json::from_str(r#"{"cardIds":["c1","c2"]}"#).unwrap();
+    assert_eq!(applied_cards, DebateOutcomeApplied::CardIds { card_ids: vec!["c1".into(), "c2".into()] });
+    let applied_saved: DebateOutcomeApplied = serde_json::from_str(r#"{"saved":true}"#).unwrap();
+    assert_eq!(applied_saved, DebateOutcomeApplied::Saved { saved: true });
 }

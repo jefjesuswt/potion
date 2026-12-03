@@ -1,17 +1,20 @@
 use super::stick_to_bottom::{render_jump_to_latest, StickToBottom};
 use crate::i18n::tr;
-use crate::protocol::models::{PermissionDecision, PermissionRequest, SessionState, SessionSummary};
+use crate::protocol::models::{PermissionDecision, PermissionRequest, SessionSummary};
 use crate::protocol::persona::PersonaSummary;
 use crate::protocol::session::{TurnOutcome, UserMessageMode};
+use crate::state::session_activity::SessionActivity;
 use crate::state::transcript::{Transcript, TranscriptItem};
 use crate::theme::theme_colors;
+use crate::ui::sessions::loose::agent_name;
 use crate::ui::kit::{
     agent_bubble, card, list_row, page_column, pill, pill_button, user_bubble, Density, PillSize,
     PillVariant, Tone, READING_WIDTH,
 };
 use crate::ui::markdown::markdown;
-use crate::ui::mascot::mascot_for;
+use crate::ui::mascot::{animated_mascot_for, MascotState};
 use crate::ui::request_card::RequestCard;
+use gpui_kit::base::TestSupportExt;
 use gpui_kit::component::label::Label;
 use gpui_kit::component::Sizable;
 use gpui_kit::prelude::FluentBuilder;
@@ -42,13 +45,14 @@ pub fn render_chat_feed<V: ChatFeedHost>(
     session: Option<&SessionSummary>,
     persona: Option<&PersonaSummary>,
     transcript: Option<&Transcript>,
+    activity: Option<SessionActivity>,
     permissions: &[PermissionRequest],
     mut questions: super::questions::QuestionCards,
     dark: bool,
     cx: &mut Context<V>,
 ) -> impl IntoElement {
     let c = theme_colors(dark);
-    let persona_name = persona.map(|p| p.name.as_str()).unwrap_or(tr("Assistant"));
+    let persona_name = agent_name(persona, session.map(|s| s.persona_id.as_str()), tr("Assistant"));
     let is_busy = session.is_some_and(|s| s.state.is_busy());
 
     let items = transcript.map(|t| t.items.as_slice()).unwrap_or(&[]);
@@ -79,7 +83,16 @@ pub fn render_chat_feed<V: ChatFeedHost>(
                 _ => render_item(host, idx, item, is_busy, turn_ended_after, dark, cx),
             }
         }))
-        .children(questions.into_trailing()));
+        .children(questions.into_trailing())
+        .children(activity.filter(|a| matches!(a, SessionActivity::Thinking | SessionActivity::Starting)).map(|act| {
+            let key = format!("chat_thinking:{}", session.map_or("draft", |s| s.id.as_str()));
+            div()
+                .id("chat_thinking_row")
+                .w_full().flex().items_center().gap(px(10.0)).py(px(4.0))
+                .child(animated_mascot_for(key, persona, 28.0, dark, MascotState::from_activity(act)))
+                .child(Label::new(crate::i18n::fill(tr("{} is thinking…"), &[persona_name])).text_color(c.muted))
+                .test_support()
+        })));
 
     let feed_wrap = div()
         .relative().flex_1().min_h_0().flex().flex_col()
@@ -118,7 +131,7 @@ fn render_item<V: ChatFeedHost>(
     let c = theme_colors(dark);
     match item {
         TranscriptItem::User { text, mode, .. } => {
-            let bubble = user_bubble(text.clone(), 620.0, c);
+            let bubble = user_bubble(Label::new(text.clone()).text_color(c.on_bubble_me), 620.0, c);
             // A queued message stops being "Queued" once a turn has ended after it: the hub has delivered it.
             if *mode == UserMessageMode::Steer || (*mode == UserMessageMode::Queue && turn_ended_after) {
                 return bubble.into_any_element();
@@ -243,7 +256,7 @@ fn render_permission<V: ChatFeedHost>(
     let rid_rem = p.request_id.clone();
     let rid_deny = p.request_id.clone();
     let tool = p.display_name.as_deref().unwrap_or(&p.tool_name);
-    let who = persona.map_or(tr("The agent"), |p| p.name.as_str());
+    let who = agent_name(persona, Some(&p.persona_id), tr("The agent"));
     let title = crate::i18n::fill(tr("{} wants to use {}"), &[who, tool]);
 
     let mut body: Vec<gpui_kit::AnyElement> = Vec::new();
@@ -269,7 +282,7 @@ fn render_permission<V: ChatFeedHost>(
         view.on_respond_permission(rid_deny.clone(), PermissionDecision::Deny, false, cx);
     }));
     let mut card = RequestCard::new(format!("permission_card_{}", p.request_id), title, true)
-        .leading(mascot_for(persona, 36.0, dark, Some(SessionState::WaitingPermission)))
+        .leading(animated_mascot_for(format!("perm_mascot:{}", p.request_id), persona, 36.0, dark, MascotState::WaitingPermission))
         .body(body)
         .action(allow);
     if p.can_remember {

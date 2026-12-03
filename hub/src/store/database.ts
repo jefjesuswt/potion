@@ -106,6 +106,21 @@ const MIGRATIONS: string[] = [
    );
    CREATE INDEX question_sets_session ON question_sets(session_id, created_at DESC);
    CREATE INDEX question_sets_status ON question_sets(status);`,
+  // Sesiones sueltas (docs/decisions/0046): tipo ("persona" | "loose") y runtime de cada sesión.
+  `ALTER TABLE sessions ADD COLUMN kind TEXT NOT NULL DEFAULT 'persona';
+   ALTER TABLE sessions ADD COLUMN runtime TEXT;`,
+  // Nodos (docs/decisions/0046, fase 2): máquinas emparejadas y espejo de sus sesiones.
+  `CREATE TABLE nodes (
+     id TEXT PRIMARY KEY,
+     name TEXT NOT NULL,
+     token_hash TEXT NOT NULL,
+     created_at INTEGER NOT NULL,
+     last_seen_at INTEGER,
+     version TEXT,
+     runtimes_json TEXT NOT NULL DEFAULT '[]'
+   );
+   ALTER TABLE sessions ADD COLUMN node_id TEXT;
+   CREATE INDEX sessions_node ON sessions(node_id);`,
 ];
 
 /** Abre la base (o `:memory:` en tests) y aplica las migraciones pendientes. */

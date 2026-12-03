@@ -1,5 +1,7 @@
 use crate::i18n::tr;
-use crate::protocol::models::{PermissionDecision, SendMode, SessionSettings, SessionSummary};
+use crate::protocol::models::{
+    PermissionDecision, SendMode, SessionSettings, SessionState, SessionSummary,
+};
 use crate::protocol::persona::{SlashCommand, CLAUDE};
 use crate::protocol::requests::{
     session_configure_payload, FileMatches, FsFilesPayload, PermissionRespondPayload,
@@ -195,7 +197,18 @@ impl ComposerHost for ShellView {
             self.composer.file_suggestions.clear();
         }
         if let Some(q) = slash {
-            let runtime = self.state.active_persona().map(|p| p.runtime.clone()).unwrap_or_else(|| CLAUDE.into());
+            let runtime = self
+                .state
+                .active_session()
+                .and_then(|s| s.effective_runtime().map(str::to_string))
+                .or_else(|| self.state.active_persona().map(|p| p.runtime.clone()))
+                .or_else(|| match self.state.route {
+                    AppRoute::NewLooseSession { runtime } => runtime
+                        .or_else(|| self.state.loose.default_runtime())
+                        .map(|r| r.as_str().to_string()),
+                    _ => None,
+                })
+                .unwrap_or_else(|| CLAUDE.into());
             let dir = active_dir.unwrap_or_default();
             let client = Arc::clone(&self.client);
             cx.spawn(async move |this, cx| {
@@ -216,6 +229,9 @@ impl ComposerHost for ShellView {
     }
 
     fn on_send_message(&mut self, mode: SendMode, window: &mut Window, cx: &mut Context<Self>) {
+        if self.state.active_session().is_some_and(|s| s.state == SessionState::Queued) {
+            return;
+        }
         let text = self.composer.text(cx);
         if text.trim().is_empty() {
             return;
@@ -229,12 +245,19 @@ impl ComposerHost for ShellView {
                 let _: Result<serde_json::Value, _> = client.call("session.send", &payload).await;
             })
             .detach();
-        } else if let Some(persona) = self.state.active_persona().cloned() {
+        } else if let Some(persona_id) = self.state.active_persona().map(|p| p.id.clone()).or_else(|| {
+            match self.state.route {
+                AppRoute::NewLooseSession { runtime } => runtime
+                    .or_else(|| self.state.loose.default_runtime())
+                    .map(|r| r.persona_id().to_string()),
+                _ => None,
+            }
+        }) {
             let project_dir = self.state.draft_project_dir.clone().filter(|d| !d.is_empty());
             let draft = self.state.draft_settings.clone();
             cx.spawn(async move |this, cx| {
                 let payload = SessionStartPayload {
-                    persona_id: persona.id,
+                    persona_id,
                     project_dir,
                     title: None,
                     text: Some(text),
@@ -247,7 +270,7 @@ impl ComposerHost for ShellView {
                         let sid = s.id.clone();
                         v.state.route = AppRoute::Chat { session_id: Some(sid.clone()), persona_id: None };
                         v.state.upsert_session(s);
-                        v.load_session_changes(sid, cx);
+                        v.load_history(sid, cx);
                         cx.notify();
                     });
                 }

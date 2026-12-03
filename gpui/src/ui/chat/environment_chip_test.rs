@@ -73,14 +73,14 @@ fn open_footer(
     };
     cx.update(|cx| {
         gpui_kit::open_window(opts, cx, move |_, cx| {
-            cx.new(|_| FooterHarness {
+            cx.new(|cx| FooterHarness {
                 settings: SessionSettings {
                     model: "sonnet".into(),
                     effort: None,
                     permission_mode: PermissionMode::Default,
                 },
                 models: vec![],
-                picker: ModelPickerState::default(),
+                picker: ModelPickerState::new(cx),
                 env,
                 footer_width,
             })
@@ -249,6 +249,8 @@ fn state_6_turn_end_triggers_changes_refresh_and_updates_branch(cx: &mut TestApp
     app.set_sessions(vec![SessionSummary {
         id: "s1".into(),
         persona_id: "kai".into(),
+        kind: None,
+        runtime: None,
         project_dir: "/home/user/potion".into(),
         title: "Work".into(),
         state: SessionState::Running,

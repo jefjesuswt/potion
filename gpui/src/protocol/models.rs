@@ -1,4 +1,12 @@
+use super::loose::LooseRuntime;
 use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum SessionKind {
+    Persona,
+    Loose,
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -62,6 +70,10 @@ pub struct SessionSettings {
 pub struct SessionSummary {
     pub id: String,
     pub persona_id: String,
+    #[serde(default)]
+    pub kind: Option<SessionKind>,
+    #[serde(default)]
+    pub runtime: Option<String>,
     pub project_dir: String,
     pub title: String,
     pub state: SessionState,
@@ -77,6 +89,32 @@ pub struct SessionSummary {
     pub permission_mode: PermissionMode,
     pub created_at: i64,
     pub updated_at: i64,
+}
+
+impl SessionSummary {
+    /// True for loose sessions without a persona (whether tagged by `kind` or `loose-*` persona id).
+    pub fn is_loose(&self) -> bool {
+        self.kind == Some(SessionKind::Loose) || LooseRuntime::from_persona_id(&self.persona_id).is_some()
+    }
+
+    /// Runtime of a loose session (from `runtime` or inferred from `loose-<runtime>`).
+    pub fn loose_runtime(&self) -> Option<LooseRuntime> {
+        if !self.is_loose() {
+            return None;
+        }
+        self.runtime
+            .as_deref()
+            .and_then(LooseRuntime::from_runtime_str)
+            .or_else(|| LooseRuntime::from_persona_id(&self.persona_id))
+    }
+
+    /// Runtime string carried by the session, falling back to `loose-<runtime>` when applicable.
+    pub fn effective_runtime(&self) -> Option<&str> {
+        self.runtime
+            .as_deref()
+            .filter(|r| !r.is_empty())
+            .or_else(|| self.loose_runtime().map(LooseRuntime::as_str))
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

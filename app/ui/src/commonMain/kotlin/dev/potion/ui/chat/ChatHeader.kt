@@ -17,26 +17,36 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.potion.shared.protocol.PersonaSummary
 import dev.potion.shared.protocol.SessionState
 import dev.potion.shared.protocol.SessionSummary
+import dev.potion.shared.session.SessionActivity
 import dev.potion.ui.components.IconAction
+import dev.potion.ui.components.PillSize
 import dev.potion.ui.components.PotionIcons
 import dev.potion.ui.components.ComposerMenu
 import dev.potion.ui.components.MenuDivider
 import dev.potion.ui.components.MenuOption
 import dev.potion.ui.components.MenuTitle
 import dev.potion.ui.components.ScreenHeader
+import dev.potion.ui.components.StatusPill
 import dev.potion.ui.persona.PersonaMascot
 import dev.potion.ui.mascot.Mascot
 import dev.potion.ui.mascot.MascotCue
 import dev.potion.ui.persona.PersonaLooks
+import dev.potion.ui.persona.QUEUED_HINT
 import dev.potion.ui.persona.expression
 import dev.potion.ui.persona.label
 import dev.potion.ui.persona.sessionTransitionCue
 import dev.potion.ui.persona.toMascot
+import dev.potion.ui.persona.toMascotState
+import dev.potion.ui.persona.tone
+import dev.potion.ui.sessions.LooseRuntimeBadge
+import dev.potion.ui.sessions.runtimeDisplayName
 import dev.potion.ui.theme.Potion
 
 /** Cabecera del chat: mascota, persona y sesión. El selector de sesión vive aquí (y solo aquí). */
@@ -50,6 +60,8 @@ fun ChatHeader(
     onBack: (() -> Unit)?,
     onStopSession: (() -> Unit)? = null,
     trailing: @Composable () -> Unit = {},
+    activity: SessionActivity? = null,
+    activities: Map<String, SessionActivity> = emptyMap(),
 ) {
     val c = Potion.colors
     val look = PersonaLooks.of(persona)
@@ -64,26 +76,42 @@ fun ChatHeader(
         }
         prevState = session.state
     }
+    val loose = persona == null && session.isLoose
+    val runtimeTitle = runtimeDisplayName(session.effectiveRuntime)
+    // Loose sessions: badge + conversation title. The folder is in the composer footer; on a phone there is no room for both.
+    val title = persona?.name ?: if (loose) "" else session.personaId
+    val forkedTag = if (session.isLoose && session.title.startsWith("Copy of ")) Modifier.testTag("loose_forked_from") else Modifier
     ScreenHeader(
-        persona?.name ?: session.personaId, onBack, compact = true,
+        title, onBack, compact = true,
         leading = {
-            PersonaMascot(
-                look, session.state.toMascot(), 28.dp,
-                primary = look.primary, expression = session.state.expression(), cue = cue,
-            )
+            if (loose) {
+                LooseRuntimeBadge(session.effectiveRuntime)
+            } else {
+                val mascotState = activity?.toMascotState() ?: session.state.toMascot()
+                val expr = if (activity != null) null else session.state.expression()
+                val mascotTag = persona?.id?.let { Modifier.testTag("mascot_$it") } ?: Modifier
+                PersonaMascot(
+                    look, mascotState, 28.dp,
+                    modifier = mascotTag,
+                    primary = look.primary, expression = expr, cue = cue,
+                )
+            }
         },
         subtitle = {
             Box {
-                TextButton({ menu = true }, modifier = Modifier.widthIn(max = 320.dp)) {
-                    Text(sessionLabel(session), color = c.fg, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                TextButton({ menu = true }, modifier = Modifier.widthIn(max = 320.dp).then(forkedTag)) {
+                    Text(
+                        sessionLabel(session), color = c.fg, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
                     Icon(PotionIcons.ChevronDown, "Switch session", Modifier.padding(start = 4.dp).size(14.dp), tint = c.muted)
                 }
                 ComposerMenu(menu, { menu = false }, maxHeight = 420.dp) {
-                    MenuTitle("${persona?.name ?: "This persona"}'s sessions")
+                    MenuTitle(if (persona != null) "${persona.name}'s sessions" else "$runtimeTitle sessions")
                     siblings.forEach { s ->
                         MenuOption(
                             sessionLabel(s), selected = s.id == session.id,
-                            leading = { PersonaMascot(look, s.state.toMascot(), 18.dp) },
+                            leading = if (loose) null else { { PersonaMascot(look, activities[s.id]?.toMascotState() ?: s.state.toMascot(), 18.dp) } },
                         ) { menu = false; onSelectSession(s.id) }
                     }
                     MenuDivider()
@@ -92,7 +120,22 @@ fun ChatHeader(
             }
         },
     ) {
-        Text(session.state.label(), style = MaterialTheme.typography.labelSmall, modifier = Modifier.padding(end = 8.dp))
+        if (session.state == SessionState.Queued) {
+            StatusPill(
+                session.state.label(),
+                session.state.tone(),
+                Modifier.padding(end = 8.dp)
+                    .semantics { contentDescription = "Queued · $QUEUED_HINT" }
+                    .testTag("session_state_pill"),
+                size = PillSize.Small,
+            )
+        } else {
+            // Con tope: un estado largo («Waiting for permission») no puede dejar sin sitio al título de la sesión.
+            Text(
+                session.state.label(), style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.widthIn(max = 72.dp).padding(end = 8.dp).testTag("chat_header_state"),
+            )
+        }
         if (session.state.isLive && onStopSession != null) {
             IconAction(PotionIcons.Stop, "Stop session", onStopSession, Modifier.testTag("stop_session"))
         }
@@ -101,4 +144,6 @@ fun ChatHeader(
 }
 
 /** El hub titula las sesiones "Ada · plan fase 2": la persona ya está al lado, así que sobra. */
-fun sessionLabel(s: SessionSummary): String = s.title.substringAfter(" · ", s.title).ifBlank { "Session" }
+fun sessionLabel(s: SessionSummary): String =
+    if (s.isLoose) s.title.removePrefix("${runtimeDisplayName(s.effectiveRuntime)} · ").ifBlank { "Session" }
+    else s.title.substringAfter(" · ", s.title).ifBlank { "Session" }

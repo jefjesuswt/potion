@@ -1,13 +1,15 @@
 import { z } from "zod";
 import { Card } from "./board.ts";
 import { Harness, HarnessRunResult, RepoHealth } from "./harness.ts";
-import { Debate } from "./debate.ts";
+import { DebateResponses } from "./debate.ts";
 import { ModelOption, RuntimeUsage, SlashCommand } from "./session-settings.ts";
 import type { ClientMessageType } from "./client-messages.ts";
 import { PersonaProfile, UserProfile } from "./persona-config.ts";
 import { BackgroundTask, TaskOutput, TerminalInfo } from "./terminal.ts";
 import { BrowserResponses } from "./browser.ts";
 import { SearchResponses } from "./search.ts";
+import { LooseResponses } from "./loose.ts";
+import { NodeResponses } from "./nodes.ts";
 import { EvalResult } from "./eval.ts";
 import { Routine, RoutineRun } from "./routine.ts";
 import { MemoryProposal } from "./memory.ts";
@@ -71,10 +73,7 @@ export const ClientResponses = {
   "card.arena.discard": Card,
   "harness.run": HarnessRunResult,
   "harness.save": Harness,
-  "debates.list": z.array(Debate),
-  "debate.start": Debate,
-  "debate.close": Debate,
-  "debate.steer": Debate,
+  ...DebateResponses,
   "pairing.info": z.object({ wsUrl: z.string(), pin: z.string(), expiresAt: z.number() }),
   "terminal.open": TerminalInfo,
   "terminal.input": Empty,
@@ -99,6 +98,8 @@ export const ClientResponses = {
   "questions.answer": QuestionSet,
   ...BrowserResponses,
   ...SearchResponses,
+  ...LooseResponses,
+  ...NodeResponses,
 } as const satisfies Record<ClientMessageType, z.ZodType>;
 
 export type ClientResponse<T extends ClientMessageType> = z.infer<(typeof ClientResponses)[T]>;

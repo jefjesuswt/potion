@@ -47,8 +47,10 @@ export class DebateRepository {
 type Row = { data: string; seen: string; project_dir: string | null };
 
 function toStored(r: Row): StoredDebate {
+  const raw = JSON.parse(r.data) as Omit<Debate, "goal"> & { goal?: Debate["goal"] };
+  const debate: Debate = { ...raw, goal: raw.goal ?? { kind: "free" } };
   return {
-    debate: JSON.parse(r.data) as Debate,
+    debate,
     seen: JSON.parse(r.seen) as Record<string, number>,
     projectDir: r.project_dir ?? undefined,
   };

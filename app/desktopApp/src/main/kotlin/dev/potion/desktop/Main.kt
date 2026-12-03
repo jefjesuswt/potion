@@ -26,7 +26,12 @@ fun main(args: Array<String>) {
         target.discoverHome != null -> LocalHub.discover(mapOf("POTION_HOME" to target.discoverHome))?.let(endpoints::save)
         endpoints.load() == null -> LocalHub.discover()?.let(endpoints::save)
     }
-    val graph = PotionGraph(endpoints, FileSeqStore(File(target.configDir, "last-seq")), themeStore = FileThemeStore(File(target.configDir, "theme")))
+    val graph = PotionGraph(
+        endpoints,
+        FileSeqStore(File(target.configDir, "last-seq")),
+        themeStore = FileThemeStore(File(target.configDir, "theme")),
+        reduceMotionStore = FileReduceMotionStore(File(target.configDir, "reduce-motion")),
+    )
     val uiScale = DesktopScale.detect()
 
     application {

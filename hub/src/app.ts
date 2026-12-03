@@ -1,17 +1,23 @@
+import { routineAnswer } from "./routines/routine-access.ts";
 import { dirname, join } from "node:path";
+import { version as POTION_VERSION } from "../package.json";
 import type { HubOptions, PushOptions } from "./app-options.ts";
-import { createBoardStack, createTeamServices } from "./app-workflows.ts";
+import { createBoardStack, createMainNodeStack, createTeamServices } from "./app-workflows.ts";
 import type { HttpRoute } from "./api/http-route.ts";
 import { createHubRouter } from "./api/hub-router.ts";
 import { Presence } from "./api/presence.ts";
-import type { Router } from "./api/router.ts";
+import { HUMAN_CONTEXT, type Router } from "./api/router.ts";
 import { startWsServer } from "./api/ws-server.ts";
 import { createBrowserModule } from "./browser/browser-module.ts";
 import { DEFAULT_SEARXNG_URL, resolveRuntimeLimits } from "./config/config.ts";
 import { CoordinatorNotifier } from "./coordinator/coordinator-notifier.ts";
 import { HubToolset } from "./coordinator/hub-toolset.ts";
 import { createHubBus, type HubBus } from "./hub-events.ts";
+import { createDefaultLooseSources } from "./loose/default-sources.ts";
+import { LooseSessionService } from "./loose/loose-session-service.ts";
 import { FALLBACK_MODELS, ModelCatalog } from "./models/model-catalog.ts";
+import { NodeLink } from "./nodes/node-link.ts";
+import { deriveNodeWsUrl, loadNodeConfig } from "./nodes/node-pairing.ts";
 import { PairingPinStore, pairRoute } from "./pairing/pairing-pin.ts";
 import { resolveReachableWsUrl } from "./pairing/pairing-url.ts";
 import { PermissionBroker } from "./permissions/permission-broker.ts";
@@ -43,6 +49,7 @@ import { SessionRepository } from "./store/session-repository.ts";
 import { BackgroundTasks } from "./tasks/background-tasks.ts";
 import { bunPty } from "./terminal/pty.ts";
 import { TerminalService } from "./terminal/terminal-service.ts";
+import { FolderBrowser } from "./workspace/folder-browser.ts";
 import { GitChanges } from "./workspace/git-changes.ts";
 import { WorktreeManager } from "./workspace/worktree-manager.ts";
 
@@ -111,13 +118,15 @@ export function createHub(o: HubOptions) {
   permissionsRepo.expireAllPending(now());
 
   const bus = createHubBus();
-  const personas = new PersonaRepository(o.personasDir);
+  const runtimes = new RuntimeRegistry({ claude: o.runtime, ...o.extraRuntimes });
+  const personas = new PersonaRepository(o.personasDir, undefined, () => runtimes.names());
   const models = new ModelCatalog();
-  // Sesiones de antes de que existieran los ajustes por sesión: heredan los de su persona.
+  // Sesiones de antes de que existieran los ajustes o el runtime por sesión: heredan los de su persona.
   sessionsRepo.backfillSettings((personaId) => {
     const p = personas.get(personaId);
     return p ? settingsFor(p) : { model: FALLBACK_MODELS[1]!.value, effort: null, permissionMode: "default" };
   });
+  sessionsRepo.backfillRuntime((personaId) => personas.get(personaId)?.runtime ?? "claude");
   const permissions = new PermissionBroker(permissionsRepo, bus);
   // SessionStatus y SessionService se crean después: el broker los usa por cierre.
   let sessions: SessionService | undefined;
@@ -125,11 +134,17 @@ export function createHub(o: HubOptions) {
   const questions = createQuestions({ db, bus, permissions, signal: (id, s) => status?.signal(id, s), send: (id, text) => sessions?.send(id, text, "queue") });
   const quota = new QuotaMeter(bus);
   const home = o.home ?? dirname(o.personasDir);
+  const nodeConfig = o.node ?? loadNodeConfig(home);
+  let effectiveHost = o.host;
+  if (nodeConfig && effectiveHost !== "127.0.0.1") {
+    console.log(`Modo nodo (${nodeConfig.name}): ignorando host "${effectiveHost}", escuchando solo en 127.0.0.1.`);
+    effectiveHost = "127.0.0.1";
+  }
   const userProfile = new UserProfileFile(join(home, "USER.md"));
   const recorder = new SessionEventRecorder(events, bus);
   const sessionQueries = new SessionQueries(sessionsRepo, events);
   // Las herramientas del hub son adaptadores sobre el Router, que se crea más abajo (depende de SessionService).
-  let router: Router | undefined;
+  let router: Pick<Router, "dispatch"> | undefined;
   const worktrees = new WorktreeManager(join(home, "worktrees"));
   const roles = new RoleRepository(o.rolesDirs ?? [join(home, "roles")], undefined, BUNDLED_ROLES);
   const search = createSearchStack(o.search);
@@ -142,14 +157,15 @@ export function createHub(o: HubOptions) {
   });
   loadExtraRuntimeModels(models, o.extraRuntimes);
 
-  const runtimes = new RuntimeRegistry({ claude: o.runtime, ...o.extraRuntimes });
   status = new SessionStatus(sessionsRepo, bus);
   const backgroundTasks = new BackgroundTasks(bus);
   const terminals = new TerminalService(o.ptySpawn ?? bunPty, bus);
   const plans = startPlanReviews(db, bus, sessionsRepo, o.planFiles);
   // El Chromium del hub corre en esta máquina: 0.0.0.0 no es una dirección a la que ir.
-  const hubOrigin = () => `http://${["0.0.0.0", "::"].includes(o.host) ? "127.0.0.1" : o.host}:${server.port}`;
+  const hubOrigin = () => `http://${["0.0.0.0", "::"].includes(effectiveHost) ? "127.0.0.1" : effectiveHost}:${server.port}`;
   const browser = createBrowserModule({ home, bus, origin: hubOrigin, ...o.browser });
+  const chatsDir = join(home, "chats");
+  const folders = o.folders ?? new FolderBrowser();
   sessions = new SessionService({
     sessions: sessionsRepo,
     personas,
@@ -164,8 +180,16 @@ export function createHub(o: HubOptions) {
     bridge: new RuntimeEventBridge({ status, recorder, sessions: sessionsRepo, quota, permissions, questions, bus, models, tasks: backgroundTasks, plans }),
     specs: new LaunchSpecBuilder(roles, toolset, userProfile, browser.sessionMcp),
     interruptTurnEndTimeoutMs: o.interruptTurnEndTimeoutMs,
-    chatsDir: join(home, "chats"),
+    chatsDir,
   });
+  const looseSources = o.looseSources ?? createDefaultLooseSources({
+    runtimes,
+    sessions: sessionsRepo,
+    folders,
+    chatsDir,
+    opencodeExecutable: o.opencodeExecutable,
+  });
+  const loose = new LooseSessionService({ sources: looseSources, sessions });
   new CoordinatorNotifier(bus, sessionsRepo, sessions).start();
 
   const git = o.git ?? new GitChanges();
@@ -173,11 +197,17 @@ export function createHub(o: HubOptions) {
     db, home, bus, personas, roles, runtimes, sessionsRepo, sessions, sessionQueries, worktrees, git, gateSpawn: o.gateSpawn,
   });
   const { evals, debates, routines, reflector } = createTeamServices({
-    db, home, bus, personas, roles, runtimes, sessionsRepo, sessions, sessionQueries, titleModels: o.titleModels, reflectAsk: o.reflectAsk,
+    db, home, bus, personas, roles, runtimes, sessionsRepo, sessions, sessionQueries, board, titleModels: o.titleModels, reflectAsk: o.reflectAsk,
+  });
+  // Las corridas de una rutina no tienen a nadie delante: sus permisos los responde la política de la rutina.
+  permissions.setAutoAnswer((sessionId, ask) => {
+    const r = routines.routineForSession(sessionId);
+    return r ? routineAnswer(r.name, r.access, ask) : null;
   });
 
   const pairingPins = new PairingPinStore(o.tokens.token);
-  const pairingUrl = () => resolveReachableWsUrl({ host: o.host, port: server?.port ?? o.port, pushHubUrl: o.push?.hubUrl });
+  const pairingUrl = () => resolveReachableWsUrl({ host: effectiveHost, port: server?.port ?? o.port, pushHubUrl: o.push?.hubUrl });
+  const mainNodes = nodeConfig ? undefined : createMainNodeStack({ db, bus, sessionsRepo, events, personas, timings: o.nodes });
 
   let shutdownRequested = false;
   let closeHub = async () => {};
@@ -188,22 +218,56 @@ export function createHub(o: HubOptions) {
     setTimeout(() => void (o.onShutdown ? o.onShutdown() : closeHub()), 20);
   };
 
-  router = createHubRouter({
-    chatsDir: join(home, "chats"),
-    personas, userProfile, sessions, sessionQueries, models, runtimes, git, permissions, questions,
+  const baseRouter = createHubRouter({
+    chatsDir,
+    personas, userProfile, sessions, sessionQueries, loose, models, runtimes, git, permissions, questions,
     board, evidenceLinks, review, gates, arena, debates, terminals, backgroundTasks, evals, routines,
     reflector, plans, browser, bus, hubOrigin, searchService: search.service, requestShutdown,
-    folders: o.folders, github: o.github, pairingUrl, pairingPins,
+    folders, github: o.github, pairingUrl, pairingPins, nodes: mainNodes?.handlersDeps,
   });
+  router = mainNodes ? mainNodes.wrapRouter(baseRouter) : baseRouter;
 
   const presence = new Presence();
   const routes: HttpRoute[] = [evidenceLinks.route(), pairRoute(pairingPins), ...browser.routes];
+  if (mainNodes) routes.push(mainNodes.pairRoute);
   if (o.push) routes.push(attachPush(o.push, bus, permissions, presence, personas, sessionsRepo));
 
-  const server = startWsServer({ router, tokens: o.tokens, bus, events, permissions, quota, presence, routes, helloTimeoutMs: o.helloTimeoutMs }, o.host, o.port);
+  const server = startWsServer(
+    {
+      router,
+      tokens: o.tokens,
+      bus,
+      events,
+      permissions: mainNodes ? { list: () => [...permissions.list(), ...mainNodes.remotePermissions.list()] } : permissions,
+      quota,
+      presence,
+      nodeChannel: mainNodes?.channel,
+      routes,
+      helloTimeoutMs: o.helloTimeoutMs,
+    },
+    effectiveHost,
+    o.port,
+  );
+  const nodeLink = nodeConfig
+    ? new NodeLink({
+        url: deriveNodeWsUrl(nodeConfig.main),
+        token: nodeConfig.token,
+        name: nodeConfig.name,
+        version: POTION_VERSION,
+        runtimes: () => [...runtimes.names()],
+        dispatch: (type, payload) => baseRouter.dispatch(type, payload, HUMAN_CONTEXT),
+        bus,
+        heartbeatMs: o.node?.heartbeatMs ?? o.nodeTimings?.heartbeatMs,
+        initialReconnectMs: o.node?.initialReconnectMs ?? o.nodeTimings?.initialReconnectMs,
+        maxReconnectMs: o.node?.maxReconnectMs ?? o.nodeTimings?.maxReconnectMs,
+      })
+    : undefined;
+  nodeLink?.start();
   if (search.autostart) void search.service.autostart();
 
   closeHub = async () => {
+    nodeLink?.stop();
+    mainNodes?.channel.close();
     routines.stop();
     sessions.stopAll();
     terminals.closeAll();
@@ -216,6 +280,8 @@ export function createHub(o: HubOptions) {
 
   return {
     server, sessions, queries: sessionQueries, board, debates, routines, reflector, plans, bus,
+    nodeMode: Boolean(nodeConfig),
+    nodeConfig,
     url: `ws://${server.hostname}:${server.port}/ws`,
     createPairing: () => ({ ...pairingUrl(), ...pairingPins.create() }),
     close: closeHub,

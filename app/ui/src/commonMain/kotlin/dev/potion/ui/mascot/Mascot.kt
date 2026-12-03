@@ -2,20 +2,31 @@ package dev.potion.ui.mascot
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.takeOrElse
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
 
 /**
- * Reduced motion (PORTING.md §Reduced motion): no transforms animate, no glances, blinks stay, overlays
- * become static glyphs. Compose Multiplatform has no common OS hook, so the app provides it (default off).
+ * Reduced motion (PORTING.md §Reduced motion, estado 7): sin gestos ni rebotes; quedan la respiración
+ * suave, el parpadeo y el cambio de cara o pose del estado.
  */
 val LocalMascotReducedMotion = compositionLocalOf { false }
 
@@ -64,12 +75,36 @@ fun Mascot(
     )
     val ring = LocalMascotRingColor.current.takeOrElse { MascotUiColors.ring(dark) }
     val animator = remember { MascotAnimator() }
-    val time = rememberMascotTime()
-    val label = "${input.shape.name} — ${MascotStateSpecs.of(state).label}"
-    MascotCanvas(
-        animator, input, primary, ring, { time.longValue },
-        modifier.size(size).semantics { contentDescription = label },
-    )
+    val clock = LocalMascotClock.current ?: rememberMascotClock()
+    var visible by remember { mutableStateOf(true) }
+    val active = state != MascotState.Stopped && visible
+    DisposableEffect(clock, active) {
+        if (active) {
+            clock.acquire()
+            onDispose { clock.release() }
+        } else {
+            onDispose {}
+        }
+    }
+    // Detenida o fuera de pantalla: fija el instante sin suscribir el Canvas al reloj compartido.
+    val staticNow = remember(input, active) { Snapshot.withoutReadObservation { clock.timeMs.longValue } }
+    val nowMs: () -> Long = if (active) ({ clock.timeMs.longValue }) else ({ staticNow })
+    val spec = MascotStateSpecs.of(state)
+    val label = "${input.shape.name} — ${spec.id}"
+    Box(
+        modifier.size(size).onGloballyPositioned { coords ->
+            visible = coords.isAttached && !coords.boundsInWindow().isEmpty
+        },
+    ) {
+        MascotCanvas(
+            animator, input, primary, ring, nowMs,
+            // mergeDescendants evita que un ListRow clickable absorba `mascot_activity` en uiautomator.
+            Modifier.fillMaxSize().semantics(mergeDescendants = true) {
+                contentDescription = label
+                stateDescription = spec.id
+            }.testTag("mascot_activity"),
+        )
+    }
 }
 
 /** Stateless drawing surface: samples [animator] at [nowMs] on every draw. Tests drive it with a fixed time. */

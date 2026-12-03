@@ -95,7 +95,8 @@ fn persona_look_matches_compose() {
     // Without a colour, the fallback comes from the id hash (Kotlin `String.hashCode`), so it is stable.
     // "p1".hashCode() = 112 * 31 + 49 = 3521; 3521 % 8 = 1 → "azure".
     assert_eq!(MascotLook::of(Some(&persona("worker", None, None))).color, "azure");
-    assert_eq!(mascot_state(Some(SessionState::Queued)), MascotState::Starting);
+    assert_eq!(mascot_state(Some(SessionState::Queued)), MascotState::Idle);
+    assert_eq!(mascot_state(Some(SessionState::Starting)), MascotState::Starting);
     assert_eq!(mascot_state(None), MascotState::Idle);
 }
 

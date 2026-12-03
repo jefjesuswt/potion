@@ -2,6 +2,7 @@ import type { Server, ServerWebSocket } from "bun";
 import { ClientEnvelope, ClientMessages, PROTOCOL_VERSION, type ErrorCode } from "../protocol/index.ts";
 import { version as POTION_VERSION } from "../../package.json";
 import type { HubBus } from "../hub-events.ts";
+import type { NodeChannel } from "../nodes/node-channel.ts";
 import type { PermissionBroker } from "../permissions/permission-broker.ts";
 import type { QuotaMeter } from "../quota/quota-meter.ts";
 import type { EventRepository } from "../store/event-repository.ts";
@@ -17,16 +18,20 @@ const TOPIC = "clients";
 const DEFAULT_HELLO_TIMEOUT_MS = 5_000;
 const REPLAY_LIMIT = 2_000;
 
-type ConnData = { authed: boolean; helloTimer?: ReturnType<typeof setTimeout> };
+type ConnData =
+  | { channel: "client"; authed: boolean; helloTimer?: ReturnType<typeof setTimeout> }
+  | { channel: "node" };
 
 export type WsServerDeps = {
-  router: Router;
+  router: Pick<Router, "dispatch">;
   tokens: TokenStore;
   bus: HubBus;
   events: EventRepository;
-  permissions: PermissionBroker;
+  permissions: Pick<PermissionBroker, "list">;
   quota: QuotaMeter;
   presence: Presence;
+  /** Canal WebSocket `/node` para nodos emparejados (solo en el hub principal). */
+  nodeChannel?: Pick<NodeChannel, "open" | "message" | "closeSocket">;
   /** Rutas HTTP extra (p. ej. los botones de las notificaciones push). */
   routes?: HttpRoute[];
   /** Plazo para recibir hello antes de cerrar con 4001. */
@@ -44,18 +49,23 @@ export function startWsServer(deps: WsServerDeps, host: string, port: number): S
     fetch(req, srv) {
       const { pathname } = new URL(req.url, "http://localhost");
       if (pathname === "/health") return new Response("ok");
-      if (pathname === "/ws" && srv.upgrade(req, { data: { authed: false } })) return undefined;
+      if (pathname === "/ws" && srv.upgrade(req, { data: { channel: "client", authed: false } })) return undefined;
+      if (pathname === "/node" && deps.nodeChannel && srv.upgrade(req, { data: { channel: "node" } })) return undefined;
       const route = deps.routes?.find((r) => r.method === req.method && (r.path === pathname || (r.prefix && pathname.startsWith(`${r.path}/`))));
       return route ? route.handle(req) : new Response("Not found", { status: 404 });
     },
     websocket: {
       open(ws) {
+        if (ws.data.channel === "node") return deps.nodeChannel?.open(ws);
         ws.data.helloTimer = setTimeout(() => ws.close(4001, "hello requerido"), deps.helloTimeoutMs ?? DEFAULT_HELLO_TIMEOUT_MS);
       },
       async message(ws, raw) {
-        await handleMessage(deps, ws, typeof raw === "string" ? raw : raw.toString());
+        const text = typeof raw === "string" ? raw : raw.toString();
+        if (ws.data.channel === "node") return deps.nodeChannel?.message(ws, text);
+        await handleMessage(deps, ws, text);
       },
       close(ws) {
+        if (ws.data.channel === "node") return deps.nodeChannel?.closeSocket(ws);
         clearTimeout(ws.data.helloTimer);
         deps.presence.remove(ws);
       },
@@ -65,13 +75,16 @@ export function startWsServer(deps: WsServerDeps, host: string, port: number): S
   return server;
 }
 
+type ClientConnData = Extract<ConnData, { channel: "client" }>;
+
 async function handleMessage(deps: WsServerDeps, ws: ServerWebSocket<ConnData>, raw: string): Promise<void> {
+  const data = ws.data as ClientConnData;
   let id: string | undefined;
   try {
     const env = ClientEnvelope.parse(JSON.parse(raw));
     id = env.id;
-    if (env.type === "hello") return hello(deps, ws, env.id, env.payload);
-    if (!ws.data.authed) throw new ApiError("unauthorized", "Send hello with the token first.");
+    if (env.type === "hello") return hello(deps, ws, data, env.id, env.payload);
+    if (!data.authed) throw new ApiError("unauthorized", "Send hello with the token first.");
     if (env.type === "client.presence") return presence(deps, ws, env.id, env.payload);
     const result = await deps.router.dispatch(env.type, env.payload, HUMAN_CONTEXT);
     ws.send(envelope("ack", { replyTo: env.id, result }));
@@ -80,8 +93,8 @@ async function handleMessage(deps: WsServerDeps, ws: ServerWebSocket<ConnData>, 
   }
 }
 
-function hello(deps: WsServerDeps, ws: ServerWebSocket<ConnData>, id: string, payload: unknown): void {
-  if (ws.data.authed) {
+function hello(deps: WsServerDeps, ws: ServerWebSocket<ConnData>, data: ClientConnData, id: string, payload: unknown): void {
+  if (data.authed) {
     ws.send(envelope("error", { replyTo: id, code: "already_authenticated", message: "This connection already sent hello." }));
     return;
   }
@@ -91,8 +104,8 @@ function hello(deps: WsServerDeps, ws: ServerWebSocket<ConnData>, id: string, pa
     ws.close(4003, "invalid token");
     return;
   }
-  clearTimeout(ws.data.helloTimer);
-  ws.data.authed = true;
+  clearTimeout(data.helloTimer);
+  data.authed = true;
   deps.presence.set(ws, true);
   ws.send(envelope("welcome", { hubVersion: PROTOCOL_VERSION, potionVersion: POTION_VERSION, lastSeq: deps.events.lastSeq(), quota: deps.quota.current() }));
   // Replay de lo que la app se perdió, y luego los permisos que siguen pendientes.

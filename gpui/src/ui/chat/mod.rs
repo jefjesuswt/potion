@@ -34,6 +34,7 @@ use crate::protocol::plan::PlanReview;
 use crate::protocol::workspace::WorkspaceChanges;
 use crate::ui::plan::card::render_plan_card;
 use crate::ui::plan::PlanHost;
+use crate::state::session_activity::SessionActivity;
 use crate::state::transcript::Transcript;
 use gpui_kit::{div, px, Context, IntoElement, ParentElement, Styled};
 
@@ -63,6 +64,7 @@ pub fn render_chat_area<V: ChatHost>(
     session: Option<&SessionSummary>,
     persona: Option<&PersonaSummary>,
     transcript: Option<&Transcript>,
+    activity: Option<SessionActivity>,
     permissions: &[PermissionRequest],
     plan: Option<&PlanReview>,
     questions: questions::QuestionCards,
@@ -93,9 +95,12 @@ pub fn render_chat_area<V: ChatHost>(
             permission_mode: PermissionMode::Default,
         });
 
-    let runtime = persona.map(|p| p.runtime.as_str()).unwrap_or(CLAUDE);
+    let runtime = session
+        .and_then(|s| s.effective_runtime())
+        .or_else(|| persona.map(|p| p.runtime.as_str()))
+        .unwrap_or(CLAUDE);
     let context_tokens = transcript.map(|t| t.context_tokens()).unwrap_or(0);
-    let is_busy = session.is_some_and(|s| s.state.is_busy());
+    let session_state = session.map(|s| s.state);
     let project_dir = session.map(|s| s.project_dir.as_str()).or(new_chat.project_dir);
     let matching_changes = session.and_then(|s| {
         changes.filter(|ch| ch.project_dir == s.project_dir)
@@ -109,6 +114,7 @@ pub fn render_chat_area<V: ChatHost>(
             session,
             persona,
             transcript,
+            activity,
             permissions,
             questions,
             dark,
@@ -132,7 +138,7 @@ pub fn render_chat_area<V: ChatHost>(
             models,
             runtime,
             context_tokens,
-            is_busy,
+            session_state,
             Some(&env),
             footer_width,
             dark,

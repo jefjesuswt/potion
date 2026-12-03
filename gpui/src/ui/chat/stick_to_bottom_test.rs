@@ -38,6 +38,8 @@ impl ScrollHarness {
             session: SessionSummary {
                 id: "s-1".into(),
                 persona_id: "kai".into(),
+                kind: None,
+                runtime: None,
                 project_dir: "/tmp/p".into(),
                 title: "Chat".into(),
                 state: SessionState::Idle,
@@ -118,6 +120,7 @@ impl Render for ScrollHarness {
             Some(&self.session),
             None,
             Some(&self.transcript),
+            None,
             &[],
             None,
             QuestionCards::default(),

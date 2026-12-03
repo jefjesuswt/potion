@@ -32,9 +32,10 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 
-/** Las secciones del pie del sidebar (prototipo: Tablero, Permisos, Evals, Skills y MCP, Ajustes). */
+/** Las secciones del pie del sidebar (prototipo: Tablero, Sesiones, Permisos, Evals, Skills y MCP, Ajustes). */
 enum class NavItem(val label: String, val icon: ImageVector) {
     Board("Board", PotionIcons.Board),
+    Sessions("Sessions", PotionIcons.Terminal),
     Permissions("Permissions", PotionIcons.Shield),
     Routines("Routines", PotionIcons.Clock),
     Artifacts("Artifacts", PotionIcons.File),
@@ -67,8 +68,9 @@ fun SidebarNav(selected: NavItem?, badges: NavBadges, onSelect: (NavItem) -> Uni
 @Composable
 private fun NavRow(item: NavItem, selected: Boolean, badge: Pair<String, Boolean>?, onClick: () -> Unit) {
     val c = Potion.colors
+    val tag = if (item == NavItem.Sessions) Modifier.testTag("loose_sessions_nav") else Modifier
     ListRow(
-        item.label, onClick, selected = selected, titleColor = if (selected) c.fg else c.muted,
+        item.label, onClick, modifier = tag, selected = selected, titleColor = if (selected) c.fg else c.muted,
         leading = { Icon(item.icon, null, Modifier.size(18.dp), tint = if (selected) c.fg else c.muted) },
         trailing = if (badge == null) null else { { StatusPill(badge.first, if (badge.second) Tone.Ok else Tone.Warn) } },
     )

@@ -97,7 +97,7 @@ describe("sad paths: cola", () => {
     const { t, first, doomed, healthy } = await queuedWithDeletedPersona();
     await t.client.request("session.stop", { sessionId: first.id });
     expect(await stateOf(t, doomed.id)).toBe("error");
-    expect(await historyKinds(t, doomed.id)).toEqual(["runtime_error"]);
+    expect(await historyKinds(t, doomed.id)).toEqual(["user_message", "runtime_error"]);
     expect(await stateOf(t, healthy.id)).toBe("running");
     expect(t.runtime.sessions).toHaveLength(2); // la primera y la sana; la condenada nunca arrancó
   });

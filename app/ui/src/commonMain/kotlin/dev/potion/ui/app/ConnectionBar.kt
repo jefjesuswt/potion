@@ -15,6 +15,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import dev.potion.shared.client.ConnectionState
 import dev.potion.ui.components.ComposerMenu
@@ -29,7 +30,7 @@ import dev.potion.ui.components.SearchBox
 /** Con conexión no se muestra nada: solo hace falta avisar cuando se pierde. */
 val ConnectionState.isOffline: Boolean get() = this is ConnectionState.Disconnected || (this is ConnectionState.Connecting && attempt > 1)
 
-/** Menú de "+": crear una persona o abrir un debate en grupo (móvil y escritorio). */
+/** Menú de "+": crear una persona, abrir una sesión suelta o abrir un debate en grupo (móvil y escritorio). */
 @Composable
 fun BoxScope.NewMenu(
     expanded: Boolean,
@@ -37,8 +38,10 @@ fun BoxScope.NewMenu(
     onDismiss: () -> Unit,
     onNewPersona: () -> Unit,
     onNewDebate: () -> Unit,
+    onNewLooseSession: () -> Unit = {},
 ) {
     ComposerMenu(expanded, onDismiss, width = 220.dp) {
+        MenuOption("New session", icon = PotionIcons.Terminal, modifier = Modifier.testTag("loose_new")) { onDismiss(); onNewLooseSession() }
         MenuOption("New persona", icon = PotionIcons.User) { onDismiss(); onNewPersona() }
         MenuOption("New debate", icon = PotionIcons.Chat, enabled = canDebate) { onDismiss(); onNewDebate() }
     }
@@ -52,6 +55,7 @@ fun SidebarHeader(
     canDebate: Boolean,
     onNewPersona: () -> Unit,
     onNewDebate: () -> Unit,
+    onNewLooseSession: () -> Unit = {},
 ) {
     var plusOpen by remember { mutableStateOf(false) }
     Row(
@@ -61,7 +65,7 @@ fun SidebarHeader(
         SearchBox(query, onQuery, "Search personas, debates and sessions", Modifier.weight(1f))
         Box {
             CircleButton(PotionIcons.Plus, "New", { plusOpen = true }, size = 38.dp)
-            NewMenu(plusOpen, canDebate, { plusOpen = false }, onNewPersona, onNewDebate)
+            NewMenu(plusOpen, canDebate, { plusOpen = false }, onNewPersona, onNewDebate, onNewLooseSession)
         }
     }
 }
