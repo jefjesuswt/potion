@@ -1,10 +1,9 @@
-use crate::i18n::tr;
 use crate::protocol::models::{
-    PermissionDecision, SendMode, SessionSettings, SessionState, SessionSummary,
+    SendMode, SessionSettings, SessionState, SessionSummary,
 };
 use crate::protocol::persona::{SlashCommand, CLAUDE};
 use crate::protocol::requests::{
-    session_configure_payload, FileMatches, FsFilesPayload, PermissionRespondPayload,
+    session_configure_payload, FileMatches, FsFilesPayload,
     RuntimeCommandsPayload, SessionIdPayload, SessionInterruptPayload, SessionSendPayload,
     SessionStartPayload,
 };
@@ -18,34 +17,20 @@ use crate::ui::panel::PanelHost;
 use crate::state::panel_state::RightPanelTab;
 use crate::ui::chat::model_menu::{ModelMenuHost, ModelPickerState};
 use crate::ui::shell::ShellView;
-use gpui_kit::{Context, PathPromptOptions, Window};
+use gpui_kit::{Context, Window};
 use std::sync::Arc;
 
 impl NewChatHost for ShellView {
     fn on_select_new_chat_folder(&mut self, dir: Option<String>, cx: &mut Context<Self>) {
-        self.state.draft_project_dir = dir;
+        self.state.nav.set_draft_project_dir(dir);
         cx.notify();
     }
 
     fn on_browse_new_chat_folder(&mut self, cx: &mut Context<Self>) {
-        let rx = cx.prompt_for_paths(PathPromptOptions {
-            files: false,
-            directories: true,
-            multiple: false,
-            prompt: Some(tr("Choose project folder").into()),
+        crate::ui::chat::new_chat::browse_folder(cx, |v, path, cx| {
+            v.state.nav.set_draft_project_dir(Some(path));
+            cx.notify();
         });
-        cx.spawn(async move |this, cx| {
-            if let Ok(Ok(Some(paths))) = rx.await {
-                if let Some(dir) = paths.into_iter().next() {
-                    let path_str = dir.to_string_lossy().into_owned();
-                    let _ = this.update(cx, |v, cx| {
-                        v.state.draft_project_dir = Some(path_str);
-                        cx.notify();
-                    });
-                }
-            }
-        })
-        .detach();
     }
 }
 
@@ -107,28 +92,6 @@ impl ChatFeedHost for ShellView {
             .detach();
         }
     }
-
-    fn on_respond_permission(
-        &mut self,
-        request_id: String,
-        decision: PermissionDecision,
-        remember: bool,
-        cx: &mut Context<Self>,
-    ) {
-        self.state.remove_permission(&request_id);
-        cx.notify();
-        let client = Arc::clone(&self.client);
-        cx.spawn(async move |_, _| {
-            let payload = PermissionRespondPayload {
-                request_id,
-                decision,
-                message: None,
-                remember: remember.then_some(true),
-            };
-            let _: Result<serde_json::Value, _> = client.call("permission.respond", &payload).await;
-        })
-        .detach();
-    }
 }
 
 impl ModelMenuHost for ShellView {
@@ -154,7 +117,7 @@ impl ModelMenuHost for ShellView {
             })
             .detach();
         } else {
-            self.state.draft_settings = Some(next);
+            self.state.nav.set_draft_settings(Some(next));
         }
         cx.notify();
     }
@@ -178,7 +141,7 @@ impl ComposerHost for ShellView {
             .active_session()
             .map(|s| s.project_dir.clone())
             .filter(|d| !d.is_empty())
-            .or_else(|| self.state.draft_project_dir.clone().filter(|d| !d.is_empty()));
+            .or_else(|| self.state.nav.draft_project_dir().map(str::to_string).filter(|d| !d.is_empty()));
         if let Some(query) = mention {
             if let Some(dir) = active_dir.clone() {
                 let client = Arc::clone(&self.client);
@@ -202,9 +165,9 @@ impl ComposerHost for ShellView {
                 .active_session()
                 .and_then(|s| s.effective_runtime().map(str::to_string))
                 .or_else(|| self.state.active_persona().map(|p| p.runtime.clone()))
-                .or_else(|| match self.state.route {
+                .or_else(|| match *self.state.nav.route() {
                     AppRoute::NewLooseSession { runtime } => runtime
-                        .or_else(|| self.state.loose.default_runtime())
+                        .or_else(|| self.default_loose_runtime(cx))
                         .map(|r| r.as_str().to_string()),
                     _ => None,
                 })
@@ -246,15 +209,15 @@ impl ComposerHost for ShellView {
             })
             .detach();
         } else if let Some(persona_id) = self.state.active_persona().map(|p| p.id.clone()).or_else(|| {
-            match self.state.route {
+            match *self.state.nav.route() {
                 AppRoute::NewLooseSession { runtime } => runtime
-                    .or_else(|| self.state.loose.default_runtime())
+                    .or_else(|| self.default_loose_runtime(cx))
                     .map(|r| r.persona_id().to_string()),
                 _ => None,
             }
         }) {
-            let project_dir = self.state.draft_project_dir.clone().filter(|d| !d.is_empty());
-            let draft = self.state.draft_settings.clone();
+            let project_dir = self.state.nav.draft_project_dir().map(str::to_string).filter(|d| !d.is_empty());
+            let draft = self.state.nav.draft_settings().cloned();
             cx.spawn(async move |this, cx| {
                 let payload = SessionStartPayload {
                     persona_id,
@@ -268,7 +231,7 @@ impl ComposerHost for ShellView {
                 if let Ok(s) = client.call::<_, SessionSummary>("session.start", &payload).await {
                     let _ = this.update(cx, |v, cx| {
                         let sid = s.id.clone();
-                        v.state.route = AppRoute::Chat { session_id: Some(sid.clone()), persona_id: None };
+                        v.state.nav.open_session(sid.clone());
                         v.state.upsert_session(s);
                         v.load_history(sid, cx);
                         cx.notify();

@@ -26,6 +26,25 @@ pub trait NewChatHost: Sized + 'static {
     fn on_browse_new_chat_folder(&mut self, cx: &mut Context<Self>);
 }
 
+/// Opens the system folder picker and hands the chosen folder to `on_pick` (new chat, new debate).
+pub fn browse_folder<V: 'static>(cx: &mut Context<V>, on_pick: impl FnOnce(&mut V, String, &mut Context<V>) + 'static) {
+    let rx = cx.prompt_for_paths(gpui_kit::PathPromptOptions {
+        files: false,
+        directories: true,
+        multiple: false,
+        prompt: Some(tr("Choose project folder").into()),
+    });
+    cx.spawn(async move |this, cx| {
+        if let Ok(Ok(Some(paths))) = rx.await {
+            if let Some(dir) = paths.into_iter().next() {
+                let path = dir.to_string_lossy().into_owned();
+                let _ = this.update(cx, |v, cx| on_pick(v, path, cx));
+            }
+        }
+    })
+    .detach();
+}
+
 /// Last path segment handling both `/` and `\` (Compose `Environment.Folder.name`).
 pub fn folder_name(path: &str) -> &str {
     let trimmed = path.trim_end_matches(['/', '\\']);

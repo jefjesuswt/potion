@@ -38,6 +38,7 @@ Cada cliente tiene un test que lee el código fuente y falla si reaparecen los p
 | Menú | `ComposerMenu` + `MenuOption` (en `components/`) | `kit::PopoverState` + `kit::popover_card` + `menu_card` + `menu_option` | cierre con clic fuera y Escape |
 | Burbujas del chat | `UserBubble`, `AgentBubble` | `kit::user_bubble`, `kit::agent_bubble` | texto o markdown, ancho máximo |
 | Barra de progreso | `ProgressBar` (`progressTrackColor`) | `kit::progress` (`progress_track_color`) | fracción, color, alto; pista translúcida que contrasta sobre `surface3` |
+| Placeholder traducido | `stringResource` (se recompone solo) | `kit::localized_input`, `kit::localized_textarea`, `kit::localize` / `localize_with` | clave de `tr()` (o texto calculado); `kit::relocalize_placeholders` los vuelve a traducir todos al cambiar de idioma, sin listas por pantalla |
 
 ## Grupo 4: etiquetas y piezas de dominio (Compose)
 

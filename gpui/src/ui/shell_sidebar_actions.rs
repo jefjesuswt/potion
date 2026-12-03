@@ -1,6 +1,8 @@
-use crate::state::app_state::AppRoute;
-use crate::ui::personas::PersonasHost;
-use crate::ui::settings::SettingsHost;
+//! ShellView side of the sidebar: its menus and `on_navigate`, the one place that says what entering
+//! each route prepares and loads.
+use crate::protocol::models::SessionSettings;
+use crate::state::app_state::{AppRoute, SettingsSection};
+
 use crate::ui::shell::ShellView;
 use crate::ui::sidebar::SidebarHost;
 use crate::ui::sidebar_state::SidebarUi;
@@ -11,6 +13,10 @@ impl SidebarHost for ShellView {
         &self.sidebar
     }
 
+    fn cards_to_confirm(&self, cx: &gpui_kit::App) -> usize {
+        self.board.read(cx).cards_to_confirm()
+    }
+
     fn on_toggle_persona_expanded(&mut self, persona_id: String, cx: &mut Context<Self>) {
         if !self.sidebar.expanded.remove(&persona_id) {
             self.sidebar.expanded.insert(persona_id);
@@ -18,13 +24,14 @@ impl SidebarHost for ShellView {
         cx.notify();
     }
 
-    fn on_open_permissions(&mut self, cx: &mut Context<Self>) {
-        self.state.route = AppRoute::Permissions;
+    fn on_navigate(&mut self, route: AppRoute, cx: &mut Context<Self>) {
+        self.enter_route(route, cx);
         cx.notify();
+        self.load_route_data(cx);
     }
 
-    fn on_open_settings_at(&mut self, section: crate::state::app_state::SettingsSection, window: &mut Window, cx: &mut Context<Self>) {
-        self.state.settings_section = section;
+    fn on_open_settings_at(&mut self, section: SettingsSection, window: &mut Window, cx: &mut Context<Self>) {
+        self.settings.update(cx, |s, _| s.section = section);
         SidebarHost::on_open_settings(self, window, cx);
     }
 
@@ -45,114 +52,76 @@ impl SidebarHost for ShellView {
     }
 
     fn on_edit_persona_from_sidebar(&mut self, persona_id: String, _window: &mut Window, cx: &mut Context<Self>) {
-        self.state.route = AppRoute::Personas;
-        self.on_edit_persona(persona_id, cx);
+        self.state.nav.navigate(AppRoute::Personas);
+        self.edit_persona(persona_id, cx);
     }
 
     fn on_new_persona_from_sidebar(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.sidebar.plus.close(cx);
-        self.state.route = AppRoute::Personas;
-        self.on_new_persona(window, cx);
-    }
-
-    fn on_new_loose_session(&mut self, cx: &mut Context<Self>) {
-        self.sidebar.plus.close(cx);
-        self.state.draft_project_dir = self.state.recent_folders().into_iter().next();
-        self.state.draft_settings = None;
-        let default_rt = self.state.loose.default_runtime();
-        self.state.route = AppRoute::NewLooseSession { runtime: default_rt };
-        cx.notify();
-        self.load_loose_runtimes(cx);
-    }
-
-    fn on_open_loose_sessions(&mut self, cx: &mut Context<Self>) {
-        self.state.route = AppRoute::LooseSessions;
-        cx.notify();
-        self.load_loose_runtimes(cx);
-        self.load_loose_sessions(cx);
-    }
-
-    fn on_open_board(&mut self, cx: &mut Context<Self>) {
-        self.state.route = AppRoute::Board;
-        cx.notify();
-        self.load_board(cx);
-    }
-
-    fn on_open_personas(&mut self, _window: &mut Window, cx: &mut Context<Self>) {
-        self.state.route = AppRoute::Personas;
-        cx.notify();
-    }
-
-    fn on_open_routines(&mut self, _window: &mut Window, cx: &mut Context<Self>) {
-        self.state.route = AppRoute::Routines;
-        cx.notify();
-        self.load_routines(cx);
-    }
-
-    fn on_open_artifacts(&mut self, cx: &mut Context<Self>) {
-        self.show_artifacts(cx);
+        self.state.nav.navigate(AppRoute::Personas);
+        self.new_persona(window, cx);
     }
 
     fn on_open_settings(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.state.settings_open = true;
-        self.settings_focus.focus(window, cx);
-        cx.notify();
-        self.load_user_profile(window, cx);
-        self.load_memory(cx);
-        SettingsHost::on_refresh_pairing(self, cx);
-        self.refresh_search_status(cx);
-    }
-
-    fn on_select_persona(&mut self, persona_id: String, cx: &mut Context<Self>) {
-        self.state.draft_project_dir = self.state.recent_folders().into_iter().next();
-        self.state.draft_settings = self
-            .state
-            .personas
-            .iter()
-            .find(|p| p.id == persona_id)
-            .map(|p| crate::protocol::models::SessionSettings {
-                model: p.model.clone(),
-                effort: p.effort,
-                permission_mode: p.permission_mode,
-            });
-        self.state.route = AppRoute::Chat {
-            session_id: None,
-            persona_id: Some(persona_id),
-        };
-        cx.notify();
-    }
-
-    fn on_select_session(&mut self, session_id: String, _window: &mut Window, cx: &mut Context<Self>) {
-        if self.state.active_session().map(|s| s.id.as_str()) != Some(session_id.as_str()) {
-            self.state.panel.changes = None;
-        }
-        self.state.route = AppRoute::Chat {
-            session_id: Some(session_id.clone()),
-            persona_id: None,
-        };
-        cx.notify();
-        self.load_history(session_id, cx);
-    }
-
-    fn on_new_debate(&mut self, cx: &mut Context<Self>) {
-        self.sidebar.plus.close(cx);
-        self.debate_draft.start_error = None;
-        self.state.route = AppRoute::Debate { debate_id: None };
-        cx.notify();
-    }
-
-    fn on_select_debate(&mut self, debate_id: String, cx: &mut Context<Self>) {
-        self.debate_draft.outcome_error = None;
-        if self.debate_draft.outcome_editor.as_ref().is_some_and(|e| e.debate_id != debate_id) {
-            self.debate_draft.outcome_editor = None;
-        }
-        self.state.route = AppRoute::Debate {
-            debate_id: Some(debate_id),
-        };
-        cx.notify();
+        self.open_settings(window, cx);
     }
 
     fn on_select_task(&mut self, session_id: String, task_id: String, cx: &mut Context<Self>) {
         self.open_task_output(session_id, task_id, cx);
+    }
+}
+
+impl ShellView {
+    /// What changes when the user goes to `route`: drafts, leftovers of the previous screen and menus.
+    fn enter_route(&mut self, route: AppRoute, cx: &mut Context<Self>) {
+        match route {
+            AppRoute::Chat { session_id: Some(id), .. } => {
+                if self.state.active_session().map(|s| s.id.as_str()) != Some(id.as_str()) {
+                    self.state.panel.changes = None;
+                }
+                self.state.nav.open_session(id);
+            }
+            AppRoute::Chat { session_id: None, persona_id: Some(persona_id) } => {
+                let dir = self.state.recent_folders().into_iter().next();
+                let settings = self.state.personas.iter().find(|p| p.id == persona_id).map(|p| SessionSettings {
+                    model: p.model.clone(),
+                    effort: p.effort,
+                    permission_mode: p.permission_mode,
+                });
+                self.state.nav.start_draft(AppRoute::Chat { session_id: None, persona_id: Some(persona_id) }, dir, settings);
+            }
+            AppRoute::NewLooseSession { runtime } => {
+                self.sidebar.plus.close(cx);
+                let dir = self.state.recent_folders().into_iter().next();
+                let runtime = runtime.or_else(|| self.default_loose_runtime(cx));
+                self.state.nav.start_draft(AppRoute::NewLooseSession { runtime }, dir, None);
+            }
+            AppRoute::Debate { debate_id: None } => {
+                self.sidebar.plus.close(cx);
+                self.debates.update(cx, |d, _| d.enter(None));
+                self.state.nav.navigate(route);
+            }
+            AppRoute::Debate { debate_id: Some(id) } => {
+                self.debates.update(cx, |d, _| d.enter(Some(&id)));
+                self.state.nav.navigate(AppRoute::Debate { debate_id: Some(id) });
+            }
+            other => self.state.nav.navigate(other),
+        }
+    }
+
+    /// What the current route asks of the hub when the user arrives.
+    fn load_route_data(&mut self, cx: &mut Context<Self>) {
+        match self.state.nav.route().clone() {
+            AppRoute::Chat { session_id: Some(id), .. } => self.load_history(id, cx),
+            AppRoute::NewLooseSession { .. } => self.loose.update(cx, |l, cx| l.load_runtimes(cx)),
+            AppRoute::LooseSessions => self.loose.update(cx, |l, cx| {
+                l.load_runtimes(cx);
+                l.load_sessions(cx);
+            }),
+            AppRoute::Board => self.board.update(cx, |b, cx| b.load(cx)),
+            AppRoute::Routines => self.routines.update(cx, |r, cx| r.load(cx)),
+            AppRoute::Artifacts => self.load_artifact_library(cx),
+            _ => {}
+        }
     }
 }

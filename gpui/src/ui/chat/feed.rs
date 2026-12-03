@@ -23,20 +23,13 @@ use gpui_kit::{
     SharedString, StatefulInteractiveElement, Styled,
 };
 
-pub trait ChatFeedHost: Sized + 'static {
+pub trait ChatFeedHost: crate::ui::permissions::PermissionReplyHost {
     fn chat_scroll(&self) -> &StickToBottom;
     fn on_chat_scroll_up(&mut self, cx: &mut Context<Self>);
     fn on_jump_to_latest(&mut self, cx: &mut Context<Self>);
     fn is_tool_expanded(&self, tool_use_id: &str) -> bool;
     fn on_toggle_tool(&mut self, tool_use_id: String, cx: &mut Context<Self>);
     fn on_interrupt_with_text(&mut self, text: String, cx: &mut Context<Self>);
-    fn on_respond_permission(
-        &mut self,
-        request_id: String,
-        decision: PermissionDecision,
-        remember: bool,
-        cx: &mut Context<Self>,
-    );
 }
 
 #[allow(clippy::too_many_arguments)]

@@ -2,7 +2,6 @@
 
 use crate::i18n::tr;
 use crate::protocol::routine::{RoutineRun, RoutineRunStatus, RoutineTrigger};
-use crate::state::app_state::AppState;
 use crate::theme::theme_colors;
 use crate::ui::kit::{card, pill, PillSize, Tone};
 use crate::ui::markdown::markdown;
@@ -20,8 +19,8 @@ fn tone(s: RoutineRunStatus) -> Tone {
     }
 }
 
-pub fn runs_section(routine_id: &str, routine_name: &str, runs: &[RoutineRun], state: &AppState, now: i64) -> impl IntoElement {
-    let c = theme_colors(state.dark_mode);
+pub fn runs_section(routine_id: &str, routine_name: &str, runs: &[RoutineRun], dark: bool, now: i64) -> impl IntoElement {
+    let c = theme_colors(dark);
     let rows = runs.iter().map(|run| {
         let trigger = match run.trigger {
             RoutineTrigger::Schedule => tr("scheduled"),

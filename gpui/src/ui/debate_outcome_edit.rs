@@ -5,7 +5,8 @@ use crate::protocol::debate::{
     RiskItem, RiskSeverity, RisksDraft,
 };
 use gpui_kit::component::input::{InputState, TextareaState};
-use gpui_kit::{App, AppContext, Entity, Window};
+use crate::ui::kit::{localized_input, localized_textarea};
+use gpui_kit::{App, Entity, Window};
 
 pub struct OutcomeEditorState {
     pub debate_id: String,
@@ -41,11 +42,9 @@ pub fn new_edit_input(
     cx: &mut App,
 ) -> Entity<InputState> {
     let val = value.to_string();
-    cx.new(|cx| {
-        let mut s = InputState::new(window, cx).placeholder(tr(placeholder));
-        s.set_value(val, window, cx);
-        s
-    })
+    let entity = localized_input(window, cx, placeholder);
+    entity.update(cx, |s, cx| s.set_value(val, window, cx));
+    entity
 }
 
 pub fn new_edit_area(
@@ -56,11 +55,9 @@ pub fn new_edit_area(
     cx: &mut App,
 ) -> Entity<TextareaState> {
     let val = value.to_string();
-    cx.new(|cx| {
-        let mut s = TextareaState::new(window, cx).placeholder(tr(placeholder)).rows(rows);
-        s.set_value(val, window, cx);
-        s
-    })
+    let entity = localized_textarea(window, cx, placeholder, rows);
+    entity.update(cx, |s, cx| s.set_value(val, window, cx));
+    entity
 }
 
 fn split_lines(raw: &str) -> Vec<String> {

@@ -1,6 +1,5 @@
 //! ShellView side of agent questions: load them, mark options, send all answers at once.
 use crate::protocol::questions::{QuestionSet, QuestionSetStatus, QuestionsAnswerPayload, QuestionsListPayload};
-use crate::state::app_state::AppRoute;
 use crate::ui::chat::questions::QuestionsHost;
 use crate::ui::shell::ShellView;
 use gpui_kit::component::notification::Notification;
@@ -16,7 +15,7 @@ impl ShellView {
             let payload = QuestionsListPayload { session_id, status };
             if let Ok(list) = client.call::<_, Vec<QuestionSet>>("questions.list", &payload).await {
                 let _ = this.update(cx, |v, cx| {
-                    v.state.questions.merge(list);
+                    std::rc::Rc::make_mut(&mut v.state.questions).merge(list);
                     cx.notify();
                 });
             }
@@ -28,7 +27,7 @@ impl ShellView {
 impl QuestionsHost for ShellView {
     fn on_pick_question_option(&mut self, set_id: String, question_id: String, option_id: String, cx: &mut Context<Self>) {
         let Some(q) = self.state.questions.get(&set_id).and_then(|s| s.questions.iter().find(|q| q.id == question_id)).cloned() else { return };
-        self.state.questions.toggle(&set_id, &q, &option_id);
+        std::rc::Rc::make_mut(&mut self.state.questions).toggle(&set_id, &q, &option_id);
         cx.notify();
     }
 
@@ -40,7 +39,7 @@ impl QuestionsHost for ShellView {
             let result = client.call::<_, QuestionSet>("questions.answer", &QuestionsAnswerPayload { set_id, answers }).await;
             let _ = this.update_in(cx, |v, window, cx| {
                 match result {
-                    Ok(done) => v.state.questions.upsert(done),
+                    Ok(done) => std::rc::Rc::make_mut(&mut v.state.questions).upsert(done),
                     Err(e) => window.push_notification(Notification::error(e.to_string()), cx),
                 }
                 cx.notify();
@@ -51,7 +50,7 @@ impl QuestionsHost for ShellView {
 
     fn on_open_questions(&mut self, set_id: String, window: &mut Window, cx: &mut Context<Self>) {
         let Some(session_id) = self.state.questions.get(&set_id).map(|s| s.session_id.clone()) else { return };
-        self.state.route = AppRoute::Chat { session_id: Some(session_id.clone()), persona_id: None };
+        self.state.nav.open_session(session_id.clone());
         let _ = window;
         cx.notify();
         self.load_history(session_id, cx);

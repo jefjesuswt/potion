@@ -6,7 +6,6 @@ use crate::protocol::persona::PersonaSummary;
 use crate::protocol::plan::PlanReview;
 use crate::protocol::terminal::{BackgroundTask, TaskStatus};
 use crate::protocol::workspace::{ChangedFile, WorkspaceChanges};
-use crate::state::app_state::AppRoute;
 use crate::state::panel_state::RightPanelTab;
 use crate::stores::InMemorySeqStore;
 use crate::ui::shell::ShellView;
@@ -53,10 +52,10 @@ fn agent_tab_summarises_the_session_and_opens_the_plan_in_the_panel(cx: &mut Tes
         gpui_kit::open_window(WindowOptions::default(), cx, move |window, cx| cx.new(|cx| ShellView::new(client, window, cx))).unwrap()
     });
     view.update(cx, |v, cx| {
-        v.state.personas = vec![persona()];
-        v.state.sessions = vec![session()];
-        v.state.route = AppRoute::Chat { session_id: Some("s-1".into()), persona_id: None };
-        v.state.plans.upsert(plan());
+        v.state.personas = vec![persona()].into();
+        v.state.sessions = vec![session()].into();
+        v.state.nav.open_session("s-1".into());
+        v.plan.update(cx, |p, cx| p.apply_changed(plan(), cx));
         v.state.panel.tab = RightPanelTab::Agent;
         v.state.panel.changes = Some(WorkspaceChanges {
             project_dir: "/home/user/potion".into(), is_git: true, branch: Some("feat/readme".into()),
@@ -78,9 +77,9 @@ fn agent_tab_summarises_the_session_and_opens_the_plan_in_the_panel(cx: &mut Tes
     })
     .unwrap();
     // `agent_plan_row` is a clickable row (not a Button), which the test support can't click.
-    view.update(cx, |v, cx| crate::ui::plan::PlanHost::on_open_plan(v, "plan-1".into(), cx));
-    view.read_with(cx, |v, _| {
-        assert_eq!(v.state.plans.open.as_ref().map(|d| d.plan_id.as_str()), Some("plan-1"));
+    view.update(cx, |v, cx| crate::ui::plan::PlanCardHost::on_open_plan(v, "plan-1".into(), cx));
+    view.read_with(cx, |v, cx| {
+        assert_eq!(v.plan.read(cx).state.open.as_ref().map(|d| d.plan_id.as_str()), Some("plan-1"));
         assert_eq!(v.state.panel.tab, RightPanelTab::Agent, "the plan opens in the panel, not in the centre");
     });
     cx.update_window(w, |_, win, cx| {
@@ -90,5 +89,5 @@ fn agent_tab_summarises_the_session_and_opens_the_plan_in_the_panel(cx: &mut Tes
         win.click("plan_back", cx);
     })
     .unwrap();
-    view.read_with(cx, |v, _| assert!(v.state.plans.open.is_none()));
+    view.read_with(cx, |v, cx| assert!(v.plan.read(cx).state.open.is_none()));
 }

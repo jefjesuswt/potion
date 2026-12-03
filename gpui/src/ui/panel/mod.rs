@@ -16,12 +16,12 @@ mod panel_test;
 
 use crate::state::panel_state::{PanelState, RightPanelTab};
 use agent::{render_agent_panel, AgentOverview};
-use crate::ui::plan::PlanHost;
+use crate::ui::plan::PlanCardHost;
 use crate::theme::theme_colors;
 use gpui_kit::{div, Context, IntoElement, ParentElement, Styled};
 
 pub trait PanelHost:
-    changes::ChangesHost + environment::EnvironmentHost + terminal::TerminalHost + PlanHost + browser::BrowserHost
+    changes::ChangesHost + environment::EnvironmentHost + terminal::TerminalHost + PlanCardHost + browser::BrowserHost
 {
     fn on_select_panel_tab(&mut self, tab: RightPanelTab, cx: &mut Context<Self>);
 }
@@ -31,6 +31,7 @@ pub fn render_right_panel<V: PanelHost>(
     host: &V,
     panel: &PanelState,
     agent: &AgentOverview,
+    plan_document: Option<gpui_kit::AnyElement>,
     session_dir: Option<&str>,
     dark: bool,
     cx: &mut Context<V>,
@@ -44,7 +45,7 @@ pub fn render_right_panel<V: PanelHost>(
         RightPanelTab::Terminal => {
             terminal::render_terminal_panel(host, panel, dark, cx).into_any_element()
         }
-        RightPanelTab::Agent => render_agent_panel(host, agent, dark, cx),
+        RightPanelTab::Agent => plan_document.unwrap_or_else(|| render_agent_panel(agent, dark, cx)),
         RightPanelTab::Browser => browser::render_browser_panel(host, &panel.browser, dark, cx).into_any_element(),
         RightPanelTab::Closed => div().into_any_element(),
     };

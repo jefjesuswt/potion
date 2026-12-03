@@ -296,7 +296,7 @@ fn shell_home_without_session_omits_persona_and_new_session_header(cx: &mut Test
     });
 
     view.update(cx, |v, cx| {
-        v.state.personas.push(crate::protocol::persona::PersonaSummary {
+        std::rc::Rc::make_mut(&mut v.state.personas).push(crate::protocol::persona::PersonaSummary {
             id: "kai".into(),
             name: "Kai".into(),
             role: "worker".into(),
@@ -321,10 +321,10 @@ fn shell_home_without_session_omits_persona_and_new_session_header(cx: &mut Test
 
     // Selecting a persona opens the chat header for that persona.
     view.update(cx, |v, cx| {
-        v.state.route = crate::state::app_state::AppRoute::Chat {
+        v.state.nav.navigate(crate::state::app_state::AppRoute::Chat {
             session_id: None,
             persona_id: Some("kai".into()),
-        };
+        });
         cx.notify();
     });
     cx.update_window(window, |_, win, cx| {
@@ -339,7 +339,7 @@ fn shell_home_without_session_omits_persona_and_new_session_header(cx: &mut Test
 fn shell_language_switch_updates_all_input_placeholders(cx: &mut TestAppContext) {
     use crate::i18n::Lang;
     use crate::protocol::questions::{Question, QuestionSet, QuestionSetStatus, QuestionSource};
-    use crate::ui::settings::SettingsHost;
+    use crate::ui::settings::AppearanceHost;
 
     let c = client(FakeHubSocket::new(FakeMode::Connected), false);
     cx.update(gpui_kit::init);
@@ -352,7 +352,7 @@ fn shell_language_switch_updates_all_input_placeholders(cx: &mut TestAppContext)
 
     // Seed a pending question so QuestionInputs creates a note input too.
     view.update(cx, |v, cx| {
-        v.state.questions.upsert(QuestionSet {
+        std::rc::Rc::make_mut(&mut v.state.questions).upsert(QuestionSet {
             id: "qs-1".into(),
             session_id: "s-1".into(),
             persona_id: "kai".into(),
@@ -383,28 +383,29 @@ fn shell_language_switch_updates_all_input_placeholders(cx: &mut TestAppContext)
         win.render_frame(cx);
         view.read_with(cx, |v, cx| {
             assert_eq!(v.sidebar.search.read(cx).presentation().placeholder().as_ref(), "Search");
-            assert_eq!(v.phase4_inputs.user_profile.read(cx).presentation().placeholder().as_ref(), "I am…, I prefer…, I usually…");
+            assert_eq!(v.settings.read(cx).knowledge_inputs.user_profile.read(cx).presentation().placeholder().as_ref(), "I am…, I prefer…, I usually…");
             assert_eq!(v.composer.input.read(cx).presentation().placeholder().as_ref(), "Message… (@ file, / command)");
-            assert_eq!(v.debate_draft.topic_input.read(cx).presentation().placeholder().as_ref(), "Debate topic…");
-            assert_eq!(v.board_inputs.title.read(cx).presentation().placeholder().as_ref(), "Card title…");
-            assert_eq!(v.plan_inputs.comment.read(cx).presentation().placeholder().as_ref(), "Comment on this block…");
+            assert_eq!(v.debates.read(cx).draft.topic_input.read(cx).presentation().placeholder().as_ref(), "Debate topic…");
+            assert_eq!(v.board.read(cx).inputs.title.read(cx).presentation().placeholder().as_ref(), "Card title…");
+            assert_eq!(v.plan.read(cx).inputs.comment.read(cx).presentation().placeholder().as_ref(), "Comment on this block…");
             assert_eq!(v.browser_ui.url.read(cx).presentation().placeholder().as_ref(), "Address or search");
             assert_eq!(v.question_inputs.note("qs-1", "q-1").unwrap().read(cx).presentation().placeholder().as_ref(), "Your answer");
         });
 
-        view.update(cx, |v, cx| v.on_set_language(Lang::Es, win, cx));
+        let settings = view.read(cx).settings.clone();
+        settings.update(cx, |s, cx| s.on_set_language(Lang::Es, win, cx));
         view.read_with(cx, |v, cx| {
             assert_eq!(v.sidebar.search.read(cx).presentation().placeholder().as_ref(), "Buscar");
-            assert_eq!(v.phase4_inputs.user_profile.read(cx).presentation().placeholder().as_ref(), "Soy…, prefiero…, suelo…");
+            assert_eq!(v.settings.read(cx).knowledge_inputs.user_profile.read(cx).presentation().placeholder().as_ref(), "Soy…, prefiero…, suelo…");
             assert_eq!(v.composer.input.read(cx).presentation().placeholder().as_ref(), "Escribe un mensaje… (@ archivo, / comando)");
-            assert_eq!(v.debate_draft.topic_input.read(cx).presentation().placeholder().as_ref(), "Tema del debate…");
-            assert_eq!(v.board_inputs.title.read(cx).presentation().placeholder().as_ref(), "Título de la tarjeta…");
-            assert_eq!(v.plan_inputs.comment.read(cx).presentation().placeholder().as_ref(), "Comenta este bloque…");
+            assert_eq!(v.debates.read(cx).draft.topic_input.read(cx).presentation().placeholder().as_ref(), "Tema del debate…");
+            assert_eq!(v.board.read(cx).inputs.title.read(cx).presentation().placeholder().as_ref(), "Título de la tarjeta…");
+            assert_eq!(v.plan.read(cx).inputs.comment.read(cx).presentation().placeholder().as_ref(), "Comenta este bloque…");
             assert_eq!(v.browser_ui.url.read(cx).presentation().placeholder().as_ref(), "Dirección o búsqueda");
             assert_eq!(v.question_inputs.note("qs-1", "q-1").unwrap().read(cx).presentation().placeholder().as_ref(), "Tu respuesta");
         });
 
-        view.update(cx, |v, cx| v.on_set_language(Lang::En, win, cx));
+        settings.update(cx, |s, cx| s.on_set_language(Lang::En, win, cx));
         view.read_with(cx, |v, cx| {
             assert_eq!(v.sidebar.search.read(cx).presentation().placeholder().as_ref(), "Search");
             assert_eq!(v.composer.input.read(cx).presentation().placeholder().as_ref(), "Message… (@ file, / command)");
@@ -512,7 +513,7 @@ async fn pairing_pin_refreshes_on_reconnect_and_on_expiry(cx: &mut TestAppContex
     .unwrap();
     let v_obs = view.clone();
     cx.wait_for(window, Duration::from_secs(2), move |_, cx| {
-        v_obs.read(cx).state.phase4.pairing_info.as_ref().map(|p| p.pin.as_str()) == Some("000001")
+        v_obs.read(cx).settings.read(cx).pairing.info.as_ref().map(|p| p.pin.as_str()) == Some("000001")
     })
     .await;
 
@@ -524,7 +525,7 @@ async fn pairing_pin_refreshes_on_reconnect_and_on_expiry(cx: &mut TestAppContex
     wait_for_state(cx, window, &client, |s| matches!(s, ConnectionState::Connected { .. })).await;
     let v_obs2 = view.clone();
     cx.wait_for(window, Duration::from_secs(2), move |_, cx| {
-        v_obs2.read(cx).state.phase4.pairing_info.as_ref().map(|p| p.pin.as_str()) == Some("000002")
+        v_obs2.read(cx).settings.read(cx).pairing.info.as_ref().map(|p| p.pin.as_str()) == Some("000002")
     })
     .await;
 
@@ -532,7 +533,7 @@ async fn pairing_pin_refreshes_on_reconnect_and_on_expiry(cx: &mut TestAppContex
     cx.background_executor.advance_clock(Duration::from_millis(100));
     let v_obs3 = view.clone();
     cx.wait_for(window, Duration::from_secs(2), move |_, cx| {
-        v_obs3.read(cx).state.phase4.pairing_info.as_ref().map(|p| p.pin.as_str()) == Some("000003")
+        v_obs3.read(cx).settings.read(cx).pairing.info.as_ref().map(|p| p.pin.as_str()) == Some("000003")
     })
     .await;
 }
@@ -668,7 +669,6 @@ async fn queued_session_shows_bubble_header_sidebar_and_idle_mascot(cx: &mut Tes
     use crate::protocol::models::{PermissionMode, SessionState, SessionSummary};
     use crate::protocol::persona::PersonaSummary;
     use crate::protocol::session::{SessionEvent, SessionEventEnvelope, UserMessageMode};
-    use crate::state::app_state::AppRoute;
     use crate::ui::mascot::MascotState;
 
     let socket = FakeHubSocket::new(FakeMode::Connected);
@@ -696,7 +696,7 @@ async fn queued_session_shows_bubble_header_sidebar_and_idle_mascot(cx: &mut Tes
             id: "kai".into(), name: "Kai".into(), role: "worker".into(), model: "sonnet".into(),
             color: None, shape: None, effort: None, permission_mode: PermissionMode::Default,
             runtime: "claude".into(), memory_chars: None,
-        }];
+        }].into();
         v.state.set_sessions(vec![SessionSummary {
             id: "s-q".into(), persona_id: "kai".into(), kind: None, runtime: None,
             project_dir: "/tmp/p".into(), title: "Kai · queued task".into(),
@@ -708,7 +708,7 @@ async fn queued_session_shows_bubble_header_sidebar_and_idle_mascot(cx: &mut Tes
             seq: Some(1), session_id: "s-q".into(), ts: 1,
             event: SessionEvent::UserMessage { text: "Wait for a slot".into(), mode: UserMessageMode::Queue },
         }]);
-        v.state.route = AppRoute::Chat { session_id: Some("s-q".into()), persona_id: None };
+        v.state.nav.open_session("s-q".into());
         v.sidebar.expanded.insert("kai".into());
         cx.notify();
     });
@@ -739,4 +739,52 @@ async fn queued_session_shows_bubble_header_sidebar_and_idle_mascot(cx: &mut Tes
         let act = v.state.session_activity(s, 10_000);
         assert_eq!(MascotState::from_activity(act), MascotState::Idle);
     });
+}
+
+/// The Board is its own entity inside the shell: its tagged elements still show up and its clicks reach it.
+#[gpui_kit::test]
+fn shell_hosts_the_board_entity_with_its_tags_and_handlers(cx: &mut TestAppContext) {
+    use crate::state::app_state::AppRoute;
+    use crate::state::board_state::BoardFilter;
+    let c = client(FakeHubSocket::new(FakeMode::Connected), false);
+    cx.update(gpui_kit::init);
+    let (window, view) = cx.update(|cx| {
+        gpui_kit::open_window(WindowOptions::default(), cx, move |window, cx| cx.new(|cx| ShellView::new(c, window, cx)))
+            .expect("open shell test window")
+    });
+    view.update(cx, |v, cx| {
+        v.state.nav.navigate(AppRoute::Board);
+        cx.notify();
+    });
+    cx.update_window(window, |_, win, cx| {
+        win.render_frame(cx);
+        assert!(win.try_find("refresh_board_btn").is_some());
+        win.click("board_filter_blocked", cx);
+    })
+    .unwrap();
+    view.read_with(cx, |v, cx| assert_eq!(v.board.read(cx).state.filter, BoardFilter::Blocked));
+
+    // Routines too: the shell lays out the entity, the page's own button answers.
+    view.update(cx, |v, cx| {
+        v.state.nav.navigate(AppRoute::Routines);
+        cx.notify();
+    });
+    cx.update_window(window, |_, win, cx| {
+        win.render_frame(cx);
+        win.click("routine_new", cx);
+    })
+    .unwrap();
+    view.read_with(cx, |v, cx| assert!(v.routines.read(cx).state.editing.is_some(), "New routine opens the editor"));
+
+    // Personas: the page's «+» opens a new persona in the entity's editor.
+    view.update(cx, |v, cx| {
+        v.state.nav.navigate(AppRoute::Personas);
+        cx.notify();
+    });
+    cx.update_window(window, |_, win, cx| {
+        win.render_frame(cx);
+        win.click("persona_new", cx);
+    })
+    .unwrap();
+    view.read_with(cx, |v, cx| assert!(v.personas.read(cx).editor.creating, "«+» starts a new persona"));
 }

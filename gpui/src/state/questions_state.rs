@@ -4,7 +4,7 @@ use crate::protocol::questions::{
 };
 use std::collections::{BTreeMap, HashMap};
 
-#[derive(Debug, Default)]
+#[derive(Debug, Default, Clone)]
 pub struct QuestionsState {
     /// Newest first.
     pub sets: Vec<QuestionSet>,

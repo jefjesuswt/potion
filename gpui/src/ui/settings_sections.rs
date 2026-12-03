@@ -1,7 +1,8 @@
 //! Content of each settings section (Compose `SettingsSections.kt`). Rows that the hub can't change
 //! from the app yet show their value or a "Soon" tag, like in Compose.
 use crate::i18n::{lang, tr, Lang};
-use crate::state::app_state::{AppState, SettingsSection};
+use crate::state::app_state::SettingsSection;
+use crate::ui::settings::SettingsPage;
 use crate::theme::pref::ThemePref;
 use crate::theme::theme_colors;
 use crate::theme::PotionColors;
@@ -38,7 +39,7 @@ fn choices<V: SettingsHost, const N: usize>(
     Some(row.into_any_element())
 }
 
-pub fn render_section<V: SettingsHost>(host: &V, state: &AppState, section: SettingsSection, cx: &mut Context<V>) -> Vec<AnyElement> {
+pub fn render_section<V: SettingsHost>(host: &V, state: &SettingsPage, section: SettingsSection, cx: &mut Context<V>) -> Vec<AnyElement> {
     let dark = state.dark_mode;
     let c = theme_colors(dark);
     match section {
@@ -74,7 +75,7 @@ pub fn render_section<V: SettingsHost>(host: &V, state: &AppState, section: Sett
         }
         SettingsSection::Providers => {
             let mut runtimes: Vec<(String, usize)> = Vec::new();
-            for m in &state.models {
+            for m in state.models.iter() {
                 match runtimes.iter_mut().find(|(r, _)| *r == m.runtime) {
                     Some((_, n)) => *n += 1,
                     None => runtimes.push((m.runtime.clone(), 1)),

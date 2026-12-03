@@ -1,7 +1,7 @@
 //! Settings modal overlay: centered card over a 50% black backdrop, closed with ✕, Esc or backdrop click.
 use crate::i18n::tr;
 use gpui_kit::component::label::Label;
-use crate::state::app_state::AppState;
+use crate::ui::settings::SettingsPage;
 use crate::theme::theme_colors;
 use crate::ui::kit::{icon_button, IconFill};
 use crate::ui::settings::{render_settings_content, render_settings_nav, SettingsHost};
@@ -12,7 +12,7 @@ use gpui_kit::{
 
 pub fn render_settings_modal<V: SettingsHost>(
     host: &V,
-    state: &AppState,
+    state: &SettingsPage,
     focus: &FocusHandle,
     cx: &mut Context<V>,
 ) -> impl IntoElement {

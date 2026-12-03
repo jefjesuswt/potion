@@ -1,10 +1,13 @@
 use super::memory::MemoryHost;
-use super::phase4_inputs::Phase4Inputs;
-use super::settings::{render_settings_area, SettingsHost};
+use super::inputs::{KnowledgeInputs, PairingInputs};
+use super::settings_harness_test::SettingsData;
+use super::settings::{render_settings_area, AppearanceHost, SettingsHost};
+use super::settings_knowledge::KnowledgeHost;
+use super::settings_pairing::PairingHost;
+use super::settings_services::LocalServicesHost;
 use crate::client::ConnectionState;
 use crate::i18n::Lang;
 use crate::protocol::memory::MemoryProposalDecision;
-use crate::protocol::models::PermissionDecision;
 use crate::protocol::search::{SearchControlAction, SearchServiceState, SearchStatus};
 use crate::state::app_state::{AppState, SettingsSection};
 use crate::state::services_state::HubOp;
@@ -16,8 +19,9 @@ use gpui_kit::{
 };
 
 struct ServicesHarness {
-    app: AppState,
-    inputs: Phase4Inputs,
+    app: SettingsData,
+    inputs: KnowledgeInputs,
+    pairing: PairingInputs,
     hub_actions: Vec<&'static str>,
     search_actions: Vec<SearchControlAction>,
 }
@@ -27,24 +31,41 @@ impl MemoryHost for ServicesHarness {
     fn on_resolve_proposal(&mut self, _: String, _: MemoryProposalDecision, _: &mut Context<Self>) {}
 }
 
-impl SettingsHost for ServicesHarness {
-    fn settings_inputs(&self) -> &Phase4Inputs {
-        &self.inputs
-    }
+impl AppearanceHost for ServicesHarness {
     fn on_set_theme(&mut self, _: ThemePref, _: &mut Context<Self>) {}
     fn on_set_language(&mut self, _: Lang, _: &mut Window, _: &mut Context<Self>) {}
+}
+
+impl SettingsHost for ServicesHarness {
     fn on_select_settings_section(&mut self, section: SettingsSection, cx: &mut Context<Self>) {
-        self.app.settings_section = section;
+        self.app.section = section;
         cx.notify();
     }
     fn on_close_settings(&mut self, _: &mut Context<Self>) {}
     fn on_edit_persona_page(&mut self, _: String, _: &mut Context<Self>) {}
+}
+
+impl KnowledgeHost for ServicesHarness {
+    fn knowledge_inputs(&self) -> &KnowledgeInputs {
+        &self.inputs
+    }
     fn on_save_user(&mut self, _: &mut Window, _: &mut Context<Self>) {}
     fn on_toggle_persona_memory(&mut self, _: String, _: &mut Window, _: &mut Context<Self>) {}
     fn on_save_persona_memory(&mut self, _: String, _: &mut Window, _: &mut Context<Self>) {}
+}
+
+impl PairingHost for ServicesHarness {
+    fn pairing_inputs(&self) -> &PairingInputs {
+        &self.pairing
+    }
+    fn pairing_token(&self) -> Option<String> {
+        Some("tok_test_1234567890".into())
+    }
     fn on_refresh_pairing(&mut self, _: &mut Context<Self>) {}
     fn on_pair(&mut self, _: &mut Window, _: &mut Context<Self>) {}
-    fn on_respond_permission(&mut self, _: String, _: PermissionDecision, _: &mut Context<Self>) {}
+}
+
+impl LocalServicesHost for ServicesHarness {
     fn on_start_hub(&mut self, _: &mut Context<Self>) {
         self.hub_actions.push("start");
     }
@@ -57,29 +78,27 @@ impl SettingsHost for ServicesHarness {
     fn on_control_search(&mut self, action: SearchControlAction, _: &mut Context<Self>) {
         self.search_actions.push(action);
     }
-    fn pairing_token(&self) -> Option<String> {
-        Some("tok_test_1234567890".into())
-    }
 }
 
 impl Render for ServicesHarness {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        render_settings_area(self, &self.app, cx)
+        render_settings_area(self, &self.app.page(), cx).into_any_element()
     }
 }
 
 fn open_hub_settings(
     cx: &mut TestAppContext,
-    init_fn: impl FnOnce(&mut AppState),
+    init_fn: impl FnOnce(&mut SettingsData),
 ) -> (AnyWindowHandle, Entity<ServicesHarness>) {
     cx.update(gpui_kit::init);
     let mut app = AppState::new(ConnectionState::Connected {
         hub_version: "0.11.0".into(),
         potion_version: None,
     });
-    app.settings_section = SettingsSection::Hub;
     app.services.endpoint_url = Some("ws://127.0.0.1:7317/ws".into());
     app.services.hub_command = Some("bun /path/to/potion/hub/src/main.ts".into());
+    let mut app = SettingsData::from(app);
+    app.section = SettingsSection::Hub;
     init_fn(&mut app);
     cx.update(|cx| {
         let opts = WindowOptions {
@@ -91,10 +110,12 @@ fn open_hub_settings(
         };
         gpui_kit::open_window(opts, cx, move |window, cx| {
             cx.new(|cx| {
-                let inputs = Phase4Inputs::new(window, cx);
+                let inputs = KnowledgeInputs::new(window, cx);
+                let pairing = PairingInputs::new(window, cx);
                 ServicesHarness {
                     app,
                     inputs,
+                    pairing,
                     hub_actions: Vec::new(),
                     search_actions: Vec::new(),
                 }
@@ -306,7 +327,7 @@ fn hub_row_shows_potion_version_with_protocol_tooltip(cx: &mut TestAppContext) {
         };
         app.services.endpoint_url = Some("ws://127.0.0.1:7418/ws".into());
         app.services.search = Some(search_status(SearchServiceState::Running));
-        let (text, tip) = super::settings_services::hub_meta(app);
+        let (text, tip) = super::settings_services::hub_meta(&app.page());
         assert_eq!(text.as_deref(), Some("Potion 0.1.0 · :7418"));
         assert_eq!(tip.as_deref(), Some("Protocol v0.26.0"));
     });
@@ -338,7 +359,7 @@ fn pairing_places_qr_left_details_right_and_manual_form_below(cx: &mut TestAppCo
     assert!(pairing_needs_refresh(Some(&info), info.expires_at));
 
     let (w, _) = open_hub_settings(cx, |app| {
-        app.phase4.pairing_info = Some(info);
+        app.pairing.info = Some(info);
     });
 
     cx.update_window(w, |_, win, cx| {

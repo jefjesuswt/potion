@@ -5,16 +5,20 @@ use crate::protocol::models::NoticeLevel;
 use crate::protocol::requests::SessionsListPayload;
 use crate::state::app_state::AppState;
 use crate::state::services_state::HubOp;
-use crate::ui::board::inputs::BoardInputs;
+use crate::client::board_api::HubBoardApi;
+use crate::ui::board::view::BoardView;
+use crate::ui::sessions::loose_view::LooseSessionsView;
 use crate::ui::chat::composer::ComposerState;
 use crate::ui::chat::stick_to_bottom::StickToBottom;
-use crate::ui::debates::DebateDraftState;
-use crate::ui::phase4_inputs::Phase4Inputs;
-use crate::ui::plan::PlanInputs;
+use crate::ui::debates_view::DebatesView;
+use crate::ui::settings_view::SettingsView;
+use crate::ui::personas_view::PersonasView;
+use crate::ui::routines_view::RoutinesView;
+use crate::ui::plan::view::PlanView;
 use crate::ui::sidebar_state::SidebarUi;
 use gpui_kit::component::notification::Notification;
 use gpui_kit::component::WindowExt;
-use gpui_kit::{Context, FocusHandle, Subscription, Window};
+use gpui_kit::{AppContext, Context, Entity, FocusHandle, Subscription, Window};
 use std::sync::Arc;
 
 /// Main application view (Phase 2): resizable 3-pane layout + connection status & presence.
@@ -23,20 +27,33 @@ pub struct ShellView {
     pub state: AppState,
     pub composer: ComposerState,
     pub chat_scroll: StickToBottom,
-    pub debate_draft: DebateDraftState,
-    pub board_inputs: BoardInputs,
-    pub phase4_inputs: Phase4Inputs,
-    pub plan_inputs: PlanInputs,
+    /// The Debates feature: the new-debate form, steering and the outcome editor.
+    pub debates: Entity<DebatesView>,
+    /// The Board feature: owns its cards, inputs and handlers.
+    pub board: Entity<BoardView>,
+    /// Loose sessions (no persona): list, read-only history and runtimes.
+    pub loose: Entity<LooseSessionsView>,
+    /// The Personas page: the persona editor and its evals.
+    pub personas: Entity<PersonasView>,
+    /// The Routines feature: owns its routines, editor inputs and handlers.
+    pub routines: Entity<RoutinesView>,
+    /// The Settings overlay: Knowledge, pairing and appearance.
+    pub settings: Entity<SettingsView>,
+    /// Plan review: the plans, the open document and its inputs.
+    pub plan: Entity<PlanView>,
     pub sidebar: SidebarUi,
     pub terminal_focus: FocusHandle,
-    pub settings_focus: FocusHandle,
     pub question_inputs: crate::ui::chat::question_inputs::QuestionInputs,
     pub expanded_tools: std::collections::HashSet<String>,
     pub browser_ui: crate::ui::shell_browser_actions::BrowserUi,
-    pub(crate) pairing_timer: Option<gpui_kit::Task<()>>,
     last_lang: crate::i18n::Lang,
     _activation_sub: Subscription,
     _appearance_sub: Subscription,
+    _board_sub: Subscription,
+    _settings_sub: Subscription,
+    _personas_sub: Subscription,
+    _loose_sub: Subscription,
+    _debates_sub: Subscription,
 }
 
 impl ShellView {
@@ -65,8 +82,7 @@ impl ShellView {
                         view.state.services.search = None;
                         view.state.services.search_busy = false;
                         // Never keep a PIN from a previous hub instance across disconnects/restarts.
-                        view.state.phase4.pairing_info = None;
-                        view.pairing_timer = None;
+                        view.settings.update(cx, |s, _| s.forget_pairing());
                         if is_disconnected && view.state.services.hub_op == Some(HubOp::Stopping) {
                             view.state.services.hub_op = None;
                         }
@@ -86,8 +102,8 @@ impl ShellView {
                 let res = this.update_in(cx, |view, window, cx| {
                     // A new artifact version also needs a new preview in the gallery.
                     let new_artifact = matches!(msg, crate::protocol::HubMessage::ArtifactChanged(_));
+                    view.fan_out_to_features(&msg, cx);
                     let eff = view.state.apply_hub_message(msg);
-                    view.load_missing_plan_texts(cx);
                     if new_artifact {
                         view.load_thumbnails(cx);
                     }
@@ -130,10 +146,25 @@ impl ShellView {
         .detach();
 
         let composer = ComposerState::new(window, cx);
-        let debate_draft = DebateDraftState::new(window, cx);
-        let board_inputs = BoardInputs::new(window, cx);
-        let phase4_inputs = Phase4Inputs::new(window, cx);
-        let plan_inputs = PlanInputs::new(window, cx);
+        let debates_api = std::rc::Rc::new(crate::client::debates_api::HubDebatesApi(Arc::clone(&client)));
+        let debates = cx.new(|cx| DebatesView::new(debates_api, window, cx));
+        let debates_sub = cx.subscribe(&debates, |v, _, event, cx| v.on_debate_event(event, cx));
+        let board_api = std::rc::Rc::new(HubBoardApi(Arc::clone(&client)));
+        let board = cx.new(|cx| BoardView::new(board_api, window, cx));
+        let routines_api = std::rc::Rc::new(crate::client::routines_api::HubRoutinesApi(Arc::clone(&client)));
+        let routines = cx.new(|cx| RoutinesView::new(routines_api, window, cx));
+        let loose_api = std::rc::Rc::new(crate::client::loose_api::HubLooseApi(Arc::clone(&client)));
+        let loose = cx.new(|_| LooseSessionsView::new(loose_api));
+        let loose_sub = cx.subscribe(&loose, |v, _, event, cx| v.on_loose_event(event, cx));
+        let persona_api = std::rc::Rc::new(crate::client::persona_api::HubPersonaApi(Arc::clone(&client)));
+        let personas = cx.new(|cx| PersonasView::new(persona_api.clone(), window, cx));
+        let personas_sub = cx.subscribe(&personas, |v, _, event, cx| v.on_persona_event(event, cx));
+        let settings_api = std::rc::Rc::new(crate::client::settings_api::HubSettingsApi(Arc::clone(&client)));
+        let settings = cx.new(|cx| SettingsView::new(settings_api, persona_api, window, cx));
+        let settings_sub = cx.subscribe(&settings, |v, _, event, cx| v.on_settings_event(event, cx));
+        let board_sub = cx.subscribe(&board, |v, _, event, cx| v.on_board_event(event, cx));
+        let plan_api = std::rc::Rc::new(crate::client::plan_api::HubPlanApi(Arc::clone(&client)));
+        let plan = cx.new(|cx| PlanView::new(plan_api, window, cx));
         // "System" theme: follow the OS while the app runs.
         let appearance_sub = cx.observe_window_appearance(window, |v, window, cx| {
             let dark = crate::theme::pref::current().is_dark(window.appearance());
@@ -148,20 +179,26 @@ impl ShellView {
             state: AppState::new(initial.clone()),
             composer,
             chat_scroll: StickToBottom::default(),
-            debate_draft,
-            board_inputs,
-            phase4_inputs,
-            plan_inputs,
+            debates,
+            board,
+            loose,
+            personas,
+            routines,
+            settings,
+            plan,
             sidebar: SidebarUi::new(window, cx),
             terminal_focus: cx.focus_handle(),
-            settings_focus: cx.focus_handle(),
             question_inputs: Default::default(),
             expanded_tools: Default::default(),
             browser_ui: crate::ui::shell_browser_actions::BrowserUi::new(window, cx),
-            pairing_timer: None,
             last_lang: crate::i18n::lang(),
             _activation_sub: activation_sub,
             _appearance_sub: appearance_sub,
+            _board_sub: board_sub,
+            _settings_sub: settings_sub,
+            _personas_sub: personas_sub,
+            _loose_sub: loose_sub,
+            _debates_sub: debates_sub,
         };
         view.state.services.endpoint_url = view.client.current_endpoint().map(|e| e.url);
         view.state.dark_mode = crate::theme::pref::current().is_dark(window.appearance());
@@ -178,14 +215,7 @@ impl ShellView {
             return;
         }
         self.last_lang = current;
-        self.sidebar.refresh_placeholders(window, cx);
-        self.composer.refresh_placeholders(window, cx);
-        self.debate_draft.refresh_placeholders(window, cx);
-        self.board_inputs.refresh_placeholders(window, cx);
-        self.phase4_inputs.refresh_placeholders(window, cx);
-        self.plan_inputs.refresh_placeholders(window, cx);
-        self.question_inputs.refresh_placeholders(window, cx);
-        self.browser_ui.refresh_placeholders(window, cx);
+        crate::ui::kit::relocalize_placeholders(window, cx);
     }
 
     pub fn configure_local_services(

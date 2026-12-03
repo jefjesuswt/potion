@@ -1,5 +1,4 @@
 use crate::i18n::tr;
-use crate::protocol::board::CardStatus;
 use crate::state::app_state::{AppRoute, AppState, SettingsSection};
 use crate::theme::theme_colors;
 use crate::ui::icons::icon;
@@ -40,9 +39,9 @@ pub fn nav_item_ids() -> Vec<&'static str> {
 
 /// Sidebar footer: the "Menu" row itself expands upward as a list (same width, background and radius,
 /// no shadow or gap between the options and the trigger row).
-pub fn nav_footer<V: SidebarHost>(state: &AppState, ui: &SidebarUi, cx: &mut Context<V>) -> impl IntoElement {
+pub fn nav_footer<V: SidebarHost>(state: &AppState, ui: &SidebarUi, to_confirm: usize, cx: &mut Context<V>) -> impl IntoElement {
     let c = theme_colors(state.dark_mode);
-    let current = match state.route {
+    let current = match *state.nav.route() {
         AppRoute::LooseSessions | AppRoute::LooseSessionRead => Some(Nav::Sessions),
         AppRoute::Board => Some(Nav::Board),
         AppRoute::Permissions => Some(Nav::Permissions),
@@ -50,7 +49,6 @@ pub fn nav_footer<V: SidebarHost>(state: &AppState, ui: &SidebarUi, cx: &mut Con
         AppRoute::Artifacts | AppRoute::ArtifactView { .. } => Some(Nav::Artifacts),
         _ => None,
     };
-    let to_confirm = state.board.cards.iter().filter(|card| card.status == CardStatus::Verified).count();
     let waiting = state.permissions.len() + state.questions.pending().count();
     let badge = |nav: Nav| match nav {
         Nav::Board if to_confirm > 0 => Some(pill(format!("{to_confirm} {}", tr("to confirm")), Tone::Ok, PillSize::Small, c)),
@@ -86,11 +84,11 @@ pub fn nav_footer<V: SidebarHost>(state: &AppState, ui: &SidebarUi, cx: &mut Con
                         .on_click(cx.listener(move |view, _, window, cx| {
                             view.on_close_nav_menu(None, cx);
                             match nav {
-                                Nav::Sessions => view.on_open_loose_sessions(cx),
-                                Nav::Board => view.on_open_board(cx),
-                                Nav::Permissions => view.on_open_permissions(cx),
-                                Nav::Routines => view.on_open_routines(window, cx),
-                                Nav::Artifacts => view.on_open_artifacts(cx),
+                                Nav::Sessions => view.on_navigate(AppRoute::LooseSessions, cx),
+                                Nav::Board => view.on_navigate(AppRoute::Board, cx),
+                                Nav::Permissions => view.on_navigate(AppRoute::Permissions, cx),
+                                Nav::Routines => view.on_navigate(AppRoute::Routines, cx),
+                                Nav::Artifacts => view.on_navigate(AppRoute::Artifacts, cx),
                                 Nav::Settings => view.on_open_settings_at(SettingsSection::General, window, cx),
                             }
                         }))

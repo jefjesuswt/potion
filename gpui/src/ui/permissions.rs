@@ -6,7 +6,6 @@ use crate::state::app_state::AppState;
 use crate::theme::theme_colors;
 use crate::ui::chat::model_labels::mode_label;
 use crate::ui::kit::{empty_hint, page, page_header, page_scroll, page_section, pill_button, setting_row, soon_tag, PillVariant};
-use crate::ui::settings::SettingsHost;
 use crate::ui::sidebar_state::role_label;
 use gpui_kit::component::label::Label;
 use gpui_kit::{
@@ -14,7 +13,13 @@ use gpui_kit::{
     Styled,
 };
 
-pub fn render_permissions_area<V: SettingsHost + crate::ui::chat::questions::QuestionsHost>(state: &AppState, cx: &mut Context<V>) -> impl IntoElement {
+/// Answers a pending permission, from the chat card or the Permissions page.
+pub trait PermissionReplyHost: Sized + 'static {
+    /// `remember` keeps the rule for the rest of the session.
+    fn on_respond_permission(&mut self, request_id: String, decision: PermissionDecision, remember: bool, cx: &mut Context<Self>);
+}
+
+pub fn render_permissions_area<V: PermissionReplyHost + crate::ui::chat::questions::QuestionsHost>(state: &AppState, cx: &mut Context<V>) -> impl IntoElement {
     let dark = state.dark_mode;
     let c = theme_colors(dark);
     let waiting: Vec<AnyElement> = if state.permissions.is_empty() {
@@ -48,7 +53,7 @@ pub fn render_permissions_area<V: SettingsHost + crate::ui::chat::questions::Que
         )
 }
 
-fn permission_row<V: SettingsHost>(permission: &PermissionRequest, state: &AppState, cx: &mut Context<V>) -> impl IntoElement + use<V> {
+fn permission_row<V: PermissionReplyHost>(permission: &PermissionRequest, state: &AppState, cx: &mut Context<V>) -> impl IntoElement + use<V> {
     let c = theme_colors(state.dark_mode);
     let allow_id = permission.request_id.clone();
     let deny_id = permission.request_id.clone();
@@ -67,13 +72,13 @@ fn permission_row<V: SettingsHost>(permission: &PermissionRequest, state: &AppSt
                 .gap(px(6.0))
                 .child(
                     pill_button(SharedString::from(format!("settings_allow_{allow_id}")), tr("Allow"), PillVariant::Primary)
-                        .on_click(cx.listener(move |v, _, _, cx| v.on_respond_permission(allow_id.clone(), PermissionDecision::Allow, cx))),
+                        .on_click(cx.listener(move |v, _, _, cx| v.on_respond_permission(allow_id.clone(), PermissionDecision::Allow, false, cx))),
                 )
                 .child(
                     // Ghost with the error colour, not `Danger`: the outlined tint is too loud next to Allow.
                     pill_button(SharedString::from(format!("settings_deny_{deny_id}")), tr("Deny"), PillVariant::Ghost)
                         .text_color(c.err)
-                        .on_click(cx.listener(move |v, _, _, cx| v.on_respond_permission(deny_id.clone(), PermissionDecision::Deny, cx))),
+                        .on_click(cx.listener(move |v, _, _, cx| v.on_respond_permission(deny_id.clone(), PermissionDecision::Deny, false, cx))),
                 ),
         )
 }

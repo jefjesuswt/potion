@@ -103,19 +103,9 @@ impl SidebarHost for PanelHarness {
     fn on_close_nav_menu(&mut self, _: Option<gpui_kit::Point<gpui_kit::Pixels>>, _: &mut Context<Self>) {}
     fn on_edit_persona_from_sidebar(&mut self, _: String, _: &mut Window, _: &mut Context<Self>) {}
     fn on_new_persona_from_sidebar(&mut self, _: &mut Window, _: &mut Context<Self>) {}
-    fn on_new_loose_session(&mut self, _: &mut Context<Self>) {}
-    fn on_open_loose_sessions(&mut self, _: &mut Context<Self>) {}
-    fn on_open_board(&mut self, _: &mut Context<Self>) {}
-    fn on_open_personas(&mut self, _: &mut Window, _: &mut Context<Self>) {}
-    fn on_open_routines(&mut self, _: &mut Window, _: &mut Context<Self>) {}
-    fn on_open_artifacts(&mut self, _: &mut Context<Self>) {}
+    fn on_navigate(&mut self, _: crate::state::app_state::AppRoute, _: &mut Context<Self>) {}
     fn on_open_settings(&mut self, _: &mut Window, _: &mut Context<Self>) {}
-    fn on_open_permissions(&mut self, _: &mut Context<Self>) {}
     fn on_open_settings_at(&mut self, _: crate::state::app_state::SettingsSection, _: &mut Window, _: &mut Context<Self>) {}
-    fn on_select_persona(&mut self, _: String, _: &mut Context<Self>) {}
-    fn on_select_session(&mut self, _: String, _: &mut Window, _: &mut Context<Self>) {}
-    fn on_new_debate(&mut self, _: &mut Context<Self>) {}
-    fn on_select_debate(&mut self, _: String, _: &mut Context<Self>) {}
     fn on_select_task(&mut self, _: String, _: String, _: &mut Context<Self>) {}
 }
 
