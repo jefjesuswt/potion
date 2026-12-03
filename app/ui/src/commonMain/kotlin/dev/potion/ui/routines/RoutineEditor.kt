@@ -1,5 +1,6 @@
 package dev.potion.ui.routines
 
+import dev.potion.ui.components.folderName
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -142,7 +143,7 @@ private fun ProjectPicker(projectDir: String, recentFolders: List<String>, onCha
         if (recentFolders.isNotEmpty()) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 recentFolders.take(4).forEach { folder ->
-                    SegmentChip(folder.trimEnd('/').substringAfterLast('/').ifEmpty { folder }, projectDir == folder, style = SegmentStyle.Soft) {
+                    SegmentChip(folderName(folder), projectDir == folder, style = SegmentStyle.Soft) {
                         onChange(folder)
                     }
                 }

@@ -1,5 +1,6 @@
 package dev.potion.ui.board
 
+import dev.potion.ui.components.folderName
 import androidx.compose.foundation.layout.PaddingValues
 import dev.potion.ui.components.IconTile
 import dev.potion.ui.components.ListRow
@@ -77,7 +78,7 @@ fun CardDetail(
     Column(modifier.fillMaxSize().background(c.bg)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             CircleButton(PotionIcons.Back, "Close card", onClose)
-            Text("${card.id.take(8)} · ${projectName(card.projectDir)}", Modifier.weight(1f).padding(horizontal = 12.dp), style = MaterialTheme.typography.bodySmall, color = c.muted, maxLines = 1)
+            Text("${card.id.take(8)} · ${folderName(card.projectDir)}", Modifier.weight(1f).padding(horizontal = 12.dp), style = MaterialTheme.typography.bodySmall, color = c.muted, maxLines = 1)
             StatusPill(card.status.label(), card.status.tone())
         }
         Column(

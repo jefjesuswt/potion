@@ -31,6 +31,7 @@ Todos los cambios que notan los usuarios de Potion. Formato [Keep a Changelog](h
 - Android: los test tags llegan a uiautomator como `resource-id`, y la pantalla de emparejamiento tiene tags.
 
 ### Changed
+- Android y escritorio (Compose): el nombre de carpeta se calcula igual en toda la app (`folderName`), también con rutas de Windows (`\`) y barra final en Artefactos, Rutinas y el panel de entorno. Reorganización interna del cliente Compose sin cambios de pantalla.
 - Hub: `session.changes` dice si la carpeta es un worktree, y `welcome` trae la versión de Potion (protocolo 0.26.0).
 - Android (Compose): tira del pipeline a todo el ancho con tooltips al mantener pulsado, animaciones por actividad de paso, aviso visual y pastilla en tarjetas que te necesitan, y ajuste del tablero en pantallas pequeñas.
 - Android (Compose): el pie del compositor muestra el entorno actual (carpeta, rama y worktree; compacto con iconos y tooltip al mantener pulsado en móvil) y Ajustes → Hub muestra la versión de Potion.

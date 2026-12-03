@@ -1,5 +1,6 @@
 package dev.potion.ui.panel
 
+import dev.potion.ui.components.folderName
 import androidx.compose.runtime.getValue
 import androidx.compose.foundation.layout.PaddingValues
 import dev.potion.ui.components.ProgressBar
@@ -64,7 +65,7 @@ fun EnvironmentView(
 
     Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
         PanelSection("Environment") {
-            Fact("Folder", session.projectDir.substringAfterLast('/').ifEmpty { "/" }, session.projectDir)
+            Fact("Folder", folderName(session.projectDir), session.projectDir)
             Fact("Branch", changes?.let { c -> if (c.isGit) c.branch ?: "detached" else "not a git repo" } ?: "…")
             Fact("Model", "${modelLabel(session.model)} · ${effortLabel(session.effort)} · ${modeLabel(session.permissionMode)}")
         }

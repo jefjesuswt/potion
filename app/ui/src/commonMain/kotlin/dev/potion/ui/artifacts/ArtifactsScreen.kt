@@ -1,5 +1,6 @@
 package dev.potion.ui.artifacts
 
+import dev.potion.ui.components.folderName
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.foundation.Image
@@ -43,9 +44,6 @@ import org.jetbrains.compose.resources.decodeToImageBitmap
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 import kotlin.time.Clock
-
-/** Carpeta del proyecto como la muestra el sidebar. */
-fun projectName(dir: String): String = dir.trimEnd('/').substringAfterLast('/')
 
 /** Una vista previa y la versión que muestra. */
 class Preview(val version: Int, val image: ImageBitmap)
@@ -100,7 +98,7 @@ private fun ArtifactCard(a: Artifact, preview: Preview?, onClick: () -> Unit) {
     val c = Potion.colors
     val now = Clock.System.now().toEpochMilliseconds()
     InsetCard(
-        Modifier.testTag("artifact_card:${projectName(a.projectDir)}/${a.name}"),
+        Modifier.testTag("artifact_card:${folderName(a.projectDir)}/${a.name}"),
         border = c.border, padding = PaddingValues(0.dp), onClick = onClick,
     ) {
         Box(Modifier.fillMaxWidth().height(160.dp).background(c.surface3), contentAlignment = Alignment.Center) {
@@ -110,7 +108,7 @@ private fun ArtifactCard(a: Artifact, preview: Preview?, onClick: () -> Unit) {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(a.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             val time = a.versions.lastOrNull()?.let { ago(it.createdAt, now) }.orEmpty()
-            Text("v${a.latest} · ${projectName(a.projectDir)} · $time", style = MaterialTheme.typography.labelSmall, color = c.muted)
+            Text("v${a.latest} · ${folderName(a.projectDir)} · $time", style = MaterialTheme.typography.labelSmall, color = c.muted)
         }
     }
 }

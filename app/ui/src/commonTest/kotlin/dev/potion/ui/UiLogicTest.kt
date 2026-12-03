@@ -136,7 +136,7 @@ class UiLogicTest {
         assertEquals(listOf(CardStatus.Blocked), dev.potion.ui.board.boardColumns(cards, null, dev.potion.ui.board.BoardFilter.Blocked).map { it.first })
         assertEquals(listOf("c"), dev.potion.ui.board.boardColumns(cards, "/p/other", dev.potion.ui.board.BoardFilter.All).flatMap { it.second }.map { it.id })
         assertEquals(listOf("/p/other", "/p/potion"), dev.potion.ui.board.projectsOf(cards))
-        assertEquals("potion", dev.potion.ui.board.projectName("/home/u/potion/"))
+        assertEquals("potion", dev.potion.ui.components.folderName("/home/u/potion/"))
     }
 
     @Test fun laEvidenciaSeAbreSegunSuTipoYLaHoraEsRelativa() {

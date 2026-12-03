@@ -39,6 +39,12 @@ Cada cliente tiene un test que lee el código fuente y falla si reaparecen los p
 | Burbujas del chat | `UserBubble`, `AgentBubble` | `kit::user_bubble`, `kit::agent_bubble` | texto o markdown, ancho máximo |
 | Barra de progreso | `ProgressBar` (`progressTrackColor`) | `kit::progress` (`progress_track_color`) | fracción, color, alto; pista translúcida que contrasta sobre `surface3` |
 
+## Grupo 4: etiquetas y piezas de dominio (Compose)
+
+| Pieza | Compose | Qué hace |
+|---|---|---|
+| Nombre de carpeta | `folderName` (`components/PathLabel.kt`) | último tramo de una ruta con `/` o `\`, sin barra final; la raíz se queda como está. Para sesiones, `shortFolder` añade «No environment» |
+
 ## Tipografía (GPUI)
 - **Un solo tamaño de texto** en toda la app: `theme::TEXT_SIZE` (13 px), fijado una vez en la vista raíz.
 - La jerarquía (títulos, nombres) va con color y `FontWeight::MEDIUM`. Nunca con tamaño, ni con SemiBold o Bold, que se veían mal con Google Sans a escala 1,2.
