@@ -1,5 +1,7 @@
 package dev.potion.ui.app
 
+import dev.potion.ui.sessions.HomeListModel
+import dev.potion.ui.sessions.HomeListActions
 import dev.potion.ui.components.rememberPaneWidth
 import dev.potion.ui.components.ResizablePane
 import dev.potion.ui.components.HandleSide
@@ -146,6 +148,7 @@ private fun Workspace(graph: PotionGraph, connection: ConnectionState) {
     val draftPersona = draftOf(selection)
     val selectedDebateId = (selection as? Selection.Debate)?.id
     val recent = remember(sessions) { recentFolders(sessions.map { it.projectDir }) }
+    val homeModel = HomeListModel(groups, personas, visibleDebates, looseSessions, pendingBySession, activities)
 
     /** Abre una sesión y despliega su persona en el sidebar, para que se vea dónde estás. */
     fun openSession(id: String, personaId: String? = null) {
@@ -155,6 +158,16 @@ private fun Workspace(graph: PotionGraph, connection: ConnectionState) {
     fun tapPersona(p: PersonaSummary) {
         expanded = if (p.id in expanded) expanded - p.id else expanded + p.id
     }
+
+    val homeActions = HomeListActions(
+        onSelect = { openSession(it.id) },
+        onOpenDebate = { selection = Selection.Debate(it.id) },
+        onNewChat = { selection = Selection.Draft(it.id) },
+        onEditPersona = { drawer = SideDrawer.Persona(it.id) },
+        onNewPersona = { drawer = SideDrawer.Persona(null) },
+        onNewDebate = { drawer = SideDrawer.NewDebate },
+        onNewLooseSession = { selection = Selection.NewLoose() },
+    )
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth >= 840.dp
@@ -171,21 +184,14 @@ private fun Workspace(graph: PotionGraph, connection: ConnectionState) {
                     onNewLooseSession = { selection = Selection.NewLoose() },
                 )
                 SessionList(
-                    groups, if (search.isBlank()) expanded else groups.map { it.persona.id }.toSet(),
+                    homeModel, homeActions,
+                    expanded = if (search.isBlank()) expanded else groups.map { it.persona.id }.toSet(),
                     selectedSessionId = selectedSession?.id,
                     draftPersonaId = draftPersona?.id,
-                    pendingBySession = pendingBySession,
                     onPersonaTap = ::tapPersona,
-                    onNewSession = { selection = Selection.Draft(it.id) },
-                    onSelect = { openSession(it.id) },
                     modifier = Modifier.weight(1f),
-                    debates = visibleDebates,
-                    personas = personas,
                     selectedDebateId = selectedDebateId,
-                    onSelectDebate = { selection = Selection.Debate(it.id) },
-                    onEditPersona = { drawer = SideDrawer.Persona(it.id) },
                     top = { dev.potion.ui.terminal.BackgroundTasksSection(graph.tasks, graph.sessions) },
-                    looseSessions = looseSessions, activities = activities,
                 )
                 if (footer) SidebarNav((selection as? Selection.Nav)?.item, badges, ::pick)
             }
@@ -307,22 +313,14 @@ private fun Workspace(graph: PotionGraph, connection: ConnectionState) {
                 if (sel != null) main(sel) { selection = null }
                 // Portada del móvil (como Grok Bot): lo pendiente en píldoras; el resto, en Settings.
                 else MobileHome(
-                    groups, personas, search, { search = it }, pendingBySession,
-                    attention = { AttentionStrip(badges, ::pick) }, fab = { BoardFab(badges.toConfirm, { pick(NavItem.Board) }) }, tasks = { dev.potion.ui.terminal.BackgroundTasksSection(graph.tasks, graph.sessions) },
+                    homeModel, homeActions, search, { search = it },
+                    attention = { AttentionStrip(badges, ::pick) }, fab = { BoardFab(badges.toConfirm, { pick(NavItem.Board) }) },
                     onSettings = { pick(NavItem.Settings) },
-                    onRoutines = { pick(NavItem.Routines) },
                     onArtifacts = { pick(NavItem.Artifacts) },
-                    onNewChat = { selection = Selection.Draft(it.id) },
-                    onNewPersona = { drawer = SideDrawer.Persona(null) },
-                    onNewDebate = { drawer = SideDrawer.NewDebate },
-                    debates = visibleDebates,
-                    onOpenDebate = { selection = Selection.Debate(it.id) },
-                    onEditPersona = { drawer = SideDrawer.Persona(it.id) },
-                    onSelect = { openSession(it.id) },
                     modifier = Modifier.screenInsets(Potion.colors.bg),
+                    tasks = { dev.potion.ui.terminal.BackgroundTasksSection(graph.tasks, graph.sessions) },
+                    onRoutines = { pick(NavItem.Routines) },
                     onLooseSessions = { pick(NavItem.Sessions) },
-                    onNewLooseSession = { selection = Selection.NewLoose() },
-                    looseSessions = looseSessions, activities = activities,
                 )
             }
         }

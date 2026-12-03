@@ -55,29 +55,19 @@ import kotlin.time.Clock
 /** Sidebar de escritorio: debates arriba y debajo cada persona desplegable con sus sesiones. */
 @Composable
 fun SessionList(
-    groups: List<PersonaGroup>,
+    model: HomeListModel,
+    actions: HomeListActions,
     expanded: Set<String>,
     selectedSessionId: String?,
     draftPersonaId: String?,
-    pendingBySession: Map<String, Int>,
     /** Pliega o despliega las sesiones de la persona. */
     onPersonaTap: (PersonaSummary) -> Unit,
-    /** La fila "New session", primera al desplegar: un chat nuevo y vacío con la persona. */
-    onNewSession: (PersonaSummary) -> Unit,
-    onSelect: (SessionSummary) -> Unit,
     modifier: Modifier = Modifier,
-    debates: List<Debate> = emptyList(),
-    personas: List<PersonaSummary> = groups.map { it.persona },
     selectedDebateId: String? = null,
-    onSelectDebate: (Debate) -> Unit = {},
-    onEditPersona: (PersonaSummary) -> Unit = {},
     /** Lo que va encima de todo (las tareas en segundo plano de los agentes). */
     top: @Composable () -> Unit = {},
-    /** Sesiones de Potion sin persona en `personas.list` (`kind: "loose"`). */
-    looseSessions: List<SessionSummary> = emptyList(),
-    /** Actividad en vivo por sesión, para las mascotas del sidebar. */
-    activities: Map<String, SessionActivity> = emptyMap(),
 ) {
+    val (groups, personas, debates, looseSessions, pendingBySession, activities) = model
     val now = Clock.System.now().toEpochMilliseconds()
     val listState = rememberLazyListState()
     // Los debates van encima de las personas: sin esto, la lista se queda anclada en el primer item visible y
@@ -94,7 +84,7 @@ fun SessionList(
                 )
             }
             items(debates, key = { "d:" + it.id }) { d ->
-                DebateItem(d, personas, ago(d.updatedAt, now), selected = d.id == selectedDebateId, compact = true) { onSelectDebate(d) }
+                DebateItem(d, personas, ago(d.updatedAt, now), selected = d.id == selectedDebateId, compact = true) { actions.onOpenDebate(d) }
             }
         }
         if (looseSessions.isNotEmpty()) {
@@ -105,7 +95,7 @@ fun SessionList(
                 )
             }
             items(looseSessions, key = { "l:" + it.id }) { s ->
-                LooseSidebarRow(s, selected = s.id == selectedSessionId, pending = pendingBySession[s.id] ?: 0) { onSelect(s) }
+                LooseSidebarRow(s, selected = s.id == selectedSessionId, pending = pendingBySession[s.id] ?: 0) { actions.onSelect(s) }
             }
         }
         if (groups.isEmpty() && debates.isEmpty() && looseSessions.isEmpty()) {
@@ -136,7 +126,7 @@ fun SessionList(
                     g, i, open,
                     pending = g.sessions.sumOf { pendingBySession[it.id] ?: 0 },
                     headlineActivity = headlineActivity,
-                    onEdit = { onEditPersona(g.persona) },
+                    onEdit = { actions.onEditPersona(g.persona) },
                     onClick = { onPersonaTap(g.persona) },
                 )
             }
@@ -145,10 +135,10 @@ fun SessionList(
                     SubRow(
                         { Icon(PotionIcons.Plus, null, Modifier.size(18.dp), tint = Potion.colors.muted) },
                         "New session", null, selected = g.persona.id == draftPersonaId, warn = false,
-                    ) { onNewSession(g.persona) }
+                    ) { actions.onNewChat(g.persona) }
                 }
                 items(g.sessions, key = { "s:" + it.id }) { s ->
-                    SessionRow(s, g.persona, selected = s.id == selectedSessionId, pending = pendingBySession[s.id] ?: 0, activity = activities[s.id], onClick = { onSelect(s) })
+                    SessionRow(s, g.persona, selected = s.id == selectedSessionId, pending = pendingBySession[s.id] ?: 0, activity = activities[s.id], onClick = { actions.onSelect(s) })
                 }
             }
         }

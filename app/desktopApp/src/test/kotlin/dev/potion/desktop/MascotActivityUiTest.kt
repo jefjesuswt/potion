@@ -1,5 +1,7 @@
 package dev.potion.desktop
 
+import dev.potion.ui.sessions.HomeListModel
+import dev.potion.ui.sessions.HomeListActions
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -110,11 +112,8 @@ class MascotActivityUiTest {
                             activity = activityMap["s1"], activities = activityMap,
                         )
                         MobileHome(
-                            groups = groups, personas = listOf(ada, kai), search = "", onSearch = {},
-                            pendingBySession = emptyMap(), attention = {}, fab = {},
-                            onSettings = {}, onArtifacts = {}, onNewChat = {}, onNewPersona = {},
-                            onNewDebate = {}, debates = emptyList(), onOpenDebate = {},
-                            onEditPersona = {}, onSelect = {}, activities = activityMap,
+                            HomeListModel(groups, listOf(ada, kai), activities = activityMap), HomeListActions(),
+                            search = "", onSearch = {}, attention = {}, fab = {}, onSettings = {}, onArtifacts = {},
                         )
                     }
                 }
@@ -145,10 +144,8 @@ class MascotActivityUiTest {
             PotionTheme(dark = true) {
                 Box(Modifier.size(320.dp, 400.dp)) {
                     SessionList(
-                        groups = groups, expanded = setOf("ada"), selectedSessionId = "s1",
-                        draftPersonaId = null, pendingBySession = emptyMap(),
-                        onPersonaTap = {}, onNewSession = {}, onSelect = {},
-                        activities = mapOf("s1" to SessionActivity.Working(WorkKind.Running)),
+                        HomeListModel(groups, activities = mapOf("s1" to SessionActivity.Working(WorkKind.Running))), HomeListActions(),
+                        expanded = setOf("ada"), selectedSessionId = "s1", draftPersonaId = null, onPersonaTap = {},
                     )
                 }
             }

@@ -1,5 +1,7 @@
 package dev.potion.desktop
 
+import dev.potion.ui.sessions.HomeListModel
+import dev.potion.ui.sessions.HomeListActions
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -126,14 +128,16 @@ class DesktopParityTest {
                                 onNewDebate = { showNewDebate = true },
                             )
                             SessionList(
-                                groups, expanded = setOf("kai"),
-                                selectedSessionId = null, draftPersonaId = null, pendingBySession = emptyMap(),
-                                onPersonaTap = {}, onNewSession = {}, onSelect = {},
+                                HomeListModel(groups, personas, debates = visibleDebates),
+                                HomeListActions(
+                                    onOpenDebate = { selectedDebate = it.id; selectedNav = null },
+                                    onEditPersona = { editedPersonaId = it.id },
+                                ),
+                                expanded = setOf("kai"),
+                                selectedSessionId = null, draftPersonaId = null,
+                                onPersonaTap = {},
                                 modifier = Modifier.weight(1f),
-                                debates = visibleDebates, personas = personas,
                                 selectedDebateId = selectedDebate,
-                                onSelectDebate = { selectedDebate = it.id; selectedNav = null },
-                                onEditPersona = { editedPersonaId = it.id },
                             )
                             SidebarNav(selectedNav, NavBadges(toConfirm = 2, permissions = 1)) {
                                 selectedNav = it

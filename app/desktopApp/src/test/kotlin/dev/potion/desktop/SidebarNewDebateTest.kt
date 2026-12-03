@@ -1,5 +1,7 @@
 package dev.potion.desktop
 
+import dev.potion.ui.sessions.HomeListModel
+import dev.potion.ui.sessions.HomeListActions
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.getValue
@@ -33,10 +35,8 @@ class SidebarNewDebateTest {
             PotionTheme(dark = true) {
                 Surface(Modifier.fillMaxSize(), color = Potion.colors.bg) {
                     SessionList(
-                        PersonaGroup.build(personas, emptyList()), expanded = emptySet(),
-                        selectedSessionId = null, draftPersonaId = null, pendingBySession = emptyMap(),
-                        onPersonaTap = {}, onNewSession = {}, onSelect = {},
-                        debates = debates, personas = personas,
+                        HomeListModel(PersonaGroup.build(personas, emptyList()), personas, debates = debates), HomeListActions(),
+                        expanded = emptySet(), selectedSessionId = null, draftPersonaId = null, onPersonaTap = {},
                     )
                 }
             }
