@@ -212,20 +212,7 @@ impl SettingsHost for ShellView {
         decision: PermissionDecision,
         cx: &mut Context<Self>,
     ) {
-        self.state.remove_permission(&request_id);
-        cx.notify();
-        let client = Arc::clone(&self.client);
-        cx.spawn(async move |_, _| {
-            let payload = PermissionRespondPayload {
-                request_id,
-                decision,
-                message: None,
-                remember: None,
-            };
-            let _: Result<serde_json::Value, _> =
-                client.call("permission.respond", &payload).await;
-        })
-        .detach();
+        self.respond_permission(request_id, decision, false, cx);
     }
 
     fn on_start_hub(&mut self, cx: &mut Context<Self>) {
@@ -246,6 +233,24 @@ impl SettingsHost for ShellView {
 }
 
 impl ShellView {
+    /// Answers a pending permission (chat card or Settings list); `remember` keeps the rule for the session.
+    pub(crate) fn respond_permission(
+        &mut self,
+        request_id: String,
+        decision: PermissionDecision,
+        remember: bool,
+        cx: &mut Context<Self>,
+    ) {
+        self.state.remove_permission(&request_id);
+        cx.notify();
+        let client = Arc::clone(&self.client);
+        cx.spawn(async move |_, _| {
+            let payload = PermissionRespondPayload { request_id, decision, message: None, remember: remember.then_some(true) };
+            let _: Result<serde_json::Value, _> = client.call("permission.respond", &payload).await;
+        })
+        .detach();
+    }
+
     /// Counts down the displayed PIN expiry and requests a fresh PIN as soon as it expires.
     pub(crate) fn schedule_pairing_expiry(&mut self, expires_at: i64, cx: &mut Context<Self>) {
         let now_ms = std::time::SystemTime::now()

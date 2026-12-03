@@ -4,7 +4,7 @@ use crate::protocol::models::{
 };
 use crate::protocol::persona::{SlashCommand, CLAUDE};
 use crate::protocol::requests::{
-    session_configure_payload, FileMatches, FsFilesPayload, PermissionRespondPayload,
+    session_configure_payload, FileMatches, FsFilesPayload,
     RuntimeCommandsPayload, SessionIdPayload, SessionInterruptPayload, SessionSendPayload,
     SessionStartPayload,
 };
@@ -115,19 +115,7 @@ impl ChatFeedHost for ShellView {
         remember: bool,
         cx: &mut Context<Self>,
     ) {
-        self.state.remove_permission(&request_id);
-        cx.notify();
-        let client = Arc::clone(&self.client);
-        cx.spawn(async move |_, _| {
-            let payload = PermissionRespondPayload {
-                request_id,
-                decision,
-                message: None,
-                remember: remember.then_some(true),
-            };
-            let _: Result<serde_json::Value, _> = client.call("permission.respond", &payload).await;
-        })
-        .detach();
+        self.respond_permission(request_id, decision, remember, cx);
     }
 }
 
