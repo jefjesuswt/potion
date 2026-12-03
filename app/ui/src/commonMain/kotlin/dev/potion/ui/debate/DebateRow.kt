@@ -15,6 +15,10 @@ import dev.potion.ui.mascot.MascotState
 import dev.potion.ui.persona.PersonaLooks
 import androidx.compose.ui.graphics.RectangleShape
 import dev.potion.ui.components.ListRow
+import dev.potion.ui.components.PillSize
+import dev.potion.ui.components.StatusPill
+import dev.potion.ui.components.Tone
+import androidx.compose.ui.platform.testTag
 import dev.potion.ui.components.RowDensity
 import dev.potion.ui.theme.Potion
 import dev.potion.ui.theme.PotionShapes
@@ -41,6 +45,7 @@ fun DebateItem(
         subtitleColor = if (running) c.info else c.muted,
         meta = time,
         leading = { DebateAvatars(debate, personas, compact) },
+        trailing = if (debate.resultReady) ({ StatusPill("Result ready", Tone.Info, Modifier.testTag("debate_result_ready_${debate.id}"), size = PillSize.Small) }) else null,
         selected = selected,
         density = if (compact) RowDensity.Compact else RowDensity.Media,
         shape = if (compact) PotionShapes.sm else RectangleShape,

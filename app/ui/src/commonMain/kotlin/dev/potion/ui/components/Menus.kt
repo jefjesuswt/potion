@@ -70,7 +70,8 @@ fun BoxScope.ComposerMenu(open: Boolean, onDismiss: () -> Unit, width: Dp = 280.
         Popup(popupPositionProvider = position, onDismissRequest = onDismiss, properties = PopupProperties(focusable = true)) {
             Surface(shape = PotionShapes.md, color = c.surface2, border = BorderStroke(1.dp, c.border), shadowElevation = 8.dp) {
                 Column(
-                    Modifier.width(width).heightIn(max = maxHeight).verticalScroll(rememberScrollState())
+                    // El menú va en su propia ventana: sin esto, sus tags no llegan a uiautomator.
+                    Modifier.exposeTestTags().width(width).heightIn(max = maxHeight).verticalScroll(rememberScrollState())
                         .padding(horizontal = 6.dp, vertical = 8.dp),
                     content = content,
                 )

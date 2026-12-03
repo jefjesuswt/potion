@@ -101,6 +101,19 @@ class ProtocolFixturesTest {
         assertEquals(2, v2.failureStreak)
     }
 
+    /** Debates con objetivo (0047): los cuatro tipos con su resultado propuesto. */
+    @Test fun debatesConObjetivo() {
+        val list = read("debates.json", ListSerializer(dev.potion.shared.protocol.Debate.serializer()))
+        assertEquals(4, list.size)
+        assertEquals(
+            listOf("choose", "decision", "cards", "risks"),
+            list.map { it.goal::class.simpleName!!.lowercase() },
+        )
+        assertEquals(listOf("SQLite (bun:sqlite)", "JSON files on disk", "Embedded PostgreSQL"), (list[0].goal as dev.potion.shared.protocol.DebateGoal.Choose).options)
+        list.forEach { assertEquals(dev.potion.shared.protocol.DebateOutcomeStatus.Proposed, it.outcome?.status) }
+        assertEquals("ada", list[0].moderatorId)
+    }
+
     @Test fun propuestasDeMemoria() {
         val list = read("memory-proposals.json", ListSerializer(dev.potion.shared.protocol.MemoryProposal.serializer()))
         assertEquals(2, list.size)

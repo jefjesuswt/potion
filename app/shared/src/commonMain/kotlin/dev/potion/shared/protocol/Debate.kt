@@ -35,10 +35,25 @@ data class Debate(
     val endedBy: DebateEnd? = null,
     val createdAt: Long,
     val updatedAt: Long,
+    /** Los debates anteriores a 0047 llegan como `free`. */
+    val goal: DebateGoal = DebateGoal.Free,
+    /** Quien redacta el resultado al cerrar. */
+    val moderatorId: String? = null,
+    val outcome: DebateOutcome? = null,
 )
 
-@Serializable data class DebateStartPayload(val topic: String, val personaIds: List<String>, val maxTurns: Int, val projectDir: String? = null)
-@Serializable data class DebateClosePayload(val debateId: String)
+@Serializable
+data class DebateStartPayload(
+    val topic: String,
+    val personaIds: List<String>,
+    val maxTurns: Int,
+    val goal: DebateGoal,
+    val projectDir: String? = null,
+    val moderatorId: String? = null,
+)
+
+/** [withOutcome] false: se cierra sin pedir resultado al moderador. */
+@Serializable data class DebateClosePayload(val debateId: String, val withOutcome: Boolean = true)
 @Serializable data class DebateSteerPayload(val debateId: String, val text: String, val extraTurns: Int? = null)
 
 /** Tope de turnos que acepta el hub. */

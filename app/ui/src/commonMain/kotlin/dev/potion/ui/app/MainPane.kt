@@ -20,6 +20,7 @@ import dev.potion.ui.components.EmptyState
 import dev.potion.ui.components.LocalActions
 import dev.potion.ui.components.PrimaryPill
 import dev.potion.ui.components.SecondaryPill
+import dev.potion.ui.debate.DebateOutcomeActions
 import dev.potion.ui.debate.DebateScreen
 import dev.potion.ui.debate.debateDraft
 import dev.potion.ui.environment.Environment
@@ -52,7 +53,9 @@ internal fun MainPane(
         OfflineBanner(connection, graph.hub::retryNow, Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp).align(Alignment.CenterHorizontally))
         Box(Modifier.weight(1f)) {
             when {
-                sel is Selection.Debate -> data.debates.firstOrNull { it.id == sel.id }?.let { d -> DebateRoom(d, graph, data, onBack, connected) }
+                sel is Selection.Debate -> data.debates.firstOrNull { it.id == sel.id }?.let { d ->
+                    DebateRoom(d, graph, data, onBack, connected, onOpenBoard = { nav.pick(NavItem.Board) })
+                }
                 sel is Selection.Nav -> NavScreen(
                     sel.item, graph, boardDeps, personas, data.sessions, data.models, data.recent, connection, wide,
                     onOpenSession = { nav.openSession(it) },
@@ -108,8 +111,9 @@ internal fun MainPane(
 
 /** Un debate: la sesión de quien habla ya manda su texto a trozos, y el debate lo enseña en directo. */
 @Composable
-private fun DebateRoom(d: Debate, graph: PotionGraph, data: WorkspaceData, onBack: (() -> Unit)?, connected: Boolean) {
+private fun DebateRoom(d: Debate, graph: PotionGraph, data: WorkspaceData, onBack: (() -> Unit)?, connected: Boolean, onOpenBoard: () -> Unit) {
     val actions = LocalActions.current
+    val outcome = remember(d.id, graph) { DebateOutcomeActions(d.id, graph.debates, actions, onOpenBoard) }
     val speakingSession = d.speaking?.let { d.sessionIds[it] }
     val draft by produceState<String?>(null, speakingSession) {
         value = null
@@ -119,9 +123,10 @@ private fun DebateRoom(d: Debate, graph: PotionGraph, data: WorkspaceData, onBac
         d,
         data.personas,
         onSteer = { text -> actions.run { graph.debates.steer(d.id, text) } },
-        onClose = { actions.run { graph.debates.close(d.id) } },
+        onClose = { withOutcome -> actions.run { graph.debates.close(d.id, withOutcome) } },
         onBack = onBack,
         connected = connected,
         draft = draft,
+        outcomeActions = outcome,
     )
 }

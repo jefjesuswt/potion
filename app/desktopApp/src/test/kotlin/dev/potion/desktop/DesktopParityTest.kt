@@ -26,7 +26,17 @@ import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.onNodeWithTag
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import dev.potion.shared.protocol.Request
+import dev.potion.shared.protocol.HubMessage
+import dev.potion.shared.client.HubApi
+import dev.potion.shared.protocol.DebateGoal
+import dev.potion.shared.data.EnvironmentRepository
 import androidx.compose.ui.test.runComposeUiTest
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
@@ -67,6 +77,13 @@ import kotlin.test.assertEquals
 /** Paridad de escritorio con móvil: debates en el sidebar, menú "+", editar personas desde el sidebar y Ajustes. */
 @OptIn(ExperimentalTestApi::class)
 class DesktopParityTest {
+    // El selector de carpetas no llama al hub mientras no se pulse Explorar o Clonar.
+    private val noHub = object : HubApi {
+        override val connection = MutableStateFlow<ConnectionState>(ConnectionState.NotPaired)
+        override val messages = emptyFlow<HubMessage>()
+        override suspend fun <P, R> call(request: Request<P, R>, payload: P): R = error("sin hub")
+    }
+
     private val dir = File(System.getProperty("potion.e2e.evidence") ?: "build/desktop-parity").apply { mkdirs() }
     private val now = System.currentTimeMillis()
     private val personas = listOf(
@@ -102,6 +119,7 @@ class DesktopParityTest {
         )
         var startedTopic: String? = null
         var startedOrder: List<String>? = null
+        var startedGoal: DebateGoal? = null
         var editedPersonaId: String? = null
         var newPersonaClicked = false
 
@@ -171,9 +189,10 @@ class DesktopParityTest {
                                 VerticalDivider(color = Potion.colors.border)
                                 Box(Modifier.width(400.dp).fillMaxHeight().background(Potion.colors.surface)) {
                                     if (showNewDebate) {
-                                        NewDebateContent(personas, onStart = { topic, ids, _ ->
-                                            startedTopic = topic
-                                            startedOrder = ids
+                                        NewDebateContent(personas, emptyList(), EnvironmentRepository(noHub), onStart = { p ->
+                                            startedTopic = p.topic
+                                            startedOrder = p.personaIds
+                                            startedGoal = p.goal
                                             showNewDebate = false
                                         }, onDismiss = { showNewDebate = false }, Modifier.fillMaxHeight())
                                     } else if (showNewPersona) {
@@ -206,13 +225,18 @@ class DesktopParityTest {
         onNodeWithText("New debate").assertIsDisplayed()
         shotPopup(dir, "d2-menu-mas")
         onNodeWithText("New debate").performClick()
-        onNodeWithText("What should they debate?").performTextInput("REST vs WS")
-        onAllNodes(hasText("Rex") and hasClickAction()).onLast().performClick()
-        onAllNodes(hasText("Kai") and hasClickAction()).onLast().performClick()
+        // Con objetivo (0047): elegir entre dos opciones. «Start» no se puede pulsar hasta que esté completo.
+        onNodeWithTag("debate_start").assertIsNotEnabled()
+        onNodeWithTag("debate_goal_question").performTextInput("REST vs WS")
+        onNodeWithTag("debate_option_0").performTextInput("REST")
+        onNodeWithTag("debate_option_1").performTextInput("WebSocket")
+        onAllNodes(hasText("Rex") and hasClickAction()).onLast().performScrollTo().performClick()
+        onAllNodes(hasText("Kai") and hasClickAction()).onLast().performScrollTo().performClick()
         shot(dir, "d3-nuevo-debate-panel")
         onNodeWithText("Start debate").performClick()
         assertEquals("REST vs WS", startedTopic)
         assertEquals(listOf("rex", "kai"), startedOrder)
+        assertEquals(DebateGoal.Choose("REST vs WS", listOf("REST", "WebSocket")), startedGoal)
 
         // 3. Editar una persona existente desde la fila del sidebar.
         onNodeWithContentDescription("Edit Kai").performClick()

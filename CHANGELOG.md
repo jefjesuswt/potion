@@ -9,6 +9,15 @@ Todos los cambios que notan los usuarios de Potion. Formato [Keep a Changelog](h
 
 ## [Unreleased]
 
+### Added
+- **Debates con objetivo en Android (0047).**
+  - Al abrir un debate: tipo de objetivo, pregunta, de 2 a 5 opciones al elegir, carpeta obligatoria para decisiones y tarjetas, y moderador si no hay coordinador. «Start» no se activa hasta que el formulario esté completo.
+  - En la sala: el objetivo arriba y el resultado abajo (redactando, propuesta para aprobar, editar o descartar, aprobado con enlace al tablero, descartado o fallido con «Draft again»). Se puede cerrar sin resultado.
+  - En la lista: la pastilla «Result ready».
+
+### Fixed
+- Android: abrir un debate fallaba desde que el hub exige objetivo (`goal`). Ahora se envía con él.
+
 ## [0.2.0] - 2026-12-03
 
 ### Added

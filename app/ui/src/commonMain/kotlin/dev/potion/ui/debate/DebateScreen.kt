@@ -22,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -30,10 +31,13 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.potion.shared.protocol.Debate
+import dev.potion.shared.protocol.DebateGoal
 import dev.potion.shared.protocol.DebateStatus
 import dev.potion.shared.protocol.DebateTurn
 import dev.potion.shared.protocol.PersonaSummary
 import dev.potion.ui.components.AgentBubble
+import dev.potion.ui.components.ComposerMenu
+import dev.potion.ui.components.MenuOption
 import dev.potion.ui.components.GroupCard
 import dev.potion.ui.components.PromptField
 import dev.potion.ui.components.ReadingWidth
@@ -64,10 +68,12 @@ fun DebateScreen(
     debate: Debate,
     personas: List<PersonaSummary>,
     onSteer: (String) -> Unit,
-    onClose: () -> Unit,
+    /** Cerrar: con `true` el moderador redacta el resultado; con `false`, «Close without result». */
+    onClose: (withOutcome: Boolean) -> Unit,
     onBack: (() -> Unit)?,
     connected: Boolean = true,
     draft: String? = null,
+    outcomeActions: OutcomeActions? = null,
 ) {
     val c = Potion.colors
     val list = rememberLazyListState()
@@ -82,14 +88,14 @@ fun DebateScreen(
         ScreenHeader("Debate", onBack) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 StatusPill(if (running) "Round ${debate.round + 1}" else "Closed", if (running) Tone.Info else Tone.Neutral)
-                if (running) SecondaryPill("Close", onClose, enabled = connected)
+                if (running) CloseMenu(debate.goal != DebateGoal.Free, connected, onClose)
             }
         }
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
             LazyColumn(Modifier.widthIn(max = ReadingWidth).fillMaxSize(), state = list, contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 item(key = "topic") {
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(debate.topic, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = c.fg)
+                        DebateGoalBanner(debate)
                         Text(
                             "${debate.personaIds.size} personas · ${debate.personaTurnCount()}/${debate.maxTurns} turns",
                             style = MaterialTheme.typography.bodySmall,
@@ -112,6 +118,9 @@ fun DebateScreen(
                     val speaking = debate.speaking?.let { id -> personas.firstOrNull { it.id == id } }
                     if (running && speaking != null) Speaking(speaking, draft)
                     else debate.endedBy?.let { StatusPill(it.label(), Tone.Ok) }
+                }
+                if (outcomeActions != null && debate.outcome != null) item(key = "outcome") {
+                    DebateOutcomeSection(debate, personas, outcomeActions, enabled = connected)
                 }
             }
         }
@@ -236,6 +245,20 @@ private fun Speaking(p: PersonaSummary, draft: String?) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(p.name, style = MaterialTheme.typography.labelLarge, color = c.muted)
             AgentBubble(draft, Modifier.testTag("debate-draft"), streaming = true)
+        }
+    }
+}
+
+/** «Close»: con resultado (el moderador lo redacta) o sin él. Los debates libres antiguos no tienen resultado. */
+@Composable
+private fun CloseMenu(withGoal: Boolean, enabled: Boolean, onClose: (Boolean) -> Unit) {
+    if (!withGoal) return SecondaryPill("Close", { onClose(false) }, enabled = enabled)
+    var open by remember { mutableStateOf(false) }
+    Box {
+        SecondaryPill("Close", { open = true }, Modifier.testTag("debate_close"), enabled = enabled)
+        ComposerMenu(open, { open = false }, width = 240.dp) {
+            MenuOption("Close and draft the result", modifier = Modifier.testTag("debate_close_with_result")) { open = false; onClose(true) }
+            MenuOption("Close without result", modifier = Modifier.testTag("debate_close_no_result")) { open = false; onClose(false) }
         }
     }
 }
