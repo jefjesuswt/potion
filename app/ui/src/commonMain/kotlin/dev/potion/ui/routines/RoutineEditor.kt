@@ -84,7 +84,7 @@ fun RoutineEditorContent(
             EditorSection("Basics", "routine_basics") {
                 LabeledField("Name", f.name, placeholder = "Routine name", fieldModifier = Modifier.testTag("routine_name")) { f = f.copy(name = it) }
                 PersonaPicker(personas, f.personaId) { f = f.copy(personaId = it) }
-                ProjectPicker(f.projectDir, recentFolders) { f = f.copy(projectDir = it) }
+                ProjectFolderField(f.projectDir, recentFolders) { f = f.copy(projectDir = it) }
             }
             ScheduleSection(f, now) { f = it }
             EditorSection("What it does", "routine_does") {
@@ -134,7 +134,7 @@ private fun PersonaPicker(personas: List<PersonaSummary>, personaId: String, onS
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ProjectPicker(projectDir: String, recentFolders: List<String>, onChange: (String) -> Unit) {
+private fun ProjectFolderField(projectDir: String, recentFolders: List<String>, onChange: (String) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         LabeledField(
             "Project folder (empty = no environment)", projectDir, placeholder = "/path/to/project",

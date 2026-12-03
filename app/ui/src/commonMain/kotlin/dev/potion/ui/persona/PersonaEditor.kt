@@ -179,12 +179,12 @@ private fun PersonaForm(
             Crossfade(colorTab) { showColors ->
                 FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (showColors) MascotPalette.all.forEach { col ->
-                        Ring(col.id == look.color, col.name, { p = p.copy(color = col.id); previewCue = MascotCue(MascotAction.Bounce, cueId++) }) {
+                        SelectionHalo(col.id == look.color, col.name, { p = p.copy(color = col.id); previewCue = MascotCue(MascotAction.Bounce, cueId++) }) {
                             Box(Modifier.size(30.dp).clip(CircleShape).background(col.fill))
                         }
                     }
                     else MascotShapes.all.forEach { s ->
-                        Ring(s.id == look.shape, "Shape ${s.id}", { p = p.copy(shape = s.id); previewCue = MascotCue(MascotAction.Bounce, cueId++) }) {
+                        SelectionHalo(s.id == look.shape, "Shape ${s.id}", { p = p.copy(shape = s.id); previewCue = MascotCue(MascotAction.Bounce, cueId++) }) {
                             PersonaMascot(look.copy(shape = s.id), MascotState.Idle, 34.dp)
                         }
                     }
@@ -226,7 +226,7 @@ private fun lines(text: String): List<String> = text.lines().map { it.trim() }.f
 
 /** Elegible con un aro alrededor cuando está elegido (formas y colores). */
 @Composable
-private fun Ring(selected: Boolean, description: String, onClick: () -> Unit, content: @Composable () -> Unit) {
+private fun SelectionHalo(selected: Boolean, description: String, onClick: () -> Unit, content: @Composable () -> Unit) {
     Box(
         Modifier.size(44.dp).clip(CircleShape)
             .border(2.dp, if (selected) Potion.colors.fg.copy(alpha = 0.5f) else Potion.colors.surface, CircleShape)

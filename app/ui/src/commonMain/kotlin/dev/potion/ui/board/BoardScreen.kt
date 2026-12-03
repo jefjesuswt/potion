@@ -142,7 +142,7 @@ fun BoardScreen(
 @Composable
 private fun BoardHeader(projects: List<String>, query: BoardQuery, onQuery: (BoardQuery) -> Unit, onNewCard: () -> Unit, onBack: (() -> Unit)?, filters: Boolean) {
     ScreenHeader("Board", onBack) {
-        if (projects.size > 1) ProjectPicker(projects, query.projectDir) { onQuery(query.copy(projectDir = it)) }
+        if (projects.size > 1) ProjectFilter(projects, query.projectDir) { onQuery(query.copy(projectDir = it)) }
         CircleButton(PotionIcons.Plus, "New card", onNewCard)
     }
     if (filters) Row(
@@ -154,7 +154,7 @@ private fun BoardHeader(projects: List<String>, query: BoardQuery, onQuery: (Boa
 }
 
 @Composable
-private fun ProjectPicker(projects: List<String>, selected: String?, onSelect: (String?) -> Unit) {
+private fun ProjectFilter(projects: List<String>, selected: String?, onSelect: (String?) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
         TextButton({ open = true }) {
