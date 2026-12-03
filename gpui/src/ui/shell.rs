@@ -5,7 +5,8 @@ use crate::protocol::models::NoticeLevel;
 use crate::protocol::requests::SessionsListPayload;
 use crate::state::app_state::AppState;
 use crate::state::services_state::HubOp;
-use crate::ui::board::inputs::BoardInputs;
+use crate::client::board_api::HubBoardApi;
+use crate::ui::board::view::BoardView;
 use crate::ui::chat::composer::ComposerState;
 use crate::ui::chat::stick_to_bottom::StickToBottom;
 use crate::ui::debates::DebateDraftState;
@@ -14,7 +15,7 @@ use crate::ui::plan::PlanInputs;
 use crate::ui::sidebar_state::SidebarUi;
 use gpui_kit::component::notification::Notification;
 use gpui_kit::component::WindowExt;
-use gpui_kit::{Context, FocusHandle, Subscription, Window};
+use gpui_kit::{AppContext, Context, Entity, FocusHandle, Subscription, Window};
 use std::sync::Arc;
 
 /// Main application view (Phase 2): resizable 3-pane layout + connection status & presence.
@@ -24,7 +25,8 @@ pub struct ShellView {
     pub composer: ComposerState,
     pub chat_scroll: StickToBottom,
     pub debate_draft: DebateDraftState,
-    pub board_inputs: BoardInputs,
+    /// The Board feature: owns its cards, inputs and handlers.
+    pub board: Entity<BoardView>,
     pub persona_inputs: PersonaInputs,
     pub routine_inputs: RoutineInputs,
     pub knowledge_inputs: KnowledgeInputs,
@@ -40,6 +42,7 @@ pub struct ShellView {
     last_lang: crate::i18n::Lang,
     _activation_sub: Subscription,
     _appearance_sub: Subscription,
+    _board_sub: Subscription,
 }
 
 impl ShellView {
@@ -89,6 +92,9 @@ impl ShellView {
                 let res = this.update_in(cx, |view, window, cx| {
                     // A new artifact version also needs a new preview in the gallery.
                     let new_artifact = matches!(msg, crate::protocol::HubMessage::ArtifactChanged(_));
+                    if let crate::protocol::HubMessage::BoardChanged(card) = &msg {
+                        view.board.update(cx, |b, cx| b.apply_card(card.clone(), cx));
+                    }
                     let eff = view.state.apply_hub_message(msg);
                     view.load_missing_plan_texts(cx);
                     if new_artifact {
@@ -134,7 +140,9 @@ impl ShellView {
 
         let composer = ComposerState::new(window, cx);
         let debate_draft = DebateDraftState::new(window, cx);
-        let board_inputs = BoardInputs::new(window, cx);
+        let board_api = std::rc::Rc::new(HubBoardApi(Arc::clone(&client)));
+        let board = cx.new(|cx| BoardView::new(board_api, window, cx));
+        let board_sub = cx.subscribe(&board, |v, _, event, cx| v.on_board_event(event, cx));
         let plan_inputs = PlanInputs::new(window, cx);
         // "System" theme: follow the OS while the app runs.
         let appearance_sub = cx.observe_window_appearance(window, |v, window, cx| {
@@ -151,7 +159,7 @@ impl ShellView {
             composer,
             chat_scroll: StickToBottom::default(),
             debate_draft,
-            board_inputs,
+            board,
             persona_inputs: PersonaInputs::new(window, cx),
             routine_inputs: RoutineInputs::new(window, cx),
             knowledge_inputs: KnowledgeInputs::new(window, cx),
@@ -167,6 +175,7 @@ impl ShellView {
             last_lang: crate::i18n::lang(),
             _activation_sub: activation_sub,
             _appearance_sub: appearance_sub,
+            _board_sub: board_sub,
         };
         view.state.services.endpoint_url = view.client.current_endpoint().map(|e| e.url);
         view.state.dark_mode = crate::theme::pref::current().is_dark(window.appearance());

@@ -14,6 +14,10 @@ impl SidebarHost for ShellView {
         &self.sidebar
     }
 
+    fn cards_to_confirm(&self, cx: &gpui_kit::App) -> usize {
+        self.board.read(cx).cards_to_confirm()
+    }
+
     fn on_toggle_persona_expanded(&mut self, persona_id: String, cx: &mut Context<Self>) {
         if !self.sidebar.expanded.remove(&persona_id) {
             self.sidebar.expanded.insert(persona_id);
@@ -124,7 +128,7 @@ impl ShellView {
                 self.load_loose_runtimes(cx);
                 self.load_loose_sessions(cx);
             }
-            AppRoute::Board => self.load_board(cx),
+            AppRoute::Board => self.board.update(cx, |b, cx| b.load(cx)),
             AppRoute::Routines => self.load_routines(cx),
             AppRoute::Artifacts => self.load_artifact_library(cx),
             _ => {}

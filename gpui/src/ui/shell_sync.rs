@@ -1,16 +1,46 @@
-use crate::protocol::board::Card;
-use crate::protocol::board_requests::BoardGetPayload;
 use crate::protocol::debate::Debate;
 use crate::protocol::models::{PermissionRequest, SessionSummary};
 use crate::protocol::persona::{ModelOption, PersonaSummary};
 use crate::protocol::requests::{SessionHistoryPayload, SessionsListPayload};
 use crate::protocol::session::SessionEventEnvelope;
 use crate::protocol::terminal::BackgroundTask;
+use crate::ui::board::view::{BoardContext, BoardEvent};
 use crate::ui::shell::ShellView;
 use gpui_kit::Context;
 use std::sync::Arc;
 
 impl ShellView {
+    /// The Board entity with what it shows from the rest of the app (personas, sessions, permissions…).
+    pub(crate) fn show_board(&mut self, width: f32, cx: &mut Context<Self>) -> gpui_kit::AnyElement {
+        let context = BoardContext {
+            personas: self.state.personas.clone(),
+            sessions: self.state.sessions.clone(),
+            permissions: self.state.permissions.clone(),
+            questions: self.state.questions.clone(),
+            width,
+            dark: self.state.dark_mode,
+            active_project: self.state.active_session().map(|s| s.project_dir.clone()).filter(|d| !d.is_empty()),
+            recent_project: self.state.recent_folders().into_iter().next(),
+        };
+        self.board.update(cx, |b, _| b.set_context(context));
+        gpui_kit::IntoElement::into_any_element(self.board.clone())
+    }
+
+    /// What the Board asks of the rest of the app.
+    pub(crate) fn on_board_event(&mut self, event: &BoardEvent, cx: &mut Context<Self>) {
+        match event {
+            BoardEvent::OpenSession(session_id) => {
+                self.state.nav.open_session(session_id.clone());
+                cx.notify();
+                self.load_history(session_id.clone(), cx);
+            }
+            BoardEvent::SessionStarted(session) => {
+                self.state.upsert_session(session.clone());
+                cx.notify();
+            }
+        }
+    }
+
     pub fn load_history(&self, session_id: String, cx: &mut Context<Self>) {
         let session_id_for_questions = session_id.clone();
         let client = Arc::clone(&self.client);
@@ -66,7 +96,6 @@ impl ShellView {
             let debates = client.call::<_, Vec<Debate>>("debates.list", &empty).await.ok();
             let perms = client.call::<_, Vec<PermissionRequest>>("permissions.list", &empty).await.ok();
             let tasks = client.call::<_, Vec<BackgroundTask>>("tasks.list", &empty).await.ok();
-            let cards = client.call::<_, Vec<Card>>("board.get", &BoardGetPayload::default()).await.ok();
             let _ = this.update(cx, |v, cx| {
                 if let Some(p) = personas { v.state.personas = p; }
                 if let Some(s) = sessions { v.state.set_sessions(s); }
@@ -74,7 +103,7 @@ impl ShellView {
                 if let Some(d) = debates { v.state.debates = d; }
                 if let Some(r) = perms { v.state.permissions = r; }
                 if let Some(t) = tasks { v.state.panel.tasks = t; }
-                if let Some(c) = cards { v.state.board.set_cards(c); }
+                v.board.update(cx, |b, cx| b.load(cx));
                 v.load_questions(
                     None,
                     Some(crate::protocol::questions::QuestionSetStatus::Pending),

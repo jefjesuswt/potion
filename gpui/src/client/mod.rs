@@ -1,4 +1,5 @@
 use crate::i18n::tr;
+pub mod board_api;
 pub mod http;
 pub mod pending;
 pub mod transport;

@@ -1,6 +1,5 @@
 pub use super::navigator::Navigator;
 pub use super::routes::{AppRoute, SettingsSection};
-use super::board_state::BoardState;
 use super::loose_state::LooseSessionsState;
 use super::panel_state::PanelState;
 use super::knowledge_state::KnowledgeState;
@@ -45,7 +44,6 @@ pub struct AppState {
     /// Route, settings overlay and new-chat draft (the only place that changes them).
     pub nav: Navigator,
     pub panel: PanelState,
-    pub board: BoardState,
     pub loose: LooseSessionsState,
     pub persona_editor: PersonaEditorState,
     pub routines: RoutinesState,
@@ -72,7 +70,6 @@ impl AppState {
             quota: None,
             nav: Navigator::default(),
             panel: PanelState::default(),
-            board: BoardState::default(),
             loose: LooseSessionsState::default(),
             persona_editor: Default::default(),
             routines: Default::default(),
@@ -215,7 +212,6 @@ impl AppState {
                 self.remove_permission(&request_id);
             }
             HubMessage::QuotaChanged(q) => self.quota = Some(q),
-            HubMessage::BoardChanged(card) => self.board.upsert_card(card),
             HubMessage::DebateChanged(d) => self.upsert_debate(d),
             HubMessage::TerminalOutput { terminal_id, data } => {
                 self.panel.feed_output(&terminal_id, &data);

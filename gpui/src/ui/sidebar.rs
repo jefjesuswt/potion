@@ -26,6 +26,11 @@ use gpui_kit::{
 
 pub trait SidebarHost: Sized + 'static {
     fn sidebar_ui(&self) -> &SidebarUi;
+    /// Board cards waiting for the user to confirm them (badge on «Board»).
+    fn cards_to_confirm(&self, cx: &gpui_kit::App) -> usize {
+        let _ = cx;
+        0
+    }
     fn on_toggle_persona_expanded(&mut self, persona_id: String, cx: &mut Context<Self>);
     fn on_plus_btn_down(&mut self, at: gpui_kit::Point<gpui_kit::Pixels>, window: &mut Window, cx: &mut Context<Self>);
     fn on_close_plus_menu(&mut self, at: Option<gpui_kit::Point<gpui_kit::Pixels>>, cx: &mut Context<Self>);
@@ -63,7 +68,7 @@ pub fn render_sidebar<V: SidebarHost>(host: &V, state: &AppState, cx: &mut Conte
                 .children(tasks_section(state, c, cx))
                 .children(list(host, state, c, cx)),
         )
-        .child(crate::ui::sidebar_nav::nav_footer(state, host.sidebar_ui(), cx))
+        .child(crate::ui::sidebar_nav::nav_footer(state, host.sidebar_ui(), host.cards_to_confirm(cx), cx))
 }
 
 fn header<V: SidebarHost>(host: &V, c: PotionColors, cx: &mut Context<V>) -> impl IntoElement {

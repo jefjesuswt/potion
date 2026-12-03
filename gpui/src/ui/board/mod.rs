@@ -9,9 +9,15 @@ mod header;
 pub mod inputs;
 pub mod pipeline_strip;
 pub mod tile;
+pub mod view;
+mod view_actions;
+mod view_detail;
+mod view_evidence;
 
 #[cfg(test)]
 mod board_test;
+#[cfg(test)]
+mod view_test;
 
 use self::detail::{render_card_detail, CardDetailHost};
 use self::evidence_viewer::render_evidence_viewer;

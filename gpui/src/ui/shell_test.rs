@@ -386,7 +386,7 @@ fn shell_language_switch_updates_all_input_placeholders(cx: &mut TestAppContext)
             assert_eq!(v.knowledge_inputs.user_profile.read(cx).presentation().placeholder().as_ref(), "I am…, I prefer…, I usually…");
             assert_eq!(v.composer.input.read(cx).presentation().placeholder().as_ref(), "Message… (@ file, / command)");
             assert_eq!(v.debate_draft.topic_input.read(cx).presentation().placeholder().as_ref(), "Debate topic…");
-            assert_eq!(v.board_inputs.title.read(cx).presentation().placeholder().as_ref(), "Card title…");
+            assert_eq!(v.board.read(cx).inputs.title.read(cx).presentation().placeholder().as_ref(), "Card title…");
             assert_eq!(v.plan_inputs.comment.read(cx).presentation().placeholder().as_ref(), "Comment on this block…");
             assert_eq!(v.browser_ui.url.read(cx).presentation().placeholder().as_ref(), "Address or search");
             assert_eq!(v.question_inputs.note("qs-1", "q-1").unwrap().read(cx).presentation().placeholder().as_ref(), "Your answer");
@@ -398,7 +398,7 @@ fn shell_language_switch_updates_all_input_placeholders(cx: &mut TestAppContext)
             assert_eq!(v.knowledge_inputs.user_profile.read(cx).presentation().placeholder().as_ref(), "Soy…, prefiero…, suelo…");
             assert_eq!(v.composer.input.read(cx).presentation().placeholder().as_ref(), "Escribe un mensaje… (@ archivo, / comando)");
             assert_eq!(v.debate_draft.topic_input.read(cx).presentation().placeholder().as_ref(), "Tema del debate…");
-            assert_eq!(v.board_inputs.title.read(cx).presentation().placeholder().as_ref(), "Título de la tarjeta…");
+            assert_eq!(v.board.read(cx).inputs.title.read(cx).presentation().placeholder().as_ref(), "Título de la tarjeta…");
             assert_eq!(v.plan_inputs.comment.read(cx).presentation().placeholder().as_ref(), "Comenta este bloque…");
             assert_eq!(v.browser_ui.url.read(cx).presentation().placeholder().as_ref(), "Dirección o búsqueda");
             assert_eq!(v.question_inputs.note("qs-1", "q-1").unwrap().read(cx).presentation().placeholder().as_ref(), "Tu respuesta");
@@ -738,4 +738,28 @@ async fn queued_session_shows_bubble_header_sidebar_and_idle_mascot(cx: &mut Tes
         let act = v.state.session_activity(s, 10_000);
         assert_eq!(MascotState::from_activity(act), MascotState::Idle);
     });
+}
+
+/// The Board is its own entity inside the shell: its tagged elements still show up and its clicks reach it.
+#[gpui_kit::test]
+fn shell_hosts_the_board_entity_with_its_tags_and_handlers(cx: &mut TestAppContext) {
+    use crate::state::app_state::AppRoute;
+    use crate::state::board_state::BoardFilter;
+    let c = client(FakeHubSocket::new(FakeMode::Connected), false);
+    cx.update(gpui_kit::init);
+    let (window, view) = cx.update(|cx| {
+        gpui_kit::open_window(WindowOptions::default(), cx, move |window, cx| cx.new(|cx| ShellView::new(c, window, cx)))
+            .expect("open shell test window")
+    });
+    view.update(cx, |v, cx| {
+        v.state.nav.navigate(AppRoute::Board);
+        cx.notify();
+    });
+    cx.update_window(window, |_, win, cx| {
+        win.render_frame(cx);
+        assert!(win.try_find("refresh_board_btn").is_some());
+        win.click("board_filter_blocked", cx);
+    })
+    .unwrap();
+    view.read_with(cx, |v, cx| assert_eq!(v.board.read(cx).state.filter, BoardFilter::Blocked));
 }

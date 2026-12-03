@@ -5,7 +5,6 @@ use crate::state::app_state::AppRoute;
 use crate::state::panel_state::RightPanelTab;
 use crate::state::services_state::HubOp;
 use crate::theme::theme_colors;
-use crate::ui::board::render_board_area;
 use crate::ui::chat::render_chat_area;
 use crate::ui::debates::render_debate_area;
 use crate::ui::kit::{banner, empty_state, pill_button, PillVariant, Tone};
@@ -126,18 +125,7 @@ impl Render for ShellView {
             | AppRoute::NewLooseSession { .. } => self.render_loose_route(window, cx),
             AppRoute::Board => {
                 let board_width = (f32::from(window.viewport_size().width) - 300.0).max(320.0);
-                render_board_area(
-                    self,
-                    &self.state.board,
-                    &self.state.personas,
-                    &self.state.sessions,
-                    &self.state.permissions,
-                    &self.state.questions,
-                    board_width,
-                    self.state.dark_mode,
-                    cx,
-                )
-                .into_any_element()
+                self.show_board(board_width, cx)
             }
             AppRoute::Artifacts => {
                 let now = std::time::SystemTime::now()
