@@ -86,11 +86,11 @@ pub fn nav_footer<V: SidebarHost>(state: &AppState, ui: &SidebarUi, cx: &mut Con
                         .on_click(cx.listener(move |view, _, window, cx| {
                             view.on_close_nav_menu(None, cx);
                             match nav {
-                                Nav::Sessions => view.on_open_loose_sessions(cx),
-                                Nav::Board => view.on_open_board(cx),
-                                Nav::Permissions => view.on_open_permissions(cx),
-                                Nav::Routines => view.on_open_routines(window, cx),
-                                Nav::Artifacts => view.on_open_artifacts(cx),
+                                Nav::Sessions => view.on_navigate(AppRoute::LooseSessions, cx),
+                                Nav::Board => view.on_navigate(AppRoute::Board, cx),
+                                Nav::Permissions => view.on_navigate(AppRoute::Permissions, cx),
+                                Nav::Routines => view.on_navigate(AppRoute::Routines, cx),
+                                Nav::Artifacts => view.on_navigate(AppRoute::Artifacts, cx),
                                 Nav::Settings => view.on_open_settings_at(SettingsSection::General, window, cx),
                             }
                         }))

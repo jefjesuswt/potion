@@ -205,7 +205,7 @@ impl DebateHost for ShellView {
     }
 
     fn on_open_board_from_debate(&mut self, cx: &mut Context<Self>) {
-        SidebarHost::on_open_board(self, cx);
+        SidebarHost::on_navigate(self, AppRoute::Board, cx);
     }
 }
 

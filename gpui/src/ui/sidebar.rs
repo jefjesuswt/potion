@@ -33,20 +33,10 @@ pub trait SidebarHost: Sized + 'static {
     fn on_close_nav_menu(&mut self, at: Option<gpui_kit::Point<gpui_kit::Pixels>>, cx: &mut Context<Self>);
     fn on_edit_persona_from_sidebar(&mut self, persona_id: String, window: &mut Window, cx: &mut Context<Self>);
     fn on_new_persona_from_sidebar(&mut self, window: &mut Window, cx: &mut Context<Self>);
-    fn on_new_loose_session(&mut self, cx: &mut Context<Self>);
-    fn on_open_loose_sessions(&mut self, cx: &mut Context<Self>);
-    fn on_open_board(&mut self, cx: &mut Context<Self>);
-    fn on_open_personas(&mut self, window: &mut Window, cx: &mut Context<Self>);
-    fn on_open_routines(&mut self, window: &mut Window, cx: &mut Context<Self>);
-    /// The Artifacts page: what agents published, in every project.
-    fn on_open_artifacts(&mut self, cx: &mut Context<Self>);
+    /// Go to a screen: everything a route prepares or loads lives behind this one call.
+    fn on_navigate(&mut self, route: AppRoute, cx: &mut Context<Self>);
     fn on_open_settings(&mut self, window: &mut Window, cx: &mut Context<Self>);
-    fn on_open_permissions(&mut self, cx: &mut Context<Self>);
     fn on_open_settings_at(&mut self, section: crate::state::app_state::SettingsSection, window: &mut Window, cx: &mut Context<Self>);
-    fn on_select_persona(&mut self, persona_id: String, cx: &mut Context<Self>);
-    fn on_select_session(&mut self, session_id: String, window: &mut Window, cx: &mut Context<Self>);
-    fn on_new_debate(&mut self, cx: &mut Context<Self>);
-    fn on_select_debate(&mut self, debate_id: String, cx: &mut Context<Self>);
     fn on_select_task(&mut self, session_id: String, task_id: String, cx: &mut Context<Self>);
 }
 
@@ -97,9 +87,9 @@ fn plus_menu<V: SidebarHost>(ui: &SidebarUi, c: PotionColors, cx: &mut Context<V
             popover_card(&ui.plus.focus, c, |v: &mut V, at, cx| v.on_close_plus_menu(at, cx), cx)
                 .id("sidebar_plus_menu")
                 .w(px(220.0))
-                .child(menu_option("loose_new", "chat", tr("New session"), false, c).on_click(cx.listener(|v, _, _, cx| v.on_new_loose_session(cx))).test_support())
+                .child(menu_option("loose_new", "chat", tr("New session"), false, c).on_click(cx.listener(|v, _, _, cx| v.on_navigate(AppRoute::NewLooseSession { runtime: None }, cx))).test_support())
                 .child(menu_option("plus_new_persona", "user", tr("New persona"), false, c).on_click(cx.listener(|v, _, w, cx| v.on_new_persona_from_sidebar(w, cx))))
-                .child(menu_option("new_debate", "chat", tr("New debate"), false, c).on_click(cx.listener(|v, _, _, cx| v.on_new_debate(cx))).test_support())
+                .child(menu_option("new_debate", "chat", tr("New debate"), false, c).on_click(cx.listener(|v, _, _, cx| v.on_navigate(AppRoute::Debate { debate_id: None }, cx))).test_support())
                 .test_support(),
         ),
     ))
@@ -126,7 +116,7 @@ fn list<V: SidebarHost>(host: &V, state: &AppState, c: PotionColors, cx: &mut Co
         for (ix, d) in debates.into_iter().enumerate() {
             let did = d.id.clone();
             let selected = active_did.as_deref() == Some(d.id.as_str());
-            let click = cx.listener(move |v, _, _, cx| v.on_select_debate(did.clone(), cx));
+            let click = cx.listener(move |v, _, _, cx| v.on_navigate(AppRoute::Debate { debate_id: Some(did.clone()) }, cx));
             out.push(debate_row(ix, d, &state.personas, ago(d.updated_at, now), selected, dark, c, click).into_any_element());
         }
     }
@@ -152,7 +142,7 @@ fn list<V: SidebarHost>(host: &V, state: &AppState, c: PotionColors, cx: &mut Co
                     active_sid.as_deref() == Some(s.id.as_str()),
                     waiting > 0 || s.state == crate::protocol::models::SessionState::Queued,
                     c,
-                    cx.listener(move |v, _, w, cx| v.on_select_session(sid.clone(), w, cx)),
+                    cx.listener(move |v, _, _, cx| v.on_navigate(AppRoute::Chat { session_id: Some(sid.clone()), persona_id: None }, cx)),
                 )
                 .into_any_element(),
             );
@@ -209,7 +199,7 @@ fn list<V: SidebarHost>(host: &V, state: &AppState, c: PotionColors, cx: &mut Co
                 active_sid.is_none() && draft_pid.as_deref() == Some(pid.as_str()),
                 false,
                 c,
-                cx.listener(move |v, _, _, cx| v.on_select_persona(new_pid.clone(), cx)),
+                cx.listener(move |v, _, _, cx| v.on_navigate(AppRoute::Chat { session_id: None, persona_id: Some(new_pid.clone()) }, cx)),
             )
             .into_any_element(),
         );
@@ -234,7 +224,7 @@ fn list<V: SidebarHost>(host: &V, state: &AppState, c: PotionColors, cx: &mut Co
                     active_sid.as_deref() == Some(s.id.as_str()),
                     waiting > 0 || s.state == crate::protocol::models::SessionState::Queued,
                     c,
-                    cx.listener(move |v, _, w, cx| v.on_select_session(sid.clone(), w, cx)),
+                    cx.listener(move |v, _, _, cx| v.on_navigate(AppRoute::Chat { session_id: Some(sid.clone()), persona_id: None }, cx)),
                 )
                 .into_any_element(),
             );

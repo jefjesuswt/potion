@@ -34,7 +34,7 @@ impl ArtifactsHost for ShellView {
     }
 
     fn on_close_artifact(&mut self, cx: &mut Context<Self>) {
-        self.show_artifacts(cx);
+        crate::ui::sidebar::SidebarHost::on_navigate(self, AppRoute::Artifacts, cx);
     }
 
     /// Goes to the project's latest session, shows its Browser panel and opens the artifact there.
@@ -66,15 +66,8 @@ impl ArtifactsHost for ShellView {
 }
 
 impl ShellView {
-    /// Bottom menu → Artifacts.
-    pub fn show_artifacts(&mut self, cx: &mut Context<Self>) {
-        self.state.nav.navigate(AppRoute::Artifacts);
-        self.load_artifact_library(cx);
-        cx.notify();
-    }
-
     /// `artifacts.list` for every project folder that has sessions, then the missing previews.
-    fn load_artifact_library(&mut self, cx: &mut Context<Self>) {
+    pub(crate) fn load_artifact_library(&mut self, cx: &mut Context<Self>) {
         let mut dirs: Vec<String> = self.state.sessions.iter().map(|s| s.project_dir.clone()).filter(|d| !d.is_empty()).collect();
         dirs.sort();
         dirs.dedup();

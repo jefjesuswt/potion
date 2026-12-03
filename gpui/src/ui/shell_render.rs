@@ -41,7 +41,7 @@ impl Render for ShellView {
                     .child(
                         pill_button("home_new_debate", tr("New debate"), PillVariant::Ghost)
                             .px(px(16.0))
-                            .on_click(cx.listener(|v, _, _, cx| SidebarHost::on_new_debate(v, cx))),
+                            .on_click(cx.listener(|v, _, _, cx| SidebarHost::on_navigate(v, AppRoute::Debate { debate_id: None }, cx))),
                     )
                     .into_any_element()
             }
