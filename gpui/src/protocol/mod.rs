@@ -26,7 +26,7 @@ use debate::Debate;
 use memory::MemoryProposal;
 use plan::PlanReview;
 use questions::QuestionSet;
-use models::{NoticeLevel, PermissionRequest, PermissionResolution, Quota, SessionState};
+use models::{NoticeLevel, PermissionRequest, PermissionResolution, Quota, SessionSettings, SessionState};
 use routine::Routine;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -76,6 +76,7 @@ pub enum HubMessage {
         session_id: String,
         state: SessionState,
         title: Option<String>,
+        settings: Option<SessionSettings>,
     },
     PermissionRequested(PermissionRequest),
     PermissionResolved {
@@ -152,6 +153,7 @@ struct StatusPayload {
     state: SessionState,
     #[serde(default)]
     title: Option<String>,
+    #[serde(default)] settings: Option<SessionSettings>,
 }
 
 #[derive(Deserialize)]
@@ -229,6 +231,7 @@ pub fn decode_hub_message(text: &str) -> Result<HubMessage, serde_json::Error> {
                 session_id: v.session_id,
                 state: v.state,
                 title: v.title,
+                settings: v.settings,
             })
         }
         "permission.requested" => Ok(HubMessage::PermissionRequested(serde_json::from_value(p)?)),

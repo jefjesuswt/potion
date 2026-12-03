@@ -1,5 +1,5 @@
 {
-  "protocolVersion": "0.32.0",
+  "protocolVersion": "0.33.0",
   "messages": {
     "welcome": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -368,6 +368,49 @@
         },
         "title": {
           "type": "string"
+        },
+        "settings": {
+          "type": "object",
+          "properties": {
+            "model": {
+              "type": "string",
+              "minLength": 1
+            },
+            "effort": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "none",
+                    "minimal",
+                    "low",
+                    "medium",
+                    "high",
+                    "xhigh",
+                    "max"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "permissionMode": {
+              "type": "string",
+              "enum": [
+                "default",
+                "acceptEdits",
+                "plan",
+                "dontAsk",
+                "auto"
+              ]
+            }
+          },
+          "required": [
+            "model",
+            "effort",
+            "permissionMode"
+          ]
         }
       },
       "required": [

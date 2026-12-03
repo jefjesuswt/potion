@@ -27,7 +27,8 @@ sealed interface HubMessage {
     @Serializable data class Error(val replyTo: String? = null, val code: String, val message: String) : HubMessage
     data class Event(val envelope: SessionEventEnvelope) : HubMessage
     /** [title]: la sesión cambió de título (el generado tras su primer turno). */
-    @Serializable data class Status(val sessionId: String, val state: SessionState, val title: String? = null) : HubMessage
+    /** [settings]: viene cuando cambian el modelo, el esfuerzo o el modo (p. ej. al aprobar un plan, que sale del modo plan). */
+    @Serializable data class Status(val sessionId: String, val state: SessionState, val title: String? = null, val settings: SessionSettings? = null) : HubMessage
     data class PermissionRequested(val request: PermissionRequest) : HubMessage
     @Serializable data class PermissionResolved(val requestId: String, val decision: PermissionResolution) : HubMessage
     data class QuotaChanged(val quota: Quota) : HubMessage

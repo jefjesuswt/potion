@@ -164,11 +164,17 @@ impl AppState {
                 session_id,
                 state,
                 title,
+                settings,
             } => {
                 if let Some(s) = Rc::make_mut(&mut self.sessions).iter_mut().find(|s| s.id == session_id) {
                     s.state = state;
                     if let Some(t) = title {
                         s.title = t;
+                    }
+                    if let Some(st) = settings {
+                        s.model = st.model;
+                        s.effort = st.effort;
+                        s.permission_mode = st.permission_mode;
                     }
                 } else {
                     effects.refresh_sessions = true;

@@ -109,7 +109,8 @@ export const HubMessages = {
   error: z.object({ replyTo: z.string().optional(), code: ErrorCode, message: z.string() }),
   "session.event": z.object({ seq: z.number().nullable(), sessionId: z.string(), ts: z.number(), event: SessionEvent }),
   /** `title`: la sesión cambió de título (el generado tras su primer turno). */
-  "session.status": z.object({ sessionId: z.string(), state: SessionState, title: z.string().optional() }),
+  /** `settings` va cuando cambian el modelo, el esfuerzo o el modo (p. ej. al aprobar un plan, que sale del modo plan). */
+  "session.status": z.object({ sessionId: z.string(), state: SessionState, title: z.string().optional(), settings: SessionSettings.optional() }),
   "permission.requested": PermissionRequest,
   "permission.resolved": z.object({ requestId: z.string(), decision: z.enum(["allow", "deny", "expired"]) }),
   quota: Quota,

@@ -46,7 +46,7 @@ internal fun CommentComposer(
     }
     SuggestingPromptField(
         value, { value = it }, triggers, "Add a comment", onEnter = ::send, modifier,
-        tag = "comment_field", textStyle = MaterialTheme.typography.bodyMedium, maxHeight = 200.dp,
+        tag = "comment_field", textStyle = MaterialTheme.typography.bodyMedium, maxHeight = 200.dp, sendOnImeEnter = true,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f))

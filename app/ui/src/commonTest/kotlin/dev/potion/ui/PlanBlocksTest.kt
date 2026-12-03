@@ -1,6 +1,7 @@
 package dev.potion.ui
 
 import dev.potion.ui.plan.PlanDiffKind
+import dev.potion.ui.plan.lineCount
 import dev.potion.ui.plan.planDiff
 import dev.potion.ui.plan.splitPlanBlocks
 import dev.potion.ui.plan.startsWithHeading
@@ -31,5 +32,11 @@ class PlanBlocksTest {
         )
         assertTrue(startsWithHeading("\n# T\nx"))
         assertFalse(startsWithHeading("Intro"))
+    }
+
+    /** #53: «1 line added», no «1 lines added». */
+    @Test fun lineCountUsesSingularForOne() {
+        assertEquals("1 line", lineCount(1))
+        assertEquals("3 lines", lineCount(3))
     }
 }

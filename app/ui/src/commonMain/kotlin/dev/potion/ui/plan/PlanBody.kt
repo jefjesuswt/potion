@@ -97,7 +97,7 @@ internal fun CommentBox(doc: PlanDocState, block: Int, quote: String, actions: P
     LaunchedEffect(block) { runCatching { focus.requestFocus() } }
     Column(Modifier.fillMaxWidth().padding(top = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(quote.lineSequence().first(), style = MaterialTheme.typography.bodySmall, color = Potion.colors.muted, maxLines = 1, modifier = Modifier.padding(horizontal = 4.dp))
-        PromptField(doc.draft, { doc.draft = it }, "Comment on this block…", onEnter = send, tag = "plan_comment_field", textStyle = MaterialTheme.typography.bodyMedium, maxHeight = 140.dp, focusRequester = focus) {
+        PromptField(doc.draft, { doc.draft = it }, "Comment on this block…", onEnter = send, tag = "plan_comment_field", textStyle = MaterialTheme.typography.bodyMedium, maxHeight = 140.dp, focusRequester = focus, sendOnImeEnter = true) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
                 SecondaryPill("Cancel", { doc.commenting = null })
                 PrimaryPill("Comment", send, Modifier.testTag("plan_comment_send"))
@@ -151,7 +151,7 @@ internal fun PlanCompare(plan: PlanReview, doc: PlanDocState, previous: Int, act
     val lines = planDiff(old, new)
     val added = lines.count { it.kind == PlanDiffKind.Added }
     val removed = lines.count { it.kind == PlanDiffKind.Removed }
-    Text("v$previous → v${doc.shown}: $added lines added, $removed removed", style = MaterialTheme.typography.titleSmall)
+    Text("v$previous → v${doc.shown}: ${lineCount(added)} added, $removed removed", style = MaterialTheme.typography.titleSmall)
     Column(Modifier.fillMaxWidth().testTag("plan_diff").border(1.dp, c.border, PotionShapes.sm).clip(PotionShapes.sm).padding(vertical = 6.dp)) {
         val mono = MaterialTheme.typography.bodySmall.copy(fontFamily = monoFamily())
         lines.forEach { l ->
@@ -191,3 +191,6 @@ internal fun PlanEditor(doc: PlanDocState, actions: PlanActions) {
         PrimaryPill("Save as new version", save, Modifier.testTag("plan_edit_save"))
     }
 }
+
+/** «1 line», «3 lines» (#53). */
+internal fun lineCount(n: Int): String = if (n == 1) "1 line" else "$n lines"

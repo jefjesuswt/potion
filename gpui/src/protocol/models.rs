@@ -58,6 +58,7 @@ pub enum PermissionMode {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct SessionSettings {
     pub model: String,
     pub effort: Option<EffortLevel>,

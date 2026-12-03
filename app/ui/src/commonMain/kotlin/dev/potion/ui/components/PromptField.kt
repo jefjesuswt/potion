@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,6 +26,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -49,6 +52,11 @@ fun PromptField(
     onKey: (Key) -> Boolean = { false },
     /** Para darle el foco al abrir (p. ej. la caja de comentario de un plan). */
     focusRequester: FocusRequester? = null,
+    /**
+     * La Intro del teclado en pantalla envía (cajas de comentario). En Android esa tecla llega por el IME,
+     * no como evento de tecla, así que sin esto inserta un salto de línea (#47). El chat lo deja apagado.
+     */
+    sendOnImeEnter: Boolean = false,
     actions: @Composable ColumnScope.() -> Unit,
 ) {
     val c = Potion.colors
@@ -61,6 +69,8 @@ fun PromptField(
                 enabled = enabled,
                 textStyle = textStyle.copy(color = c.fg),
                 cursorBrush = SolidColor(c.fg),
+                keyboardOptions = if (sendOnImeEnter) KeyboardOptions(imeAction = ImeAction.Send) else KeyboardOptions.Default,
+                keyboardActions = KeyboardActions(onSend = { onEnter() }),
                 modifier = Modifier.fillMaxWidth().testTag(tag).then(focusRequester?.let { Modifier.focusRequester(it) } ?: Modifier).onPreviewKeyEvent { e ->
                     when {
                         e.type != KeyEventType.KeyDown -> false

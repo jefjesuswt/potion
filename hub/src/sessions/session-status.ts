@@ -1,10 +1,11 @@
 import type { HubBus } from "../hub-events.ts";
+import type { SessionSettings } from "../protocol/index.ts";
 import type { SessionRepository } from "../store/session-repository.ts";
 import { nextState, type SessionSignal } from "./session-state.ts";
 
 /**
- * Único punto que cambia el estado de una sesión: aplica la tabla de transiciones,
- * lo persiste y publica `session.status`. Una señal que no aplica no hace nada.
+ * Único punto que publica `session.status`: el estado (con la tabla de transiciones) y los ajustes
+ * (modelo, esfuerzo y modo). Los persiste y avisa a todos los clientes. Una señal que no aplica no hace nada.
  */
 export class SessionStatus {
   constructor(
@@ -20,5 +21,13 @@ export class SessionStatus {
     if (next === record.state) return;
     this.sessions.updateState(sessionId, next, this.now());
     this.bus.emit("session.status", { sessionId, state: next });
+  }
+
+  /** Guarda los ajustes y los publica, para que todos los clientes vean el mismo modo y modelo. */
+  settings(sessionId: string, settings: SessionSettings): void {
+    const record = this.sessions.get(sessionId);
+    if (!record) return;
+    this.sessions.updateSettings(sessionId, settings, this.now());
+    this.bus.emit("session.status", { sessionId, state: record.state, settings });
   }
 }
