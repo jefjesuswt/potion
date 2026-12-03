@@ -18,7 +18,6 @@ export const MAX_LINES = 300;
  * baja o quita su entrada.
  */
 export const OVERSIZED: Record<string, number> = {
-  "hub/src/sessions/session-service.ts": 331,
   "app/ui/src/commonMain/kotlin/dev/potion/ui/app/PotionApp.kt": 343,
   "app/ui/src/commonMain/kotlin/dev/potion/ui/markdown/MarkdownParser.kt": 374,
   "app/ui/src/commonMain/kotlin/dev/potion/ui/markdown/MarkdownText.kt": 313,
