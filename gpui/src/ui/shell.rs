@@ -9,7 +9,7 @@ use crate::client::board_api::HubBoardApi;
 use crate::ui::board::view::BoardView;
 use crate::ui::chat::composer::ComposerState;
 use crate::ui::chat::stick_to_bottom::StickToBottom;
-use crate::ui::debates::DebateDraftState;
+use crate::ui::debates_view::DebatesView;
 use crate::ui::inputs::{KnowledgeInputs, PairingInputs, PersonaInputs};
 use crate::ui::routines_view::RoutinesView;
 use crate::ui::plan::PlanInputs;
@@ -25,7 +25,8 @@ pub struct ShellView {
     pub state: AppState,
     pub composer: ComposerState,
     pub chat_scroll: StickToBottom,
-    pub debate_draft: DebateDraftState,
+    /// The Debates feature: the new-debate form, steering and the outcome editor.
+    pub debates: Entity<DebatesView>,
     /// The Board feature: owns its cards, inputs and handlers.
     pub board: Entity<BoardView>,
     pub persona_inputs: PersonaInputs,
@@ -45,6 +46,7 @@ pub struct ShellView {
     _activation_sub: Subscription,
     _appearance_sub: Subscription,
     _board_sub: Subscription,
+    _debates_sub: Subscription,
 }
 
 impl ShellView {
@@ -139,7 +141,9 @@ impl ShellView {
         .detach();
 
         let composer = ComposerState::new(window, cx);
-        let debate_draft = DebateDraftState::new(window, cx);
+        let debates_api = std::rc::Rc::new(crate::client::debates_api::HubDebatesApi(Arc::clone(&client)));
+        let debates = cx.new(|cx| DebatesView::new(debates_api, window, cx));
+        let debates_sub = cx.subscribe(&debates, |v, _, event, cx| v.on_debate_event(event, cx));
         let board_api = std::rc::Rc::new(HubBoardApi(Arc::clone(&client)));
         let board = cx.new(|cx| BoardView::new(board_api, window, cx));
         let routines_api = std::rc::Rc::new(crate::client::routines_api::HubRoutinesApi(Arc::clone(&client)));
@@ -160,7 +164,7 @@ impl ShellView {
             state: AppState::new(initial.clone()),
             composer,
             chat_scroll: StickToBottom::default(),
-            debate_draft,
+            debates,
             board,
             persona_inputs: PersonaInputs::new(window, cx),
             routines,
@@ -178,6 +182,7 @@ impl ShellView {
             _activation_sub: activation_sub,
             _appearance_sub: appearance_sub,
             _board_sub: board_sub,
+            _debates_sub: debates_sub,
         };
         view.state.services.endpoint_url = view.client.current_endpoint().map(|e| e.url);
         view.state.dark_mode = crate::theme::pref::current().is_dark(window.appearance());

@@ -1,6 +1,7 @@
 use crate::i18n::tr;
 pub mod api;
 pub mod board_api;
+pub mod debates_api;
 pub mod routines_api;
 pub mod http;
 pub mod pending;

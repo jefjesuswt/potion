@@ -6,7 +6,6 @@ use crate::state::panel_state::RightPanelTab;
 use crate::state::services_state::HubOp;
 use crate::theme::theme_colors;
 use crate::ui::chat::render_chat_area;
-use crate::ui::debates::render_debate_area;
 use crate::ui::kit::{banner, empty_state, pill_button, PillVariant, Tone};
 use crate::ui::panel::agent::AgentOverview;
 use crate::ui::panel::render_right_panel;
@@ -103,22 +102,7 @@ impl Render for ShellView {
                 .into_any_element()
             }
             AppRoute::Debate { .. } => {
-                let recent = self.state.recent_folders();
-                let folder_draft = crate::ui::chat::new_chat::NewChatDraft {
-                    project_dir: self.state.nav.draft_project_dir(),
-                    settings: None,
-                    recent_folders: &recent,
-                };
-                render_debate_area(
-                    self,
-                    self.state.active_debate(),
-                    &self.state.personas,
-                    &folder_draft,
-                    self.state.dark_mode,
-                    matches!(self.state.connection, ConnectionState::Connected { .. }),
-                    cx,
-                )
-                .into_any_element()
+                self.show_debates(cx)
             }
             AppRoute::LooseSessions
             | AppRoute::LooseSessionRead

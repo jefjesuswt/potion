@@ -1,4 +1,3 @@
-use crate::i18n::tr;
 use crate::protocol::models::{
     SendMode, SessionSettings, SessionState, SessionSummary,
 };
@@ -18,7 +17,7 @@ use crate::ui::panel::PanelHost;
 use crate::state::panel_state::RightPanelTab;
 use crate::ui::chat::model_menu::{ModelMenuHost, ModelPickerState};
 use crate::ui::shell::ShellView;
-use gpui_kit::{Context, PathPromptOptions, Window};
+use gpui_kit::{Context, Window};
 use std::sync::Arc;
 
 impl NewChatHost for ShellView {
@@ -28,24 +27,10 @@ impl NewChatHost for ShellView {
     }
 
     fn on_browse_new_chat_folder(&mut self, cx: &mut Context<Self>) {
-        let rx = cx.prompt_for_paths(PathPromptOptions {
-            files: false,
-            directories: true,
-            multiple: false,
-            prompt: Some(tr("Choose project folder").into()),
+        crate::ui::chat::new_chat::browse_folder(cx, |v, path, cx| {
+            v.state.nav.set_draft_project_dir(Some(path));
+            cx.notify();
         });
-        cx.spawn(async move |this, cx| {
-            if let Ok(Ok(Some(paths))) = rx.await {
-                if let Some(dir) = paths.into_iter().next() {
-                    let path_str = dir.to_string_lossy().into_owned();
-                    let _ = this.update(cx, |v, cx| {
-                        v.state.nav.set_draft_project_dir(Some(path_str));
-                        cx.notify();
-                    });
-                }
-            }
-        })
-        .detach();
     }
 }
 

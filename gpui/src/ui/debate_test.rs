@@ -251,7 +251,8 @@ async fn state_1_new_debate_form_validation_options_folder_and_moderator(cx: &mu
 
         // Decision requires folder: without folder, Start stays disabled and no-env is hidden.
         view.update(cx, |v, cx| {
-            v.debate_draft.question_input.update(cx, |s, cx| s.set_value("How to store outcomes?", win, cx));
+            let input = v.debates.read(cx).draft.question_input.clone();
+            input.update(cx, |s, cx| s.set_value("How to store outcomes?", win, cx));
         });
         win.click("debate_goal_decision", cx);
         win.render_frame(cx);
@@ -274,8 +275,9 @@ async fn state_1_new_debate_form_validation_options_folder_and_moderator(cx: &mu
         win.render_frame(cx);
         assert_eq!(win.find("start_debate_btn").disabled(), Some(true));
         view.update(cx, |v, cx| {
-            v.debate_draft.option_inputs[0].input.update(cx, |s, cx| s.set_value("SQLite", win, cx));
-            v.debate_draft.option_inputs[1].input.update(cx, |s, cx| s.set_value("JSON", win, cx));
+            let options: Vec<_> = v.debates.read(cx).draft.option_inputs.iter().map(|o| o.input.clone()).collect();
+            options[0].update(cx, |s, cx| s.set_value("SQLite", win, cx));
+            options[1].update(cx, |s, cx| s.set_value("JSON", win, cx));
         });
         win.render_frame(cx);
         assert_ne!(win.find("start_debate_btn").disabled(), Some(true));
@@ -528,11 +530,14 @@ async fn state_5_edit_saves_via_update_and_displays_hub_validation_error(cx: &mu
     shared.lock().unwrap().update_reply = Some(Ok(serde_json::to_value(&updated).unwrap()));
     cx.update_window(window, |_, win, cx| {
         view.update(cx, |v, cx| {
-            if let Some(crate::ui::debate_outcome_edit::OutcomeEditorState {
-                kind: crate::ui::debate_outcome_edit::OutcomeEditKind::Decision { title, .. },
-                ..
-            }) = v.debate_draft.outcome_editor.as_ref()
-            {
+            let title = match v.debates.read(cx).draft.outcome_editor.as_ref() {
+                Some(crate::ui::debate_outcome_edit::OutcomeEditorState {
+                    kind: crate::ui::debate_outcome_edit::OutcomeEditKind::Decision { title, .. },
+                    ..
+                }) => Some(title.clone()),
+                _ => None,
+            };
+            if let Some(title) = title {
                 title.update(cx, |s, cx| s.set_value("Store debate outcomes in SQLite JSON", win, cx));
             }
         });

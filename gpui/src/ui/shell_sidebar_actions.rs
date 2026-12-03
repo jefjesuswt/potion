@@ -105,14 +105,11 @@ impl ShellView {
             }
             AppRoute::Debate { debate_id: None } => {
                 self.sidebar.plus.close(cx);
-                self.debate_draft.start_error = None;
+                self.debates.update(cx, |d, _| d.enter(None));
                 self.state.nav.navigate(route);
             }
             AppRoute::Debate { debate_id: Some(id) } => {
-                self.debate_draft.outcome_error = None;
-                if self.debate_draft.outcome_editor.as_ref().is_some_and(|e| e.debate_id != id) {
-                    self.debate_draft.outcome_editor = None;
-                }
+                self.debates.update(cx, |d, _| d.enter(Some(&id)));
                 self.state.nav.navigate(AppRoute::Debate { debate_id: Some(id) });
             }
             other => self.state.nav.navigate(other),

@@ -385,7 +385,7 @@ fn shell_language_switch_updates_all_input_placeholders(cx: &mut TestAppContext)
             assert_eq!(v.sidebar.search.read(cx).presentation().placeholder().as_ref(), "Search");
             assert_eq!(v.knowledge_inputs.user_profile.read(cx).presentation().placeholder().as_ref(), "I am…, I prefer…, I usually…");
             assert_eq!(v.composer.input.read(cx).presentation().placeholder().as_ref(), "Message… (@ file, / command)");
-            assert_eq!(v.debate_draft.topic_input.read(cx).presentation().placeholder().as_ref(), "Debate topic…");
+            assert_eq!(v.debates.read(cx).draft.topic_input.read(cx).presentation().placeholder().as_ref(), "Debate topic…");
             assert_eq!(v.board.read(cx).inputs.title.read(cx).presentation().placeholder().as_ref(), "Card title…");
             assert_eq!(v.plan_inputs.comment.read(cx).presentation().placeholder().as_ref(), "Comment on this block…");
             assert_eq!(v.browser_ui.url.read(cx).presentation().placeholder().as_ref(), "Address or search");
@@ -397,7 +397,7 @@ fn shell_language_switch_updates_all_input_placeholders(cx: &mut TestAppContext)
             assert_eq!(v.sidebar.search.read(cx).presentation().placeholder().as_ref(), "Buscar");
             assert_eq!(v.knowledge_inputs.user_profile.read(cx).presentation().placeholder().as_ref(), "Soy…, prefiero…, suelo…");
             assert_eq!(v.composer.input.read(cx).presentation().placeholder().as_ref(), "Escribe un mensaje… (@ archivo, / comando)");
-            assert_eq!(v.debate_draft.topic_input.read(cx).presentation().placeholder().as_ref(), "Tema del debate…");
+            assert_eq!(v.debates.read(cx).draft.topic_input.read(cx).presentation().placeholder().as_ref(), "Tema del debate…");
             assert_eq!(v.board.read(cx).inputs.title.read(cx).presentation().placeholder().as_ref(), "Título de la tarjeta…");
             assert_eq!(v.plan_inputs.comment.read(cx).presentation().placeholder().as_ref(), "Comenta este bloque…");
             assert_eq!(v.browser_ui.url.read(cx).presentation().placeholder().as_ref(), "Dirección o búsqueda");

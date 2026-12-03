@@ -4,61 +4,11 @@ use crate::protocol::persona::{ModelOption, PersonaSummary};
 use crate::protocol::requests::{SessionHistoryPayload, SessionsListPayload};
 use crate::protocol::session::SessionEventEnvelope;
 use crate::protocol::terminal::BackgroundTask;
-use crate::ui::board::view::{BoardContext, BoardEvent};
-use crate::protocol::HubMessage;
 use crate::ui::shell::ShellView;
 use gpui_kit::Context;
 use std::sync::Arc;
 
 impl ShellView {
-    /// The Board entity with what it shows from the rest of the app (personas, sessions, permissions…).
-    pub(crate) fn show_board(&mut self, width: f32, cx: &mut Context<Self>) -> gpui_kit::AnyElement {
-        let context = BoardContext {
-            personas: self.state.personas.clone(),
-            sessions: self.state.sessions.clone(),
-            permissions: self.state.permissions.clone(),
-            questions: self.state.questions.clone(),
-            width,
-            dark: self.state.dark_mode,
-            active_project: self.state.active_session().map(|s| s.project_dir.clone()).filter(|d| !d.is_empty()),
-            recent_project: self.state.recent_folders().into_iter().next(),
-        };
-        self.board.update(cx, |b, _| b.set_context(context));
-        gpui_kit::IntoElement::into_any_element(self.board.clone())
-    }
-
-    /// The Routines entity with the personas that can run a routine and the theme.
-    pub(crate) fn show_routines(&mut self, cx: &mut Context<Self>) -> gpui_kit::AnyElement {
-        let (personas, dark) = (self.state.personas.clone(), self.state.dark_mode);
-        self.routines.update(cx, |r, _| r.set_context(personas, dark));
-        gpui_kit::IntoElement::into_any_element(self.routines.clone())
-    }
-
-    /// Hub messages a feature entity owns the state for (the rest goes to `AppState`).
-    pub(crate) fn fan_out_to_features(&mut self, msg: &HubMessage, cx: &mut Context<Self>) {
-        match msg {
-            HubMessage::BoardChanged(card) => self.board.update(cx, |b, cx| b.apply_card(card.clone(), cx)),
-            HubMessage::RoutineChanged(routine) => self.routines.update(cx, |r, cx| r.apply_changed(routine.clone(), cx)),
-            HubMessage::RoutineDeleted { routine_id } => self.routines.update(cx, |r, cx| r.apply_deleted(routine_id, cx)),
-            _ => {}
-        }
-    }
-
-    /// What the Board asks of the rest of the app.
-    pub(crate) fn on_board_event(&mut self, event: &BoardEvent, cx: &mut Context<Self>) {
-        match event {
-            BoardEvent::OpenSession(session_id) => {
-                self.state.nav.open_session(session_id.clone());
-                cx.notify();
-                self.load_history(session_id.clone(), cx);
-            }
-            BoardEvent::SessionStarted(session) => {
-                self.state.upsert_session(session.clone());
-                cx.notify();
-            }
-        }
-    }
-
     pub fn load_history(&self, session_id: String, cx: &mut Context<Self>) {
         let session_id_for_questions = session_id.clone();
         let client = Arc::clone(&self.client);
