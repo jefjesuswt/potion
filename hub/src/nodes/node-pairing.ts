@@ -61,6 +61,13 @@ export function loadNodeConfig(home: string): NodeConfig | null {
   return parsed.data;
 }
 
+/** En modo nodo el hub escucha solo en 127.0.0.1 (le habla al principal por su propio enlace saliente). */
+export function listenHost(host: string, nodeConfig: NodeConfig | null): string {
+  if (!nodeConfig || host === "127.0.0.1") return host;
+  console.log(`Modo nodo (${nodeConfig.name}): ignorando host "${host}", escuchando solo en 127.0.0.1.`);
+  return "127.0.0.1";
+}
+
 /** Guarda `node.json` con permisos 0600 (contiene el token del nodo). */
 export function saveNodeConfig(home: string, config: NodeConfig): string {
   const path = nodeConfigPath(home);
