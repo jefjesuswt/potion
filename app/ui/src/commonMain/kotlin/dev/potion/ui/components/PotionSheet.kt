@@ -1,5 +1,6 @@
 package dev.potion.ui.components
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -23,8 +24,11 @@ import dev.potion.ui.theme.Potion
 @Composable
 fun PotionSheet(onDismiss: () -> Unit, title: String? = null, content: @Composable ColumnScope.() -> Unit) {
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = Potion.colors.surface) {
-        title?.let { SheetHeader(it, onDismiss) }
-        content()
+        // La hoja va en su propia ventana: sin esto, sus test tags no llegan a uiautomator (las pruebas en el emulador).
+        Column(Modifier.exposeTestTags()) {
+            title?.let { SheetHeader(it, onDismiss) }
+            content()
+        }
     }
 }
 

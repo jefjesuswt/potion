@@ -305,3 +305,35 @@ fn a_queued_message_stops_being_queued_once_a_turn_ends_after_it(cx: &mut TestAp
     })
     .unwrap();
 }
+
+#[gpui_kit::test]
+fn queued_session_shows_bubble_and_disables_composer(cx: &mut TestAppContext) {
+    let first_msg = TranscriptItem::User {
+        key: "s:1".into(),
+        text: "First queued message".into(),
+        mode: UserMessageMode::Queue,
+        ts: 1,
+    };
+    let (w, view) = open(cx, SessionState::Queued, vec![first_msg]);
+    cx.update_window(w, |_, win, cx| {
+        let t = texts(win, cx);
+        assert!(t.iter().any(|s| s == "First queued message"), "user bubble must be visible: {t:?}");
+        assert!(t.iter().any(|s| s == "Queued"), "Queued chip must be visible: {t:?}");
+        assert!(
+            t.iter().any(|s| s == "Starts when a slot frees up"),
+            "slot hint must be visible: {t:?}"
+        );
+        assert!(win.try_find("composer_queued_notice").is_some());
+        assert!(win.try_find("interrupt_btn").is_none(), "no interrupt button for queued session");
+        assert!(win.try_find(("interrupt_queued", 0usize)).is_none(), "no interrupt pill on bubble while queued");
+        assert!(win.try_find("chat_thinking_row").is_none(), "queued session must not show thinking row");
+        // Clicking send while queued must not send anything.
+        let input = view.read(cx).composer.input.clone();
+        input.update(cx, |s, cx| s.set_value("Another message", win, cx));
+        win.render_frame(cx);
+        win.click("send_btn", cx);
+        win.render_frame(cx);
+    })
+    .unwrap();
+    assert!(view.read_with(cx, |v, _| v.sent.is_empty()));
+}

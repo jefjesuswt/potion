@@ -536,3 +536,207 @@ async fn pairing_pin_refreshes_on_reconnect_and_on_expiry(cx: &mut TestAppContex
     })
     .await;
 }
+
+#[gpui_kit::test]
+async fn personas_refresh_on_window_focus_and_reconnect(cx: &mut TestAppContext) {
+    use crate::protocol::persona::PersonaSummary;
+    use std::sync::Mutex;
+
+    fn persona(id: &str, name: &str) -> PersonaSummary {
+        PersonaSummary {
+            id: id.into(),
+            name: name.into(),
+            role: "worker".into(),
+            model: "sonnet".into(),
+            color: None,
+            shape: None,
+            effort: None,
+            permission_mode: Default::default(),
+            runtime: "claude".into(),
+            memory_chars: None,
+        }
+    }
+
+    struct PersonasConn {
+        tx: Sender<Option<Result<String, String>>>,
+        rx: Receiver<Option<Result<String, String>>>,
+        personas: Arc<Mutex<Vec<PersonaSummary>>>,
+    }
+
+    impl HubConnection for Arc<PersonasConn> {
+        fn send_text(&self, text: String) -> BoxFuture<'_, Result<(), String>> {
+            Box::pin(async move {
+                let req: Value = serde_json::from_str(&text).map_err(|e| e.to_string())?;
+                let kind = req["type"].as_str().unwrap_or_default();
+                let id = req["id"].as_str().unwrap_or_default();
+                if kind == "hello" {
+                    let _ = self.tx.try_send(Some(Ok(
+                        r#"{"type":"welcome","ts":1,"payload":{"hubVersion":"0.11.0","lastSeq":0}}"#.into(),
+                    )));
+                    let _ = self.tx.try_send(Some(Ok(format!(
+                        r#"{{"type":"ack","ts":1,"payload":{{"replyTo":"{id}","result":null}}}}"#
+                    ))));
+                } else if kind == "personas.list" {
+                    let result = serde_json::to_string(&*self.personas.lock().unwrap()).unwrap();
+                    let _ = self.tx.try_send(Some(Ok(format!(
+                        r#"{{"type":"ack","ts":1,"payload":{{"replyTo":"{id}","result":{result}}}}}"#
+                    ))));
+                } else if kind == "client.presence" {
+                    // `set_foreground` sends presence on smol's global pool; don't wake the test scheduler from there.
+                    return Ok(());
+                } else {
+                    let _ = self.tx.try_send(Some(Ok(format!(
+                        r#"{{"type":"ack","ts":1,"payload":{{"replyTo":"{id}","result":[]}}}}"#
+                    ))));
+                }
+                Ok(())
+            })
+        }
+        fn recv_text(&self) -> BoxFuture<'_, Option<Result<String, String>>> {
+            Box::pin(async move { self.rx.recv().await.ok().flatten() })
+        }
+        fn close(&self) -> BoxFuture<'_, ()> {
+            Box::pin(async move { let _ = self.tx.try_send(None); })
+        }
+    }
+
+    struct PersonasSocket {
+        personas: Arc<Mutex<Vec<PersonaSummary>>>,
+        conns: Mutex<Vec<Arc<PersonasConn>>>,
+    }
+
+    impl HubSocket for PersonasSocket {
+        fn connect(&self, _: &str) -> BoxFuture<'_, Result<Box<dyn HubConnection>, String>> {
+            Box::pin(async move {
+                let (tx, rx) = unbounded();
+                let c = Arc::new(PersonasConn { tx, rx, personas: Arc::clone(&self.personas) });
+                self.conns.lock().unwrap().push(Arc::clone(&c));
+                let boxed: Box<dyn HubConnection> = Box::new(c);
+                Ok(boxed)
+            })
+        }
+    }
+
+    let personas = Arc::new(Mutex::new(vec![persona("ada", "Ada"), persona("kai", "Kai")]));
+    let socket = Arc::new(PersonasSocket { personas: Arc::clone(&personas), conns: Default::default() });
+    let client = HubClient::new(
+        socket.clone(),
+        Some(endpoint()),
+        Arc::new(InMemorySeqStore::new(None)),
+        Backoff { base_ms: 5_000, max_ms: 5_000 },
+        Duration::from_secs(5),
+    );
+    let _task = start(cx, client.clone());
+    cx.update(gpui_kit::init);
+    let client_for_view = Arc::clone(&client);
+    let (window, view) = cx.update(|cx| {
+        gpui_kit::open_window(WindowOptions::default(), cx, move |window, cx| {
+            cx.new(|cx| ShellView::new(client_for_view, window, cx))
+        })
+        .unwrap()
+    });
+    wait_for_state(cx, window, &client, |s| matches!(s, ConnectionState::Connected { .. })).await;
+    let v1 = view.clone();
+    cx.wait_for(window, Duration::from_secs(2), move |_, cx| v1.read(cx).state.personas.len() == 2).await;
+
+    // Another app adds a persona; refocusing the window reloads personas.list.
+    personas.lock().unwrap().push(persona("rex", "Rex"));
+    gpui_kit::VisualTestContext::from_window(window, cx).deactivate_window();
+    cx.update_window(window, |_, win, _| win.activate_window()).unwrap();
+    let v2 = view.clone();
+    cx.wait_for(window, Duration::from_secs(2), move |_, cx| {
+        v2.read(cx).state.personas.iter().any(|p| p.id == "rex")
+    })
+    .await;
+
+    // Reconnecting after a drop also reloads personas.list.
+    personas.lock().unwrap().push(persona("vera", "Vera"));
+    let conn1 = socket.conns.lock().unwrap()[0].clone();
+    let _ = conn1.tx.try_send(None);
+    wait_for_state(cx, window, &client, |s| matches!(s, ConnectionState::Disconnected { .. })).await;
+    client.retry_now();
+    wait_for_state(cx, window, &client, |s| matches!(s, ConnectionState::Connected { .. })).await;
+    let v3 = view.clone();
+    cx.wait_for(window, Duration::from_secs(2), move |_, cx| {
+        v3.read(cx).state.personas.iter().any(|p| p.id == "vera")
+    })
+    .await;
+}
+
+#[gpui_kit::test]
+async fn queued_session_shows_bubble_header_sidebar_and_idle_mascot(cx: &mut TestAppContext) {
+    use crate::protocol::models::{PermissionMode, SessionState, SessionSummary};
+    use crate::protocol::persona::PersonaSummary;
+    use crate::protocol::session::{SessionEvent, SessionEventEnvelope, UserMessageMode};
+    use crate::state::app_state::AppRoute;
+    use crate::ui::mascot::MascotState;
+
+    let socket = FakeHubSocket::new(FakeMode::Connected);
+    let hub = client(socket, true);
+    let _task = start(cx, hub.clone());
+    cx.update(gpui_kit::init);
+    let (window, view) = cx.update(|cx| {
+        gpui_kit::open_window(
+            WindowOptions {
+                window_bounds: Some(gpui_kit::WindowBounds::Windowed(gpui_kit::Bounds::new(
+                    gpui_kit::point(gpui_kit::px(0.0), gpui_kit::px(0.0)),
+                    gpui_kit::size(gpui_kit::px(1280.0), gpui_kit::px(820.0)),
+                ))),
+                ..Default::default()
+            },
+            cx,
+            |window, cx| cx.new(|cx| ShellView::new(hub.clone(), window, cx)),
+        )
+        .unwrap()
+    });
+    wait_for_state(cx, window, &hub, |s| matches!(s, ConnectionState::Connected { .. })).await;
+
+    view.update(cx, |v, cx| {
+        v.state.personas = vec![PersonaSummary {
+            id: "kai".into(), name: "Kai".into(), role: "worker".into(), model: "sonnet".into(),
+            color: None, shape: None, effort: None, permission_mode: PermissionMode::Default,
+            runtime: "claude".into(), memory_chars: None,
+        }];
+        v.state.set_sessions(vec![SessionSummary {
+            id: "s-q".into(), persona_id: "kai".into(), kind: None, runtime: None,
+            project_dir: "/tmp/p".into(), title: "Kai · queued task".into(),
+            state: SessionState::Queued, parent_session_id: None, preview: None,
+            model: "sonnet".into(), effort: None, permission_mode: PermissionMode::Default,
+            created_at: 1, updated_at: 2,
+        }]);
+        v.state.set_history("s-q", &[SessionEventEnvelope {
+            seq: Some(1), session_id: "s-q".into(), ts: 1,
+            event: SessionEvent::UserMessage { text: "Wait for a slot".into(), mode: UserMessageMode::Queue },
+        }]);
+        v.state.route = AppRoute::Chat { session_id: Some("s-q".into()), persona_id: None };
+        v.sidebar.expanded.insert("kai".into());
+        cx.notify();
+    });
+
+    cx.update_window(window, |_, win, cx| {
+        win.render_frame(cx);
+        let texts: Vec<String> = gpui_kit::base::test_support::texts(win)
+            .into_iter()
+            .filter(|t| t.visible())
+            .map(|t| t.text().to_string())
+            .collect();
+        assert!(texts.iter().any(|t| t == "Wait for a slot"), "bubble missing: {texts:?}");
+        assert!(texts.iter().any(|t| t == "Queued"), "Queued chip missing: {texts:?}");
+        assert!(texts.iter().any(|t| t == "Starts when a slot frees up"), "header hint missing: {texts:?}");
+        assert!(
+            texts.iter().any(|t| t == "Queued · Starts when a slot frees up"),
+            "sidebar row subtitle missing: {texts:?}"
+        );
+        assert!(win.try_find("chat_header_queued").is_some());
+        assert!(win.try_find("stop_session").is_some(), "stop button must allow cancelling queued session");
+        assert!(win.try_find("chat_thinking_row").is_none());
+    })
+    .unwrap();
+
+    // Mascot for a queued session stays at rest (Idle).
+    view.read_with(cx, |v, _| {
+        let s = v.state.active_session().unwrap();
+        let act = v.state.session_activity(s, 10_000);
+        assert_eq!(MascotState::from_activity(act), MascotState::Idle);
+    });
+}

@@ -3,6 +3,9 @@ package dev.potion.ui.routines
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -28,7 +31,6 @@ import dev.potion.shared.protocol.PersonaSummary
 import dev.potion.shared.protocol.Routine
 import dev.potion.shared.protocol.RoutineDraft
 import dev.potion.shared.protocol.RoutineRun
-import dev.potion.shared.protocol.RoutineSchedule
 import dev.potion.shared.protocol.SessionSummary
 import dev.potion.ui.app.BackHandlerCompat
 import dev.potion.ui.components.Banner
@@ -44,7 +46,7 @@ import dev.potion.ui.theme.Potion
 import kotlinx.coroutines.launch
 import kotlin.time.Clock
 
-const val ROUTINES_EMPTY_TITLE = "No routines yet"
+const val ROUTINES_EMPTY_TITLE = "Schedule work for your team"
 
 /**
  * Pantalla de rutinas programadas: lista, toggle de activación, ejecución manual, historial y editor.
@@ -71,14 +73,7 @@ fun RoutinesScreen(
 
     fun openNew() {
         error = null
-        editing = RoutineDraft(
-            name = "",
-            personaId = personas.firstOrNull()?.id.orEmpty(),
-            projectDir = null,
-            prompt = "",
-            schedule = RoutineSchedule.Daily(9, 0),
-            enabled = true,
-        )
+        editing = newRoutineDraft(personas.firstOrNull()?.id.orEmpty())
     }
 
     fun toggleRoutine(routine: Routine, enabled: Boolean) {
@@ -149,7 +144,8 @@ fun RoutinesScreen(
                     PrimaryPill("New routine", ::openNew, Modifier.testTag("routine_new"))
                 },
             )
-            error?.let { msg ->
+            // Con el editor abierto el error va dentro del editor (estado 9), no también aquí.
+            error?.takeIf { editing == null }?.let { msg ->
                 Banner(
                     tone = Tone.Err,
                     modifier = Modifier.padding(horizontal = pad, vertical = 4.dp).testTag("routines_error"),
@@ -161,38 +157,51 @@ fun RoutinesScreen(
                 EmptyState(
                     modifier = Modifier.testTag("routines_empty"),
                     title = ROUTINES_EMPTY_TITLE,
-                    text = "A routine starts a session with a persona on a schedule: every day, every week or every few minutes. Create the first one with New routine.",
+                    text = "A routine starts a session with a persona on its own: \"every weekday at 9, check outdated dependencies and open a card if a major bump is pending\". Create one with New routine.",
                 )
             } else {
-                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                    val columns = if (maxWidth >= 1000.dp) 2 else 1
+                    val stack = maxWidth / columns < 520.dp
                     LazyColumn(
-                        Modifier.widthIn(max = ReadingWidth).fillMaxSize().testTag("routines_list"),
+                        Modifier.widthIn(max = if (columns == 2) 1200.dp else ReadingWidth).fillMaxSize().testTag("routines_list"),
                         contentPadding = PaddingValues(horizontal = pad, vertical = 12.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        items(routines, key = { it.id }) { routine ->
-                            RoutineCard(
-                                routine = routine,
-                                personaName = personas.firstOrNull { it.id == routine.personaId }?.name ?: routine.personaId,
-                                now = now,
-                                selected = editing?.id == routine.id,
-                                onEdit = { error = null; editing = draftFromRoutine(routine) },
-                                onToggle = { enabled -> toggleRoutine(routine, enabled) },
-                                onRunNow = { runNow(routine) },
-                                onToggleRuns = { toggleRuns(routine.id) },
-                            )
-                        }
-                        selectedRunsId?.let { id ->
-                            item(key = "runs:$id") {
-                                RoutineRunsSection(
-                                    routineId = id,
-                                    runs = runsByRoutine[id].orEmpty(),
-                                    loading = loadingRuns,
-                                    now = now,
-                                    onOpenSession = onOpenSession,
-                                    onClose = { selectedRunsId = null },
-                                    sessions = sessions,
-                                )
+                        // Dos columnas si caben (escritorio ancho); en el móvil, una.
+                        routines.chunked(columns).forEach { row ->
+                            item(key = row.joinToString { it.id }) {
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    row.forEach { routine ->
+                                        RoutineCard(
+                                            routine = routine,
+                                            persona = personas.firstOrNull { it.id == routine.personaId },
+                                            now = now,
+                                            onEdit = { error = null; editing = draftFromRoutine(routine) },
+                                            onToggle = { enabled -> toggleRoutine(routine, enabled) },
+                                            onRunNow = { runNow(routine) },
+                                            onToggleRuns = { toggleRuns(routine.id) },
+                                            modifier = Modifier.weight(1f),
+                                            stackBlocks = stack,
+                                        )
+                                    }
+                                    repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+                                }
+                            }
+                            // El historial va justo debajo de su tarjeta, no al final de la lista.
+                            selectedRunsId?.takeIf { id -> row.any { it.id == id } }?.let { id ->
+                                item(key = "runs:$id") {
+                                    RoutineRunsSection(
+                                        routineId = id,
+                                        routineName = routines.firstOrNull { it.id == id }?.name.orEmpty(),
+                                        runs = runsByRoutine[id].orEmpty(),
+                                        loading = loadingRuns,
+                                        now = now,
+                                        onOpenSession = onOpenSession,
+                                        onClose = { selectedRunsId = null },
+                                        sessions = sessions,
+                                    )
+                                }
                             }
                         }
                     }
@@ -212,6 +221,7 @@ fun RoutinesScreen(
                             draft = draft,
                             personas = personas,
                             recentFolders = recentFolders,
+                            hubError = error,
                             onSave = ::saveDraft,
                             onDelete = ::deleteRoutine,
                             onDismiss = { editing = null },
@@ -229,6 +239,7 @@ fun RoutinesScreen(
                 draft = draft,
                 personas = personas,
                 recentFolders = recentFolders,
+                hubError = error,
                 onSave = ::saveDraft,
                 onDelete = ::deleteRoutine,
                 onDismiss = { editing = null },

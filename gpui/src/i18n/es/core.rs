@@ -84,6 +84,7 @@ pub const ENTRIES: &[(&str, &str)] = &[
     ("Proposals for each persona's MEMORY.md", "Propuestas para el MEMORY.md de cada persona"),
     ("Protocol error", "Error de protocolo"),
     ("Queued", "En cola"),
+    ("Starts when a slot frees up", "Empieza cuando quede hueco libre"),
     ("Ready", "Lista"),
     ("Refresh changes", "Actualizar cambios"),
     ("Retry now", "Reintentar"),

@@ -100,7 +100,7 @@ pub fn render_chat_area<V: ChatHost>(
         .or_else(|| persona.map(|p| p.runtime.as_str()))
         .unwrap_or(CLAUDE);
     let context_tokens = transcript.map(|t| t.context_tokens()).unwrap_or(0);
-    let is_busy = session.is_some_and(|s| s.state.is_busy());
+    let session_state = session.map(|s| s.state);
     let project_dir = session.map(|s| s.project_dir.as_str()).or(new_chat.project_dir);
     let matching_changes = session.and_then(|s| {
         changes.filter(|ch| ch.project_dir == s.project_dir)
@@ -138,7 +138,7 @@ pub fn render_chat_area<V: ChatHost>(
             models,
             runtime,
             context_tokens,
-            is_busy,
+            session_state,
             Some(&env),
             footer_width,
             dark,

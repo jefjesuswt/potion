@@ -1,5 +1,5 @@
 {
-  "protocolVersion": "0.28.0",
+  "protocolVersion": "0.30.0",
   "responses": {
     "hello": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -9423,6 +9423,44 @@
                   "everyMinutes"
                 ],
                 "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "cron"
+                  },
+                  "expr": {
+                    "type": "string",
+                    "minLength": 9,
+                    "maxLength": 120
+                  }
+                },
+                "required": [
+                  "kind",
+                  "expr"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "once"
+                  },
+                  "at": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "kind",
+                  "at"
+                ],
+                "additionalProperties": false
               }
             ]
           },
@@ -9449,8 +9487,107 @@
                   "running",
                   "success",
                   "error",
-                  "interrupted"
+                  "interrupted",
+                  "missed"
                 ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "timezone": {
+            "default": null,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "access": {
+            "default": {
+              "edits": false,
+              "web": false,
+              "commands": []
+            },
+            "type": "object",
+            "properties": {
+              "edits": {
+                "default": false,
+                "type": "boolean"
+              },
+              "web": {
+                "default": false,
+                "type": "boolean"
+              },
+              "commands": {
+                "default": [],
+                "maxItems": 30,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                }
+              }
+            },
+            "required": [
+              "edits",
+              "web",
+              "commands"
+            ],
+            "additionalProperties": false
+          },
+          "missedRuns": {
+            "default": "run_once",
+            "type": "string",
+            "enum": [
+              "run_once",
+              "skip"
+            ]
+          },
+          "notify": {
+            "default": "on_failure",
+            "type": "string",
+            "enum": [
+              "always",
+              "on_failure",
+              "never"
+            ]
+          },
+          "recent": {
+            "default": [],
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "running",
+                "success",
+                "error",
+                "interrupted",
+                "missed"
+              ]
+            }
+          },
+          "failureStreak": {
+            "default": 0,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "lastSummary": {
+            "default": null,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "lastDurationMs": {
+            "default": null,
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
               },
               {
                 "type": "null"
@@ -9475,6 +9612,14 @@
           "lastRunAt",
           "nextRunAt",
           "lastStatus",
+          "timezone",
+          "access",
+          "missedRuns",
+          "notify",
+          "recent",
+          "failureStreak",
+          "lastSummary",
+          "lastDurationMs",
           "createdAt",
           "updatedAt"
         ],
@@ -9579,6 +9724,44 @@
                 "everyMinutes"
               ],
               "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "cron"
+                },
+                "expr": {
+                  "type": "string",
+                  "minLength": 9,
+                  "maxLength": 120
+                }
+              },
+              "required": [
+                "kind",
+                "expr"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "const": "once"
+                },
+                "at": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "kind",
+                "at"
+              ],
+              "additionalProperties": false
             }
           ]
         },
@@ -9605,8 +9788,107 @@
                 "running",
                 "success",
                 "error",
-                "interrupted"
+                "interrupted",
+                "missed"
               ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "timezone": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "access": {
+          "default": {
+            "edits": false,
+            "web": false,
+            "commands": []
+          },
+          "type": "object",
+          "properties": {
+            "edits": {
+              "default": false,
+              "type": "boolean"
+            },
+            "web": {
+              "default": false,
+              "type": "boolean"
+            },
+            "commands": {
+              "default": [],
+              "maxItems": 30,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              }
+            }
+          },
+          "required": [
+            "edits",
+            "web",
+            "commands"
+          ],
+          "additionalProperties": false
+        },
+        "missedRuns": {
+          "default": "run_once",
+          "type": "string",
+          "enum": [
+            "run_once",
+            "skip"
+          ]
+        },
+        "notify": {
+          "default": "on_failure",
+          "type": "string",
+          "enum": [
+            "always",
+            "on_failure",
+            "never"
+          ]
+        },
+        "recent": {
+          "default": [],
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "running",
+              "success",
+              "error",
+              "interrupted",
+              "missed"
+            ]
+          }
+        },
+        "failureStreak": {
+          "default": 0,
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "lastSummary": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "lastDurationMs": {
+          "default": null,
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
             },
             {
               "type": "null"
@@ -9631,6 +9913,14 @@
         "lastRunAt",
         "nextRunAt",
         "lastStatus",
+        "timezone",
+        "access",
+        "missedRuns",
+        "notify",
+        "recent",
+        "failureStreak",
+        "lastSummary",
+        "lastDurationMs",
         "createdAt",
         "updatedAt"
       ],
@@ -9669,7 +9959,8 @@
             "running",
             "success",
             "error",
-            "interrupted"
+            "interrupted",
+            "missed"
           ]
         },
         "startedAt": {
@@ -9738,7 +10029,8 @@
               "running",
               "success",
               "error",
-              "interrupted"
+              "interrupted",
+              "missed"
             ]
           },
           "startedAt": {

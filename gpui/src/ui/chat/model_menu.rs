@@ -6,28 +6,45 @@ use super::model_labels::{
 use crate::protocol::models::{EffortLevel, SessionSettings};
 use crate::protocol::persona::{ModelOption, CLAUDE};
 use crate::theme::theme_colors;
+use crate::ui::kit::{popover_card, PopoverState};
+use gpui_kit::base::TestSupportExt;
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::{
-    div, px, Context, FontWeight, InteractiveElement, IntoElement, ParentElement, ScrollHandle,
-    StatefulInteractiveElement, Styled,
+    div, px, ClickEvent, Context, FontWeight, InteractiveElement, IntoElement, ParentElement,
+    Pixels, Point, ScrollHandle, StatefulInteractiveElement, Styled,
 };
 
-#[derive(Debug, Clone)]
 pub struct ModelPickerState {
-    pub model_open: bool,
-    pub mode_open: bool,
+    pub model: PopoverState,
+    pub mode: PopoverState,
     pub effort_page: bool,
     pub scroll_handle: ScrollHandle,
 }
 
-impl Default for ModelPickerState {
-    fn default() -> Self {
+impl ModelPickerState {
+    pub fn new<V: 'static>(cx: &mut Context<V>) -> Self {
         Self {
-            model_open: false,
-            mode_open: false,
+            model: PopoverState::new(cx),
+            mode: PopoverState::new(cx),
             effort_page: false,
             scroll_handle: ScrollHandle::new(),
         }
+    }
+
+    pub fn close_model<V: 'static>(&mut self, at: Option<Point<Pixels>>, cx: &mut Context<V>) {
+        self.model.dismiss(at, cx);
+        self.effort_page = false;
+    }
+
+    pub fn close_mode<V: 'static>(&mut self, at: Option<Point<Pixels>>, cx: &mut Context<V>) {
+        self.mode.dismiss(at, cx);
+    }
+}
+
+fn click_down_position(ev: &ClickEvent) -> Point<Pixels> {
+    match ev {
+        ClickEvent::Mouse(m) => m.down.position,
+        _ => ev.position(),
     }
 }
 
@@ -76,28 +93,26 @@ pub fn render_composer_footer<V: ModelMenuHost>(
             Button::new("model_effort_btn")
                 .ghost()
                 .label(chip_label)
-                .on_click(cx.listener(move |view, _, _, cx| {
+                .on_click(cx.listener(move |view, ev, window, cx| {
                     let p = view.model_picker_mut();
-                    p.model_open = !p.model_open;
-                    p.mode_open = false;
+                    p.mode.close(cx);
                     p.effort_page = false;
-                    if p.model_open {
+                    p.model.toggle_at(click_down_position(ev), window, cx);
+                    if p.model.open {
                         if let Some(ix) = selected_idx {
                             p.scroll_handle.scroll_to_item(ix);
                         }
                     }
-                    cx.notify();
                 })),
         )
         .child(
             Button::new("permission_mode_btn")
                 .ghost()
                 .label(mode_text)
-                .on_click(cx.listener(|view, _, _, cx| {
+                .on_click(cx.listener(|view, ev, window, cx| {
                     let p = view.model_picker_mut();
-                    p.mode_open = !p.mode_open;
-                    p.model_open = false;
-                    cx.notify();
+                    p.close_model(None, cx);
+                    p.mode.toggle_at(click_down_position(ev), window, cx);
                 })),
         )
         .child(div().flex_none().text_color(c.muted).child(format!("{ctx_pct}% ctx")));
@@ -119,8 +134,8 @@ pub fn render_composer_footer<V: ModelMenuHost>(
                 .children(env.map(|e| render_environment_chip(e, icon_only, c))),
         )
         .child(right_controls)
-        .children(picker.model_open.then(|| render_model_popup(picker, settings, &rows, &efforts, runtime, dark, cx)))
-        .children(picker.mode_open.then(|| render_mode_popup(settings, runtime, dark, cx)))
+        .children(picker.model.open.then(|| render_model_popup(picker, settings, &rows, &efforts, runtime, dark, cx)))
+        .children(picker.mode.open.then(|| render_mode_popup(picker, settings, runtime, dark, cx)))
 }
 
 fn render_model_popup<V: ModelMenuHost>(
@@ -133,7 +148,7 @@ fn render_model_popup<V: ModelMenuHost>(
     cx: &mut Context<V>,
 ) -> impl IntoElement {
     let c = theme_colors(dark);
-    let container = div()
+    let container = popover_card(&picker.model.focus, c, |v: &mut V, at, cx| v.model_picker_mut().close_model(at, cx), cx)
         .id("model_menu_popup")
         .absolute()
         .bottom(px(36.0))
@@ -142,20 +157,14 @@ fn render_model_popup<V: ModelMenuHost>(
         .max_h(px(360.0))
         .overflow_y_scroll()
         .track_scroll(&picker.scroll_handle)
-        .p(px(6.0))
-        .rounded(px(14.0))
-        .bg(c.surface2)
-        .border_1()
-        .border_color(c.border)
-        .flex()
-        .flex_col()
         .gap(px(2.0));
 
-    if !picker.effort_page {
+    let body = if !picker.effort_page {
         container.children(rows.iter().enumerate().map(|(ix, row)| render_model_row(ix, row, settings, efforts, dark, cx)))
     } else {
         render_effort_page(container, settings, efforts, runtime, dark, cx)
-    }
+    };
+    body.test_support()
 }
 
 fn render_model_row<V: ModelMenuHost>(
@@ -171,12 +180,12 @@ fn render_model_row<V: ModelMenuHost>(
         ModelMenuRow::EffortEntry => {
             let enabled = !efforts.is_empty();
             let label = if enabled { format!("Effort: {}", effort_label(settings.effort)) } else { "Effort: Not supported".into() };
-            let d = div().id(("effort_entry", ix)).px(px(8.0)).py(px(6.0)).rounded(px(8.0)).text_color(if enabled { c.fg } else { c.muted });
+            let d = div().id("effort_entry").px(px(8.0)).py(px(6.0)).rounded(px(8.0)).text_color(if enabled { c.fg } else { c.muted });
             if enabled {
                 d.cursor_pointer().on_click(cx.listener(|v, _, _, cx| {
                     v.model_picker_mut().effort_page = true;
                     cx.notify();
-                })).child(label).into_any_element()
+                })).child(label).test_support().into_any_element()
             } else {
                 d.child(label).into_any_element()
             }
@@ -201,7 +210,7 @@ fn render_model_row<V: ModelMenuHost>(
                 .items_center()
                 .justify_between()
                 .on_click(cx.listener(move |v, _, _, cx| {
-                    v.model_picker_mut().model_open = false;
+                    v.model_picker_mut().close_model(None, cx);
                     v.on_settings_change(next.clone(), cx);
                 }))
                 .child(div().font_weight(if selected { FontWeight::MEDIUM } else { FontWeight::NORMAL }).text_color(c.fg).child(m.display_name.clone()))
@@ -227,8 +236,7 @@ fn render_effort_page<V: ModelMenuHost>(
             cx.notify();
         })).child("‹ Effort"))
         .child(div().id("effort_default").cursor_pointer().px(px(8.0)).py(px(6.0)).rounded(px(8.0)).text_color(c.fg).on_click(cx.listener(move |v, _, _, cx| {
-            v.model_picker_mut().model_open = false;
-            v.model_picker_mut().effort_page = false;
+            v.model_picker_mut().close_model(None, cx);
             v.on_settings_change(reset.clone(), cx);
         })).child(if settings.effort.is_none() { "Persona default ✓" } else { "Persona default" }))
         .children(efforts.iter().copied().enumerate().map(|(ix, e)| {
@@ -244,8 +252,7 @@ fn render_effort_page<V: ModelMenuHost>(
                 .bg(if selected { c.surface3 } else { c.surface2 })
                 .text_color(c.fg)
                 .on_click(cx.listener(move |v, _, _, cx| {
-                    v.model_picker_mut().model_open = false;
-                    v.model_picker_mut().effort_page = false;
+                    v.model_picker_mut().close_model(None, cx);
                     v.on_settings_change(next.clone(), cx);
                 }))
                 .child(format!("{}{suffix}{}", effort_label(Some(e)), if selected { " ✓" } else { "" }))
@@ -253,25 +260,19 @@ fn render_effort_page<V: ModelMenuHost>(
 }
 
 fn render_mode_popup<V: ModelMenuHost>(
+    picker: &ModelPickerState,
     settings: &SessionSettings,
     runtime: &str,
     dark: bool,
     cx: &mut Context<V>,
 ) -> impl IntoElement {
     let c = theme_colors(dark);
-    div()
+    popover_card(&picker.mode.focus, c, |v: &mut V, at, cx| v.model_picker_mut().close_mode(at, cx), cx)
         .id("mode_menu_popup")
         .absolute()
         .bottom(px(36.0))
         .right(px(0.0))
         .w(px(260.0))
-        .p(px(6.0))
-        .rounded(px(14.0))
-        .bg(c.surface2)
-        .border_1()
-        .border_color(c.border)
-        .flex()
-        .flex_col()
         .gap(px(2.0))
         .children(runtime_modes(runtime).iter().enumerate().map(|(ix, (m, lbl, hint))| {
             let selected = settings.permission_mode == *m;
@@ -284,10 +285,11 @@ fn render_mode_popup<V: ModelMenuHost>(
                 .rounded(px(8.0))
                 .bg(if selected { c.surface3 } else { c.surface2 })
                 .on_click(cx.listener(move |v, _, _, cx| {
-                    v.model_picker_mut().mode_open = false;
+                    v.model_picker_mut().close_mode(None, cx);
                     v.on_settings_change(next.clone(), cx);
                 }))
                 .child(div().font_weight(FontWeight::MEDIUM).text_color(c.fg).child(format!("{lbl}{}", if selected { " ✓" } else { "" })))
                 .child(div().text_color(c.muted).child(*hint))
         }))
+        .test_support()
 }

@@ -1,18 +1,26 @@
+//! Página de rutinas: la rejilla de tarjetas, el historial abierto y, al editar, el editor en su lugar.
+
 use crate::i18n::tr;
-use crate::protocol::routine::{Routine, RoutineRunStatus, RoutineSchedule};
+use crate::protocol::routine::{RoutineMissedRuns, RoutineNotify};
 use crate::state::app_state::AppState;
 use crate::theme::theme_colors;
+use crate::ui::kit::{empty_state, page, page_header, page_scroll, pill_button, PillVariant};
 use crate::ui::phase4_inputs::Phase4Inputs;
-use crate::ui::kit::{card, empty_state, page, page_header, page_scroll, pill_button, PillVariant};
-use crate::ui::routines_editor::routine_editor;
+use crate::ui::routine_card::routine_card;
+use crate::ui::routines_editor::{routine_editor, ScheduleKind};
 use crate::ui::routines_runs::runs_section;
-use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::label::Label;
-use gpui_kit::component::switch::Switch;
-use gpui_kit::{
-    div, px, Context, FontWeight, InteractiveElement, IntoElement, ParentElement, SharedString,
-    StatefulInteractiveElement, Styled, Window,
-};
+use gpui_kit::{div, px, Context, InteractiveElement, IntoElement, ParentElement, Styled, Window};
+
+pub use crate::ui::routine_text::{run_status_label, weekday_name};
+pub use crate::ui::routine_time::next_run_label;
+
+/// Qué interruptor de acceso se toca en el editor.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AccessFlag {
+    Edits,
+    Web,
+}
 
 pub trait RoutinesHost: Sized + 'static {
     fn routine_inputs(&self) -> &Phase4Inputs;
@@ -24,71 +32,59 @@ pub trait RoutinesHost: Sized + 'static {
     fn on_save_routine(&mut self, window: &mut Window, cx: &mut Context<Self>);
     fn on_close_routine_editor(&mut self, cx: &mut Context<Self>);
     fn on_delete_routine(&mut self, routine_id: String, cx: &mut Context<Self>);
-    fn on_schedule_daily(&mut self, cx: &mut Context<Self>);
-    fn on_schedule_weekly(&mut self, cx: &mut Context<Self>);
-    fn on_schedule_interval(&mut self, cx: &mut Context<Self>);
-    fn on_toggle_routine_editor_enabled(&mut self, checked: bool, cx: &mut Context<Self>);
+    fn on_schedule_kind(&mut self, kind: ScheduleKind, window: &mut Window, cx: &mut Context<Self>);
+    fn on_set_routine_weekday(&mut self, day: u8, cx: &mut Context<Self>);
+    fn on_set_routine_persona(&mut self, persona_id: String, cx: &mut Context<Self>);
+    fn on_toggle_routine_access(&mut self, flag: AccessFlag, on: bool, cx: &mut Context<Self>);
+    fn on_add_routine_command(&mut self, window: &mut Window, cx: &mut Context<Self>);
+    fn on_remove_routine_command(&mut self, index: usize, cx: &mut Context<Self>);
+    fn on_set_routine_missed(&mut self, missed: RoutineMissedRuns, cx: &mut Context<Self>);
+    fn on_set_routine_notify(&mut self, notify: RoutineNotify, cx: &mut Context<Self>);
 }
 
-pub const ROUTINES_EMPTY_TITLE: &str = "No routines yet";
+pub const ROUTINES_EMPTY_TITLE: &str = "Schedule work for your team";
 
-pub fn schedule_label(schedule: &RoutineSchedule) -> String {
-    match schedule {
-        RoutineSchedule::Daily { hour, minute } => format!("daily {hour:02}:{minute:02}"),
-        RoutineSchedule::Weekly {
-            day_of_week,
-            hour,
-            minute,
-        } => format!("weekly {day_of_week} {hour:02}:{minute:02}"),
-        RoutineSchedule::Interval { every_minutes } => format!("interval {every_minutes}m"),
-    }
-}
+/// Ancho mínimo de una tarjeta: con menos, la rejilla pasa a una columna.
+const CARD_MIN_W: f32 = 460.0;
 
-pub fn run_status_label(status: RoutineRunStatus) -> &'static str {
-    match status {
-        RoutineRunStatus::Running => "running",
-        RoutineRunStatus::Success => "success",
-        RoutineRunStatus::Error => "error",
-        RoutineRunStatus::Interrupted => "interrupted",
-    }
-}
-
-pub fn render_routines_area<V: RoutinesHost>(
-    host: &V,
-    state: &AppState,
-    cx: &mut Context<V>,
-) -> impl IntoElement {
+pub fn render_routines_area<V: RoutinesHost>(host: &V, state: &AppState, cx: &mut Context<V>) -> gpui_kit::AnyElement {
     let c = theme_colors(state.dark_mode);
     let phase = &state.phase4;
-
-    let mut rows = Vec::with_capacity(phase.routines.len());
-    for routine in &phase.routines {
-        rows.push(routine_row(host, routine, state, cx));
+    if phase.editing_routine.is_some() {
+        return routine_editor(host, state, cx);
     }
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64);
 
     let list: gpui_kit::AnyElement = if phase.routines.is_empty() {
         empty_state(
             "routines_empty",
             Some(tr(ROUTINES_EMPTY_TITLE)),
-            tr("A routine starts a session with a persona on a schedule: every day, every week or every few minutes. Create the first one with New routine."),
+            tr("A routine starts a session with a persona on its own: \"every weekday at 9, check outdated dependencies and open a card if a major bump is pending\". Create one with New routine."),
             c,
         )
         .into_any_element()
     } else {
-        div()
-            .id("routines_list")
-            .flex()
-            .flex_col()
-            .gap(px(8.0))
-            .children(rows)
-            .into_any_element()
+        let cards: Vec<_> = phase
+            .routines
+            .iter()
+            .map(|r| {
+                let persona = state.personas.iter().find(|p| p.id == r.persona_id);
+                div().flex_1().min_w(px(CARD_MIN_W)).flex().flex_col().child(routine_card(r, persona, state.dark_mode, now, cx)).into_any_element()
+            })
+            .collect();
+        // Huecos invisibles del mismo ancho: la última fila no estira una tarjeta suelta a todo el ancho.
+        let fillers = (0..2).map(|_| div().flex_1().min_w(px(CARD_MIN_W)).h(px(0.0)).into_any_element());
+        div().id("routines_list").flex().flex_wrap().gap(px(12.0)).children(cards).children(fillers).into_any_element()
     };
 
     let runs = phase
         .selected_routine_runs
         .as_ref()
         .and_then(|id| phase.routine_runs.get(id).map(|runs| (id, runs)))
-        .map(|(id, runs)| runs_section(id, runs, state));
+        .map(|(id, runs)| {
+            let name = phase.routines.iter().find(|r| &r.id == id).map(|r| r.name.as_str()).unwrap_or_default();
+            runs_section(id, name, runs, state, now)
+        });
 
     page(c)
         .child(
@@ -98,103 +94,7 @@ pub fn render_routines_area<V: RoutinesHost>(
                     .on_click(cx.listener(|view, _, window, cx| view.on_new_routine(window, cx))),
             ),
         )
-        .children(
-            phase
-                .routines_error
-                .as_ref()
-                .map(|error| Label::new(error.clone()).id("routines_error").text_color(c.err)),
-        )
-        .child(
-            page_scroll("routines_scroll")
-                .px(px(32.0))
-                .pb(px(16.0))
-                .gap(px(10.0))
-                .child(list)
-                .children(runs),
-        )
-        .children(
-            phase
-                .editing_routine
-                .as_ref()
-                .map(|_| routine_editor(host, state, cx)),
-        )
+        .children(phase.routines_error.as_ref().map(|e| div().px(px(32.0)).child(Label::new(e.clone()).id("routines_error").text_color(c.err))))
+        .child(page_scroll("routines_scroll").px(px(32.0)).pb(px(24.0)).gap(px(16.0)).child(list).children(runs))
+        .into_any_element()
 }
-
-fn routine_row<V: RoutinesHost>(
-    _host: &V,
-    routine: &Routine,
-    state: &AppState,
-    cx: &mut Context<V>,
-) -> impl IntoElement + use<V> {
-    let c = theme_colors(state.dark_mode);
-    let id = routine.id.clone();
-    let toggle_id = routine.id.clone();
-    let run_id = routine.id.clone();
-    let runs_id = routine.id.clone();
-    let weak = cx.entity().downgrade();
-    let persona = state
-        .personas
-        .iter()
-        .find(|p| p.id == routine.persona_id)
-        .map(|p| p.name.clone())
-        .unwrap_or_else(|| routine.persona_id.clone());
-    let paused = !routine.enabled;
-
-    card(c.surface2, 10.0, 10.0, true, c)
-        .id(SharedString::from(format!("routine_item_{}", routine.id)))
-        .gap(px(5.0))
-        .cursor_pointer()
-        .on_click(cx.listener(move |view, _, window, cx| {
-            view.on_edit_routine(id.clone(), window, cx);
-        }))
-        .child(
-            div()
-                .flex()
-                .items_center()
-                .justify_between()
-                .child(Label::new(routine.name.clone()).font_weight(FontWeight::MEDIUM))
-                .child(
-                    Switch::new(SharedString::from(format!(
-                        "routine_toggle_{}",
-                        toggle_id
-                    )))
-                    .checked(routine.enabled)
-                    .on_change(move |checked, _, cx| {
-                        let _ = weak.update(cx, |view, cx| {
-                            view.on_toggle_routine(toggle_id.clone(), *checked, cx);
-                        });
-                    }),
-                ),
-        )
-        .child(Label::new(format!("{persona} · {}", schedule_label(&routine.schedule))))
-        .child(if paused {
-            Label::new(tr("Paused")).text_color(c.warn)
-        } else {
-            Label::new(
-                routine
-                    .next_run_at
-                    .map(|ts| format!("next {ts}"))
-                    .unwrap_or_else(|| "next —".to_string()),
-            )
-        })
-        .child(
-            div()
-                .flex()
-                .items_center()
-                .gap(px(6.0))
-                .child(
-                    Button::new(SharedString::from(format!("routine_run_{run_id}"))).label(tr("Run"))
-                        .on_click(cx.listener(move |view, _, _, cx| {
-                            view.on_run_routine(run_id.clone(), cx);
-                        })),
-                )
-                .child(
-                    Button::new(SharedString::from(format!("routine_runs_toggle_{runs_id}"))).ghost().label(tr("History"))
-                    .on_click(cx.listener(move |view, _, _, cx| {
-                        view.on_toggle_routine_runs(runs_id.clone(), cx);
-                    })),
-                ),
-        )
-}
-
-

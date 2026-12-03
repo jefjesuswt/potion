@@ -46,6 +46,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.potion.shared.protocol.PersonaSummary
+import dev.potion.shared.protocol.SessionState
 import dev.potion.shared.protocol.SessionSummary
 import dev.potion.shared.session.SessionActivity
 import dev.potion.ui.app.NewMenu
@@ -64,6 +65,7 @@ import androidx.compose.ui.graphics.RectangleShape
 import dev.potion.ui.mascot.Mascot
 import dev.potion.ui.mascot.MascotState
 import dev.potion.ui.persona.PersonaLooks
+import dev.potion.ui.persona.QUEUED_HINT
 import dev.potion.ui.persona.label
 import dev.potion.ui.persona.listMascot
 import dev.potion.ui.theme.Potion
@@ -230,7 +232,7 @@ private fun SessionItem(s: SessionSummary, persona: PersonaSummary, pending: Int
         sessionLabel(s), onClick,
         modifier = Modifier.testTag("session_row_${s.id}"),
         subtitle = if (pending > 0) "${persona.name} · Waiting for permission" else rowPreview(s, persona),
-        subtitleColor = if (pending > 0) c.warn else c.muted,
+        subtitleColor = if (pending > 0 || s.state == SessionState.Queued) c.warn else c.muted,
         meta = time,
         leading = { PersonaMascot(look, mascotState, 44.dp, Modifier.testTag("mascot_${persona.id}")) },
         density = RowDensity.Media,
@@ -266,7 +268,7 @@ private fun LoosePotionSessionItem(s: SessionSummary, pending: Int, time: String
             Text(
                 if (pending > 0) "Waiting for permission" else looseRowPreview(s),
                 style = MaterialTheme.typography.bodyMedium,
-                color = if (pending > 0) c.warn else c.muted,
+                color = if (pending > 0 || s.state == SessionState.Queued) c.warn else c.muted,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -274,6 +276,8 @@ private fun LoosePotionSessionItem(s: SessionSummary, pending: Int, time: String
     }
 }
 
-/** Debajo del título, como en un chat de mensajería: el comienzo del último mensaje; sin mensajes, el estado. */
-internal fun rowPreview(s: SessionSummary, persona: PersonaSummary): String =
-    s.preview?.replace(Regex("\\s+"), " ")?.trim()?.takeIf { it.isNotEmpty() } ?: "${persona.name} · ${s.state.label()}"
+/** Debajo del título, como en un chat de mensajería: el comienzo del último mensaje; en cola o sin mensajes, el estado. */
+internal fun rowPreview(s: SessionSummary, persona: PersonaSummary): String = when {
+    s.state == SessionState.Queued -> "Queued · $QUEUED_HINT"
+    else -> s.preview?.let(::plainPreview)?.takeIf { it.isNotEmpty() } ?: "${persona.name} · ${s.state.label()}"
+}

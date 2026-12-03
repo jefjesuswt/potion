@@ -532,3 +532,110 @@ fn targets_by_id_exact_label_or_partial_text_on_visible_elements() {
     assert_eq!(resolve_element(&all, "~Busc", None).unwrap().id, "input-4294967354");
     assert!(resolve_element(&all, "=Busc", None).is_err());
 }
+
+#[gpui_kit::test]
+fn control_key_enter_sends_from_composer_and_shift_enter_inserts_newline(cx: &mut TestAppContext) {
+    use crate::protocol::models::{PermissionMode, SendMode, SessionSettings};
+    use crate::ui::chat::composer::{render_composer, ComposerHost, ComposerState};
+    use crate::ui::chat::model_menu::{ModelMenuHost, ModelPickerState};
+
+    struct ComposerControlHarness {
+        composer: ComposerState,
+        settings: SessionSettings,
+        sent: Vec<String>,
+    }
+
+    impl ModelMenuHost for ComposerControlHarness {
+        fn model_picker(&self) -> &ModelPickerState { &self.composer.model_picker }
+        fn model_picker_mut(&mut self) -> &mut ModelPickerState { &mut self.composer.model_picker }
+        fn on_settings_change(&mut self, _: SessionSettings, _: &mut Context<Self>) {}
+    }
+
+    impl ComposerHost for ComposerControlHarness {
+        fn composer(&self) -> &ComposerState { &self.composer }
+        fn composer_mut(&mut self) -> &mut ComposerState { &mut self.composer }
+        fn on_composer_text_change(&mut self, _: &str, _: &mut Context<Self>) {}
+        fn on_send_message(&mut self, _: SendMode, window: &mut Window, cx: &mut Context<Self>) {
+            let text = self.composer.text(cx);
+            if text.trim().is_empty() {
+                return;
+            }
+            self.composer.clear(window, cx);
+            self.sent.push(text);
+            cx.notify();
+        }
+        fn on_interrupt_session(&mut self, _: &mut Context<Self>) {}
+    }
+
+    impl Render for ComposerControlHarness {
+        fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+            div().size_full().flex().flex_col().justify_end().child(render_composer(
+                self,
+                &self.settings,
+                &[],
+                "claude",
+                0,
+                None,
+                None,
+                720.0,
+                true,
+                cx,
+            ))
+        }
+    }
+
+    cx.update(gpui_kit::init);
+    let opts = WindowOptions {
+        window_bounds: Some(WindowBounds::Windowed(Bounds::new(
+            point(px(0.0), px(0.0)),
+            size(px(800.0), px(400.0)),
+        ))),
+        ..Default::default()
+    };
+    let (window, view) = cx.update(|cx| {
+        gpui_kit::open_window(opts, cx, |window, cx| {
+            cx.new(|cx| ComposerControlHarness {
+                composer: ComposerState::new(window, cx),
+                settings: SessionSettings {
+                    model: "sonnet".into(),
+                    effort: None,
+                    permission_mode: PermissionMode::Default,
+                },
+                sent: Vec::new(),
+            })
+        })
+        .unwrap()
+    });
+
+    // Simulate a hidden/unfocused window (like verify-potion-desktop) before clicking/typing/pressing Enter.
+    gpui_kit::VisualTestContext::from_window(window, cx).deactivate_window();
+
+    // Click composer, type first line, shift-enter for newline, type second line, then enter to send.
+    cx.update_window(window, |_, win, cx| {
+        let tree = handle_command(ControlCommand::Tree { visible_only: true }, win, cx);
+        let elems: Vec<ElementNode> = serde_json::from_value(tree.data["elements"].clone()).unwrap();
+        let input_id = elems
+            .iter()
+            .find(|e| e.role.as_deref() == Some("TextInput") || e.id.starts_with("input-"))
+            .map(|e| e.id.clone())
+            .expect("composer textarea should appear in tree");
+        assert!(handle_command(ControlCommand::Click { id: input_id, index: None }, win, cx).ok);
+        assert!(handle_command(ControlCommand::Type { text: "hola".into() }, win, cx).ok);
+        assert!(handle_command(ControlCommand::Key { keys: "shift-enter".into() }, win, cx).ok);
+        assert!(handle_command(ControlCommand::Type { text: "mundo".into() }, win, cx).ok);
+    })
+    .unwrap();
+    view.read_with(cx, |v, cx| {
+        assert!(v.sent.is_empty(), "shift-enter must not send, got {:?}", v.sent);
+        assert_eq!(v.composer.text(cx), "hola\nmundo");
+    });
+
+    cx.update_window(window, |_, win, cx| {
+        assert!(handle_command(ControlCommand::Key { keys: "enter".into() }, win, cx).ok);
+    })
+    .unwrap();
+    view.read_with(cx, |v, cx| {
+        assert_eq!(v.sent, vec!["hola\nmundo".to_string()], "enter must send without trailing newline");
+        assert_eq!(v.composer.text(cx), "", "composer must clear after sending");
+    });
+}

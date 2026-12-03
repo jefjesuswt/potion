@@ -13,6 +13,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.potion.shared.protocol.RoutineRun
+import dev.potion.shared.protocol.RoutineRunStatus
+import dev.potion.shared.protocol.RoutineTrigger
 import dev.potion.shared.protocol.SessionSummary
 import dev.potion.ui.board.ago
 import dev.potion.ui.components.EmptyHint
@@ -26,7 +28,6 @@ import dev.potion.ui.components.RowDensity
 import dev.potion.ui.components.StatusPill
 import dev.potion.ui.theme.Potion
 
-/** Fecha y hora legible ("2026-11-28 09:05") cuando la sesión de una corrida no tiene título. */
 /** Título de la sesión asociada a la corrida (sin el prefijo "Persona · "), o «Run» si no hay título: la fila ya muestra «hace N» al lado. */
 internal fun runTitle(run: RoutineRun, sessions: List<SessionSummary>): String {
     val sessionTitle = run.sessionId
@@ -37,10 +38,18 @@ internal fun runTitle(run: RoutineRun, sessions: List<SessionSummary>): String {
     return sessionTitle ?: "Run"
 }
 
+/** «5 min ago · manual · 17 s»: cuándo, quién la disparó y cuánto duró. */
+internal fun runMeta(run: RoutineRun, now: Long): String = listOfNotNull(
+    ago(run.startedAt, now),
+    if (run.trigger == RoutineTrigger.Manual) "manual" else "scheduled",
+    run.endedAt?.let { runDuration((it - run.startedAt).coerceAtLeast(0)) },
+).joinToString(" · ")
+
 /** Historial de ejecuciones de una rutina: estado, hora, enlace a la sesión y error si lo hubo. */
 @Composable
 fun RoutineRunsSection(
     routineId: String,
+    routineName: String,
     runs: List<RoutineRun>,
     loading: Boolean,
     now: Long,
@@ -56,7 +65,7 @@ fun RoutineRunsSection(
         spacing = 6.dp,
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Run history", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            Text("Run history · $routineName", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
             IconAction(PotionIcons.Close, "Close run history", onClose, size = 28.dp)
         }
         when {
@@ -65,12 +74,14 @@ fun RoutineRunsSection(
             else -> runs.forEach { run ->
                 val title = runTitle(run, sessions)
                 val subtitle = run.error ?: run.summary
+                val missed = run.status == RoutineRunStatus.Missed
                 ListRow(
-                    title = title,
+                    title = if (missed) "Missed while the hub was off" else title,
+                    titleColor = if (missed) c.muted else androidx.compose.ui.graphics.Color.Unspecified,
                     onClick = run.sessionId?.let { sid -> { onOpenSession(sid) } },
                     subtitle = subtitle,
                     subtitleColor = if (run.error != null) c.err else c.muted,
-                    meta = ago(run.startedAt, now),
+                    meta = runMeta(run, now),
                     leading = { StatusPill(runStatusLabel(run.status), runStatusTone(run.status), size = PillSize.Small) },
                     density = RowDensity.Compact,
                     onClickLabel = run.sessionId?.let { "Open session $title" },
