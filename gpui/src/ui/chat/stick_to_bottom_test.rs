@@ -15,9 +15,8 @@ use crate::protocol::persona::PersonaSummary;
 use crate::protocol::session::UserMessageMode;
 use crate::state::app_state::{AppRoute, AppState};
 use crate::state::panel_state::RightPanelTab;
-use crate::state::plan_state::PlanMode;
 use crate::state::transcript::{Transcript, TranscriptItem};
-use crate::ui::plan::{PlanHost, PlanInputs};
+use crate::ui::plan::PlanCardHost;
 use gpui_kit::test::TestWindowExt;
 use gpui_kit::{
     point, px, size, AppContext, Bounds, Context, IntoElement, Render, TestAppContext, Window,
@@ -29,7 +28,6 @@ struct ScrollHarness {
     transcript: Transcript,
     composer: ComposerState,
     chat_scroll: StickToBottom,
-    plan_inputs: PlanInputs,
 }
 
 impl ScrollHarness {
@@ -54,7 +52,6 @@ impl ScrollHarness {
             transcript: Transcript { items, last_seq: 1 },
             composer: ComposerState::new(window, cx),
             chat_scroll: StickToBottom::default(),
-            plan_inputs: PlanInputs::new(window, cx),
         }
     }
 }
@@ -95,18 +92,8 @@ impl ChatHeaderHost for ScrollHarness {
     fn on_toggle_panel_tab(&mut self, _: RightPanelTab, _: &mut Context<Self>) {}
     fn on_stop_session(&mut self, _: String, _: &mut Context<Self>) {}
 }
-impl PlanHost for ScrollHarness {
-    fn plan_inputs(&self) -> &PlanInputs { &self.plan_inputs }
+impl PlanCardHost for ScrollHarness {
     fn on_open_plan(&mut self, _: String, _: &mut Context<Self>) {}
-    fn on_close_plan(&mut self, _: &mut Context<Self>) {}
-    fn on_show_plan_version(&mut self, _: u32, _: &mut Context<Self>) {}
-    fn on_set_plan_mode(&mut self, _: PlanMode, _: &mut Window, _: &mut Context<Self>) {}
-    fn on_start_plan_comment(&mut self, _: Option<usize>, _: &mut Window, _: &mut Context<Self>) {}
-    fn on_send_plan_comment(&mut self, _: &mut Window, _: &mut Context<Self>) {}
-    fn on_delete_plan_comment(&mut self, _: String, _: &mut Context<Self>) {}
-    fn on_save_plan_edit(&mut self, _: &mut Window, _: &mut Context<Self>) {}
-    fn on_approve_plan(&mut self, _: &mut Context<Self>) {}
-    fn on_request_plan_changes(&mut self, _: &mut Context<Self>) {}
 }
 impl QuestionsHost for ScrollHarness {
     fn on_pick_question_option(&mut self, _: String, _: String, _: String, _: &mut Context<Self>) {}

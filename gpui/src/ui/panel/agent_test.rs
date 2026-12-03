@@ -55,7 +55,7 @@ fn agent_tab_summarises_the_session_and_opens_the_plan_in_the_panel(cx: &mut Tes
         v.state.personas = vec![persona()];
         v.state.sessions = vec![session()];
         v.state.nav.open_session("s-1".into());
-        v.state.plans.upsert(plan());
+        v.plan.update(cx, |p, cx| p.apply_changed(plan(), cx));
         v.state.panel.tab = RightPanelTab::Agent;
         v.state.panel.changes = Some(WorkspaceChanges {
             project_dir: "/home/user/potion".into(), is_git: true, branch: Some("feat/readme".into()),
@@ -77,9 +77,9 @@ fn agent_tab_summarises_the_session_and_opens_the_plan_in_the_panel(cx: &mut Tes
     })
     .unwrap();
     // `agent_plan_row` is a clickable row (not a Button), which the test support can't click.
-    view.update(cx, |v, cx| crate::ui::plan::PlanHost::on_open_plan(v, "plan-1".into(), cx));
-    view.read_with(cx, |v, _| {
-        assert_eq!(v.state.plans.open.as_ref().map(|d| d.plan_id.as_str()), Some("plan-1"));
+    view.update(cx, |v, cx| crate::ui::plan::PlanCardHost::on_open_plan(v, "plan-1".into(), cx));
+    view.read_with(cx, |v, cx| {
+        assert_eq!(v.plan.read(cx).state.open.as_ref().map(|d| d.plan_id.as_str()), Some("plan-1"));
         assert_eq!(v.state.panel.tab, RightPanelTab::Agent, "the plan opens in the panel, not in the centre");
     });
     cx.update_window(w, |_, win, cx| {
@@ -89,5 +89,5 @@ fn agent_tab_summarises_the_session_and_opens_the_plan_in_the_panel(cx: &mut Tes
         win.click("plan_back", cx);
     })
     .unwrap();
-    view.read_with(cx, |v, _| assert!(v.state.plans.open.is_none()));
+    view.read_with(cx, |v, cx| assert!(v.plan.read(cx).state.open.is_none()));
 }

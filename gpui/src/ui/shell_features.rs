@@ -52,6 +52,7 @@ impl ShellView {
         match msg {
             HubMessage::BoardChanged(card) => self.board.update(cx, |b, cx| b.apply_card(card.clone(), cx)),
             HubMessage::RoutineChanged(routine) => self.routines.update(cx, |r, cx| r.apply_changed(routine.clone(), cx)),
+            HubMessage::PlanChanged(plan) => self.plan.update(cx, |p, cx| p.apply_changed(plan.clone(), cx)),
             HubMessage::RoutineDeleted { routine_id } => self.routines.update(cx, |r, cx| r.apply_deleted(routine_id, cx)),
             _ => {}
         }

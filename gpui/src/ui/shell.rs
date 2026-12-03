@@ -13,7 +13,7 @@ use crate::ui::chat::stick_to_bottom::StickToBottom;
 use crate::ui::debates_view::DebatesView;
 use crate::ui::inputs::{KnowledgeInputs, PairingInputs, PersonaInputs};
 use crate::ui::routines_view::RoutinesView;
-use crate::ui::plan::PlanInputs;
+use crate::ui::plan::view::PlanView;
 use crate::ui::sidebar_state::SidebarUi;
 use gpui_kit::component::notification::Notification;
 use gpui_kit::component::WindowExt;
@@ -37,7 +37,8 @@ pub struct ShellView {
     pub routines: Entity<RoutinesView>,
     pub knowledge_inputs: KnowledgeInputs,
     pub pairing_inputs: PairingInputs,
-    pub plan_inputs: PlanInputs,
+    /// Plan review: the plans, the open document and its inputs.
+    pub plan: Entity<PlanView>,
     pub sidebar: SidebarUi,
     pub terminal_focus: FocusHandle,
     pub settings_focus: FocusHandle,
@@ -102,7 +103,6 @@ impl ShellView {
                     let new_artifact = matches!(msg, crate::protocol::HubMessage::ArtifactChanged(_));
                     view.fan_out_to_features(&msg, cx);
                     let eff = view.state.apply_hub_message(msg);
-                    view.load_missing_plan_texts(cx);
                     if new_artifact {
                         view.load_thumbnails(cx);
                     }
@@ -156,7 +156,8 @@ impl ShellView {
         let loose = cx.new(|_| LooseSessionsView::new(loose_api));
         let loose_sub = cx.subscribe(&loose, |v, _, event, cx| v.on_loose_event(event, cx));
         let board_sub = cx.subscribe(&board, |v, _, event, cx| v.on_board_event(event, cx));
-        let plan_inputs = PlanInputs::new(window, cx);
+        let plan_api = std::rc::Rc::new(crate::client::plan_api::HubPlanApi(Arc::clone(&client)));
+        let plan = cx.new(|cx| PlanView::new(plan_api, window, cx));
         // "System" theme: follow the OS while the app runs.
         let appearance_sub = cx.observe_window_appearance(window, |v, window, cx| {
             let dark = crate::theme::pref::current().is_dark(window.appearance());
@@ -178,7 +179,7 @@ impl ShellView {
             routines,
             knowledge_inputs: KnowledgeInputs::new(window, cx),
             pairing_inputs: PairingInputs::new(window, cx),
-            plan_inputs,
+            plan,
             sidebar: SidebarUi::new(window, cx),
             terminal_focus: cx.focus_handle(),
             settings_focus: cx.focus_handle(),

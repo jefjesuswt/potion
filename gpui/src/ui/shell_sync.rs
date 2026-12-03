@@ -80,7 +80,7 @@ impl ShellView {
                 if let Some(sid) = v.state.active_session().map(|s| s.id.clone()) {
                     v.load_history(sid, cx);
                 }
-                v.load_plans(cx);
+                v.plan.update(cx, |p, cx| p.load(cx));
                 if v.state.nav.is_settings_at(crate::state::app_state::SettingsSection::Hub)
                 {
                     v.refresh_search_status(cx);

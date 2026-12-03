@@ -32,6 +32,7 @@ impl Render for ShellView {
             .duration_since(std::time::UNIX_EPOCH)
             .map_or(0, |d| d.as_millis() as i64);
         let active_activity = self.state.active_session().map(|s| self.state.session_activity(s, now_ms));
+        let session_plan = self.session_plan(cx);
         let main_pane = match self.state.nav.route().clone() {
             AppRoute::Chat { session_id: None, persona_id: None } => {
                 empty_state("home_empty", None, tr("Pick a persona to start a chat or open a debate."), c)
@@ -90,7 +91,7 @@ impl Render for ShellView {
                     transcript,
                     active_activity,
                     &perms,
-                    session.and_then(|s| self.state.plans.for_session(&s.id)),
+                    session_plan.as_ref(),
                     questions,
                     new_chat,
                     self.state.panel.changes.as_ref(),
@@ -174,6 +175,7 @@ impl Render for ShellView {
 
         let mut content = h_resizable("content_split").child(resizable_panel().child(center_column));
         if panel_open {
+            let plan_document = self.show_plan_document(cx);
             let session = self.state.active_session();
             let agent = AgentOverview {
                 session,
@@ -182,7 +184,7 @@ impl Render for ShellView {
                 context_tokens: session
                     .and_then(|s| self.state.transcripts.get(&s.id))
                     .map_or(0, |t| t.context_tokens()),
-                plans: &self.state.plans,
+                plan: session_plan.as_ref(),
                 changes: self.state.panel.changes.as_ref(),
                 running_tasks: self
                     .state
@@ -203,6 +205,7 @@ impl Render for ShellView {
                         self,
                         &self.state.panel,
                         &agent,
+                        plan_document,
                         active_dir.as_deref(),
                         self.state.dark_mode,
                         cx,

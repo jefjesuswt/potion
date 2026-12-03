@@ -4,7 +4,6 @@ use super::panel_state::PanelState;
 use super::knowledge_state::KnowledgeState;
 use super::pairing_state::PairingState;
 use super::persona_editor_state::PersonaEditorState;
-use super::plan_state::PlanState;
 use super::questions_state::QuestionsState;
 use super::services_state::ServicesState;
 use super::session_activity::{ActivityTracker, SessionActivity};
@@ -45,7 +44,6 @@ pub struct AppState {
     pub persona_editor: PersonaEditorState,
     pub knowledge: KnowledgeState,
     pub pairing: PairingState,
-    pub plans: PlanState,
     pub questions: QuestionsState,
     pub artifacts: crate::state::artifacts_state::ArtifactsState,
     pub services: ServicesState,
@@ -69,7 +67,6 @@ impl AppState {
             persona_editor: Default::default(),
             knowledge: Default::default(),
             pairing: Default::default(),
-            plans: PlanState::default(),
             questions: QuestionsState::default(),
             artifacts: Default::default(),
             services: ServicesState::default(),
@@ -216,7 +213,6 @@ impl AppState {
             HubMessage::TaskChanged(task) => self.panel.upsert_task(task),
             HubMessage::PersonasChanged(personas) => self.personas = personas,
             HubMessage::MemoryProposalChanged(proposal) => self.knowledge.upsert_proposal(proposal),
-            HubMessage::PlanChanged(plan) => self.plans.upsert(plan),
             HubMessage::QuestionsChanged(set) => self.questions.upsert(set),
             HubMessage::BrowserChanged(state) => {
                 self.artifacts.apply_state(&state);
