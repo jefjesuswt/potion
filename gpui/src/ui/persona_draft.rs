@@ -1,14 +1,12 @@
-use crate::protocol::persona::{PersonaProfile, CLAUDE, OPENCODE};
-use crate::state::app_state::AppState;
+use crate::protocol::persona::{ModelOption, PersonaProfile, CLAUDE, OPENCODE};
 use crate::ui::personas::persona_id_from_name;
 use crate::ui::inputs::{
     PersonaInputs, read_input, read_textarea, write_input, write_textarea,
 };
 use gpui_kit::{App, Context, Window};
 
-pub fn new_persona_draft(state: &AppState) -> PersonaProfile {
-    let model = state
-        .models
+pub fn new_persona_draft(models: &[ModelOption]) -> PersonaProfile {
+    let model = models
         .iter()
         .find(|m| m.runtime == CLAUDE)
         .map(|m| m.value.clone())

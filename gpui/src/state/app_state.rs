@@ -3,7 +3,6 @@ pub use super::routes::{AppRoute, SettingsSection};
 use super::panel_state::PanelState;
 use super::knowledge_state::KnowledgeState;
 use super::pairing_state::PairingState;
-use super::persona_editor_state::PersonaEditorState;
 use super::questions_state::QuestionsState;
 use super::services_state::ServicesState;
 use super::session_activity::{ActivityTracker, SessionActivity};
@@ -41,7 +40,6 @@ pub struct AppState {
     /// Route, settings overlay and new-chat draft (the only place that changes them).
     pub nav: Navigator,
     pub panel: PanelState,
-    pub persona_editor: PersonaEditorState,
     pub knowledge: KnowledgeState,
     pub pairing: PairingState,
     pub questions: QuestionsState,
@@ -64,7 +62,6 @@ impl AppState {
             quota: None,
             nav: Navigator::default(),
             panel: PanelState::default(),
-            persona_editor: Default::default(),
             knowledge: Default::default(),
             pairing: Default::default(),
             questions: QuestionsState::default(),

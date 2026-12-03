@@ -3,14 +3,13 @@
 use crate::i18n::tr;
 use crate::protocol::models::PermissionMode;
 use crate::protocol::persona::{PersonaProfile, AGY, CLAUDE, OPENCODE};
-use crate::state::app_state::AppState;
 use crate::theme::{theme_colors, PotionColors};
 use crate::ui::chat::model_labels::{effort_label, mode_label, model_label};
 use crate::ui::icons::icon;
 use crate::ui::kit::{card, icon_button, labeled, list_row, page_column, page_scroll, pill_button, row_text, segment, Density, IconFill, PillVariant, SegmentLook};
 use crate::ui::mascot::{hat_for_role, mascot_fill, mascot_look, palette, shapes, MascotLook, MascotState, Outfit};
 use crate::ui::persona_change::{PersonaChange, ROLES};
-use crate::ui::personas::PersonasHost;
+use crate::ui::personas::{PersonasHost, PersonasPage};
 use crate::ui::personas_evals::eval_section;
 use crate::ui::sidebar_state::role_label;
 use gpui_kit::component::button::Button;
@@ -61,7 +60,7 @@ fn ring<V: PersonasHost>(id: SharedString, on: bool, change: PersonaChange, cont
         .child(content)
 }
 
-pub fn persona_editor<V: PersonasHost>(host: &V, p: &PersonaProfile, state: &AppState, cx: &mut Context<V>) -> AnyElement {
+pub fn persona_editor<V: PersonasHost>(host: &V, p: &PersonaProfile, state: &PersonasPage, cx: &mut Context<V>) -> AnyElement {
     let dark = state.dark_mode;
     let c = theme_colors(dark);
     let ui = &state.persona_editor;

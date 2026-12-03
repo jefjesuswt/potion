@@ -1,5 +1,6 @@
 use crate::i18n::tr;
-use crate::state::app_state::AppState;
+use crate::protocol::persona::{ModelOption, PersonaSummary};
+use crate::state::persona_editor_state::PersonaEditorState;
 use crate::theme::theme_colors;
 use crate::ui::persona_editor::persona_editor;
 use crate::ui::inputs::PersonaInputs;
@@ -48,9 +49,17 @@ pub fn persona_id_from_name(name: &str) -> String {
     out.trim_matches('-').to_string()
 }
 
+/// What the personas page shows: the editor's state and the lists it picks from.
+pub struct PersonasPage<'a> {
+    pub persona_editor: &'a PersonaEditorState,
+    pub personas: &'a [PersonaSummary],
+    pub models: &'a [ModelOption],
+    pub dark_mode: bool,
+}
+
 pub fn render_personas_area<V: PersonasHost>(
     host: &V,
-    state: &AppState,
+    state: &PersonasPage,
     cx: &mut Context<V>,
 ) -> impl IntoElement {
     let c = theme_colors(state.dark_mode);
@@ -59,7 +68,7 @@ pub fn render_personas_area<V: PersonasHost>(
     let dark = state.dark_mode;
     let editing = phase.editing.as_ref().map(|p| p.id.as_str());
     let mut rows = Vec::with_capacity(state.personas.len());
-    for persona in &state.personas {
+    for persona in state.personas.iter() {
         let pid = persona.id.clone();
         rows.push(
             list_row(SharedString::from(format!("persona_item_{}", persona.id)), Density::Normal, editing == Some(persona.id.as_str()), false, c)

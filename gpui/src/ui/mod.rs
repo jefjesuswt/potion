@@ -25,6 +25,7 @@ pub mod persona_draft;
 pub mod persona_editor;
 pub mod personas;
 pub mod personas_evals;
+pub mod personas_view;
 pub mod plan;
 pub mod routine_card;
 pub mod routine_draft;

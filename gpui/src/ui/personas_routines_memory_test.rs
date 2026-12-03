@@ -23,8 +23,27 @@ enum Mode {
     Memory,
 }
 
-struct PagesHarness {
+/// The app state plus the persona editor's (which lives in `PersonasView` in the app).
+struct PagesData {
     app: AppState,
+    persona_editor: crate::state::persona_editor_state::PersonaEditorState,
+}
+
+impl std::ops::Deref for PagesData {
+    type Target = AppState;
+    fn deref(&self) -> &AppState {
+        &self.app
+    }
+}
+
+impl std::ops::DerefMut for PagesData {
+    fn deref_mut(&mut self) -> &mut AppState {
+        &mut self.app
+    }
+}
+
+struct PagesHarness {
+    app: PagesData,
     persona: PersonaInputs,
     routine: RoutineInputs,
     routines: crate::state::routines_state::RoutinesState,
@@ -70,20 +89,23 @@ impl MemoryHost for PagesHarness {
 impl Render for PagesHarness {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         match self.mode {
-            Mode::Personas => render_personas_area(self, &self.app, cx).into_any_element(),
+            Mode::Personas => {
+                let page = super::personas::PersonasPage { persona_editor: &self.app.persona_editor, personas: &self.app.personas, models: &self.app.models, dark_mode: self.app.dark_mode };
+                render_personas_area(self, &page, cx).into_any_element()
+            }
             Mode::Routines => render_routines_area(self, &self.routines, &self.app.personas, self.app.dark_mode, cx).into_any_element(),
             Mode::Memory => render_proposals_section(self, &self.app, cx).into_any_element(),
         }
     }
 }
 
-fn open_p4(cx: &mut TestAppContext, mode: Mode, init_fn: impl FnOnce(&mut AppState)) -> (gpui_kit::AnyWindowHandle, gpui_kit::Entity<PagesHarness>) {
+fn open_p4(cx: &mut TestAppContext, mode: Mode, init_fn: impl FnOnce(&mut PagesData)) -> (gpui_kit::AnyWindowHandle, gpui_kit::Entity<PagesHarness>) {
     open_p4_sized(cx, mode, 3200.0, init_fn)
 }
 
-fn open_p4_sized(cx: &mut TestAppContext, mode: Mode, height: f32, init_fn: impl FnOnce(&mut AppState)) -> (gpui_kit::AnyWindowHandle, gpui_kit::Entity<PagesHarness>) {
+fn open_p4_sized(cx: &mut TestAppContext, mode: Mode, height: f32, init_fn: impl FnOnce(&mut PagesData)) -> (gpui_kit::AnyWindowHandle, gpui_kit::Entity<PagesHarness>) {
     cx.update(gpui_kit::init);
-    let mut app = AppState::new(ConnectionState::NotPaired);
+    let mut app = PagesData { app: AppState::new(ConnectionState::NotPaired), persona_editor: Default::default() };
     init_fn(&mut app);
     cx.update(|cx| {
         // Tall enough that the whole persona editor (evals at the bottom) is laid out.

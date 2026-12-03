@@ -11,7 +11,8 @@ use crate::ui::sessions::loose_view::LooseSessionsView;
 use crate::ui::chat::composer::ComposerState;
 use crate::ui::chat::stick_to_bottom::StickToBottom;
 use crate::ui::debates_view::DebatesView;
-use crate::ui::inputs::{KnowledgeInputs, PairingInputs, PersonaInputs};
+use crate::ui::inputs::{KnowledgeInputs, PairingInputs};
+use crate::ui::personas_view::PersonasView;
 use crate::ui::routines_view::RoutinesView;
 use crate::ui::plan::view::PlanView;
 use crate::ui::sidebar_state::SidebarUi;
@@ -32,7 +33,8 @@ pub struct ShellView {
     pub board: Entity<BoardView>,
     /// Loose sessions (no persona): list, read-only history and runtimes.
     pub loose: Entity<LooseSessionsView>,
-    pub persona_inputs: PersonaInputs,
+    /// The Personas page: the persona editor and its evals.
+    pub personas: Entity<PersonasView>,
     /// The Routines feature: owns its routines, editor inputs and handlers.
     pub routines: Entity<RoutinesView>,
     pub knowledge_inputs: KnowledgeInputs,
@@ -50,6 +52,7 @@ pub struct ShellView {
     _activation_sub: Subscription,
     _appearance_sub: Subscription,
     _board_sub: Subscription,
+    _personas_sub: Subscription,
     _loose_sub: Subscription,
     _debates_sub: Subscription,
 }
@@ -155,6 +158,9 @@ impl ShellView {
         let loose_api = std::rc::Rc::new(crate::client::loose_api::HubLooseApi(Arc::clone(&client)));
         let loose = cx.new(|_| LooseSessionsView::new(loose_api));
         let loose_sub = cx.subscribe(&loose, |v, _, event, cx| v.on_loose_event(event, cx));
+        let persona_api = std::rc::Rc::new(crate::client::persona_api::HubPersonaApi(Arc::clone(&client)));
+        let personas = cx.new(|cx| PersonasView::new(persona_api, window, cx));
+        let personas_sub = cx.subscribe(&personas, |v, _, event, cx| v.on_persona_event(event, cx));
         let board_sub = cx.subscribe(&board, |v, _, event, cx| v.on_board_event(event, cx));
         let plan_api = std::rc::Rc::new(crate::client::plan_api::HubPlanApi(Arc::clone(&client)));
         let plan = cx.new(|cx| PlanView::new(plan_api, window, cx));
@@ -175,7 +181,7 @@ impl ShellView {
             debates,
             board,
             loose,
-            persona_inputs: PersonaInputs::new(window, cx),
+            personas,
             routines,
             knowledge_inputs: KnowledgeInputs::new(window, cx),
             pairing_inputs: PairingInputs::new(window, cx),
@@ -191,6 +197,7 @@ impl ShellView {
             _activation_sub: activation_sub,
             _appearance_sub: appearance_sub,
             _board_sub: board_sub,
+            _personas_sub: personas_sub,
             _loose_sub: loose_sub,
             _debates_sub: debates_sub,
         };

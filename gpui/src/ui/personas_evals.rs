@@ -1,6 +1,5 @@
 use crate::i18n::{fill, tr};
 use crate::protocol::eval::EvalResult;
-use crate::state::app_state::AppState;
 use crate::theme::theme_colors;
 use crate::ui::kit::{card, empty_hint, loading};
 use gpui_kit::component::label::Label;
@@ -24,7 +23,7 @@ pub fn format_eval_score(score: f64) -> String {
     }
 }
 
-pub fn eval_section(state: &AppState) -> impl IntoElement {
+pub fn eval_section(state: &crate::ui::personas::PersonasPage) -> impl IntoElement {
     let phase = &state.persona_editor;
     let c = theme_colors(state.dark_mode);
     let inner: gpui_kit::AnyElement = if phase.evals_error.is_some() {

@@ -2,7 +2,6 @@
 //! each route prepares and loads.
 use crate::protocol::models::SessionSettings;
 use crate::state::app_state::{AppRoute, SettingsSection};
-use crate::ui::personas::PersonasHost;
 
 use crate::ui::shell::ShellView;
 use crate::ui::sidebar::SidebarHost;
@@ -54,13 +53,13 @@ impl SidebarHost for ShellView {
 
     fn on_edit_persona_from_sidebar(&mut self, persona_id: String, _window: &mut Window, cx: &mut Context<Self>) {
         self.state.nav.navigate(AppRoute::Personas);
-        self.on_edit_persona(persona_id, cx);
+        self.edit_persona(persona_id, cx);
     }
 
     fn on_new_persona_from_sidebar(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.sidebar.plus.close(cx);
         self.state.nav.navigate(AppRoute::Personas);
-        self.on_new_persona(window, cx);
+        self.new_persona(window, cx);
     }
 
     fn on_open_settings(&mut self, window: &mut Window, cx: &mut Context<Self>) {

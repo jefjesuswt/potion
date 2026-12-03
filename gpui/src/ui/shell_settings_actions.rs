@@ -31,7 +31,7 @@ impl SettingsHost for ShellView {
     fn on_edit_persona_page(&mut self, persona_id: String, cx: &mut Context<Self>) {
         self.state.nav.close_settings();
         self.state.nav.navigate(crate::state::app_state::AppRoute::Personas);
-        crate::ui::personas::PersonasHost::on_edit_persona(self, persona_id, cx);
+        self.edit_persona(persona_id, cx);
     }
 }
 
