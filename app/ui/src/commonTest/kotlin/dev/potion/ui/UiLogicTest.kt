@@ -3,11 +3,11 @@ package dev.potion.ui
 import dev.potion.shared.protocol.PersonaSummary
 import dev.potion.shared.protocol.SessionState
 import dev.potion.shared.protocol.SessionSummary
-import dev.potion.ui.chat.contextFraction
+import dev.potion.ui.components.contextFraction
 import dev.potion.ui.chat.formatUsd
-import dev.potion.ui.chat.effortLabel
-import dev.potion.ui.chat.modeLabel
-import dev.potion.ui.chat.modelLabel
+import dev.potion.ui.components.effortLabel
+import dev.potion.ui.components.modeLabel
+import dev.potion.ui.components.modelLabel
 import dev.potion.ui.environment.breadcrumb
 import dev.potion.ui.environment.recentFolders
 import dev.potion.ui.chat.sessionLabel

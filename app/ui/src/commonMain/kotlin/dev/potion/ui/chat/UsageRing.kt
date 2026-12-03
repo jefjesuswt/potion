@@ -35,6 +35,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.potion.shared.protocol.Quota
+import dev.potion.ui.components.CONTEXT_WINDOW_TOKENS
+import dev.potion.ui.components.contextFraction
 import dev.potion.shared.protocol.QuotaWindow
 import dev.potion.shared.protocol.RuntimeUsage
 import dev.potion.ui.theme.Potion

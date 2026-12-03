@@ -44,6 +44,7 @@ Cada cliente tiene un test que lee el código fuente y falla si reaparecen los p
 | Pieza | Compose | Qué hace |
 |---|---|---|
 | Nombre de carpeta | `folderName` (`components/PathLabel.kt`) | último tramo de una ruta con `/` o `\`, sin barra final; la raíz se queda como está. Para sesiones, `shortFolder` añade «No environment» |
+| Ajustes de sesión | `runtimeLabel`, `modelLabel`, `effortLabel`, `modeLabel`, `contextFraction` (`components/SessionSettingsLabels.kt`) | nombre visible del runtime, modelo, esfuerzo y modo, y fracción de la ventana de contexto |
 
 ## Tipografía (GPUI)
 - **Un solo tamaño de texto** en toda la app: `theme::TEXT_SIZE` (13 px), fijado una vez en la vista raíz.

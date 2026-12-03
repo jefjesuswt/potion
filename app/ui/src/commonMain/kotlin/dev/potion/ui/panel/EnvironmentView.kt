@@ -26,12 +26,12 @@ import dev.potion.shared.protocol.MemoryNote
 import dev.potion.shared.protocol.PersonaSummary
 import dev.potion.shared.protocol.SessionSummary
 import dev.potion.shared.protocol.WorkspaceChanges
-import dev.potion.ui.chat.CONTEXT_WINDOW_TOKENS
+import dev.potion.ui.components.CONTEXT_WINDOW_TOKENS
 import dev.potion.ui.persona.PersonaMascot
-import dev.potion.ui.chat.contextFraction
-import dev.potion.ui.chat.effortLabel
-import dev.potion.ui.chat.modeLabel
-import dev.potion.ui.chat.modelLabel
+import dev.potion.ui.components.contextFraction
+import dev.potion.ui.components.effortLabel
+import dev.potion.ui.components.modeLabel
+import dev.potion.ui.components.modelLabel
 import dev.potion.ui.chat.sessionLabel
 import dev.potion.ui.persona.PersonaLooks
 import dev.potion.ui.persona.label

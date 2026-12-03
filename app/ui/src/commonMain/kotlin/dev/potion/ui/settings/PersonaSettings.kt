@@ -23,11 +23,11 @@ import dev.potion.shared.protocol.CLAUDE
 import dev.potion.shared.protocol.ModelOption
 import dev.potion.shared.protocol.OPENCODE
 import dev.potion.shared.protocol.PersonaSummary
-import dev.potion.ui.chat.effortLabel
+import dev.potion.ui.components.effortLabel
 import dev.potion.ui.persona.PersonaMascot
-import dev.potion.ui.chat.modeLabel
-import dev.potion.ui.chat.modelLabel
-import dev.potion.ui.chat.runtimeLabel
+import dev.potion.ui.components.modeLabel
+import dev.potion.ui.components.modelLabel
+import dev.potion.ui.components.runtimeLabel
 import dev.potion.ui.components.EmptyHint
 import dev.potion.ui.components.LabeledField
 import dev.potion.ui.components.PrimaryPill

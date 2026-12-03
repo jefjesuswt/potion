@@ -48,10 +48,10 @@ import dev.potion.shared.protocol.PermissionMode
 import dev.potion.shared.protocol.PersonaProfile
 import dev.potion.ui.components.ComposerMenu
 import dev.potion.ui.components.MenuOption
-import dev.potion.ui.chat.effortLabel
-import dev.potion.ui.chat.modeLabel
-import dev.potion.ui.chat.modelLabel
-import dev.potion.ui.chat.runtimeLabel
+import dev.potion.ui.components.effortLabel
+import dev.potion.ui.components.modeLabel
+import dev.potion.ui.components.modelLabel
+import dev.potion.ui.components.runtimeLabel
 import dev.potion.ui.components.BottomAction
 import dev.potion.ui.components.LabeledField
 import dev.potion.ui.components.LoadingBox

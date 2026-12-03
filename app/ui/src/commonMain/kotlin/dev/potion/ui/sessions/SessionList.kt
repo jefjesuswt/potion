@@ -30,7 +30,7 @@ import dev.potion.shared.protocol.SessionSummary
 import dev.potion.shared.session.SessionActivity
 import dev.potion.ui.board.ago
 import dev.potion.ui.persona.PersonaMascot
-import dev.potion.ui.chat.modelLabel
+import dev.potion.ui.components.modelLabel
 import dev.potion.ui.chat.sessionLabel
 import dev.potion.ui.components.EmptyHint
 import dev.potion.ui.components.IconAction
