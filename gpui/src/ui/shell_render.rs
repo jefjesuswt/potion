@@ -92,6 +92,7 @@ impl Render for ShellView {
                     active_activity,
                     &perms,
                     session_plan.as_ref(),
+                    session.and_then(|s| self.state.panel.crew.get(&s.id)),
                     questions,
                     new_chat,
                     self.state.panel.changes.as_ref(),
@@ -198,6 +199,7 @@ impl Render for ShellView {
                     .count(),
                 outputs: session.map_or_else(Vec::new, |s| self.state.artifacts.outputs_of(&s.id)),
                 connectors: session.and_then(|s| self.state.panel.connectors.get(&s.id)).map_or(&[], |v| v.as_slice()),
+                crew: session.and_then(|s| self.state.panel.crew.get(&s.id)),
             };
             content = content.child(
                 resizable_panel()

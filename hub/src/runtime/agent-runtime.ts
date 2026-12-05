@@ -56,6 +56,17 @@ export type PermissionAnswer =
 /** Un comando en segundo plano que empezó o cambió de estado. Lo que no cambia, se omite. */
 export type TaskReport = { taskId: string; description?: string; status?: "running" | "completed" | "failed" | "stopped" };
 
+/** Lo que el runtime ve de los subagentes y de quién dice cada mensaje (docs/features/plan-y-subagentes.md). */
+export type CrewEvent =
+  | { kind: "agent_started"; taskId: string; toolUseId?: string; type: string; description: string; depth: number }
+  | { kind: "agent_progress"; taskId: string; tokens: number; toolUses: number; durationMs: number; lastTool?: string; summary?: string }
+  | {
+      kind: "agent_ended"; taskId: string; status: "done" | "failed" | "stopped";
+      summary?: string; tokens?: number; toolUses?: number; durationMs?: number;
+    }
+  /** Un mensaje del modelo: del agente principal (`parentToolUseId` null) o del subagente lanzado por ese tool_use. */
+  | { kind: "frame"; parentToolUseId: string | null; model?: string; contextTokens?: number; toolUseIds: string[] };
+
 /** Lo que el runtime informa hacia fuera. Lo implementa SessionService. */
 export interface RuntimeCallbacks {
   onEvent(event: SessionEvent): void;
@@ -71,6 +82,8 @@ export interface RuntimeCallbacks {
   onTask?(task: TaskReport, readOutput?: () => Promise<TaskOutput>, stop?: () => Promise<void>): void;
   /** Los MCP con los que arrancó la sesión (opcional: solo si el runtime los anuncia). */
   onConnectors?(connectors: McpConnector[]): void;
+  /** Subagentes y autor de cada mensaje (opcional: solo si el runtime los conoce). */
+  onCrew?(event: CrewEvent): void;
 }
 
 /** Una sesión viva de agente. */

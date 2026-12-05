@@ -172,6 +172,7 @@ object Requests {
     val NodesList = Request("nodes.list", none, ListSerializer(NodeSummary.serializer()))
     val NodePairCreate = Request("node.pair.create", none, NodePairInfo.serializer())
     val NodeRemove = Request("node.remove", NodeRemovePayload.serializer(), EmptySerializer)
+    val SessionCrew = Request("session.crew", SessionIdPayload.serializer(), dev.potion.shared.protocol.SessionCrew.serializer())
 
     val NoPayload: JsonObject = JsonObject(emptyMap())
 }

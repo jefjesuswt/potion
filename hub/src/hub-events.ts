@@ -28,6 +28,7 @@ export type HubEvents = {
   "artifact.changed": HubPayload<"artifact.changed">;
   "personas.changed": HubPayload<"personas.changed">;
   "session.connectors": HubPayload<"session.connectors">;
+  "session.crew": HubPayload<"session.crew">;
   // ---- eventos de dominio (no salen hacia la app) ----
   /** Un turno terminó. `lastText` es el último texto del agente en ese turno, recortado. */
   "session.turn_ended": { sessionId: string; outcome: "success" | "error" | "interrupted"; lastText: string };

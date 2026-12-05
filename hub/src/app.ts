@@ -51,6 +51,7 @@ import { SessionRepository } from "./store/session-repository.ts";
 import { runStartupMaintenance } from "./store/startup-maintenance.ts";
 import { BackgroundTasks } from "./tasks/background-tasks.ts";
 import { SessionConnectorRegistry } from "./sessions/session-connectors.ts";
+import { CrewTracker } from "./crew/crew-tracker.ts";
 import { bunPty } from "./terminal/pty.ts";
 import { TerminalService } from "./terminal/terminal-service.ts";
 import { FolderBrowser } from "./workspace/folder-browser.ts";
@@ -138,12 +139,14 @@ export function createHub(o: HubOptions) {
   const worktrees = new WorktreeManager(join(home, "worktrees"));
   const roles = new RoleRepository(o.rolesDirs ?? [join(home, "roles")], undefined, BUNDLED_ROLES);
   const search = createSearchStack(o.search);
+  const crew = new CrewTracker(bus);
   const toolset = new HubToolset({
     dispatch: (type, payload, ctx) => router!.dispatch(type, payload, ctx),
     queries: sessionQueries,
     worktrees,
     questions,
     search: search.client,
+    crew,
   });
   loadExtraRuntimeModels(models, o.extraRuntimes);
 
@@ -168,7 +171,7 @@ export function createHub(o: HubOptions) {
       new CapacityGuard(resolveRuntimeLimits(o.maxConcurrentSessions, o.runtimeLimits), o.minFreeMemoryMb, o.memoryProbe, o.maxConcurrentSessions),
       bus,
     ),
-    bridge: new RuntimeEventBridge({ status, recorder, sessions: sessionsRepo, quota, permissions, questions, bus, models, tasks: backgroundTasks, plans, connectors }),
+    bridge: new RuntimeEventBridge({ status, recorder, sessions: sessionsRepo, quota, permissions, questions, bus, models, tasks: backgroundTasks, plans, connectors, crew }),
     specs: new LaunchSpecBuilder(roles, toolset, userProfile, browser.sessionMcp),
     interruptTurnEndTimeoutMs: o.interruptTurnEndTimeoutMs,
     chatsDir,
@@ -201,7 +204,7 @@ export function createHub(o: HubOptions) {
   const baseRouter = createHubRouter({
     chatsDir,
     personas, userProfile, sessions, sessionQueries, loose, models, runtimes, git, permissions, questions,
-    board, evidenceLinks, review, gates, arena, debates, terminals, backgroundTasks, evals, routines, connectors,
+    board, evidenceLinks, review, gates, arena, debates, terminals, backgroundTasks, evals, routines, connectors, crew,
     reflector, plans, browser, bus, hubOrigin, searchService: search.service, requestShutdown,
     folders, github: o.github, pairingUrl, pairingPins, nodes: mainNodes?.handlersDeps,
   });

@@ -7,6 +7,7 @@ import { EffortLevel, PermissionMode, SessionSettings } from "./session-settings
 import { BackgroundTask } from "./terminal.ts";
 import { BrowserEvents } from "./browser.ts";
 import { ConnectorEvents } from "./connectors.ts";
+import { CrewEvents } from "./crew.ts";
 import { Routine } from "./routine.ts";
 import { MemoryProposal } from "./memory.ts";
 import { PlanReview } from "./plan.ts";
@@ -140,6 +141,7 @@ export const HubMessages = {
   notice: z.object({ level: z.enum(["info", "warning", "error"]), message: z.string() }),
   ...BrowserEvents,
   ...ConnectorEvents,
+  ...CrewEvents,
 } as const;
 
 export type HubMessageType = keyof typeof HubMessages;

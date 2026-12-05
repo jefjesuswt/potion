@@ -1,4 +1,5 @@
 pub mod agent;
+pub mod agent_crew;
 pub mod ansi;
 pub mod browser;
 pub mod browser_input;
@@ -9,6 +10,8 @@ pub mod terminal;
 
 #[cfg(test)]
 mod agent_test;
+#[cfg(test)]
+mod agent_crew_test;
 #[cfg(test)]
 mod browser_test;
 #[cfg(test)]

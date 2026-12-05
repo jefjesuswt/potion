@@ -9,6 +9,7 @@ import dev.potion.shared.data.SearchServiceRepository
 import dev.potion.shared.data.NodeRepository
 import dev.potion.shared.data.BoardRepository
 import dev.potion.shared.data.BrowserRepository
+import dev.potion.shared.data.CrewRepository
 import dev.potion.shared.data.DebateRepository
 import dev.potion.shared.data.EnvironmentRepository
 import dev.potion.shared.data.EvidenceRepository
@@ -96,6 +97,7 @@ class PotionGraph(
     val pairing = PairingRepository(hub, pairingHttp)
     val search = SearchServiceRepository(hub)
     val nodes = NodeRepository(hub, scope)
+    val crew = CrewRepository(hub, scope)
     val evidence = EvidenceRepository(hub, files) { endpoint.value?.url }
     val artifacts = ArtifactRepository(hub) { endpoint.value?.url }
 

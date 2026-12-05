@@ -1,4 +1,5 @@
 pub mod composer;
+pub mod crew_band;
 pub mod environment_chip;
 pub mod feed;
 pub mod header;
@@ -67,6 +68,7 @@ pub fn render_chat_area<V: ChatHost>(
     activity: Option<SessionActivity>,
     permissions: &[PermissionRequest],
     plan: Option<&PlanReview>,
+    crew: Option<&crate::protocol::crew::SessionCrew>,
     questions: questions::QuestionCards,
     new_chat: new_chat::NewChatDraft<'_>,
     changes: Option<&WorkspaceChanges>,
@@ -138,6 +140,8 @@ pub fn render_chat_area<V: ChatHost>(
         .child(body)
         // The session's plan (docs/features/plan-review.md), just above the composer.
         .children(plan.map(|p| div().px(px(24.0)).pb(px(8.0)).flex().justify_center().child(render_plan_card(p, dark, cx))))
+        // The plan's progress and the subagents (docs/features/plan-y-subagentes.md).
+        .children(crew_band::render_crew_band(crew, dark, cx))
         .child(composer::render_composer(
             host,
             &settings,

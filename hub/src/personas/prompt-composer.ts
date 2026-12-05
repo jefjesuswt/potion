@@ -15,6 +15,8 @@ export function composePersonaPrompt(persona: Persona, role?: Role, hubToolNames
     role?.contract && `# Tu rol\n${role.contract.trim()}`,
     hubToolNames.length > 0 &&
       `# Herramientas de Potion\nTienes herramientas del hub (prefijo mcp__potion__): ${hubToolNames.join(", ")}. Úsalas para coordinarte con el equipo y el tablero.`,
+    tools.has("progress") &&
+      "# Progreso y subagentes\nEn un trabajo de varios pasos, informa del plan con mcp__potion__progress (al planear y cada vez que una tarea quede hecha; finished: true al acabar). Cuando delegues en un subagente, termina su encargo pidiéndole que, antes de empezar y después de cada paso, informe con mcp__potion__step (total de pasos, hechos y una nota corta). Solo sirve para que el usuario vea cómo va.",
     persona.soul && `# Cómo hablas y cómo trabajas\n${persona.soul}`,
     [
       `# El usuario (USER.md, compartido por todo el equipo: ${user.length}/${USER_MAX} caracteres)`,

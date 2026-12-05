@@ -176,4 +176,22 @@ class ProtocolFixturesTest {
         assertEquals(listOf(true, false), nodes.map { it.online })
         assertEquals(listOf("claude"), nodes.last().runtimes)
     }
+
+    /** Plan y subagentes (0049): petición y aviso `session.crew` llevan lo mismo. */
+    @Test fun planYSubagentes() {
+        val crew = read("session-crew.json", dev.potion.shared.protocol.SessionCrew.serializer())
+        val plan = crew.plan!!
+        assertEquals(dev.potion.shared.protocol.CrewPhase.Delegate, plan.phase)
+        assertEquals(2 to 5, plan.done to plan.total)
+        assertEquals(listOf(3, 4), plan.tasks.last().after)
+        assertEquals(listOf("t3", "t1", "t2"), crew.agents.map { it.id })
+        assertEquals(
+            listOf(dev.potion.shared.protocol.CrewAgentStatus.Done, dev.potion.shared.protocol.CrewAgentStatus.Running, dev.potion.shared.protocol.CrewAgentStatus.Running),
+            crew.agents.map { it.status },
+        )
+        assertEquals("Light/dark toggle", crew.agents[1].stepNote)
+        assertEquals(null, crew.agents[2].model)
+        val event = dev.potion.shared.protocol.HubMessageCodec.decode("""{"type":"session.crew","ts":1,"payload":${File(dir, "session-crew.json").readText()}}""")
+        assertEquals(crew, (event as dev.potion.shared.protocol.HubMessage.SessionCrew).crew)
+    }
 }

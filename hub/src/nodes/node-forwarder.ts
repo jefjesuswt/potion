@@ -39,6 +39,7 @@ const SESSION_FORWARDED: ReadonlySet<ClientMessageType> = new Set([
   "session.changes",
   "session.diff",
   "session.connectors",
+  "session.crew",
 ]);
 
 export type NodeForwarderDeps = {

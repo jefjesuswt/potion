@@ -44,7 +44,7 @@ internal fun MainPane(
 ) {
     val actions = LocalActions.current
     val connected = connection is ConnectionState.Connected
-    val chatDeps = remember(graph) { ChatDeps(graph.sessions, graph.transcripts, graph.permissions, graph.models, graph.quota, graph.board, graph.environments, graph.questions, graph.workspace) }
+    val chatDeps = remember(graph) { ChatDeps(graph.sessions, graph.transcripts, graph.permissions, graph.models, graph.quota, graph.board, graph.environments, graph.questions, graph.workspace, graph.crew) }
     val boardDeps = remember(graph) { BoardDeps(graph.board, graph.evidence, graph.sessions, graph.environments, graph.permissions, graph.questions) }
     val selectedSession = (sel as? Selection.Session)?.let { data.session(it.id) }
     val draftPersona = (sel as? Selection.Draft)?.let { data.persona(it.personaId) }
