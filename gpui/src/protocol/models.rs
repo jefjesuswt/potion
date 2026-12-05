@@ -141,6 +141,9 @@ pub struct PermissionRequest {
     #[serde(default)]
     pub default_to_no: bool,
     pub can_remember: bool,
+    /// Blast radius: what allowing it would lose (docs/features/blast-radius.md).
+    #[serde(default)]
+    pub impact: Option<String>,
     pub created_at: i64,
 }
 

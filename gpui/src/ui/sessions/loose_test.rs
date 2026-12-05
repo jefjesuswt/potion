@@ -659,11 +659,12 @@ async fn sidebar_shows_loose_sessions_with_runtime_badge_and_unknown_persona_is_
             tool_name: "Bash".into(),
             display_name: None,
             description: None,
-            input_summary: "cargo test".into(),
+            input_summary: "rm -rf build".into(),
             blocked_path: None,
             decision_reason: None,
             default_to_no: false,
             can_remember: true,
+            impact: Some("rm deletes 2 files (8 KB): build".into()),
             created_at: 21,
         });
         PanelHost::on_select_panel_tab(v, RightPanelTab::Agent, cx);
@@ -677,6 +678,8 @@ async fn sidebar_shows_loose_sessions_with_runtime_badge_and_unknown_persona_is_
         assert!(!test_support::find_all(win, &[], &gpui_kit::ElementId::Name("loose_runtime_badge".into())).is_empty());
         assert!(win.try_find("loose_forked_from").is_some());
         assert!(t.iter().any(|s| s == "Claude Code wants to use Bash"), "texts: {t:?}");
+        // Blast radius: what allowing it would lose, in the card (docs/features/blast-radius.md).
+        assert!(win.try_find("perm_impact_pr-1").is_some());
     })
     .unwrap();
 }

@@ -66,6 +66,8 @@ export const PermissionRequest = z.object({
   decisionReason: z.string().optional(),
   defaultToNo: z.boolean().optional(),
   canRemember: z.boolean(),
+  /** Blast radius: qué se perdería si se permite (una línea por parte destructiva). */
+  impact: z.string().optional(),
   createdAt: z.number(),
 });
 export type PermissionRequest = z.infer<typeof PermissionRequest>;

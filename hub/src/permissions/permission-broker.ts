@@ -23,6 +23,8 @@ export class PermissionBroker {
     private readonly repo: PermissionRepository,
     private readonly bus: HubBus,
     private readonly now: () => number = Date.now,
+    /** Qué se perdería si se permite (blast radius); undefined si nada. */
+    private readonly impactOf: (sessionId: string, ask: PermissionAsk) => string | undefined = () => undefined,
   ) {}
 
   /** Solo para sesiones cuyo dueño fijó de antemano qué se permite (las rutinas). Nunca aprueba por su cuenta. */
@@ -31,6 +33,7 @@ export class PermissionBroker {
   }
 
   request(sessionId: string, personaId: string, ask: PermissionAsk, signal: AbortSignal): Promise<PermissionAnswer> {
+    const impact = this.impactOf(sessionId, ask);
     const request: PermissionRequest = {
       requestId: ask.requestId,
       sessionId,
@@ -41,8 +44,10 @@ export class PermissionBroker {
       inputSummary: summarizeToolInput(ask.toolName, ask.input),
       blockedPath: ask.blockedPath,
       decisionReason: ask.decisionReason,
-      defaultToNo: ask.defaultToNo,
+      // Si se pierde trabajo, la tarjeta abre en «Deny».
+      defaultToNo: impact ? true : ask.defaultToNo,
       canRemember: ask.canRemember,
+      ...(impact ? { impact } : {}),
       createdAt: this.now(),
     };
     this.repo.insert(request);

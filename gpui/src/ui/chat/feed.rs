@@ -259,6 +259,9 @@ fn render_permission<V: ChatFeedHost>(
     body.push(
         div().w_full().px(px(12.0)).py(px(10.0)).rounded(px(10.0)).bg(c.bg).font_family(crate::theme::FONT_MONO).child(p.input_summary.clone()).into_any_element(),
     );
+    if let Some(impact) = &p.impact {
+        body.push(div().id(SharedString::from(format!("perm_impact_{}", p.request_id))).text_color(c.warn).font_weight(FontWeight::MEDIUM).child(impact.clone()).test_support().into_any_element());
+    }
     if let Some(r) = &p.decision_reason {
         body.push(div().font_weight(FontWeight::MEDIUM).child(format!("{}: {r}", tr("Reason"))).into_any_element());
     }

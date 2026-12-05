@@ -1,5 +1,5 @@
 {
-  "protocolVersion": "0.36.0",
+  "protocolVersion": "0.37.0",
   "responses": {
     "hello": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -1090,6 +1090,9 @@
           },
           "canRemember": {
             "type": "boolean"
+          },
+          "impact": {
+            "type": "string"
           },
           "createdAt": {
             "type": "number"
