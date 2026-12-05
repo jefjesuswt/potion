@@ -1,6 +1,8 @@
 //! Read-only loose session history view with continue/fork/warning footer
 //! (`docs/features/sesiones.md`, states 3 & 5).
-use super::loose::{runtime_badge, short_folder, LooseSessionsHost};
+use super::loose::{machine_badge, runtime_badge, short_folder, LooseSessionsHost};
+use crate::protocol::nodes::NodeSummary;
+use crate::state::nodes_state::{machine_of, offline_composer_text};
 use crate::i18n::tr;
 use crate::protocol::loose::{LooseContinueMode, LooseHistoryMessage, LooseMessageRole};
 use crate::state::loose_state::LooseReadState;
@@ -23,6 +25,7 @@ use gpui_kit::{
 
 pub fn render_loose_read<V: LooseSessionsHost>(
     read: &LooseReadState,
+    nodes: &[NodeSummary],
     dark: bool,
     cx: &mut Context<V>,
 ) -> impl IntoElement {
@@ -49,6 +52,7 @@ pub fn render_loose_read<V: LooseSessionsHost>(
                 .on_click(cx.listener(|v, _, _, cx| v.on_back_to_loose_list(cx))),
         )
         .child(runtime_badge(session.runtime, PillSize::Small, c))
+        .children(machine_badge(session.node_id.as_deref(), nodes, c))
         .child(
             div()
                 .flex_1()
@@ -105,10 +109,22 @@ pub fn render_loose_read<V: LooseSessionsHost>(
         .py(px(20.0))
         .child(feed_body);
 
-    page(c)
-        .child(header)
-        .child(feed)
-        .child(render_footer(read, c, cx))
+    // On a machine that is off there is nothing to continue: say so instead of the footer (state 7).
+    let machine = machine_of(session.node_id.as_deref(), nodes);
+    let footer = if machine.online {
+        render_footer(read, c, cx).into_any_element()
+    } else {
+        div()
+            .id("loose_offline_note")
+            .px(px(24.0))
+            .py(px(12.0))
+            .flex()
+            .justify_center()
+            .child(banner(Tone::Warn, "wifi-off", Label::new(offline_composer_text(&machine.name)), c).max_w(px(READING_WIDTH)))
+            .test_support()
+            .into_any_element()
+    };
+    page(c).child(header).child(feed).child(footer)
 }
 
 fn render_message(idx: usize, msg: &LooseHistoryMessage, c: PotionColors) -> AnyElement {

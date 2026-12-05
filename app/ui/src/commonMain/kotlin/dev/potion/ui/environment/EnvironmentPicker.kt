@@ -50,7 +50,7 @@ fun EnvironmentPicker(
         }
         PickerCard {
             MenuOption("Browse folders…", icon = PotionIcons.Folder) { browsing = true }
-            MenuOption("Clone from GitHub…", icon = PotionIcons.Repo) { cloning = true }
+            if (environments.canClone) MenuOption("Clone from GitHub…", icon = PotionIcons.Repo) { cloning = true }
         }
     }
 

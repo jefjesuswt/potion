@@ -71,7 +71,7 @@ impl NewChatHost for NewChatHarness {
 
 impl Render for NewChatHarness {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let draft = NewChatDraft {
+        let draft = NewChatDraft { local_browse: true,
             project_dir: self.selected.as_deref(),
             settings: None,
             recent_folders: &self.recent,

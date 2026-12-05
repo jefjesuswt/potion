@@ -1,9 +1,10 @@
 //! What Settings asks of the hub besides persona profiles: USER.md, the learnings to review
-//! (`memory.*`) and the phone pairing PIN, as typed calls.
+//! (`memory.*`), the phone pairing PIN and the machines (`node.*`), as typed calls.
 pub use super::api::Call;
 use super::api::{hub_call, hub_send};
 use super::ws::HubClient;
 use crate::protocol::board_requests::{MemoryProposalResolvePayload, MemoryProposalsListPayload, MemoryReflectPayload};
+use crate::protocol::nodes::{NodePairInfo, NodeRemovePayload};
 use crate::protocol::memory::{MemoryProposal, MemoryProposalDecision, MemoryProposalStatus};
 use crate::protocol::persona::UserProfile;
 use crate::protocol::workspace::PairingInfo;
@@ -20,6 +21,10 @@ pub trait SettingsApi {
     fn pairing_info(&self) -> Call<PairingInfo>;
     /// This app's token for the hub it's paired with (for the phone QR).
     fn token(&self) -> Option<String>;
+    /// A PIN to pair another computer as a node (`node.pair.create`).
+    fn node_pair_create(&self) -> Call<NodePairInfo>;
+    /// Revokes a node's token and drops its connection (`node.remove`).
+    fn node_remove(&self, node_id: String) -> Call<()>;
 }
 
 pub struct HubSettingsApi(pub Arc<HubClient>);
@@ -46,5 +51,11 @@ impl SettingsApi for HubSettingsApi {
     }
     fn token(&self) -> Option<String> {
         self.0.current_endpoint().map(|ep| ep.token)
+    }
+    fn node_pair_create(&self) -> Call<NodePairInfo> {
+        hub_call(&self.0, "node.pair.create", serde_json::json!({}))
+    }
+    fn node_remove(&self, node_id: String) -> Call<()> {
+        hub_send(&self.0, "node.remove", NodeRemovePayload { node_id })
     }
 }

@@ -34,6 +34,8 @@ data class LooseSession(
     val canFork: Boolean,
     /** true cuando el runtime indica que la conversación sigue activa (agy: not_fully_idle). */
     val inUse: Boolean? = null,
+    /** Máquina de la sesión; null = la del hub. */
+    val nodeId: String? = null,
 )
 
 @Serializable
@@ -67,6 +69,8 @@ data class LooseRuntimeInfo(
     val canFork: Boolean,
     /** Carpetas o archivos que se miran al listar. */
     val searched: List<String>,
+    /** Máquina donde está instalado; null = la del hub. */
+    val nodeId: String? = null,
 )
 
 @Serializable
@@ -87,6 +91,7 @@ data class LooseHistoryPayload(
     val id: String,
     val limit: Int? = null,
     val offset: Int? = null,
+    val nodeId: String? = null,
 )
 
 @Serializable
@@ -95,4 +100,5 @@ data class LooseContinuePayload(
     val id: String,
     val mode: LooseContinueMode,
     val text: String? = null,
+    val nodeId: String? = null,
 )

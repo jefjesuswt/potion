@@ -698,6 +698,7 @@ async fn queued_session_shows_bubble_header_sidebar_and_idle_mascot(cx: &mut Tes
             runtime: "claude".into(), memory_chars: None,
         }].into();
         v.state.set_sessions(vec![SessionSummary {
+            node_id: None,
             id: "s-q".into(), persona_id: "kai".into(), kind: None, runtime: None,
             project_dir: "/tmp/p".into(), title: "Kai · queued task".into(),
             state: SessionState::Queued, parent_session_id: None, preview: None,

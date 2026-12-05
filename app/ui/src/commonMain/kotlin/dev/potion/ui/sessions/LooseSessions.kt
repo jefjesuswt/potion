@@ -31,6 +31,7 @@ import dev.potion.shared.data.LooseSessionRepository
 import dev.potion.shared.protocol.LooseRuntime
 import dev.potion.shared.protocol.LooseRuntimeInfo
 import dev.potion.shared.protocol.LooseSession
+import dev.potion.shared.protocol.NodeSummary
 import dev.potion.ui.board.ago
 import dev.potion.ui.components.Banner
 import dev.potion.ui.components.EmptyState
@@ -54,6 +55,7 @@ import kotlin.time.Clock
 @Composable
 fun LooseSessionsScreen(
     repo: LooseSessionRepository,
+    nodes: List<NodeSummary> = emptyList(),
     onOpen: (LooseSession) -> Unit,
     onBack: (() -> Unit)? = null,
     onNewSession: (() -> Unit)? = null,
@@ -65,7 +67,9 @@ fun LooseSessionsScreen(
     LaunchedEffect(store) { store.reload() }
     LooseSessionsContent(
         state = state,
+        nodes = nodes,
         onFilter = store::selectFilter,
+        onMachine = store::selectMachine,
         onReload = store::reload,
         onOpen = onOpen,
         onBack = onBack,
@@ -77,7 +81,9 @@ fun LooseSessionsScreen(
 @Composable
 internal fun LooseSessionsContent(
     state: LooseSessionsUiState,
+    nodes: List<NodeSummary> = emptyList(),
     onFilter: (LooseRuntime?) -> Unit,
+    onMachine: (String?) -> Unit = {},
     onReload: () -> Unit,
     onOpen: (LooseSession) -> Unit,
     onBack: (() -> Unit)? = null,
@@ -100,6 +106,7 @@ internal fun LooseSessionsContent(
         if (state.runtimes.isNotEmpty()) {
             RuntimeFilterStrip(state.runtimes, state.filter, onFilter)
         }
+        MachineFilterStrip(nodes, state.machineFilter, onMachine)
         // opencode tarda: el indicador no bloquea los filtros ni la lista ya cargada.
         if (state.loading && state.sessions.isNotEmpty()) {
             LinearProgressIndicator(
@@ -128,8 +135,8 @@ internal fun LooseSessionsContent(
                         modifier = Modifier.testTag("empty_state"),
                         title = "No sessions found on this machine",
                         text = searchedPathsText(state.runtimes, state.filter),
-                        actions = if (state.filter != null && state.sessions.isNotEmpty()) {
-                            { SecondaryPill("Show all", { onFilter(null) }) }
+                        actions = if ((state.filter != null || state.machineFilter != null) && state.sessions.isNotEmpty()) {
+                            { SecondaryPill("Show all", { onFilter(null); onMachine(null) }) }
                         } else null,
                     )
                 }
@@ -140,7 +147,7 @@ internal fun LooseSessionsContent(
                         verticalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
                         items(state.visibleSessions, key = { "${it.runtime.wire}:${it.id}" }) { session ->
-                            LooseSessionRow(session, ago(session.updatedAt, now)) { onOpen(session) }
+                            LooseSessionRow(session, nodes, ago(session.updatedAt, now)) { onOpen(session) }
                         }
                     }
                 }
@@ -161,7 +168,7 @@ private fun RuntimeFilterStrip(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         SegmentChip("All", selected = selected == null, modifier = Modifier.testTag("loose_filter_all")) { onSelect(null) }
-        runtimes.forEach { info ->
+        runtimes.distinctBy { it.runtime }.forEach { info ->
             SegmentChip(
                 text = info.name,
                 selected = selected == info.runtime,
@@ -172,7 +179,7 @@ private fun RuntimeFilterStrip(
 }
 
 @Composable
-private fun LooseSessionRow(session: LooseSession, time: String, onClick: () -> Unit) {
+private fun LooseSessionRow(session: LooseSession, nodes: List<NodeSummary>, time: String, onClick: () -> Unit) {
     val c = Potion.colors
     val folder = shortFolder(session.projectDir)
     ListRow(
@@ -197,6 +204,7 @@ private fun LooseSessionRow(session: LooseSession, time: String, onClick: () -> 
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             LooseRuntimeBadge(session.runtime.wire)
+            MachineBadge(session.nodeId, nodes)
             if (folder.isNotEmpty()) {
                 Text(folder, style = MaterialTheme.typography.bodySmall, color = c.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }

@@ -64,6 +64,7 @@ impl ShellView {
             let debates = client.call::<_, Vec<Debate>>("debates.list", &empty).await.ok();
             let perms = client.call::<_, Vec<PermissionRequest>>("permissions.list", &empty).await.ok();
             let tasks = client.call::<_, Vec<BackgroundTask>>("tasks.list", &empty).await.ok();
+            let nodes = client.call::<_, Vec<crate::protocol::nodes::NodeSummary>>("nodes.list", &empty).await.ok();
             let _ = this.update(cx, |v, cx| {
                 if let Some(p) = personas { v.state.personas = p.into(); }
                 if let Some(s) = sessions { v.state.set_sessions(s); }
@@ -71,6 +72,7 @@ impl ShellView {
                 if let Some(d) = debates { v.state.debates = d; }
                 if let Some(r) = perms { v.state.permissions = r.into(); }
                 if let Some(t) = tasks { v.state.panel.tasks = t; }
+                if let Some(n) = nodes { v.state.nodes = n.into(); }
                 v.board.update(cx, |b, cx| b.load(cx));
                 v.load_questions(
                     None,

@@ -35,6 +35,8 @@ pub struct LooseSessionsState {
     pub runtimes_loaded: bool,
     pub sessions: Vec<LooseSession>,
     pub filter: Option<LooseRuntime>,
+    /// A machine key (`""` = the hub's machine, else the node id), or `None` for all machines.
+    pub machine_filter: Option<String>,
     pub loading: bool,
     pub error: Option<String>,
     pub reading: Option<LooseReadState>,
@@ -46,7 +48,13 @@ impl LooseSessionsState {
         self.sessions
             .iter()
             .filter(|s| self.filter.is_none_or(|rt| s.runtime == rt))
+            .filter(|s| self.machine_filter.as_deref().is_none_or(|k| s.node_id.as_deref().unwrap_or("") == k))
             .collect()
+    }
+
+    /// Sets the machine filter; the same machine again clears it back to all machines.
+    pub fn set_machine_filter(&mut self, key: Option<String>) {
+        self.machine_filter = if key.is_some() && self.machine_filter == key { None } else { key };
     }
 
     /// Sets the active runtime filter; clicking the same filter clears it back to All.
@@ -62,6 +70,12 @@ impl LooseSessionsState {
     /// First installed runtime, used as default when opening "New session" (state 6).
     pub fn default_runtime(&self) -> Option<LooseRuntime> {
         self.runtimes.first().map(|r| r.runtime)
+    }
+
+    /// One filter per runtime: with nodes the hub lists each runtime once per machine that has it.
+    pub fn filter_runtimes(&self) -> Vec<&LooseRuntimeInfo> {
+        let mut seen = Vec::new();
+        self.runtimes.iter().filter(|r| if seen.contains(&r.runtime) { false } else { seen.push(r.runtime); true }).collect()
     }
 
     /// Runtime info matching the current filter (or all installed runtimes when unfiltered),

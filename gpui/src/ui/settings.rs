@@ -28,7 +28,7 @@ pub trait AppearanceHost: Sized + 'static {
 }
 
 /// The settings overlay itself; each section asks for its own host.
-pub trait SettingsHost: AppearanceHost + KnowledgeHost + PairingHost + LocalServicesHost {
+pub trait SettingsHost: AppearanceHost + KnowledgeHost + PairingHost + LocalServicesHost + crate::ui::settings_nodes::NodesHost {
     fn on_select_settings_section(&mut self, section: SettingsSection, cx: &mut Context<Self>);
     fn on_close_settings(&mut self, cx: &mut Context<Self>);
     fn on_edit_persona_page(&mut self, persona_id: String, cx: &mut Context<Self>);
@@ -39,6 +39,9 @@ pub struct SettingsPage<'a> {
     pub knowledge: &'a KnowledgeState,
     pub pairing: &'a PairingState,
     pub services: &'a ServicesState,
+    /// Machines paired with the hub, and the «Pair a machine» PIN.
+    pub nodes: &'a [crate::protocol::nodes::NodeSummary],
+    pub node_pair: &'a crate::state::nodes_state::NodePairState,
     pub connection: &'a ConnectionState,
     pub personas: &'a [PersonaSummary],
     pub models: &'a [ModelOption],

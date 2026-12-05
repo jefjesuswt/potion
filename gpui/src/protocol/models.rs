@@ -75,6 +75,9 @@ pub struct SessionSummary {
     pub kind: Option<SessionKind>,
     #[serde(default)]
     pub runtime: Option<String>,
+    /// Machine of the session; `None` = the hub's own.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub node_id: Option<String>,
     pub project_dir: String,
     pub title: String,
     pub state: SessionState,

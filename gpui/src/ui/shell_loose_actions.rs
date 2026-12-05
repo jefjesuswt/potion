@@ -14,6 +14,13 @@ impl NewLooseHost for ShellView {
         self.state.nav.navigate(AppRoute::NewLooseSession { runtime: Some(runtime) });
         cx.notify();
     }
+
+    fn on_select_new_loose_machine(&mut self, node_id: Option<String>, cx: &mut Context<Self>) {
+        self.state.nav.set_draft_node_id(node_id);
+        // Each machine has its own runtimes: the first one of the new machine is picked again.
+        self.state.nav.navigate(AppRoute::NewLooseSession { runtime: None });
+        cx.notify();
+    }
 }
 
 impl ShellView {
@@ -26,7 +33,8 @@ impl ShellView {
             AppRoute::NewLooseSession { runtime } => return self.render_new_loose(runtime, window, cx),
             _ => return gpui_kit::div().into_any_element(),
         };
-        self.loose.update(cx, |l, _| l.set_page(page, dark));
+        let nodes = self.state.nodes.clone();
+        self.loose.update(cx, |l, _| l.set_page(page, dark, nodes));
         self.loose.clone().into_any_element()
     }
 
@@ -35,18 +43,26 @@ impl ShellView {
             let loose = &self.loose.read(cx).state;
             (loose.runtimes.clone(), loose.runtimes_loaded)
         };
-        let recent = self.state.recent_folders();
+        let node_id = self.state.nav.draft_node_id().map(str::to_string);
+        let recent = self.state.recent_folders_on(node_id.as_deref());
         let draft = crate::ui::chat::new_chat::NewChatDraft {
+            local_browse: node_id.is_none(),
             project_dir: self.state.nav.draft_project_dir(),
             settings: self.state.nav.draft_settings(),
             recent_folders: &recent,
         };
         let footer_width = (f32::from(window.viewport_size().width) - 300.0 - 48.0).clamp(240.0, crate::ui::kit::READING_WIDTH);
+        let nodes = self.state.nodes.clone();
+        let choice = crate::ui::sessions::loose_new::NewLooseChoice {
+            runtimes: &runtimes,
+            runtimes_loaded: loaded,
+            selected_runtime: runtime,
+            nodes: &nodes,
+            node_id: node_id.as_deref(),
+        };
         crate::ui::sessions::loose_new::render_new_loose_session(
             self,
-            &runtimes,
-            loaded,
-            runtime,
+            &choice,
             &draft,
             &self.state.models,
             footer_width,
@@ -56,9 +72,10 @@ impl ShellView {
         .into_any_element()
     }
 
-    /// First installed loose runtime (the default of "New session").
+    /// First loose runtime installed on the machine chosen for "New session" (its default).
     pub(crate) fn default_loose_runtime(&self, cx: &gpui_kit::App) -> Option<LooseRuntime> {
-        self.loose.read(cx).state.default_runtime()
+        let node = self.state.nav.draft_node_id();
+        self.loose.read(cx).state.runtimes.iter().find(|r| r.node_id.as_deref() == node).map(|r| r.runtime)
     }
 
     /// What the loose screens ask of the rest of the app.

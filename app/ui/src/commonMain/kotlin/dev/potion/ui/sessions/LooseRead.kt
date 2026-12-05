@@ -33,6 +33,7 @@ import dev.potion.shared.data.LooseSessionRepository
 import dev.potion.shared.protocol.LooseContinueMode
 import dev.potion.shared.protocol.LooseHistory
 import dev.potion.shared.protocol.LooseSession
+import dev.potion.shared.protocol.NodeSummary
 import dev.potion.shared.protocol.SessionSummary
 import dev.potion.ui.chat.TranscriptRow
 import dev.potion.ui.components.Banner
@@ -58,7 +59,9 @@ fun LooseReadScreen(
     onContinued: (SessionSummary) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    nodes: List<NodeSummary> = emptyList(),
 ) {
+    val machine = machineOf(session.nodeId, nodes)
     val scope = rememberCoroutineScope()
     var history by remember(session.runtime, session.id) { mutableStateOf<LooseHistory?>(null) }
     var loadError by remember(session.runtime, session.id) { mutableStateOf<String?>(null) }
@@ -70,7 +73,7 @@ fun LooseReadScreen(
     LaunchedEffect(session.runtime, session.id, reloadKey) {
         loadError = null
         try {
-            history = repo.history(session.runtime, session.id)
+            history = repo.history(session.runtime, session.id, nodeId = session.nodeId)
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Throwable) {
@@ -84,7 +87,7 @@ fun LooseReadScreen(
         continueError = null
         scope.launch {
             try {
-                val created = repo.continueSession(session.runtime, session.id, mode)
+                val created = repo.continueSession(session.runtime, session.id, mode, nodeId = session.nodeId)
                 onContinued(created)
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
@@ -102,7 +105,12 @@ fun LooseReadScreen(
             title = folder,
             onBack = onBack,
             compact = true,
-            leading = { LooseRuntimeBadge(session.runtime.wire) },
+            leading = {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    LooseRuntimeBadge(session.runtime.wire)
+                    MachineBadge(session.nodeId, nodes)
+                }
+            },
             subtitle = session.title.takeIf { it.isNotBlank() }?.let { title ->
                 { Text(title, color = Potion.colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis) }
             },
@@ -150,7 +158,11 @@ fun LooseReadScreen(
             }
         }
         HorizontalDivider(color = Potion.colors.border)
-        LooseReadFooter(
+        if (!machine.online) {
+            Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                Banner(Tone.Warn, modifier = Modifier.widthIn(max = 720.dp).testTag("loose_offline_note"), compact = true, text = offlineComposerText(machine.name))
+            }
+        } else LooseReadFooter(
             session = session,
             continuing = continuing,
             error = continueError,

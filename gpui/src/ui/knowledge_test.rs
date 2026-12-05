@@ -109,6 +109,11 @@ impl KnowledgeHost for KnowledgeHarness {
     }
 }
 
+impl crate::ui::settings_nodes::NodesHost for KnowledgeHarness {
+    fn on_pair_node(&mut self, _: &mut Context<Self>) {}
+    fn on_remove_node(&mut self, _: String, _: &mut Context<Self>) {}
+}
+
 impl PairingHost for KnowledgeHarness {
     fn pairing_inputs(&self) -> &PairingInputs {
         &self.pairing

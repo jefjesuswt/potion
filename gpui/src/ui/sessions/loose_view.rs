@@ -8,6 +8,7 @@ use crate::client::loose_api::LooseApi;
 use crate::i18n::tr;
 use crate::protocol::loose::{LooseContinueMode, LooseContinuePayload, LooseHistoryPayload, LooseRuntime, LooseSession};
 use crate::protocol::models::SessionSummary;
+use crate::protocol::nodes::NodeSummary;
 use crate::state::loose_state::LooseSessionsState;
 use crate::theme::theme_colors;
 use crate::ui::kit::empty_state;
@@ -40,18 +41,21 @@ pub struct LooseSessionsView {
     pub state: LooseSessionsState,
     page: LoosePage,
     dark: bool,
+    /// Machines paired with the hub, handed over by the shell with the page.
+    nodes: Rc<Vec<NodeSummary>>,
 }
 
 impl EventEmitter<LooseEvent> for LooseSessionsView {}
 
 impl LooseSessionsView {
     pub fn new(api: Rc<dyn LooseApi>) -> Self {
-        Self { api, state: LooseSessionsState::default(), page: LoosePage::List, dark: true }
+        Self { api, state: LooseSessionsState::default(), page: LoosePage::List, dark: true, nodes: Rc::default() }
     }
 
-    pub fn set_page(&mut self, page: LoosePage, dark: bool) {
+    pub fn set_page(&mut self, page: LoosePage, dark: bool, nodes: Rc<Vec<NodeSummary>>) {
         self.page = page;
         self.dark = dark;
+        self.nodes = nodes;
     }
 
     /// Installed runtimes (`loose.runtimes`), on their own so the filters and "New session" don't wait for the list.
@@ -93,9 +97,15 @@ impl LooseSessionsView {
         .detach();
     }
 
+    /// Machine of the session being read (`None` = the hub's own).
+    fn reading_node_id(&self) -> Option<String> {
+        self.state.reading.as_ref().and_then(|r| r.session.node_id.clone())
+    }
+
     /// Read-only history (`loose.history`) of the open session; stale answers are dropped.
     fn load_history(&self, runtime: LooseRuntime, id: String, cx: &mut Context<Self>) {
-        let call = self.api.history(LooseHistoryPayload { runtime, id: id.clone(), limit: Some(200), offset: None });
+        let node_id = self.reading_node_id();
+        let call = self.api.history(LooseHistoryPayload { runtime, id: id.clone(), limit: Some(200), offset: None, node_id });
         cx.spawn(async move |this, cx| {
             let res = call.await;
             let _ = this.update(cx, |v, cx| {
@@ -119,6 +129,11 @@ impl LooseSessionsView {
 }
 
 impl LooseSessionsHost for LooseSessionsView {
+    fn on_filter_loose_machine(&mut self, key: Option<String>, cx: &mut Context<Self>) {
+        self.state.set_machine_filter(key);
+        cx.notify();
+    }
+
     fn on_refresh_loose_sessions(&mut self, cx: &mut Context<Self>) {
         self.load_runtimes(cx);
         self.load_sessions(cx);
@@ -147,7 +162,8 @@ impl LooseSessionsHost for LooseSessionsView {
             read.continue_error = None;
         }
         cx.notify();
-        let call = self.api.continue_session(LooseContinuePayload { runtime, id: id.clone(), mode, text: None });
+        let node_id = self.reading_node_id();
+        let call = self.api.continue_session(LooseContinuePayload { runtime, id: id.clone(), mode, text: None, node_id });
         cx.spawn(async move |this, cx| {
             let res = call.await;
             let _ = this.update(cx, |v, cx| {
@@ -182,9 +198,9 @@ impl Render for LooseSessionsView {
         match (self.page, &self.state.reading) {
             (LoosePage::List, _) => {
                 let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64);
-                render_loose_list(&self.state, now, self.dark, cx).into_any_element()
+                render_loose_list(&self.state, &self.nodes, now, self.dark, cx).into_any_element()
             }
-            (LoosePage::Read, Some(read)) => render_loose_read(read, self.dark, cx).into_any_element(),
+            (LoosePage::Read, Some(read)) => render_loose_read(read, &self.nodes, self.dark, cx).into_any_element(),
             (LoosePage::Read, None) => {
                 empty_state("empty_state", Some(tr("No sessions found on this machine")), "", theme_colors(self.dark)).into_any_element()
             }

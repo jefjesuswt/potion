@@ -79,7 +79,7 @@ impl NewChatHost for DebatesView {
 impl Render for DebatesView {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let ctx = &self.context;
-        let folder_draft = NewChatDraft { project_dir: ctx.project_dir.as_deref(), settings: None, recent_folders: &ctx.recent_folders };
+        let folder_draft = NewChatDraft { local_browse: true, project_dir: ctx.project_dir.as_deref(), settings: None, recent_folders: &ctx.recent_folders };
         render_debate_area(self, ctx.debate.as_ref(), &ctx.personas, &folder_draft, ctx.dark, ctx.connected, cx).into_any_element()
     }
 }

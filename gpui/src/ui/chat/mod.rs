@@ -101,6 +101,12 @@ pub fn render_chat_area<V: ChatHost>(
         .unwrap_or(CLAUDE);
     let context_tokens = transcript.map(|t| t.context_tokens()).unwrap_or(0);
     let session_state = session.map(|s| s.state);
+    // A session on a machine that is off can be read, not written (state 7 of sesiones.md).
+    let offline = session
+        .filter(|s| s.node_id.is_some())
+        .map(|s| crate::state::nodes_state::machine_of(s.node_id.as_deref(), host.nodes()))
+        .filter(|m| !m.online)
+        .map(|m| m.name);
     let project_dir = session.map(|s| s.project_dir.as_str()).or(new_chat.project_dir);
     let matching_changes = session.and_then(|s| {
         changes.filter(|ch| ch.project_dir == s.project_dir)
@@ -140,6 +146,7 @@ pub fn render_chat_area<V: ChatHost>(
             context_tokens,
             session_state,
             Some(&env),
+            offline.as_deref(),
             footer_width,
             dark,
             cx,

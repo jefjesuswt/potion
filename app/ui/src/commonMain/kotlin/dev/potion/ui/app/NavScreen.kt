@@ -26,6 +26,7 @@ import dev.potion.ui.settings.PermissionsScreen
 import dev.potion.ui.settings.SettingsPane
 import dev.potion.ui.settings.SettingsSection
 import dev.potion.ui.settings.SettingsSectionContent
+import dev.potion.ui.settings.NodesAccess
 import dev.potion.ui.settings.SearchServiceAccess
 import dev.potion.ui.settings.mobileSettingsItems
 import dev.potion.ui.settings.rememberKnowledgeSectionState
@@ -54,8 +55,9 @@ internal fun NavScreen(
         NavItem.Sessions -> {
             var open by remember { mutableStateOf<dev.potion.shared.protocol.LooseSession?>(null) }
             val current = open
+            val nodes by graph.nodes.nodes.collectAsState()
             if (current == null) {
-                LooseSessionsScreen(graph.loose, onOpen = { open = it }, onBack = onBack, onNewSession = onNewLooseSession)
+                LooseSessionsScreen(graph.loose, nodes, onOpen = { open = it }, onBack = onBack, onNewSession = onNewLooseSession)
             } else {
                 BackHandlerCompat { open = null }
                 LooseReadScreen(
@@ -66,6 +68,7 @@ internal fun NavScreen(
                         onOpenSession(summary.id)
                     },
                     onBack = { open = null },
+                    nodes = nodes,
                 )
             }
         }
@@ -106,11 +109,13 @@ internal fun NavScreen(
             val knowledge = rememberKnowledgeAccess(graph, sessions)
             val start = item.settingsSection() ?: SettingsSection.General
             var showPair by remember { mutableStateOf(false) }
+            val nodes by graph.nodes.nodes.collectAsState()
             val hub = HubInfo(
                 endpoint?.url, connection,
                 onSwitchHub = { onBack?.invoke(); graph.unpair() },
                 onPairDevice = { showPair = true },
                 search = SearchServiceAccess(graph.search::status, graph.search::control),
+                nodes = NodesAccess(nodes, graph.nodes::createPairing, graph.nodes::remove),
             )
             if (wide) {
                 SettingsPane(start) { section ->

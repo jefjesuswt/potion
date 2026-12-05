@@ -44,6 +44,9 @@ import dev.potion.ui.persona.PersonaLooks
 import dev.potion.ui.persona.PersonaMascot
 import dev.potion.ui.persona.toMascotState
 import dev.potion.ui.sessions.runtimeDisplayName
+import dev.potion.ui.sessions.machineOf
+import dev.potion.ui.sessions.offlineComposerText
+import dev.potion.shared.protocol.NodeSummary
 import dev.potion.ui.theme.Potion
 
 @Composable
@@ -60,8 +63,10 @@ fun ChatScreen(
     onOpenPlan: () -> Unit = {},
     wide: Boolean = true,
     activity: SessionActivity? = null,
+    nodes: List<NodeSummary> = emptyList(),
 ) {
     val actions = LocalActions.current
+    val machine = machineOf(session.nodeId, nodes)
     val holder = rememberChatState(session.id, deps, connected)
     val ui by holder.state.collectAsState()
     val transcript = ui.transcript
@@ -132,9 +137,10 @@ fun ChatScreen(
                 agentName = agentName,
                 busy = session.state.isBusy,
                 // Una sesión detenida (o con error) se reanuda al escribirle: el hub la retoma con su runtime.
-                enabled = connected && session.state != SessionState.Queued,
+                enabled = connected && machine.online && session.state != SessionState.Queued,
                 placeholder = when {
                     !connected -> "Can't reach the hub"
+                    !machine.online -> offlineComposerText(machine.name)
                     session.state == SessionState.Queued -> "Queued · $QUEUED_HINT"
                     !session.state.isLive -> "Message to resume the session…"
                     session.state.isBusy -> "Message $agentRef to steer…"

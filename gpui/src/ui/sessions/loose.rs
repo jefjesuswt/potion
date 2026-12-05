@@ -1,6 +1,8 @@
 //! Shared host trait, runtime badge and formatting helpers for loose sessions.
 use crate::i18n::tr;
 use crate::protocol::loose::{LooseContinueMode, LooseRuntime, LooseSession};
+use crate::protocol::nodes::NodeSummary;
+use crate::state::nodes_state::{machine_label, machine_of};
 use crate::theme::PotionColors;
 use crate::ui::chat::environment_chip::is_no_environment_dir;
 use crate::ui::chat::new_chat::folder_name;
@@ -12,6 +14,8 @@ use gpui_kit::{Context, Div, InteractiveElement, Stateful};
 pub trait LooseSessionsHost: Sized + 'static {
     fn on_refresh_loose_sessions(&mut self, cx: &mut Context<Self>);
     fn on_filter_loose_runtime(&mut self, runtime: Option<LooseRuntime>, cx: &mut Context<Self>);
+    /// Filter by machine: a `Machine` key (`""` = the hub's machine) or `None` for all.
+    fn on_filter_loose_machine(&mut self, key: Option<String>, cx: &mut Context<Self>);
     fn on_open_loose_session(&mut self, session: LooseSession, cx: &mut Context<Self>);
     fn on_back_to_loose_list(&mut self, cx: &mut Context<Self>);
     fn on_continue_loose_session(
@@ -38,6 +42,15 @@ pub fn runtime_badge(
     pill(runtime.display_name(), tone, size, c)
         .id("loose_runtime_badge")
         .test_support()
+}
+
+/// Machine badge of a row or header (`loose_machine`, or `loose_machine_offline` when it's off); `None` with
+/// a single machine.
+pub fn machine_badge(node_id: Option<&str>, nodes: &[NodeSummary], c: PotionColors) -> Option<ObservedElement<Stateful<Div>>> {
+    let label = machine_label(node_id, nodes)?;
+    let online = machine_of(node_id, nodes).online;
+    let tone = if online { Tone::Neutral } else { Tone::Warn };
+    Some(pill(label, tone, PillSize::Small, c).id(if online { "loose_machine" } else { "loose_machine_offline" }).test_support())
 }
 
 /// Compact folder label for a loose session, matching the rest of the app.

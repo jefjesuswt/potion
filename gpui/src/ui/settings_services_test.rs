@@ -54,6 +54,11 @@ impl KnowledgeHost for ServicesHarness {
     fn on_save_persona_memory(&mut self, _: String, _: &mut Window, _: &mut Context<Self>) {}
 }
 
+impl crate::ui::settings_nodes::NodesHost for ServicesHarness {
+    fn on_pair_node(&mut self, _: &mut Context<Self>) {}
+    fn on_remove_node(&mut self, _: String, _: &mut Context<Self>) {}
+}
+
 impl PairingHost for ServicesHarness {
     fn pairing_inputs(&self) -> &PairingInputs {
         &self.pairing

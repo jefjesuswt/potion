@@ -22,15 +22,16 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 #[derive(Default)]
-struct FakeHubData {
-    runtimes: Value,
-    loose_sessions: Value,
-    history_by_id: std::collections::HashMap<String, Value>,
-    continue_reply: Option<Value>,
-    start_reply: Option<Value>,
-    existing_sessions: Value,
-    personas: Value,
-    recorded_requests: Vec<(String, Value)>,
+pub(super) struct FakeHubData {
+    pub(super) runtimes: Value,
+    pub(super) loose_sessions: Value,
+    pub(super) history_by_id: std::collections::HashMap<String, Value>,
+    pub(super) continue_reply: Option<Value>,
+    pub(super) start_reply: Option<Value>,
+    pub(super) existing_sessions: Value,
+    pub(super) personas: Value,
+    pub(super) recorded_requests: Vec<(String, Value)>,
+    pub(super) nodes: Value,
 }
 
 struct FakeLooseConn {
@@ -62,6 +63,8 @@ impl HubConnection for Arc<FakeLooseConn> {
                     "models.list" | "debates.list" | "permissions.list" | "tasks.list"
                     | "board.get" | "plans.list" | "questions.list" | "session.history" => json!([]),
                     "loose.runtimes" => d.runtimes.clone(),
+                    "nodes.list" => if d.nodes.is_null() { json!([]) } else { d.nodes.clone() },
+                    "node.pair.create" => json!({"pin": "482913", "expiresAt": 4_102_444_800_000_i64}),
                     "loose.list" => d.loose_sessions.clone(),
                     "loose.history" => {
                         let sid = payload["id"].as_str().unwrap_or_default();
@@ -148,7 +151,7 @@ impl HubSocket for FakeLooseSocket {
     }
 }
 
-async fn open_connected_shell(
+pub(super) async fn open_connected_shell(
     cx: &mut TestAppContext,
     data: FakeHubData,
 ) -> (AnyWindowHandle, Entity<ShellView>, Arc<Mutex<FakeHubData>>, gpui_kit::Task<()>) {
@@ -189,7 +192,7 @@ async fn open_connected_shell(
     (window, view, shared, task)
 }
 
-fn visible_texts(win: &mut gpui_kit::Window, cx: &mut gpui_kit::App) -> Vec<String> {
+pub(super) fn visible_texts(win: &mut gpui_kit::Window, cx: &mut gpui_kit::App) -> Vec<String> {
     win.render_frame(cx);
     test_support::texts(win)
         .into_iter()
@@ -615,6 +618,7 @@ async fn sidebar_shows_loose_sessions_with_runtime_badge_and_unknown_persona_is_
         }].into();
         v.state.set_sessions(vec![
             SessionSummary {
+                node_id: None,
                 id: "s-loose-1".into(),
                 persona_id: LooseRuntime::Claude.persona_id().into(),
                 kind: Some(SessionKind::Loose),
@@ -631,6 +635,7 @@ async fn sidebar_shows_loose_sessions_with_runtime_badge_and_unknown_persona_is_
                 updated_at: 20,
             },
             SessionSummary {
+                node_id: None,
                 id: "s-orphan".into(),
                 persona_id: "ghost-persona".into(),
                 kind: None,

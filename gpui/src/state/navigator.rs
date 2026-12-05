@@ -9,6 +9,8 @@ pub struct Navigator {
     route: AppRoute,
     draft_project_dir: Option<String>,
     draft_settings: Option<SessionSettings>,
+    /// Machine of a new loose session (`None` = the hub's).
+    draft_node_id: Option<String>,
 }
 
 impl Navigator {
@@ -36,7 +38,20 @@ impl Navigator {
     pub fn start_draft(&mut self, route: AppRoute, project_dir: Option<String>, settings: Option<SessionSettings>) {
         self.draft_project_dir = project_dir;
         self.draft_settings = settings;
+        self.draft_node_id = None;
         self.route = route;
+    }
+
+    pub fn draft_node_id(&self) -> Option<&str> {
+        self.draft_node_id.as_deref()
+    }
+
+    /// Another machine: its folders and runtimes are different, so the folder choice starts over.
+    pub fn set_draft_node_id(&mut self, node_id: Option<String>) {
+        if self.draft_node_id != node_id {
+            self.draft_project_dir = None;
+        }
+        self.draft_node_id = node_id;
     }
 
     pub fn draft_project_dir(&self) -> Option<&str> {

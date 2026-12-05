@@ -41,6 +41,8 @@ pub struct SessionStartPayload {
     pub effort: Option<EffortLevel>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub permission_mode: Option<PermissionMode>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub node_id: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -126,6 +128,8 @@ pub struct FsListPayload {
     pub path: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub show_hidden: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub node_id: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]

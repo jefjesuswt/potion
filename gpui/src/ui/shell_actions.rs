@@ -52,6 +52,9 @@ impl ChatHeaderHost for ShellView {
         })
         .detach();
     }
+    fn nodes(&self) -> &[crate::protocol::nodes::NodeSummary] {
+        &self.state.nodes
+    }
 }
 
 impl ChatFeedHost for ShellView {
@@ -218,8 +221,13 @@ impl ComposerHost for ShellView {
         }) {
             let project_dir = self.state.nav.draft_project_dir().map(str::to_string).filter(|d| !d.is_empty());
             let draft = self.state.nav.draft_settings().cloned();
+            let node_id = match self.state.nav.route() {
+                AppRoute::NewLooseSession { .. } => self.state.nav.draft_node_id().map(str::to_string),
+                _ => None,
+            };
             cx.spawn(async move |this, cx| {
                 let payload = SessionStartPayload {
+                    node_id,
                     persona_id,
                     project_dir,
                     title: None,

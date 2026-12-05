@@ -19,6 +19,10 @@ pub trait ChatHeaderHost: Sized + 'static {
     fn panel_tab(&self) -> RightPanelTab;
     fn on_toggle_panel_tab(&mut self, tab: RightPanelTab, cx: &mut Context<Self>);
     fn on_stop_session(&mut self, session_id: String, cx: &mut Context<Self>);
+    /// Machines paired with the hub, to show where a session runs (empty = only the hub's machine).
+    fn nodes(&self) -> &[crate::protocol::nodes::NodeSummary] {
+        &[]
+    }
 }
 
 pub fn render_chat_header<V: ChatHeaderHost>(
@@ -67,6 +71,7 @@ pub fn render_chat_header<V: ChatHeaderHost>(
         if let Some(rt) = s.loose_runtime() {
             bar = bar.child(runtime_badge(rt, PillSize::Small, c));
         }
+        bar = bar.children(crate::ui::sessions::loose::machine_badge(s.node_id.as_deref(), host.nodes(), c));
         bar = bar.child(div().text_color(c.muted).child("/")).child(title_el);
     } else if session.is_some() || persona.is_some() {
         let name = persona.map_or(tr("Assistant"), |p| p.name.as_str()).to_string();

@@ -46,6 +46,8 @@ private object EmptySerializer : KSerializer<Empty> {
     val model: String? = null,
     val effort: EffortLevel? = null,
     val permissionMode: PermissionMode? = null,
+    /** Máquina donde arrancar la sesión; null = la del hub. */
+    val nodeId: String? = null,
 )
 @Serializable data class SessionSendPayload(val sessionId: String, val text: String, val mode: SendMode)
 @Serializable data class SessionInterruptPayload(val sessionId: String, val text: String? = null)
@@ -56,13 +58,13 @@ private object EmptySerializer : KSerializer<Empty> {
 @Serializable data class PersonaIdPayload(val personaId: String)
 @Serializable data class PersonaSavePayload(val profile: PersonaProfile, val create: Boolean)
 @Serializable data class RuntimeUsagePayload(val runtime: String)
-@Serializable data class RuntimeCommandsPayload(val runtime: String, val projectDir: String)
-@Serializable data class FsListPayload(val path: String? = null, val showHidden: Boolean? = null)
+@Serializable data class RuntimeCommandsPayload(val runtime: String, val projectDir: String, val nodeId: String? = null)
+@Serializable data class FsListPayload(val path: String? = null, val showHidden: Boolean? = null, val nodeId: String? = null)
 @Serializable data class CardRerunGatePayload(val cardId: String, val gate: String)
 @Serializable data class EvidenceAttachPayload(val cardId: String, val path: String, val kind: EvidenceKind)
-@Serializable data class FsFilesPayload(val dir: String, val query: String = "", val limit: Int = 30)
+@Serializable data class FsFilesPayload(val dir: String, val query: String = "", val limit: Int = 30, val nodeId: String? = null)
 @Serializable data class FileMatches(val files: List<String>)
-@Serializable data class FsHealthPayload(val dir: String)
+@Serializable data class FsHealthPayload(val dir: String, val nodeId: String? = null)
 @Serializable data class GithubClonePayload(val repo: String, val parentDir: String)
 @Serializable data class PermissionRespondPayload(val requestId: String, val decision: PermissionDecision, val message: String? = null, val remember: Boolean? = null)
 
@@ -167,6 +169,9 @@ object Requests {
     val SearchStatus = Request("search.status", none, dev.potion.shared.protocol.SearchStatus.serializer())
     val SearchControl = Request("search.control", SearchControlPayload.serializer(), dev.potion.shared.protocol.SearchStatus.serializer())
     val HubShutdown = Request("hub.shutdown", none, EmptySerializer)
+    val NodesList = Request("nodes.list", none, ListSerializer(NodeSummary.serializer()))
+    val NodePairCreate = Request("node.pair.create", none, NodePairInfo.serializer())
+    val NodeRemove = Request("node.remove", NodeRemovePayload.serializer(), EmptySerializer)
 
     val NoPayload: JsonObject = JsonObject(emptyMap())
 }

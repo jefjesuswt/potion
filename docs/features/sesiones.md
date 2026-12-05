@@ -5,10 +5,10 @@
 ## Propósito
 Seguir desde cualquier cliente (escritorio o móvil) una conversación normal de Claude Code, opencode o Antigravity (agy), sin persona, corra en la máquina que corra. Cada agente trabaja en la máquina donde está su código, y en la app se ven todas juntas con su máquina.
 
-## Archivos (a crear)
+## Archivos
 - Hub: `hub/src/loose/` (descubrir y abrir sesiones de cada runtime), `hub/src/nodes/` (registro, canal y reenvío) y `hub/src/protocol/` (`kind`, `runtime`, `nodeId`, mensajes `loose.*` y `node*`).
-- Compose: `app/shared/.../protocol/Loose.kt`, `app/shared/.../data/LooseSessionRepository.kt`, `app/ui/.../sessions/LooseSessions.kt`, `LooseSessionsModel.kt`, `LooseRead.kt`, `LooseNew.kt`, y `app/ui/.../settings/NodesSection.kt` (fase 2).
-- GPUI: `gpui/src/ui/sessions/` (`loose.rs`, `loose_list.rs`, `loose_read.rs`, `loose_new.rs`), `gpui/src/protocol/loose.rs`, `gpui/src/state/loose_state.rs`, `gpui/src/ui/sessions/loose_view.rs` (entidad), `gpui/src/client/loose_api.rs`, `gpui/src/ui/shell_loose_actions.rs` y `gpui/src/ui/settings_nodes.rs` (fase 2).
+- Compose: `app/shared/.../protocol/Loose.kt`, `app/shared/.../data/LooseSessionRepository.kt`, `app/ui/.../sessions/LooseSessions.kt`, `LooseSessionsModel.kt`, `LooseRead.kt`, `LooseNew.kt`. Fase 2: `app/shared/.../protocol/Nodes.kt`, `app/shared/.../data/NodeRepository.kt`, `app/ui/.../sessions/Machines.kt` y `app/ui/.../settings/NodesSection.kt`; tests en `NodesScreensTest`.
+- GPUI: `gpui/src/ui/sessions/` (`loose.rs`, `loose_list.rs`, `loose_read.rs`, `loose_new.rs`), `gpui/src/protocol/loose.rs`, `gpui/src/state/loose_state.rs`, `gpui/src/ui/sessions/loose_view.rs` (entidad), `gpui/src/client/loose_api.rs`, `gpui/src/ui/shell_loose_actions.rs`. Fase 2: `gpui/src/protocol/nodes.rs`, `gpui/src/state/nodes_state.rs`, `gpui/src/ui/settings_nodes.rs` y `gpui/src/ui/settings_view_nodes.rs`; tests en `gpui/src/ui/sessions/nodes_test.rs`.
 - Tests: descubrir sesiones con carpetas de ejemplo de cada runtime, reenvío por un nodo falso y tests de vista por estado.
 
 ## Datos de prueba
@@ -28,6 +28,16 @@ Seguir desde cualquier cliente (escritorio o móvil) una conversación normal de
 | 7 | Máquina apagada (fase 2) | Apagar el nodo con una sesión abierta | La fila y la cabecera dicen «laptop · offline» (`loose_machine_offline`). El historial se puede leer y el compositor queda deshabilitado con «laptop is offline. The conversation continues when it reconnects.» |
 | 8 | Máquinas en Ajustes (fase 2) | Ajustes → Hub → «Machines» (`nodes_section`) | Una fila por máquina (`node_row_<id>`) con nombre, estado («Online»/«Offline · seen 5 min ago»), runtimes y versión. «Pair a machine» (`node_pair`) muestra un PIN, y «Remove» (`node_remove_<id>`) revoca su token. |
 | 9 | Permiso o pregunta en un nodo (fase 2) | El agente de una sesión de la laptop pide permiso | Llega igual que cualquier otro (tarjeta de permiso, «Permissions · 1 waiting»), con la máquina en el texto: «Claude Code on laptop wants to run …» |
+
+## Máquinas: decisiones de la fase 2
+- La máquina del hub se llama «This machine»: los clientes no conocen su nombre de host. Con una sola máquina (sin nodos) la app no nombra ninguna.
+- Los filtros de máquina son `loose_filter_machine_all`, `loose_filter_machine_main` y `loose_filter_machine_<id>`; los del selector de «New session», `loose_pick_machine_main` y `loose_pick_machine_<id>`.
+- «Pair a machine» muestra el PIN (`node_pair_pin`) y la orden que hay que ejecutar en la otra máquina (`node_pair_command`): `potion-hub node pair <ws://hub/ws> <PIN>`.
+- En la lectura de una sesión de una máquina apagada, el pie se cambia por el aviso `loose_offline_note`. En el chat, el compositor queda bloqueado con el mismo texto (`composer_offline_notice` en GPUI).
+- En un nodo no se ofrece «Clone from GitHub…», porque `github.clone` no se reenvía.
+- Explorar carpetas en un nodo: Android usa el explorador del hub (`fs.list` con `nodeId`). El escritorio no lo ofrece todavía, porque su «Browse folders…» abre el selector nativo del ordenador donde corre la app. Queda pendiente un explorador del hub en el escritorio.
+- Con varias máquinas, hay un filtro por runtime (no uno por máquina) y el subtítulo dice «on your machines».
+- Evidencia de punta a punta (PC como hub, laptop como nodo): `docs/evidence/nodos/`.
 
 ## Textos (inglés en la app; español en `tr()` de GPUI)
 - «Sessions», «No sessions found on this machine», «Continue in a copy», «Copy of …», «Continue here», «Just read», «Machines», «Pair a machine», «Remove», «Online», «Offline · seen N min ago», «… is offline. The conversation continues when it reconnects.»

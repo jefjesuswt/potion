@@ -67,6 +67,7 @@ internal fun SessionWorkspace(
     val subject = PanelSubject(session, persona, transcript, sessions.filter { it.parentSessionId == session.id }, personas, gateLog, plan, planOpen, { planOpen = it })
 
     val activity = activities[session.id]
+    val nodes by graph.nodes.nodes.collectAsState()
 
     Column(Modifier.fillMaxSize()) {
         ChatHeader(
@@ -78,6 +79,7 @@ internal fun SessionWorkspace(
             },
             activity = activity,
             activities = activities,
+            nodes = nodes,
         )
         val panelWidth = rememberPaneWidth(400.dp)
         Row(Modifier.weight(1f)) {
@@ -92,6 +94,7 @@ internal fun SessionWorkspace(
                 onOpenPlan = { planOpen = true; if (wide) panel = PanelView.Agent else sheet = PanelView.Agent },
                 wide = wide,
                 activity = activity,
+                nodes = nodes,
             )
             val open = panel
             if (wide && open != null) {

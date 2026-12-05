@@ -46,6 +46,8 @@ pub struct AppState {
     pub questions: Rc<QuestionsState>,
     pub artifacts: crate::state::artifacts_state::ArtifactsState,
     pub services: ServicesState,
+    /// Machines paired with the hub (nodes); empty when the hub works alone.
+    pub nodes: Rc<Vec<crate::protocol::nodes::NodeSummary>>,
 }
 
 impl AppState {
@@ -66,12 +68,18 @@ impl AppState {
             questions: Rc::default(),
             artifacts: Default::default(),
             services: ServicesState::default(),
+            nodes: Rc::default(),
         }
     }
 
-    /// Recent project folders from existing sessions, excluding the hub's default chats folder.
+    /// Recent project folders of the hub's machine, excluding the hub's default chats folder.
     pub fn recent_folders(&self) -> Vec<String> {
-        recent_folders_from(self.sessions.iter().map(|s| s.project_dir.as_str()))
+        self.recent_folders_on(None)
+    }
+
+    /// Recent project folders of the machine `node_id` (`None` = the hub's).
+    pub fn recent_folders_on(&self, node_id: Option<&str>) -> Vec<String> {
+        recent_folders_from(self.sessions.iter().filter(|s| s.node_id.as_deref() == node_id).map(|s| s.project_dir.as_str()))
     }
 
     pub fn set_sessions(&mut self, mut list: Vec<SessionSummary>) {
@@ -217,6 +225,7 @@ impl AppState {
             }
             HubMessage::TaskChanged(task) => self.panel.upsert_task(task),
             HubMessage::PersonasChanged(personas) => self.personas = Rc::new(personas),
+            HubMessage::NodesChanged(nodes) => self.nodes = Rc::new(nodes),
             HubMessage::QuestionsChanged(set) => Rc::make_mut(&mut self.questions).upsert(set),
             HubMessage::BrowserChanged(state) => {
                 self.artifacts.apply_state(&state);

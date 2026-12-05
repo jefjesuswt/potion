@@ -8,6 +8,7 @@ import dev.potion.shared.PotionGraph
 import dev.potion.shared.protocol.CardStatus
 import dev.potion.shared.protocol.Debate
 import dev.potion.shared.protocol.ModelOption
+import dev.potion.shared.protocol.NodeSummary
 import dev.potion.shared.protocol.PersonaSummary
 import dev.potion.shared.protocol.Quota
 import dev.potion.shared.protocol.SessionSummary
@@ -32,7 +33,12 @@ internal class WorkspaceData(
     val home: HomeListModel,
     /** Insignias del pie del sidebar y de la portada del móvil. */
     val badges: NavBadges,
+    /** Máquinas emparejadas (nodos); vacía si el hub trabaja solo. */
+    val nodes: List<NodeSummary> = emptyList(),
 ) {
+    /** Carpetas usadas hace poco en la máquina [nodeId]. */
+    fun recentOn(nodeId: String): List<String> = recentFolders(sessions.filter { it.nodeId == nodeId }.map { it.projectDir })
+
     fun session(id: String): SessionSummary? = sessions.firstOrNull { it.id == id }
 
     fun persona(id: String): PersonaSummary? = personas.firstOrNull { it.id == id }
@@ -47,6 +53,7 @@ internal fun rememberWorkspaceData(graph: PotionGraph, search: String): Workspac
     val quota by graph.quota.quota.collectAsState()
     val debates by graph.debates.debates.collectAsState()
     val cards by graph.board.cards.collectAsState()
+    val nodes by graph.nodes.nodes.collectAsState()
 
     val visibleSessions = remember(sessions, debates) { sessions.withoutDebateSessions(debates) }
     val groups = remember(personas, visibleSessions, search) { filterGroups(PersonaGroup.build(personas, visibleSessions), search) }
@@ -54,7 +61,7 @@ internal fun rememberWorkspaceData(graph: PotionGraph, search: String): Workspac
     val visibleDebates = remember(debates, personas, search) { filterDebates(debates, personas, search) }
     val pendingBySession = rememberWaitingBySession(pending, graph.questions)
     val activities = rememberSessionActivities(sessions, graph.activities.activities, pendingBySession)
-    val recent = remember(sessions) { recentFolders(sessions.map { it.projectDir }) }
+    val recent = remember(sessions) { recentFolders(sessions.filter { it.nodeId == null }.map { it.projectDir }) }
     return WorkspaceData(
         personas = personas,
         sessions = sessions,
@@ -64,5 +71,6 @@ internal fun rememberWorkspaceData(graph: PotionGraph, search: String): Workspac
         recent = recent,
         home = HomeListModel(groups, personas, visibleDebates, looseSessions, pendingBySession, activities),
         badges = NavBadges(toConfirm = cards.count { it.status == CardStatus.Verified }, permissions = pendingBySession.values.sum()),
+        nodes = nodes,
     )
 }

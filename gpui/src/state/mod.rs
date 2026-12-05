@@ -6,6 +6,7 @@ pub mod browser_state;
 pub mod knowledge_state;
 pub mod loose_state;
 pub mod navigator;
+pub mod nodes_state;
 pub mod panel_state;
 pub mod pairing_state;
 pub mod persona_editor_state;

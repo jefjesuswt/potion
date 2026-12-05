@@ -130,11 +130,15 @@ data class LooseSessionsUiState(
     val runtimes: List<LooseRuntimeInfo> = emptyList(),
     val sessions: List<LooseSession> = emptyList(),
     val filter: LooseRuntime? = null,
+    /** [Machine.key] elegida, o null para todas. */
+    val machineFilter: String? = null,
     val loading: Boolean = false,
     val error: String? = null,
 ) {
     val visibleSessions: List<LooseSession>
-        get() = if (filter == null) sessions else sessions.filter { it.runtime == filter }
+        get() = sessions.filter { s ->
+            (filter == null || s.runtime == filter) && (machineFilter == null || (s.nodeId ?: MAIN_MACHINE_KEY) == machineFilter)
+        }
 }
 
 /** Store de la pantalla «Sessions»: carga runtimes primero (rápido) y la lista sin bloquear la UI. */
@@ -164,6 +168,10 @@ class LooseSessionsStore(
                 _state.update { it.copy(loading = false, error = e.message ?: "Failed to load sessions.") }
             }
         }
+    }
+
+    fun selectMachine(key: String?) {
+        _state.update { current -> current.copy(machineFilter = if (key != null && current.machineFilter == key) null else key) }
     }
 
     fun selectFilter(runtime: LooseRuntime?) {
