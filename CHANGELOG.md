@@ -10,6 +10,13 @@ Todos los cambios que notan los usuarios de Potion. Formato [Keep a Changelog](h
 ## [Unreleased]
 
 ### Added
+- **Modo lúdico, fase 1: reacciones (0043).**
+  - Al guardar MEMORY.md, USER.md o una persona, al aprobar o rechazar un aprendizaje o una compactación y al aprobar un plan, la mascota de la persona responde con un aviso breve en la esquina. También responde cuando una tarjeta pasa a verificada, cuando los gates salen en verde o en rojo y cuando una rutina termina bien.
+  - Ajustes → General → «Playful mode»:
+    - `Full`: la mascota se anima y habla con la voz de su clase (coordinador, worker, verificador, revisor).
+    - `Subtle` (por defecto): mascota quieta y la frase base.
+    - `Off`: solo una confirmación neutra («Saved»).
+  - Escritorio y Android. Las frases son las mismas en los dos clientes (`protocol/examples/reactions.json`).
 - **Escritorio: «Outputs» y «Connectors» en la pestaña Agent (#54).**
   - «Outputs» lista lo que la sesión ha publicado con `artifact_publish`, con su versión, y lo abre en el visor de artefactos.
   - «Connectors» lista los MCP con los que arrancó la sesión y su estado: conectado, falta iniciar sesión, falló…

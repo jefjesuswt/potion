@@ -56,7 +56,9 @@ compose.resources {
 
 // Los renders de mascotas (MascotGridRender, MascotExpressionRender) solo corren si se piden:
 // ./gradlew :ui:desktopTest -Dmascot.render=true -Dmascot.out=<carpeta>
+// protocol/examples/reactions.json es la fuente única de las frases del modo lúdico (ReactionPhrasesParityTest).
 tasks.withType<Test>().configureEach {
+    systemProperty("potion.protocolExamples", rootDir.resolve("../protocol/examples").absolutePath)
     listOf("mascot.render", "mascot.out").forEach { k ->
         providers.systemProperty(k).orNull?.let { systemProperty(k, it) }
     }

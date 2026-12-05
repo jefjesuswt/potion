@@ -1,0 +1,100 @@
+{
+  "_doc": "Reacciones de la fase 1 del modo lúdico (docs/features/ludico.md). Fuente única de las frases: GPUI la incluye al compilar y Android la comprueba en sus tests. Clases: coordinador (estratega), worker (artesano), verificador (guardián), revisor (sabio). Sin clase o con un rol desconocido se usa la frase base.",
+  "moments": [
+    {
+      "id": "memory_saved", "action": "Nod",
+      "off": { "en": "Saved", "es": "Guardado" },
+      "base": { "en": "Got it, I'll remember.", "es": "Anotado, lo recordaré." },
+      "coordinador": { "en": "Noted in the plan.", "es": "Anotado en el plan." },
+      "worker": { "en": "Filed in my toolbox.", "es": "Guardado en mi caja de herramientas." },
+      "verificador": { "en": "Recorded and checked.", "es": "Anotado y comprobado." },
+      "revisor": { "en": "Wisdom kept.", "es": "Sabiduría guardada." }
+    },
+    {
+      "id": "user_saved", "action": "Nod",
+      "off": { "en": "Saved", "es": "Guardado" },
+      "base": { "en": "Now I know you a bit better.", "es": "Ahora te conozco un poco mejor." }
+    },
+    {
+      "id": "learning_approved", "action": "Jump",
+      "off": { "en": "Approved", "es": "Aprobado" },
+      "base": { "en": "Learned something new!", "es": "¡Aprendí algo nuevo!" },
+      "coordinador": { "en": "One more piece of the plan.", "es": "Una pieza más del plan." },
+      "worker": { "en": "New trick learned!", "es": "¡Truco nuevo aprendido!" },
+      "verificador": { "en": "Checked and learned.", "es": "Comprobado y aprendido." },
+      "revisor": { "en": "Knowledge grows.", "es": "El saber crece." }
+    },
+    {
+      "id": "compaction_approved", "action": "Celebrate",
+      "off": { "en": "Approved", "es": "Aprobado" },
+      "base": { "en": "Lighter memory, same wisdom.", "es": "Memoria más ligera, misma sabiduría." },
+      "coordinador": { "en": "A cleaner plan.", "es": "Un plan más limpio." },
+      "worker": { "en": "Workbench tidied.", "es": "Banco de trabajo ordenado." },
+      "verificador": { "en": "Leaner, still correct.", "es": "Más ligera y aún correcta." },
+      "revisor": { "en": "Less said, more known.", "es": "Menos palabras, más saber." }
+    },
+    {
+      "id": "learning_rejected", "action": "Sigh",
+      "off": { "en": "Rejected", "es": "Descartado" },
+      "base": { "en": "Fair enough, forgotten.", "es": "Vale, olvidado." },
+      "coordinador": { "en": "Off the plan.", "es": "Fuera del plan." },
+      "worker": { "en": "Scrapped.", "es": "A la basura." },
+      "verificador": { "en": "Discarded, as it should be.", "es": "Descartado, como debe ser." },
+      "revisor": { "en": "Not every idea is wise.", "es": "No toda idea es sabia." }
+    },
+    {
+      "id": "card_verified", "action": "Celebrate",
+      "off": { "en": "Verified", "es": "Verificada" },
+      "base": { "en": "Verified. Nice work!", "es": "Verificada. ¡Buen trabajo!" },
+      "coordinador": { "en": "One step closer.", "es": "Un paso más cerca." },
+      "worker": { "en": "Done and dusted.", "es": "Hecho y bien hecho." },
+      "verificador": { "en": "Checked twice.", "es": "Comprobado dos veces." },
+      "revisor": { "en": "A wise call.", "es": "Buena decisión." }
+    },
+    {
+      "id": "gates_passed", "action": "Bounce",
+      "off": { "en": "Gates passed", "es": "Gates superados" },
+      "base": { "en": "All gates green.", "es": "Todos los gates en verde." },
+      "coordinador": { "en": "Right on track.", "es": "Vamos según el plan." },
+      "worker": { "en": "Built to spec.", "es": "Hecho según lo pedido." },
+      "verificador": { "en": "Every check passes.", "es": "Pasan todas las comprobaciones." },
+      "revisor": { "en": "Sound work.", "es": "Trabajo sólido." }
+    },
+    {
+      "id": "gates_failed", "action": "ShakeHead",
+      "off": { "en": "Gates failed", "es": "Gates fallidos" },
+      "base": { "en": "A gate failed, back to it.", "es": "Falló un gate, a por ello." },
+      "coordinador": { "en": "Plan B, then.", "es": "Pues plan B." },
+      "worker": { "en": "Back to the bench.", "es": "De vuelta al banco." },
+      "verificador": { "en": "Caught one.", "es": "Pillé uno." },
+      "revisor": { "en": "There's a lesson in there.", "es": "Ahí hay una lección." }
+    },
+    {
+      "id": "plan_approved", "action": "Nod",
+      "off": { "en": "Plan approved", "es": "Plan aprobado" },
+      "base": { "en": "Plan approved, let's go.", "es": "Plan aprobado, vamos." },
+      "coordinador": { "en": "The plan is set.", "es": "El plan está listo." },
+      "worker": { "en": "On it.", "es": "Manos a la obra." },
+      "verificador": { "en": "I'll keep an eye on it.", "es": "Lo vigilaré de cerca." },
+      "revisor": { "en": "A sound plan.", "es": "Un plan sensato." }
+    },
+    {
+      "id": "routine_done", "action": "Bounce",
+      "off": { "en": "Routine done", "es": "Rutina hecha" },
+      "base": { "en": "Routine done.", "es": "Rutina hecha." },
+      "coordinador": { "en": "Right on schedule.", "es": "Justo a tiempo." },
+      "worker": { "en": "Another one done.", "es": "Otra más hecha." },
+      "verificador": { "en": "Ran clean.", "es": "Sin un fallo." },
+      "revisor": { "en": "Steady as ever.", "es": "Constante como siempre." }
+    },
+    {
+      "id": "persona_saved", "action": "Spin",
+      "off": { "en": "Saved", "es": "Guardado" },
+      "base": { "en": "Looking good.", "es": "Me veo bien." },
+      "coordinador": { "en": "Ready to lead.", "es": "Con ganas de dirigir." },
+      "worker": { "en": "Ready to work.", "es": "Con ganas de trabajar." },
+      "verificador": { "en": "Ready to check.", "es": "Con ganas de comprobar." },
+      "revisor": { "en": "Ready to advise.", "es": "Con ganas de aconsejar." }
+    }
+  ]
+}

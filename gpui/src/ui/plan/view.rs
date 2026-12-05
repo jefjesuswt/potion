@@ -1,6 +1,7 @@
 //! Plan review as its own GPUI entity: the plans, the open document, its inputs and handlers, talking to
 //! the hub through `PlanApi`. The shell shows it in the right panel's Agent tab while a plan is open,
 //! forwards `plan.changed`, and opens it from the chat card or the Agent tab (`open`).
+use crate::ui::playful::Moment;
 use super::document::render_plan_document;
 use super::PlanInputs;
 use crate::client::plan_api::{Call, PlanApi};
@@ -72,11 +73,19 @@ impl PlanView {
 
     /// Waits for a plan command: the updated plan replaces the local copy, an error shows on the document.
     pub(super) fn apply_answer(&self, call: Call<PlanReview>, cx: &mut Context<Self>) {
+        self.apply_answer_reacting(call, None, cx);
+    }
+
+    /// Like [`Self::apply_answer`], with a reaction of the playful mode when the hub says yes.
+    pub(super) fn apply_answer_reacting(&self, call: Call<PlanReview>, reaction: Option<Moment>, cx: &mut Context<Self>) {
         cx.spawn(async move |this, cx| {
             let res = call.await;
             let _ = this.update(cx, |v, cx| {
                 match res {
                     Ok(plan) => {
+                        if let Some(moment) = reaction {
+                            crate::ui::playful::react(moment, Some(plan.persona_id.clone()), cx);
+                        }
                         v.state.error = None;
                         v.state.upsert(plan);
                     }

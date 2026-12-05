@@ -15,15 +15,26 @@ import dev.potion.ui.debate.NewDebateContent
 import dev.potion.ui.debate.NewDebateSheet
 import dev.potion.ui.persona.PersonaEditorContent
 import dev.potion.ui.persona.PersonaEditorSheet
+import dev.potion.ui.playful.LocalReactions
+import dev.potion.ui.playful.ReactionMoment
+import dev.potion.ui.playful.Reactions
 import dev.potion.ui.theme.Potion
 
 /** Lo que hacen los paneles laterales al terminar: empezar el debate o guardar la persona, y cerrarse. */
-private class DrawerActions(private val graph: PotionGraph, private val nav: WorkspaceNavigator, private val actions: ActionRunner) {
+private class DrawerActions(
+    private val graph: PotionGraph,
+    private val nav: WorkspaceNavigator,
+    private val actions: ActionRunner,
+    private val reactions: Reactions?,
+) {
     val startDebate = { payload: DebateStartPayload ->
         actions.run { nav.selection = Selection.Debate(graph.debates.start(payload).id); nav.closeDrawer() }
     }
     val savePersona = { profile: PersonaProfile, create: Boolean ->
-        actions.run { graph.personas.save(profile, create); nav.closeDrawer() }
+        actions.run {
+            reactions?.react(ReactionMoment.PersonaSaved, graph.personas.save(profile, create))
+            nav.closeDrawer()
+        }
     }
 
     fun loadProfile(id: String?) = id?.let { suspend { graph.personas.profile(it) } }
@@ -34,7 +45,7 @@ private class DrawerActions(private val graph: PotionGraph, private val nav: Wor
 /** Escritorio: el panel lateral derecho (crear/editar persona o nuevo debate), sin tapar el espacio con un modal. */
 @Composable
 internal fun SideDrawerPane(drawer: SideDrawer, graph: PotionGraph, data: WorkspaceData, nav: WorkspaceNavigator) {
-    val act = DrawerActions(graph, nav, LocalActions.current)
+    val act = DrawerActions(graph, nav, LocalActions.current, LocalReactions.current)
     Box(Modifier.fillMaxSize().background(Potion.colors.surface)) {
         when (drawer) {
             SideDrawer.NewDebate -> NewDebateContent(data.personas, data.recent, graph.environments, onStart = act.startDebate, onDismiss = nav::closeDrawer, Modifier.fillMaxHeight())
@@ -49,7 +60,7 @@ internal fun SideDrawerPane(drawer: SideDrawer, graph: PotionGraph, data: Worksp
 /** Móvil: lo mismo, en hoja inferior. */
 @Composable
 internal fun SideDrawerSheet(drawer: SideDrawer, graph: PotionGraph, data: WorkspaceData, nav: WorkspaceNavigator) {
-    val act = DrawerActions(graph, nav, LocalActions.current)
+    val act = DrawerActions(graph, nav, LocalActions.current, LocalReactions.current)
     when (drawer) {
         SideDrawer.NewDebate -> NewDebateSheet(data.personas, data.recent, graph.environments, onStart = act.startDebate, onDismiss = nav::closeDrawer)
         is SideDrawer.Persona -> PersonaEditorSheet(

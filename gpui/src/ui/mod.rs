@@ -22,6 +22,7 @@ pub mod permissions;
 pub mod inputs;
 pub mod persona_change;
 pub mod persona_draft;
+pub mod playful;
 pub mod persona_editor;
 pub mod personas;
 pub mod personas_evals;

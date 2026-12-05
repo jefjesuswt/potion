@@ -5,6 +5,7 @@ use crate::protocol::memory::MemoryProposalDecision;
 use crate::protocol::persona::{MEMORY_MAX, USER_MAX};
 use crate::ui::inputs::{read_textarea, write_textarea};
 use crate::ui::memory::{is_memory_full_error, MemoryHost};
+use crate::ui::playful::{react, Moment};
 use crate::ui::settings_knowledge::KnowledgeHost;
 use crate::ui::settings_view::{SettingsEvent, SettingsView};
 use gpui_kit::component::notification::Notification;
@@ -35,7 +36,7 @@ impl KnowledgeHost for SettingsView {
                 match result {
                     Ok(_) => {
                         view.knowledge.user_error = None;
-                        window.push_notification(Notification::info(tr("USER.md saved.")), cx);
+                        react(Moment::UserSaved, None, cx);
                     }
                     Err(error) => {
                         window.push_notification(Notification::error(error.to_string()), cx);
@@ -84,10 +85,10 @@ impl KnowledgeHost for SettingsView {
             let _ = this.update_in(cx, |view, window, cx| {
                 match result {
                     Ok(summary) => {
+                        react(Moment::MemorySaved, Some(summary.id.clone()), cx);
                         view.knowledge.profiles.insert(summary.id.clone(), saved_profile);
                         cx.emit(SettingsEvent::PersonaSaved(summary));
                         view.knowledge.memory_error = None;
-                        window.push_notification(Notification::info(tr("MEMORY.md saved.")), cx);
                     }
                     Err(error) => {
                         view.knowledge.memory_error = Some(error.to_string());
@@ -188,6 +189,12 @@ impl MemoryHost for SettingsView {
                 match result {
                     Ok(proposal) => {
                         let pid = proposal.persona_id.clone();
+                        let moment = match decision {
+                            MemoryProposalDecision::Approve if !proposal.replaces.is_empty() => Moment::CompactionApproved,
+                            MemoryProposalDecision::Approve => Moment::LearningApproved,
+                            _ => Moment::LearningRejected,
+                        };
+                        react(moment, Some(pid.clone()), cx);
                         view.knowledge.upsert_proposal(proposal);
                         view.knowledge.proposals_error = None;
                         if decision == MemoryProposalDecision::Approve

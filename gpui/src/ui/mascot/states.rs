@@ -137,6 +137,7 @@ pub fn state_spec(state: MascotState) -> StateSpec {
             pose: EyePose { tx: 0.0, ty: 2.6, sx: 1.0, sy: 0.9 },
             blink: Some(BLINK_RUN), overlays: &[Bubbles], ..base
         },
+        MascotState::Reacting(r) => super::reactions::spec(r, StateSpec { blink: Some(BLINK_IDLE), ..base }),
     }
 }
 

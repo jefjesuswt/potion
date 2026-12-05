@@ -14,6 +14,7 @@ mod outfit;
 mod overlays;
 mod paint;
 mod paths;
+pub mod reactions;
 mod spec;
 mod spec_data;
 mod states;
@@ -26,6 +27,7 @@ mod svg_test;
 pub use expression::Expression;
 pub use look::{hat_for_role, mascot_state, MascotLook};
 pub use outfit::{Hat, Neckwear, Outfit};
+pub use reactions::MascotReaction;
 pub use spec::{palette, shapes, MascotState};
 pub use svg::{build_svg, MascotSpec};
 

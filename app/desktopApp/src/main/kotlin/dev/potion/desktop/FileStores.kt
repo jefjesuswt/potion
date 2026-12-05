@@ -1,6 +1,8 @@
 package dev.potion.desktop
 
 import dev.potion.shared.EndpointStore
+import dev.potion.shared.PlayfulMode
+import dev.potion.shared.PlayfulModeStore
 import dev.potion.shared.ReduceMotionStore
 import dev.potion.shared.ThemeMode
 import dev.potion.shared.ThemeStore
@@ -45,6 +47,11 @@ class FileThemeStore(private val file: File) : ThemeStore {
 class FileReduceMotionStore(private val file: File) : ReduceMotionStore {
     override fun load(): Boolean = runCatching { file.readText().trim().lowercase() }.getOrNull() in setOf("1", "true", "on")
     override fun save(reduced: Boolean) = writePrivate(file, if (reduced) "1" else "0")
+}
+
+class FilePlayfulModeStore(private val file: File) : PlayfulModeStore {
+    override fun load(): PlayfulMode = PlayfulMode.fromCode(runCatching { file.readText() }.getOrNull())
+    override fun save(mode: PlayfulMode) = writePrivate(file, mode.code)
 }
 
 internal fun writePrivate(file: File, text: String) {

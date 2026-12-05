@@ -5,6 +5,8 @@ import android.content.SharedPreferences
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
 import dev.potion.shared.EndpointStore
+import dev.potion.shared.PlayfulMode
+import dev.potion.shared.PlayfulModeStore
 import dev.potion.shared.ReduceMotionStore
 import dev.potion.shared.ThemeMode
 import dev.potion.shared.ThemeStore
@@ -57,5 +59,13 @@ class PrefsReduceMotionStore(context: Context) : ReduceMotionStore {
     override fun load(): Boolean = prefs.getBoolean("reduce_motion", false)
     override fun save(reduced: Boolean) {
         prefs.edit().putBoolean("reduce_motion", reduced).apply()
+    }
+}
+
+class PrefsPlayfulModeStore(context: Context) : PlayfulModeStore {
+    private val prefs = context.getSharedPreferences("potion-prefs", Context.MODE_PRIVATE)
+    override fun load(): PlayfulMode = PlayfulMode.fromCode(prefs.getString("playful_mode", null))
+    override fun save(mode: PlayfulMode) {
+        prefs.edit().putString("playful_mode", mode.code).apply()
     }
 }

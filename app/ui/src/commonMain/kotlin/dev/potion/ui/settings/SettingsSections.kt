@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import dev.potion.shared.PlayfulMode
 import dev.potion.shared.ThemeMode
 import dev.potion.shared.client.ConnectionState
 import dev.potion.shared.protocol.AGY
@@ -56,9 +57,11 @@ fun SettingsSectionContent(
     onNewPersona: () -> Unit = {},
     reduceMotion: Boolean = false,
     onSetReduceMotion: (Boolean) -> Unit = {},
+    playful: PlayfulMode = PlayfulMode.Subtle,
+    onSetPlayful: (PlayfulMode) -> Unit = {},
 ) {
     when (section) {
-        SettingsSection.General -> GeneralSection(theme, onSetTheme, reduceMotion, onSetReduceMotion)
+        SettingsSection.General -> GeneralSection(theme, onSetTheme, reduceMotion, onSetReduceMotion, playful, onSetPlayful)
         SettingsSection.Knowledge -> KnowledgeSection(personas, knowledge)
         SettingsSection.Providers -> ProvidersSection(models.count { it.runtime == OPENCODE }, models.count { it.runtime == AGY })
         SettingsSection.Personas -> PersonaSettings(personas, models, onEditPersona, onNewPersona)
@@ -81,6 +84,8 @@ fun LazyListScope.mobileSettingsItems(
     onSetTheme: (ThemeMode) -> Unit = {},
     reduceMotion: Boolean = false,
     onSetReduceMotion: (Boolean) -> Unit = {},
+    playful: PlayfulMode = PlayfulMode.Subtle,
+    onSetPlayful: (PlayfulMode) -> Unit = {},
 ) {
     mobileSettingsSections.forEach { section ->
         if (section == SettingsSection.Knowledge) {
@@ -91,6 +96,7 @@ fun LazyListScope.mobileSettingsItems(
                     SettingsSectionContent(
                         section, personas, models, hub, knowledge, theme, onSetTheme,
                         reduceMotion = reduceMotion, onSetReduceMotion = onSetReduceMotion,
+                        playful = playful, onSetPlayful = onSetPlayful,
                     )
                 }
             }
@@ -110,6 +116,8 @@ private fun GeneralSection(
     onSetTheme: (ThemeMode) -> Unit,
     reduceMotion: Boolean,
     onSetReduceMotion: (Boolean) -> Unit,
+    playful: PlayfulMode,
+    onSetPlayful: (PlayfulMode) -> Unit,
 ) {
     PageSection("Appearance") {
         SettingRow("Theme", "Light, dark or the same as your system") {
@@ -125,6 +133,15 @@ private fun GeneralSection(
                 checked = reduceMotion,
                 onCheckedChange = onSetReduceMotion,
                 modifier = Modifier.testTag("reduce_motion_toggle"),
+            )
+        }
+        SettingRow("Playful mode", "How the mascots react when something gets done") {
+            SettingChoices(
+                options = PlayfulMode.entries.map { it.label },
+                selected = playful.label,
+                onSelect = { label -> PlayfulMode.entries.firstOrNull { it.label == label }?.let(onSetPlayful) },
+                tagPrefix = "settings_playful_mode",
+                modifier = Modifier.testTag("settings_playful_mode"),
             )
         }
         SettingRow("Language", "The app is in English for now") { SettingSelect("English") }

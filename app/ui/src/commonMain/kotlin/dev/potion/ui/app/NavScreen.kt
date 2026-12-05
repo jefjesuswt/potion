@@ -16,6 +16,8 @@ import dev.potion.ui.components.LocalActions
 import dev.potion.shared.protocol.MemoryProposalDecision
 import dev.potion.shared.protocol.ModelOption
 import dev.potion.ui.pairing.PairDeviceDialog
+import dev.potion.ui.playful.LocalReactions
+import dev.potion.ui.playful.withReactions
 import dev.potion.ui.routines.RoutinesScreen
 import dev.potion.ui.sessions.LooseReadScreen
 import dev.potion.ui.sessions.LooseSessionsScreen
@@ -106,6 +108,7 @@ internal fun NavScreen(
             val endpoint by graph.endpoint.collectAsState()
             val theme by graph.theme.collectAsState()
             val reduceMotion by graph.reduceMotion.collectAsState()
+            val playful by graph.playfulMode.collectAsState()
             val knowledge = rememberKnowledgeAccess(graph, sessions)
             val start = item.settingsSection() ?: SettingsSection.General
             var showPair by remember { mutableStateOf(false) }
@@ -122,6 +125,7 @@ internal fun NavScreen(
                     SettingsSectionContent(
                         section, personas, models, hub, knowledge, theme, graph::setTheme, onEditPersona, onNewPersona,
                         reduceMotion = reduceMotion, onSetReduceMotion = graph::setReduceMotion,
+                        playful = playful, onSetPlayful = graph::setPlayfulMode,
                     )
                 }
             } else {
@@ -130,6 +134,7 @@ internal fun NavScreen(
                     mobileSettingsItems(
                         personas, models, hub, knowledge, knowledgeState, theme, graph::setTheme,
                         reduceMotion = reduceMotion, onSetReduceMotion = graph::setReduceMotion,
+                        playful = playful, onSetPlayful = graph::setPlayfulMode,
                     )
                 }
             }
@@ -151,8 +156,9 @@ internal fun NavItem.settingsSection(): SettingsSection? = when (this) {
 @Composable
 private fun rememberKnowledgeAccess(graph: PotionGraph, sessions: List<SessionSummary>): KnowledgeAccess {
     val reflectSessionId = sessions.maxByOrNull { it.updatedAt }?.id
-    return remember(graph, reflectSessionId) {
-        KnowledgeAccess(
+    val reactions = LocalReactions.current
+    return remember(graph, reflectSessionId, reactions) {
+        val access = KnowledgeAccess(
             loadUser = graph.personas::userProfile,
             saveUser = graph.personas::saveUserProfile,
             loadPersona = graph.personas::profile,
@@ -168,5 +174,6 @@ private fun rememberKnowledgeAccess(graph: PotionGraph, sessions: List<SessionSu
                 graph.memoryProposals.reflect(sid)
             },
         )
+        reactions?.let(access::withReactions) ?: access
     }
 }

@@ -109,6 +109,7 @@ impl PersonasHost for PersonasView {
             let _ = this.update_in(cx, |view, window, cx| {
                 match result {
                     Ok(summary) => {
+                        crate::ui::playful::react(crate::ui::playful::Moment::PersonaSaved, Some(summary.id.clone()), cx);
                         view.editor.editing = None;
                         view.editor.creating = false;
                         view.editor.clear_evals();
