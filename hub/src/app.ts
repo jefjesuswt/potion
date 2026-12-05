@@ -50,6 +50,7 @@ import { PermissionRepository } from "./store/permission-repository.ts";
 import { SessionRepository } from "./store/session-repository.ts";
 import { runStartupMaintenance } from "./store/startup-maintenance.ts";
 import { BackgroundTasks } from "./tasks/background-tasks.ts";
+import { SessionConnectorRegistry } from "./sessions/session-connectors.ts";
 import { bunPty } from "./terminal/pty.ts";
 import { TerminalService } from "./terminal/terminal-service.ts";
 import { FolderBrowser } from "./workspace/folder-browser.ts";
@@ -148,6 +149,7 @@ export function createHub(o: HubOptions) {
 
   status = new SessionStatus(sessionsRepo, bus);
   const backgroundTasks = new BackgroundTasks(bus);
+  const connectors = new SessionConnectorRegistry(bus);
   const terminals = new TerminalService(o.ptySpawn ?? bunPty, bus);
   const plans = startPlanReviews(db, bus, sessionsRepo, status, o.planFiles);
   // El Chromium del hub corre en esta máquina: 0.0.0.0 no es una dirección a la que ir.
@@ -166,7 +168,7 @@ export function createHub(o: HubOptions) {
       new CapacityGuard(resolveRuntimeLimits(o.maxConcurrentSessions, o.runtimeLimits), o.minFreeMemoryMb, o.memoryProbe, o.maxConcurrentSessions),
       bus,
     ),
-    bridge: new RuntimeEventBridge({ status, recorder, sessions: sessionsRepo, quota, permissions, questions, bus, models, tasks: backgroundTasks, plans }),
+    bridge: new RuntimeEventBridge({ status, recorder, sessions: sessionsRepo, quota, permissions, questions, bus, models, tasks: backgroundTasks, plans, connectors }),
     specs: new LaunchSpecBuilder(roles, toolset, userProfile, browser.sessionMcp),
     interruptTurnEndTimeoutMs: o.interruptTurnEndTimeoutMs,
     chatsDir,
@@ -199,7 +201,7 @@ export function createHub(o: HubOptions) {
   const baseRouter = createHubRouter({
     chatsDir,
     personas, userProfile, sessions, sessionQueries, loose, models, runtimes, git, permissions, questions,
-    board, evidenceLinks, review, gates, arena, debates, terminals, backgroundTasks, evals, routines,
+    board, evidenceLinks, review, gates, arena, debates, terminals, backgroundTasks, evals, routines, connectors,
     reflector, plans, browser, bus, hubOrigin, searchService: search.service, requestShutdown,
     folders, github: o.github, pairingUrl, pairingPins, nodes: mainNodes?.handlersDeps,
   });

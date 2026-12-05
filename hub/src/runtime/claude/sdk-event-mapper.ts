@@ -1,11 +1,12 @@
 import type { SDKMessage } from "@anthropic-ai/claude-agent-sdk";
-import type { Quota, SessionEvent } from "../../protocol/index.ts";
+import type { McpConnector, Quota, SessionEvent } from "../../protocol/index.ts";
 import { clipOutput, summarizeToolInput, truncate } from "../../shared/tool-summary.ts";
 
 export type MappedItem =
   | { type: "event"; event: SessionEvent }
   | { type: "runtime_session_id"; id: string }
-  | { type: "quota"; quota: Quota };
+  | { type: "quota"; quota: Quota }
+  | { type: "connectors"; connectors: McpConnector[] };
 
 /**
  * Traduce mensajes del Agent SDK a eventos del protocolo de Potion.
@@ -37,7 +38,11 @@ export class SdkEventMapper {
     this.turnActive = m.type !== "result" && (this.turnActive || TURN_ACTIVITY.has(m.type));
     switch (m.type) {
       case "system":
-        return m.subtype === "init" ? [{ type: "runtime_session_id", id: m.session_id }] : [];
+        if (m.subtype !== "init") return [];
+        return [
+          { type: "runtime_session_id", id: m.session_id },
+          { type: "connectors", connectors: (m.mcp_servers ?? []).map(({ name, status, source }) => ({ name, status, ...(source ? { source } : {}) })) },
+        ];
       case "stream_event":
         return this.mapStream(m.event as StreamEvent);
       case "assistant":

@@ -237,6 +237,7 @@ impl AppState {
                 }
             }
             HubMessage::ArtifactChanged(artifact) => self.artifacts.upsert(artifact),
+            HubMessage::SessionConnectors(s) => drop(self.panel.connectors.insert(s.session_id, s.connectors)),
             HubMessage::Notice { level, message } => {
                 effects.notice = Some((level, message));
             }

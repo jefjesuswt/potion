@@ -22,6 +22,7 @@ export const NODE_ALLOWED_CALLS: ReadonlySet<string> = new Set([
   "session.configure",
   "session.changes",
   "session.diff",
+  "session.connectors",
   "fs.list",
   "fs.files",
   "fs.health",

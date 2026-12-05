@@ -20,6 +20,8 @@ pub enum RightPanelTab {
 pub struct PanelState {
     pub tab: RightPanelTab,
     pub changes: Option<WorkspaceChanges>,
+    /// MCP servers of each session, from `session.connectors` (the Agent tab's "Connectors").
+    pub connectors: std::collections::HashMap<String, Vec<crate::protocol::connectors::McpConnector>>,
     pub selected_diff_path: Option<String>,
     pub diff_text: Option<String>,
     pub folders: Option<FolderListing>,
@@ -59,6 +61,7 @@ impl Default for PanelState {
         Self {
             tab: RightPanelTab::Closed,
             changes: None,
+            connectors: Default::default(),
             selected_diff_path: None,
             diff_text: None,
             folders: None,

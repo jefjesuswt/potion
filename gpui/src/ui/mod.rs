@@ -54,6 +54,7 @@ pub mod settings_nodes;
 pub mod settings_services;
 pub mod shell;
 pub mod shell_actions;
+pub mod shell_agent_actions;
 pub mod shell_artifact_actions;
 pub mod shell_browser_actions;
 pub mod shell_features;

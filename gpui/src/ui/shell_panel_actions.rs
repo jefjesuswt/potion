@@ -222,6 +222,7 @@ impl TerminalHost for ShellView {
 impl ShellView {
     /// Fetches `session.changes` for `session_id` and stores it only if that session is still active.
     pub fn load_session_changes(&self, session_id: String, cx: &mut Context<Self>) {
+        self.load_agent_extras(session_id.clone(), cx);
         let client = Arc::clone(&self.client);
         cx.spawn(async move |this, cx| {
             let payload = SessionIdPayload { session_id: session_id.clone() };

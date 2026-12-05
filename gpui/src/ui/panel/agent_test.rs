@@ -92,3 +92,81 @@ fn agent_tab_summarises_the_session_and_opens_the_plan_in_the_panel(cx: &mut Tes
     .unwrap();
     view.read_with(cx, |v, cx| assert!(v.plan.read(cx).state.open.is_none()));
 }
+
+fn artifacts() -> Vec<crate::protocol::browser::Artifact> {
+    let raw = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../protocol/examples/artifacts.json")).unwrap();
+    let mut list: Vec<crate::protocol::browser::Artifact> = serde_json::from_str(&raw).unwrap();
+    for a in &mut list {
+        a.project_dir = "/home/user/potion".into();
+    }
+    // `demo` is this session's; `landing` has no session and must not show.
+    list[0].versions.iter_mut().for_each(|v| v.session_id = Some("s-1".into()));
+    list
+}
+
+#[test]
+fn a_plugin_connector_goes_by_its_server_name() {
+    use crate::ui::panel::agent::connector_label;
+    assert_eq!(connector_label("plugin:chrome-devtools-mcp:chrome-devtools"), "chrome-devtools");
+    assert_eq!(connector_label("plugin:slack:slack"), "slack");
+    assert_eq!(connector_label("claude.ai Google Drive"), "claude.ai Google Drive");
+    assert_eq!(connector_label("hallar"), "hallar");
+}
+
+#[gpui_kit::test]
+fn agent_tab_lists_the_session_outputs_and_its_connectors(cx: &mut TestAppContext) {
+    use crate::protocol::connectors::McpConnector;
+    cx.update(gpui_kit::init);
+    let client = HubClient::new(Arc::new(NoSocket), None, Arc::new(InMemorySeqStore::new(None)), Backoff::default(), Duration::from_secs(5));
+    let (w, view) = cx.update(|cx| {
+        gpui_kit::open_window(WindowOptions::default(), cx, move |window, cx| cx.new(|cx| ShellView::new(client, window, cx))).unwrap()
+    });
+    let connector = |name: &str, status: &str| McpConnector { name: name.into(), status: status.into(), source: None };
+    view.update(cx, |v, cx| {
+        v.state.personas = vec![persona()].into();
+        v.state.sessions = vec![session()].into();
+        v.state.nav.open_session("s-1".into());
+        v.state.panel.tab = RightPanelTab::Agent;
+        cx.notify();
+    });
+    cx.update_window(w, |_, win, cx| {
+        let t = texts(win, cx);
+        for want in ["Outputs", "Connectors"] {
+            assert!(t.iter().any(|s| s == want), "missing {want}: {t:?}");
+        }
+        assert!(win.try_find("agent_outputs_empty").is_some() && win.try_find("agent_connectors_empty").is_some());
+    })
+    .unwrap();
+    view.update(cx, |v, cx| {
+        v.state.artifacts.merge_project("/home/user/potion", artifacts());
+        let event = crate::protocol::connectors::SessionConnectors {
+            session_id: "s-1".into(),
+            connectors: vec![connector("potion", "connected"), connector("linear", "needs-auth"), connector("postgres", "failed"), connector("odd", "weird")],
+        };
+        v.state.apply_hub_message(crate::protocol::HubMessage::SessionConnectors(event));
+        cx.notify();
+    });
+    cx.update_window(w, |_, win, cx| {
+        let t: Vec<String> = {
+            win.render_frame(cx);
+            gpui_kit::base::test_support::texts(win).into_iter().map(|t| t.text().to_string()).collect()
+        };
+        for want in ["v2", "Connected", "Needs sign-in", "Failed", "weird"] {
+            assert!(t.iter().any(|s| s == want), "missing {want}: {t:?}");
+        }
+        for id in ["agent_output_demo", "agent_connector_potion", "agent_connector_linear", "agent_connector_postgres", "agent_connector_odd"] {
+            assert!(win.try_find(id).is_some(), "missing {id}");
+        }
+        assert!(win.try_find("agent_output_landing").is_none(), "an artifact of no session is not this session's output");
+        assert!(win.try_find("agent_outputs_empty").is_none() && win.try_find("agent_connectors_empty").is_none());
+    })
+    .unwrap();
+    // `agent_output_demo` is a clickable row (not a Button): call what its click calls.
+    view.update(cx, |v, cx| crate::ui::panel::agent::AgentHost::on_open_output(v, "/home/user/potion".into(), "demo".into(), cx));
+    view.read_with(cx, |v, _| {
+        assert_eq!(
+            *v.state.nav.route(),
+            crate::state::app_state::AppRoute::ArtifactView { project_dir: "/home/user/potion".into(), name: "demo".into() }
+        );
+    });
+}

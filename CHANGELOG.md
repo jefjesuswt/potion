@@ -9,6 +9,12 @@ Todos los cambios que notan los usuarios de Potion. Formato [Keep a Changelog](h
 
 ## [Unreleased]
 
+### Added
+- **Escritorio: «Outputs» y «Connectors» en la pestaña Agent (#54).**
+  - «Outputs» lista lo que la sesión ha publicado con `artifact_publish`, con su versión, y lo abre en el visor de artefactos.
+  - «Connectors» lista los MCP con los que arrancó la sesión y su estado: conectado, falta iniciar sesión, falló…
+- **Hub: `session.connectors`.** Es una petición y un aviso con los MCP que anuncia el Agent SDK al arrancar cada sesión (protocolo 0.34.0).
+
 ### Changed
 - **Icono nuevo (0048).** El slime menta con sombrero de bruja sigue igual, pero ahora es plano en vez de peluche 3D. Hay dos versiones: fondo blanco y fondo negro.
   - Android usa el fondo blanco con el tema claro y el negro con el oscuro.

@@ -1,5 +1,5 @@
 import type { ZodRawShape } from "zod";
-import type { ModelOption, QuestionAnswers, QuestionDraft, Quota, RuntimeUsage, SessionEvent, SessionSettings, SlashCommand, TaskOutput } from "../protocol/index.ts";
+import type { McpConnector, ModelOption, QuestionAnswers, QuestionDraft, Quota, RuntimeUsage, SessionEvent, SessionSettings, SlashCommand, TaskOutput } from "../protocol/index.ts";
 import type { Persona } from "../personas/persona.ts";
 
 /**
@@ -69,6 +69,8 @@ export interface RuntimeCallbacks {
   onModels?(models: ModelOption[]): void;
   /** Tareas en segundo plano (opcional), con cómo leer su salida o detenerlas mientras la sesión vive. */
   onTask?(task: TaskReport, readOutput?: () => Promise<TaskOutput>, stop?: () => Promise<void>): void;
+  /** Los MCP con los que arrancó la sesión (opcional: solo si el runtime los anuncia). */
+  onConnectors?(connectors: McpConnector[]): void;
 }
 
 /** Una sesión viva de agente. */

@@ -1,5 +1,5 @@
 import { browserHandlers } from "./browser-handlers.ts";
-import { boardHandlers, changesHandlers, debateHandlers, evalHandlers, harnessHandlers, memoryHandlers, modelHandlers, personaHandlers, permissionHandlers, routineHandlers, searchHandlers, sessionHandlers, taskHandlers, terminalHandlers, workspaceHandlers } from "./handlers.ts";
+import { boardHandlers, changesHandlers, connectorHandlers, debateHandlers, evalHandlers, harnessHandlers, memoryHandlers, modelHandlers, personaHandlers, permissionHandlers, routineHandlers, searchHandlers, sessionHandlers, taskHandlers, terminalHandlers, workspaceHandlers } from "./handlers.ts";
 import { looseHandlers } from "./loose-handlers.ts";
 import { nodeHandlers, type NodeHandlersDeps } from "../nodes/node-handlers.ts";
 import { planHandlers } from "./plan-handlers.ts";
@@ -8,6 +8,7 @@ import { Router } from "./router.ts";
 import type { ArenaService } from "../board/arena-service.ts";
 import type { BoardService } from "../board/board-service.ts";
 import type { CardReview } from "../board/card-review.ts";
+import type { SessionConnectorRegistry } from "../sessions/session-connectors.ts";
 import type { EvidenceLinks } from "../board/evidence-links.ts";
 import type { createBrowserModule } from "../browser/browser-module.ts";
 import type { DebateService } from "../debates/debate-service.ts";
@@ -72,6 +73,7 @@ export type HubRouterDeps = {
   nodes?: NodeHandlersDeps;
   /** Carpeta de las sesiones sin entorno (`<POTION_HOME>/chats`). */
   chatsDir: string;
+  connectors: SessionConnectorRegistry;
 };
 
 /** Construye el router WebSocket/MCP con todos los módulos del hub. */
@@ -82,6 +84,7 @@ export function createHubRouter(d: HubRouterDeps): Router {
     .register(looseHandlers(d.loose))
     .register(modelHandlers(d.models, d.runtimes))
     .register(changesHandlers(d.sessionQueries, d.git, d.chatsDir))
+    .register(connectorHandlers(d.connectors))
     .register(permissionHandlers(d.permissions))
     .register(questionHandlers(d.questions))
     .register(boardHandlers(d.board, d.evidenceLinks, d.review, d.gates, d.arena))

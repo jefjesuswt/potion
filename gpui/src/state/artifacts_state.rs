@@ -42,6 +42,20 @@ impl ArtifactsState {
         self.library.insert(0, artifact);
     }
 
+    /// One project's list (`artifacts.list`), replacing what the library had for that folder.
+    pub fn merge_project(&mut self, project_dir: &str, list: Vec<Artifact>) {
+        let mut all: Vec<Artifact> = self.library.drain(..).filter(|a| a.project_dir != project_dir).collect();
+        all.extend(list);
+        let loading = self.loading;
+        self.set_library(all);
+        self.loading = loading;
+    }
+
+    /// Artifacts a session published (any of their versions), newest first: the Agent tab's "Outputs".
+    pub fn outputs_of(&self, session_id: &str) -> Vec<&Artifact> {
+        self.library.iter().filter(|a| a.versions.iter().any(|v| v.session_id.as_deref() == Some(session_id))).collect()
+    }
+
     pub fn find(&self, key: &ArtifactKey) -> Option<&Artifact> {
         self.library.iter().find(|a| &key_of(a) == key)
     }

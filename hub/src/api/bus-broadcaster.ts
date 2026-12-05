@@ -25,6 +25,7 @@ const FORWARDED: (keyof HubEvents & HubMessageType)[] = [
   "browser.frame",
   "artifact.changed",
   "personas.changed",
+  "session.connectors",
 ];
 
 /** Reenvía los eventos del bus a todos los clientes autenticados. */

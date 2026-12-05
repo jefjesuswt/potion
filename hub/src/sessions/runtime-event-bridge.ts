@@ -11,6 +11,7 @@ import { truncate } from "../shared/tool-summary.ts";
 import type { BackgroundTasks } from "../tasks/background-tasks.ts";
 import type { PlanGate } from "../plans/plan-review-service.ts";
 import type { QuestionBroker } from "../questions/question-broker.ts";
+import type { SessionConnectorRegistry } from "./session-connectors.ts";
 
 const LAST_TEXT_MAX = 600;
 
@@ -30,6 +31,7 @@ export type RuntimeEventBridgeDeps = {
   bus: HubBus;
   models: Pick<ModelCatalog, "update">;
   tasks: Pick<BackgroundTasks, "report" | "sessionEnded">;
+  connectors?: Pick<SessionConnectorRegistry, "report">;
   /** Herramientas que se revisan como plan (ExitPlanMode) en vez de como permiso. */
   plans?: PlanGate;
 };
@@ -64,6 +66,7 @@ export class RuntimeEventBridge {
       onQuota: (q) => this.d.quota.update(q),
       onModels: (m) => this.d.models.update(m),
       onTask: (task, read, stop) => this.d.tasks.report(sessionId, task, read, stop),
+      onConnectors: (list) => this.d.connectors?.report(sessionId, list),
       onExit: (error) => {
         this.d.tasks.sessionEnded(sessionId);
         hooks.onExit(error);

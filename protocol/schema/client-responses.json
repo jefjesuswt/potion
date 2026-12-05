@@ -1,5 +1,5 @@
 {
-  "protocolVersion": "0.33.0",
+  "protocolVersion": "0.34.0",
   "responses": {
     "hello": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -14938,6 +14938,29 @@
     "node.remove": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "null"
+    },
+    "session.connectors": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "status"
+        ],
+        "additionalProperties": false
+      }
     }
   }
 }
