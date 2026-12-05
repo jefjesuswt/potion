@@ -8,8 +8,8 @@ pub struct PersonaInputs {
     pub persona_name: Entity<InputState>,
     pub persona_agent: Entity<InputState>,
     pub persona_max_turns: Entity<InputState>,
-    pub persona_allow: Entity<TextareaState>,
-    pub persona_deny: Entity<TextareaState>,
+    /// «Other rules»: a rule of the persona's own (docs/features/permisos-persona.md).
+    pub persona_tool_rule: Entity<InputState>,
     pub persona_soul: Entity<TextareaState>,
     pub persona_memory: Entity<TextareaState>,
 }
@@ -20,8 +20,7 @@ impl PersonaInputs {
             persona_name: localized_input(window, cx, "Name"),
             persona_agent: localized_input(window, cx, "build, plan, revisor…"),
             persona_max_turns: input(window, cx, "60"),
-            persona_allow: localized_textarea(window, cx, "One per line: Read, Bash(git status)…", 3),
-            persona_deny: localized_textarea(window, cx, "One per line: Bash(rm -rf *)…", 3),
+            persona_tool_rule: localized_input(window, cx, "Add a rule, e.g. Bash(npm test)"),
             persona_soul: localized_textarea(window, cx, "Who they are and how they work", 6),
             persona_memory: localized_textarea(window, cx, "One line per memory", 4),
         }

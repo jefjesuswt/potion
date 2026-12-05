@@ -10,6 +10,10 @@ Todos los cambios que notan los usuarios de Potion. Formato [Keep a Changelog](h
 ## [Unreleased]
 
 ### Added
+- **Permisos de una persona sin escribir reglas.** En el editor de personas, «Tools» sustituye a los campos «Allowed tools» y «Denied tools».
+  - Las reglas habituales (leer, editar, ejecutar comandos, mirar git, commits, push, push forzado, `rm -rf`, web) se eligen con Allow / Ask / Deny.
+  - Las demás se ven como fichas que se quitan con una ✕, y se añaden con un campo y «Allow» o «Deny».
+  - Escritorio y Android, con el mismo catálogo (`protocol/examples/tool-rules.json`).
 - **Blast radius en la tarjeta de permiso.**
   - Antes de permitir un comando que borra o descarta trabajo (`rm -rf`, `git reset --hard`, `git checkout .`, `git clean -f`, `git push --force`…), la tarjeta dice qué se perdería: «rm deletes 2 files (8 KB): build», «Uncommitted changes in 1 file are lost: a.ts».
   - Esa tarjeta abre en «Deny (recommended)». Esos comandos pasan siempre por la tarjeta, aunque el rol tenga Bash permitido.

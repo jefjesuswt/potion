@@ -1,6 +1,7 @@
 pub mod app_state;
 pub mod artifacts_state;
 pub mod board_helpers;
+pub mod tool_rules;
 pub mod board_state;
 pub mod browser_state;
 pub mod knowledge_state;

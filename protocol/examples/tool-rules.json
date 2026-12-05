@@ -1,0 +1,14 @@
+{
+  "_doc": "Reglas habituales del editor de permisos de una persona (docs/features/permisos-persona.md). Fuente única: GPUI la incluye al compilar y Android comprueba su tabla en un test. Una regla está en Allow si todas sus `rules` están en tools.allow, en Deny si todas están en tools.deny, y en Ask en cualquier otro caso.",
+  "rules": [
+    { "id": "read", "rules": ["Read", "Grep", "Glob"], "label": { "en": "Read and search files", "es": "Leer y buscar archivos" } },
+    { "id": "edit", "rules": ["Edit", "Write"], "label": { "en": "Edit files", "es": "Editar archivos" } },
+    { "id": "bash", "rules": ["Bash"], "label": { "en": "Run any command", "es": "Ejecutar cualquier comando" } },
+    { "id": "git_read", "rules": ["Bash(git status)", "Bash(git diff *)", "Bash(git log *)"], "label": { "en": "Look at git (status, diff, log)", "es": "Mirar git (status, diff, log)" } },
+    { "id": "git_commit", "rules": ["Bash(git commit *)"], "label": { "en": "Make commits", "es": "Hacer commits" } },
+    { "id": "git_push", "rules": ["Bash(git push *)"], "label": { "en": "Push to the remote", "es": "Subir al remoto (push)" } },
+    { "id": "git_force", "rules": ["Bash(git push --force *)"], "label": { "en": "Force push", "es": "Push forzado" } },
+    { "id": "rm_rf", "rules": ["Bash(rm -rf *)"], "label": { "en": "Delete folders (rm -rf)", "es": "Borrar carpetas (rm -rf)" } },
+    { "id": "web", "rules": ["WebFetch", "WebSearch"], "label": { "en": "Browse the web", "es": "Navegar por la web" } }
+  ]
+}

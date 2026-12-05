@@ -212,8 +212,7 @@ private fun PersonaForm(
             }
             if (p.runtime == OPENCODE) LabeledField("OpenCode agent", p.agent.orEmpty(), "build, plan, revisor…") { p = p.copy(agent = it.trim().ifEmpty { null }) }
             LabeledField("Max turns per session", p.maxTurns.toString(), number = true) { v -> v.toIntOrNull()?.takeIf { it > 0 }?.let { p = p.copy(maxTurns = it) } }
-            LabeledField("Allowed tools", p.tools.allow.joinToString("\n"), "One per line: Read, Bash(git status)…", lines = 3) { p = p.copy(tools = p.tools.copy(allow = lines(it))) }
-            LabeledField("Denied tools", p.tools.deny.joinToString("\n"), "One per line: Bash(rm -rf *)…", lines = 3) { p = p.copy(tools = p.tools.copy(deny = lines(it))) }
+            ToolRulesSection(p.tools) { p = p.copy(tools = it) }
             LabeledField("Personality (soul.md)", p.soul, "Who they are and how they work", lines = 6) { p = p.copy(soul = it) }
             LabeledField("Memory (MEMORY.md)", p.memory, "One line per memory", lines = 4, max = MEMORY_MAX) { p = p.copy(memory = it) }
             if (!create && loadEvals != null) PersonaEvalsSection(loadEvals)
@@ -221,8 +220,6 @@ private fun PersonaForm(
         BottomAction(if (create) "Create" else "Save", { onSave(p.copy(id = id, name = p.name.trim()), create) }, enabled = id.isNotEmpty() && p.model.isNotBlank())
     }
 }
-
-private fun lines(text: String): List<String> = text.lines().map { it.trim() }.filter { it.isNotEmpty() }
 
 /** Elegible con un aro alrededor cuando está elegido (formas y colores). */
 @Composable

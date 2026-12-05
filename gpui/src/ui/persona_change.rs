@@ -3,6 +3,7 @@
 use crate::protocol::models::{EffortLevel, PermissionMode};
 use crate::protocol::persona::ModelOption;
 use crate::state::persona_editor_state::PersonaEditorState;
+use crate::state::tool_rules::{self, RuleState};
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum PersonaChange {
@@ -16,6 +17,11 @@ pub enum PersonaChange {
     ColorTab(bool),
     ToggleModelList,
     Close,
+    /// A usual rule to Allow / Ask / Deny (docs/features/permisos-persona.md), by catalog id.
+    ToolRule(String, RuleState),
+    /// A rule of the persona's own: add (to deny if true) or remove.
+    AddToolRule(String, bool),
+    RemoveToolRule(String),
 }
 
 /// The roles in `roles/` that the app offers (Compose `PersonaRoles`).
@@ -50,6 +56,13 @@ pub fn apply(state: &mut PersonaEditorState, change: PersonaChange, models: &[Mo
                 PersonaChange::Mode(m) => p.permission_mode = m,
                 PersonaChange::Shape(s) => p.shape = Some(s),
                 PersonaChange::Color(c) => p.color = Some(c),
+                PersonaChange::ToolRule(id, st) => {
+                    if let Some(rule) = tool_rules::catalog().iter().find(|r| r.id == id) {
+                        tool_rules::set_state(&mut p.tools, rule, st);
+                    }
+                }
+                PersonaChange::AddToolRule(rule, deny) => drop(tool_rules::add(&mut p.tools, &rule, deny)),
+                PersonaChange::RemoveToolRule(rule) => tool_rules::remove(&mut p.tools, &rule),
                 _ => {}
             }
         }
