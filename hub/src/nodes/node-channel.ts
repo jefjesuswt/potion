@@ -17,7 +17,7 @@ export type NodeSocket = {
 };
 
 type SocketState = { nodeId?: string; helloTimer?: ReturnType<typeof setTimeout> };
-type OnlineNode = { ws: NodeSocket; name: string; lastHeartbeatAt: number };
+type OnlineNode = { ws: NodeSocket; name: string; lastHeartbeatAt: number; commit?: string };
 
 export type NodeChannelDeps = {
   repo: NodeRepository;
@@ -158,6 +158,7 @@ export class NodeChannel {
       online: this.online.has(n.id),
       lastSeenAt: n.lastSeenAt,
       ...(n.version ? { version: n.version } : {}),
+      ...(this.online.get(n.id)?.commit ? { commit: this.online.get(n.id)?.commit } : {}),
       runtimes: n.runtimes,
     }));
   }
@@ -181,7 +182,7 @@ export class NodeChannel {
     this.sockets.clear();
   }
 
-  private handleHello(ws: NodeSocket, state: SocketState, payload: { token: string; name: string; version?: string; runtimes: string[] }): void {
+  private handleHello(ws: NodeSocket, state: SocketState, payload: { token: string; name: string; version?: string; commit?: string; runtimes: string[] }): void {
     const node = this.d.repo.authenticate(payload.token);
     if (!node) {
       ws.close(4003, "invalid node token");
@@ -201,7 +202,7 @@ export class NodeChannel {
     const now = this.now();
     const updated = this.d.repo.recordHello(node.id, { name: payload.name, version: payload.version, runtimes: payload.runtimes, now });
     const name = updated?.name ?? payload.name;
-    this.online.set(node.id, { ws, name, lastHeartbeatAt: now });
+    this.online.set(node.id, { ws, name, lastHeartbeatAt: now, commit: payload.commit });
     this.sendFrame(ws, { type: "node.welcome", payload: { nodeId: node.id, hubVersion: PROTOCOL_VERSION } });
     this.emitChanged();
   }

@@ -1,6 +1,7 @@
 import { browserHandlers } from "./browser-handlers.ts";
 import { boardHandlers, changesHandlers, connectorHandlers, crewHandlers, debateHandlers, evalHandlers, harnessHandlers, memoryHandlers, modelHandlers, personaHandlers, permissionHandlers, routineHandlers, searchHandlers, sessionHandlers, taskHandlers, terminalHandlers, workspaceHandlers } from "./handlers.ts";
 import { looseHandlers } from "./loose-handlers.ts";
+import { deployHandlers, type DeployHandlersDeps } from "./deploy-handlers.ts";
 import { nodeHandlers, type NodeHandlersDeps } from "../nodes/node-handlers.ts";
 import { planHandlers } from "./plan-handlers.ts";
 import { questionHandlers } from "./question-handlers.ts";
@@ -76,6 +77,7 @@ export type HubRouterDeps = {
   chatsDir: string;
   connectors: SessionConnectorRegistry;
   crew: CrewTracker;
+  deploy: DeployHandlersDeps;
 };
 
 /** Construye el router WebSocket/MCP con todos los módulos del hub. */
@@ -88,6 +90,7 @@ export function createHubRouter(d: HubRouterDeps): Router {
     .register(changesHandlers(d.sessionQueries, d.git, d.chatsDir))
     .register(connectorHandlers(d.connectors))
     .register(crewHandlers(d.crew))
+    .register(deployHandlers(d.deploy))
     .register(permissionHandlers(d.permissions))
     .register(questionHandlers(d.questions))
     .register(boardHandlers(d.board, d.evidenceLinks, d.review, d.gates, d.arena))

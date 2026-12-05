@@ -12,6 +12,7 @@ import { LooseResponses } from "./loose.ts";
 import { NodeResponses } from "./nodes.ts";
 import { ConnectorResponses } from "./connectors.ts";
 import { CrewResponses } from "./crew.ts";
+import { DeployResponses } from "./deploy.ts";
 import { EvalResult } from "./eval.ts";
 import { Routine, RoutineRun } from "./routine.ts";
 import { MemoryProposal } from "./memory.ts";
@@ -104,6 +105,7 @@ export const ClientResponses = {
   ...NodeResponses,
   ...ConnectorResponses,
   ...CrewResponses,
+  ...DeployResponses,
 } as const satisfies Record<ClientMessageType, z.ZodType>;
 
 export type ClientResponse<T extends ClientMessageType> = z.infer<(typeof ClientResponses)[T]>;

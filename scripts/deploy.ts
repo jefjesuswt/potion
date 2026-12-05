@@ -1,0 +1,196 @@
+// Autodespliegue de Potion (docs/decisions/0050-autodespliegue.md). Corre en la máquina del hub principal,
+// sobre el clon del repo en el que vive (normalmente ~/.potion/deploy/repo, nunca el de trabajo de los agentes):
+//   bun scripts/deploy.ts              → main al día, gates, compila, instala, reinicia el hub al quedar libre y actualiza los nodos
+//   bun scripts/deploy.ts --desktop    → además compila e instala la app de escritorio (potion-gpui)
+//   bun scripts/deploy.ts --rollback   → vuelve a los binarios .prev y reinicia
+// Otras opciones: --skip-gates, --no-restart, --no-nodes, --ref <rama>, --bin <carpeta>.
+// El avance queda en $POTION_HOME/deploy/status.json (lo lee la app) y en la salida estándar.
+import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { buildHub, run } from "./run.ts";
+
+export type DeployOptions = {
+  ref: string;
+  bin: string;
+  gates: boolean;
+  desktop: boolean;
+  restart: boolean;
+  nodes: boolean;
+  rollback: boolean;
+};
+
+export type DeployStep = "update" | "deps" | "gates" | "build" | "desktop" | "install" | "restart" | "nodes" | "rollback";
+
+export type DeployStatus = {
+  state: "running" | "done" | "failed";
+  step?: DeployStep;
+  /** Commit que se está desplegando (o el que quedó, al acabar). */
+  commit?: string;
+  /** Commit del hub antes de empezar. */
+  from?: string;
+  startedAt: number;
+  endedAt?: number;
+  error?: string;
+  nodes?: { name: string; result: string; error?: string }[];
+};
+
+export function parseArgs(argv: string[], home = homedir()): DeployOptions {
+  const value = (flag: string) => {
+    const i = argv.indexOf(flag);
+    return i >= 0 ? argv[i + 1] : undefined;
+  };
+  return {
+    ref: value("--ref") ?? "main",
+    bin: value("--bin") ?? join(home, ".local", "bin"),
+    gates: !argv.includes("--skip-gates"),
+    desktop: argv.includes("--desktop"),
+    restart: !argv.includes("--no-restart"),
+    nodes: !argv.includes("--no-nodes"),
+    rollback: argv.includes("--rollback"),
+  };
+}
+
+/** Puerto del hub en `config.yaml` (por defecto 7317). */
+export function hubPort(configYaml: string): number {
+  const m = /^port:\s*(\d+)\s*$/m.exec(configYaml);
+  return m ? Number(m[1]) : 7317;
+}
+
+const potionHome = () => process.env.POTION_HOME ?? join(homedir(), ".potion");
+const statusPath = () => join(potionHome(), "deploy", "status.json");
+
+function writeStatus(s: DeployStatus): void {
+  mkdirSync(dirname(statusPath()), { recursive: true });
+  writeFileSync(statusPath(), `${JSON.stringify(s, null, 2)}\n`);
+}
+
+/** Un solo despliegue a la vez: el lock guarda el pid del que corre. */
+function takeLock(): () => void {
+  const lock = join(potionHome(), "deploy", "lock");
+  mkdirSync(dirname(lock), { recursive: true });
+  if (existsSync(lock)) {
+    const pid = Number(readFileSync(lock, "utf8"));
+    if (pid && isAlive(pid)) throw new Error(`Another deploy is running (pid ${pid}).`);
+  }
+  writeFileSync(lock, String(process.pid));
+  return () => rmSync(lock, { force: true });
+}
+
+function isAlive(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Instala `next` en `target`, dejando el anterior en `target.prev`. */
+function swap(next: string, target: string): void {
+  if (existsSync(target)) copyFileSync(target, `${target}.prev`);
+  renameSync(next, target);
+}
+
+/** Habla con el hub local como el usuario (su token), con el cliente del propio hub. */
+async function hubCall<T>(type: string, payload: unknown): Promise<T> {
+  const { HubClient } = await import("../hub/src/client/hub-client.ts");
+  const home = potionHome();
+  const port = hubPort(existsSync(join(home, "config.yaml")) ? readFileSync(join(home, "config.yaml"), "utf8") : "");
+  const hub = await HubClient.connect(`ws://127.0.0.1:${port}/ws`);
+  try {
+    const welcome = hub.waitFor("welcome");
+    await hub.request("hello", { token: readFileSync(join(home, "token"), "utf8").trim() });
+    if (type === "hello") return (await welcome) as T;
+    return (await hub.request(type as never, payload as never)) as T;
+  } finally {
+    hub.close();
+  }
+}
+
+const runningCommit = async (): Promise<string | undefined> =>
+  (await hubCall<{ potionCommit?: string } | undefined>("hello", {}).catch(() => undefined))?.potionCommit;
+
+/** Pide el reinicio al quedar libre y espera a que vuelva con `commit` (como mucho 40 min). */
+async function restartHub(commit: string): Promise<void> {
+  const asked = await hubCall<{ busySessions: number }>("hub.restart", { whenIdle: true }).catch(() => null);
+  if (!asked) run(["systemctl", "--user", "restart", "potion-hub"]);
+  else if (asked.busySessions) console.log(`Waiting for ${asked.busySessions} running session(s) before restarting…`);
+  const deadline = Date.now() + 40 * 60_000;
+  while (Date.now() < deadline) {
+    await Bun.sleep(3000);
+    if ((await runningCommit()) === commit) return;
+  }
+  throw new Error(`The hub did not come back with ${commit} in 40 min.`);
+}
+
+export async function deploy(o: DeployOptions, repo = resolve(import.meta.dir, "..")): Promise<DeployStatus> {
+  const status: DeployStatus = { state: "running", startedAt: Date.now(), from: await runningCommit() };
+  const step = (s: DeployStep) => {
+    status.step = s;
+    writeStatus(status);
+    console.log(`\n== ${s}`);
+  };
+  const release = takeLock();
+  try {
+    const hubBin = join(o.bin, "potion-hub");
+    const gpuiBin = join(o.bin, "potion-gpui");
+    if (o.rollback) {
+      step("rollback");
+      for (const b of [hubBin, gpuiBin]) if (existsSync(`${b}.prev`)) copyFileSync(`${b}.prev`, b);
+      status.commit = run([hubBin, "--version"]).match(/\((\w+)\)/)?.[1];
+    } else {
+      step("update");
+      if (run(["git", "status", "--porcelain"], repo)) throw new Error(`${repo} has uncommitted changes: deploy from a clean clone.`);
+      run(["git", "checkout", o.ref], repo);
+      run(["git", "fetch", "origin", o.ref], repo);
+      run(["git", "merge", "--ff-only", `origin/${o.ref}`], repo);
+      status.commit = run(["git", "rev-parse", "--short", "HEAD"], repo);
+      step("deps");
+      run(["bun", "install", "--frozen-lockfile"], join(repo, "hub"));
+      if (o.gates) {
+        step("gates");
+        run(["bun", "scripts/invariants.ts"], repo);
+        run(["bun", "run", "typecheck"], join(repo, "hub"));
+        run(["bun", "test"], join(repo, "hub"));
+      }
+      step("build");
+      mkdirSync(o.bin, { recursive: true });
+      buildHub(repo, `${hubBin}.new`, status.commit);
+      if (!run([`${hubBin}.new`, "--version"]).includes(status.commit)) throw new Error("The new hub binary doesn't report the expected commit.");
+      if (o.desktop) {
+        step("desktop");
+        run(["cargo", "build", "--release"], join(repo, "gpui"));
+      }
+      step("install");
+      swap(`${hubBin}.new`, hubBin);
+      if (o.desktop) {
+        copyFileSync(join(process.env.CARGO_TARGET_DIR ?? join(repo, "gpui", "target"), "release", "potion-gpui"), `${gpuiBin}.new`);
+        swap(`${gpuiBin}.new`, gpuiBin);
+      }
+    }
+    if (o.restart && status.commit) {
+      step("restart");
+      await restartHub(status.commit);
+      if (o.nodes) {
+        step("nodes");
+        const nodes = await hubCall<{ name: string; result: string; error?: string }[]>("nodes.update", {}).catch(() => []);
+        status.nodes = nodes.map(({ name, result, error }) => ({ name, result, ...(error ? { error } : {}) }));
+        for (const n of status.nodes) console.log(`${n.name}: ${n.result}${n.error ? ` (${n.error})` : ""}`);
+      }
+    }
+    Object.assign(status, { state: "done", endedAt: Date.now() });
+  } catch (err) {
+    Object.assign(status, { state: "failed", endedAt: Date.now(), error: err instanceof Error ? err.message : String(err) });
+  } finally {
+    writeStatus(status);
+    release();
+  }
+  return status;
+}
+
+if (import.meta.main) {
+  const s = await deploy(parseArgs(process.argv.slice(2)));
+  console.log(s.state === "done" ? `\nDeployed ${s.commit} (was ${s.from ?? "?"}).` : `\nDeploy failed at "${s.step}": ${s.error}`);
+  process.exit(s.state === "done" ? 0 : 1);
+}

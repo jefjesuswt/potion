@@ -7,6 +7,8 @@ export const NodeSummary = z.object({
   online: z.boolean(),
   lastSeenAt: z.number().nullable(),
   version: z.string().optional(),
+  /** Commit del hub del nodo (desde 0050). */
+  commit: z.string().optional(),
   runtimes: z.array(z.string()),
 });
 export type NodeSummary = z.infer<typeof NodeSummary>;

@@ -12,6 +12,13 @@ import { AgyRuntime } from "./runtime/agy/agy-runtime.ts";
 import { OpencodeRuntime } from "./runtime/opencode/opencode-runtime.ts";
 import type { AgentRuntime } from "./runtime/agent-runtime.ts";
 import { buildPairingUri, renderTerminalQr } from "./pairing/pairing-url.ts";
+import { buildLabel } from "./deploy/build-info.ts";
+
+// `potion-hub --version`: lo usa scripts/deploy.ts para comprobar que el binario nuevo arranca.
+if (process.argv.includes("--version")) {
+  console.log(buildLabel());
+  process.exit(0);
+}
 
 const config = (() => {
   try {
@@ -54,6 +61,14 @@ const shutdown = async () => {
   await hub.close();
   process.exit(0);
 };
+/** `hub.restart` (0050): sale con 75 para que systemd (`Restart=on-failure`) lo vuelva a levantar. */
+const restart = async () => {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  console.log("Reiniciando hub…");
+  await hub.close();
+  process.exit(75);
+};
 const hub = createHub({
   ...config,
   opencodeExecutable: opencode ?? undefined,
@@ -62,6 +77,7 @@ const hub = createHub({
   tokens,
   titleModels: DEFAULT_TITLE_MODELS,
   onShutdown: () => void shutdown(),
+  onRestart: () => void restart(),
   push: config.push && {
     notifier: new NtfyNotifier({ serverUrl: config.push.ntfyUrl, topic: config.push.topic, accessToken: config.push.accessToken }),
     secret: TokenStore.loadOrCreate(config.pushSecretPath).token,
@@ -70,7 +86,7 @@ const hub = createHub({
   },
 });
 
-console.log(`Potion hub escuchando en ${hub.url}`);
+console.log(`Potion hub escuchando en ${hub.url} · ${buildLabel()}`);
 console.log(`Personas: ${config.personasDir} · token: ${config.tokenPath}`);
 console.log(
   `Runtimes: claude${opencode ? ` · opencode (${opencode})` : " (opencode not found)"}${agy ? ` · agy (${agy})` : " (agy not found)"}`,

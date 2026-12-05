@@ -1,5 +1,5 @@
 {
-  "protocolVersion": "0.35.0",
+  "protocolVersion": "0.36.0",
   "messages": {
     "hello": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -2551,6 +2551,38 @@
       },
       "required": [
         "sessionId"
+      ]
+    },
+    "hub.restart": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "whenIdle": {
+          "default": true,
+          "type": "boolean"
+        }
+      }
+    },
+    "nodes.update": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {}
+    },
+    "hub.selfUpdate": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "commit": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "sha256",
+        "commit"
       ]
     }
   }

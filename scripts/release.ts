@@ -6,19 +6,12 @@ import { chmodSync, copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync
 import { join } from "node:path";
 import { CHANGELOG, releaseChangelog, releaseNotes } from "./changelog.ts";
 import { readVersion } from "./version.ts";
+import { buildHub, run } from "./run.ts";
 
 const ARCH: Record<string, string> = { x64: "x86_64", arm64: "aarch64" };
 
 export function packageName(version: string, platform: string, arch: string): string {
   return `potion-${version}-${platform}-${ARCH[arch] ?? arch}`;
-}
-
-function run(cmd: string[], cwd = "."): string {
-  console.log(`$ ${cmd.join(" ")}`);
-  const p = Bun.spawnSync(cmd, { cwd, stdout: "pipe", stderr: "inherit" });
-  const out = p.stdout.toString();
-  if (p.exitCode !== 0) throw new Error(`"${cmd.join(" ")}" failed (exit ${p.exitCode}).\n${out}`);
-  return out.trim();
 }
 
 function prepare(version: string): void {
@@ -55,7 +48,7 @@ function build(version: string): string {
   mkdirSync(out, { recursive: true });
   run(["cargo", "build", "--release"], "gpui");
   copyFileSync(join(process.env.CARGO_TARGET_DIR ?? "gpui/target", "release", "potion-gpui"), join(out, "potion-gpui"));
-  run(["bun", "build", "--compile", "--minify", "src/main.ts", "--outfile", join("..", out, "potion-hub")], "hub");
+  buildHub(".", join(out, "potion-hub"), run(["git", "rev-parse", "--short", "HEAD"]));
   copyFileSync("design/icon/potion-icon-512.png", join(out, "potion.png"));
   writeFileSync(join(out, "install.sh"), INSTALL_SH);
   chmodSync(join(out, "install.sh"), 0o755);

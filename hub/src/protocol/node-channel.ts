@@ -35,6 +35,7 @@ export const NodeToMainFrame = z.discriminatedUnion("type", [
       token: z.string().min(1),
       name: z.string().min(1),
       version: z.string().optional(),
+      commit: z.string().optional(),
       runtimes: z.array(z.string()),
     }),
   }),

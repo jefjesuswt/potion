@@ -16,6 +16,7 @@ import { LooseMessages } from "./loose.ts";
 import { NodeMessages } from "./nodes.ts";
 import { ConnectorMessages } from "./connectors.ts";
 import { CrewMessages } from "./crew.ts";
+import { DeployMessages } from "./deploy.ts";
 
 /** Mensajes app → hub. Cada uno va en un sobre `{ type, id, payload }` y se responde con `ack` o `error`. */
 export const ClientMessages = {
@@ -139,6 +140,7 @@ export const ClientMessages = {
   ...NodeMessages,
   ...ConnectorMessages,
   ...CrewMessages,
+  ...DeployMessages,
 } as const;
 
 export type ClientMessageType = keyof typeof ClientMessages;

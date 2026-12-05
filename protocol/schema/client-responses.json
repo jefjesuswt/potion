@@ -1,5 +1,5 @@
 {
-  "protocolVersion": "0.35.0",
+  "protocolVersion": "0.36.0",
   "responses": {
     "hello": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -14901,6 +14901,9 @@
           "version": {
             "type": "string"
           },
+          "commit": {
+            "type": "string"
+          },
           "runtimes": {
             "type": "array",
             "items": {
@@ -15145,6 +15148,69 @@
         "sessionId",
         "plan",
         "agents"
+      ],
+      "additionalProperties": false
+    },
+    "hub.restart": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "busySessions": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "busySessions"
+      ],
+      "additionalProperties": false
+    },
+    "nodes.update": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "nodeId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "result": {
+            "type": "string",
+            "enum": [
+              "updated",
+              "failed",
+              "offline"
+            ]
+          },
+          "commit": {
+            "type": "string"
+          },
+          "error": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "nodeId",
+          "name",
+          "result"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "hub.selfUpdate": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "commit": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "commit"
       ],
       "additionalProperties": false
     }

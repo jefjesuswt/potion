@@ -10,6 +10,19 @@ Todos los cambios que notan los usuarios de Potion. Formato [Keep a Changelog](h
 ## [Unreleased]
 
 ### Added
+- **Autodespliegue (0050).**
+  - `bun scripts/deploy.ts`, desde el clon de despliegue de la máquina del hub principal, hace todo seguido:
+    1. pone `main` al día;
+    2. corre los gates;
+    3. compila el hub con su commit grabado y comprueba que arranca;
+    4. lo instala dejando el anterior en `.prev`;
+    5. reinicia el hub cuando no hay turnos en marcha;
+    6. actualiza los nodos.
+  - `--desktop` instala también la app de escritorio y `--rollback` vuelve atrás. El avance queda en `~/.potion/deploy/status.json`.
+  - Hub:
+    - `hub.restart` espera a que ninguna sesión esté generando y sale con 75 para que systemd lo levante.
+    - `nodes.update`: cada nodo baja el binario del principal (`GET /node/hub-binary`), comprueba el sha256 y se reinicia igual.
+    - `potion-hub --version`, el `welcome` y `nodes.list` dicen el commit (protocolo 0.36.0).
 - **Plan y subagentes (0049, basado en savvy-progress).**
   - Una barra encima del compositor muestra el plan del agente (título, fase y tareas hechas de las planeadas) y cuántos subagentes hay. Al pulsarla se abre el detalle.
   - El detalle lista cada subagente con su mascota, su tipo, sus pasos («2/5 · nota»), modelo, contexto y, al acabar, tiempo y tokens.
