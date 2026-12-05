@@ -61,6 +61,14 @@ fn machine_names_states_and_pair_command() {
 }
 
 #[test]
+fn one_runtime_filter_per_runtime_with_several_machines() {
+    let runtimes: Vec<crate::protocol::loose::LooseRuntimeInfo> = serde_json::from_value(runtimes_on_machines()).unwrap();
+    let state = crate::state::loose_state::LooseSessionsState { runtimes, ..Default::default() };
+    let names: Vec<&str> = state.filter_runtimes().iter().map(|r| r.name.as_str()).collect();
+    assert_eq!(names, ["Claude Code", "Antigravity"], "Claude Code is on two machines but has one filter");
+}
+
+#[test]
 fn nodes_changed_replaces_the_machine_list() {
     let msg = decode_hub_message(&format!(r#"{{"type":"nodes.changed","ts":1,"payload":{}}}"#, nodes_json())).unwrap();
     let mut app = AppState::new(ConnectionState::NotPaired);
@@ -83,6 +91,7 @@ async fn state_1_list_shows_machines_and_filters_by_machine(cx: &mut TestAppCont
         assert_eq!(badges.len(), 2, "a machine badge on the hub's row and on the laptop's");
         assert!(win.try_find("loose_machine_offline").is_some(), "offline badge");
         assert!(texts.iter().any(|t| t == "desk · offline"), "{texts:?}");
+        // One runtime filter per runtime, not one per machine.
         win.click("loose_filter_machine_n-lap", cx);
         win.render_frame(cx);
         assert!(win.try_find("loose_session_row_lap-1").is_some());
@@ -166,6 +175,8 @@ async fn state_6_new_session_on_a_node(cx: &mut TestAppContext) {
         win.render_frame(cx);
         assert!(win.try_find("loose_pick_runtime_agy").is_none(), "the laptop only has Claude Code");
         assert!(win.try_find("loose_pick_runtime_claude").is_some());
+        // This computer's folder picker would show this computer's folders, not the laptop's.
+        assert!(win.try_find("new_chat_browse_folder").is_none());
         view.update(cx, |v, cx| v.composer.input.update(cx, |s, cx| s.set_value("run the tests", win, cx)));
         win.render_frame(cx);
         win.click("send_btn", cx);

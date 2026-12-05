@@ -72,6 +72,12 @@ impl LooseSessionsState {
         self.runtimes.first().map(|r| r.runtime)
     }
 
+    /// One filter per runtime: with nodes the hub lists each runtime once per machine that has it.
+    pub fn filter_runtimes(&self) -> Vec<&LooseRuntimeInfo> {
+        let mut seen = Vec::new();
+        self.runtimes.iter().filter(|r| if seen.contains(&r.runtime) { false } else { seen.push(r.runtime); true }).collect()
+    }
+
     /// Runtime info matching the current filter (or all installed runtimes when unfiltered),
     /// for listing searched locations in the empty state (state 2).
     pub fn searched_runtimes(&self) -> Vec<&LooseRuntimeInfo> {

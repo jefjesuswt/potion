@@ -1,6 +1,7 @@
 //! Máquinas (nodos): Ajustes → Hub → «Machines» y la máquina de cada sesión (docs/features/sesiones.md).
 pub const ENTRIES: &[(&str, &str)] = &[
     ("All machines", "Todas las máquinas"),
+    ("Conversations from runtimes installed on your machines", "Conversaciones de los runtimes instalados en tus máquinas"),
     ("Expires in {} min", "Caduca en {} min"),
     ("Machine", "Máquina"),
     ("Machines", "Máquinas"),

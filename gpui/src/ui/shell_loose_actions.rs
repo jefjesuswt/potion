@@ -46,6 +46,7 @@ impl ShellView {
         let node_id = self.state.nav.draft_node_id().map(str::to_string);
         let recent = self.state.recent_folders_on(node_id.as_deref());
         let draft = crate::ui::chat::new_chat::NewChatDraft {
+            local_browse: node_id.is_none(),
             project_dir: self.state.nav.draft_project_dir(),
             settings: self.state.nav.draft_settings(),
             recent_folders: &recent,

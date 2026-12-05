@@ -168,7 +168,7 @@ private fun RuntimeFilterStrip(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         SegmentChip("All", selected = selected == null, modifier = Modifier.testTag("loose_filter_all")) { onSelect(null) }
-        runtimes.forEach { info ->
+        runtimes.distinctBy { it.runtime }.forEach { info ->
             SegmentChip(
                 text = info.name,
                 selected = selected == info.runtime,

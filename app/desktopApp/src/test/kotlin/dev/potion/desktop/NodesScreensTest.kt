@@ -71,7 +71,7 @@ class NodesScreensTest {
     }
 
     @Test fun estado1ListaConMaquinasYFiltro() = runComposeUiTest {
-        val hub = FakeLooseHub(runtimes = listOf(rtMain), sessions = listOf(onMain, onLaptop, onDesk))
+        val hub = FakeLooseHub(runtimes = listOf(rtMain, rtLaptop), sessions = listOf(onMain, onLaptop, onDesk))
         setContent {
             PotionTheme(dark = true) {
                 CompositionLocalProvider(LocalActions provides rememberActionRunner(remember { SnackbarHostState() })) {
@@ -83,6 +83,8 @@ class NodesScreensTest {
         assertEquals(2, onAllNodesWithTag("loose_machine", useUnmergedTree = true).fetchSemanticsNodes().size)
         onNodeWithTag("loose_machine_offline", useUnmergedTree = true).assertIsDisplayed()
         assertEquals(2, onAllNodesWithText("desk · offline").fetchSemanticsNodes().size)
+        // Claude Code is on two machines but has one filter.
+        assert(onAllNodesWithTag("loose_filter_claude").fetchSemanticsNodes().size == 1)
         onNodeWithTag("loose_filter_machine_n-lap").performClick()
         waitForIdle()
         onNodeWithTag("loose_session_row_lap-1").assertIsDisplayed()

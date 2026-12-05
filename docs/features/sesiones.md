@@ -34,7 +34,10 @@ Seguir desde cualquier cliente (escritorio o móvil) una conversación normal de
 - Los filtros de máquina son `loose_filter_machine_all`, `loose_filter_machine_main` y `loose_filter_machine_<id>`; los del selector de «New session», `loose_pick_machine_main` y `loose_pick_machine_<id>`.
 - «Pair a machine» muestra el PIN (`node_pair_pin`) y la orden que hay que ejecutar en la otra máquina (`node_pair_command`): `potion-hub node pair <ws://hub/ws> <PIN>`.
 - En la lectura de una sesión de una máquina apagada, el pie se cambia por el aviso `loose_offline_note`. En el chat, el compositor queda bloqueado con el mismo texto (`composer_offline_notice` en GPUI).
-- En un nodo no se ofrece «Clone from GitHub…», porque `github.clone` no se reenvía. Explorar carpetas sí, en la máquina elegida.
+- En un nodo no se ofrece «Clone from GitHub…», porque `github.clone` no se reenvía.
+- Explorar carpetas en un nodo: Android usa el explorador del hub (`fs.list` con `nodeId`). El escritorio no lo ofrece todavía, porque su «Browse folders…» abre el selector nativo del ordenador donde corre la app. Queda pendiente un explorador del hub en el escritorio.
+- Con varias máquinas, hay un filtro por runtime (no uno por máquina) y el subtítulo dice «on your machines».
+- Evidencia de punta a punta (PC como hub, laptop como nodo): `docs/evidence/nodos/`.
 
 ## Textos (inglés en la app; español en `tr()` de GPUI)
 - «Sessions», «No sessions found on this machine», «Continue in a copy», «Copy of …», «Continue here», «Just read», «Machines», «Pair a machine», «Remove», «Online», «Offline · seen N min ago», «… is offline. The conversation continues when it reconnects.»

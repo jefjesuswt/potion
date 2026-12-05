@@ -31,7 +31,11 @@ pub fn render_loose_list<V: LooseSessionsHost>(
 
     let header = page_header(
         tr("Sessions"),
-        Some(tr("Conversations from runtimes installed on this machine")),
+        Some(if nodes.is_empty() {
+            tr("Conversations from runtimes installed on this machine")
+        } else {
+            tr("Conversations from runtimes installed on your machines")
+        }),
         c,
     )
     .children(state.loading.then(|| {
@@ -67,7 +71,7 @@ pub fn render_loose_list<V: LooseSessionsHost>(
                 )
                 .on_click(cx.listener(|v, _, _, cx| v.on_filter_loose_runtime(None, cx))),
             )
-            .children(state.runtimes.iter().map(|info| {
+            .children(state.filter_runtimes().into_iter().map(|info| {
                 let rt = info.runtime;
                 let id = SharedString::from(format!("loose_filter_{}", rt.as_str()));
                 segment(

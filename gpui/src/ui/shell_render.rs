@@ -70,7 +70,7 @@ impl Render for ShellView {
                     None => Default::default(),
                 };
                 let recent = self.state.recent_folders();
-                let new_chat = crate::ui::chat::new_chat::NewChatDraft {
+                let new_chat = crate::ui::chat::new_chat::NewChatDraft { local_browse: true,
                     project_dir: self.state.nav.draft_project_dir(),
                     settings: self.state.nav.draft_settings(),
                     recent_folders: &recent,

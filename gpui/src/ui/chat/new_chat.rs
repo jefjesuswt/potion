@@ -19,6 +19,8 @@ pub struct NewChatDraft<'a> {
     pub project_dir: Option<&'a str>,
     pub settings: Option<&'a SessionSettings>,
     pub recent_folders: &'a [String],
+    /// «Browse folders…» opens this computer's own folder picker: only offered when the session runs here.
+    pub local_browse: bool,
 }
 
 pub trait NewChatHost: Sized + 'static {
@@ -111,10 +113,12 @@ pub fn render_folder_picker_options<V: NewChatHost>(
             .children(no_env_selected.then(|| icon("check", 16.0, c.fg)))
     });
 
-    let browse_row = list_row("new_chat_browse_folder", Density::Normal, false, false, c)
-        .on_click(cx.listener(|v, _, _, cx| v.on_browse_new_chat_folder(cx)))
-        .child(icon("folder", 18.0, c.fg))
-        .child(row_text(Label::new(tr("Browse folders…")).text_color(c.fg), None));
+    let browse_row = draft.local_browse.then(|| {
+        list_row("new_chat_browse_folder", Density::Normal, false, false, c)
+            .on_click(cx.listener(|v, _, _, cx| v.on_browse_new_chat_folder(cx)))
+            .child(icon("folder", 18.0, c.fg))
+            .child(row_text(Label::new(tr("Browse folders…")).text_color(c.fg), None))
+    });
 
     div()
         .w_full()
@@ -128,11 +132,7 @@ pub fn render_folder_picker_options<V: NewChatHost>(
                 .children(folder_rows)
                 .children(no_env_row)
         }))
-        .child(
-            card(c.surface, 14.0, 6.0, true, c)
-                .w_full()
-                .child(browse_row),
-        )
+        .children(browse_row.map(|row| card(c.surface, 14.0, 6.0, true, c).w_full().child(row)))
 }
 
 pub fn render_new_chat_welcome<V: NewChatHost>(
