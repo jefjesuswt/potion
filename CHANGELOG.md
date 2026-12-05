@@ -9,6 +9,11 @@ Todos los cambios que notan los usuarios de Potion. Formato [Keep a Changelog](h
 
 ## [Unreleased]
 
+### Changed
+- **Icono nuevo (0048).** El slime menta con sombrero de bruja sigue igual, pero ahora es plano en vez de peluche 3D. Hay dos versiones: fondo blanco y fondo negro.
+  - Android usa el fondo blanco con el tema claro y el negro con el oscuro.
+  - El escritorio y el paquete de la release usan el blanco. El manual cambia de uno a otro con su tema.
+
 ### Added
 - **Debates con objetivo en Android (0047).**
   - Al abrir un debate: tipo de objetivo, pregunta, de 2 a 5 opciones al elegir, carpeta obligatoria para decisiones y tarjetas, y moderador si no hay coordinador. «Start» no se activa hasta que el formulario esté completo.

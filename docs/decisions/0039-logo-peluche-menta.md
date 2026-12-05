@@ -1,6 +1,6 @@
 # 0039 · Logo nuevo: slime de peluche menta en 3D
 
-**Estado:** aceptada · 2026-11-26 · sustituye a [0038](0038-logo-slime-bruja.md)
+**Estado:** sustituida por [0048](0048-icono-plano.md) · 2026-12-05 · sustituía a [0038](0038-logo-slime-bruja.md)
 
 ## Contexto
 
