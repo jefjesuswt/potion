@@ -1,5 +1,5 @@
 {
-  "protocolVersion": "0.35.0",
+  "protocolVersion": "0.36.0",
   "messages": {
     "welcome": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -9,6 +9,9 @@
           "type": "string"
         },
         "potionVersion": {
+          "type": "string"
+        },
+        "potionCommit": {
           "type": "string"
         },
         "lastSeq": {
@@ -2353,6 +2356,9 @@
             ]
           },
           "version": {
+            "type": "string"
+          },
+          "commit": {
             "type": "string"
           },
           "runtimes": {

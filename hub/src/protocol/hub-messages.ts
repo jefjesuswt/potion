@@ -103,6 +103,8 @@ export const HubMessages = {
     hubVersion: z.string(),
     /** Versión de Potion (VERSION), la que se muestra al usuario. */
     potionVersion: z.string().optional(),
+    /** Commit del que salió el hub ("dev" si corre desde el código). */
+    potionCommit: z.string().optional(),
     lastSeq: z.number(),
     quota: Quota.nullable(),
   }),

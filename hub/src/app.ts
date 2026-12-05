@@ -51,6 +51,9 @@ import { SessionRepository } from "./store/session-repository.ts";
 import { runStartupMaintenance } from "./store/startup-maintenance.ts";
 import { BackgroundTasks } from "./tasks/background-tasks.ts";
 import { SessionConnectorRegistry } from "./sessions/session-connectors.ts";
+import { RestartCoordinator } from "./deploy/restart-coordinator.ts";
+import { BUILD } from "./deploy/build-info.ts";
+import { hubBinaryRoute } from "./deploy/hub-binary.ts";
 import { CrewTracker } from "./crew/crew-tracker.ts";
 import { bunPty } from "./terminal/pty.ts";
 import { TerminalService } from "./terminal/terminal-service.ts";
@@ -200,6 +203,7 @@ export function createHub(o: HubOptions) {
   const mainNodes = nodeConfig ? undefined : createMainNodeStack({ db, bus, sessionsRepo, events, personas, timings: o.nodes });
 
   const requestShutdown = shutdownTrigger(() => (o.onShutdown ? o.onShutdown() : close()));
+  const restart = new RestartCoordinator({ bus, states: () => sessionQueries.list().map((s) => s.state), restart: () => void (o.onRestart ? o.onRestart() : close()) });
 
   const baseRouter = createHubRouter({
     chatsDir,
@@ -207,12 +211,13 @@ export function createHub(o: HubOptions) {
     board, evidenceLinks, review, gates, arena, debates, terminals, backgroundTasks, evals, routines, connectors, crew,
     reflector, plans, browser, bus, hubOrigin, searchService: search.service, requestShutdown,
     folders, github: o.github, pairingUrl, pairingPins, nodes: mainNodes?.handlersDeps,
+    deploy: { restart, nodes: mainNodes?.channel, node: nodeConfig ? { main: nodeConfig.main, token: nodeConfig.token } : undefined },
   });
   router = mainNodes ? mainNodes.wrapRouter(baseRouter) : baseRouter;
 
   const presence = new Presence();
   const routes: HttpRoute[] = [evidenceLinks.route(), pairRoute(pairingPins), ...browser.routes];
-  if (mainNodes) routes.push(mainNodes.pairRoute);
+  if (mainNodes) routes.push(mainNodes.pairRoute, hubBinaryRoute((t) => mainNodes.handlersDeps.repo.authenticate(t)));
   if (o.push) routes.push(attachPush(o.push, bus, permissions, presence, personas, sessionsRepo));
 
   const server = startWsServer(
@@ -237,6 +242,7 @@ export function createHub(o: HubOptions) {
         token: nodeConfig.token,
         name: nodeConfig.name,
         version: POTION_VERSION,
+        commit: BUILD.commit,
         runtimes: () => [...runtimes.names()],
         dispatch: (type, payload) => baseRouter.dispatch(type, payload, HUMAN_CONTEXT),
         bus,

@@ -1,6 +1,7 @@
 import type { Server, ServerWebSocket } from "bun";
 import { ClientEnvelope, ClientMessages, PROTOCOL_VERSION, type ErrorCode } from "../protocol/index.ts";
 import { version as POTION_VERSION } from "../../package.json";
+import { BUILD } from "../deploy/build-info.ts";
 import type { HubBus } from "../hub-events.ts";
 import type { NodeChannel } from "../nodes/node-channel.ts";
 import type { PermissionBroker } from "../permissions/permission-broker.ts";
@@ -107,7 +108,7 @@ function hello(deps: WsServerDeps, ws: ServerWebSocket<ConnData>, data: ClientCo
   clearTimeout(data.helloTimer);
   data.authed = true;
   deps.presence.set(ws, true);
-  ws.send(envelope("welcome", { hubVersion: PROTOCOL_VERSION, potionVersion: POTION_VERSION, lastSeq: deps.events.lastSeq(), quota: deps.quota.current() }));
+  ws.send(envelope("welcome", { hubVersion: PROTOCOL_VERSION, potionVersion: POTION_VERSION, potionCommit: BUILD.commit, lastSeq: deps.events.lastSeq(), quota: deps.quota.current() }));
   // Replay de lo que la app se perdió, y luego los permisos que siguen pendientes.
   for (const e of deps.events.after(p.data.lastSeq ?? deps.events.lastSeq(), REPLAY_LIMIT)) {
     ws.send(envelope("session.event", { seq: e.seq, sessionId: e.sessionId, ts: e.ts, event: e.event }));

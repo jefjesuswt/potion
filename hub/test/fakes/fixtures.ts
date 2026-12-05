@@ -45,6 +45,7 @@ export async function startTestHub(
     browser?: ReturnType<typeof fakeBrowser>;
     search?: HubOptions["search"];
     onShutdown?: HubOptions["onShutdown"];
+    onRestart?: HubOptions["onRestart"];
     host?: string;
     node?: HubOptions["node"];
     nodeTimings?: HubOptions["nodeTimings"];
@@ -78,6 +79,7 @@ export async function startTestHub(
     browser,
     search: opts.search,
     onShutdown: opts.onShutdown,
+    onRestart: opts.onRestart,
     node: opts.node,
     nodeTimings: opts.nodeTimings,
     nodes: opts.nodes,

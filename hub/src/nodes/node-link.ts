@@ -31,6 +31,7 @@ export const NODE_ALLOWED_CALLS: ReadonlySet<string> = new Set([
   "permission.respond",
   "questions.list",
   "questions.answer",
+  "hub.selfUpdate",
 ]);
 
 export type NodeLinkDeps = {
@@ -39,6 +40,8 @@ export type NodeLinkDeps = {
   token: string;
   name: string;
   version: string;
+  /** Commit del binario del nodo (0050). */
+  commit?: string;
   runtimes: () => string[];
   dispatch: (type: string, payload: unknown) => Promise<unknown>;
   bus: HubBus;
@@ -120,6 +123,7 @@ export class NodeLink {
           token: this.d.token,
           name: this.d.name,
           version: this.d.version,
+          commit: this.d.commit,
           runtimes: this.d.runtimes(),
         },
       });

@@ -99,4 +99,6 @@ export type HubOptions = {
   nodes?: NodeChannelTimings;
   /** Cierre limpio invocado por `hub.shutdown` (en producción, el mismo camino que SIGTERM). */
   onShutdown?: () => void | Promise<void>;
+  /** `hub.restart` (0050): cierra y sale con 75 para que systemd lo levante. Sin esto, solo se cierra. */
+  onRestart?: () => void | Promise<void>;
 };
