@@ -14,6 +14,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.potion.ui.theme.Potion
 import dev.potion.ui.theme.PotionShapes
@@ -53,6 +55,7 @@ fun SegmentChip(
         modifier.clip(PotionShapes.pill).background(bg)
             .then(if (border != null) Modifier.border(1.dp, border, PotionShapes.pill) else Modifier)
             .clickable(role = role, onClickLabel = onClickLabel, onClick = onClick)
+            .semantics { this.selected = selected }
             .padding(
                 start = if (leading != null) 6.dp else 14.dp, end = if (trailing != null) 6.dp else 14.dp,
                 top = if (leading != null) 5.dp else 7.dp, bottom = if (leading != null) 5.dp else 7.dp,

@@ -10,6 +10,10 @@ Todos los cambios que notan los usuarios de Potion. Formato [Keep a Changelog](h
 ## [Unreleased]
 
 ### Added
+- **Permisos de una persona sin escribir reglas.** En el editor de personas, «Tools» sustituye a los campos «Allowed tools» y «Denied tools».
+  - Las reglas habituales (leer, editar, ejecutar comandos, mirar git, commits, push, push forzado, `rm -rf`, web) se eligen con Allow / Ask / Deny.
+  - Las demás se ven como fichas que se quitan con una ✕, y se añaden con un campo y «Allow» o «Deny».
+  - Escritorio y Android, con el mismo catálogo (`protocol/examples/tool-rules.json`).
 - **Actualizar Potion desde la app (0050).** En Ajustes → Hub, la fila «Version» muestra la versión y el commit del hub y cuántos cambios nuevos hay en `main`.
   - «Update» lanza `scripts/deploy.ts` en la máquina del hub principal, fuera del hub (`systemd-run --user`). La fila sigue el paso en curso («Updating… · gates») y al acabar muestra «Updated to …», con los nodos, o el error. Si falla, el hub sigue con la versión de antes.
   - Hub: peticiones `deploy.status`, `deploy.check` (con `git fetch`) y `deploy.start`.

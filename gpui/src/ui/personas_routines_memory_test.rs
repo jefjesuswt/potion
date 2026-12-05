@@ -354,3 +354,36 @@ fn routines_view_renders_weekday_name_and_relative_next_run(cx: &mut TestAppCont
     })
     .unwrap();
 }
+
+/// docs/features/permisos-persona.md, states 1, 2, 4 and 5: no rules to type.
+#[gpui_kit::test]
+fn persona_tools_are_buttons_and_chips(cx: &mut TestAppContext) {
+    let (w, view) = open_p4(cx, Mode::Personas, |app| {
+        let mut p = sample_profile(false);
+        p.tools = PersonaTools {
+            allow: ["Read", "Grep", "Glob", "mcp__potion__board_get"].map(String::from).to_vec(),
+            deny: ["Bash(git push *)", "Bash(rm -rf *)"].map(String::from).to_vec(),
+        };
+        app.persona_editor.editing = Some(p);
+    });
+    let tools = |view: &gpui_kit::Entity<PagesHarness>, cx: &mut TestAppContext| view.read_with(cx, |v, _| v.app.persona_editor.editing.as_ref().unwrap().tools.clone());
+
+    cx.update_window(w, |_, win, cx| {
+        let t = texts(win, cx);
+        assert!(t.iter().any(|s| s == "✓ mcp__potion__board_get"), "{t:?}");
+        for id in ["tool_rule_read", "tool_rule_rm_rf", "tool_custom_input", "tool_custom_remove_0"] {
+            assert!(win.try_find(id).is_some(), "missing {id}");
+        }
+        win.click("tool_rule_rm_rf_ask", cx);
+    }).unwrap();
+    assert!(!tools(&view, cx).deny.contains(&"Bash(rm -rf *)".to_string()));
+
+    // Add one of its own, then remove the old one.
+    view.update(cx, |v, cx| v.on_change_persona(crate::ui::persona_change::PersonaChange::AddToolRule("Bash(npm test)".into(), false), cx));
+    assert!(tools(&view, cx).allow.contains(&"Bash(npm test)".to_string()));
+    cx.update_window(w, |_, win, cx| {
+        win.render_frame(cx);
+        win.click("tool_custom_remove_0", cx);
+    }).unwrap();
+    assert!(!tools(&view, cx).allow.contains(&"mcp__potion__board_get".to_string()));
+}

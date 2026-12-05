@@ -94,6 +94,11 @@ pub const ENTRIES: &[(&str, &str)] = &[
     ("{} new changes on main ({})", "{} cambios nuevos en main ({})"),
     ("1 new change on main ({})", "1 cambio nuevo en main ({})"),
     ("Update", "Actualizar"),
+    // Persona permissions (docs/features/permisos-persona.md)
+    ("Tools", "Herramientas"),
+    ("Ask", "Preguntar"),
+    ("Other rules", "Otras reglas"),
+    ("Add a rule, e.g. Bash(npm test)", "Añade una regla, p. ej. Bash(npm test)"),
     ("Not checked yet", "Sin comprobar todavía"),
     ("Updating… · {}", "Actualizando… · {}"),
     ("Updated to {}", "Actualizado a {}"),
