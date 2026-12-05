@@ -71,6 +71,7 @@ fn updates_sessions_permissions_quota_debates_and_notices() {
         decision_reason: None,
         default_to_no: false,
         can_remember: true,
+        impact: None,
         created_at: 1,
     }));
     assert_eq!(state.permissions.len(), 1);

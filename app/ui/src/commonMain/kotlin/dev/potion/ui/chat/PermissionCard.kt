@@ -18,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
@@ -100,6 +101,7 @@ fun PermissionCard(
             style = MaterialTheme.typography.bodyMedium.copy(fontFamily = monoFamily()),
             modifier = Modifier.fillMaxWidth().background(c.bg, PotionShapes.sm).padding(horizontal = 12.dp, vertical = 10.dp),
         )
+        request.impact?.let { Text(it, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium, color = c.warn, modifier = Modifier.testTag("perm_impact")) }
         request.decisionReason?.let { Text("Reason: $it", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium) }
         request.blockedPath?.let { Text("Path: $it", style = MaterialTheme.typography.bodySmall) }
     }

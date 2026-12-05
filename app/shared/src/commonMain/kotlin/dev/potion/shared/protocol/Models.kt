@@ -162,6 +162,8 @@ data class PermissionRequest(
     val decisionReason: String? = null,
     val defaultToNo: Boolean = false,
     val canRemember: Boolean,
+    /** Blast radius: qué se perdería si se permite (docs/features/blast-radius.md). */
+    val impact: String? = null,
     val createdAt: Long,
 )
 
