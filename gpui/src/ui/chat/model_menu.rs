@@ -1,3 +1,4 @@
+use crate::i18n::tr;
 use super::environment_chip::{render_environment_chip, should_use_compact_env, EnvironmentLabel};
 use super::model_labels::{
     build_model_rows, effort_label, mode_label, model_label, runtime_modes, ModelMenuRow,
@@ -6,7 +7,7 @@ use super::model_labels::{
 use crate::protocol::models::{EffortLevel, SessionSettings};
 use crate::protocol::persona::{ModelOption, CLAUDE};
 use crate::theme::theme_colors;
-use crate::ui::kit::{popover_card, PopoverState};
+use crate::ui::kit::{popover_card, text_tooltip, PopoverState};
 use gpui_kit::base::TestSupportExt;
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::{
@@ -89,7 +90,7 @@ pub fn render_composer_footer<V: ModelMenuHost>(
         .flex()
         .items_center()
         .gap(px(6.0))
-        .child(
+        .child(div().id("model_effort_tip_anchor").tooltip(text_tooltip("model_effort_tip", tr("Model and effort"), c)).child(
             Button::new("model_effort_btn")
                 .ghost()
                 .label(chip_label)
@@ -104,7 +105,7 @@ pub fn render_composer_footer<V: ModelMenuHost>(
                         }
                     }
                 })),
-        )
+        ))
         .child(
             Button::new("permission_mode_btn")
                 .ghost()

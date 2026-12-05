@@ -134,7 +134,7 @@ impl EnvironmentHost for ShellView {
                 let _ = this.update(cx, |v, cx| {
                     v.state.apply_hub_message(crate::protocol::HubMessage::Notice {
                         level: NoticeLevel::Info,
-                        message: format!("Added to Backlog: «{}»", card.title),
+                        message: crate::i18n::fill(crate::i18n::tr("Added to Backlog: «{}»"), &[&card.title]),
                     });
                     cx.notify();
                 });

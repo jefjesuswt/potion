@@ -21,7 +21,7 @@ Una sección «Local services» con dos filas, cada una con su estado como pasti
 - **SearXNG.** Muestra la URL.
   - Botones «Start», «Stop» y «Restart». Los ejecuta el hub con `podman start/stop/restart searxng`, mediante la petición `search.control { action: "start" | "stop" | "restart" }`.
   - El estado viene de `search.status`, que devuelve `{ url, state: "running" | "stopped" | "not_installed", autostart }`.
-  - El móvil ve el estado y también puede usar estos botones, porque los ejecuta el hub.
+  - El móvil ve el estado y también puede usar estos botones, porque los ejecuta el hub (Android: `app/ui/.../settings/SearchServiceRow.kt`, test `SearchServiceRowTest`).
 
 ## Emparejar un dispositivo (GPUI)
 - **Distribución.** El QR va a la izquierda. A su derecha, en columna:

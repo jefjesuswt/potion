@@ -4,7 +4,7 @@ use crate::protocol::models::{SessionState, SessionSummary};
 use crate::protocol::persona::PersonaSummary;
 use crate::state::panel_state::RightPanelTab;
 use crate::theme::theme_colors;
-use crate::ui::kit::{icon_button, pill, IconFill, PillSize, Tone};
+use crate::ui::kit::{icon_button, pill, text_tooltip, IconFill, PillSize, Tone};
 use crate::ui::mascot::{animated_mascot_for, MascotState};
 use crate::ui::sessions::loose::runtime_badge;
 use crate::ui::sidebar_state::{session_label, session_state_label};
@@ -101,7 +101,10 @@ pub fn render_chat_header<V: ChatHeaderHost>(
     }))
         .children(session.filter(|s| s.state.is_live()).map(|s| {
             let sid = s.id.clone();
-            icon_button("stop_session", "stop", 32.0, IconFill::Ghost, false, c).on_click(cx.listener(move |v, _, _, cx| v.on_stop_session(sid.clone(), cx)))
+            div()
+                .id("stop_session_tip_anchor")
+                .tooltip(text_tooltip("stop_session_tip", tr("Stop session"), c))
+                .child(icon_button("stop_session", "stop", 32.0, IconFill::Ghost, false, c).on_click(cx.listener(move |v, _, _, cx| v.on_stop_session(sid.clone(), cx))))
         }))
         .child(panel_btn("open_agent_btn", "panel", RightPanelTab::Agent, cx))
         .child(panel_btn("open_browser_btn", "monitor", RightPanelTab::Browser, cx))

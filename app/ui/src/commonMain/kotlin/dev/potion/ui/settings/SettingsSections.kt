@@ -34,6 +34,7 @@ data class HubInfo(
     val connection: ConnectionState,
     val onSwitchHub: () -> Unit = {},
     val onPairDevice: (() -> Unit)? = null,
+    val search: SearchServiceAccess? = null,
 )
 
 /**
@@ -205,6 +206,7 @@ private fun HubSection(hub: HubInfo) {
                 }
             }
         }
+        hub.search?.let { SearchServiceRow(it, connected) }
         SettingRow("Pair another device", "QR code, WebSocket URL & 6-digit PIN") {
             SecondaryPill("Share QR", onClick = { hub.onPairDevice?.invoke() }, enabled = connected && hub.onPairDevice != null)
         }
