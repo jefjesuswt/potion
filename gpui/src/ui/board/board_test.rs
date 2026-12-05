@@ -698,6 +698,7 @@ fn step_activity_tooltips_and_card_needs_you_cover_all_contract_states() {
         decision_reason: None,
         default_to_no: false,
         can_remember: true,
+        impact: None,
         created_at: 1,
     }];
     assert_eq!(card_needs_you(&in_prog, &[], &perm, &empty_q), Some(CardNeedsYou::Permission));

@@ -52,6 +52,7 @@ import { runStartupMaintenance } from "./store/startup-maintenance.ts";
 import { BackgroundTasks } from "./tasks/background-tasks.ts";
 import { SessionConnectorRegistry } from "./sessions/session-connectors.ts";
 import { RestartCoordinator } from "./deploy/restart-coordinator.ts";
+import { blastRadius } from "./permissions/blast-radius.ts";
 import { DeployLauncher } from "./deploy/deploy-launcher.ts";
 import { BUILD } from "./deploy/build-info.ts";
 import { hubBinaryRoute } from "./deploy/hub-binary.ts";
@@ -126,7 +127,9 @@ export function createHub(o: HubOptions) {
   const personas = new PersonaRepository(o.personasDir, undefined, () => runtimes.names());
   runStartupMaintenance({ sessions: sessionsRepo, permissions: permissionsRepo, personas, now: now() });
   const models = new ModelCatalog();
-  const permissions = new PermissionBroker(permissionsRepo, bus);
+  // shortcut: mide en el bucle del hub (máx. ~3 s por comando, solo si es destructivo); asíncrono si molesta.
+  const permissions = new PermissionBroker(permissionsRepo, bus, Date.now, (sid, ask) =>
+    ask.toolName === "Bash" ? blastRadius(String((ask.input as { command?: unknown }).command ?? ""), sessionQueries.projectDir(sid)) : undefined);
   // SessionStatus y SessionService se crean después: el broker los usa por cierre.
   let sessions: SessionService | undefined;
   let status: SessionStatus | undefined;

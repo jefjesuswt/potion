@@ -4,6 +4,7 @@ import {
   query,
   tool,
   type CanUseTool,
+  type HookCallback,
   type Options,
   type PermissionUpdate,
   type SDKUserMessage,
@@ -20,6 +21,7 @@ import { SdkEventMapper } from "./sdk-event-mapper.ts";
 import { ASK_USER_QUESTION, askDraft, askUpdatedInput } from "./ask-user-question.ts";
 import { TaskEventMapper } from "./task-event-mapper.ts";
 import { CrewEventMapper } from "./crew-event-mapper.ts";
+import { destructiveParts } from "../../permissions/blast-radius.ts";
 
 type TaskOutputReader = { getTaskOutput(taskId: string): Promise<{ output: string; truncated: boolean }> };
 
@@ -185,8 +187,16 @@ export function buildClaudeOptions(spec: RuntimeStartSpec, opts: ClaudeRuntimeOp
     resume: spec.resumeId,
     forkSession: spec.fork ? true : undefined,
     canUseTool,
+    // Un comando que borra o descarta trabajo pasa siempre por la tarjeta, aunque el rol tenga Bash permitido (blast radius).
+    hooks: { PreToolUse: [{ matcher: "Bash", hooks: [askIfDestructive] }] },
   };
 }
+
+const askIfDestructive: HookCallback = async (input) => {
+  const i = input as { cwd?: string; tool_input?: { command?: unknown } };
+  if (!destructiveParts(String(i.tool_input?.command ?? ""), i.cwd ?? ".").length) return { continue: true };
+  return { hookSpecificOutput: { hookEventName: "PreToolUse", permissionDecision: "ask", permissionDecisionReason: "Destructive command: Potion shows what it would lose first." } };
+};
 
 /** Expone las HubTool como servidor MCP en proceso. Siempre cargadas: no se esconden tras la búsqueda de herramientas. */
 function hubMcpServer(tools: HubTool[]) {
