@@ -70,6 +70,14 @@ impl LocalServicesHost for SettingsView {
         cx.emit(SettingsEvent::RestartHub);
     }
 
+    fn on_check_update(&mut self, cx: &mut Context<Self>) {
+        cx.emit(SettingsEvent::CheckUpdate);
+    }
+
+    fn on_start_update(&mut self, cx: &mut Context<Self>) {
+        cx.emit(SettingsEvent::StartUpdate);
+    }
+
     fn on_control_search(&mut self, action: SearchControlAction, cx: &mut Context<Self>) {
         cx.emit(SettingsEvent::Search(action));
     }

@@ -5,6 +5,7 @@ import dev.potion.shared.client.HubClient
 import dev.potion.shared.client.HubEndpoint
 import dev.potion.shared.client.SeqStore
 import dev.potion.shared.data.ArtifactRepository
+import dev.potion.shared.data.DeployRepository
 import dev.potion.shared.data.SearchServiceRepository
 import dev.potion.shared.data.NodeRepository
 import dev.potion.shared.data.BoardRepository
@@ -96,6 +97,7 @@ class PotionGraph(
     val tasks = TaskRepository(hub, scope)
     val pairing = PairingRepository(hub, pairingHttp)
     val search = SearchServiceRepository(hub)
+    val deploy = DeployRepository(hub)
     val nodes = NodeRepository(hub, scope)
     val crew = CrewRepository(hub, scope)
     val evidence = EvidenceRepository(hub, files) { endpoint.value?.url }

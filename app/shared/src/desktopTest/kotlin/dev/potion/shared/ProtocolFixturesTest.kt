@@ -194,4 +194,13 @@ class ProtocolFixturesTest {
         val event = dev.potion.shared.protocol.HubMessageCodec.decode("""{"type":"session.crew","ts":1,"payload":${File(dir, "session-crew.json").readText()}}""")
         assertEquals(crew, (event as dev.potion.shared.protocol.HubMessage.SessionCrew).crew)
     }
+
+    /** Autodespliegue (0050): Ajustes → Hub → «Version». */
+    @Test fun despliegue() {
+        val info = read("deploy-status.json", dev.potion.shared.protocol.DeployInfo.serializer())
+        assertEquals("0.2.0" to "77edd7f", info.version to info.commit)
+        assertEquals(3 to "a1b2c3d", info.behind to info.latest)
+        assertEquals(dev.potion.shared.protocol.DeployState.Done, info.status?.state)
+        assertEquals(listOf("laptop" to "updated"), info.status?.nodes?.map { it.name to it.result })
+    }
 }

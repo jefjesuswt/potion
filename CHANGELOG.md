@@ -10,6 +10,9 @@ Todos los cambios que notan los usuarios de Potion. Formato [Keep a Changelog](h
 ## [Unreleased]
 
 ### Added
+- **Actualizar Potion desde la app (0050).** En Ajustes → Hub, la fila «Version» muestra la versión y el commit del hub y cuántos cambios nuevos hay en `main`.
+  - «Update» lanza `scripts/deploy.ts` en la máquina del hub principal, fuera del hub (`systemd-run --user`). La fila sigue el paso en curso («Updating… · gates») y al acabar muestra «Updated to …», con los nodos, o el error. Si falla, el hub sigue con la versión de antes.
+  - Hub: peticiones `deploy.status`, `deploy.check` (con `git fetch`) y `deploy.start`.
 - **Autodespliegue (0050).**
   - `bun scripts/deploy.ts`, desde el clon de despliegue de la máquina del hub principal, hace todo seguido:
     1. pone `main` al día;

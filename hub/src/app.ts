@@ -52,6 +52,7 @@ import { runStartupMaintenance } from "./store/startup-maintenance.ts";
 import { BackgroundTasks } from "./tasks/background-tasks.ts";
 import { SessionConnectorRegistry } from "./sessions/session-connectors.ts";
 import { RestartCoordinator } from "./deploy/restart-coordinator.ts";
+import { DeployLauncher } from "./deploy/deploy-launcher.ts";
 import { BUILD } from "./deploy/build-info.ts";
 import { hubBinaryRoute } from "./deploy/hub-binary.ts";
 import { CrewTracker } from "./crew/crew-tracker.ts";
@@ -211,7 +212,7 @@ export function createHub(o: HubOptions) {
     board, evidenceLinks, review, gates, arena, debates, terminals, backgroundTasks, evals, routines, connectors, crew,
     reflector, plans, browser, bus, hubOrigin, searchService: search.service, requestShutdown,
     folders, github: o.github, pairingUrl, pairingPins, nodes: mainNodes?.handlersDeps,
-    deploy: { restart, nodes: mainNodes?.channel, node: nodeConfig ? { main: nodeConfig.main, token: nodeConfig.token } : undefined },
+    deploy: { restart, launcher: new DeployLauncher({ home }), nodes: mainNodes?.channel, node: nodeConfig ? { main: nodeConfig.main, token: nodeConfig.token } : undefined },
   });
   router = mainNodes ? mainNodes.wrapRouter(baseRouter) : baseRouter;
 

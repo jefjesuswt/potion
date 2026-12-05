@@ -80,6 +80,9 @@ impl ShellView {
                         view.state.services.hub_op = None;
                         view.state.services.error = None;
                         view.refresh_on_connect(cx);
+                        if view.state.services.deploy.is_some() {
+                            view.refresh_deploy(false, cx); // back after an update: show the new commit
+                        }
                     } else {
                         view.state.services.search = None;
                         view.state.services.search_busy = false;

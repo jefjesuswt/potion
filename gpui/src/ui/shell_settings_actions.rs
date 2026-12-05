@@ -65,6 +65,7 @@ impl ShellView {
             SettingsEvent::SelectSection(section) => {
                 if *section == SettingsSection::Hub {
                     self.refresh_search_status(cx);
+                    self.refresh_deploy(true, cx);
                 }
             }
             SettingsEvent::EditPersona(persona_id) => {
@@ -75,6 +76,8 @@ impl ShellView {
                 self.state.dark_mode = crate::theme::pref::current().is_dark(cx.window_appearance());
             }
             SettingsEvent::Language => {}
+            SettingsEvent::CheckUpdate => self.refresh_deploy(true, cx),
+            SettingsEvent::StartUpdate => self.start_update(cx),
             SettingsEvent::PersonaSaved(summary) => {
                 if let Some(p) = std::rc::Rc::make_mut(&mut self.state.personas).iter_mut().find(|p| p.id == summary.id) {
                     *p = summary.clone();
