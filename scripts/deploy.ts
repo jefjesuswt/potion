@@ -108,20 +108,48 @@ async function hubCall<T>(type: string, payload: unknown): Promise<T> {
   }
 }
 
-const runningCommit = async (): Promise<string | undefined> =>
-  (await hubCall<{ potionCommit?: string } | undefined>("hello", {}).catch(() => undefined))?.potionCommit;
+/** Si el hub responde y qué commit dice (un hub anterior a 0050 responde sin commit). */
+type Probe = { up: boolean; commit?: string };
+const probe = async (): Promise<Probe> =>
+  hubCall<{ potionCommit?: string }>("hello", {}).then((w) => ({ up: true, commit: w?.potionCommit }), () => ({ up: false }));
+const runningCommit = async (): Promise<string | undefined> => (await probe()).commit;
 
-/** Pide el reinicio al quedar libre y espera a que vuelva con `commit` (como mucho 40 min). */
-async function restartHub(commit: string): Promise<void> {
+/** Cuándo dar por vuelto el hub. Despliegue: con el commit nuevo. Rollback: responde tras haberse caído. */
+export function backCheck(rollback: boolean, commit: string | undefined): (p: Probe) => boolean {
+  let wentDown = false;
+  return (p) => {
+    if (!p.up) wentDown = true;
+    return rollback ? wentDown && p.up : p.up && p.commit === commit;
+  };
+}
+
+type NodeRow = { id: string; online: boolean };
+
+/** Ids de los nodos en línea ahora (vacío si el hub no responde o no es el principal). */
+const onlineNodes = async (): Promise<string[]> =>
+  ((await hubCall<NodeRow[]>("nodes.list", {}).catch(() => [])) ?? []).filter((n) => n.online).map((n) => n.id);
+
+/** Tras reiniciar el principal, los nodos tardan en reconectar (1, 2, 4, 8, 16 s): espera a que vuelvan (máx. 60 s). */
+export async function waitForNodes(expected: string[], online: () => Promise<string[]>, timeoutMs = 60_000, stepMs = 2000): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const now = new Set(await online());
+    if (expected.every((id) => now.has(id))) return;
+    await Bun.sleep(stepMs);
+  }
+}
+
+/** Pide el reinicio al quedar libre y espera a que `done` diga que ha vuelto (como mucho 40 min). */
+async function restartHub(done: (p: Probe) => boolean): Promise<void> {
   const asked = await hubCall<{ busySessions: number }>("hub.restart", { whenIdle: true }).catch(() => null);
   if (!asked) run(["systemctl", "--user", "restart", "potion-hub"]);
   else if (asked.busySessions) console.log(`Waiting for ${asked.busySessions} running session(s) before restarting…`);
   const deadline = Date.now() + 40 * 60_000;
   while (Date.now() < deadline) {
     await Bun.sleep(3000);
-    if ((await runningCommit()) === commit) return;
+    if (done(await probe())) return;
   }
-  throw new Error(`The hub did not come back with ${commit} in 40 min.`);
+  throw new Error("The hub did not come back with the new version in 40 min.");
 }
 
 export async function deploy(o: DeployOptions, repo = resolve(import.meta.dir, "..")): Promise<DeployStatus> {
@@ -137,8 +165,8 @@ export async function deploy(o: DeployOptions, repo = resolve(import.meta.dir, "
     const gpuiBin = join(o.bin, "potion-gpui");
     if (o.rollback) {
       step("rollback");
+      // No se ejecuta el binario viejo para saber su commit: uno anterior a 0050 no conoce --version y arrancaría un hub.
       for (const b of [hubBin, gpuiBin]) if (existsSync(`${b}.prev`)) copyFileSync(`${b}.prev`, b);
-      status.commit = run([hubBin, "--version"]).match(/\((\w+)\)/)?.[1];
     } else {
       step("update");
       if (run(["git", "status", "--porcelain"], repo)) throw new Error(`${repo} has uncommitted changes: deploy from a clean clone.`);
@@ -169,10 +197,14 @@ export async function deploy(o: DeployOptions, repo = resolve(import.meta.dir, "
         swap(`${gpuiBin}.new`, gpuiBin);
       }
     }
-    if (o.restart && status.commit) {
+    if (o.restart) {
+      const nodesBefore = o.nodes ? await onlineNodes() : [];
       step("restart");
-      await restartHub(status.commit);
+      // Rollback: vale cualquier hub que no sea el de antes; despliegue: el del commit nuevo.
+      await restartHub(backCheck(o.rollback, status.commit));
+      if (o.rollback) status.commit = (await runningCommit()) ?? "pre-0050";
       if (o.nodes) {
+        await waitForNodes(nodesBefore, onlineNodes);
         step("nodes");
         const nodes = await hubCall<{ name: string; result: string; error?: string }[]>("nodes.update", {}).catch(() => []);
         status.nodes = nodes.map(({ name, result, error }) => ({ name, result, ...(error ? { error } : {}) }));
