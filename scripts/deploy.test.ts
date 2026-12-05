@@ -28,6 +28,12 @@ describe("deploy: esperas tras el reinicio", () => {
     expect(rollback({ up: true })).toBe(true); // un hub anterior a 0050 vuelve sin commit
   });
 
+  test("rollback tras systemctl restart: la caída ya pasó, y el primer hub que responde vale", () => {
+    const rollback = backCheck(true, undefined);
+    rollback({ up: false }); // lo marca restartHub al usar systemctl
+    expect(rollback({ up: true, commit: "old" })).toBe(true);
+  });
+
   test("los nodos que estaban en línea vuelven antes de actualizarlos; si no, se sigue al cumplir el plazo", async () => {
     const seen: string[][] = [[], ["laptop"], ["laptop", "mini"]];
     let calls = 0;

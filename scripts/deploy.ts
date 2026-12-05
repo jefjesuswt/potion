@@ -142,8 +142,11 @@ export async function waitForNodes(expected: string[], online: () => Promise<str
 /** Pide el reinicio al quedar libre y espera a que `done` diga que ha vuelto (como mucho 40 min). */
 async function restartHub(done: (p: Probe) => boolean): Promise<void> {
   const asked = await hubCall<{ busySessions: number }>("hub.restart", { whenIdle: true }).catch(() => null);
-  if (!asked) run(["systemctl", "--user", "restart", "potion-hub"]);
-  else if (asked.busySessions) console.log(`Waiting for ${asked.busySessions} running session(s) before restarting…`);
+  if (!asked) {
+    run(["systemctl", "--user", "restart", "potion-hub"]);
+    // systemctl espera a que el hub vuelva: la caída ya pasó, aunque ninguna sonda la vea.
+    done({ up: false });
+  } else if (asked.busySessions) console.log(`Waiting for ${asked.busySessions} running session(s) before restarting…`);
   const deadline = Date.now() + 40 * 60_000;
   while (Date.now() < deadline) {
     await Bun.sleep(3000);
