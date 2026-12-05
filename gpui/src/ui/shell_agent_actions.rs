@@ -1,7 +1,9 @@
-//! ShellView side of the Agent tab's "Outputs" and "Connectors" (docs/features/panel-agente.md):
+//! ShellView side of the Agent tab's "Outputs", "Connectors" and crew (docs/features/panel-agente.md,
+//! plan-y-subagentes.md):
 //! loads them when a session opens and opens an output in the artifact viewer.
 use crate::protocol::browser::{Artifact, BrowserProjectPayload};
 use crate::protocol::connectors::McpConnector;
+use crate::protocol::crew::SessionCrew;
 use crate::protocol::requests::SessionIdPayload;
 use crate::ui::artifacts::ArtifactsHost;
 use crate::ui::panel::agent::AgentHost;
@@ -25,6 +27,12 @@ impl ShellView {
             if let Ok(list) = client.call::<_, Vec<McpConnector>>("session.connectors", &payload).await {
                 let _ = this.update(cx, |v, cx| {
                     v.state.panel.connectors.insert(session_id, list);
+                    cx.notify();
+                });
+            }
+            if let Ok(crew) = client.call::<_, SessionCrew>("session.crew", &payload).await {
+                let _ = this.update(cx, |v, cx| {
+                    v.state.panel.crew.insert(crew.session_id.clone(), crew);
                     cx.notify();
                 });
             }

@@ -4,6 +4,8 @@ import type { ClientMessageType } from "../protocol/index.ts";
 import type { HubTool, HubToolCall } from "../runtime/agent-runtime.ts";
 import type { QuestionBroker } from "../questions/question-broker.ts";
 import { clarifyTool } from "../questions/clarify-tool.ts";
+import type { CrewTracker } from "../crew/crew-tracker.ts";
+import { crewTools } from "../crew/crew-tools.ts";
 import type { SessionQueries } from "../sessions/session-queries.ts";
 import { DomainError } from "../shared/domain-error.ts";
 import type { SearxngClient } from "../search/searxng-client.ts";
@@ -26,6 +28,8 @@ export type HubToolsetDeps = {
   worktrees: WorktreeManager;
   questions: Pick<QuestionBroker, "ask">;
   search: Pick<SearxngClient, "search">;
+  /** Plan y subagentes (`progress`, `step`): sin él, esas herramientas no existen. */
+  crew?: CrewTracker;
   newId?: () => string;
 };
 
@@ -74,6 +78,7 @@ export class HubToolset {
     const newId = this.d.newId ?? (() => crypto.randomUUID());
     return [
       clarifyTool(this.d.questions),
+      ...(this.d.crew ? crewTools(this.d.crew) : []),
       ...sessionTools({ dispatch: this.d.dispatch, queries: this.d.queries, worktrees: this.d.worktrees, newId }),
       ...boardTools(this.d.dispatch),
       ...memoryTools(this.d.dispatch),

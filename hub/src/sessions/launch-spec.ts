@@ -7,6 +7,7 @@ import type { RoleRepository } from "../roles/role-repository.ts";
 import type { RuntimeCapabilities, RuntimeStartSpec } from "../runtime/agent-runtime.ts";
 import type { SessionRecord } from "../store/session-repository.ts";
 import { UNIVERSAL_HUB_TOOLS } from "../questions/clarify-tool.ts";
+import { CREW_TOOLS } from "../crew/crew-tools.ts";
 
 export type ResumeOptions = { resumeId?: string; fork?: boolean };
 
@@ -41,7 +42,7 @@ export class LaunchSpecBuilder {
     const role = this.roles.get(persona.role);
     // Un runtime sin herramientas del hub no las recibe ni se le prometen en el prompt.
     const hubTools = caps.hubTools
-      ? this.tools.forSession({ sessionId: record.id, personaId: persona.id, projectDir: record.projectDir }, [...role.hubTools, ...UNIVERSAL_HUB_TOOLS])
+      ? this.tools.forSession({ sessionId: record.id, personaId: persona.id, projectDir: record.projectDir }, [...role.hubTools, ...UNIVERSAL_HUB_TOOLS, ...CREW_TOOLS])
       : [];
     const browser = caps.hubTools && role.hubTools.includes(BROWSER_TOOL) ? (this.browser?.(record.projectDir) ?? null) : null;
     const prompt = composePersonaPrompt(persona, role, hubTools.map((t) => t.name), this.user.read());

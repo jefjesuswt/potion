@@ -35,6 +35,8 @@ pub struct AgentOverview<'a> {
     pub outputs: Vec<&'a Artifact>,
     /// MCP servers of the session's last start (empty until it starts).
     pub connectors: &'a [McpConnector],
+    /// The session's plan and subagents (docs/features/plan-y-subagentes.md).
+    pub crew: Option<&'a crate::protocol::crew::SessionCrew>,
 }
 
 /// What the tab asks of its view beyond the panel: open one of the session's outputs.
@@ -99,6 +101,7 @@ pub fn render_agent_panel<V: PanelHost>(o: &AgentOverview, dark: bool, cx: &mut 
                 .cursor_pointer()
                 .on_click(cx.listener(|v, _, _, cx| v.on_select_panel_tab(RightPanelTab::Terminal, cx))),
         ))
+        .children(super::agent_crew::crew_sections(o.crew, o.models, dark, c, |title| section(title, c)))
         .child(section(tr("Outputs"), c).children(output_rows(&o.outputs, c, cx)))
         .child(section(tr("Connectors"), c).children(connector_rows(o.connectors, c)))
         .into_any_element()

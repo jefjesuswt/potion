@@ -1,0 +1,34 @@
+{
+  "sessionId": "ses_kai_dark",
+  "plan": {
+    "title": "Dark mode",
+    "phase": "delegate",
+    "total": 5,
+    "done": 2,
+    "finished": false,
+    "tasks": [
+      { "title": "Map the screens", "after": [] },
+      { "title": "Theme tokens", "after": [1] },
+      { "title": "Light/dark toggle", "after": [2] },
+      { "title": "Theme tests", "after": [2] },
+      { "title": "Review", "after": [3, 4] }
+    ],
+    "updatedAt": 1796500000000
+  },
+  "agents": [
+    {
+      "id": "t3", "toolUseId": "toolu_map", "type": "general-purpose", "description": "Map the screens", "status": "done",
+      "model": "claude-haiku-5-5", "depth": 1, "contextTokens": 31000, "tokens": 41200, "toolUses": 14, "durationMs": 95000,
+      "summary": "Found 6 screens with hard-coded colours.", "startedAt": 1796499800000, "endedAt": 1796499895000
+    },
+    {
+      "id": "t1", "toolUseId": "toolu_tests", "type": "general-purpose", "description": "Write theme tests", "status": "running",
+      "model": "claude-sonnet-5-5", "depth": 1, "contextTokens": 68000, "tokens": 52000, "toolUses": 9, "durationMs": 61000,
+      "lastTool": "Edit", "stepDone": 2, "stepTotal": 5, "stepNote": "Light/dark toggle", "startedAt": 1796499930000
+    },
+    {
+      "id": "t2", "toolUseId": "toolu_review", "type": "code-reviewer", "description": "Review tokens", "status": "running",
+      "depth": 1, "contextTokens": 0, "tokens": 0, "toolUses": 0, "durationMs": 0, "startedAt": 1796499990000
+    }
+  ]
+}

@@ -63,6 +63,8 @@ sealed interface HubMessage {
     @Serializable data class BrowserFrame(val projectDir: String, val targetId: String, val data: String, val width: Double, val height: Double) : HubMessage
     /** Salió una versión nueva de un artefacto. */
     data class ArtifactChanged(val artifact: Artifact) : HubMessage
+    /** Cambió el plan o algún subagente de una sesión (`session.crew`): la lista entera. */
+    data class SessionCrew(val crew: dev.potion.shared.protocol.SessionCrew) : HubMessage
     /** Un tipo que esta versión de la app no conoce: se ignora. */
     data class Unknown(val type: String) : HubMessage
 }
@@ -96,6 +98,7 @@ object HubMessageCodec {
             "browser.changed" -> HubMessage.BrowserChanged(json.decodeFromJsonElement(p))
             "browser.frame" -> json.decodeFromJsonElement<HubMessage.BrowserFrame>(p)
             "artifact.changed" -> HubMessage.ArtifactChanged(json.decodeFromJsonElement(p))
+            "session.crew" -> HubMessage.SessionCrew(json.decodeFromJsonElement(p))
             else -> HubMessage.Unknown(raw.type)
         }
     }

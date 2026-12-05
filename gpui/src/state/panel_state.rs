@@ -22,6 +22,8 @@ pub struct PanelState {
     pub changes: Option<WorkspaceChanges>,
     /// MCP servers of each session, from `session.connectors` (the Agent tab's "Connectors").
     pub connectors: std::collections::HashMap<String, Vec<crate::protocol::connectors::McpConnector>>,
+    /// Plan and subagents of each session, from `session.crew` (band above the composer, Agent tab).
+    pub crew: std::collections::HashMap<String, crate::protocol::crew::SessionCrew>,
     pub selected_diff_path: Option<String>,
     pub diff_text: Option<String>,
     pub folders: Option<FolderListing>,
@@ -62,6 +64,7 @@ impl Default for PanelState {
             tab: RightPanelTab::Closed,
             changes: None,
             connectors: Default::default(),
+            crew: Default::default(),
             selected_diff_path: None,
             diff_text: None,
             folders: None,

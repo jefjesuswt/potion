@@ -48,6 +48,8 @@ import dev.potion.ui.sessions.machineOf
 import dev.potion.ui.sessions.offlineComposerText
 import dev.potion.shared.protocol.NodeSummary
 import dev.potion.ui.theme.Potion
+import dev.potion.ui.crew.CrewBandHost
+import dev.potion.ui.crew.rememberSessionCrew
 
 @Composable
 fun ChatScreen(
@@ -133,6 +135,8 @@ fun ChatScreen(
         val runtime = session.effectiveRuntime ?: persona?.runtime ?: CLAUDE
         val agentRef = persona?.name ?: if (session.isLoose) runtimeDisplayName(session.effectiveRuntime) else "the agent"
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            val crew = rememberSessionCrew(deps.crew, session.id, connected)
+            CrewBandHost(crew, PersonaLooks.of(persona), Modifier.widthIn(max = 720.dp).padding(bottom = 8.dp))
             Composer(
                 agentName = agentName,
                 busy = session.state.isBusy,

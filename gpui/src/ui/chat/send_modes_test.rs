@@ -156,6 +156,7 @@ impl Render for ChatHarness {
             None,
             &[],
             None,
+            None,
             QuestionCards::default(),
             super::new_chat::NewChatDraft::default(),
             None,

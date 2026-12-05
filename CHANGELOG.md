@@ -10,6 +10,11 @@ Todos los cambios que notan los usuarios de Potion. Formato [Keep a Changelog](h
 ## [Unreleased]
 
 ### Added
+- **Plan y subagentes (0049, basado en savvy-progress).**
+  - Una barra encima del compositor muestra el plan del agente (título, fase y tareas hechas de las planeadas) y cuántos subagentes hay. Al pulsarla se abre el detalle.
+  - El detalle lista cada subagente con su mascota, su tipo, sus pasos («2/5 · nota»), modelo, contexto y, al acabar, tiempo y tokens.
+  - En el escritorio, el detalle son las secciones «Progress» y «Subagents» de la pestaña Agent; en Android, una hoja.
+  - Hub: sigue los subagentes de las sesiones de Claude con los mensajes del Agent SDK. Añade las herramientas `progress` (solo el agente principal) y `step` (solo subagentes), y la petición y el aviso `session.crew` (protocolo 0.35.0).
 - **Modo lúdico, fase 1: reacciones (0043).**
   - Al guardar MEMORY.md, USER.md o una persona, al aprobar o rechazar un aprendizaje o una compactación y al aprobar un plan, la mascota de la persona responde con un aviso breve en la esquina. También responde cuando una tarjeta pasa a verificada, cuando los gates salen en verde o en rojo y cuando una rutina termina bien.
   - Ajustes → General → «Playful mode»:

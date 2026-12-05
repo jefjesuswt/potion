@@ -14,6 +14,7 @@ import type { PermissionBroker } from "../permissions/permission-broker.ts";
 import type { SessionService } from "../sessions/session-service.ts";
 import type { SessionQueries } from "../sessions/session-queries.ts";
 import type { SessionConnectorRegistry } from "../sessions/session-connectors.ts";
+import type { CrewTracker } from "../crew/crew-tracker.ts";
 import type { FolderBrowser } from "../workspace/folder-browser.ts";
 import type { FileSearch } from "../workspace/file-search.ts";
 import type { GithubRepos } from "../workspace/github-repos.ts";
@@ -79,6 +80,11 @@ export const changesHandlers = (queries: SessionQueries, git: GitChanges, chatsD
     return { ...git.changes(dir), chat: dir === chatsDir || dir.startsWith(`${chatsDir}/`) };
   },
   "session.diff": ({ sessionId, path }) => ({ path, diff: git.diff(queries.projectDir(sessionId), path) }),
+});
+
+/** Plan y subagentes de cada sesión (docs/features/plan-y-subagentes.md). */
+export const crewHandlers = (crew: Pick<CrewTracker, "get">): HandlerMap => ({
+  "session.crew": ({ sessionId }) => crew.get(sessionId),
 });
 
 /** MCP de cada sesión en su último arranque (panel Agent → Connectors). */

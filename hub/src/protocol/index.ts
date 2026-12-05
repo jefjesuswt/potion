@@ -8,7 +8,7 @@ export * from "./client-responses.ts";
 
 export * from "./debate.ts";
 
-export const PROTOCOL_VERSION = "0.34.0";
+export const PROTOCOL_VERSION = "0.35.0";
 export * from "./session-settings.ts";
 export * from "./persona-config.ts";
 export * from "./terminal.ts";
@@ -22,3 +22,4 @@ export * from "./search.ts";
 export * from "./loose.ts";
 export * from "./nodes.ts";
 export * from "./connectors.ts";
+export * from "./crew.ts";

@@ -78,6 +78,15 @@ pub fn tr(en: &'static str) -> &'static str {
     }
 }
 
+/// Like [`tr`], for a word that one screen translates differently: the es tables may hold `"<ctx>|<en>"`
+/// (e.g. `"crew|Close"` → «Cierre», while the button `"Close"` stays «Cerrar»). Falls back to [`tr`].
+pub fn tr_in(ctx: &'static str, en: &'static str) -> &'static str {
+    match lang() {
+        Lang::En => en,
+        Lang::Es => es::lookup(&format!("{ctx}|{en}")).or_else(|| es::lookup(en)).unwrap_or(en),
+    }
+}
+
 /// Fills each `{}` in a translated template with the next argument, in order.
 pub fn fill(template: &str, args: &[&str]) -> String {
     let mut out = String::with_capacity(template.len());

@@ -2,6 +2,7 @@ pub mod board;
 mod hub_payloads;
 pub mod browser;
 pub mod connectors;
+pub mod crew;
 pub mod board_requests;
 pub mod debate;
 pub mod eval;
@@ -118,6 +119,7 @@ pub enum HubMessage {
     BrowserFrame(browser::BrowserFrame),
     ArtifactChanged(browser::Artifact),
     SessionConnectors(connectors::SessionConnectors),
+    SessionCrew(crew::SessionCrew),
     Unknown(String),
 }
 
@@ -210,6 +212,7 @@ pub fn decode_hub_message(text: &str) -> Result<HubMessage, serde_json::Error> {
         "browser.frame" => Ok(HubMessage::BrowserFrame(serde_json::from_value(p)?)),
         "artifact.changed" => Ok(HubMessage::ArtifactChanged(serde_json::from_value(p)?)),
         "session.connectors" => Ok(HubMessage::SessionConnectors(serde_json::from_value(p)?)),
+        "session.crew" => Ok(HubMessage::SessionCrew(serde_json::from_value(p)?)),
         other => Ok(HubMessage::Unknown(other.to_string())),
     }
 }

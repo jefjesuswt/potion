@@ -19,6 +19,7 @@ const HUB_MCP = "potion";
 import { SdkEventMapper } from "./sdk-event-mapper.ts";
 import { ASK_USER_QUESTION, askDraft, askUpdatedInput } from "./ask-user-question.ts";
 import { TaskEventMapper } from "./task-event-mapper.ts";
+import { CrewEventMapper } from "./crew-event-mapper.ts";
 
 type TaskOutputReader = { getTaskOutput(taskId: string): Promise<{ output: string; truncated: boolean }> };
 
@@ -51,6 +52,7 @@ export class ClaudeRuntime implements AgentRuntime {
     const input = new InputQueue<SDKUserMessage>();
     const mapper = new SdkEventMapper();
     const tasks = new TaskEventMapper();
+    const crew = new CrewEventMapper();
     const q = query({ prompt: input, options: this.buildOptions(spec, this.permissionBridge(cb)) });
     // El catálogo de modelos de la cuenta (con sus niveles de esfuerzo) para el selector de la app.
     if (cb.onModels) {
@@ -74,6 +76,7 @@ export class ClaudeRuntime implements AgentRuntime {
             },
             () => q.stopTask(task.taskId),
           );
+          for (const event of crew.map(message)) cb.onCrew?.(event);
           for (const item of mapper.map(message)) {
             if (item.type === "event") cb.onEvent(item.event);
             else if (item.type === "runtime_session_id") cb.onRuntimeSessionId(item.id);

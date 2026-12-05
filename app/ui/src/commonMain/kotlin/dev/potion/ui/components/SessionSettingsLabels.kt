@@ -25,8 +25,14 @@ fun modelLabel(model: String, models: List<ModelOption> = emptyList()): String =
         "sonnet" -> "Sonnet 5.5"
         "haiku" -> "Haiku 5.5"
         "fable" -> "Fable 5.2"
-        else -> model.substringAfter('/')
+        else -> fullModelLabel(model) ?: model.substringAfter('/')
     }
+
+private val fullModelId = Regex("""claude-(opus|sonnet|haiku|fable)-(\d+)-(\d+)""")
+
+/** «claude-sonnet-5-5» → «Sonnet 5.5» (los subagentes informan el id completo del modelo). */
+private fun fullModelLabel(model: String): String? = fullModelId.matchEntire(model.lowercase())?.destructured
+    ?.let { (family, major, minor) -> "${family.replaceFirstChar { it.uppercase() }} $major.$minor" }
 
 fun effortLabel(e: EffortLevel?): String = when (e) {
     null -> "Default"

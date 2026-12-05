@@ -6,6 +6,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import dev.potion.shared.data.BoardRepository
+import dev.potion.shared.data.CrewRepository
 import dev.potion.shared.data.EnvironmentRepository
 import dev.potion.shared.data.ModelRepository
 import dev.potion.shared.data.PermissionRepository
@@ -52,6 +53,8 @@ class ChatDeps(
     val environments: EnvironmentRepository,
     val questions: QuestionRepository,
     val workspace: WorkspaceRepository? = null,
+    /** Plan y subagentes de la sesión (la barra encima del compositor). */
+    val crew: CrewRepository? = null,
 )
 
 /** Lo que pinta el chat de una sesión, ya filtrado para ella. */
