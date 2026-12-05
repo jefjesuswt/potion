@@ -10,6 +10,9 @@ Todos los cambios que notan los usuarios de Potion. Formato [Keep a Changelog](h
 ## [Unreleased]
 
 ### Added
+- **Cambiar permisos de una persona por chat.** Pídeselo al coordinador («quítale a Kai el `rm -rf`») y te sale en el chat una tarjeta de confirmación con el cambio («Delete folders (rm -rf): deny → ask»). Solo se aplica si la aceptas.
+  - Ningún agente puede cambiar sus propios permisos.
+  - `persona_save` ya no permite a un agente tocar herramientas ni el modo de permisos sin esa tarjeta.
 - **Permisos de una persona sin escribir reglas.** En el editor de personas, «Tools» sustituye a los campos «Allowed tools» y «Denied tools».
   - Las reglas habituales (leer, editar, ejecutar comandos, mirar git, commits, push, push forzado, `rm -rf`, web) se eligen con Allow / Ask / Deny.
   - Las demás se ven como fichas que se quitan con una ✕, y se añaden con un campo y «Allow» o «Deny».

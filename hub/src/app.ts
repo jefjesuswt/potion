@@ -154,6 +154,7 @@ export function createHub(o: HubOptions) {
     questions,
     search: search.client,
     crew,
+    permissions,
   });
   loadExtraRuntimeModels(models, o.extraRuntimes);
 
