@@ -253,3 +253,14 @@ fn encodes_critical_requests_and_decodes_hub_envelopes() {
     let applied_saved: DebateOutcomeApplied = serde_json::from_str(r#"{"saved":true}"#).unwrap();
     assert_eq!(applied_saved, DebateOutcomeApplied::Saved { saved: true });
 }
+
+#[test]
+fn decodes_the_session_connectors_event() {
+    let payload: serde_json::Value = read_example("session-connectors.json");
+    let text = serde_json::json!({ "type": "session.connectors", "ts": 1, "payload": payload }).to_string();
+    let HubMessage::SessionConnectors(s) = decode_hub_message(&text).unwrap() else { panic!("not session.connectors") };
+    assert_eq!(s.session_id, "ses_kai_readme");
+    assert_eq!(s.connectors.len(), 5);
+    assert_eq!(s.connectors[3].status, "needs-auth");
+    assert_eq!(s.connectors[0].source.as_deref(), Some("sdk"));
+}

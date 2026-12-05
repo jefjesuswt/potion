@@ -21,7 +21,7 @@ use crate::theme::theme_colors;
 use gpui_kit::{div, Context, IntoElement, ParentElement, Styled};
 
 pub trait PanelHost:
-    changes::ChangesHost + environment::EnvironmentHost + terminal::TerminalHost + PlanCardHost + browser::BrowserHost
+    changes::ChangesHost + environment::EnvironmentHost + terminal::TerminalHost + PlanCardHost + browser::BrowserHost + agent::AgentHost
 {
     fn on_select_panel_tab(&mut self, tab: RightPanelTab, cx: &mut Context<Self>);
 }

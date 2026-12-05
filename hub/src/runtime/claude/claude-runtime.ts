@@ -77,6 +77,7 @@ export class ClaudeRuntime implements AgentRuntime {
           for (const item of mapper.map(message)) {
             if (item.type === "event") cb.onEvent(item.event);
             else if (item.type === "runtime_session_id") cb.onRuntimeSessionId(item.id);
+            else if (item.type === "connectors") cb.onConnectors?.(item.connectors);
             else cb.onQuota(item.quota);
           }
         }

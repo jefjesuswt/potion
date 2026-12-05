@@ -1,0 +1,10 @@
+{
+  "sessionId": "ses_kai_readme",
+  "connectors": [
+    { "name": "potion", "status": "connected", "source": "sdk" },
+    { "name": "potion-browser", "status": "connected", "source": "sdk" },
+    { "name": "github", "status": "connected", "source": "user" },
+    { "name": "linear", "status": "needs-auth", "source": "plugin" },
+    { "name": "postgres", "status": "failed", "source": "project" }
+  ]
+}

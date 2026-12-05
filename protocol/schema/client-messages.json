@@ -1,5 +1,5 @@
 {
-  "protocolVersion": "0.33.0",
+  "protocolVersion": "0.34.0",
   "messages": {
     "hello": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -2527,6 +2527,18 @@
       },
       "required": [
         "nodeId"
+      ]
+    },
+    "session.connectors": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "sessionId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "sessionId"
       ]
     }
   }

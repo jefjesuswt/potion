@@ -196,6 +196,8 @@ impl Render for ShellView {
                             && t.status == crate::protocol::terminal::TaskStatus::Running
                     })
                     .count(),
+                outputs: session.map_or_else(Vec::new, |s| self.state.artifacts.outputs_of(&s.id)),
+                connectors: session.and_then(|s| self.state.panel.connectors.get(&s.id)).map_or(&[], |v| v.as_slice()),
             };
             content = content.child(
                 resizable_panel()

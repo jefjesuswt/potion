@@ -1,6 +1,9 @@
 //! "Agent" tab of the right panel: what the session's agent is doing, where, with how much context,
-//! its plan, its changes and its tasks (docs/features/panel-agente.md). The plan opens here too.
+//! its plan, its changes, its tasks, what it published and its MCP servers (docs/features/panel-agente.md).
+//! The plan opens here too.
 use super::PanelHost;
+use crate::protocol::browser::Artifact;
+use crate::protocol::connectors::McpConnector;
 use crate::i18n::{fill, tr};
 use crate::protocol::models::{SessionState, SessionSummary};
 use crate::protocol::persona::{ModelOption, PersonaSummary};
@@ -13,6 +16,7 @@ use crate::ui::icons::icon;
 use crate::ui::kit::{card, empty_hint, pill, progress, PillSize, Tone};
 use crate::ui::plan::status::status_pill;
 use crate::ui::sidebar_state::session_state_label;
+use gpui_kit::base::TestSupportExt;
 use gpui_kit::component::label::Label;
 use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::{div, px, AnyElement, Context, Div, FontWeight, InteractiveElement, IntoElement, ParentElement, SharedString, StatefulInteractiveElement, Styled};
@@ -27,6 +31,15 @@ pub struct AgentOverview<'a> {
     pub plan: Option<&'a PlanReview>,
     pub changes: Option<&'a WorkspaceChanges>,
     pub running_tasks: usize,
+    /// Artifacts this session published, newest first.
+    pub outputs: Vec<&'a Artifact>,
+    /// MCP servers of the session's last start (empty until it starts).
+    pub connectors: &'a [McpConnector],
+}
+
+/// What the tab asks of its view beyond the panel: open one of the session's outputs.
+pub trait AgentHost: Sized + 'static {
+    fn on_open_output(&mut self, project_dir: String, name: String, cx: &mut Context<Self>);
 }
 
 pub fn render_agent_panel<V: PanelHost>(o: &AgentOverview, dark: bool, cx: &mut Context<V>) -> AnyElement {
@@ -86,7 +99,67 @@ pub fn render_agent_panel<V: PanelHost>(o: &AgentOverview, dark: bool, cx: &mut 
                 .cursor_pointer()
                 .on_click(cx.listener(|v, _, _, cx| v.on_select_panel_tab(RightPanelTab::Terminal, cx))),
         ))
+        .child(section(tr("Outputs"), c).children(output_rows(&o.outputs, c, cx)))
+        .child(section(tr("Connectors"), c).children(connector_rows(o.connectors, c)))
         .into_any_element()
+}
+
+/// One row per published artifact (title and latest version); a click opens it in the viewer.
+fn output_rows<V: PanelHost>(outputs: &[&Artifact], c: PotionColors, cx: &mut Context<V>) -> Vec<AnyElement> {
+    if outputs.is_empty() {
+        return vec![row("image", tr("No outputs yet").into(), None, c).id("agent_outputs_empty").test_support().into_any_element()];
+    }
+    outputs
+        .iter()
+        .map(|a| {
+            let (dir, name) = (a.project_dir.clone(), a.name.clone());
+            let version = Label::new(SharedString::from(format!("v{}", a.latest))).text_color(c.muted).into_any_element();
+            row("image", a.title.clone().into(), Some(version), c)
+                .id(SharedString::from(format!("agent_output_{}", a.name)))
+                .cursor_pointer()
+                .hover(move |d| d.text_color(c.info))
+                .on_click(cx.listener(move |v, _, _, cx| v.on_open_output(dir.clone(), name.clone(), cx)))
+                .test_support()
+                .into_any_element()
+        })
+        .collect()
+}
+
+/// One row per MCP server, with its state as a pill.
+fn connector_rows(connectors: &[McpConnector], c: PotionColors) -> Vec<AnyElement> {
+    if connectors.is_empty() {
+        return vec![row("plug", tr("Listed when the session starts").into(), None, c).id("agent_connectors_empty").test_support().into_any_element()];
+    }
+    connectors
+        .iter()
+        .map(|m| {
+            let (label, tone) = connector_status(&m.status);
+            row("plug", connector_label(&m.name).into(), Some(pill(label, tone, PillSize::Small, c).into_any_element()), c)
+                .id(SharedString::from(format!("agent_connector_{}", m.name)))
+                .test_support()
+                .into_any_element()
+        })
+        .collect()
+}
+
+/// A plugin's server goes by its own name: `plugin:slack:slack` → `slack`.
+pub fn connector_label(name: &str) -> String {
+    match name.strip_prefix("plugin:") {
+        Some(rest) => rest.rsplit(':').next().unwrap_or(rest).to_string(),
+        None => name.to_string(),
+    }
+}
+
+/// The runtime's status word as a label and a tone; unknown words go as they came.
+pub fn connector_status(status: &str) -> (SharedString, Tone) {
+    match status {
+        "connected" => (tr("Connected").into(), Tone::Ok),
+        "failed" => (tr("Failed").into(), Tone::Err),
+        "needs-auth" => (tr("Needs sign-in").into(), Tone::Warn),
+        "pending" => (tr("Connecting…").into(), Tone::Neutral),
+        "disabled" => (tr("Off").into(), Tone::Neutral),
+        other => (SharedString::from(other.to_string()), Tone::Neutral),
+    }
 }
 
 /// Section with a title and a divider above (like Claude Code's side panel).

@@ -63,10 +63,16 @@ describe("CapacityGuard", () => {
 describe("SdkEventMapper", () => {
   const mapper = () => new SdkEventMapper(() => 42);
 
-  test("init → id de sesión del runtime", () => {
+  test("init → id de sesión del runtime y sus MCP", () => {
     expect(mapper().map({ type: "system", subtype: "init", session_id: "abc" } as never)).toEqual([
       { type: "runtime_session_id", id: "abc" },
+      { type: "connectors", connectors: [] },
     ]);
+    const servers = [{ name: "potion", status: "connected", source: "sdk" }, { name: "github", status: "failed" }];
+    expect(mapper().map({ type: "system", subtype: "init", session_id: "abc", mcp_servers: servers } as never)[1]).toEqual({
+      type: "connectors",
+      connectors: [{ name: "potion", status: "connected", source: "sdk" }, { name: "github", status: "failed" }],
+    });
   });
 
   test("deltas de texto usan el id del mensaje en streaming", () => {

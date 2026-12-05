@@ -13,6 +13,7 @@ import type { HubPayload } from "../protocol/index.ts";
 import type { PermissionBroker } from "../permissions/permission-broker.ts";
 import type { SessionService } from "../sessions/session-service.ts";
 import type { SessionQueries } from "../sessions/session-queries.ts";
+import type { SessionConnectorRegistry } from "../sessions/session-connectors.ts";
 import type { FolderBrowser } from "../workspace/folder-browser.ts";
 import type { FileSearch } from "../workspace/file-search.ts";
 import type { GithubRepos } from "../workspace/github-repos.ts";
@@ -78,6 +79,11 @@ export const changesHandlers = (queries: SessionQueries, git: GitChanges, chatsD
     return { ...git.changes(dir), chat: dir === chatsDir || dir.startsWith(`${chatsDir}/`) };
   },
   "session.diff": ({ sessionId, path }) => ({ path, diff: git.diff(queries.projectDir(sessionId), path) }),
+});
+
+/** MCP de cada sesión en su último arranque (panel Agent → Connectors). */
+export const connectorHandlers = (connectors: Pick<SessionConnectorRegistry, "get">): HandlerMap => ({
+  "session.connectors": ({ sessionId }) => connectors.get(sessionId),
 });
 
 /** Modelos que se pueden elegir (catálogo de la cuenta, o el de reserva). */

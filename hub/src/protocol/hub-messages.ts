@@ -6,6 +6,7 @@ import { ErrorCode } from "./error-codes.ts";
 import { EffortLevel, PermissionMode, SessionSettings } from "./session-settings.ts";
 import { BackgroundTask } from "./terminal.ts";
 import { BrowserEvents } from "./browser.ts";
+import { ConnectorEvents } from "./connectors.ts";
 import { Routine } from "./routine.ts";
 import { MemoryProposal } from "./memory.ts";
 import { PlanReview } from "./plan.ts";
@@ -138,6 +139,7 @@ export const HubMessages = {
   "nodes.changed": z.array(NodeSummary),
   notice: z.object({ level: z.enum(["info", "warning", "error"]), message: z.string() }),
   ...BrowserEvents,
+  ...ConnectorEvents,
 } as const;
 
 export type HubMessageType = keyof typeof HubMessages;
