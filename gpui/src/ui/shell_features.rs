@@ -6,6 +6,8 @@ use crate::state::app_state::AppRoute;
 use crate::ui::board::view::{BoardContext, BoardEvent};
 use crate::ui::debates_view::{DebateContext, DebateEvent};
 use crate::ui::shell::ShellView;
+use crate::ui::playful::transitions::{card_reactions, routine_reaction};
+use crate::ui::playful::react;
 use crate::ui::sidebar::SidebarHost;
 use gpui_kit::{AnyElement, Context, IntoElement};
 
@@ -50,8 +52,20 @@ impl ShellView {
     /// Hub messages a feature entity owns the state for (the rest goes to `AppState`).
     pub(crate) fn fan_out_to_features(&mut self, msg: &HubMessage, cx: &mut Context<Self>) {
         match msg {
-            HubMessage::BoardChanged(card) => self.board.update(cx, |b, cx| b.apply_card(card.clone(), cx)),
-            HubMessage::RoutineChanged(routine) => self.routines.update(cx, |r, cx| r.apply_changed(routine.clone(), cx)),
+            HubMessage::BoardChanged(card) => {
+                let prev = self.board.read(cx).state.cards.iter().find(|c| c.id == card.id).cloned();
+                for (moment, persona_id) in card_reactions(prev.as_ref(), card) {
+                    react(moment, persona_id, cx);
+                }
+                self.board.update(cx, |b, cx| b.apply_card(card.clone(), cx));
+            }
+            HubMessage::RoutineChanged(routine) => {
+                let prev = self.routines.read(cx).state.list.iter().find(|r| r.id == routine.id).cloned();
+                if let Some((moment, persona_id)) = routine_reaction(prev.as_ref(), routine) {
+                    react(moment, persona_id, cx);
+                }
+                self.routines.update(cx, |r, cx| r.apply_changed(routine.clone(), cx));
+            }
             HubMessage::PlanChanged(plan) => self.plan.update(cx, |p, cx| p.apply_changed(plan.clone(), cx)),
             HubMessage::MemoryProposalChanged(p) => self.settings.update(cx, |s, cx| s.apply_proposal(p.clone(), cx)),
             HubMessage::RoutineDeleted { routine_id } => self.routines.update(cx, |r, cx| r.apply_deleted(routine_id, cx)),

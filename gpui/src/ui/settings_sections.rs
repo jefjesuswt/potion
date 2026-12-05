@@ -9,6 +9,9 @@ use crate::theme::PotionColors;
 use crate::ui::chat::model_labels::provider_label;
 use crate::ui::kit::{page_section, pill, pill_button, segment, setting_row, soon_tag, PillSize, PillVariant, SegmentLook, Tone};
 use crate::ui::mascot::persona_mascot;
+use crate::ui::playful::{mode as playful_mode, PlayfulMode};
+use gpui_kit::base::TestSupportExt;
+use gpui_kit::InteractiveElement;
 use crate::ui::settings::SettingsHost;
 use crate::ui::settings_knowledge::render_knowledge_section;
 use crate::ui::settings_pairing::pairing_section;
@@ -53,6 +56,12 @@ pub fn render_section<V: SettingsHost>(host: &V, state: &SettingsPage, section: 
             let language = choices("lang_choice", [("English", !es), ("Español", es)], |v: &mut V, ix, w, cx| {
                 v.on_set_language(if ix == 1 { Lang::Es } else { Lang::En }, w, cx)
             }, cx);
+            let playful_now = playful_mode::current();
+            let playful = choices("playful_choice", PlayfulMode::ALL.map(|m| (tr(m.label()), m == playful_now)), |_: &mut V, ix, _, cx| {
+                playful_mode::set(PlayfulMode::ALL[ix]);
+                cx.notify();
+            }, cx)
+            .map(|e| div().id("settings_playful_mode").child(e).test_support().into_any_element());
             let reduced = cx.reduce_motion() || crate::theme::pref::reduce_motion();
             let weak = cx.weak_entity();
             let reduce_motion = Some(
@@ -69,6 +78,7 @@ pub fn render_section<V: SettingsHost>(host: &V, state: &SettingsPage, section: 
                     setting_row(tr("Theme"), detail("Follow the system, or always light or dark"), theme, c),
                     setting_row(tr("Language"), detail("English, or Spanish as a translation"), language, c),
                     setting_row(tr("Reduce motion"), detail("Softer breathing, no bounces or idle gestures"), reduce_motion, c),
+                    setting_row(tr("Playful mode"), detail("How the mascots react when you save or approve"), playful, c),
                 ], c).into_any_element(),
                 page_section("Coming soon", None, vec![setting_row(tr("Keyboard shortcuts"), None, Some(soon_tag(c).into_any_element()), c)], c).into_any_element(),
             ]

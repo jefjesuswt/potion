@@ -169,6 +169,8 @@ pub enum MascotState {
     Thinking,
     Writing,
     Working(WorkKind),
+    /// A one-off reaction of the playful mode (not in `ALL`: it isn't a lasting state).
+    Reacting(super::reactions::MascotReaction),
 }
 
 impl MascotState {
@@ -206,6 +208,7 @@ impl MascotState {
             Self::Working(WorkKind::Reading) => "working:reading",
             Self::Working(WorkKind::Editing) => "working:editing",
             Self::Working(WorkKind::Running) => "working:running",
+            Self::Reacting(r) => r.tag(),
         }
     }
 
@@ -290,5 +293,6 @@ pub fn state_look(state: MascotState) -> StateLook {
         MascotState::Working(WorkKind::Running) => {
             look(EyeVariant::Open, EyePose { tx: 0.0, ty: 2.6, sx: 1.0, sy: 0.9 }, &[Bubbles])
         }
+        MascotState::Reacting(r) => super::reactions::look(r),
     }
 }

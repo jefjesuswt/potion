@@ -126,9 +126,10 @@ fun SettingChoices(
     selected: String,
     onSelect: ((String) -> Unit)? = null,
     tagPrefix: String? = null,
+    modifier: Modifier = Modifier,
 ) {
     val c = Potion.colors
-    Row(Modifier.background(c.surface3, PotionShapes.sm).padding(3.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+    Row(modifier.background(c.surface3, PotionShapes.sm).padding(3.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
         options.forEach { o ->
             val on = o == selected
             Text(

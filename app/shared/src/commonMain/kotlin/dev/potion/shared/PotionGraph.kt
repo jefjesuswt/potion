@@ -60,6 +60,7 @@ class PotionGraph(
     val scope: CoroutineScope = CoroutineScope(SupervisorJob()),
     private val themeStore: ThemeStore = InMemoryThemeStore(),
     private val reduceMotionStore: ReduceMotionStore = InMemoryReduceMotionStore(),
+    private val playfulModeStore: PlayfulModeStore = InMemoryPlayfulModeStore(),
 ) {
     private val _endpoint = MutableStateFlow(endpoints.load())
     val endpoint: StateFlow<HubEndpoint?> = _endpoint.asStateFlow()
@@ -69,6 +70,9 @@ class PotionGraph(
 
     private val _reduceMotion = MutableStateFlow(reduceMotionStore.load())
     val reduceMotion: StateFlow<Boolean> = _reduceMotion.asStateFlow()
+
+    private val _playfulMode = MutableStateFlow(playfulModeStore.load())
+    val playfulMode: StateFlow<PlayfulMode> = _playfulMode.asStateFlow()
 
     val hub = HubClient(socket, endpoint, seqStore, scope)
     val personas = PersonaRepository(hub, scope)
@@ -124,6 +128,11 @@ class PotionGraph(
     fun setReduceMotion(reduced: Boolean) {
         reduceMotionStore.save(reduced)
         _reduceMotion.value = reduced
+    }
+
+    fun setPlayfulMode(mode: PlayfulMode) {
+        playfulModeStore.save(mode)
+        _playfulMode.value = mode
     }
 
     fun close() = scope.cancel()

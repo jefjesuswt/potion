@@ -21,18 +21,21 @@ import dev.potion.ui.mascot.LocalMascotClock
 import dev.potion.ui.mascot.LocalMascotReducedMotion
 import dev.potion.ui.mascot.rememberMascotClock
 import dev.potion.ui.mascot.rememberSystemReducedMotion
+import dev.potion.ui.playful.LocalReactions
+import dev.potion.ui.playful.Reactions
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import kotlin.time.Clock
 
-/** Provee acciones, un solo reloj por ventana y «Reduce motion» (ajuste de la app o escala 0 del sistema). */
+/** Provee acciones, reacciones, un solo reloj por ventana y «Reduce motion» (ajuste de la app o escala 0 del sistema). */
 @Composable
-internal fun ProvideAppLocals(graph: PotionGraph, actions: ActionRunner, content: @Composable () -> Unit) {
+internal fun ProvideAppLocals(graph: PotionGraph, actions: ActionRunner, reactions: Reactions, content: @Composable () -> Unit) {
     val clock = rememberMascotClock()
     val appReduced by graph.reduceMotion.collectAsState()
     val systemReduced = rememberSystemReducedMotion()
     CompositionLocalProvider(
         LocalActions provides actions,
+        LocalReactions provides reactions,
         LocalMascotClock provides clock,
         LocalMascotReducedMotion provides (appReduced || systemReduced),
         content = content,

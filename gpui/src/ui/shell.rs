@@ -54,6 +54,8 @@ pub struct ShellView {
     _personas_sub: Subscription,
     _loose_sub: Subscription,
     _debates_sub: Subscription,
+    /// Redraws when a reaction of the playful mode appears or goes.
+    _reactions_sub: Subscription,
 }
 
 impl ShellView {
@@ -199,6 +201,10 @@ impl ShellView {
             _personas_sub: personas_sub,
             _loose_sub: loose_sub,
             _debates_sub: debates_sub,
+            _reactions_sub: {
+                cx.default_global::<crate::ui::playful::ReactionBus>();
+                cx.observe_global::<crate::ui::playful::ReactionBus>(|_, cx| cx.notify())
+            },
         };
         view.state.services.endpoint_url = view.client.current_endpoint().map(|e| e.url);
         view.state.dark_mode = crate::theme::pref::current().is_dark(window.appearance());

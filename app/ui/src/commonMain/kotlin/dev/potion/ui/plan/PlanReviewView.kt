@@ -48,13 +48,13 @@ class PlanActions(
     val requestChanges: () -> Unit,
 )
 
-/** Las órdenes de un plan sobre el repositorio; los errores van al snackbar. */
-fun PlanReviewRepository.actionsFor(planId: String, runner: ActionRunner) = PlanActions(
+/** Las órdenes de un plan sobre el repositorio; los errores van al snackbar. [onApproved], tras aprobarlo bien. */
+fun PlanReviewRepository.actionsFor(planId: String, runner: ActionRunner, onApproved: (PlanReview) -> Unit = {}) = PlanActions(
     loadVersion = { v -> version(planId, v).text },
     comment = { v, b, q, t -> runner.run { comment(planId, v, b, q, t) } },
     deleteComment = { id -> runner.run { deleteComment(planId, id) } },
     edit = { t -> runner.run { edit(planId, t) } },
-    approve = { runner.run { approve(planId) } },
+    approve = { runner.run { onApproved(approve(planId)) } },
     requestChanges = { runner.run { requestChanges(planId) } },
 )
 

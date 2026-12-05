@@ -31,6 +31,7 @@ fun main(args: Array<String>) {
         FileSeqStore(File(target.configDir, "last-seq")),
         themeStore = FileThemeStore(File(target.configDir, "theme")),
         reduceMotionStore = FileReduceMotionStore(File(target.configDir, "reduce-motion")),
+        playfulModeStore = FilePlayfulModeStore(File(target.configDir, "playful-mode")),
     )
     val uiScale = DesktopScale.detect()
 

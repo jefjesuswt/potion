@@ -87,7 +87,7 @@ impl PlanHost for PlanView {
 
     fn on_approve_plan(&mut self, cx: &mut Context<Self>) {
         let Some(plan_id) = self.open_plan_id() else { return };
-        self.apply_answer(self.api.approve(PlanIdPayload { plan_id }), cx);
+        self.apply_answer_reacting(self.api.approve(PlanIdPayload { plan_id }), Some(crate::ui::playful::Moment::PlanApproved), cx);
     }
 
     fn on_request_plan_changes(&mut self, cx: &mut Context<Self>) {

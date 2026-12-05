@@ -241,5 +241,9 @@ impl Render for ShellView {
             .text_color(c.fg)
             .child(split)
             .children(settings_overlay)
+            .children(crate::ui::playful::bus::current(cx).map(|r| {
+                let (persona, pick) = r.resolve(&self.state.personas);
+                crate::ui::kit::reaction_chip(r.generation, persona, &pick, self.state.dark_mode)
+            }))
     }
 }

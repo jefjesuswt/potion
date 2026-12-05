@@ -55,13 +55,25 @@ La frase de la tabla es la base. En `Full`, cada rol la dice con su voz. Hay una
 - **Verificador** (guardián): frases de comprobación. «Checked twice.»
 - **Revisor** (sabio): frases de criterio. «A wise call.»
 
-Las variantes viven en una tabla compartida de textos, `reactions` (en GPUI en `i18n/`, en Compose en su equivalente), para que los dos clientes digan lo mismo.
+Las frases (base, `Off` y una variante por clase) viven en **`protocol/examples/reactions.json`**, la fuente única: GPUI la incluye al compilar y Android comprueba en un test que su tabla coincide. La clase sale del rol de la persona (`coordinador`, `worker`, `verificador`, `revisor`); sin persona (USER.md) o con un rol desconocido se usa la frase base.
+
+### Cuándo salta cada momento
+- **Acciones del usuario** (guardar MEMORY.md, USER.md o una persona, aprobar o rechazar un aprendizaje, aprobar un plan): al llegar la respuesta correcta del hub. Si falla, no hay reacción (estado 5).
+  - Un aprendizaje con `replaces` no vacío es una **compactación**.
+  - Guardar MEMORY.md desde Conocimiento es «Guardar MEMORY.md», no «Guardar una persona».
+- **Cambios que avisa el hub**: solo en una transición vista en vivo. Si el cliente no conocía el estado anterior (primera carga), no reacciona.
+  - **Tarjeta verificada:** `board.changed` con `status: verified` cuando antes no lo estaba. La persona es la del último veredicto (`by` de tipo sesión); si no hay, Potion.
+  - **Gates:** `board.changed` cuyo `gateRun` completo (sin `only`) pasa a `passed` o `failed` desde `running` o desde otra corrida (`startedAt` distinto). La persona es la primera de `assignees`.
+  - **Rutina terminada bien:** `routine.changed` con `lastStatus: success` cuando antes no lo era, o con otro `lastRunAt`. La persona es la de la rutina.
+- Android aún no está traducido: usa las frases en inglés.
 
 ## Estados esperados
 De la fase 1. Cada fase añade los suyos aquí cuando se detalle.
 | # | Estado | Cómo llegar | Qué debe verse (test tag / texto) |
 |---|---|---|---|
 | 1 | Reacción Full | Modo `Full`, guardar MEMORY.md de Kai | `reaction_chip` con la mascota de Kai (`reaction_mascot`) haciendo `Nod` y la frase de su clase (`reaction_text`); desaparece a los 2,5 s |
+
+La acción de la mascota se lee en el test así: en Android, la descripción de estado de `reaction_mascot` (`Nod`, o `still` en `Subtle`); en GPUI, el valor de `mascot_activity` dentro de `reaction_mascot` (`reacting:nod`).
 | 2 | Reacción Subtle | Modo `Subtle`, mismo paso | `reaction_chip` con la mascota quieta y la frase base «Got it, I'll remember.» |
 | 3 | Reacción Off | Modo `Off`, mismo paso | `reaction_chip` sin mascota y con el texto «Saved» |
 | 4 | Varias seguidas | Aprobar dos aprendizajes en menos de 2,5 s | Un solo `reaction_chip`, con la última frase |
@@ -113,8 +125,9 @@ El hub ya lee cualquier `~/.potion/roles/<id>.yaml`, pero los clientes no lo sab
 ## Archivos (fase 1)
 - `app/ui/.../components/ReactionChip.kt` — el chip (sobre `PotionSnackbar`).
 - `app/ui/.../playful/` — modo lúdico, tabla de reacciones y voz por clase.
-- `gpui/src/ui/kit/reaction.rs` — el chip (sobre el toast).
-- `gpui/src/ui/playful/` — lo mismo en GPUI.
+- `gpui/src/ui/kit/reaction.rs` — el chip, en la esquina inferior derecha del shell.
+- `gpui/src/ui/playful/` — modo (`mode.rs`), elección de la frase (`mod.rs`, lee `reactions.json` al compilar), transiciones del hub (`transitions.rs`) y la reacción en pantalla (`bus.rs`, un `Global` que cualquier vista puede usar).
+- `gpui/src/ui/mascot/reactions.rs` — las 7 acciones (`Nod`, `Jump`, `Celebrate`, `Sigh`, `Bounce`, `ShakeHead`, `Spin`) hechas con las animaciones que ya tenía el motor; `mascot_activity` vale `reacting:<acción>`.
 - Textos: GPUI en `gpui/src/i18n/es/`.
 - Tests: elegir la frase (modo × momento × clase) como función pura en los dos clientes, más un test de vista por estado.
 

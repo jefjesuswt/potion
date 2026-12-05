@@ -26,6 +26,7 @@ fn main() {
     potion_gpui::i18n::load(&target.config_dir.join("lang"));
     potion_gpui::theme::pref::load(&target.config_dir.join("theme"));
     potion_gpui::theme::pref::load_reduce_motion(&target.config_dir.join("reduce-motion"));
+    potion_gpui::ui::playful::mode::load(&target.config_dir.join("playful-mode"));
     let endpoints = FileEndpointStore::new(target.config_dir.join("endpoint.json"));
 
     let is_explicit = target.explicit.is_some();

@@ -10,6 +10,7 @@ mod localized;
 mod page;
 mod pill;
 mod popover;
+mod reaction;
 mod row;
 mod states;
 mod tooltip;
@@ -23,6 +24,7 @@ pub use localized::{localize, localize_with, localized_input, localized_textarea
 pub use page::{page, page_column, page_header, page_scroll, page_section, section, section_label, setting_row, FORM_WIDTH, READING_WIDTH};
 pub use pill::{pill, soon_tag, PillSize, Tone};
 pub use popover::{dismissible, popover_card, PopoverState};
+pub use reaction::reaction_chip;
 pub use row::{list_row, row_text, Density};
 pub use states::{banner, empty_hint, empty_state, loading, progress};
 pub use tooltip::text_tooltip;

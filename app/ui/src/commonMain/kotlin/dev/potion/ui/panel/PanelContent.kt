@@ -44,6 +44,8 @@ import dev.potion.shared.protocol.SessionSummary
 import dev.potion.shared.transcript.Transcript
 import dev.potion.ui.board.createCard
 import dev.potion.ui.components.LocalActions
+import dev.potion.ui.playful.LocalReactions
+import dev.potion.ui.playful.ReactionMoment
 import dev.potion.ui.components.PotionIcons
 import dev.potion.ui.components.IconAction
 import dev.potion.ui.components.PotionSheet
@@ -86,7 +88,11 @@ fun PanelBody(view: PanelView, subject: PanelSubject, deps: PanelDeps, onOpenSes
             PanelView.Agent -> {
                 val plan = subject.plan
                 if (subject.planOpen && plan != null) {
-                    PlanReviewView(plan, remember(plan.id, actions) { deps.plans.actionsFor(plan.id, actions) }, onBack = { subject.onPlanOpen(false) })
+                    val reactions = LocalReactions.current
+                    val planActions = remember(plan.id, actions, reactions) {
+                        deps.plans.actionsFor(plan.id, actions) { reactions?.reactFor(ReactionMoment.PlanApproved, it.personaId) }
+                    }
+                    PlanReviewView(plan, planActions, onBack = { subject.onPlanOpen(false) })
                 } else {
                     AgentScreenView(subject.session, subject.children, subject.personas, deps.transcripts, plan = { PlanSummary(plan) { subject.onPlanOpen(true) } })
                 }

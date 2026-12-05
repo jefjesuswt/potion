@@ -65,6 +65,11 @@ pub const ENTRIES: &[(&str, &str)] = &[
     ("Needs sign-in", "Falta iniciar sesión"),
     ("Connecting…", "Conectando…"),
     ("Off", "Apagado"),
+    // Playful mode (docs/features/ludico.md); the reaction phrases come from protocol/examples/reactions.json
+    ("Playful mode", "Modo lúdico"),
+    ("How the mascots react when you save or approve", "Cómo reaccionan las mascotas al guardar o aprobar"),
+    ("Full", "Completo"),
+    ("Subtle", "Sutil"),
     ("Browser", "Navegador"),
     ("Artifacts", "Artefactos"),
     ("Opening browser…", "Abriendo el navegador…"),

@@ -10,17 +10,21 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import dev.potion.shared.PotionGraph
 import dev.potion.shared.client.ConnectionState
-import dev.potion.ui.components.PotionSnackbarHost
+import dev.potion.ui.components.PotionNoticesHost
 import dev.potion.ui.components.rememberActionRunner
 import dev.potion.ui.pairing.PairingScreen
+import dev.potion.ui.playful.Reactions
+import dev.potion.ui.playful.watchHubReactions
 import dev.potion.ui.theme.Potion
 import dev.potion.ui.theme.PotionTheme
 
@@ -31,10 +35,11 @@ fun PotionApp(graph: PotionGraph, defaultHubUrl: String = "ws://127.0.0.1:7317/w
     PotionTheme(theme) {
         val snackbar = remember { SnackbarHostState() }
         val actions = rememberActionRunner(snackbar)
+        val reactions = rememberReactions(graph)
         val connection by graph.hub.connection.collectAsState()
-        ProvideAppLocals(graph, actions) {
+        ProvideAppLocals(graph, actions, reactions) {
             Scaffold(
-                snackbarHost = { PotionSnackbarHost(snackbar) },
+                snackbarHost = { PotionNoticesHost(snackbar, reactions) },
                 containerColor = Potion.colors.bg,
                 // Cada pantalla aplica screenInsets para pintar detrás de las barras del sistema.
                 contentWindowInsets = WindowInsets(0),
@@ -53,6 +58,17 @@ fun PotionApp(graph: PotionGraph, defaultHubUrl: String = "ws://127.0.0.1:7317/w
             }
         }
     }
+}
+
+/** Las reacciones del modo lúdico, con las del tablero y las rutinas escuchando mientras vive la app. */
+@Composable
+private fun rememberReactions(graph: PotionGraph): Reactions {
+    val scope = rememberCoroutineScope()
+    val reactions = remember(graph, scope) {
+        Reactions(scope, mode = { graph.playfulMode.value }) { id -> graph.personas.personas.value.firstOrNull { it.id == id } }
+    }
+    LaunchedEffect(reactions) { watchHubReactions(graph.board.cards, graph.routines.routines, reactions) }
+    return reactions
 }
 
 /** El espacio de trabajo una vez emparejado: ancho (sidebar + área principal) o de móvil (portada + pantallas). */
