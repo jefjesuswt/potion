@@ -12,6 +12,8 @@ import type { SearxngClient } from "../search/searxng-client.ts";
 import type { WorktreeManager } from "../workspace/worktree-manager.ts";
 import { boardTools } from "./tools/board-tools.ts";
 import { memoryTools } from "./tools/memory-tools.ts";
+import { permissionTools } from "./tools/permission-tools.ts";
+import type { PermissionBroker } from "../permissions/permission-broker.ts";
 import { routineTools } from "./tools/routine-tools.ts";
 import { searchTools } from "./tools/search-tools.ts";
 import { sessionTools } from "./tools/session-tools.ts";
@@ -30,6 +32,8 @@ export type HubToolsetDeps = {
   search: Pick<SearxngClient, "search">;
   /** Plan y subagentes (`progress`, `step`): sin él, esas herramientas no existen. */
   crew?: CrewTracker;
+  /** La tarjeta de confirmación de `persona_permissions`. */
+  permissions?: Pick<PermissionBroker, "request">;
   newId?: () => string;
 };
 
@@ -82,6 +86,7 @@ export class HubToolset {
       ...sessionTools({ dispatch: this.d.dispatch, queries: this.d.queries, worktrees: this.d.worktrees, newId }),
       ...boardTools(this.d.dispatch),
       ...memoryTools(this.d.dispatch),
+      ...(this.d.permissions ? permissionTools(this.d.dispatch, this.d.permissions, newId) : []),
       ...routineTools(this.d.dispatch),
       ...searchTools(this.d.search),
     ];

@@ -75,15 +75,17 @@ describe("memoria, USER.md y personas desde el coordinador", () => {
     expect(t.runtime.last.spec.systemPromptAppend).toContain("Se llama Jeff. Trabaja de noche.");
   });
 
-  test("el coordinador crea una persona y edita la suya propia", async () => {
+  test("el coordinador crea una persona y edita la suya propia (sin tocar sus permisos)", async () => {
     const t = await team();
     await t.client.request("session.start", { personaId: "ada", projectDir: t.projectDir });
     const ada = t.runtime.last;
     const nueva = { id: "lia", name: "Lía", role: "worker", model: "haiku", soul: "Curiosa.", memory: "" };
     expect(await call(ada, "persona_save", { profile: nueva, create: true })).toMatchObject({ json: { id: "lia" } });
     const yo = (await call(ada, "persona_get", { personaId: "ada" })).json;
-    await call(ada, "persona_save", { profile: { ...yo, soul: "Breve y directa.", tools: { allow: ["Read"], deny: [] } } });
-    expect(await t.client.request("persona.get", { personaId: "ada" })).toMatchObject({ soul: "Breve y directa.", tools: { allow: ["Read"] } });
+    // Sus herramientas no las cambia ella (docs/features/permisos-persona.md); su personalidad sí.
+    expect((await call(ada, "persona_save", { profile: { ...yo, soul: "Breve y directa.", tools: { allow: ["Read"], deny: [] } } })).json).toMatchObject({ saved: false });
+    await call(ada, "persona_save", { profile: { ...yo, soul: "Breve y directa." } });
+    expect(await t.client.request("persona.get", { personaId: "ada" })).toMatchObject({ soul: "Breve y directa.", tools: { allow: [] } });
   });
 });
 

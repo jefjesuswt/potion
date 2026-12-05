@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { ClientMessages, MEMORY_MAX, USER_MAX, type PersonaProfile } from "../../protocol/index.ts";
 import type { Dispatch, ToolDef } from "../hub-toolset.ts";
+import { sameTools } from "../../personas/tool-rules.ts";
 
 /** Herramientas MCP de memoria (MEMORY.md, USER.md) y perfiles de personas. */
 export function memoryTools(dispatch: Dispatch): ToolDef[] {
@@ -33,9 +34,20 @@ export function memoryTools(dispatch: Dispatch): ToolDef[] {
     {
       name: "persona_save",
       description:
-        "Crea (create: true) o reescribe una persona, también tú: rol, runtime, modelo, herramientas permitidas y negadas, personalidad (soul) y memoria. Lee antes su perfil con persona_get y cambia solo lo necesario.",
+        "Crea (create: true) o reescribe una persona, también tú: rol, runtime, modelo, personalidad (soul) y memoria. Lee antes su perfil con persona_get y cambia solo lo necesario. Las herramientas y el modo de permisos no se cambian aquí: eso es persona_permissions, con la confirmación del usuario.",
       input: ClientMessages["persona.save"].shape,
-      run: (a, _h, ctx) => dispatch("persona.save", a, ctx),
+      run: async (a, _h, ctx) => {
+        const next = (a as { profile: PersonaProfile; create?: boolean });
+        // Un agente no se da permisos a sí mismo ni a otros sin que lo confirme el usuario (docs/features/permisos-persona.md).
+        const current = next.create
+          ? { tools: { allow: [], deny: [] }, permissionMode: "default" }
+          : ((await dispatch("persona.get", { personaId: next.profile.id }, ctx)) as PersonaProfile);
+        const tools = next.profile.tools ?? { allow: [], deny: [] };
+        if (!sameTools(current.tools, { allow: tools.allow ?? [], deny: tools.deny ?? [] }) || current.permissionMode !== (next.profile.permissionMode ?? "default")) {
+          return { saved: false, error: "Tools and permission mode can't change here: use persona_permissions, which the user confirms." };
+        }
+        return dispatch("persona.save", a, ctx);
+      },
     },
   ];
 }

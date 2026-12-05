@@ -40,6 +40,16 @@ Kai: `allow: [Read, Grep, Glob, mcp__potion__board_get]`, `deny: [Bash(git push 
 | Add a rule, e.g. Bash(npm test) | Añade una regla, p. ej. Bash(npm test) |
 | (etiquetas de `tool-rules.json`) | |
 
+## Cambiarlos por chat (coordinador)
+- **Solo por chat y con confirmación.** Cuando el usuario se lo pide en el chat, el coordinador usa la herramienta del hub `persona_permissions`: persona, cambios (`{ rule, state }` con el id del catálogo o una regla propia) y, si hace falta, el modo de permisos.
+- **La tarjeta de permiso del chat decide.** Es la de siempre, con «Change Kai's permissions: • Delete folders (rm -rf): deny → ask» y el motivo.
+  - Si da más permisos, abre en «Deny (recommended)».
+  - Nunca ofrece «Always».
+  - Aceptada, se guarda como si lo hiciera el usuario. Rechazada, no cambia nada.
+- **Nadie cambia sus propios permisos.** Sin cambios reales, no hay tarjeta.
+- **`persona_save` ya no cambia herramientas ni el modo de permisos:** se niega y remite a `persona_permissions`.
+- Tests: `hub/test/persona-permissions.test.ts`.
+
 ## Fuera de alcance
 - Editar reglas de MCP de forma guiada (van como propias).
 - Cambiar el modo de permisos (ya existe: «Permissions»).
