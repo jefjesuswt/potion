@@ -40,8 +40,12 @@ export function memoryTools(dispatch: Dispatch): ToolDef[] {
         const next = (a as { profile: PersonaProfile; create?: boolean });
         // Un agente no se da permisos a sí mismo ni a otros sin que lo confirme el usuario (docs/features/permisos-persona.md).
         const current = next.create
-          ? { tools: { allow: [], deny: [] }, permissionMode: "default" }
+          ? { tools: { allow: [], deny: [] }, permissionMode: "default", role: next.profile.role }
           : ((await dispatch("persona.get", { personaId: next.profile.id }, ctx)) as PersonaProfile);
+        // El rol también da herramientas del hub: no se cambia, ni se crea un coordinador, sin el usuario.
+        if (next.profile.role !== current.role || (next.create && next.profile.role === "coordinador")) {
+          return { saved: false, error: "Roles can't change here (a role brings its own tools): ask the user to do it in the persona editor." };
+        }
         const tools = next.profile.tools ?? { allow: [], deny: [] };
         if (!sameTools(current.tools, { allow: tools.allow ?? [], deny: tools.deny ?? [] }) || current.permissionMode !== (next.profile.permissionMode ?? "default")) {
           return { saved: false, error: "Tools and permission mode can't change here: use persona_permissions, which the user confirms." };

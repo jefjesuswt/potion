@@ -48,6 +48,8 @@ Kai: `allow: [Read, Grep, Glob, mcp__potion__board_get]`, `deny: [Bash(git push 
   - Aceptada, se guarda como si lo hiciera el usuario. Rechazada, no cambia nada.
 - **Nadie cambia sus propios permisos.** Sin cambios reales, no hay tarjeta.
 - **`persona_save` ya no cambia herramientas ni el modo de permisos:** se niega y remite a `persona_permissions`.
+- **Tampoco cambia el rol ni crea coordinadores**, porque el rol trae sus propias herramientas del hub. Eso lo hace el usuario en el editor.
+- **El cambio se aplica sobre el perfil del momento de aceptar**, no el de cuando salió la tarjeta: dos tarjetas aceptadas para la misma persona dejan los dos cambios.
 - Tests: `hub/test/persona-permissions.test.ts`.
 
 ## Fuera de alcance

@@ -61,6 +61,29 @@ describe("permisos de una persona por chat (persona_permissions)", () => {
     expect((await kaiTools(t)).deny).toEqual([]);
   });
 
+  test("dos tarjetas a la vez para la misma persona: aceptadas las dos, quedan los dos cambios", async () => {
+    const t = await team();
+    const ada = t.runtime.last;
+    const first = call(ada, "persona_permissions", { personaId: "kai", changes: [{ rule: "rm_rf", state: "ask" }] });
+    const second = call(ada, "persona_permissions", { personaId: "kai", changes: [{ rule: "git_push", state: "allow" }] });
+    const a = (await t.client.waitFor("permission.requested")) as { requestId: string };
+    const b = (await t.client.waitFor("permission.requested", (r) => r.requestId !== a.requestId)) as { requestId: string };
+    await t.client.request("permission.respond", { requestId: a.requestId, decision: "allow" });
+    await first;
+    await t.client.request("permission.respond", { requestId: b.requestId, decision: "allow" });
+    await second;
+    expect(await kaiTools(t)).toEqual({ allow: ["Read", "Bash(git push *)"], deny: [] });
+  });
+
+  test("persona_save no cambia el rol ni crea coordinadores", async () => {
+    const t = await team();
+    const kai = (await t.client.request("persona.get", { personaId: "kai" })) as Record<string, unknown>;
+    expect(await call(t.runtime.last, "persona_save", { profile: { ...kai, role: "coordinador" }, create: false })).toMatchObject({ saved: false });
+    const nueva = { id: "lia", name: "Lía", role: "coordinador", model: "haiku", soul: "", memory: "" };
+    expect(await call(t.runtime.last, "persona_save", { profile: nueva, create: true })).toMatchObject({ saved: false });
+    expect(await call(t.runtime.last, "persona_save", { profile: { ...nueva, role: "revisor" }, create: true })).toMatchObject({ id: "lia" });
+  });
+
   test("nadie cambia sus propios permisos, y sin cambios no hay tarjeta", async () => {
     const t = await team();
     expect(await call(t.runtime.last, "persona_permissions", { personaId: "ada", changes: [{ rule: "bash", state: "allow" }] })).toMatchObject({ applied: false });
