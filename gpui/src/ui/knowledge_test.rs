@@ -123,6 +123,8 @@ impl PairingHost for KnowledgeHarness {
 }
 
 impl LocalServicesHost for KnowledgeHarness {
+    fn on_check_update(&mut self, _: &mut Context<Self>) {}
+    fn on_start_update(&mut self, _: &mut Context<Self>) {}
     fn on_start_hub(&mut self, _: &mut Context<Self>) {}
     fn on_stop_hub(&mut self, _: &mut Context<Self>) {}
     fn on_restart_hub(&mut self, _: &mut Context<Self>) {}

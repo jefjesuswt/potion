@@ -3,6 +3,7 @@ mod hub_payloads;
 pub mod browser;
 pub mod connectors;
 pub mod crew;
+pub mod deploy;
 pub mod board_requests;
 pub mod debate;
 pub mod eval;

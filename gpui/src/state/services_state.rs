@@ -19,6 +19,8 @@ pub struct ServicesState {
     pub search: Option<SearchStatus>,
     pub search_busy: bool,
     pub error: Option<String>,
+    /// Settings → Hub → «Version» (docs/features/actualizar.md).
+    pub deploy: Option<crate::protocol::deploy::DeployInfo>,
 }
 
 impl ServicesState {

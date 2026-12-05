@@ -23,6 +23,10 @@ pub trait LocalServicesHost: Sized + 'static {
     fn on_stop_hub(&mut self, cx: &mut Context<Self>);
     fn on_restart_hub(&mut self, cx: &mut Context<Self>);
     fn on_control_search(&mut self, action: SearchControlAction, cx: &mut Context<Self>);
+    /// «Check»: `deploy.check`.
+    fn on_check_update(&mut self, cx: &mut Context<Self>);
+    /// «Update»: `deploy.start`.
+    fn on_start_update(&mut self, cx: &mut Context<Self>);
 }
 
 pub fn local_services_section<V: LocalServicesHost>(

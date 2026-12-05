@@ -37,6 +37,7 @@ data class HubInfo(
     val onPairDevice: (() -> Unit)? = null,
     val search: SearchServiceAccess? = null,
     val nodes: NodesAccess? = null,
+    val update: UpdateAccess? = null,
 )
 
 /**
@@ -211,7 +212,9 @@ private fun HubSection(hub: HubInfo) {
         SettingRow("Address", hub.url ?: "Not paired") {
             StatusTag(if (connected) "Connected" else "Offline", ok = connected)
         }
-        if (conn != null) {
+        if (conn != null && hub.update != null) {
+            UpdateRow(hub.update)
+        } else if (conn != null) {
             val version = hubVersionLabel(conn)
             val protocol = conn.potionVersion?.takeIf { it.isNotBlank() }?.let { "Protocol v${conn.hubVersion}" }
             SettingRow("Version", protocol) {

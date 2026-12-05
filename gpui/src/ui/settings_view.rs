@@ -50,6 +50,9 @@ pub enum SettingsEvent {
     StartHub,
     StopHub,
     RestartHub,
+    /// «Check» / «Update» in Settings → Hub → «Version».
+    CheckUpdate,
+    StartUpdate,
     Search(SearchControlAction),
 }
 

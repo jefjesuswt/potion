@@ -71,6 +71,12 @@ impl PairingHost for ServicesHarness {
 }
 
 impl LocalServicesHost for ServicesHarness {
+    fn on_check_update(&mut self, _: &mut Context<Self>) {
+        self.hub_actions.push("check");
+    }
+    fn on_start_update(&mut self, _: &mut Context<Self>) {
+        self.hub_actions.push("update");
+    }
     fn on_start_hub(&mut self, _: &mut Context<Self>) {
         self.hub_actions.push("start");
     }
@@ -384,6 +390,47 @@ fn pairing_places_qr_left_details_right_and_manual_form_below(cx: &mut TestAppCo
             form_b.top() >= qr_b.bottom() && form_b.top() >= info_b.bottom(),
             "manual form should sit below QR and details: qr={qr_b:?}, info={info_b:?}, form={form_b:?}"
         );
+    })
+    .unwrap();
+}
+
+fn deploy_info(raw: serde_json::Value) -> crate::protocol::deploy::DeployInfo {
+    let example = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../protocol/examples/deploy-status.json")).unwrap();
+    let mut v: serde_json::Value = serde_json::from_str(&example).unwrap();
+    for (k, val) in raw.as_object().unwrap() {
+        v[k] = val.clone();
+    }
+    serde_json::from_value(v).unwrap()
+}
+
+#[gpui_kit::test]
+fn version_row_offers_update_when_main_is_ahead_and_check_when_up_to_date(cx: &mut TestAppContext) {
+    // 2 · main ahead: «Update» sends deploy.start.
+    let (w, view) = open_hub_settings(cx, |app| app.services.deploy = Some(deploy_info(serde_json::json!({ "status": null }))));
+    cx.update_window(w, |_, win, cx| {
+        let t = visible_texts(win, cx);
+        assert!(t.iter().any(|s| s == "0.2.0 · 77edd7f") && t.iter().any(|s| s == "3 new changes on main (a1b2c3d)"), "{t:?}");
+        assert!(win.try_find("settings_version").is_some());
+        win.click("update_start", cx);
+    })
+    .unwrap();
+    view.read_with(cx, |v, _| assert_eq!(v.hub_actions, vec!["update"]));
+
+    // 1 · up to date: «Check».
+    let (w, view) = open_hub_settings(cx, |app| app.services.deploy = Some(deploy_info(serde_json::json!({ "behind": 0, "status": null }))));
+    cx.update_window(w, |_, win, cx| {
+        assert!(visible_texts(win, cx).iter().any(|s| s == "Up to date"));
+        win.click("update_check", cx);
+    })
+    .unwrap();
+    view.read_with(cx, |v, _| assert_eq!(v.hub_actions, vec!["check"]));
+
+    // 7 · failed: red error, the hub keeps its version.
+    let failed = serde_json::json!({ "status": { "state": "failed", "step": "gates", "error": "2 tests failed", "startedAt": 1 } });
+    let (w, _) = open_hub_settings(cx, |app| app.services.deploy = Some(deploy_info(failed)));
+    cx.update_window(w, |_, win, cx| {
+        assert!(visible_texts(win, cx).iter().any(|s| s == "Update failed at gates: 2 tests failed"));
+        assert!(win.try_find("update_error").is_some());
     })
     .unwrap();
 }

@@ -155,6 +155,7 @@ pub fn render_section<V: SettingsHost>(host: &V, state: &SettingsPage, section: 
             local_services_section(state, cx).into_any_element(),
             crate::ui::settings_nodes::nodes_section(state, std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64), cx).into_any_element(),
             pairing_section(host, state, cx).into_any_element(),
+            crate::ui::settings_update::update_section(state, cx),
         ],
     }
 }

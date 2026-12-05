@@ -30,6 +30,7 @@ import dev.potion.ui.settings.SettingsSection
 import dev.potion.ui.settings.SettingsSectionContent
 import dev.potion.ui.settings.NodesAccess
 import dev.potion.ui.settings.SearchServiceAccess
+import dev.potion.ui.settings.UpdateAccess
 import dev.potion.ui.settings.mobileSettingsItems
 import dev.potion.ui.settings.rememberKnowledgeSectionState
 
@@ -118,6 +119,7 @@ internal fun NavScreen(
                 onSwitchHub = { onBack?.invoke(); graph.unpair() },
                 onPairDevice = { showPair = true },
                 search = SearchServiceAccess(graph.search::status, graph.search::control),
+                update = UpdateAccess(graph.deploy::status, graph.deploy::check, { graph.deploy.start() }),
                 nodes = NodesAccess(nodes, graph.nodes::createPairing, graph.nodes::remove),
             )
             if (wide) {

@@ -2553,6 +2553,26 @@
         "sessionId"
       ]
     },
+    "deploy.status": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {}
+    },
+    "deploy.check": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {}
+    },
+    "deploy.start": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "desktop": {
+          "default": false,
+          "type": "boolean"
+        }
+      }
+    },
     "hub.restart": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",

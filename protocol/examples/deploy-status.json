@@ -1,0 +1,16 @@
+{
+  "commit": "77edd7f",
+  "version": "0.2.0",
+  "available": true,
+  "behind": 3,
+  "latest": "a1b2c3d",
+  "status": {
+    "state": "done",
+    "step": "nodes",
+    "commit": "77edd7f",
+    "from": "2206235",
+    "startedAt": 1796507000000,
+    "endedAt": 1796507090000,
+    "nodes": [{ "name": "laptop", "result": "updated" }]
+  }
+}
