@@ -72,6 +72,7 @@ Todos los cambios que notan los usuarios de Potion. Formato [Keep a Changelog](h
 - **SearXNG desde Android.** Ajustes → Hub muestra su estado y permite arrancarlo, pararlo y reiniciarlo, como en el escritorio.
 
 ### Fixed
+- Las personas con runtime **opencode** respetan ahora lo que les deniegas en sus permisos (por ejemplo, un revisor sin `git push`). Antes opencode lo ignoraba.
 - Android: abrir un debate fallaba desde que el hub exige objetivo (`goal`). Ahora se envía con él.
 - Escritorio: las rutinas vencidas dicen «Overdue since 09:00», como en Android.
 - Escritorio: el botón de parar sesión y el del modelo tienen tooltip («Stop session», «Model and effort»).
