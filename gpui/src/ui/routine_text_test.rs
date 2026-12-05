@@ -67,6 +67,8 @@ fn next_run_label_and_local_datetime() {
     assert_eq!(next_run_label_with(Some(now + 2 * 3_600_000), now, utc), "Next in 2 h");
     assert_eq!(next_run_label_with(Some(20_789 * 86_400_000 + 17 * 3_600_000 + 30 * 60_000), now, utc), "Next tomorrow at 17:30");
     assert_eq!(next_run_label_with(Some(20_791 * 86_400_000 + 17 * 3_600_000 + 30 * 60_000), now, utc), "Next Fri at 17:30");
+    assert_eq!(next_run_label_with(Some(now - 3 * 3_600_000), now, utc), "Overdue since 09:00");
+    assert_eq!(next_run_label_with(Some(now - 10 * 60_000), now, utc), "Next run soon");
 
     let at = parse_local_datetime("2026-12-04 10:00").unwrap();
     assert_eq!(format_local_datetime(at), "2026-12-04 10:00");

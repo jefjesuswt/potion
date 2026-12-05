@@ -41,6 +41,7 @@ pub const ENTRIES: &[(&str, &str)] = &[
     ("Once", "Una vez"),
     ("Once on {}", "Una vez, el {}"),
     ("Overdue", "Atrasada"),
+    ("Overdue since {}", "Atrasada desde las {}"),
     ("Project folder (empty = no environment)", "Carpeta del proyecto (vacía = sin entorno)"),
     ("Read files", "Lee archivos"),
     ("Result: always notify", "Resultado: avisar siempre"),

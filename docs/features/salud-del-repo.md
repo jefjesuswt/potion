@@ -20,7 +20,7 @@ Ver si el repo de una sesión puede detectar trabajo roto por sí mismo y, si le
 | 1 | Cargando | Abrir el panel Environment | "Repo health" con "Checking…" |
 | 2 | Con huecos | Repo sin linter o sin CI | n/5; ✕ y qué falta en cada punto; botón "Harden repo" |
 | 3 | Completo | Los cinco presentes | 5/5, sin botón |
-| 4 | Harden | Pulsar "Harden repo" | Tarjeta "Harden repo: …" en Backlog; aviso "Created … in Backlog" |
+| 4 | Harden | Pulsar "Harden repo" | Tarjeta "Harden repo: …" en Backlog; aviso "Added to Backlog: «…»" |
 | 5 | Regla | "Turn into rule" en un FAIL o un comentario | Tarjeta "Rule: …" en Backlog con el fallo citado |
 
 ## Fuera de alcance

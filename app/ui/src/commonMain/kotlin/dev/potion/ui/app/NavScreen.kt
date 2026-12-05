@@ -26,6 +26,7 @@ import dev.potion.ui.settings.PermissionsScreen
 import dev.potion.ui.settings.SettingsPane
 import dev.potion.ui.settings.SettingsSection
 import dev.potion.ui.settings.SettingsSectionContent
+import dev.potion.ui.settings.SearchServiceAccess
 import dev.potion.ui.settings.mobileSettingsItems
 import dev.potion.ui.settings.rememberKnowledgeSectionState
 
@@ -105,7 +106,12 @@ internal fun NavScreen(
             val knowledge = rememberKnowledgeAccess(graph, sessions)
             val start = item.settingsSection() ?: SettingsSection.General
             var showPair by remember { mutableStateOf(false) }
-            val hub = HubInfo(endpoint?.url, connection, onSwitchHub = { onBack?.invoke(); graph.unpair() }, onPairDevice = { showPair = true })
+            val hub = HubInfo(
+                endpoint?.url, connection,
+                onSwitchHub = { onBack?.invoke(); graph.unpair() },
+                onPairDevice = { showPair = true },
+                search = SearchServiceAccess(graph.search::status, graph.search::control),
+            )
             if (wide) {
                 SettingsPane(start) { section ->
                     SettingsSectionContent(

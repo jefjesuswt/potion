@@ -101,7 +101,7 @@ pub enum CardState {
     Done,
 }
 
-const OVERDUE_MS: i64 = 15 * 60_000;
+pub(crate) const OVERDUE_MS: i64 = 15 * 60_000;
 
 pub fn card_state(r: &Routine, now: i64) -> Option<CardState> {
     if r.last_status == Some(RoutineRunStatus::Running) {

@@ -114,6 +114,10 @@ pub(crate) fn next_run_label_with(next_run_at: Option<i64>, now: i64, clock: imp
     let Some(ts) = next_run_at else {
         return tr("No next run").to_string();
     };
+    if now - ts > crate::ui::routine_text::OVERDUE_MS {
+        let c = clock(ts);
+        return fill(tr("Overdue since {}"), &[&format!("{:02}:{:02}", c.hour, c.minute)]);
+    }
     let diff_min = (ts - now) / 60_000;
     if diff_min <= 0 {
         return tr("Next run soon").to_string();
@@ -133,7 +137,7 @@ pub(crate) fn next_run_label_with(next_run_at: Option<i64>, now: i64, clock: imp
     }
 }
 
-/// «Next in 2 h», «Next tomorrow at 17:30», «Next Fri at 17:30» o «No next run».
+/// «Next in 2 h», «Next tomorrow at 17:30», «Next Fri at 17:30», «Overdue since 09:00» o «No next run».
 pub fn next_run_label(next_run_at: Option<i64>, now: i64) -> String {
     next_run_label_with(next_run_at, now, local_clock)
 }

@@ -100,6 +100,8 @@ pub const ENTRIES: &[(&str, &str)] = &[
     ("Settings", "Ajustes"),
     ("Start debate", "Iniciar debate"),
     ("Starting", "Iniciando"),
+    ("Model and effort", "Modelo y esfuerzo"),
+    ("Stop session", "Detener sesión"),
     ("Stopped", "Detenida"),
     ("Switch to dark", "Cambiar a oscuro"),
     ("Switch to light", "Cambiar a claro"),
