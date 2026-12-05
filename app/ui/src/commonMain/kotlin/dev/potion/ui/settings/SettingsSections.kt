@@ -35,6 +35,7 @@ data class HubInfo(
     val onSwitchHub: () -> Unit = {},
     val onPairDevice: (() -> Unit)? = null,
     val search: SearchServiceAccess? = null,
+    val nodes: NodesAccess? = null,
 )
 
 /**
@@ -214,4 +215,5 @@ private fun HubSection(hub: HubInfo) {
             SecondaryPill("Connect…", onClick = hub.onSwitchHub)
         }
     }
+    hub.nodes?.let { NodesSection(it, hub.url, connected) }
 }

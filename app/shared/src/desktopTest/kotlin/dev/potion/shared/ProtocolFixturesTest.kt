@@ -159,6 +159,7 @@ class ProtocolFixturesTest {
 
         val sessions = read("loose-sessions.json", ListSerializer(dev.potion.shared.protocol.LooseSession.serializer()))
         assertEquals(listOf("cc-9f8e7d6c", "ses_oc_42", "conv-agy-7"), sessions.map { it.id })
+        assertEquals(listOf(null, "node-laptop-1", null), sessions.map { it.nodeId })
         assertEquals(true, sessions.last().inUse)
         assertEquals(false, sessions.last().canFork)
 
@@ -167,5 +168,12 @@ class ProtocolFixturesTest {
             listOf(dev.potion.shared.protocol.LooseMessageRole.User, dev.potion.shared.protocol.LooseMessageRole.Assistant),
             history.messages.map { it.role },
         )
+    }
+
+    @Test fun maquinas() {
+        val nodes = read("nodes.json", ListSerializer(dev.potion.shared.protocol.NodeSummary.serializer()))
+        assertEquals(listOf("laptop", "mac-mini"), nodes.map { it.name })
+        assertEquals(listOf(true, false), nodes.map { it.online })
+        assertEquals(listOf("claude"), nodes.last().runtimes)
     }
 }

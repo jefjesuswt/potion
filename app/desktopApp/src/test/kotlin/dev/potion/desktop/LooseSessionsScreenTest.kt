@@ -56,7 +56,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-private class FakeLooseHub(
+internal class FakeLooseHub(
     var runtimes: List<LooseRuntimeInfo> = emptyList(),
     var sessions: List<LooseSession> = emptyList(),
     var history: LooseHistory = LooseHistory(emptyList()),
@@ -65,6 +65,7 @@ private class FakeLooseHub(
     override val messages = MutableSharedFlow<HubMessage>(extraBufferCapacity = 32)
     val calls = mutableListOf<String>()
     val continuePayloads = mutableListOf<LooseContinuePayload>()
+    val historyPayloads = mutableListOf<dev.potion.shared.protocol.LooseHistoryPayload>()
     var nextContinueSummary: (LooseContinuePayload) -> SessionSummary = { p ->
         val orig = sessions.firstOrNull { it.id == p.id }
         val baseTitle = orig?.title ?: p.id
@@ -87,7 +88,7 @@ private class FakeLooseHub(
         return when (request.type) {
             "loose.runtimes" -> runtimes
             "loose.list" -> sessions
-            "loose.history" -> history
+            "loose.history" -> history.also { historyPayloads += payload as dev.potion.shared.protocol.LooseHistoryPayload }
             "loose.continue" -> {
                 val p = payload as LooseContinuePayload
                 continuePayloads += p
@@ -299,7 +300,7 @@ class LooseSessionsScreenTest {
                             recentFolders = listOf("/home/ana/code/potion"),
                             environments = EnvironmentRepository(hub),
                             connected = true,
-                            onStart = { rt, env, text -> started = Triple(rt, env, text) },
+                            onStart = { rt, env, text, _ -> started = Triple(rt, env, text) },
                             onBack = {},
                         )
                     }

@@ -34,6 +34,7 @@ impl ScrollHarness {
     fn new(items: Vec<TranscriptItem>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         Self {
             session: SessionSummary {
+                node_id: None,
                 id: "s-1".into(),
                 persona_id: "kai".into(),
                 kind: None,

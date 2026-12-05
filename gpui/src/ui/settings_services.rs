@@ -50,7 +50,7 @@ pub fn local_services_section<V: LocalServicesHost>(
     )
 }
 
-fn service_row(
+pub(crate) fn service_row(
     title: impl Into<SharedString>,
     status_pill: Option<AnyElement>,
     subtitle: Option<AnyElement>,

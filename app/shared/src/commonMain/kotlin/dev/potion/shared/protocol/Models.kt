@@ -141,6 +141,8 @@ data class SessionSummary(
     val kind: SessionKind? = null,
     /** Runtime de la sesión ("claude", "opencode", "agy"). */
     val runtime: String? = null,
+    /** Máquina donde corre la sesión; null = la del hub. */
+    val nodeId: String? = null,
 ) {
     val settings: SessionSettings get() = SessionSettings(model, effort, permissionMode)
     val isLoose: Boolean get() = kind == SessionKind.Loose || personaId.startsWith("loose-")

@@ -67,6 +67,9 @@ pub struct LooseSession {
     pub can_fork: bool,
     #[serde(default)]
     pub in_use: Option<bool>,
+    /// Machine of the session; `None` = the hub's own.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub node_id: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -105,6 +108,9 @@ pub struct LooseRuntimeInfo {
     pub name: String,
     pub can_fork: bool,
     pub searched: Vec<String>,
+    /// Machine of the session; `None` = the hub's own.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub node_id: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -132,6 +138,8 @@ pub struct LooseHistoryPayload {
     pub limit: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub offset: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub node_id: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -142,4 +150,6 @@ pub struct LooseContinuePayload {
     pub mode: LooseContinueMode,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub text: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub node_id: Option<String>,
 }

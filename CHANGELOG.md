@@ -14,6 +14,11 @@ Todos los cambios que notan los usuarios de Potion. Formato [Keep a Changelog](h
   - Al abrir un debate: tipo de objetivo, pregunta, de 2 a 5 opciones al elegir, carpeta obligatoria para decisiones y tarjetas, y moderador si no hay coordinador. «Start» no se activa hasta que el formulario esté completo.
   - En la sala: el objetivo arriba y el resultado abajo (redactando, propuesta para aprobar, editar o descartar, aprobado con enlace al tablero, descartado o fallido con «Draft again»). Se puede cerrar sin resultado.
   - En la lista: la pastilla «Result ready».
+- **Máquinas (nodos) en Android y en el escritorio (0046, fase 2).**
+  - Ajustes → Hub → «Machines»: cada máquina con su estado («Online», «Offline · seen 5 min ago»), sus runtimes y su versión. «Pair a machine» da el PIN y la orden para la otra máquina, y «Remove» la quita.
+  - En «Sessions», cada sesión dice en qué máquina está, y se puede filtrar por máquina.
+  - «New session» deja elegir la máquina. Runtimes, carpetas recientes y explorador son los de esa máquina.
+  - Una sesión de una máquina apagada se puede leer, pero no escribir: «laptop is offline. The conversation continues when it reconnects.»
 - **SearXNG desde Android.** Ajustes → Hub muestra su estado y permite arrancarlo, pararlo y reiniciarlo, como en el escritorio.
 
 ### Fixed

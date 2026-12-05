@@ -7,3 +7,5 @@ pub mod loose_view;
 
 #[cfg(test)]
 mod loose_test;
+#[cfg(test)]
+mod nodes_test;

@@ -1,7 +1,11 @@
 //! New loose session screen: pick an installed runtime and a folder, then send the first message
 //! (`docs/features/sesiones.md`, state 6). Reuses `new_chat::render_folder_picker` and `composer::render_composer`.
 use super::loose::runtime_badge;
-use crate::i18n::tr;
+use crate::i18n::{fill, tr};
+use crate::protocol::nodes::NodeSummary;
+use crate::state::nodes_state::{machine_of, machines};
+use gpui_kit::base::TestSupportExt;
+use gpui_kit::InteractiveElement;
 use crate::protocol::loose::{LooseRuntime, LooseRuntimeInfo};
 use crate::protocol::models::{PermissionMode, SessionSettings};
 use crate::protocol::persona::{ModelOption, CLAUDE};
@@ -21,14 +25,23 @@ use gpui_kit::{
 /// The runtime picker of "New session" (the rest of the page is the shell's composer and folder picker).
 pub trait NewLooseHost: Sized + 'static {
     fn on_select_new_loose_runtime(&mut self, runtime: LooseRuntime, cx: &mut Context<Self>);
+    /// Another machine for the session (`None` = the hub's): its runtimes and folders.
+    fn on_select_new_loose_machine(&mut self, node_id: Option<String>, cx: &mut Context<Self>);
+}
+
+/// Where and with what a new loose session starts: the machines, the chosen one and its runtimes.
+pub struct NewLooseChoice<'a> {
+    pub runtimes: &'a [LooseRuntimeInfo],
+    pub runtimes_loaded: bool,
+    pub selected_runtime: Option<LooseRuntime>,
+    pub nodes: &'a [NodeSummary],
+    pub node_id: Option<&'a str>,
 }
 
 #[allow(clippy::too_many_arguments)]
 pub fn render_new_loose_session<V: NewLooseHost + NewChatHost + ComposerHost>(
     host: &V,
-    runtimes: &[LooseRuntimeInfo],
-    runtimes_loaded: bool,
-    selected_runtime: Option<LooseRuntime>,
+    choice: &NewLooseChoice<'_>,
     draft: &NewChatDraft<'_>,
     models: &[ModelOption],
     footer_width: f32,
@@ -36,7 +49,30 @@ pub fn render_new_loose_session<V: NewLooseHost + NewChatHost + ComposerHost>(
     cx: &mut Context<V>,
 ) -> impl IntoElement {
     let c = theme_colors(dark);
-    let effective_rt = selected_runtime.or_else(|| runtimes.first().map(|r| r.runtime));
+    let NewLooseChoice { runtimes_loaded, selected_runtime, nodes, node_id, .. } = *choice;
+    // Only the runtimes installed on the chosen machine.
+    let runtimes: Vec<&LooseRuntimeInfo> = choice.runtimes.iter().filter(|r| r.node_id.as_deref() == node_id).collect();
+    let effective_rt = selected_runtime.filter(|rt| runtimes.iter().any(|r| r.runtime == *rt)).or_else(|| runtimes.first().map(|r| r.runtime));
+    let machine = machine_of(node_id, nodes);
+    let offline = (!machine.online).then(|| machine.name.clone());
+    let machine_picker = (!nodes.is_empty()).then(|| {
+        div()
+            .id("loose_pick_machine")
+            .w_full()
+            .flex()
+            .flex_col()
+            .gap(px(8.0))
+            .child(section_label(tr("Machine"), true, c).pl(px(4.0)))
+            .child(div().flex().flex_wrap().gap(px(6.0)).children(machines(nodes).into_iter().map(|m| {
+                let id = SharedString::from(format!("loose_pick_machine_{}", m.node_id.as_deref().unwrap_or("main")));
+                let selected = m.node_id.as_deref() == node_id;
+                let label = if m.online { m.name.clone() } else { fill(tr("{} · offline"), &[&m.name]) };
+                let pick = m.node_id.clone();
+                segment(id, label, selected, SegmentLook::Filled, None)
+                    .on_click(cx.listener(move |v, _, _, cx| v.on_select_new_loose_machine(pick.clone(), cx)))
+            })))
+            .test_support()
+    });
 
     let header = page_header(
         tr("New session"),
@@ -53,7 +89,7 @@ pub fn render_new_loose_session<V: NewLooseHost + NewChatHost + ComposerHost>(
             .child(spinner_ring("loose_new_rt_spinner", 16.0, c.muted))
             .child(loading(Some(tr("Checking installed runtimes…")), c))
     } else if runtimes.is_empty() {
-        div().child(empty_hint(tr("No runtimes installed on this machine."), c))
+        div().child(empty_hint(fill(tr("No runtimes installed on {}."), &[&machine.name.to_lowercase()]), c))
     } else {
         div()
             .w_full()
@@ -66,7 +102,7 @@ pub fn render_new_loose_session<V: NewLooseHost + NewChatHost + ComposerHost>(
                     .flex()
                     .flex_wrap()
                     .gap(px(6.0))
-                    .children(runtimes.iter().map(|info| {
+                    .children(runtimes.iter().map(|&info| {
                         let rt = info.runtime;
                         let id = SharedString::from(format!("loose_pick_runtime_{}", rt.as_str()));
                         segment(
@@ -100,6 +136,7 @@ pub fn render_new_loose_session<V: NewLooseHost + NewChatHost + ComposerHost>(
                         .font_weight(FontWeight::MEDIUM)
                         .text_color(c.fg),
                 )
+                .children(machine_picker)
                 .child(runtime_picker)
                 .child(render_folder_picker(draft, c, cx)),
         );
@@ -120,6 +157,7 @@ pub fn render_new_loose_session<V: NewLooseHost + NewChatHost + ComposerHost>(
         0,
         None,
         Some(&env),
+        offline.as_deref(),
         footer_width,
         dark,
         cx,

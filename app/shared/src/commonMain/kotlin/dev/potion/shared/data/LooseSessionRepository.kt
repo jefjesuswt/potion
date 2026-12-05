@@ -20,14 +20,15 @@ class LooseSessionRepository(private val api: HubApi) {
     suspend fun list(runtime: LooseRuntime? = null, limit: Int? = null): List<LooseSession> =
         api.call(Requests.LooseList, LooseListPayload(runtime, limit))
 
-    suspend fun history(runtime: LooseRuntime, id: String, limit: Int? = null, offset: Int? = null): LooseHistory =
-        api.call(Requests.LooseHistory, LooseHistoryPayload(runtime, id, limit, offset))
+    suspend fun history(runtime: LooseRuntime, id: String, limit: Int? = null, offset: Int? = null, nodeId: String? = null): LooseHistory =
+        api.call(Requests.LooseHistory, LooseHistoryPayload(runtime, id, limit, offset, nodeId))
 
     suspend fun continueSession(
         runtime: LooseRuntime,
         id: String,
         mode: LooseContinueMode,
         text: String? = null,
+        nodeId: String? = null,
     ): SessionSummary =
-        api.call(Requests.LooseContinue, LooseContinuePayload(runtime, id, mode, text?.takeIf { it.isNotBlank() }))
+        api.call(Requests.LooseContinue, LooseContinuePayload(runtime, id, mode, text?.takeIf { it.isNotBlank() }, nodeId))
 }

@@ -29,6 +29,7 @@ import dev.potion.shared.data.EnvironmentRepository
 import dev.potion.shared.data.LooseSessionRepository
 import dev.potion.shared.protocol.LooseRuntime
 import dev.potion.shared.protocol.LooseRuntimeInfo
+import dev.potion.shared.protocol.NodeSummary
 import dev.potion.ui.chat.Composer
 import dev.potion.ui.chat.chatTriggers
 import dev.potion.ui.components.Banner
@@ -43,8 +44,9 @@ import dev.potion.ui.environment.EnvironmentPicker
 import dev.potion.ui.theme.Potion
 
 /**
- * Nueva sesión suelta (estado 6 de docs/features/sesiones.md): eliges un runtime instalado y una
- * carpeta (reutilizando [EnvironmentPicker]); el primer mensaje hace `session.start` con `loose-<runtime>`.
+ * Nueva sesión suelta (estado 6 de docs/features/sesiones.md): eliges máquina (con nodos), un runtime instalado
+ * en ella y una carpeta suya (reutilizando [EnvironmentPicker]); el primer mensaje hace `session.start` con
+ * `loose-<runtime>` y el `nodeId` de la máquina.
  */
 @Composable
 fun LooseNewScreen(
@@ -52,11 +54,17 @@ fun LooseNewScreen(
     recentFolders: List<String>,
     environments: EnvironmentRepository,
     connected: Boolean,
-    onStart: (runtime: LooseRuntime, environment: Environment, text: String) -> Unit,
+    onStart: (runtime: LooseRuntime, environment: Environment, text: String, nodeId: String?) -> Unit,
     onBack: (() -> Unit)?,
     initialRuntime: LooseRuntime? = null,
     modifier: Modifier = Modifier,
+    nodes: List<NodeSummary> = emptyList(),
+    /** Carpetas recientes de cada máquina (null = la del hub). */
+    recentFoldersOn: (String?) -> List<String> = { recentFolders },
 ) {
+    var machine by remember { mutableStateOf<String?>(null) }
+    val machineEnv = remember(environments, machine) { environments.forMachine(machine) }
+    val machineRecent = remember(machine, recentFolders) { recentFoldersOn(machine) }
     var runtimes by remember { mutableStateOf<List<LooseRuntimeInfo>?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var reloadKey by remember { mutableStateOf(0) }
@@ -72,7 +80,7 @@ fun LooseNewScreen(
         }
     }
 
-    val available = runtimes
+    val available = runtimes?.filter { it.nodeId == machine }
     var picked by remember(initialRuntime, available) {
         mutableStateOf(
             available?.firstOrNull { it.runtime == initialRuntime }?.runtime
@@ -80,8 +88,8 @@ fun LooseNewScreen(
                 ?: initialRuntime,
         )
     }
-    var env by rememberSaveable(stateSaver = LooseEnvSaver) {
-        mutableStateOf(recentFolders.firstOrNull()?.let { Environment.Folder(it) } ?: Environment.None)
+    var env by rememberSaveable(machine, stateSaver = LooseEnvSaver) {
+        mutableStateOf(machineRecent.firstOrNull()?.let { Environment.Folder(it) } ?: Environment.None)
     }
 
     Column(modifier.fillMaxSize()) {
@@ -96,11 +104,13 @@ fun LooseNewScreen(
                 Banner(Tone.Err, text = error, action = { SecondaryPill("Retry", { reloadKey++ }) })
             }
             available == null -> LoadingBox(Modifier.weight(1f).fillMaxWidth(), text = "Checking installed runtimes…")
-            available.isEmpty() -> EmptyState(
-                modifier = Modifier.weight(1f),
-                title = "No runtimes installed",
-                text = "Install Claude Code, opencode, or Antigravity on the hub machine to start a session.",
-            )
+            available.isEmpty() -> Column(Modifier.weight(1f).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                MachinePicker(nodes, machine) { machine = it }
+                EmptyState(
+                    title = "No runtimes installed",
+                    text = "Install Claude Code, opencode, or Antigravity on ${machineOf(machine, nodes).name.lowercase()} to start a session.",
+                )
+            }
             else -> {
                 val activeRuntime = picked ?: available.first().runtime
                 val runtimeName = available.firstOrNull { it.runtime == activeRuntime }?.name ?: runtimeDisplayName(activeRuntime.wire)
@@ -112,6 +122,7 @@ fun LooseNewScreen(
                     ) {
                         Text("Start a session without a persona", style = MaterialTheme.typography.headlineSmall)
                         Text("Pick a runtime and where to work.", style = MaterialTheme.typography.bodyMedium, color = Potion.colors.muted)
+                        MachinePicker(nodes, machine) { machine = it }
                         Row(
                             Modifier.horizontalScroll(rememberScrollState()),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -124,24 +135,46 @@ fun LooseNewScreen(
                                 ) { picked = info.runtime }
                             }
                         }
-                        EnvironmentPicker(env, recentFolders, environments, onChange = { env = it })
+                        EnvironmentPicker(env, machineRecent, machineEnv, onChange = { env = it })
                     }
                 }
                 Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Composer(
                         agentName = runtimeName,
                         busy = false,
-                        enabled = connected,
-                        placeholder = if (connected) "Message $runtimeName…" else "Can't reach the hub",
-                        onSend = { text, _ -> onStart(activeRuntime, env, text) },
+                        enabled = connected && machineOf(machine, nodes).online,
+                        placeholder = when {
+                            !connected -> "Can't reach the hub"
+                            !machineOf(machine, nodes).online -> offlineComposerText(machineOf(machine, nodes).name)
+                            else -> "Message $runtimeName…"
+                        },
+                        onSend = { text, _ -> onStart(activeRuntime, env, text, machine) },
                         onInterrupt = {},
                         modifier = Modifier.widthIn(max = 720.dp),
                         triggers = remember(env, activeRuntime) {
-                            chatTriggers(environments, activeRuntime.wire, (env as? Environment.Folder)?.path)
+                            chatTriggers(machineEnv, activeRuntime.wire, (env as? Environment.Folder)?.path)
                         },
                     )
                 }
             }
+        }
+    }
+}
+
+/** Elegir máquina (`loose_pick_machine`), solo con más de una. */
+@Composable
+private fun MachinePicker(nodes: List<NodeSummary>, selected: String?, onPick: (String?) -> Unit) {
+    if (nodes.isEmpty()) return
+    Row(
+        Modifier.horizontalScroll(rememberScrollState()).testTag("loose_pick_machine"),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        machines(nodes).forEach { m ->
+            SegmentChip(
+                text = if (m.online) m.name else "${m.name} · offline",
+                selected = m.nodeId == selected,
+                modifier = Modifier.testTag("loose_pick_machine_${m.nodeId ?: "main"}"),
+            ) { onPick(m.nodeId) }
         }
     }
 }

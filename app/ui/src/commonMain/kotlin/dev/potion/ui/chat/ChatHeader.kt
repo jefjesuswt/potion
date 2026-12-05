@@ -1,6 +1,8 @@
 package dev.potion.ui.chat
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -15,6 +17,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
@@ -46,6 +49,8 @@ import dev.potion.ui.persona.toMascot
 import dev.potion.ui.persona.toMascotState
 import dev.potion.ui.persona.tone
 import dev.potion.ui.sessions.LooseRuntimeBadge
+import dev.potion.ui.sessions.MachineBadge
+import dev.potion.shared.protocol.NodeSummary
 import dev.potion.ui.sessions.runtimeDisplayName
 import dev.potion.ui.theme.Potion
 
@@ -62,6 +67,7 @@ fun ChatHeader(
     trailing: @Composable () -> Unit = {},
     activity: SessionActivity? = null,
     activities: Map<String, SessionActivity> = emptyMap(),
+    nodes: List<NodeSummary> = emptyList(),
 ) {
     val c = Potion.colors
     val look = PersonaLooks.of(persona)
@@ -85,7 +91,10 @@ fun ChatHeader(
         title, onBack, compact = true,
         leading = {
             if (loose) {
-                LooseRuntimeBadge(session.effectiveRuntime)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    LooseRuntimeBadge(session.effectiveRuntime)
+                    MachineBadge(session.nodeId, nodes)
+                }
             } else {
                 val mascotState = activity?.toMascotState() ?: session.state.toMascot()
                 val expr = if (activity != null) null else session.state.expression()

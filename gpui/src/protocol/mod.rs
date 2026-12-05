@@ -1,4 +1,5 @@
 pub mod board;
+mod hub_payloads;
 pub mod browser;
 pub mod board_requests;
 pub mod debate;
@@ -6,6 +7,7 @@ pub mod eval;
 pub mod loose;
 pub mod memory;
 pub mod models;
+pub mod nodes;
 pub mod persona;
 pub mod plan;
 pub mod questions;
@@ -26,6 +28,7 @@ use debate::Debate;
 use memory::MemoryProposal;
 use plan::PlanReview;
 use questions::QuestionSet;
+use hub_payloads::*;
 use models::{NoticeLevel, PermissionRequest, PermissionResolution, Quota, SessionSettings, SessionState};
 use routine::Routine;
 use serde::{Deserialize, Serialize};
@@ -102,6 +105,8 @@ pub enum HubMessage {
     RoutineChanged(Routine),
     /// Se creó o cambió una persona: la lista entera, como `personas.list`.
     PersonasChanged(Vec<persona::PersonaSummary>),
+    /// A machine (node) was paired, removed, came online or dropped: the whole list, like `nodes.list`.
+    NodesChanged(Vec<nodes::NodeSummary>),
     RoutineDeleted {
         routine_id: String,
     },
@@ -112,88 +117,6 @@ pub enum HubMessage {
     BrowserFrame(browser::BrowserFrame),
     ArtifactChanged(browser::Artifact),
     Unknown(String),
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-#[cfg_attr(test, serde(deny_unknown_fields))]
-struct WelcomePayload {
-    hub_version: String,
-    #[serde(default)]
-    potion_version: Option<String>,
-    last_seq: i64,
-    #[serde(default)]
-    quota: Option<Quota>,
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-#[cfg_attr(test, serde(deny_unknown_fields))]
-struct AckPayload {
-    reply_to: String,
-    #[serde(default)]
-    result: Value,
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-#[cfg_attr(test, serde(deny_unknown_fields))]
-struct ErrorPayload {
-    #[serde(default)]
-    reply_to: Option<String>,
-    code: String,
-    message: String,
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-#[cfg_attr(test, serde(deny_unknown_fields))]
-struct StatusPayload {
-    session_id: String,
-    state: SessionState,
-    #[serde(default)]
-    title: Option<String>,
-    #[serde(default)] settings: Option<SessionSettings>,
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-#[cfg_attr(test, serde(deny_unknown_fields))]
-struct PermissionResolvedPayload {
-    request_id: String,
-    decision: PermissionResolution,
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-#[cfg_attr(test, serde(deny_unknown_fields))]
-struct NoticePayload {
-    level: NoticeLevel,
-    message: String,
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-#[cfg_attr(test, serde(deny_unknown_fields))]
-struct TerminalOutputPayload {
-    terminal_id: String,
-    data: String,
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-#[cfg_attr(test, serde(deny_unknown_fields))]
-struct TerminalExitPayload {
-    terminal_id: String,
-    #[serde(default)]
-    exit_code: Option<i32>,
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-#[cfg_attr(test, serde(deny_unknown_fields))]
-struct RoutineDeletedPayload {
-    routine_id: String,
 }
 
 pub fn decode_hub_message(text: &str) -> Result<HubMessage, serde_json::Error> {
@@ -269,6 +192,7 @@ pub fn decode_hub_message(text: &str) -> Result<HubMessage, serde_json::Error> {
         "task.changed" => Ok(HubMessage::TaskChanged(serde_json::from_value(p)?)),
         "routine.changed" => Ok(HubMessage::RoutineChanged(serde_json::from_value(p)?)),
         "personas.changed" => Ok(HubMessage::PersonasChanged(serde_json::from_value(p)?)),
+        "nodes.changed" => Ok(HubMessage::NodesChanged(serde_json::from_value(p)?)),
         "routine.deleted" => {
             let v: RoutineDeletedPayload = serde_json::from_value(p)?;
             Ok(HubMessage::RoutineDeleted {

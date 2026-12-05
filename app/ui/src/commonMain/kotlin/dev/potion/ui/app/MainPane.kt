@@ -66,8 +66,15 @@ internal fun MainPane(
                 )
                 sel is Selection.NewLoose -> LooseNewScreen(
                     graph.loose, data.recent, graph.environments, connected,
-                    onStart = { rt, env, text -> actions.run { val s = graph.sessions.start(rt.personaId, (env as? Environment.Folder)?.path, text); nav.openSession(s.id, s.personaId) } },
+                    onStart = { rt, env, text, nodeId ->
+                        actions.run {
+                            val s = graph.sessions.start(rt.personaId, (env as? Environment.Folder)?.path, text, nodeId = nodeId)
+                            nav.openSession(s.id, s.personaId)
+                        }
+                    },
                     onBack = onBack, initialRuntime = sel.runtime,
+                    nodes = data.nodes,
+                    recentFoldersOn = { nodeId -> if (nodeId == null) data.recent else data.recentOn(nodeId) },
                 )
                 draftPersona != null -> NewChatScreen(
                     persona = draftPersona,

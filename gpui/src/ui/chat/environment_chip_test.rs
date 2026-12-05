@@ -247,6 +247,7 @@ fn state_6_turn_end_triggers_changes_refresh_and_updates_branch(cx: &mut TestApp
     // 1. State effect: TurnEnd on active session requests a `session.changes` refresh.
     let mut app = AppState::new(ConnectionState::NotPaired);
     app.set_sessions(vec![SessionSummary {
+        node_id: None,
         id: "s1".into(),
         persona_id: "kai".into(),
         kind: None,

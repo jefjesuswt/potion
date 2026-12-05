@@ -29,6 +29,7 @@ fn plan() -> PlanReview {
 
 fn session() -> SessionSummary {
     SessionSummary {
+        node_id: None,
         id: "s-1".into(), persona_id: "kai".into(), kind: None, runtime: None, project_dir: "/home/user/potion".into(), title: "README plan".into(),
         state: SessionState::WaitingPermission, parent_session_id: None, preview: Some("Presenting the plan".into()),
         model: "sonnet".into(), effort: None, permission_mode: PermissionMode::Plan, created_at: 1, updated_at: 2,

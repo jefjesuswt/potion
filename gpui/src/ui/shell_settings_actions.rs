@@ -36,6 +36,7 @@ impl ShellView {
             personas: self.state.personas.clone(),
             models: self.state.models.clone(),
             services: self.state.services.clone(),
+            nodes: self.state.nodes.clone(),
             connection: self.state.connection.clone(),
             active_session: self.state.active_session().map(|s| s.id.clone()),
             dark: self.state.dark_mode,

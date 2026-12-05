@@ -577,6 +577,7 @@ fn control_key_enter_sends_from_composer_and_shift_enter_inserts_newline(cx: &mu
                 0,
                 None,
                 None,
+                None,
                 720.0,
                 true,
                 cx,

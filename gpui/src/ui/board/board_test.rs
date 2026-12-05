@@ -563,6 +563,7 @@ fn evidence_viewer_displays_images_scrollable_logs_tsv_and_verdict_controls(cx: 
 
 fn session(id: &str, persona_id: &str, state: SessionState) -> SessionSummary {
     SessionSummary {
+        node_id: None,
         id: id.into(),
         persona_id: persona_id.into(),
         kind: None,

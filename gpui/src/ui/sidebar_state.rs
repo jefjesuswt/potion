@@ -210,6 +210,7 @@ mod tests {
 
     fn session(id: &str, persona: &str, title: &str, at: i64) -> SessionSummary {
         SessionSummary {
+            node_id: None,
             id: id.into(), persona_id: persona.into(), kind: None, runtime: None, project_dir: "/p".into(), title: title.into(),
             state: SessionState::Idle, parent_session_id: None, preview: None, model: String::new(),
             effort: None, permission_mode: Default::default(), created_at: at, updated_at: at,

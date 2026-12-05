@@ -47,11 +47,18 @@ class SessionRepository(private val api: HubApi, scope: CoroutineScope) {
         _sessions.value = api.call(Requests.SessionsList, SessionsListPayload()).sortedByRecent()
     }
 
-    /** [projectDir] null = sesión sin entorno (solo chatear). [settings] null = los de la persona. */
-    suspend fun start(personaId: String, projectDir: String?, text: String?, title: String? = null, settings: SessionSettings? = null): SessionSummary {
+    /** [projectDir] null = sesión sin entorno (solo chatear). [settings] null = los de la persona. [nodeId] null = la máquina del hub. */
+    suspend fun start(
+        personaId: String,
+        projectDir: String?,
+        text: String?,
+        title: String? = null,
+        settings: SessionSettings? = null,
+        nodeId: String? = null,
+    ): SessionSummary {
         val s = api.call(
             Requests.SessionStart,
-            SessionStartPayload(personaId, projectDir, title, text?.takeIf { it.isNotBlank() }, settings?.model, settings?.effort, settings?.permissionMode),
+            SessionStartPayload(personaId, projectDir, title, text?.takeIf { it.isNotBlank() }, settings?.model, settings?.effort, settings?.permissionMode, nodeId),
         )
         upsert(s)
         return s

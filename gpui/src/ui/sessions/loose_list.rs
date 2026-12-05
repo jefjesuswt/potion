@@ -1,6 +1,8 @@
 //! Loose sessions list and empty state (`docs/features/sesiones.md`, states 1 & 2).
-use super::loose::{runtime_badge, short_folder, LooseSessionsHost};
-use crate::i18n::tr;
+use super::loose::{machine_badge, runtime_badge, short_folder, LooseSessionsHost};
+use crate::i18n::{fill, tr};
+use crate::protocol::nodes::NodeSummary;
+use crate::state::nodes_state::machines;
 use crate::protocol::loose::LooseSession;
 use crate::state::loose_state::LooseSessionsState;
 use crate::theme::{theme_colors, PotionColors};
@@ -19,6 +21,7 @@ use gpui_kit::{
 
 pub fn render_loose_list<V: LooseSessionsHost>(
     state: &LooseSessionsState,
+    nodes: &[NodeSummary],
     now: i64,
     dark: bool,
     cx: &mut Context<V>,
@@ -78,6 +81,27 @@ pub fn render_loose_list<V: LooseSessionsHost>(
             }))
     });
 
+    // With more than one machine: filter by machine (state 1).
+    let machine_filters = (!nodes.is_empty()).then(|| {
+        div()
+            .px(px(24.0))
+            .pb(px(12.0))
+            .flex()
+            .flex_wrap()
+            .items_center()
+            .gap(px(6.0))
+            .child(
+                segment("loose_filter_machine_all", tr("All machines"), state.machine_filter.is_none(), SegmentLook::Filled, None)
+                    .on_click(cx.listener(|v, _, _, cx| v.on_filter_loose_machine(None, cx))),
+            )
+            .children(machines(nodes).into_iter().map(|m| {
+                let key = m.node_id.clone().unwrap_or_default();
+                let id = SharedString::from(format!("loose_filter_machine_{}", m.node_id.as_deref().unwrap_or("main")));
+                let label = if m.online { m.name } else { fill(tr("{} · offline"), &[&m.name]) };
+                segment(id, label, state.machine_filter.as_deref() == Some(key.as_str()), SegmentLook::Filled, None)
+                    .on_click(cx.listener(move |v, _, _, cx| v.on_filter_loose_machine(Some(key.clone()), cx)))
+            }))
+    });
     let error_banner = state.error.as_ref().map(|err| {
         div()
             .px(px(24.0))
@@ -106,13 +130,14 @@ pub fn render_loose_list<V: LooseSessionsHost>(
     } else {
         page_column(READING_WIDTH)
             .gap(px(4.0))
-            .children(visible.into_iter().map(|s| render_row(s, now, c, cx)))
+            .children(visible.into_iter().map(|s| render_row(s, nodes, now, c, cx)))
             .into_any_element()
     };
 
     page(c)
         .child(header)
         .children(filters)
+        .children(machine_filters)
         .children(error_banner)
         .child(
             page_scroll("loose_sessions_scroll")
@@ -159,6 +184,7 @@ fn render_empty_state(state: &LooseSessionsState, c: PotionColors) -> impl IntoE
 
 fn render_row<V: LooseSessionsHost>(
     session: &LooseSession,
+    nodes: &[NodeSummary],
     now: i64,
     c: PotionColors,
     cx: &mut Context<V>,
@@ -188,6 +214,7 @@ fn render_row<V: LooseSessionsHost>(
                         .child(Label::new(title).font_weight(FontWeight::MEDIUM).text_color(c.fg)),
                 )
                 .child(runtime_badge(session.runtime, PillSize::Small, c))
+                .children(machine_badge(session.node_id.as_deref(), nodes, c))
                 .child(div().flex_none().child(Label::new(age).text_color(c.muted))),
             Some(div().truncate().child(Label::new(meta).text_color(c.muted)).into_any_element()),
         ))

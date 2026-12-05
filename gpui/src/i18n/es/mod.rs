@@ -2,6 +2,7 @@
 mod core;
 mod debates;
 mod kit;
+mod nodes;
 mod panel;
 mod questions;
 mod routines;
@@ -15,6 +16,7 @@ const TABLES: &[&[(&str, &str)]] = &[
     questions::ENTRIES,
     kit::ENTRIES,
     routines::ENTRIES,
+    nodes::ENTRIES,
 ];
 
 pub fn all() -> impl Iterator<Item = &'static (&'static str, &'static str)> {

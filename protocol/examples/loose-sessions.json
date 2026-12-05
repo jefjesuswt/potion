@@ -16,7 +16,8 @@
     "projectDir": "/home/user/coding/kitto",
     "updatedAt": 1795349500000,
     "createdAt": 1795347000000,
-    "canFork": true
+    "canFork": true,
+    "nodeId": "node-laptop-1"
   },
   {
     "runtime": "agy",

@@ -10,6 +10,7 @@ use std::collections::HashMap;
 
 fn sample_session(id: &str, updated_at: i64) -> SessionSummary {
     SessionSummary {
+        node_id: None,
         id: id.into(),
         persona_id: "ada".into(),
         kind: None,

@@ -1,4 +1,5 @@
 use crate::i18n::tr;
+use crate::state::nodes_state::offline_composer_text;
 use super::environment_chip::EnvironmentLabel;
 use super::model_menu::{render_composer_footer, ModelMenuHost, ModelPickerState};
 use crate::protocol::models::{SendMode, SessionSettings, SessionState};
@@ -127,6 +128,8 @@ pub fn render_composer<V: ComposerHost>(
     context_tokens: u64,
     session_state: Option<SessionState>,
     env: Option<&EnvironmentLabel>,
+    // The session's machine is offline (state 7 of sesiones.md): its name, to say so and block writing.
+    offline: Option<&str>,
     footer_width: f32,
     dark: bool,
     cx: &mut Context<V>,
@@ -135,10 +138,11 @@ pub fn render_composer<V: ComposerHost>(
     let comp = host.composer();
     let is_busy = session_state.is_some_and(SessionState::is_busy);
     let is_queued = session_state == Some(SessionState::Queued);
+    let blocked = is_queued || offline.is_some();
 
     let send_btn = icon_button("send_btn", "send", 32.0, IconFill::Primary, false, c)
-        .when(is_queued, |d| d.opacity(0.4).cursor_default())
-        .when(!is_queued, |d| {
+        .when(blocked, |d| d.opacity(0.4).cursor_default())
+        .when(!blocked, |d| {
             d.on_click(cx.listener(move |v, _, window, cx| {
                 let mode = if is_busy { v.composer().send_mode } else { SendMode::Steer };
                 v.on_send_message(mode, window, cx);
@@ -147,7 +151,7 @@ pub fn render_composer<V: ComposerHost>(
 
     let card = composer_shell(READING_WIDTH, c)
         .px(px(8.0)).pt(px(6.0)).pb(px(8.0)).flex().flex_col()
-        .child(Textarea::new(&comp.input).appearance(false).disabled(is_queued).h(px(64.0)))
+        .child(Textarea::new(&comp.input).appearance(false).disabled(blocked).h(px(64.0)))
         .child(
             div().flex().items_center().gap(px(8.0)).px(px(4.0))
                 .child(icon("plus", 18.0, c.muted))
@@ -156,6 +160,9 @@ pub fn render_composer<V: ComposerHost>(
                         .child(pill(tr("Queued"), Tone::Warn, PillSize::Small, c))
                         .child(Label::new(tr("Starts when a slot frees up")).text_color(c.muted))
                         .test_support()
+                }))
+                .children(offline.map(|name| {
+                    div().id("composer_offline_notice").child(Label::new(offline_composer_text(name)).text_color(c.warn)).test_support()
                 }))
                 .children(is_busy.then(|| {
                     div().flex().items_center().gap(px(4.0))

@@ -79,8 +79,13 @@ impl ChangesHost for ShellView {
 impl EnvironmentHost for ShellView {
     fn on_list_folder(&mut self, path: Option<String>, cx: &mut Context<Self>) {
         let client = Arc::clone(&self.client);
+        // The folder browser of a new loose session looks on the machine chosen for it.
+        let node_id = match self.state.nav.route() {
+            crate::state::app_state::AppRoute::NewLooseSession { .. } => self.state.nav.draft_node_id().map(str::to_string),
+            _ => None,
+        };
         cx.spawn(async move |this, cx| {
-            let payload = FsListPayload { path, show_hidden: None };
+            let payload = FsListPayload { path, show_hidden: None, node_id };
             if let Ok(listing) = client.call::<_, FolderListing>("fs.list", &payload).await {
                 let _ = this.update(cx, |v, cx| {
                     v.state.panel.folders = Some(listing);
@@ -155,6 +160,7 @@ impl EnvironmentHost for ShellView {
         let client = Arc::clone(&self.client);
         cx.spawn(async move |this, cx| {
             let payload = SessionStartPayload {
+                node_id: None,
                 persona_id,
                 project_dir: Some(dir),
                 title: None,

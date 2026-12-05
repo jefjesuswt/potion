@@ -49,6 +49,8 @@ pub mod settings_view;
 mod settings_view_actions;
 mod settings_view_knowledge;
 mod settings_view_pairing;
+mod settings_view_nodes;
+pub mod settings_nodes;
 pub mod settings_services;
 pub mod shell;
 pub mod shell_actions;
