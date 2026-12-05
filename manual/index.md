@@ -6,7 +6,8 @@ hero:
   text: Tu equipo de agentes, en tu PC y en tu bolsillo
   tagline: Un hub local y una app de escritorio y Android para trabajar con agentes de Claude Code que tienen nombre, memoria y oficio. Nada pasa a «verificado» sin evidencia.
   image:
-    src: /potion-icon.png
+    light: /potion-icon.png
+    dark: /potion-icon-dark.png
     alt: Logo de Potion
   actions:
     - theme: brand

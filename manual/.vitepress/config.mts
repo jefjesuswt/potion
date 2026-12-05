@@ -6,9 +6,12 @@ export default defineConfig({
   description: 'Manual de Potion: un hub local y una app (escritorio y Android) para trabajar con un equipo de agentes de Claude Code.',
   lastUpdated: false,
   cleanUrls: true,
-  head: [['link', { rel: 'icon', type: 'image/png', href: '/potion-icon.png' }]],
+  head: [
+    ['link', { rel: 'icon', type: 'image/png', href: '/potion-icon.png', media: '(prefers-color-scheme: light)' }],
+    ['link', { rel: 'icon', type: 'image/png', href: '/potion-icon-dark.png', media: '(prefers-color-scheme: dark)' }],
+  ],
   themeConfig: {
-    logo: '/potion-icon.png',
+    logo: { light: '/potion-icon.png', dark: '/potion-icon-dark.png' },
     nav: [
       { text: 'Inicio', link: '/' },
       { text: 'Guía', link: '/guia/que-es' },

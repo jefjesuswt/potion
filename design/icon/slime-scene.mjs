@@ -1,44 +1,31 @@
-// Escena del icono de Potion (docs/decisions/0039-logo-peluche-menta.md): el slime de la app como peluche 3D
-// color menta, con sombrero de bruja de fieltro, ojos cerrados y fondo verde azulado con brillo.
-// Raymarching de SDF: pelusa con ruido, sombra suave, oclusión, brillo de terciopelo y contorno peludo.
-// Exporta pixel(): color lineal (sin mapear) o cobertura de la silueta para el icono temático.
+// Escena del icono de Potion (docs/decisions/0048-icono-plano.md): el slime de la app en 3D, menta, con sombrero de
+// bruja y ojos cerrados, dibujado en plano. Es la misma geometría del peluche de 0039, pero sin pelusa ni brillos:
+// cada material tiene un tono con luz y otro en sombra, y la línea entre los dos la da la luz de la escena.
+// Raymarching de SDF. Exporta pixel(): [r, g, b, a] en sRGB (alfa 0 fuera de la figura) o la cobertura de la silueta.
 
 const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x)
-const lin = (hex) => [1, 3, 5].map((i) => (parseInt(hex.slice(i, i + 2), 16) / 255) ** 2.2)
 const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t) }
 const mixc = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
 const len3 = (x, y, z) => Math.sqrt(x * x + y * y + z * z)
 const unit = (v) => { const l = len3(...v); return [v[0] / l, v[1] / l, v[2] / l] }
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 const deg = Math.PI / 180
+const srgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
 
 // ---------- diseño ----------
 const YAW = 22, TILT = -6 // el personaje mira a la derecha y se inclina un poco
 const HAT_AT = [0, 0.54, -0.04], HAT_TILT = -9, HAT_BACK = -12, HAT_BEND = 0.34
-const FUR = 0.018
+/** Tonos planos: [con luz, en sombra]. */
 const C = {
-  body: lin('#5FD3B0'), bodyDeep: lin('#1E8C78'), sheen: lin('#C8FFF0'), rim: lin('#9AFFE0'),
-  eye: lin('#073A30'), blush: lin('#FF7A9A'),
-  hat: lin('#6A4FD6'), band: lin('#3A2896'), star: lin('#F5C242'),
-  bg: lin('#0C3A3B'), // fondo plano: sin degradado ni halo
+  body: srgb('#5FD3B0'), bodyShade: srgb('#3BAA8C'), bodyHi: srgb('#A6EED6'),
+  eye: srgb('#0E3B36'), blush: srgb('#EFA2B2'),
+  hat: srgb('#7E6AF0'), hatShade: srgb('#5B46C9'), brim: srgb('#6C57DD'), brimShade: srgb('#3B2C93'),
+  band: srgb('#3E2F9A'), star: srgb('#F4C451'),
 }
-const KEY = unit([-0.55, 0.85, 0.65]), BACK = unit([0.75, 0.25, -0.6])
-const KEY_COLOR = [2.3, 2.15, 2.05]
+const KEY = unit([-0.55, 0.85, 0.65])
 /** Cámara: medio ancho visible a la distancia del personaje en el icono cuadrado. */
-export const ICON_HALF = 1.7
+export const ICON_HALF = 1.8
 const CAM_Z = 6.5, CAM_Y = 0.27
-
-// ---------- ruido ----------
-const hash = (x, y, z) => { const h = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return h - Math.floor(h) }
-function vnoise(x, y, z) {
-  const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z)
-  let fx = x - ix, fy = y - iy, fz = z - iz
-  fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy); fz = fz * fz * (3 - 2 * fz)
-  const l = (a, b, t) => a + (b - a) * t
-  return l(l(l(hash(ix, iy, iz), hash(ix + 1, iy, iz), fx), l(hash(ix, iy + 1, iz), hash(ix + 1, iy + 1, iz), fx), fy),
-    l(l(hash(ix, iy, iz + 1), hash(ix + 1, iy, iz + 1), fx), l(hash(ix, iy + 1, iz + 1), hash(ix + 1, iy + 1, iz + 1), fx), fy), fz)
-}
-const fur = (x, y, z) => 0.5 * vnoise(x * 48, y * 48, z * 48) + 0.5 * vnoise(x * 110 + 7, y * 110, z * 110)
 
 // ---------- formas (fórmulas de distancia de Inigo Quilez) ----------
 const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25 }
@@ -96,43 +83,33 @@ function hat(hx, hy, hz) {
 
 let ID = 0 // material del último map(): 0 cuerpo, 1 ala, 2 copa
 let HAT_D = 9 // distancia al sombrero en el último map()
-function map(x, y, z, withFur = true) {
+function map(x, y, z) {
   const [lx, ly, lz] = toLocal(x, y, z)
-  let d = body(lx, ly, lz)
-  if (withFur && d < 0.08) d += (fur(lx, ly, lz) - 0.5) * FUR
   const [hx, hy, hz] = toHat(lx, ly, lz)
+  // La cabeza termina bajo el ala: en plano no debe asomar nada por encima.
+  let d = Math.max(body(lx, ly, lz), hy + 0.09 * (hx * hx + hz * hz))
   const [br, co] = hat(hx, hy, hz)
   HAT_D = Math.min(br, co)
   ID = 0
   if (br < d) { d = br; ID = 1 }
   if (co < d) { d = co; ID = 2 }
-  if (withFur && ID && d < 0.05) d += (vnoise(hx * 70, hy * 70, hz * 70) - 0.5) * 0.006 // fieltro
   return d
 }
 
-function normal(x, y, z, withFur) {
+function normal(x, y, z) {
   const e = 0.002
-  return unit([map(x + e, y, z, withFur) - map(x - e, y, z, withFur), map(x, y + e, z, withFur) - map(x, y - e, z, withFur),
-    map(x, y, z + e, withFur) - map(x, y, z - e, withFur)])
+  return unit([map(x + e, y, z) - map(x - e, y, z), map(x, y + e, z) - map(x, y - e, z), map(x, y, z + e) - map(x, y, z - e)])
 }
 
 function softShadow(x, y, z, L) {
   let res = 1, t = 0.03
   for (let i = 0; i < 40 && t < 3; i++) {
-    const h = map(x + L[0] * t, y + L[1] * t, z + L[2] * t, false)
+    const h = map(x + L[0] * t, y + L[1] * t, z + L[2] * t)
     res = Math.min(res, (10 * h) / t)
     if (res < 0.01) return 0
     t += clamp(h, 0.02, 0.25)
   }
   return clamp(res)
-}
-function occlusion(x, y, z, n) {
-  let occ = 0, w = 1
-  for (let i = 1; i <= 5; i++) {
-    const h = 0.04 * i
-    occ += (h - map(x + n[0] * h, y + n[1] * h, z + n[2] * h, false)) * w; w *= 0.7
-  }
-  return clamp(1 - 2.2 * occ)
 }
 
 /** Cara en coordenadas del personaje: [tinta de ojos y boca 0..1, colorete 0..1]. */
@@ -165,63 +142,40 @@ function hatDecor(lx, ly, lz) {
   return [band, 1 - smooth(-0.006, 0.006, sd)]
 }
 
-function shade(x, y, z, rd, id) {
-  const n = normal(x, y, z, false), nf = normal(x, y, z, true)
-  const ns = unit([0, 1, 2].map((i) => n[i] * 0.75 + nf[i] * 0.25)) // el pelo rompe un poco la luz
-  const v = [-rd[0], -rd[1], -rd[2]], ndv = clamp(dot(ns, v))
+/** Tono plano del punto: con luz si mira a la luz y nada lo tapa; un brillo pequeño donde la mira de frente. */
+function shade(x, y, z, id) {
+  const n = normal(x, y, z)
   const [lx, ly, lz] = toLocal(x, y, z)
-  let alb, sheenAmt
+  const ndl = dot(n, KEY)
+  const lit = ndl > (id === 2 ? 0.2 : 0.02) && softShadow(x + n[0] * 0.01, y + n[1] * 0.01, z + n[2] * 0.01, KEY) > 0.5
   if (id === 0) {
     const [ink, blush] = face(lx, ly, lz)
-    alb = mixc(C.body, C.bodyDeep, smooth(0.2, -0.9, ly) * 0.55) // más profundo abajo
-    alb = mixc(mixc(alb, C.blush, blush * 0.5), C.eye, ink)
-    sheenAmt = 0.55 * (1 - ink)
-  } else {
-    const [band, star] = hatDecor(lx, ly, lz)
-    alb = id === 1 ? C.band : mixc(mixc(C.hat, C.band, band), C.star, star * (1 - band))
-    sheenAmt = 0.25
+    let c = lit ? (ndl > 0.965 ? C.bodyHi : C.body) : C.bodyShade
+    if (blush > 0.45) c = C.blush
+    return mixc(c, C.eye, ink)
   }
-  const sh = softShadow(x + n[0] * 0.01, y + n[1] * 0.01, z + n[2] * 0.01, KEY)
-  const occ = occlusion(x, y, z, n)
-  const kd = clamp((dot(ns, KEY) + 0.35) / 1.35) * (0.25 + 0.75 * sh)
-  const hemi = mixc([0.05, 0.02, 0.05], [0.42, 0.33, 0.5], ns[1] * 0.5 + 0.5)
-  const back = clamp(dot(ns, BACK) + 0.2) * (1 - ndv) ** 1.5
-  const sheen = (1 - ndv) ** 2.5 * sheenAmt
-  return [0, 1, 2].map((i) =>
-    alb[i] * (kd * KEY_COLOR[i] + hemi[i] * occ) + back * C.rim[i] * 1.3 + sheen * C.sheen[i] * (0.35 * occ + 0.6 * kd))
-}
-
-/** Fondo del icono: un color plano. */
-function background() {
-  return C.bg
+  if (id === 1) return lit ? C.brim : C.brimShade
+  const [band, star] = hatDecor(lx, ly, lz)
+  return mixc(mixc(lit ? C.hat : C.hatShade, C.band, band), C.star, star * (1 - band))
 }
 
 /**
  * Un rayo por el punto (px, py) de la imagen (-1..1, y hacia arriba), con medio ancho visible `half`.
- * mode 'color': color lineal [r, g, b]. mode 'mask': cobertura 0..1 de la silueta (sin ojos ni boca,
- * y con una franja libre bajo el ala para que el sombrero se lea separado).
+ * mode 'color': [r, g, b, a] en sRGB, alfa 0 fuera de la figura. mode 'mask': cobertura 0..1 de la silueta
+ * (sin ojos ni boca, y con una franja libre bajo el ala para que el sombrero se lea separado).
  */
 export function pixel(px, py, half, mode = 'color') {
   const rd = unit([px * half, py * half, -CAM_Z])
-  let t = 4.0, minD = 9, minT = 0
+  let t = 4.0
   for (let i = 0; i < 160 && t < 9; i++) {
     const x = rd[0] * t, y = CAM_Y + rd[1] * t, z = CAM_Z + rd[2] * t
-    const d = map(x, y, z, mode === 'color')
-    if (ID === 0 && d < minD) { minD = d; minT = t }
+    const d = map(x, y, z)
     if (d < 0.0008) {
-      if (mode === 'color') return shade(x, y, z, rd, ID)
+      if (mode === 'color') return [...shade(x, y, z, ID), 1]
       if (ID) return 1
       return HAT_D < 0.07 || face(...toLocal(x, y, z))[0] > 0.5 ? 0 : 1
     }
     t += d * 0.6
   }
-  if (mode === 'mask') return 0
-  const bg = background()
-  if (minD < 0.03) { // contorno peludo: el rayo rozó el cuerpo
-    const x = rd[0] * minT, y = CAM_Y + rd[1] * minT, z = CAM_Z + rd[2] * minT
-    const [lx, ly, lz] = toLocal(x, y, z)
-    const a = (1 - minD / 0.03) ** 1.5 * (0.35 + 0.65 * fur(lx * 1.7, ly * 1.7, lz * 1.7))
-    return mixc(bg, shade(x, y, z, rd, 0), a * 0.85)
-  }
-  return bg
+  return mode === 'mask' ? 0 : [0, 0, 0, 0]
 }
