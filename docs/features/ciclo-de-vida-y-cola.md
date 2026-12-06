@@ -20,7 +20,7 @@ Que las sesiones se cierren y archiven solas al terminar su trabajo, y que las t
 ## Estados esperados
 | # | Estado | Cómo llegar | Qué debe verse (test tag / texto) | Android / GPUI |
 |---|---|---|---|---|
-| 1 | Revisión que termina cierra su sesión | El revisor registra PASS/FAIL/BLOCKED | La tarjeta se mueve por veredicto y la sesión del revisor queda en `stopped`; su conversación se sigue leyendo | Android: nota `session_stopped_note` en el transcript («<Name>'s session stopped: card verified») / GPUI: la misma nota en el transcript (`tr()`) |
+| 1 | Revisión que termina cierra su sesión | El revisor registra PASS/FAIL/BLOCKED | La tarjeta se mueve por veredicto y la sesión del revisor queda en `stopped`; su conversación se sigue leyendo | Android: nota `session_stopped_note` en el transcript con el veredicto real («<Name>'s session stopped: FAIL recorded») / GPUI: la misma nota en el transcript (`tr()`) |
 | 2 | Worker que termina cierra su sesión | La tarjeta del worker llega a `verified` o `done` | Su `ownerSessionId` queda en `stopped` | Android: nota `session_stopped_note` en el transcript («<Name>'s session stopped: card done»); la tira ya no marca owner trabajando (pipeline 4) / GPUI: lo mismo (`tr()`) |
 | 3 | Reposo sin tarjeta se cierra solo | Sesión de worker en `idle` 30 min sin ser owner de nada abierto | Queda en `stopped`; las del coordinador, las sueltas y los chats del humano no se cierran solos; con permiso o pregunta pendiente no se toca | Android: la sesión sale de la lista visible y pasa a archivadas (`session_list_archived`) / GPUI: lo mismo |
 | 4 | Archivadas plegadas | Abrir la lista con paradas de 10 días y de ayer | Solo la de ayer a la vista; fila `session_list_archived`: «Stopped · 1 — Show archived». Filtros `session_filter_active` / `session_filter_archived` | Android: fila plegable con ese tag y texto / GPUI: lo mismo (`tr()`) |
@@ -29,7 +29,7 @@ Que las sesiones se cierren y archiven solas al terminar su trabajo, y que las t
 | 7 | Un solo pendiente por worker | Dos `session.send` en `queue` seguidos a un worker en turno | El segundo se rechaza con `pending` (`send_pending_error`): «There is already a queued message for this session; wait for the turn or use interrupt». El humano siempre puede escribir (bug `45060ae2`) | Android: el rechazo se ve como error con ese tag en la sesión que lo mandó / GPUI: lo mismo |
 | 8 | Dependencia visible | Abrir `B` con `A` sin terminar | Chip `card_blocked_by`: «Waiting for <título de A>»; tira con Build en `Waiting` (tres puntitos que laten) | Android: chip en la tarjeta y tira en `Waiting` (detalle y kanban) / GPUI: lo mismo |
 | 9 | Sin dependencias no sale de Ready | Mover `B` a `in_progress` con `A` sin cumplir | Se niega con `needs_deps` (`card_needs_deps`): «Waiting on <id>…»; al cumplir `A`, sale | Android: el tablero muestra la negación con ese tag y texto / GPUI: lo mismo (`tr()`) |
-| 10 | Arranque automático | `A` llega a `done` con `B` en `ready` y `kai` asignado | El hub lanza a `kai` (`ownerSessionId` marcado, prompt con título, cuerpo y `after`); sin hueco, nota `card_queued_note`: «Waiting for a claude slot» y reintenta en cada `drain` | Android: la nota con ese tag en la tarjeta; al arrancar, la tira y la mascota del owner (pipeline 2, 4) / GPUI: lo mismo |
+| 10 | Arranque automático | `A` llega a `done` tras fusionar su PR, con `B` en `ready` y `kai` asignado | El hub lanza a `kai` (`ownerSessionId` marcado, prompt con título, cuerpo y `after`); sin hueco, nota `card_queued_note`: «Waiting for a claude slot» y reintenta en cada `drain` | Android: la nota con ese tag en la tarjeta; al arrancar, la tira y la mascota del owner (pipeline 2, 4) / GPUI: lo mismo |
 | 11 | `verified` vale para seguir | `A` en `verified` (PASS ajeno con evidencia) | `B` arranca igual; el `done` humano puede llegar después | Android y GPUI: igual que el 10 |
 | 12 | Revisión automática | Tarjeta entra en `review` con gates en verde | El hub pide revisión a un revisor que no hizo el trabajo; sin revisor, nota `review_no_reviewer_note`: «No reviewer available; the card waits in review» y la tarjeta espera sin bloquearse | Android: la nota con ese tag en el detalle de la tarjeta; con revisor, su sesión aparece trabajando (pipeline 4) / GPUI: lo mismo |
 
@@ -41,6 +41,7 @@ Que las sesiones se cierren y archiven solas al terminar su trabajo, y que las t
 | Waiting for <title> | Espera a <título> |
 | <Name>'s session stopped: card verified | Sesión de <Name> detenida: tarjeta verificada |
 | <Name>'s session stopped: card done | Sesión de <Name> detenida: tarjeta terminada |
+| <Name>'s session stopped: <verdict> recorded | Sesión de <Name> detenida: veredicto <veredicto> registrado |
 | Waiting for a <runtime> slot | Esperando un hueco de <runtime> |
 | This session is <runtime>; the persona now uses <other>. Open a new session. | Esta sesión es de <runtime>; la persona ahora usa <other>. Abre una sesión nueva. |
 | There is already a queued message for this session; wait for the turn or use interrupt | Ya hay un mensaje en cola para esta sesión; espera al turno o usa interrupt |

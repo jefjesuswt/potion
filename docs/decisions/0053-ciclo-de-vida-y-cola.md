@@ -22,7 +22,7 @@ Esta tarjeta es solo documentación; el código va en las tarjetas de implementa
 
 ### 1. Cierre automático de sesiones
 
-- **Sesión de revisión:** `CardReview.settle()` registra el veredicto (`submitVerdict`) y después detiene la sesión del revisor (`session.stop`, que drena la cola). La conversación se conserva; si el humano sigue escribiendo en esa sesión, no se cierra (hay actividad posterior al veredicto).
+- **Sesión de revisión:** `CardReview.settle()` registra el veredicto (`submitVerdict`) y después detiene la sesión del revisor (`session.stop`, que drena la cola). La nota lleva el veredicto real (`session_stopped_note`: «<Name>'s session stopped: <verdict> recorded»), no un «verified» genérico que sería falso con FAIL o BLOCKED. La conversación se conserva; si el humano sigue escribiendo en esa sesión, no se cierra (hay actividad posterior al veredicto).
 - **Sesión del worker:** cuando su tarjeta llega a `verified` o `done` (`board.changed`), el hub detiene su `ownerSessionId` (si sigue viva). Punto único: el mismo sitio que hoy mueve la tarjeta por veredicto.
 - **Reposo sin tarjeta abierta (solo worker y revisor):** una sesión `idle` de una persona con rol `worker` o revisor, durante más de `N` minutos sin ser owner de ninguna tarjeta abierta (`in_progress`/`review`), se detiene sola. `N = sessions.idleCloseMin`, por defecto 30, configurable en `config.yaml`. Nunca se cierran solas: las sesiones del coordinador, las sueltas (`kind: "loose"`) ni los chats del humano, aunque no tengan tarjeta; una sesión con permiso o pregunta pendiente tampoco se toca.
 - Cerrar nunca borra: el registro queda en `stopped` con su historial, y la UI lo archiva (apartado 2). Nada de esto toca `harness.json` ni los gates.
@@ -51,7 +51,7 @@ Causa de los bugs `b4de3052` y `45060ae2`, así que va normado:
 ### 5. Arranque automático
 
 - El hub escucha `board.changed`. Si una tarjeta está en `ready`, tiene al menos una persona en `assignees`, no tiene `ownerSessionId` vivo y **todas** sus dependencias están cumplidas, lanza la primera persona de `assignees` con `session.start({ personaId, projectDir: card.projectDir, title: card.title, text: prompt })`.
-- **Dependencia cumplida** = la tarjeta está en `done` (solo la marca el humano, así que implica PR fusionado si lo había) o en `verified` (permite arrancar la siguiente en paralelo mientras se confirma el `done`).
+- **Dependencia cumplida** = la tarjeta está en `done` (solo la marca el humano, así que implica PR fusionado si lo había) o en `verified` (permite arrancar la siguiente en paralelo mientras se confirma el `done`). No hay un tercer estado «PR fusionado» en el hub porque el hub no ve el merge: el flujo del tablero es fusionar el PR y que el humano marque `done`, así que `done` ya significa «su PR está fusionado». El estado 10 lo prueba: `A` llega a `done` tras fusionar y `B` arranca.
 - **Capacidad por runtime** (0017): el arranque pasa por la admisión con el runtime de la persona. Sin hueco, la tarjeta se queda en `ready` con nota `card_queued_note` («Waiting for a <runtime> slot», texto en el feature map) y se reintenta en cada `drain` (fin de turno, cierre, hueco libre). No se crean sesiones fantasma.
 - Idempotencia: el arranque marca `ownerSessionId`; si ya hay uno vivo, no se lanza otra. El prompt incluye título, cuerpo, feature map y dependencias (`after` con su estado), para que el worker no trabaje a ciegas.
 - `after` viaja en el protocolo (`card.create` / `card.update`, SPEC §11). Clientes viejos lo ignoran y ven la tarjeta normal.
