@@ -14,10 +14,10 @@ Las sesiones que abre un agente (el coordinador con un worker, un revisor) o el 
 ## Modelo
 - `startedBy`: `you` | `agent` | `review` | `arena` | `debate` | `routine`. Si falta (hub antiguo): `agent` si tiene `parentSessionId`, si no `you`.
 - **Tus chats** = `startedBy == you`. Es lo único que sale en la portada del móvil, en el sidebar del escritorio y en los grupos por persona.
-- **Tareas de agentes** = el resto. Una fila fija al principio de tu lista, «Agent tasks», con cuántas están trabajando ahora («2 running»), abre la lista de tareas:
+- **Tareas de agentes** = el resto. Una fila fija al principio de tu lista, «Agent tasks», con cuántas están ocupadas ahora («2 running»: trabajando, arrancando o esperando un permiso), abre la lista de tareas:
   - Ordenadas: primero las que esperan algo de ti (permiso o pregunta), luego las que trabajan, luego el resto por `updatedAt`.
   - Cada fila: mascota y nombre de la persona, título, estado, y de dónde viene: «from Pat» (el nombre de la persona de la sesión padre), «Review», «Arena», «Debate» o «Routine».
-  - Arriba, chips de persona para ver solo las tareas de una (`agent_tasks_persona`): así ves las conversaciones de Pat con otros agentes (las que lanzó Pat) o las que hizo Largo.
+  - Arriba, chips de persona (`agent_tasks_persona`; en GPUI `("agent_tasks_persona", i)`): el de una persona enseña sus tareas **y las que lanzó**. Así ves las conversaciones de Pat con otros agentes o lo que hizo Largo.
   - El selector de environment también las filtra.
 - Abrir una tarea abre su chat normal: se lee, se puede escribir (steer) y se puede parar.
 - Nada se pierde de vista: los permisos y preguntas de una tarea siguen saliendo en Permissions y en los avisos; la tarjeta del tablero sigue abriendo la sesión de su worker (nodo Build) y el panel del agente del coordinador sigue enseñando a sus subagentes.
@@ -32,7 +32,7 @@ Las sesiones que abre un agente (el coordinador con un worker, un revisor) o el 
 |---|---|---|---|
 | 1 | Tu lista | Abrir la app | Solo «Ada · plan fase 2» y «Kai · bug del carrito»; arriba la fila `agent_tasks` «Agent tasks» con «1 running» (Kai · pantalla de login) |
 | 2 | Tareas | Tocar `agent_tasks` | Lista `agent_tasks_list` con las 3 de Ada, cada una con «from Ada» |
-| 3 | Por persona | Chip «Vera» (`agent_tasks_persona`) | Solo «Vera · verificar login» |
+| 3 | Por persona | Chip «Vera» (`agent_tasks_persona`) | Solo «Vera · verificar login» (con el chip «Ada», las 3 que lanzó) |
 | 4 | Del hub | Con la revisión del dato de prueba | Sale con «Review» y no en tu lista |
 | 5 | Abrir | Tocar una tarea | Se abre su chat; el compositor deja escribir (steer) |
 | 6 | Sin tareas | Todas las sesiones son tuyas | No hay fila `agent_tasks` |

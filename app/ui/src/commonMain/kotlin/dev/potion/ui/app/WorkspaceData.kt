@@ -21,7 +21,9 @@ import dev.potion.ui.environment.proposedFolders
 import dev.potion.ui.environment.recentFolders
 import dev.potion.ui.sessions.HomeListModel
 import dev.potion.ui.sessions.PersonaGroup
+import dev.potion.ui.sessions.agentTasks
 import dev.potion.ui.sessions.filterGroups
+import dev.potion.ui.sessions.mine
 import dev.potion.ui.sessions.filterLoosePotionSessions
 
 /** Lo que el espacio de trabajo lee del hub, con las listas ya filtradas por la búsqueda. */
@@ -63,11 +65,13 @@ internal fun rememberWorkspaceData(graph: PotionGraph, search: String): Workspac
     val environment by graph.environmentFilter.collectAsState()
 
     val visibleSessions = remember(sessions, debates, environment) { sessions.withoutDebateSessions(debates).inEnvironment(environment) }
-    val groups = remember(personas, visibleSessions, search) { filterGroups(PersonaGroup.build(personas, visibleSessions), search) }
+    val groups = remember(personas, visibleSessions, search) { filterGroups(PersonaGroup.build(personas, visibleSessions.mine()), search) }
     val looseSessions = remember(personas, visibleSessions, search) { filterLoosePotionSessions(visibleSessions, personas, search) }
     val visibleDebates = remember(debates, personas, search) { filterDebates(debates, personas, search) }
     val pendingBySession = rememberWaitingBySession(pending, graph.questions)
     val activities = rememberSessionActivities(sessions, graph.activities.activities, pendingBySession)
+    // Con los debates: las tareas que abre un debate también se ven aquí («Debate»).
+    val tasks = remember(sessions, environment, pendingBySession) { agentTasks(sessions.inEnvironment(environment), pendingBySession) }
     // Con un environment elegido, «nueva sesión» propone su carpeta.
     val recent = remember(sessions, environment) { proposedFolders(environment, recentFolders(sessions.filter { it.nodeId == null }.map { it.projectDir })) }
     val environmentOptions = remember(sessions, cards, environment) { environmentOptions(sessions, cards, environment) }
@@ -78,7 +82,7 @@ internal fun rememberWorkspaceData(graph: PotionGraph, search: String): Workspac
         models = models,
         quota = quota,
         recent = recent,
-        home = HomeListModel(groups, personas, visibleDebates, looseSessions, pendingBySession, activities),
+        home = HomeListModel(groups, personas, visibleDebates, looseSessions, pendingBySession, activities, tasks),
         badges = NavBadges(toConfirm = cards.count { it.status == CardStatus.Verified }, permissions = pendingBySession.values.sum()),
         nodes = nodes,
         environments = EnvironmentSelection(environmentOptions, environment, graph::setEnvironmentFilter),

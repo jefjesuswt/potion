@@ -125,6 +125,15 @@ enum class SessionKind {
 /** Valor por defecto de [SessionSummary.environment] cuando falta en el JSON (null ya significa «sin carpeta»). */
 const val ENVIRONMENT_ABSENT = "\u0000absent"
 
+/** Quién abrió una sesión: tú, otro agente o el propio hub (revisión, arena, debate, rutina). */
+enum class SessionStarter(val wire: String) {
+    You("you"), Agent("agent"), Review("review"), Arena("arena"), Debate("debate"), Routine("routine");
+
+    companion object {
+        fun fromWire(value: String?): SessionStarter? = entries.firstOrNull { it.wire == value }
+    }
+}
+
 @Serializable
 data class SessionSummary(
     val id: String,
@@ -151,7 +160,13 @@ data class SessionSummary(
      * [ENVIRONMENT_ABSENT] = el hub no lo manda (anterior a 0.39.0): usa [environmentKey].
      */
     val environment: String? = ENVIRONMENT_ABSENT,
+    /** Quién abrió la sesión (docs/features/chats-de-agentes.md); texto para que un valor nuevo no rompa la lista. Usa [starter]. */
+    val startedBy: String? = null,
 ) {
+    /** Quién la abrió; sin el campo (hub anterior a 0.41.0): un agente si tiene sesión padre, si no tú. */
+    val starter: SessionStarter get() = SessionStarter.fromWire(startedBy) ?: if (parentSessionId != null) SessionStarter.Agent else SessionStarter.You
+    /** Es uno de tus chats; si no, es una tarea de agente. */
+    val isMine: Boolean get() = starter == SessionStarter.You
     /** El environment de verdad: el del hub o, si es un hub antiguo, [projectDir]. null = «No environment». */
     val environmentKey: String? get() = if (environment == ENVIRONMENT_ABSENT) projectDir else environment
     val settings: SessionSettings get() = SessionSettings(model, effort, permissionMode)

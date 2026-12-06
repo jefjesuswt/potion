@@ -76,6 +76,7 @@ fun SessionList(
     LaunchedEffect(newestDebate) { if (newestDebate != null) listState.animateScrollToItem(0) }
     LazyColumn(modifier, state = listState, contentPadding = PaddingValues(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         item(key = "top") { top() }
+        if (model.agentTasks.isNotEmpty()) item(key = "agent_tasks") { AgentTasksRow(model.agentTasks, actions.onAgentTasks) }
         if (debates.isNotEmpty()) {
             item(key = "debates-header") {
                 Text(

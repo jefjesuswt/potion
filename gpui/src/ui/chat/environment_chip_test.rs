@@ -255,7 +255,7 @@ fn state_6_turn_end_triggers_changes_refresh_and_updates_branch(cx: &mut TestApp
         project_dir: "/home/user/potion".into(), environment: None,
         title: "Work".into(),
         state: SessionState::Running,
-        parent_session_id: None,
+        parent_session_id: None, started_by: None,
         preview: None,
         model: "sonnet".into(),
         effort: None,

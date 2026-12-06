@@ -15,6 +15,10 @@ pub struct SidebarUi {
     pub nav: PopoverState,
     /// Menu of the environment selector.
     pub env: PopoverState,
+    /// The agent tasks list replaces your list (`agent_tasks_list`).
+    pub tasks_open: bool,
+    /// Persona chip chosen in that list.
+    pub tasks_persona: Option<String>,
     _sub: Subscription,
 }
 
@@ -26,7 +30,7 @@ impl SidebarUi {
                 cx.notify();
             }
         });
-        Self { search, expanded: HashSet::new(), plus: PopoverState::new(cx), nav: PopoverState::new(cx), env: PopoverState::new(cx), _sub: sub }
+        Self { search, expanded: HashSet::new(), plus: PopoverState::new(cx), nav: PopoverState::new(cx), env: PopoverState::new(cx), tasks_open: false, tasks_persona: None, _sub: sub }
     }
 
 }
@@ -214,7 +218,7 @@ mod tests {
         SessionSummary {
             node_id: None,
             id: id.into(), persona_id: persona.into(), kind: None, runtime: None, project_dir: "/p".into(), environment: None, title: title.into(),
-            state: SessionState::Idle, parent_session_id: None, preview: None, model: String::new(),
+            state: SessionState::Idle, parent_session_id: None, started_by: None, preview: None, model: String::new(),
             effort: None, permission_mode: Default::default(), created_at: at, updated_at: at,
         }
     }

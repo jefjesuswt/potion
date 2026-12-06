@@ -42,7 +42,7 @@ impl ChatHarness {
                 project_dir: "/tmp/proj".into(), environment: None,
                 title: "Chat".into(),
                 state,
-                parent_session_id: None,
+                parent_session_id: None, started_by: None,
                 preview: None,
                 model: "sonnet".into(),
                 effort: None,

@@ -28,6 +28,10 @@ impl SidebarHost for ShellView {
         &self.sidebar
     }
 
+    fn sidebar_ui_mut(&mut self) -> &mut SidebarUi {
+        &mut self.sidebar
+    }
+
     fn env_options(&self, state: &AppState, cx: &gpui_kit::App) -> EnvOptions {
         EnvOptions::build(&state.sessions, &self.board.read(cx).state.cards, &environment_pref::current())
     }

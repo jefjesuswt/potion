@@ -8,6 +8,7 @@ import dev.potion.shared.protocol.ProtocolJson
 import dev.potion.shared.protocol.Quota
 import dev.potion.shared.protocol.SessionEvent
 import dev.potion.shared.protocol.SessionEventEnvelope
+import dev.potion.shared.protocol.SessionStarter
 import dev.potion.shared.protocol.SessionSummary
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.ListSerializer
@@ -45,6 +46,14 @@ class ProtocolFixturesTest {
         )
         assertEquals("/w/potion-kai1", session("").environmentKey)
         assertEquals(null, session(""","environment":null""").environmentKey)
+        // Quién la abrió (docs/features/chats-de-agentes.md): las dos tuyas y las tres que lanzó Ada.
+        assertEquals(setOf("s-ada-1", "s-kai-2"), list.filter { it.isMine }.map { it.id }.toSet())
+        assertTrue(list.filterNot { it.isMine }.all { it.starter == SessionStarter.Agent })
+        // Hub antiguo (sin startedBy): con padre es tarea de agente; sin padre, tuya. Valor desconocido: igual.
+        assertEquals(SessionStarter.Agent, session(""","parentSessionId":"p"""").starter)
+        assertTrue(session("").isMine)
+        assertEquals(SessionStarter.Review, session(""","startedBy":"review"""").starter)
+        assertTrue(session(""","startedBy":"futuro"""").isMine)
     }
 
     @Test fun permissions() {

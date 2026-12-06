@@ -156,6 +156,7 @@ fun MobileHome(
                 item(key = "environment") { EnvironmentSelector(env, Modifier.padding(horizontal = 8.dp)) }
             }
             item(key = "tasks") { tasks() }
+            if (model.agentTasks.isNotEmpty()) item(key = "agent_tasks") { AgentTasksRow(model.agentTasks, actions.onAgentTasks) }
             if (environments != null && environments.selected != EnvironmentFilter.All && sessions.isEmpty()) item {
                 EmptyHint(noSessionsIn(environments.selectedLabel), Modifier.padding(16.dp).testTag("env_empty"))
             }

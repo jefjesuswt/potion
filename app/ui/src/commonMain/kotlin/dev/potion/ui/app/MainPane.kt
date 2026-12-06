@@ -24,6 +24,8 @@ import dev.potion.ui.debate.DebateOutcomeActions
 import dev.potion.ui.debate.DebateScreen
 import dev.potion.ui.debate.debateDraft
 import dev.potion.ui.environment.Environment
+import dev.potion.ui.sessions.AgentTasksModel
+import dev.potion.ui.sessions.AgentTasksScreen
 import dev.potion.ui.sessions.LooseNewScreen
 import dev.potion.ui.theme.Potion
 
@@ -56,6 +58,10 @@ internal fun MainPane(
                 sel is Selection.Debate -> data.debates.firstOrNull { it.id == sel.id }?.let { d ->
                     DebateRoom(d, graph, data, onBack, connected, onOpenBoard = { nav.pick(NavItem.Board) })
                 }
+                sel is Selection.AgentTasks -> AgentTasksScreen(
+                    AgentTasksModel(data.home.agentTasks, data.sessions, personas, data.home.pendingBySession, data.home.activities),
+                    onOpen = { nav.openSession(it.id) }, onBack = onBack,
+                )
                 sel is Selection.Nav -> NavScreen(
                     sel.item, graph, boardDeps, personas, data.sessions, data.models, data.recent, connection, wide,
                     onOpenSession = { nav.openSession(it) },
