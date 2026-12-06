@@ -30,6 +30,43 @@ export class GitChanges {
     return { projectDir, isGit: true, branch: branch.ok ? branch.out.trim() : null, worktree, files };
   }
 
+  /**
+   * El commit contra el que se revisa una rama: la merge-base de HEAD con la rama base (la del
+   * worktree principal, `origin/HEAD`, `main` o `master`). Null si no se puede averiguar.
+   */
+  reviewBase(projectDir: string): string | null {
+    const current = this.git(projectDir, ["symbolic-ref", "--quiet", "--short", "HEAD"]).out.trim();
+    for (const ref of this.baseCandidates(projectDir)) {
+      if (!ref || ref === current) continue;
+      if (!this.git(projectDir, ["rev-parse", "--verify", "--quiet", `${ref}^{commit}`]).ok) continue;
+      const base = this.git(projectDir, ["merge-base", ref, "HEAD"]);
+      if (base.ok && base.out.trim()) return base.out.trim();
+    }
+    return null;
+  }
+
+  /** Diff del árbol de trabajo —commits de la rama y cambios sin commit— frente a un commit. */
+  diffFrom(projectDir: string, revision: string): string {
+    const r = this.git(projectDir, ["diff", revision, "--", "."]);
+    return r.ok ? r.out : "";
+  }
+
+  private baseCandidates(projectDir: string): string[] {
+    const main = this.mainWorktreeBranch(projectDir);
+    return [...new Set([main, "origin/HEAD", "main", "master"].filter((r): r is string => !!r))];
+  }
+
+  /** La rama del worktree principal (el primero de `git worktree list`). */
+  private mainWorktreeBranch(projectDir: string): string | null {
+    const r = this.git(projectDir, ["worktree", "list", "--porcelain"]);
+    if (!r.ok) return null;
+    for (const line of r.out.split("\n")) {
+      if (line.startsWith("branch refs/heads/")) return line.slice("branch refs/heads/".length);
+      if (line === "") break;
+    }
+    return null;
+  }
+
   /** Diff unificado de un archivo frente a HEAD (o entero, si es nuevo y git aún no lo conoce). */
   diff(projectDir: string, path: string): string {
     const abs = resolve(projectDir, path);
