@@ -1,9 +1,0 @@
-> Task :ui:compileTestKotlinDesktop UP-TO-DATE
-> Task :ui:compileDesktopTestJava NO-SOURCE
-> Task :ui:desktopTestClasses UP-TO-DATE
-> Task :ui:desktopTest FROM-CACHE
-
-BUILD SUCCESSFUL in 470ms
-20 actionable tasks: 4 executed, 1 from cache, 15 up-to-date
-Configuration cache entry reused.
-gradle exit:0
