@@ -95,7 +95,7 @@ fun BoardScreen(
     val drag = rememberCardDrag()
     var status by remember { mutableStateOf<CardStatus?>(null) }
     Column(modifier.fillMaxSize().background(Potion.colors.bg)) {
-        BoardHeader(environments, query, onQuery, onNewCard, onBack, filters = wide)
+        BoardHeader(environments, query, onQuery, onNewCard, onBack, filters = true)
         rejection?.let { RejectionBanner(it, onDismissRejection) }
         if (query.filter == BoardFilter.Archived) {
             ArchivedList(archived, onOpenCard, Modifier.weight(1f))
@@ -106,7 +106,11 @@ fun BoardScreen(
             return@Column
         }
         if (!wide) {
-            BoardList(boardColumns(shown, query.filter), status, { status = it }, personas, onOpenCard, Modifier.weight(1f), live)
+            if (query.filter == BoardFilter.Archived) {
+                ArchivedList(archived, onOpenCard, Modifier.weight(1f))
+            } else {
+                BoardList(boardColumns(shown, query.filter), status, { status = it }, personas, onOpenCard, Modifier.weight(1f), live)
+            }
             return@Column
         }
         var boardOrigin by remember { mutableStateOf(Offset.Zero) }
