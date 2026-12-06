@@ -9,7 +9,7 @@ import { PersonaError, PersonaRepository } from "../src/personas/persona-reposit
 import type { Card, SessionEvent } from "../src/protocol/index.ts";
 import { FakeNotifier } from "./fakes/fake-notifier.ts";
 import { FakeRuntime } from "./fakes/fake-runtime.ts";
-import { startTestHub, TOKEN, tempHome } from "./fakes/fixtures.ts";
+import { startTestHub, TOKEN, tempHome, freePort } from "./fakes/fixtures.ts";
 import { rejectionOf } from "./fakes/rejection.ts";
 
 type TestHub = Awaited<ReturnType<typeof startTestHub>>;
@@ -158,29 +158,79 @@ describe("sad paths: caída del runtime", () => {
 });
 
 describe("sad paths: reinicio del hub", () => {
-  for (const how of ["caída (sin cerrar nada)", "cierre limpio"] as const) {
-    test(`tras ${how}: sesión stopped, permiso expired y send reanuda con el id guardado`, async () => {
-      const reuse = { dbPath: join(mkdtempSync(join(tmpdir(), "potion-db-")), "hub.sqlite"), dirs: tempHome() };
-      const first = await startTestHub({ reuse });
-      const s = await startSession(first, "hola");
-      void first.runtime.last.ask("Bash", { command: "ls" });
-      await first.client.waitFor("permission.requested");
-      first.client.close();
-      if (how === "cierre limpio") await first.hub.close();
-      else await first.hub.server.stop(true); // como un kill -9: no se ejecuta stopAll ni se cierra la base
+  test("tras cierre limpio: sesión stopped, permiso expired y send reanuda con el id guardado", async () => {
+    const reuse = { dbPath: join(mkdtempSync(join(tmpdir(), "potion-db-")), "hub.sqlite"), dirs: tempHome() };
+    const first = await startTestHub({ reuse });
+    const s = await startSession(first, "hola");
+    void first.runtime.last.ask("Bash", { command: "ls" });
+    await first.client.waitFor("permission.requested");
+    first.client.close();
+    await first.hub.close(); // suelta el candado; el segundo hub puede abrir la base
 
-      const second = await start({ reuse });
-      expect(await stateOf(second, s.id)).toBe("stopped");
-      expect(await second.client.request("permissions.list")).toEqual([]);
-      const db = new Database(reuse.dbPath, { readonly: true });
-      expect(db.query("SELECT status FROM permissions").all()).toEqual([{ status: "expired" }]);
-      db.close();
+    const second = await start({ reuse });
+    expect(await stateOf(second, s.id)).toBe("stopped");
+    expect(await second.client.request("permissions.list")).toEqual([]);
+    const db = new Database(reuse.dbPath, { readonly: true });
+    expect(db.query("SELECT status FROM permissions").all()).toEqual([{ status: "expired" }]);
+    db.close();
 
-      await second.client.request("session.send", { sessionId: s.id, text: "¿sigues ahí?" });
-      expect(second.runtime.last.spec.resumeId).toBe("runtime-1");
-      expect(await stateOf(second, s.id)).toBe("running");
-    });
-  }
+    await second.client.request("session.send", { sessionId: s.id, text: "¿sigues ahí?" });
+    expect(second.runtime.last.spec.resumeId).toBe("runtime-1");
+    expect(await stateOf(second, s.id)).toBe("running");
+  });
+
+  test("tras una caída: lock huérfano, running/pending se recuperan y send reanuda", async () => {
+    const reuse = { dbPath: join(mkdtempSync(join(tmpdir(), "potion-db-")), "hub.sqlite"), dirs: tempHome() };
+    const port = await freePort();
+    // Primer hub con sesión running y permiso pendiente, sin cerrar (como un kill -9).
+    const first = await startTestHub({ reuse, port });
+    const s = await startSession(first, "hola");
+    void first.runtime.last.ask("Bash", { command: "ls" });
+    await first.client.waitFor("permission.requested");
+    first.client.close();
+    await first.hub.server.stop(true); // cae sin close(): no suelta el candado ni cierra la base
+    // El proceso murió: el .lock queda huérfano con un pid que ya no existe.
+    const dead = Bun.spawn([process.execPath, "-e", "0"], { stdout: "ignore", stderr: "ignore" });
+    const deadPid = dead.pid;
+    await dead.exited;
+    writeFileSync(`${reuse.dbPath}.lock`, JSON.stringify({ v: 2, pid: deadPid, start: "0" }));
+
+    const second = await start({ reuse, port });
+    expect(await stateOf(second, s.id)).toBe("stopped");
+    expect(await second.client.request("permissions.list")).toEqual([]);
+    const db = new Database(reuse.dbPath, { readonly: true });
+    expect(db.query("SELECT status FROM permissions").all()).toEqual([{ status: "expired" }]);
+    db.close();
+
+    await second.client.request("session.send", { sessionId: s.id, text: "¿sigues ahí?" });
+    expect(second.runtime.last.spec.resumeId).toBe("runtime-1");
+    expect(await stateOf(second, s.id)).toBe("running");
+  });
+
+  test("un lock huérfano de un proceso muerto no impide arrancar", async () => {
+    const reuse = { dbPath: join(mkdtempSync(join(tmpdir(), "potion-db-")), "hub.sqlite"), dirs: tempHome() };
+    const port = await freePort();
+    // Un hub anterior murió sin release(): queda el .lock con su pid, que ya no existe.
+    const proc = Bun.spawn([process.execPath, "-e", "0"], { stdout: "ignore", stderr: "ignore" });
+    const dead = proc.pid;
+    await proc.exited;
+    writeFileSync(`${reuse.dbPath}.lock`, JSON.stringify({ v: 2, pid: dead, start: "0" }));
+
+    const t = await start({ reuse, port });
+    expect(await t.client.request("sessions.list")).toEqual([]);
+  });
+
+  test("un segundo hub sobre la misma base no arranca ni marca huérfanas al primero", async () => {
+    const reuse = { dbPath: join(mkdtempSync(join(tmpdir(), "potion-db-")), "hub.sqlite"), dirs: tempHome() };
+    const port = await freePort();
+    const first = await start({ reuse, port });
+    const s = await startSession(first, "trabaja");
+    expect(await stateOf(first, s.id)).toBe("running");
+
+    // Contra main el segundo hub corre el mantenimiento y deja la sesión en `stopped`; aquí ni la toca.
+    await expect(start({ reuse, port })).rejects.toThrow();
+    expect(await stateOf(first, s.id)).toBe("running");
+  });
 });
 
 /** Socket sin HubClient para mandar basura al hub y mirar cómo cierra. */
