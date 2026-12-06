@@ -9,6 +9,8 @@ import androidx.compose.ui.test.runComposeUiTest
 import dev.potion.shared.protocol.Actor
 import dev.potion.shared.protocol.Card
 import dev.potion.shared.protocol.CardStatus
+import dev.potion.shared.protocol.Evidence
+import dev.potion.shared.protocol.EvidenceKind
 import dev.potion.shared.protocol.GateRun
 import dev.potion.shared.protocol.GateStatus
 import dev.potion.shared.protocol.GateStep
@@ -20,9 +22,13 @@ import dev.potion.shared.protocol.VerdictValue
 import dev.potion.ui.board.BoardLive
 import dev.potion.ui.board.BoardQuery
 import dev.potion.ui.board.BoardScreen
+import dev.potion.ui.board.CardDetail
 import dev.potion.ui.board.PipeNode
 import dev.potion.ui.board.RetryLevel
 import dev.potion.ui.board.StepState
+import dev.potion.ui.board.canMarkDone
+import dev.potion.ui.board.cardNeedsYou
+import dev.potion.ui.board.NeedsYouReason
 import dev.potion.ui.board.pipelineSteps
 import dev.potion.ui.board.retries
 import dev.potion.ui.board.retryLevel
@@ -83,5 +89,35 @@ class PipelineTest {
         assertEquals("s1", openedSession)
         onNodeWithContentDescription("Gates: failed", useUnmergedTree = true).performClick()
         assertEquals("c1", openedCard)
+    }
+
+    /** 6b26367e: review con PASS de otra sesión con evidencia pide tu «Mark done». */
+    @Test fun reviewConPassDeAgentePideConfirmarYMuestraMarkDone() {
+        val other = Actor.Session("s-rev", "rex")
+        val ev = Evidence("e1", "/p/gates.log", EvidenceKind.Log, other, 1)
+        val pass = Verdict("v1", VerdictValue.PASS, "pasa", listOf("e1"), other, 2)
+        val review = card.copy(status = CardStatus.Review, ownerSessionId = "s-owner", evidence = listOf(ev), verdicts = listOf(pass), gateFailures = 0, gateRun = null)
+        assertEquals(NeedsYouReason.ConfirmDone, cardNeedsYou(review))
+        assertEquals(true, canMarkDone(review))
+        // Sin PASS no hay done directo; el PASS del owner tampoco te necesita.
+        assertEquals(null, cardNeedsYou(card.copy(status = CardStatus.Review, verdicts = emptyList())))
+        assertEquals(false, canMarkDone(card.copy(status = CardStatus.Review, verdicts = emptyList())))
+        val ownerPass = review.copy(verdicts = listOf(pass.copy(by = Actor.Session("s-owner", "kai"))))
+        assertEquals(null, cardNeedsYou(ownerPass))
+    }
+
+    @Test fun elDetalleEnReviewConPassMuestraMarkDoneConTag() = runComposeUiTest {
+        var movedTo: CardStatus? = null
+        val other = Actor.Session("s-rev", "rex")
+        val ev = Evidence("e1", "/p/gates.log", EvidenceKind.Log, other, 1)
+        val review = card.copy(status = CardStatus.Review, ownerSessionId = "s-owner", evidence = listOf(ev), gateFailures = 0, gateRun = null, verdicts = listOf(Verdict("v1", VerdictValue.PASS, "pasa", listOf("e1"), other, 2)))
+        setContent {
+            PotionTheme(dark = true) {
+                CardDetail(review, emptyList(), onClose = {}, onMove = { movedTo = it }, onComment = { _, _ -> }, onOpenEvidence = {}, onReview = {}, searchFiles = { emptyList() })
+            }
+        }
+        onNodeWithTag("mark_done_btn", useUnmergedTree = true).assertIsDisplayed()
+        onNodeWithTag("mark_done_btn", useUnmergedTree = true).performClick()
+        assertEquals(CardStatus.Done, movedTo)
     }
 }

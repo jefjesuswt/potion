@@ -49,6 +49,7 @@ import dev.potion.ui.markdown.MarkdownText
 import dev.potion.ui.theme.Potion
 import dev.potion.ui.theme.PotionShapes
 import dev.potion.ui.theme.monoFamily
+import androidx.compose.ui.platform.testTag
 import kotlin.time.Clock
 
 /** Detalle de una tarjeta: en escritorio, cajón a la derecha del tablero; en el móvil, pantalla completa. */
@@ -107,7 +108,9 @@ fun CardDetail(
             }
         }
         // Lo único que espera de ti: confirmar lo que otra sesión ya verificó.
-        if (card.status == CardStatus.Verified) BottomAction("Mark done", { onMove(CardStatus.Done) })
+        // En Review con último veredicto PASS también: el hub decide si vale (done directo,
+        // tarjeta 6b26367e); si lo rechaza, el tablero enseña su motivo.
+        if (canMarkDone(card)) BottomAction("Mark done", { onMove(CardStatus.Done) }, Modifier.testTag("mark_done_btn"))
     }
 }
 
