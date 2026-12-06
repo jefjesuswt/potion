@@ -34,7 +34,6 @@ import dev.potion.ui.settings.LocalNotificationsAccess
 import dev.potion.ui.settings.mobileSettingsItems
 import dev.potion.ui.settings.SearchServiceAccess
 import dev.potion.ui.settings.UpdateAccess
-import dev.potion.ui.settings.mobileSettingsItems
 import dev.potion.ui.settings.rememberKnowledgeSectionState
 
 /** La pantalla de cada sección del pie del sidebar. */

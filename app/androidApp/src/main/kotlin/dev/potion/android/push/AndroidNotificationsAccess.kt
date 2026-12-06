@@ -10,7 +10,6 @@ import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -45,7 +44,13 @@ class AndroidNotificationsAccess(
 
     suspend fun refreshWithStatus() {
         val connection = graph.hub.connection.value
-        val status = if (connection is ConnectionState.Connected) graph.push.status() else null
+        // Si falla tras reconectar (carrera con el arranque del hub), se reintenta una vez;
+        // el estado se escribe siempre para no quedarse en «Can't reach the hub.» estando conectado.
+        var status = if (connection is ConnectionState.Connected) runCatching { graph.push.status() }.getOrNull() else null
+        if (connection is ConnectionState.Connected && status == null) {
+            kotlinx.coroutines.delay(1_000)
+            status = runCatching { graph.push.status() }.getOrNull()
+        }
         // null con hub conectado = anterior a la 0052 (o push apagado): pide actualizar.
         lastDetail = status?.detail
         state.value = load(connection, lastDetail)
@@ -54,6 +59,7 @@ class AndroidNotificationsAccess(
     private fun load(connection: ConnectionState?, detail: String?): NotificationsState {
         val appCtx = context.applicationContext
         val manager = appCtx.getSystemService(NotificationManager::class.java)
+        // En SDK < 33 no hay permiso en ejecución: las notificaciones siempre pueden mostrarse.
         val blocked = Build.VERSION.SDK_INT >= 33 && manager?.areNotificationsEnabled() == false
         val power = appCtx.getSystemService(PowerManager::class.java)
         val unrestricted = power?.isIgnoringBatteryOptimizations(appCtx.packageName) != false
@@ -116,22 +122,21 @@ class AndroidNotificationsAccess(
 
 /** Estado real del teléfono y del hub (decisión 0052 §7, opción a). */
 @Composable
-fun rememberAndroidNotificationsAccess(graph: PotionGraph): NotificationsAccess {
+fun rememberAndroidNotificationsAccess(
+    graph: PotionGraph,
+    onAccess: (AndroidNotificationsAccess) -> Unit = {},
+): NotificationsAccess {
     val context = LocalContext.current
     val connection by graph.hub.connection.collectAsState()
     val access = remember(graph, context) {
         AndroidNotificationsAccess(context, graph).also {
             it.attach(graph.scope)
-            currentAndroidNotifications = it
+            onAccess(it)
         }
     }
     // La conexión manda: al cambiar, se relee el estado (incluido push.status).
     LaunchedEffect(connection) {
         runCatching { access.refreshWithStatus() }
     }
-    DisposableEffect(Unit) { onDispose { if (currentAndroidNotifications === access) currentAndroidNotifications = null } }
     return access
 }
-
-/** El acceso vigente, para releer el estado al volver de los ajustes del sistema. */
-var currentAndroidNotifications: AndroidNotificationsAccess? = null

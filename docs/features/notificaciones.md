@@ -72,7 +72,7 @@ Comunes a cualquier transporte:
 | A6 | Arranque tras reiniciar | Reiniciar el teléfono con las notificaciones activadas | El servicio arranca solo (`BOOT_COMPLETED`), la notificación fija reaparece y Ajustes dice «Notifications are on · connected». |
 | A7 | Sin sección `push` | Quitar `push` de `config.yaml`, reiniciar el hub y abrir Ajustes | Sigue notificando con `detail: minimal`: no hay fila de error y el aviso de prueba llega. |
 
-Cuando se cumplen varias condiciones, Ajustes muestra una sola fila, en este orden: bloqueadas > sin emparejar > servicio apagado > hub desconectado > batería > activo. A1 y A3 no se ven a la vez: si falta la exclusión de batería, gana A3.
+Cuando se cumplen varias condiciones, Ajustes muestra una sola fila, en este orden: bloqueadas > sin emparejar > hub antiguo > servicio apagado > hub desconectado > batería > activo. A1 y A3 no se ven a la vez: si falta la exclusión de batería, gana A3. El hub antiguo va antes que el interruptor: con un hub anterior a la 0052 no se pide encender nada, solo actualizar.
 
 ## Textos
 | en | es |

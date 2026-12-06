@@ -147,9 +147,7 @@ pub fn render_section<V: SettingsHost>(host: &V, state: &SettingsPage, section: 
             ], c).into_any_element(),
         ],
         SettingsSection::Notifications => vec![page_section("Push", None, vec![
-            setting_row(tr("Push with ntfy"), detail("Approve or deny permissions from the notification"), Some(soon_tag(c).into_any_element()), c),
-            setting_row(tr("When a card needs your verdict"), None, Some(soon_tag(c).into_any_element()), c),
-            setting_row(tr("When the quota passes 70 %"), None, Some(soon_tag(c).into_any_element()), c),
+            div().id("notifications_desktop").child(setting_row(tr("Desktop"), detail("Desktop notifications are not available yet."), None, c)).into_any_element(),
         ], c).into_any_element()],
         SettingsSection::Hub => vec![
             local_services_section(state, cx).into_any_element(),

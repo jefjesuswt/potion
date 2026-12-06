@@ -19,14 +19,16 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
+import dev.potion.android.push.AndroidNotificationsAccess
 import dev.potion.android.push.rememberAndroidNotificationsAccess
-import dev.potion.android.push.currentAndroidNotifications
 import dev.potion.ui.app.PotionApp
 import dev.potion.ui.settings.LocalNotificationsAccess
 
 @OptIn(ExperimentalComposeUiApi::class)
 class MainActivity : ComponentActivity() {
     private val graph get() = (application as PotionApplication).graph
+    /** Acceso vigente a notificaciones, para releer el estado al volver de los ajustes del sistema. */
+    private var notifications: AndroidNotificationsAccess? = null
     private val localNetworkPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) graph.hub.retryNow()
     }
@@ -45,8 +47,8 @@ class MainActivity : ComponentActivity() {
             // Los test tags de Compose salen como resource-id para uiautomator: así verify-potion-android
             // pulsa por tag y no por texto ni coordenadas (docs/decisions/0045).
             Box(Modifier.semantics { testTagsAsResourceId = true }) {
-                val notifications = rememberAndroidNotificationsAccess(graph)
-                CompositionLocalProvider(LocalNotificationsAccess provides notifications) {
+                val access = rememberAndroidNotificationsAccess(graph, onAccess = { notifications = it })
+                CompositionLocalProvider(LocalNotificationsAccess provides access) {
                     PotionApp(graph, defaultHubUrl = "ws://100.")
                 }
             }
@@ -70,7 +72,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         // Al volver de los ajustes del sistema, el permiso o la batería pueden haber cambiado.
-        currentAndroidNotifications?.refresh()
+        notifications?.refresh()
     }
 
     override fun onStop() {
