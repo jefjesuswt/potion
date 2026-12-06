@@ -29,7 +29,7 @@ use gpui_kit::{
 fn card(id: &str, status: CardStatus) -> Card {
     Card {
         id: id.into(),
-        project_dir: "/repo".into(),
+        project_dir: "/repo".into(), environment: None,
         title: format!("Card {id}"),
         body: String::new(),
         feature: None,
@@ -122,10 +122,6 @@ impl BoardHost for BoardHarness {
         self.board.filter = filter;
         cx.notify();
     }
-    fn on_set_project_filter(&mut self, project: Option<String>, cx: &mut Context<Self>) {
-        self.board.project_filter = project;
-        cx.notify();
-    }
     fn on_dismiss_move_rejection(&mut self, cx: &mut Context<Self>) {
         self.board.move_rejection = None;
         cx.notify();
@@ -140,6 +136,11 @@ impl BoardHost for BoardHarness {
         cx.notify();
     }
     fn on_create_card(&mut self, _: &mut Window, _: &mut Context<Self>) {}
+}
+
+impl crate::ui::env_selector::EnvSelectorHost for BoardHarness {
+    fn env_menu(&mut self) -> &mut crate::ui::kit::PopoverState { &mut self.inputs.env_menu }
+    fn on_environment_chosen(&mut self, cx: &mut Context<Self>) { cx.notify() }
 }
 
 impl CardTileHost for BoardHarness {
@@ -568,7 +569,7 @@ fn session(id: &str, persona_id: &str, state: SessionState) -> SessionSummary {
         persona_id: persona_id.into(),
         kind: None,
         runtime: None,
-        project_dir: "/repo".into(),
+        project_dir: "/repo".into(), environment: None,
         title: "Work".into(),
         state,
         parent_session_id: None,

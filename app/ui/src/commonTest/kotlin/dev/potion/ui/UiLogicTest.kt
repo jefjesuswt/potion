@@ -128,13 +128,12 @@ class UiLogicTest {
                 verdicts = List(verdicts) { dev.potion.shared.protocol.Verdict("v$it", dev.potion.shared.protocol.VerdictValue.FAIL, "r", emptyList(), dev.potion.shared.protocol.Actor.Human, 1) },
             )
         val cards = listOf(card("a", CardStatus.Review, updated = 1), card("b", CardStatus.Review, verdicts = 1, updated = 2), card("c", CardStatus.Blocked, dir = "/p/other"))
-        val all = dev.potion.ui.board.boardColumns(cards, null, dev.potion.ui.board.BoardFilter.All)
+        val all = dev.potion.ui.board.boardColumns(cards, dev.potion.ui.board.BoardFilter.All)
         assertEquals(CardStatus.entries, all.map { it.first })
         assertEquals(listOf("b", "a"), all.first { it.first == CardStatus.Review }.second.map { it.id }, "recientes arriba")
-        assertEquals(listOf("b"), dev.potion.ui.board.boardColumns(cards, null, dev.potion.ui.board.BoardFilter.WithVerdict).flatMap { it.second }.map { it.id })
-        assertEquals(listOf(CardStatus.Review), dev.potion.ui.board.boardColumns(cards, null, dev.potion.ui.board.BoardFilter.WithVerdict).map { it.first }, "con filtro, sin columnas vacías")
-        assertEquals(listOf(CardStatus.Blocked), dev.potion.ui.board.boardColumns(cards, null, dev.potion.ui.board.BoardFilter.Blocked).map { it.first })
-        assertEquals(listOf("c"), dev.potion.ui.board.boardColumns(cards, "/p/other", dev.potion.ui.board.BoardFilter.All).flatMap { it.second }.map { it.id })
+        assertEquals(listOf("b"), dev.potion.ui.board.boardColumns(cards, dev.potion.ui.board.BoardFilter.WithVerdict).flatMap { it.second }.map { it.id })
+        assertEquals(listOf(CardStatus.Review), dev.potion.ui.board.boardColumns(cards, dev.potion.ui.board.BoardFilter.WithVerdict).map { it.first }, "con filtro, sin columnas vacías")
+        assertEquals(listOf(CardStatus.Blocked), dev.potion.ui.board.boardColumns(cards, dev.potion.ui.board.BoardFilter.Blocked).map { it.first })
         assertEquals(listOf("/p/other", "/p/potion"), dev.potion.ui.board.projectsOf(cards))
         assertEquals("potion", dev.potion.ui.components.folderName("/home/u/potion/"))
     }

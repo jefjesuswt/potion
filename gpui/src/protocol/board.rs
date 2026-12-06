@@ -172,6 +172,9 @@ pub struct Arena {
 pub struct Card {
     pub id: String,
     pub project_dir: String,
+    /// Main folder of the card's project; missing (old hub) = `project_dir`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub environment: Option<String>,
     pub title: String,
     pub body: String,
     #[serde(default)]

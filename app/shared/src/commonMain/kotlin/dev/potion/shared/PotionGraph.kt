@@ -63,6 +63,7 @@ class PotionGraph(
     private val themeStore: ThemeStore = InMemoryThemeStore(),
     private val reduceMotionStore: ReduceMotionStore = InMemoryReduceMotionStore(),
     private val playfulModeStore: PlayfulModeStore = InMemoryPlayfulModeStore(),
+    private val environmentFilterStore: EnvironmentFilterStore = InMemoryEnvironmentFilterStore(),
 ) {
     private val _endpoint = MutableStateFlow(endpoints.load())
     val endpoint: StateFlow<HubEndpoint?> = _endpoint.asStateFlow()
@@ -75,6 +76,10 @@ class PotionGraph(
 
     private val _playfulMode = MutableStateFlow(playfulModeStore.load())
     val playfulMode: StateFlow<PlayfulMode> = _playfulMode.asStateFlow()
+
+    private val _environmentFilter = MutableStateFlow(environmentFilterStore.load())
+    /** Environment elegido en la portada y el tablero: una sola elección para los dos. */
+    val environmentFilter: StateFlow<EnvironmentFilter> = _environmentFilter.asStateFlow()
 
     val hub = HubClient(socket, endpoint, seqStore, scope)
     val personas = PersonaRepository(hub, scope)
@@ -137,6 +142,11 @@ class PotionGraph(
     fun setPlayfulMode(mode: PlayfulMode) {
         playfulModeStore.save(mode)
         _playfulMode.value = mode
+    }
+
+    fun setEnvironmentFilter(filter: EnvironmentFilter) {
+        environmentFilterStore.save(filter)
+        _environmentFilter.value = filter
     }
 
     fun close() = scope.cancel()

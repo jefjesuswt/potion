@@ -10,6 +10,9 @@ pub mod debate_outcome_views;
 pub mod debate_room;
 pub mod debates;
 pub mod debates_view;
+pub mod env_selector;
+#[cfg(test)]
+mod env_selector_test;
 mod debates_view_actions;
 pub mod icons;
 pub mod kit;

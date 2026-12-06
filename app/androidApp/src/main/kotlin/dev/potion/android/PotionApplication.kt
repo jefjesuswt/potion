@@ -16,6 +16,7 @@ class PotionApplication : Application() {
             themeStore = PrefsThemeStore(this),
             reduceMotionStore = PrefsReduceMotionStore(this),
             playfulModeStore = PrefsPlayfulModeStore(this),
+            environmentFilterStore = PrefsEnvironmentFilterStore(this),
         )
     }
 }

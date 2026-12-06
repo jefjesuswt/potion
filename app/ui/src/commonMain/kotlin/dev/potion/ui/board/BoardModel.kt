@@ -31,8 +31,8 @@ fun CardStatus.lockHint(): String? = when (this) {
  * Las columnas en orden, con las tarjetas del proyecto y filtro elegidos (las recientes arriba). Sin filtro
  * salen las siete; con filtro, solo las que tienen algo (columnas vacías solo estorban).
  */
-fun boardColumns(cards: List<Card>, projectDir: String?, filter: BoardFilter): List<Pair<CardStatus, List<Card>>> {
-    val shown = cards.filter { projectDir == null || it.projectDir == projectDir }.filter {
+fun boardColumns(cards: List<Card>, filter: BoardFilter): List<Pair<CardStatus, List<Card>>> {
+    val shown = cards.filter {
         when (filter) {
             BoardFilter.All -> true
             BoardFilter.WithVerdict -> it.verdicts.isNotEmpty()

@@ -135,7 +135,6 @@ impl BoardFilter {
 pub struct BoardState {
     pub cards: Vec<Card>,
     pub filter: BoardFilter,
-    pub project_filter: Option<String>,
     pub selected_card_id: Option<String>,
     pub creating_card: bool,
     pub new_card_project: Option<String>,

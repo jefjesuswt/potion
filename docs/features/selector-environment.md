@@ -9,7 +9,8 @@ Con varios proyectos a la vez (Potion, gInm.Net…), las conversaciones y el tab
 - Hub: `hub/src/workspace/environment.ts` (`environmentOf`), columna `sessions.environment`, `Card.environment`. Test: `hub/test/environment.test.ts`.
 - Protocolo: `SessionSummary.environment` (string | null), `Card.environment` (string, opcional). Fixtures: `protocol/examples/sessions.json`, `board.json`.
 - Android: selector en la portada (`MobileHome.kt`) y en el tablero (`BoardScreen.kt`); estado compartido `EnvironmentFilterStore` (shared).
-- GPUI: selector arriba del sidebar (`ui/sidebar.rs`) y en el tablero (`ui/board/header.rs`).
+- GPUI: lógica en `state/environments.rs`, elección guardada en `state/environment_pref.rs`, componente `ui/env_selector.rs` en el sidebar y en la cabecera del tablero.
+- Android: lógica en `ui/environment/EnvironmentOptions.kt`, componente `EnvironmentSelector.kt`, elección en `shared/EnvironmentFilter.kt`.
 
 ## Modelo
 - **Environment de una sesión** = `environment` del hub. `null` = chat sin carpeta («No environment»). Si falta (hub antiguo), su `projectDir`.
@@ -29,7 +30,7 @@ Con varios proyectos a la vez (Potion, gInm.Net…), las conversaciones y el tab
 | # | Estado | Cómo llegar | Qué debe verse (test tag / texto) |
 |---|---|---|---|
 | 1 | Todos | Primera vez | Selector `env_selector` con «All environments»; las 5 sesiones |
-| 2 | Menú | Tocar `env_selector` | Opciones `env_option_all` «All environments», `env_option` «potion» y «kitto» (en ese orden si potion es más reciente); `env_option_none` «No environment» solo si hay chats sin carpeta |
+| 2 | Menú | Tocar `env_selector` | Opciones `env_option_all` «All environments», `env_option` «potion» y «kitto» (en ese orden si potion es más reciente); en GPUI cada una es `("env_option", i)` porque gpui_kit no busca ids repetidos; `env_option_none` «No environment» solo si hay chats sin carpeta |
 | 3 | Uno elegido | Elegir «potion» | Selector «potion»; las 4 sesiones de potion (incluida la del worktree) y no «Kai · bug del carrito»; en el tablero, las 7 de potion y no la de kitto |
 | 4 | Otro | Elegir «kitto» | Solo «Kai · bug del carrito»; tablero solo con la de kitto |
 | 5 | Vacío | Un environment elegido sin sesiones | `env_empty`: «No sessions in potion» |

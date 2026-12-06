@@ -1,5 +1,6 @@
-//! Text inputs owned by the Board screen (create card, comments, block reason, verdict reason).
-use crate::ui::kit::localized_input;
+//! Text inputs owned by the Board screen (create card, comments, block reason, verdict reason) and the
+//! environment selector's menu.
+use crate::ui::kit::{localized_input, PopoverState};
 use gpui_kit::component::input::InputState;
 use gpui_kit::{Context, Entity, Window};
 
@@ -9,6 +10,7 @@ pub struct BoardInputs {
     pub comment: Entity<InputState>,
     pub block_reason: Entity<InputState>,
     pub verdict_reason: Entity<InputState>,
+    pub env_menu: PopoverState,
 }
 
 impl BoardInputs {
@@ -19,6 +21,7 @@ impl BoardInputs {
             comment: localized_input(window, cx, "Add a comment…"),
             block_reason: localized_input(window, cx, "Why is it blocked?"),
             verdict_reason: localized_input(window, cx, "Why?"),
+            env_menu: PopoverState::new(cx),
         }
     }
 

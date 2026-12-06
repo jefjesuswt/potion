@@ -20,7 +20,7 @@ pub fn menu_card(c: PotionColors) -> Div {
 }
 
 /// One option: icon + label; callers add a trailing badge and the click handler.
-pub fn menu_option(id: impl Into<ElementId>, glyph: &'static str, label: &'static str, selected: bool, c: PotionColors) -> Stateful<Div> {
+pub fn menu_option(id: impl Into<ElementId>, glyph: &'static str, label: impl Into<gpui_kit::SharedString>, selected: bool, c: PotionColors) -> Stateful<Div> {
     div()
         .id(id)
         .flex()

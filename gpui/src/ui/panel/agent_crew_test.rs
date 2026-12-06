@@ -57,7 +57,7 @@ fn open(cx: &mut TestAppContext) -> (AnyWindowHandle, Entity<ShellView>) {
     });
     let persona = serde_json::from_value(serde_json::json!({"id": "kai", "name": "Kai", "role": "worker", "model": "sonnet"})).unwrap();
     let session = SessionSummary {
-        node_id: None, id: "ses_kai_dark".into(), persona_id: "kai".into(), kind: None, runtime: None, project_dir: "/home/user/potion".into(),
+        node_id: None, id: "ses_kai_dark".into(), persona_id: "kai".into(), kind: None, runtime: None, project_dir: "/home/user/potion".into(), environment: None,
         title: "Dark mode".into(), state: SessionState::Running, parent_session_id: None, preview: None, model: "sonnet".into(), effort: None,
         permission_mode: PermissionMode::Default, created_at: 1, updated_at: 2,
     };

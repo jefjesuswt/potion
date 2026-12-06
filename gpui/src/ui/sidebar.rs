@@ -4,7 +4,10 @@ use crate::i18n::tr;
 use crate::protocol::terminal::TaskStatus;
 use crate::state::app_state::{AppRoute, AppState};
 use crate::theme::{theme_colors, PotionColors};
+use crate::state::environment_pref;
+use crate::state::environments::{session_env, EnvChoice, EnvOptions};
 use crate::ui::chat::model_labels::model_label;
+use crate::ui::env_selector::{env_empty_text, env_selector, EnvSelectorHost};
 use crate::ui::icons::icon;
 use crate::ui::kit::{icon_button, pill_input, popover_card, row_text, Density, IconFill};
 use crate::ui::mascot::{animated_persona_mascot, MascotState};
@@ -16,7 +19,7 @@ use crate::ui::sidebar_rows::{
 use crate::ui::sidebar_state::{
     ago, filter_debates, is_coordinator, loose_sessions, persona_groups, session_label, SidebarUi,
 };
-use gpui_kit::base::TestSupportExt;
+use gpui_kit::base::{TestSupportExt, TestTextExt};
 use gpui_kit::component::input::Input;
 use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::{
@@ -24,8 +27,13 @@ use gpui_kit::{
     MouseButton, MouseDownEvent, ParentElement, StatefulInteractiveElement, Styled, Window,
 };
 
-pub trait SidebarHost: Sized + 'static {
+pub trait SidebarHost: EnvSelectorHost {
     fn sidebar_ui(&self) -> &SidebarUi;
+    /// Options of the environment selector (the shell adds the board's cards).
+    fn env_options(&self, state: &AppState, cx: &gpui_kit::App) -> EnvOptions {
+        let _ = cx;
+        EnvOptions::build(&state.sessions, &[], &environment_pref::current())
+    }
     /// Board cards waiting for the user to confirm them (badge on «Board»).
     fn cards_to_confirm(&self, cx: &gpui_kit::App) -> usize {
         let _ = cx;
@@ -47,6 +55,7 @@ pub trait SidebarHost: Sized + 'static {
 
 pub fn render_sidebar<V: SidebarHost>(host: &V, state: &AppState, cx: &mut Context<V>) -> impl IntoElement {
     let c = theme_colors(state.dark_mode);
+    let env_opts = host.env_options(state, cx);
     div()
         .size_full()
         .flex()
@@ -54,6 +63,7 @@ pub fn render_sidebar<V: SidebarHost>(host: &V, state: &AppState, cx: &mut Conte
         .bg(c.surface)
         .border_r_1()
         .border_color(c.border)
+        .child(div().id("sidebar_env").px(px(8.0)).pt(px(8.0)).child(env_selector(&host.sidebar_ui().env, &env_opts, c, cx)))
         .child(header(host, c, cx))
         .child(
             div()
@@ -66,7 +76,7 @@ pub fn render_sidebar<V: SidebarHost>(host: &V, state: &AppState, cx: &mut Conte
                 .flex_col()
                 .gap(px(2.0))
                 .children(tasks_section(state, c, cx))
-                .children(list(host, state, c, cx)),
+                .children(list(host, state, &env_opts, c, cx)),
         )
         .child(crate::ui::sidebar_nav::nav_footer(state, host.sidebar_ui(), host.cards_to_confirm(cx), cx))
 }
@@ -100,7 +110,7 @@ fn plus_menu<V: SidebarHost>(ui: &SidebarUi, c: PotionColors, cx: &mut Context<V
     ))
 }
 
-fn list<V: SidebarHost>(host: &V, state: &AppState, c: PotionColors, cx: &mut Context<V>) -> Vec<AnyElement> {
+fn list<V: SidebarHost>(host: &V, state: &AppState, env_opts: &EnvOptions, c: PotionColors, cx: &mut Context<V>) -> Vec<AnyElement> {
     let dark = state.dark_mode;
     let ui = host.sidebar_ui();
     let query = ui.search.read(cx).value().to_string();
@@ -114,6 +124,12 @@ fn list<V: SidebarHost>(host: &V, state: &AppState, c: PotionColors, cx: &mut Co
     };
     let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64);
     let mut out: Vec<AnyElement> = Vec::new();
+    let env = environment_pref::current();
+    let sessions: Vec<_> = state.sessions.iter().filter(|s| env.keeps(session_env(s))).cloned().collect();
+    if env != EnvChoice::All && sessions.is_empty() {
+        let text = env_empty_text(&env, env_opts);
+        out.push(div().id("env_empty").p(px(16.0)).text_color(c.muted).child(text.clone()).test_support().test_text(text).into_any_element());
+    }
 
     let debates = filter_debates(&state.debates, &query);
     if !debates.is_empty() {
@@ -126,7 +142,7 @@ fn list<V: SidebarHost>(host: &V, state: &AppState, c: PotionColors, cx: &mut Co
         }
     }
 
-    let loose = loose_sessions(&state.personas, &state.sessions, &state.debates, &query);
+    let loose = loose_sessions(&state.personas, &sessions, &state.debates, &query);
     if !loose.is_empty() {
         out.push(group_label(format!("{} · {}", tr("Sessions"), loose.len()), c).into_any_element());
         for s in loose {
@@ -154,7 +170,7 @@ fn list<V: SidebarHost>(host: &V, state: &AppState, c: PotionColors, cx: &mut Co
         }
     }
 
-    let groups = persona_groups(&state.personas, &state.sessions, &state.debates, &query);
+    let groups = persona_groups(&state.personas, &sessions, &state.debates, &query);
     if groups.is_empty() && out.is_empty() {
         out.push(div().p(px(16.0)).text_color(c.muted).child(tr("No results.")).into_any_element());
     }

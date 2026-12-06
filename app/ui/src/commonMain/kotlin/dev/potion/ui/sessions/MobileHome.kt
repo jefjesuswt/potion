@@ -57,6 +57,10 @@ import dev.potion.ui.components.CircleButton
 import dev.potion.shared.protocol.Debate
 import dev.potion.ui.debate.DebateItem
 import dev.potion.ui.components.EmptyHint
+import dev.potion.shared.EnvironmentFilter
+import dev.potion.ui.environment.EnvironmentSelection
+import dev.potion.ui.environment.EnvironmentSelector
+import dev.potion.ui.environment.noSessionsIn
 import dev.potion.ui.components.ListRow
 import dev.potion.ui.components.PotionIcons
 import dev.potion.ui.components.RowDensity
@@ -97,6 +101,8 @@ fun MobileHome(
     onRoutines: () -> Unit = {},
     /** Sección «Sessions» (sesiones sueltas de runtimes locales). */
     onLooseSessions: () -> Unit = {},
+    /** Selector de environment; [model] ya viene filtrado por él. */
+    environments: EnvironmentSelection? = null,
 ) {
     val (groups, personas, debates, looseSessions, pendingBySession, activities) = model
     var searching by remember { mutableStateOf(search.isNotEmpty()) }
@@ -146,7 +152,13 @@ fun MobileHome(
                     attention()
                 }
             }
+            environments?.let { env ->
+                item(key = "environment") { EnvironmentSelector(env, Modifier.padding(horizontal = 8.dp)) }
+            }
             item(key = "tasks") { tasks() }
+            if (environments != null && environments.selected != EnvironmentFilter.All && sessions.isEmpty()) item {
+                EmptyHint(noSessionsIn(environments.selectedLabel), Modifier.padding(16.dp).testTag("env_empty"))
+            }
             if (groups.isEmpty() && debates.isEmpty() && looseSessions.isEmpty()) item { EmptyHint("No personas yet. Create one with +.", Modifier.padding(16.dp)) }
             items(debates, key = { "d:" + it.id }) { d -> DebateItem(d, personas, ago(d.updatedAt, now)) { actions.onOpenDebate(d) } }
             items(sessions, key = { it.id }) { s ->

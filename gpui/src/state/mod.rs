@@ -3,6 +3,8 @@ pub mod artifacts_state;
 pub mod board_helpers;
 pub mod tool_rules;
 pub mod board_state;
+pub mod environment_pref;
+pub mod environments;
 pub mod browser_state;
 pub mod knowledge_state;
 pub mod loose_state;
@@ -23,6 +25,8 @@ pub mod transcript;
 
 #[cfg(test)]
 mod app_state_test;
+#[cfg(test)]
+pub(crate) mod environments_test;
 #[cfg(test)]
 mod session_activity_test;
 #[cfg(test)]

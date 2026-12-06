@@ -9,7 +9,7 @@ use crate::theme::{theme_colors, PotionColors};
 use crate::ui::icons::icon;
 use crate::ui::kit::{breathing_glow, pill, PillSize, Tone};
 use crate::ui::mascot::mascot_for;
-use gpui_kit::base::TestSupportExt;
+use gpui_kit::base::{TestSupportExt, TestTextExt};
 use gpui_kit::component::label::Label;
 use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::{
@@ -143,7 +143,7 @@ pub fn render_card_tile<V: CardTileHost>(
                 .flex()
                 .items_start()
                 .gap(px(8.0))
-                .child(div().flex_1().min_w_0().font_weight(FontWeight::MEDIUM).text_color(c.fg).child(card.title.clone()))
+                .child(div().flex_1().min_w_0().font_weight(FontWeight::MEDIUM).text_color(c.fg).child(card.title.clone()).test_text(card.title.clone()))
                 .child(status_pill(card.status, c)),
         )
         .children(needs_you.map(|reason| {

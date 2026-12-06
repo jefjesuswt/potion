@@ -13,6 +13,8 @@ pub struct SidebarUi {
     pub expanded: HashSet<String>,
     pub plus: PopoverState,
     pub nav: PopoverState,
+    /// Menu of the environment selector.
+    pub env: PopoverState,
     _sub: Subscription,
 }
 
@@ -24,7 +26,7 @@ impl SidebarUi {
                 cx.notify();
             }
         });
-        Self { search, expanded: HashSet::new(), plus: PopoverState::new(cx), nav: PopoverState::new(cx), _sub: sub }
+        Self { search, expanded: HashSet::new(), plus: PopoverState::new(cx), nav: PopoverState::new(cx), env: PopoverState::new(cx), _sub: sub }
     }
 
 }
@@ -211,7 +213,7 @@ mod tests {
     fn session(id: &str, persona: &str, title: &str, at: i64) -> SessionSummary {
         SessionSummary {
             node_id: None,
-            id: id.into(), persona_id: persona.into(), kind: None, runtime: None, project_dir: "/p".into(), title: title.into(),
+            id: id.into(), persona_id: persona.into(), kind: None, runtime: None, project_dir: "/p".into(), environment: None, title: title.into(),
             state: SessionState::Idle, parent_session_id: None, preview: None, model: String::new(),
             effort: None, permission_mode: Default::default(), created_at: at, updated_at: at,
         }

@@ -94,6 +94,11 @@ impl TerminalHost for PanelHarness {
     fn on_stop_task(&mut self, _: String, _: String, _: &mut Context<Self>) {}
 }
 
+impl crate::ui::env_selector::EnvSelectorHost for PanelHarness {
+    fn env_menu(&mut self) -> &mut crate::ui::kit::PopoverState { &mut self.sidebar.env }
+    fn on_environment_chosen(&mut self, cx: &mut Context<Self>) { cx.notify() }
+}
+
 impl SidebarHost for PanelHarness {
     fn sidebar_ui(&self) -> &crate::ui::sidebar_state::SidebarUi { &self.sidebar }
     fn on_toggle_persona_expanded(&mut self, _: String, _: &mut Context<Self>) {}
