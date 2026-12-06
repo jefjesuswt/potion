@@ -6,10 +6,11 @@ import type { AgentRuntime, AgentSession, RuntimeCallbacks, RuntimeStartSpec } f
 import { createTurnSession, type TurnProcess } from "../process-turn-session.ts";
 import { OpencodeEventMapper, type OpencodeLine } from "./opencode-event-mapper.ts";
 import { parseModels, parseUsage, usageQuery } from "./opencode-info.ts";
+import { opencodeDenyConfig } from "./opencode-permissions.ts";
 
 /** Un proceso `opencode run`: sus líneas de salida, su fin y cómo matarlo. Inyectable para tests. */
 export type OpencodeProcess = TurnProcess;
-export type SpawnOpencode = (args: string[], cwd: string, stdin: string) => OpencodeProcess;
+export type SpawnOpencode = (args: string[], cwd: string, stdin: string, env?: Record<string, string>) => OpencodeProcess;
 
 /** Una orden corta de opencode (`models`, `db`) y su salida. Inyectable para tests. */
 export type RunOpencode = (args: string[]) => Promise<string>;
@@ -23,7 +24,8 @@ export type OpencodeRuntimeOptions = { executable: string; spawn?: SpawnOpencode
  * Capacidades: sin steer (los mensajes durante un turno se encolan), sin herramientas del hub
  * y sin contar para el límite de sesiones de Claude. Interrumpir mata el proceso del turno.
  * Ajustes en vivo: cada turno es un proceso nuevo, así que modelo, esfuerzo y modo valen desde el siguiente.
- * Permisos: los decide opencode según el agente (ver settingsArgs); el hub no los recibe.
+ * Permisos: los decide opencode según el agente (ver settingsArgs); el hub no los recibe. El `tools.deny` de la persona
+ * se le pasa como reglas del agente (opencode-permissions.ts).
  */
 export class OpencodeRuntime implements AgentRuntime {
   readonly capabilities = { steer: false, hubTools: false, liveSettings: true } as const;
@@ -32,7 +34,7 @@ export class OpencodeRuntime implements AgentRuntime {
   private readonly cli: RunOpencode;
 
   constructor(opts: OpencodeRuntimeOptions) {
-    this.spawn = opts.spawn ?? ((args, cwd, stdin) => spawnLines([opts.executable, ...args], { cwd, stdin }));
+    this.spawn = opts.spawn ?? ((args, cwd, stdin, env) => spawnLines([opts.executable, ...args], { cwd, stdin, env }));
     this.major = opts.major ?? (opts.spawn ? 1 : opencodeMajor(opts.executable));
     this.cli = opts.cli ?? (async (args) => (await spawnAndWait([opts.executable, ...args])).out);
   }
@@ -66,7 +68,13 @@ export class OpencodeRuntime implements AgentRuntime {
     let firstTurn = !spec.resumeId;
 
     const v2 = this.major >= 2;
-    const args = (command?: string) => [
+    // Las reglas van en el agente de la sesión, así que este tiene que ir explícito (sin él, el default_agent del usuario).
+    // shortcut: solo opencode 2.x (1.x usa otro formato, `permission`), mientras nadie use 1.x con denegaciones.
+    const denyFor = () => {
+      const agent = settings.permissionMode === "plan" ? "plan" : (spec.persona.agent ?? "build");
+      return v2 ? opencodeDenyConfig(spec.persona.tools.deny, agent) : undefined;
+    };
+    const args = (command?: string, deny?: string) => [
       "run",
       ...(command && !v2 ? ["--command", command] : []),
       "--format",
@@ -74,7 +82,9 @@ export class OpencodeRuntime implements AgentRuntime {
       // 1.x: --dir explícito, porque no hace caso del cwd del proceso (usaba la carpeta desde la que arrancó el
       // hub, y un worker de un worktree acababa escribiendo en el repo del hub). 2.x quitó --dir y usa el cwd.
       ...(v2 ? [] : ["--dir", spec.projectDir]),
-      ...settingsArgs(settings, spec.persona.agent, this.major),
+      ...settingsArgs(settings, spec.persona.agent ?? (deny ? "build" : undefined), this.major),
+      // El servicio de fondo de opencode no lee OPENCODE_CONFIG_CONTENT; un servidor privado sí.
+      ...(deny ? ["--standalone"] : []),
       // Sin --title: opencode genera el título de la sesión, y el hub lo recoge (sessionTitle).
       ...(runtimeSessionId ? (forkPending ? ["--session", runtimeSessionId, "--fork"] : ["-s", runtimeSessionId]) : []),
     ];
@@ -92,7 +102,8 @@ export class OpencodeRuntime implements AgentRuntime {
           if (!slash) firstTurn = false;
           // El mensaje va por stdin: como argumento, en Windows unas comillas dentro rompen la línea de órdenes
           // (opencode es un .exe intermedio de bun) y el modelo recibe el texto mutilado.
-          const proc = this.spawn(args(v2 ? undefined : slash?.name), spec.projectDir, message);
+          const deny = denyFor();
+          const proc = this.spawn(args(v2 ? undefined : slash?.name, deny), spec.projectDir, message, deny ? { OPENCODE_CONFIG_CONTENT: deny } : undefined);
           // Al copiar (--fork) aún no conocemos el id de la copia: el mapper debe informar el sessionID que devuelva opencode.
           return { proc, mapper: new OpencodeEventMapper(forkPending ? undefined : runtimeSessionId) };
         },
