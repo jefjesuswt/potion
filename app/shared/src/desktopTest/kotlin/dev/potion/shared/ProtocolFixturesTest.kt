@@ -1,6 +1,7 @@
 package dev.potion.shared
 
 import dev.potion.shared.protocol.FolderListing
+import dev.potion.shared.protocol.MessageFrom
 import dev.potion.shared.protocol.GithubRepo
 import dev.potion.shared.protocol.PermissionRequest
 import dev.potion.shared.protocol.PersonaSummary
@@ -158,6 +159,17 @@ class ProtocolFixturesTest {
             SessionEvent.ToolResult::class, SessionEvent.TurnEnd::class, SessionEvent.RuntimeError::class,
         )
         assertEquals(all, kinds, "cada kind del protocolo tiene un fixture")
+    }
+
+    @Test fun mensajesDelSistema() {
+        val list = read("system-messages.json", ListSerializer(SessionEventEnvelope.serializer()))
+        val from = list.mapNotNull { (it.event as? SessionEvent.UserMessage)?.let { m -> m.from } }
+        assertEquals(null, (list.first().event as SessionEvent.UserMessage).from, "sin from: tuyo")
+        assertEquals(MessageFrom("agent", sessionId = "s-ada-1", personaId = "ada"), from.first { it.isAgent })
+        assertEquals(listOf("child_turn", "gate", "verdict", "review"), from.filterNot { it.isAgent }.map { it.topic })
+        // Un hub más nuevo (topic o kind desconocidos) no rompe la decodificación.
+        val future = strict.decodeFromString(SessionEvent.serializer(), """{"kind":"user_message","text":"x","mode":"queue","from":{"kind":"robot","topic":"nuevo"}}""")
+        assertEquals("nuevo", (future as SessionEvent.UserMessage).from?.topic)
     }
 
     @Test fun planesYVersion() {

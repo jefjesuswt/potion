@@ -73,6 +73,10 @@ impl ChatFeedHost for ShellView {
         cx.notify();
     }
 
+    fn personas(&self) -> &[crate::protocol::persona::PersonaSummary] {
+        &self.state.personas
+    }
+
     fn is_tool_expanded(&self, tool_use_id: &str) -> bool {
         self.expanded_tools.contains(tool_use_id)
     }

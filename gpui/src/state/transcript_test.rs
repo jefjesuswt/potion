@@ -20,6 +20,7 @@ fn folds_streaming_deltas_final_text_tools_and_dedups_seq() {
         SessionEvent::UserMessage {
             text: "hola".into(),
             mode: UserMessageMode::Steer,
+            from: None,
         },
     ));
     t.reduce(&env(
@@ -50,6 +51,7 @@ fn folds_streaming_deltas_final_text_tools_and_dedups_seq() {
         SessionEvent::UserMessage {
             text: "dup".into(),
             mode: UserMessageMode::Steer,
+            from: None,
         },
     )));
 

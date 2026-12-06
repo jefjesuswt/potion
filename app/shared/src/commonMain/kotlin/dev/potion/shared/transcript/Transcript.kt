@@ -1,5 +1,6 @@
 package dev.potion.shared.transcript
 
+import dev.potion.shared.protocol.MessageFrom
 import dev.potion.shared.protocol.SessionEvent
 import dev.potion.shared.protocol.SessionEvent.TurnEnd.Outcome
 import dev.potion.shared.protocol.SessionEvent.UserMessage.Mode
@@ -9,7 +10,8 @@ import dev.potion.shared.protocol.SessionEventEnvelope
 sealed interface TranscriptItem {
     val key: String
 
-    data class User(override val key: String, val text: String, val mode: Mode, val ts: Long) : TranscriptItem
+    /** [from]: null = tuyo; si no, de otro agente o un aviso de Potion. */
+    data class User(override val key: String, val text: String, val mode: Mode, val ts: Long, val from: MessageFrom? = null) : TranscriptItem
     data class Agent(val messageId: String, val text: String, val streaming: Boolean, val ts: Long) : TranscriptItem {
         override val key get() = "m:$messageId"
     }
@@ -55,7 +57,7 @@ object TranscriptReducer {
     private fun apply(items: List<TranscriptItem>, env: SessionEventEnvelope, seq: Long?): List<TranscriptItem> {
         val key = "s:${seq ?: env.ts}"
         return when (val e = env.event) {
-            is SessionEvent.UserMessage -> items + TranscriptItem.User(key, e.text, e.mode, env.ts)
+            is SessionEvent.UserMessage -> items + TranscriptItem.User(key, e.text, e.mode, env.ts, e.from)
             is SessionEvent.TextDelta -> upsertAgent(items, e.messageId, env.ts) { old -> old.copy(text = old.text + e.delta, streaming = true) }
             is SessionEvent.Text -> finalText(items, e, env.ts)
             is SessionEvent.ToolUse -> items + TranscriptItem.Tool(e.toolUseId, e.name, e.summary, ts = env.ts)

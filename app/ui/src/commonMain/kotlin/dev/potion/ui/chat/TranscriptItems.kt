@@ -21,6 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -32,17 +33,23 @@ import androidx.compose.ui.unit.dp
 import dev.potion.shared.protocol.SessionEvent.TurnEnd.Outcome
 import dev.potion.shared.protocol.SessionEvent.UserMessage.Mode
 import dev.potion.shared.transcript.TranscriptItem
+import dev.potion.shared.transcript.parseVerdict
+import dev.potion.shared.protocol.PersonaSummary
 import dev.potion.ui.markdown.MarkdownText
 import dev.potion.ui.components.StatusDot
 import dev.potion.ui.theme.Potion
 import dev.potion.ui.theme.PotionShapes
 import dev.potion.ui.theme.monoFamily
 
-/** Dibuja un elemento de la conversación. */
+/** Dibuja un elemento de la conversación. [personas]: para el nombre de otro agente que escribe aquí. */
 @Composable
-fun TranscriptRow(item: TranscriptItem) {
+fun TranscriptRow(item: TranscriptItem, personas: List<PersonaSummary> = emptyList()) {
     when (item) {
-        is TranscriptItem.User -> UserMessage(item)
+        is TranscriptItem.User -> when {
+            item.from == null -> UserMessage(item)
+            item.from!!.isAgent -> AgentMessage(item, personas)
+            else -> PotionNotice(item)
+        }
         is TranscriptItem.Agent -> AgentText(item)
         is TranscriptItem.Tool -> ToolRow(item)
         is TranscriptItem.TurnEnded -> TurnEndRow(item)
@@ -65,14 +72,20 @@ private fun UserMessage(item: TranscriptItem.User) {
     }
 }
 
+/** El texto del agente; si el final termina en un veredicto JSON, sale como tarjeta (en streaming, tal cual). */
 @Composable
 private fun AgentText(item: TranscriptItem.Agent) {
-    MarkdownText(
-        markdown = item.text,
-        style = MaterialTheme.typography.bodyLarge,
-        streaming = item.streaming,
-        modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
-    )
+    val verdict = remember(item.text, item.streaming) { if (item.streaming) null else parseVerdict(item.text) }
+    val text = verdict?.text ?: item.text
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (text.isNotEmpty()) MarkdownText(
+            markdown = text,
+            style = MaterialTheme.typography.bodyLarge,
+            streaming = item.streaming,
+            modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+        )
+        verdict?.let { VerdictCard(it) }
+    }
 }
 
 /** Fila plegable de herramienta: "Bash · ./gradlew test ›". Al abrirla, el resultado. */

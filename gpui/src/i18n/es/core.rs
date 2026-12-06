@@ -93,6 +93,11 @@ pub const ENTRIES: &[(&str, &str)] = &[
     ("Retry now", "Reintentar"),
     ("Review", "Revisión"),
     ("Routine", "Rutina"),
+    // Avisos de Potion en el chat (docs/features/mensajes-del-sistema.md); Gate, Arena, Debate y Potion no cambian.
+    ("Agent update", "Aviso de agente"),
+    ("Review verdict", "Veredicto"),
+    ("Answers", "Respuestas"),
+    ("Review request", "Petición de revisión"),
     ("Routine name", "Nombre de la rutina"),
     ("Routines", "Rutinas"),
     ("Run history", "Historial de corridas"),

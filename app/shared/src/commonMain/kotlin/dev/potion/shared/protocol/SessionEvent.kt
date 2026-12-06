@@ -8,7 +8,8 @@ import kotlinx.serialization.json.JsonElement
 @Serializable
 sealed interface SessionEvent {
     @Serializable @SerialName("user_message")
-    data class UserMessage(val text: String, val mode: Mode) : SessionEvent {
+    /** [from]: quién lo escribió si no fuiste tú (docs/features/mensajes-del-sistema.md); null = tuyo. */
+    data class UserMessage(val text: String, val mode: Mode, val from: MessageFrom? = null) : SessionEvent {
         @Serializable
         enum class Mode { @SerialName("steer") Steer, @SerialName("queue") Queue, @SerialName("interrupt") Interrupt }
     }
@@ -35,6 +36,16 @@ sealed interface SessionEvent {
 
     @Serializable @SerialName("runtime_error")
     data class RuntimeError(val message: String) : SessionEvent
+}
+
+/**
+ * Autor de un `user_message` que no es tuyo (`MessageFrom` en hub/src/protocol/turn-origin.ts):
+ * `agent` (otra sesión) o `potion` (aviso del hub, con su `topic`). Todo texto para que un `kind`
+ * o `topic` nuevo de un hub más moderno no rompa la decodificación.
+ */
+@Serializable
+data class MessageFrom(val kind: String, val sessionId: String? = null, val personaId: String? = null, val topic: String? = null) {
+    val isAgent: Boolean get() = kind == "agent"
 }
 
 /** `session.event`: un evento con su posición en el log global (`seq`), o `null` si es efímero. */

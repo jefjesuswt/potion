@@ -52,6 +52,7 @@ fn updates_sessions_permissions_quota_debates_and_notices() {
         event: SessionEvent::UserMessage {
             text: "nuevo msg".into(),
             mode: UserMessageMode::Steer,
+            from: None,
         },
     }));
     assert_eq!(state.sessions[0].id, "s1");

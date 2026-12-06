@@ -132,6 +132,7 @@ fn msg(i: usize) -> TranscriptItem {
         ts: i as i64,
         text: format!("Message #{i} with enough lines to make the chat feed scroll.\nSecond line {i}."),
         mode: UserMessageMode::Steer,
+        from: None,
     }
 }
 

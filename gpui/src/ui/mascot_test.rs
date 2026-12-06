@@ -218,7 +218,7 @@ fn shell_connects_sidebar_header_thinking_row_and_reduce_motion_toggle(cx: &mut 
             seq: Some(1),
             session_id: "s1".into(),
             ts: 1_000,
-            event: SessionEvent::UserMessage { text: "Check files".into(), mode: UserMessageMode::Steer },
+            event: SessionEvent::UserMessage { text: "Check files".into(), mode: UserMessageMode::Steer, from: None },
         }));
         cx.notify();
     });

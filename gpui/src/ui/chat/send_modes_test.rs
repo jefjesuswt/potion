@@ -20,9 +20,10 @@ use gpui_kit::{
 };
 use std::collections::HashSet;
 
-struct ChatHarness {
+pub(super) struct ChatHarness {
     session: SessionSummary,
-    transcript: Transcript,
+    pub(super) transcript: Transcript,
+    pub(super) personas: Vec<crate::protocol::persona::PersonaSummary>,
     composer: ComposerState,
     chat_scroll: StickToBottom,
     expanded_tools: HashSet<String>,
@@ -51,6 +52,7 @@ impl ChatHarness {
                 updated_at: 1,
             },
             transcript: Transcript { items, last_seq: 1 },
+            personas: Vec::new(),
             composer: ComposerState::new(window, cx),
             chat_scroll: StickToBottom::default(),
             expanded_tools: HashSet::new(),
@@ -121,6 +123,9 @@ impl ChatFeedHost for ChatHarness {
         self.interrupted_with.push(text);
         cx.notify();
     }
+    fn personas(&self) -> &[crate::protocol::persona::PersonaSummary] {
+        &self.personas
+    }
 }
 
 impl ChatHeaderHost for ChatHarness {
@@ -168,7 +173,7 @@ impl Render for ChatHarness {
     }
 }
 
-fn open(
+pub(super) fn open(
     cx: &mut TestAppContext,
     state: SessionState,
     items: Vec<TranscriptItem>,
@@ -184,7 +189,7 @@ fn open(
     })
 }
 
-fn texts(win: &mut Window, cx: &mut gpui_kit::App) -> Vec<String> {
+pub(super) fn texts(win: &mut Window, cx: &mut gpui_kit::App) -> Vec<String> {
     win.render_frame(cx);
     gpui_kit::base::test_support::texts(win)
         .into_iter()
@@ -200,6 +205,7 @@ fn busy_session_shows_queue_option_and_sends_with_queue_mode(cx: &mut TestAppCon
         text: "Next task".into(),
         mode: UserMessageMode::Queue,
         ts: 1,
+        from: None,
     };
     let (w, view) = open(cx, SessionState::Running, vec![queued_item]);
     cx.update_window(w, |_, win, cx| {
@@ -286,7 +292,7 @@ fn tool_row_expands_shows_output_and_collapses_on_click(cx: &mut TestAppContext)
 fn a_queued_message_stops_being_queued_once_a_turn_ends_after_it(cx: &mut TestAppContext) {
     // Seen in a real session: the answer arrived but the bubble still said "Queued".
     let items = vec![
-        TranscriptItem::User { key: "s:1".into(), text: "2+2?".into(), mode: UserMessageMode::Queue, ts: 1 },
+        TranscriptItem::User { key: "s:1".into(), text: "2+2?".into(), mode: UserMessageMode::Queue, ts: 1, from: None },
         TranscriptItem::TurnEnded { key: "t:1".into(), outcome: crate::protocol::session::TurnOutcome::Success, cost_usd: 0.0, ts: 2, context_tokens: 0 },
     ];
     let (w, _view) = open(cx, SessionState::Idle, items);
@@ -305,6 +311,7 @@ fn queued_session_shows_bubble_and_disables_composer(cx: &mut TestAppContext) {
         text: "First queued message".into(),
         mode: UserMessageMode::Queue,
         ts: 1,
+        from: None,
     };
     let (w, view) = open(cx, SessionState::Queued, vec![first_msg]);
     cx.update_window(w, |_, win, cx| {

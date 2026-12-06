@@ -22,6 +22,7 @@ pub mod routines_state;
 pub mod routes;
 pub mod services_state;
 pub mod session_activity;
+pub mod system_messages;
 pub mod transcript;
 
 #[cfg(test)]
@@ -32,5 +33,7 @@ mod app_state_test;
 pub(crate) mod environments_test;
 #[cfg(test)]
 mod session_activity_test;
+#[cfg(test)]
+mod system_messages_test;
 #[cfg(test)]
 mod transcript_test;
