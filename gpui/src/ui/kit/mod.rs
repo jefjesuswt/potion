@@ -17,7 +17,7 @@ mod tooltip;
 
 pub use anim::{breathing_glow, pop_dot, pulse_ring, shake_box, spinner_ring, waiting_dots};
 pub use bubbles::{agent_bubble, user_bubble};
-pub use buttons::{icon_button, pill_button, segment, IconFill, PillVariant, SegmentLook};
+pub use buttons::{icon_button, labeled_icon_button, pill_button, segment, IconFill, PillVariant, SegmentLook};
 pub use card::{card, icon_tile};
 pub use fields::{composer_shell, field, labeled, pill_input};
 pub use localized::{localize, localize_with, localized_input, localized_textarea, relocalize_placeholders};

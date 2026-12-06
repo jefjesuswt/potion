@@ -3,7 +3,7 @@
 use crate::i18n::tr;
 use crate::state::transcript::{Transcript, TranscriptItem};
 use crate::theme::PotionColors;
-use crate::ui::kit::{icon_button, spinner_ring, text_tooltip, IconFill};
+use crate::ui::kit::{labeled_icon_button, spinner_ring, text_tooltip, IconFill};
 use gpui_kit::base::TestSupportExt;
 use gpui_kit::{
     div, px, Context, IntoElement, InteractiveElement, ParentElement, ScrollHandle, SharedString,
@@ -152,7 +152,7 @@ pub fn render_jump_to_latest<V: 'static>(
                 .relative()
                 .size(px(40.0))
                 .child(
-                    icon_button("jump_to_latest", "chevron-down", 40.0, IconFill::Surface, false, c)
+                    labeled_icon_button("jump_to_latest", "chevron-down", 40.0, IconFill::Surface, jump_to_latest_label(), false, c)
                         .border_1()
                         .border_color(c.border)
                         .tooltip(text_tooltip("jump_to_latest_tip", jump_to_latest_label(), c))
