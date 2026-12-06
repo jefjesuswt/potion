@@ -7,9 +7,11 @@ use crate::state::board_state::{reviewers, BoardState};
 use crate::theme::theme_colors;
 use crate::ui::icons::icon;
 use crate::ui::kit::{
-    card, icon_button, list_row, pill_button, pill_input, section_label, segment, Density,
-    IconFill, PillVariant, SegmentLook,
+    card, list_row, pill_button, pill_input, section_label, segment, Density, PillVariant,
+    SegmentLook,
 };
+use gpui_kit::component::button::{Button, ButtonVariants};
+use gpui_kit::base::Disableable;
 use crate::ui::mascot::persona_mascot;
 use crate::ui::sidebar_state::role_label;
 use gpui_kit::component::input::Input;
@@ -183,6 +185,7 @@ pub fn render_steer_section<V: CardDetailHost>(
 ) -> impl IntoElement {
     let c = theme_colors(dark);
     let cid = item.id.clone();
+    let empty = host.board_inputs().steer.read(cx).value().trim().is_empty();
     div()
         .flex()
         .flex_col()
@@ -201,7 +204,10 @@ pub fn render_steer_section<V: CardDetailHost>(
                 .gap(px(8.0))
                 .child(pill_input(Input::new(&host.board_inputs().steer), 44.0, None, c).flex_1())
                 .child(
-                    icon_button("steer_send_btn", "send", 44.0, IconFill::Primary, false, c)
+                    Button::new("steer_send_btn")
+                        .primary()
+                        .disabled(empty)
+                        .label(tr("Send"))
                         .on_click(cx.listener(move |v, _, window, cx| {
                             v.on_steer_worker(cid.clone(), window, cx);
                         })),

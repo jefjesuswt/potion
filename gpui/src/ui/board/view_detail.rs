@@ -7,7 +7,7 @@ use crate::protocol::board_requests::{
 };
 use crate::protocol::models::SendMode;
 use crate::protocol::requests::SessionSendPayload;
-use crate::state::board_state::{rule_card_payload, steer_target};
+use crate::state::board_state::{rule_card_payload, should_clear_steer, steer_target};
 use crate::ui::board::detail::CardDetailHost;
 use crate::ui::board::inputs::BoardInputs;
 use super::view::{BoardEvent, BoardView};
@@ -228,14 +228,19 @@ impl CardDetailHost for BoardView {
         };
         let session_id = target.id.clone();
         let target_persona = target.persona_id.clone();
+        let sent_card = card_id.clone();
         let api = Rc::clone(&self.api);
         cx.spawn_in(window, async move |this, cx| {
+            let sent_text = text.clone();
             let payload = SessionSendPayload { session_id, text, mode: SendMode::Steer };
             let res = api.send_to_session(payload).await;
             let _ = this.update_in(cx, |v, window, cx| {
                 match res {
                     Ok(_) => {
-                        v.inputs.steer.update(cx, |s, cx| s.set_value("", window, cx));
+                        let cur = v.inputs.steer.read(cx).value().to_string();
+                        if should_clear_steer(v.state.selected_card_id.as_deref(), &sent_card, &cur, &sent_text) {
+                            v.inputs.steer.update(cx, |s, cx| s.set_value("", window, cx));
+                        }
                         let who = v
                             .context
                             .personas

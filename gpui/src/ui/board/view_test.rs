@@ -7,7 +7,7 @@ use crate::client::board_api::{BoardApi, Call};
 use crate::client::HubError;
 use crate::protocol::board::{Card, CardStatus, EvidenceLink};
 use crate::protocol::board_requests::*;
-use crate::protocol::models::SessionSummary;
+use crate::protocol::models::{SendMode, SessionState, SessionSummary};
 use crate::protocol::requests::SessionSendPayload;
 use gpui_kit::{AppContext, Entity, TestAppContext, WindowOptions};
 use std::cell::RefCell;
@@ -73,7 +73,7 @@ impl BoardApi for FakeBoardApi {
     fn http_base(&self) -> Option<String> { None }
 }
 
-fn open(cx: &mut TestAppContext, api: Rc<FakeBoardApi>) -> (gpui_kit::AnyWindowHandle, Entity<BoardView>) {
+fn open(cx: &mut TestAppContext, api: Rc<dyn BoardApi>) -> (gpui_kit::AnyWindowHandle, Entity<BoardView>) {
     cx.update(gpui_kit::init);
     cx.update(|cx| {
         gpui_kit::open_window(WindowOptions::default(), cx, move |window, cx| {
@@ -90,7 +90,8 @@ fn open(cx: &mut TestAppContext, api: Rc<FakeBoardApi>) -> (gpui_kit::AnyWindowH
 #[gpui_kit::test]
 fn board_view_loads_moves_and_reports_through_its_gateway(cx: &mut TestAppContext) {
     let api = Rc::new(FakeBoardApi::default());
-    let (window, board) = open(cx, Rc::clone(&api));
+    let dyn_api: Rc<dyn BoardApi> = api.clone();
+    let (window, board) = open(cx, dyn_api);
     let events: Rc<RefCell<Vec<String>>> = Rc::default();
     let seen = Rc::clone(&events);
     let _sub = cx.update(|cx| {
@@ -129,4 +130,144 @@ fn board_view_loads_moves_and_reports_through_its_gateway(cx: &mut TestAppContex
     })
     .unwrap();
     assert_eq!(*events.borrow(), vec!["s1".to_string()]);
+}
+
+fn live_session(id: &str) -> SessionSummary {
+    SessionSummary {
+        node_id: None,
+        id: id.into(),
+        persona_id: "kai".into(),
+        kind: None,
+        runtime: None,
+        project_dir: "/repo".into(), environment: None,
+        title: "Work".into(),
+        state: SessionState::Running,
+        parent_session_id: None, started_by: None,
+        preview: None,
+        model: "sonnet".into(),
+        effort: None,
+        permission_mode: Default::default(),
+        created_at: 1,
+        updated_at: 2,
+    }
+}
+
+/// Responde de memoria y anota cada `session.send` (feature steer-desde-la-tarjeta, estados 5-6).
+struct SteerApi {
+    sent: RefCell<Vec<SessionSendPayload>>,
+    fail: bool,
+}
+
+impl BoardApi for SteerApi {
+    fn cards(&self) -> Call<Vec<Card>> { unused() }
+    fn create_card(&self, _: CardCreatePayload) -> Call<Card> { unused() }
+    fn move_card(&self, _: CardMovePayload) -> Call<Card> { unused() }
+    fn assign(&self, _: CardAssignPayload) -> Call<Card> { unused() }
+    fn comment(&self, _: CardCommentPayload) -> Call<Card> { unused() }
+    fn review(&self, _: CardReviewPayload) -> Call<SessionSummary> { unused() }
+    fn rerun_gate(&self, _: CardRerunGatePayload) -> Call<Card> { unused() }
+    fn start_arena(&self, _: CardArenaStartPayload) -> Call<Card> { unused() }
+    fn promote_attempt(&self, _: CardArenaPromotePayload) -> Call<Card> { unused() }
+    fn discard_arena(&self, _: CardArenaDiscardPayload) -> Call<Card> { unused() }
+    fn evidence_link(&self, _: EvidenceLinkPayload) -> Call<EvidenceLink> { unused() }
+    fn submit_verdict(&self, _: VerdictSubmitPayload) -> Call<Card> { unused() }
+    fn send_to_session(&self, p: SessionSendPayload) -> Call<()> {
+        self.sent.borrow_mut().push(p);
+        if self.fail {
+            ready(Err(HubError::Unavailable("el hub no responde".into())))
+        } else {
+            ready(Ok(()))
+        }
+    }
+    fn http_base(&self) -> Option<String> { None }
+}
+
+fn open_steer(cx: &mut TestAppContext, api: Rc<SteerApi>) -> (gpui_kit::AnyWindowHandle, Entity<BoardView>) {
+    let dyn_api: Rc<dyn BoardApi> = api;
+    let (window, board) = open(cx, dyn_api);
+    board.update(cx, |b, cx| {
+        b.context.sessions = Rc::new(vec![live_session("s1")]);
+        b.set_cards(vec![card("a", CardStatus::InProgress)], cx);
+    });
+    (window, board)
+}
+
+fn steer_text(board: &Entity<BoardView>, window: gpui_kit::AnyWindowHandle, text: &str, cx: &mut TestAppContext) {
+    cx.update_window(window, |_, window, cx| {
+        board.update(cx, |b, cx| {
+            b.inputs.steer.update(cx, |s, cx| s.set_value(text, window, cx));
+        });
+    })
+    .unwrap();
+    cx.run_until_parked();
+}
+
+fn steer_value(board: &Entity<BoardView>, cx: &mut TestAppContext) -> String {
+    board.read_with(cx, |b, cx| b.inputs.steer.read(cx).value().to_string())
+}
+
+/// Estado 5: el payload lleva owner + texto en modo steer y el campo se vacía con el ack.
+#[gpui_kit::test]
+fn steer_sends_steer_mode_and_clears_on_ack(cx: &mut TestAppContext) {
+    let api = Rc::new(SteerApi { sent: RefCell::new(vec![]), fail: false });
+    let (window, board) = open_steer(cx, api.clone());
+    board.update(cx, |b, cx| {
+        b.state.select_card(Some("a".into()));
+        cx.notify();
+    });
+    steer_text(&board, window, "hola", cx);
+    cx.update_window(window, |_, window, cx| {
+        board.update(cx, |b, cx| b.on_steer_worker("a".into(), window, cx));
+    })
+    .unwrap();
+    cx.run_until_parked();
+    assert_eq!(api.sent.borrow().len(), 1, "un solo session.send");
+    let p = &api.sent.borrow()[0];
+    assert_eq!(p.session_id, "s1");
+    assert_eq!(p.text, "hola");
+    assert_eq!(p.mode, SendMode::Steer);
+    assert!(steer_value(&board, cx).is_empty(), "el campo se vacía con el ack");
+}
+
+/// Estado 6: si el hub rechaza, el texto se queda para reintentarlo.
+#[gpui_kit::test]
+fn steer_keeps_text_when_hub_rejects(cx: &mut TestAppContext) {
+    let api = Rc::new(SteerApi { sent: RefCell::new(vec![]), fail: true });
+    let (window, board) = open_steer(cx, api.clone());
+    steer_text(&board, window, "hola", cx);
+    cx.update_window(window, |_, window, cx| {
+        board.update(cx, |b, cx| b.on_steer_worker("a".into(), window, cx));
+    })
+    .unwrap();
+    cx.run_until_parked();
+    assert_eq!(api.sent.borrow().len(), 1);
+    assert_eq!(steer_value(&board, cx), "hola", "el texto se queda al fallar");
+}
+
+/// Sin texto no sale nada al hub.
+#[gpui_kit::test]
+fn steer_sends_nothing_when_empty(cx: &mut TestAppContext) {
+    let api = Rc::new(SteerApi { sent: RefCell::new(vec![]), fail: false });
+    let (window, board) = open_steer(cx, api.clone());
+    steer_text(&board, window, "   ", cx);
+    cx.update_window(window, |_, window, cx| {
+        board.update(cx, |b, cx| b.on_steer_worker("a".into(), window, cx));
+    })
+    .unwrap();
+    cx.run_until_parked();
+    assert!(api.sent.borrow().is_empty(), "vacío no envía");
+}
+
+/// El borrador es de la tarjeta: al abrir otra, el campo amanece vacío.
+#[gpui_kit::test]
+fn selecting_another_card_clears_steer_draft(cx: &mut TestAppContext) {
+    let api = Rc::new(SteerApi { sent: RefCell::new(vec![]), fail: false });
+    let (window, board) = open_steer(cx, api);
+    steer_text(&board, window, "para Kai: no toques el hub", cx);
+    cx.update_window(window, |_, window, cx| {
+        board.update(cx, |b, cx| b.on_select_card("b".into(), window, cx));
+    })
+    .unwrap();
+    cx.run_until_parked();
+    assert!(steer_value(&board, cx).is_empty(), "cambiar de tarjeta vacía el borrador");
 }

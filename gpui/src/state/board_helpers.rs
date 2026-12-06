@@ -139,6 +139,12 @@ pub fn steer_target<'a>(card: &Card, sessions: &'a [SessionSummary]) -> Option<&
     sessions.iter().find(|s| s.id == owner && s.state.is_live())
 }
 
+/// Si el ack de un steer debe vaciar el campo: sigues en esa tarjeta y no escribiste nada más
+/// desde el envío. Si cambiaste de tarjeta o seguiste escribiendo, el texto se queda.
+pub fn should_clear_steer(selected: Option<&str>, sent_card: &str, current: &str, sent: &str) -> bool {
+    selected == Some(sent_card) && current == sent
+}
+
 /// Review → Done directo (hub `canDirectDone`): último veredicto PASS de una
 /// sesión distinta del owner, con al menos una evidencia. El clic humano es la
 /// verificación: no exige captura del feature map ni huella de gates al día.

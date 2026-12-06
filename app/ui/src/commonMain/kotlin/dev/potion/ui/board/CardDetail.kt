@@ -113,7 +113,7 @@ fun CardDetail(
             if (card.verdicts.isNotEmpty()) SectionTitle("Agent review") { card.verdicts.forEach { v -> VerdictRow(v, personas, now, onMakeRule.takeIf { v.verdict == VerdictValue.FAIL }) } }
             steerTarget(card, sessions)?.let { target ->
                 val name = personas.firstOrNull { it.id == target.personaId }?.name ?: "worker"
-                SteerWorkerCard(name, onSteer)
+                SteerWorkerCard(card.id, name, onSteer)
             }
             SectionTitle("Comments") {
                 card.comments.forEach { cm -> Note("${actorName(cm.by, personas)} · ${ago(cm.createdAt, now)}", cm.text, onMakeRule) }
@@ -202,14 +202,16 @@ private fun RuleLink(onClick: () -> Unit) {
 }
 
 /** Escribirle al worker sin abrir su chat: entra en su turno en curso (steer). Si el envío
- * falla, el texto se queda para reintentarlo (feature steer-desde-la-tarjeta, estados 1/5/6). */
+ * falla, el texto se queda para reintentarlo (feature steer-desde-la-tarjeta, estados 1/5/6).
+ * El borrador es de la tarjeta: [cardId] lo ata para que no viaje a otra (pública para el test). */
 @Composable
-internal fun SteerWorkerCard(
+fun SteerWorkerCard(
+    cardId: String,
     workerName: String,
     onSteer: (text: String, onSent: () -> Unit) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var value by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue("")) }
+    var value by rememberSaveable(cardId, stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue("")) }
     fun send() {
         val text = value.text.trim()
         if (text.isEmpty()) return

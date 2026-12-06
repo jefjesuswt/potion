@@ -191,7 +191,7 @@ pub const ENTRIES: &[(&str, &str)] = &[
     ("Open chat", "Abrir chat"),
     ("Mark done", "Marcar hecha"),
     ("Message the worker", "Escribe al worker"),
-    ("Message the worker…", "Escríbele al worker…"),
+    ("Send", "Enviar"),
     ("To {} · goes into their current turn", "Para {} · entra en su turno en curso"),
     ("Sent to {}.", "Enviado a {}."),
     ("The worker is no longer available.", "El worker ya no está disponible."),

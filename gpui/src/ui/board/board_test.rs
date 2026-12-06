@@ -144,7 +144,7 @@ impl crate::ui::env_selector::EnvSelectorHost for BoardHarness {
 }
 
 impl CardTileHost for BoardHarness {
-    fn on_select_card(&mut self, card_id: String, cx: &mut Context<Self>) {
+    fn on_select_card(&mut self, card_id: String, _: &mut Window, cx: &mut Context<Self>) {
         self.board.select_card(Some(card_id));
         cx.notify();
     }
@@ -912,4 +912,13 @@ fn steer_target_only_in_progress_with_live_owner() {
     let mut review = card("c4", CardStatus::Review);
     review.owner_session_id = Some("s1".into());
     assert!(steer_target(&review, &live).is_none());
+}
+
+#[test]
+fn steer_ack_clears_only_its_own_untouched_card() {
+    use crate::state::board_state::should_clear_steer;
+    assert!(should_clear_steer(Some("a"), "a", "hola", "hola"));
+    assert!(!should_clear_steer(Some("b"), "a", "hola", "hola"), "el ack de A no toca B");
+    assert!(!should_clear_steer(None, "a", "hola", "hola"));
+    assert!(!should_clear_steer(Some("a"), "a", "hola y más", "hola"), "lo nuevo no se pierde");
 }

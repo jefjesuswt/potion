@@ -148,10 +148,10 @@ pub fn render_pipeline_strip<V: CardTileHost>(
                 if ix == 0 {
                     match oid.clone() {
                         Some(sid) => v.on_open_owner_chat(sid, window, cx),
-                        None => v.on_select_card(cid.clone(), cx),
+                        None => v.on_select_card(cid.clone(), window, cx),
                     }
                 } else {
-                    v.on_select_card(cid.clone(), cx);
+                    v.on_select_card(cid.clone(), window, cx);
                 }
             }))
             .child(visual)

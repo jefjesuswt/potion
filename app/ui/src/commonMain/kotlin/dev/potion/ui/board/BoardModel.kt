@@ -4,6 +4,7 @@ import dev.potion.shared.protocol.Actor
 import dev.potion.shared.protocol.Card
 import dev.potion.shared.protocol.CardStatus
 import dev.potion.shared.protocol.PersonaSummary
+import dev.potion.shared.protocol.SessionSummary
 import dev.potion.shared.protocol.VerdictValue
 
 // Lógica del tablero sin Compose (se prueba en UiLogicTest). Las reglas de movimiento son del hub.
@@ -114,6 +115,15 @@ fun tsvColumnWidths(natural: List<Float>, available: Float, minCol: Float): List
 
 /** Cuántas columnas del tablero van por fila y con qué ancho (dp), para que quepan sin scroll horizontal. */
 data class BoardGrid(val perRow: Int, val width: Float)
+
+/** Worker al que escribir desde el detalle (feature steer-desde-la-tarjeta, estados 1-4):
+ * solo en curso, con owner y sesión viva. Sin owner, con la sesión parada o fuera de curso
+ * no hay campo (GPUI `steer_target`). */
+fun steerTarget(card: Card, sessions: List<SessionSummary>): SessionSummary? {
+    if (card.status != CardStatus.InProgress) return null
+    val owner = card.ownerSessionId ?: return null
+    return sessions.firstOrNull { it.id == owner && it.state.isLive }
+}
 
 fun boardGrid(available: Float, count: Int, minCol: Float, gap: Float, maxCol: Float = Float.MAX_VALUE): BoardGrid {
     val perRow = ((available + gap) / (minCol + gap)).toInt().coerceIn(1, count.coerceAtLeast(1))

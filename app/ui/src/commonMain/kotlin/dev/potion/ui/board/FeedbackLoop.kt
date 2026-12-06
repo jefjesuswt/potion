@@ -257,12 +257,3 @@ fun canMarkDone(card: Card): Boolean {
     if (card.status == CardStatus.Verified) return true
     return canDirectDone(card)
 }
-
-/** Worker al que escribir desde el detalle (feature steer-desde-la-tarjeta, estados 1-4):
- * solo en curso, con owner y sesión viva. Sin owner, con la sesión parada o fuera de curso
- * no hay campo (GPUI `steer_target`). */
-fun steerTarget(card: Card, sessions: List<SessionSummary>): SessionSummary? {
-    if (card.status != CardStatus.InProgress) return null
-    val owner = card.ownerSessionId ?: return null
-    return sessions.firstOrNull { it.id == owner && it.state.isLive }
-}

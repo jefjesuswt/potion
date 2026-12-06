@@ -163,7 +163,6 @@ pub fn render_board_area<V: BoardHost>(
 
     let columns_row = div()
         .id("board_columns_scroll")
-        .test_support()
         .flex_1()
         .min_h_0()
         .w_full()
