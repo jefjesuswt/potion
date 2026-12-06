@@ -17,7 +17,6 @@ use gpui_kit::{
 pub(super) fn render_tool_row<V: ChatFeedHost>(
     host: &V,
     tool_use_id: &str,
-    name: &str,
     summary: &str,
     result: Option<&str>,
     output: Option<&str>,
@@ -42,7 +41,7 @@ pub(super) fn render_tool_row<V: ChatFeedHost>(
         .child(div().size(px(8.0)).flex_none().rounded_full().bg(badge_c))
         .child(
             div().flex_1().min_w_0().when(!expanded, |d| d.truncate()).child(
-                Label::new(SharedString::from(format!("{name} · {summary}")))
+                Label::new(SharedString::from(summary.to_string()))
                     .font_family(crate::theme::FONT_MONO)
                     .text_color(c.fg),
             ),
@@ -118,8 +117,8 @@ pub(super) fn render_tool_group<V: ChatFeedHost>(
     let mut col = div().w_full().flex().flex_col().gap(px(8.0)).child(card(c.surface2, 10.0, 4.0, true, c).child(header));
     if expanded {
         for tool in &group.tools {
-            if let TranscriptItem::Tool { tool_use_id, name, summary, result, output, is_error, .. } = tool {
-                col = col.child(render_tool_row(host, tool_use_id, name, summary, result.as_deref(), output.as_deref(), *is_error, dark, cx));
+            if let TranscriptItem::Tool { tool_use_id, summary, result, output, is_error, .. } = tool {
+                col = col.child(render_tool_row(host, tool_use_id, summary, result.as_deref(), output.as_deref(), *is_error, dark, cx));
             }
         }
     }

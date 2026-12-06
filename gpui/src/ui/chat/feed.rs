@@ -195,8 +195,8 @@ fn render_item<V: ChatFeedHost>(
                 .children(verdict.map(|v| super::system_messages::render_verdict_card(idx, &v, c)))
                 .into_any_element()
         }
-        TranscriptItem::Tool { tool_use_id, name, summary, result, is_error, output, .. } => {
-            render_tool_row(host, tool_use_id, name, summary, result.as_deref(), output.as_deref(), *is_error, dark, cx)
+        TranscriptItem::Tool { tool_use_id, summary, result, is_error, output, .. } => {
+            render_tool_row(host, tool_use_id, summary, result.as_deref(), output.as_deref(), *is_error, dark, cx)
         }
         TranscriptItem::TurnEnded { outcome, cost_usd, context_tokens, .. } => {
             let label = match outcome {
