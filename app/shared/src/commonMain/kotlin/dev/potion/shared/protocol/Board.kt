@@ -98,6 +98,8 @@ data class Card(
     val updatedAt: Long,
     /** Proyecto de la tarjeta (el repo principal si se creó en un worktree); ausente en tarjetas antiguas. */
     val environment: String? = null,
+    /** Instante en que se archivó; ausente = en el tablero. Solo done se archiva; desarchivar vuelve a done. */
+    val archivedAt: Long? = null,
 ) {
     /** El environment de la tarjeta: el del hub o, si falta, [projectDir]. */
     val environmentKey: String get() = environment ?: projectDir
@@ -108,6 +110,8 @@ data class Card(
 data class EvidenceLink(val path: String, val expiresAt: Long)
 
 @Serializable data class BoardGetPayload(val projectDir: String? = null)
+@Serializable data class BoardArchivedPayload(val projectDir: String? = null)
+@Serializable data class CardArchivePayload(val cardId: String)
 @Serializable data class CardCreatePayload(val projectDir: String, val title: String, val body: String = "", val feature: String? = null)
 @Serializable data class CardMovePayload(val cardId: String, val to: CardStatus, val reason: String? = null)
 @Serializable data class CardCommentPayload(val cardId: String, val text: String)

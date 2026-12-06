@@ -53,6 +53,8 @@ export type BoardStackDeps = {
   worktrees: WorktreeManager;
   git: GitChanges;
   gateSpawn: HubOptions["gateSpawn"];
+  /** Días en done antes del barrido automático de archivo (por defecto 7). */
+  archiveAfterDays?: number;
 };
 
 /** Tablero, gates de verificación, revisión de tarjetas, arena y enlaces de evidencia. */
@@ -110,6 +112,8 @@ export function createBoardStack(d: BoardStackDeps) {
   arena.start();
   // ponytail: secreto por proceso; al reiniciar el hub caducan los enlaces (duran 15 min de todos modos).
   const evidenceLinks = new EvidenceLinks({ board, secret: randomBytes(32).toString("hex") });
+  // Barrido de archivo al arrancar: las done con más de `archiveAfterDays` días salen del tablero.
+  board.sweepArchivable(d.archiveAfterDays ?? 7);
   return { board, gates, review, arena, evidenceLinks };
 }
 

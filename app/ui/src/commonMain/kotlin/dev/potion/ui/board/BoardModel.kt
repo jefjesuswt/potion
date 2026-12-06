@@ -8,7 +8,7 @@ import dev.potion.shared.protocol.VerdictValue
 
 // Lógica del tablero sin Compose (se prueba en UiLogicTest). Las reglas de movimiento son del hub.
 
-enum class BoardFilter(val label: String) { All("All"), WithVerdict("With verdict"), Blocked("Blocked") }
+enum class BoardFilter(val label: String) { All("All"), WithVerdict("With verdict"), Blocked("Blocked"), Archived("Archived") }
 
 fun CardStatus.label(): String = when (this) {
     CardStatus.Backlog -> "Backlog"
@@ -32,6 +32,7 @@ fun CardStatus.lockHint(): String? = when (this) {
  * salen las siete; con filtro, solo las que tienen algo (columnas vacías solo estorban).
  */
 fun boardColumns(cards: List<Card>, filter: BoardFilter): List<Pair<CardStatus, List<Card>>> {
+    if (filter == BoardFilter.Archived) return emptyList()
     val shown = cards.filter {
         when (filter) {
             BoardFilter.All -> true

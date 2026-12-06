@@ -36,5 +36,8 @@ export const ErrorCode = z.enum([
   "needs_human",
   "needs_reason",
   "needs_gates",
+  /** Archivar exige done; mover exige no estar archivada. */
+  "not_done",
+  "archived",
 ]);
 export type ErrorCode = z.infer<typeof ErrorCode>;

@@ -66,6 +66,9 @@ fun CardDetail(
     onOpenEvidence: (Evidence) -> Unit,
     /** Pide a una persona que la revise (solo en Review): el hub lanza su sesión y registra su veredicto. */
     onReview: (PersonaSummary) -> Unit,
+    /** Archiva (solo en done) y desarchiva (solo archivada): salen del tablero o vuelven a done. */
+    onArchive: () -> Unit = {},
+    onUnarchive: () -> Unit = {},
     /** Vuelve a correr un gate (nombre) sin el resto. */
     onRerunGate: (String) -> Unit = {},
     /** Convierte un fallo (veredicto FAIL o comentario) en una tarjeta de regla de capa 3. */
@@ -96,7 +99,7 @@ fun CardDetail(
             FeedbackLoopCard(card, personas)
             FeatureMapCard(card)
             EvidenceGrid(card.evidence, onOpenEvidence)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (card.archivedAt == null) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 MoveMenu(card.status, onMove)
                 if (card.status == CardStatus.Review) ReviewMenu(reviewers(personas), onReview)
                 if (canStartArena(card)) ArenaButton(personas, arena.onStart)
@@ -111,6 +114,9 @@ fun CardDetail(
         // En Review con PASS independiente de un agente también: pipeline.md estado 8.
         // Si el hub rechaza el done directo, el tablero enseña su motivo (estado 15).
         if (canMarkDone(card)) BottomAction("Mark done", { onMove(CardStatus.Done) }, Modifier.testTag("mark_done_btn"))
+        // Archivo de tarjetas (estados 2 y 6): en done se archiva a mano; la archivada se desarchiva a done.
+        if (card.archivedAt != null) BottomAction("Unarchive", onUnarchive, Modifier.testTag("unarchive_btn"))
+        else if (card.status == CardStatus.Done) BottomAction("Archive", onArchive, Modifier.testTag("archive_btn"))
     }
 }
 

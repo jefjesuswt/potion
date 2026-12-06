@@ -123,6 +123,11 @@ export const Card = z.object({
   /** Las últimas pasadas terminadas (hasta 10, la más reciente al final), para ver qué cambió entre una y otra. */
   gateHistory: z.array(GateRun).optional(),
   arena: Arena.optional(),
+  /**
+   * Instante en que se archivó (ms). Ausente = en el tablero. Solo se archivan tarjetas en done;
+   * desarchivar la devuelve a done. El tablero (`board.get`) no lista archivadas.
+   */
+  archivedAt: z.number().int().nonnegative().optional(),
   createdAt: z.number(),
   updatedAt: z.number(),
 });

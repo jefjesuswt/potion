@@ -54,3 +54,7 @@ Reglas (decisión 0043):
 ## Fuera de alcance
 - Una pantalla de grafo aparte: el kanban ya es el grafo de etapas.
 - Abrir el log del gate en Terminal desde el tablero: el detalle ya enseña la salida, y el chat tiene el botón.
+
+## Archivo de tarjetas
+
+Las tarjetas en done se archivan (a mano o por barrido a los 7 días, `board.archiveAfterDays`): salen del tablero y se ven en el filtro «Archived». Contrato completo en `docs/features/archivo-de-tarjetas.md`.

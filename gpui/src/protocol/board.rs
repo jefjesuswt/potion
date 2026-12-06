@@ -196,6 +196,9 @@ pub struct Card {
     pub gate_history: Vec<GateRun>,
     #[serde(default)]
     pub arena: Option<Arena>,
+    /// When the card was archived (ms). Missing = on the board; only done cards archive.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub archived_at: Option<i64>,
     pub created_at: i64,
     pub updated_at: i64,
 }

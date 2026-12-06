@@ -44,9 +44,14 @@ fn card(id: &str, status: CardStatus) -> Card {
         gate_failures: 0,
         gate_history: vec![],
         arena: None,
+        archived_at: None,
         created_at: 1,
         updated_at: 2,
     }
+}
+
+fn archived_card(id: &str) -> Card {
+    Card { status: CardStatus::Done, archived_at: Some(7), ..card(id, CardStatus::Done) }
 }
 
 #[test]
@@ -243,6 +248,19 @@ impl CardDetailHost for BoardHarness {
     fn on_reverify_card(&mut self, _: String, _: String, _: String, _: &mut Window, _: &mut Context<Self>) {}
     fn on_make_rule(&mut self, _: String, _: String, _: &mut Window, _: &mut Context<Self>) {}
     fn on_add_comment(&mut self, _: String, _: &mut Window, _: &mut Context<Self>) {}
+    fn on_archive_card(&mut self, cid: String, cx: &mut Context<Self>) {
+        self.board.upsert_card(archived_card(&cid));
+        cx.notify();
+    }
+    fn on_unarchive_card(&mut self, cid: String, cx: &mut Context<Self>) {
+        if let Some(card) = self.board.archived.iter().find(|c| c.id == cid).cloned() {
+            let mut back = card;
+            back.archived_at = None;
+            back.status = CardStatus::Done;
+            self.board.upsert_card(back);
+        }
+        cx.notify();
+    }
 }
 
 impl ArenaHost for BoardHarness {
@@ -890,4 +908,76 @@ fn board_in_small_windows_keeps_column_min_width_and_overlays_detail(cx: &mut Te
         })
         .unwrap();
     }
+}
+
+#[gpui_kit::test]
+fn archived_cards_leave_columns_and_return_to_done(cx: &mut TestAppContext) {
+    // Estados 2, 6 y 7: «Archive» en done, «Unarchive» en la archivada, y vuelve a done.
+    // Estados 4-5: el filtro «Archived» lista archivadas y no columnas.
+    let mut board = BoardState::default();
+    board.set_cards(vec![card("d1", CardStatus::Done), card("r1", CardStatus::Review)]);
+    board.upsert_card(archived_card("a1"));
+    assert!(board.cards.iter().all(|c| c.archived_at.is_none()));
+    assert_eq!(board.archived.iter().map(|c| c.id.as_str()).collect::<Vec<_>>(), vec!["a1"]);
+
+    let (w, view) = open_board(cx, board);
+    // done ofrece Archive; review no.
+    view.update(cx, |v, cx| {
+        v.board.select_card(Some("d1".into()));
+        cx.notify();
+    });
+    cx.update_window(w, |_, win, cx| {
+        win.render_frame(cx);
+        assert!(win.try_find("archive_btn").is_some());
+        assert!(win.try_find("unarchive_btn").is_none());
+        win.click("archive_btn", cx);
+    })
+    .unwrap();
+    view.read_with(cx, |v, _| {
+        assert!(v.board.cards.iter().all(|c| c.id != "d1"));
+        assert!(v.board.archived.iter().any(|c| c.id == "d1"));
+    });
+
+    // La archivada ofrece Unarchive y no Archive; al pulsar vuelve a done.
+    cx.update_window(w, |_, win, cx| {
+        win.render_frame(cx);
+        assert!(win.try_find("unarchive_btn").is_some());
+        assert!(win.try_find("archive_btn").is_none());
+        assert!(win.try_find("mark_done_btn").is_none());
+        win.click("unarchive_btn", cx);
+    })
+    .unwrap();
+    view.read_with(cx, |v, _| {
+        let back = v.board.cards.iter().find(|c| c.id == "d1").expect("vuelve al tablero");
+        assert_eq!(back.status, CardStatus::Done);
+        assert_eq!(back.archived_at, None);
+    });
+
+    // Filtro Archived: lista la archivada, sin columnas.
+    view.update(cx, |v, cx| {
+        v.board.filter = BoardFilter::Archived;
+        v.board.select_card(None);
+        cx.notify();
+    });
+    cx.update_window(w, |_, win, cx| {
+        win.render_frame(cx);
+        assert!(win.try_find("board_filter_archived").is_some());
+        assert!(win.try_find("archived_list").is_some());
+        assert!(win.try_find(("board_col", 0usize)).is_none());
+        assert!(win.try_find("archived_card_a1".to_string()).is_some());
+        assert!(win.try_find("archived_empty").is_none());
+    })
+    .unwrap();
+
+    // Sin archivadas: estado vacío.
+    view.update(cx, |v, cx| {
+        v.board.archived.clear();
+        cx.notify();
+    });
+    cx.update_window(w, |_, win, cx| {
+        win.render_frame(cx);
+        assert!(win.try_find("archived_empty").is_some());
+        assert!(win.try_find("archived_card_a1".to_string()).is_none());
+    })
+    .unwrap();
 }

@@ -2,7 +2,7 @@
 use crate::i18n::{fill, tr};
 use crate::protocol::board::{CardStatus, VerdictValue};
 use crate::protocol::board_requests::{
-    CardAssignPayload, CardCommentPayload, CardCreatePayload, CardRerunGatePayload,
+    CardArchivePayload, CardAssignPayload, CardCommentPayload, CardCreatePayload, CardRerunGatePayload,
     CardReviewPayload,
 };
 use crate::state::board_state::rule_card_payload;
@@ -207,5 +207,13 @@ impl CardDetailHost for BoardView {
         }
         self.inputs.comment.update(cx, |s, cx| s.set_value("", window, cx));
         self.upsert_from(self.api.comment(CardCommentPayload { card_id, text }), cx);
+    }
+
+    fn on_archive_card(&mut self, card_id: String, cx: &mut Context<Self>) {
+        self.upsert_from(self.api.archive_card(CardArchivePayload { card_id }), cx);
+    }
+
+    fn on_unarchive_card(&mut self, card_id: String, cx: &mut Context<Self>) {
+        self.upsert_from(self.api.unarchive_card(CardArchivePayload { card_id }), cx);
     }
 }

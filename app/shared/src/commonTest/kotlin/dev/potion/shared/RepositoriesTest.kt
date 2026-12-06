@@ -78,6 +78,7 @@ class RepositoriesTest {
             evidence = emptyList(), verdicts = emptyList(), comments = emptyList(), createdAt = 1, updatedAt = 1,
         )
         api.answers["board.get"] = CompletableDeferred(ProtocolJson.encodeToJsonElement(ListSerializer(dev.potion.shared.protocol.Card.serializer()), listOf(card)))
+        api.answers["board.archived"] = CompletableDeferred(ProtocolJson.encodeToJsonElement(ListSerializer(dev.potion.shared.protocol.Card.serializer()), emptyList()))
         val board = dev.potion.shared.data.BoardRepository(api, backgroundScope)
         runCurrent()
         assertEquals(listOf("c1"), board.cards.value.map { it.id })
@@ -92,6 +93,28 @@ class RepositoriesTest {
         val evidence = dev.potion.shared.data.EvidenceRepository(api, { url -> fetched += url; byteArrayOf(1) }) { "ws://100.64.0.2:7317/ws" }
         evidence.bytes("c1", "e1")
         assertEquals(listOf("http://100.64.0.2:7317/evidence?card=c1&sig=x"), fetched)
+    }
+
+    @Test fun archivarSacaDelTableroYDesarchivarDevuelveADone() = runTest {
+        val api = FakeApi()
+        val card = dev.potion.shared.protocol.Card(
+            "c1", "/p", "Login", "", status = dev.potion.shared.protocol.CardStatus.Done, assignees = emptyList(),
+            evidence = emptyList(), verdicts = emptyList(), comments = emptyList(), createdAt = 1, updatedAt = 1,
+        )
+        api.answers["board.get"] = CompletableDeferred(ProtocolJson.encodeToJsonElement(ListSerializer(dev.potion.shared.protocol.Card.serializer()), listOf(card)))
+        api.answers["board.archived"] = CompletableDeferred(ProtocolJson.encodeToJsonElement(ListSerializer(dev.potion.shared.protocol.Card.serializer()), emptyList()))
+        api.answers["card.archive"] = CompletableDeferred(ProtocolJson.encodeToJsonElement(dev.potion.shared.protocol.Card.serializer(), card.copy(archivedAt = 7)))
+        api.answers["card.unarchive"] = CompletableDeferred(ProtocolJson.encodeToJsonElement(dev.potion.shared.protocol.Card.serializer(), card))
+        val board = dev.potion.shared.data.BoardRepository(api, backgroundScope)
+        runCurrent()
+        board.archive("c1")
+        runCurrent()
+        assertEquals(emptyList(), board.cards.value.map { it.id })
+        assertEquals(listOf("c1"), board.archived.value.map { it.id })
+        board.unarchive("c1")
+        runCurrent()
+        assertEquals(listOf("c1"), board.cards.value.map { it.id })
+        assertEquals(emptyList(), board.archived.value.map { it.id })
     }
 
     @Test fun laBaseHttpSaleDeLaUrlDelWebSocket() {

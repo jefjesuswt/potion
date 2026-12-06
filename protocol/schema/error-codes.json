@@ -1,5 +1,5 @@
 {
-  "protocolVersion": "0.39.0",
+  "protocolVersion": "0.43.0",
   "schema": {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "type": "string",
@@ -29,7 +29,9 @@
       "needs_pass",
       "needs_human",
       "needs_reason",
-      "needs_gates"
+      "needs_gates",
+      "not_done",
+      "archived"
     ]
   }
 }

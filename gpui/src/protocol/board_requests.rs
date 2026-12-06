@@ -13,6 +13,15 @@ pub struct BoardGetPayload {
     pub project_dir: Option<String>,
 }
 
+/// Lists only archived cards (the board hides them).
+pub type BoardArchivedPayload = BoardGetPayload;
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CardArchivePayload {
+    pub card_id: String,
+}
+
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CardCreatePayload {

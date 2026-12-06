@@ -211,6 +211,7 @@ function createHubWithLock(o: HubOptions, lock: InstanceLock) {
   const git = o.git ?? new GitChanges();
   const { board, gates, review, arena, evidenceLinks } = createBoardStack({
     db, home, bus, personas, roles, runtimes, sessionsRepo, sessions, sessionQueries, worktrees, git, gateSpawn: o.gateSpawn,
+    archiveAfterDays: o.archiveAfterDays ?? o.board?.archiveAfterDays,
   });
   const { evals, debates, routines, reflector } = createTeamServices({
     db, home, bus, personas, roles, runtimes, sessionsRepo, sessions, sessionQueries, board, titleModels: o.titleModels, reflectAsk: o.reflectAsk,

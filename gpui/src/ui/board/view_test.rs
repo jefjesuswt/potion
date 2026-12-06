@@ -31,6 +31,7 @@ fn card(id: &str, status: CardStatus) -> Card {
         gate_failures: 0,
         gate_history: vec![],
         arena: None,
+        archived_at: None,
         created_at: 1,
         updated_at: 2,
     }
@@ -55,6 +56,10 @@ impl BoardApi for FakeBoardApi {
         self.calls.borrow_mut().push("board.get".into());
         ready(Ok(vec![card("a", CardStatus::Ready), card("b", CardStatus::Verified)]))
     }
+    fn archived(&self) -> Call<Vec<Card>> {
+        self.calls.borrow_mut().push("board.archived".into());
+        ready(Ok(vec![]))
+    }
     fn create_card(&self, _: CardCreatePayload) -> Call<Card> { unused() }
     fn move_card(&self, p: CardMovePayload) -> Call<Card> {
         self.calls.borrow_mut().push(format!("card.move {} {:?}", p.card_id, p.to));
@@ -69,6 +74,16 @@ impl BoardApi for FakeBoardApi {
     fn discard_arena(&self, _: CardArenaDiscardPayload) -> Call<Card> { unused() }
     fn evidence_link(&self, _: EvidenceLinkPayload) -> Call<EvidenceLink> { unused() }
     fn submit_verdict(&self, _: VerdictSubmitPayload) -> Call<Card> { unused() }
+    fn archive_card(&self, p: CardArchivePayload) -> Call<Card> {
+        self.calls.borrow_mut().push(format!("card.archive {}", p.card_id));
+        let mut c = card(&p.card_id, CardStatus::Done);
+        c.archived_at = Some(7);
+        ready(Ok(c))
+    }
+    fn unarchive_card(&self, p: CardArchivePayload) -> Call<Card> {
+        self.calls.borrow_mut().push(format!("card.unarchive {}", p.card_id));
+        ready(Ok(card(&p.card_id, CardStatus::Done)))
+    }
     fn send_to_session(&self, _: SessionSendPayload) -> Call<()> { unused() }
     fn http_base(&self) -> Option<String> { None }
 }
@@ -121,7 +136,7 @@ fn board_view_loads_moves_and_reports_through_its_gateway(cx: &mut TestAppContex
     board.update(cx, |b, cx| b.on_move_card("b".into(), CardStatus::Done, cx));
     cx.run_until_parked();
     board.read_with(cx, |b, _| assert_eq!(b.state.cards.iter().find(|c| c.id == "b").unwrap().status, CardStatus::Done));
-    assert_eq!(*api.calls.borrow(), vec!["board.get".to_string(), "card.move b Done".to_string()]);
+    assert_eq!(*api.calls.borrow(), vec!["board.get".to_string(), "board.archived".to_string(), "card.move b Done".to_string()]);
 
     // Opening the owner's chat leaves the board: the shell gets an event.
     cx.update_window(window, |_, window, cx| {

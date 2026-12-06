@@ -1,5 +1,5 @@
 {
-  "protocolVersion": "0.39.0",
+  "protocolVersion": "0.43.0",
   "messages": {
     "welcome": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -137,7 +137,9 @@
             "needs_pass",
             "needs_human",
             "needs_reason",
-            "needs_gates"
+            "needs_gates",
+            "not_done",
+            "archived"
           ]
         },
         "message": {
@@ -251,6 +253,56 @@
                       "kind"
                     ]
                   }
+                },
+                "from": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "const": "agent"
+                        },
+                        "sessionId": {
+                          "type": "string"
+                        },
+                        "personaId": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "sessionId",
+                        "personaId"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "const": "potion"
+                        },
+                        "topic": {
+                          "type": "string",
+                          "enum": [
+                            "child_turn",
+                            "gate",
+                            "verdict",
+                            "answers",
+                            "review",
+                            "arena",
+                            "debate",
+                            "routine"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "topic"
+                      ]
+                    }
+                  ]
                 }
               },
               "required": [
@@ -629,6 +681,9 @@
           "type": "string"
         },
         "projectDir": {
+          "type": "string"
+        },
+        "environment": {
           "type": "string"
         },
         "title": {
@@ -1163,6 +1218,11 @@
             "judgePersonaId",
             "attempts"
           ]
+        },
+        "archivedAt": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
         },
         "createdAt": {
           "type": "number"
