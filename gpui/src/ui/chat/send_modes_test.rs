@@ -39,7 +39,7 @@ impl ChatHarness {
                 persona_id: "kai".into(),
                 kind: None,
                 runtime: None,
-                project_dir: "/tmp/proj".into(),
+                project_dir: "/tmp/proj".into(), environment: None,
                 title: "Chat".into(),
                 state,
                 parent_session_id: None,

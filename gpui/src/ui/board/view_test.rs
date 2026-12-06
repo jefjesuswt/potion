@@ -16,7 +16,7 @@ use std::rc::Rc;
 fn card(id: &str, status: CardStatus) -> Card {
     Card {
         id: id.into(),
-        project_dir: "/repo".into(),
+        project_dir: "/repo".into(), environment: None,
         title: format!("Card {id}"),
         body: String::new(),
         feature: None,

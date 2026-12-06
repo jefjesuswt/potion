@@ -92,7 +92,7 @@ fn session(id: &str, persona_id: &str, state: SessionState) -> SessionSummary {
         node_id: None,
         id: id.into(),
         persona_id: persona_id.into(),
-        project_dir: "/tmp/proj".into(),
+        project_dir: "/tmp/proj".into(), environment: None,
         title: "Test chat".into(),
         state,
         parent_session_id: None,

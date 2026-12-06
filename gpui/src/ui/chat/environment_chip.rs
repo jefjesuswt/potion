@@ -22,16 +22,7 @@ pub struct EnvironmentLabel {
     pub is_worktree: bool,
 }
 
-/// True when `dir` is empty or points to the hub's default `~/.potion/chats` area.
-pub fn is_no_environment_dir(dir: &str) -> bool {
-    let trimmed = dir.trim();
-    if trimmed.is_empty() {
-        return true;
-    }
-    let norm = trimmed.replace('\\', "/");
-    let stripped = norm.trim_end_matches('/');
-    stripped.ends_with("/.potion/chats") || stripped.contains("/.potion/chats/")
-}
+pub use crate::state::environments::is_no_environment_dir;
 
 /// Pure function computing folder, git branch and worktree status for the composer footer.
 pub fn environment_label(

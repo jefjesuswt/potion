@@ -3,14 +3,33 @@
 use crate::protocol::models::SessionSettings;
 use crate::state::app_state::{AppRoute, SettingsSection};
 
+use crate::state::app_state::AppState;
+use crate::state::environment_pref;
+use crate::state::environments::EnvOptions;
+use crate::ui::env_selector::EnvSelectorHost;
+use crate::ui::kit::PopoverState;
 use crate::ui::shell::ShellView;
 use crate::ui::sidebar::SidebarHost;
 use crate::ui::sidebar_state::SidebarUi;
 use gpui_kit::{Context, Window};
 
+impl EnvSelectorHost for ShellView {
+    fn env_menu(&mut self) -> &mut PopoverState {
+        &mut self.sidebar.env
+    }
+
+    fn on_environment_chosen(&mut self, cx: &mut Context<Self>) {
+        cx.notify();
+    }
+}
+
 impl SidebarHost for ShellView {
     fn sidebar_ui(&self) -> &SidebarUi {
         &self.sidebar
+    }
+
+    fn env_options(&self, state: &AppState, cx: &gpui_kit::App) -> EnvOptions {
+        EnvOptions::build(&state.sessions, &self.board.read(cx).state.cards, &environment_pref::current())
     }
 
     fn cards_to_confirm(&self, cx: &gpui_kit::App) -> usize {
@@ -72,6 +91,11 @@ impl SidebarHost for ShellView {
 }
 
 impl ShellView {
+    /// Folder a new session proposes: the chosen environment, else the newest one used.
+    fn proposed_folder(&self) -> Option<String> {
+        environment_pref::current().dir().map(str::to_string).or_else(|| self.state.recent_folders().into_iter().next())
+    }
+
     /// What changes when the user goes to `route`: drafts, leftovers of the previous screen and menus.
     fn enter_route(&mut self, route: AppRoute, cx: &mut Context<Self>) {
         match route {
@@ -82,7 +106,7 @@ impl ShellView {
                 self.state.nav.open_session(id);
             }
             AppRoute::Chat { session_id: None, persona_id: Some(persona_id) } => {
-                let dir = self.state.recent_folders().into_iter().next();
+                let dir = self.proposed_folder();
                 let settings = self.state.personas.iter().find(|p| p.id == persona_id).map(|p| SessionSettings {
                     model: p.model.clone(),
                     effort: p.effort,
@@ -92,7 +116,7 @@ impl ShellView {
             }
             AppRoute::NewLooseSession { runtime } => {
                 self.sidebar.plus.close(cx);
-                let dir = self.state.recent_folders().into_iter().next();
+                let dir = self.proposed_folder();
                 let runtime = runtime.or_else(|| self.default_loose_runtime(cx));
                 self.state.nav.start_draft(AppRoute::NewLooseSession { runtime }, dir, None);
             }

@@ -4,16 +4,14 @@ use super::view::{BoardEvent, BoardView};
 use super::BoardHost;
 use crate::protocol::board_requests::CardCreatePayload;
 use crate::state::board_state::BoardFilter;
+use crate::state::environment_pref;
+use crate::ui::env_selector::EnvSelectorHost;
+use crate::ui::kit::PopoverState;
 use gpui_kit::{Context, Window};
 
 impl BoardHost for BoardView {
     fn on_set_board_filter(&mut self, filter: BoardFilter, cx: &mut Context<Self>) {
         self.state.filter = filter;
-        cx.notify();
-    }
-
-    fn on_set_project_filter(&mut self, project: Option<String>, cx: &mut Context<Self>) {
-        self.state.project_filter = project;
         cx.notify();
     }
 
@@ -29,7 +27,7 @@ impl BoardHost for BoardView {
     fn on_toggle_create_card(&mut self, open: bool, cx: &mut Context<Self>) {
         self.state.creating_card = open;
         if open && self.state.new_card_project.is_none() {
-            self.state.new_card_project = self.state.project_filter.clone();
+            self.state.new_card_project = environment_pref::current().dir().map(str::to_string);
         }
         cx.notify();
     }
@@ -49,7 +47,7 @@ impl BoardHost for BoardView {
             .state
             .new_card_project
             .clone()
-            .or_else(|| self.state.project_filter.clone())
+            .or_else(|| environment_pref::current().dir().map(str::to_string))
             .or_else(|| self.context.active_project.clone())
             .or_else(|| self.state.cards.first().map(|c| c.project_dir.clone()))
             .or_else(|| self.context.recent_project.clone())
@@ -69,6 +67,16 @@ impl BoardHost for BoardView {
             }
         })
         .detach();
+        cx.notify();
+    }
+}
+
+impl EnvSelectorHost for BoardView {
+    fn env_menu(&mut self) -> &mut PopoverState {
+        &mut self.inputs.env_menu
+    }
+
+    fn on_environment_chosen(&mut self, cx: &mut Context<Self>) {
         cx.notify();
     }
 }

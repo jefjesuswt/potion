@@ -63,6 +63,7 @@ internal fun MainPane(
                     onNewPersona = { nav.drawer = SideDrawer.Persona(null) },
                     onBack = onBack,
                     onNewLooseSession = { nav.selection = Selection.NewLoose() },
+                    environments = data.environments,
                 )
                 sel is Selection.NewLoose -> LooseNewScreen(
                     graph.loose, data.recent, graph.environments, connected,

@@ -2,6 +2,7 @@
   {
     "id": "card-1",
     "projectDir": "/home/user/coding/potion",
+    "environment": "/home/user/coding/potion",
     "title": "Notificaciones push con acciones",
     "body": "Decidir ntfy o FCM (SPEC §14).",
     "status": "backlog",

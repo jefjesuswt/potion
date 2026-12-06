@@ -122,6 +122,9 @@ enum class SessionKind {
     @SerialName("loose") Loose,
 }
 
+/** Valor por defecto de [SessionSummary.environment] cuando falta en el JSON (null ya significa «sin carpeta»). */
+const val ENVIRONMENT_ABSENT = "\u0000absent"
+
 @Serializable
 data class SessionSummary(
     val id: String,
@@ -143,7 +146,14 @@ data class SessionSummary(
     val runtime: String? = null,
     /** Máquina donde corre la sesión; null = la del hub. */
     val nodeId: String? = null,
+    /**
+     * Proyecto de la sesión (docs/features/selector-environment.md); null = chat sin carpeta.
+     * [ENVIRONMENT_ABSENT] = el hub no lo manda (anterior a 0.39.0): usa [environmentKey].
+     */
+    val environment: String? = ENVIRONMENT_ABSENT,
 ) {
+    /** El environment de verdad: el del hub o, si es un hub antiguo, [projectDir]. null = «No environment». */
+    val environmentKey: String? get() = if (environment == ENVIRONMENT_ABSENT) projectDir else environment
     val settings: SessionSettings get() = SessionSettings(model, effort, permissionMode)
     val isLoose: Boolean get() = kind == SessionKind.Loose || personaId.startsWith("loose-")
     val effectiveRuntime: String? get() = runtime ?: personaId.removePrefix("loose-").takeIf { personaId.startsWith("loose-") }

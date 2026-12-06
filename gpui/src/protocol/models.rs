@@ -79,6 +79,10 @@ pub struct SessionSummary {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub node_id: Option<String>,
     pub project_dir: String,
+    /// Main folder of the session's project: `None` = absent (old hub, use `project_dir`),
+    /// `Some(None)` = `null` (a chat without a folder).
+    #[serde(default, deserialize_with = "present", skip_serializing_if = "Option::is_none")]
+    pub environment: Option<Option<String>>,
     pub title: String,
     pub state: SessionState,
     #[serde(default)]
@@ -93,6 +97,11 @@ pub struct SessionSummary {
     pub permission_mode: PermissionMode,
     pub created_at: i64,
     pub updated_at: i64,
+}
+
+/// Tells a present `null` (`Some(None)`) apart from a missing field (`None`, via `#[serde(default)]`).
+fn present<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(d: D) -> Result<Option<T>, D::Error> {
+    T::deserialize(d).map(Some)
 }
 
 impl SessionSummary {

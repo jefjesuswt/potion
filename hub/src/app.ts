@@ -136,7 +136,8 @@ function createHubWithLock(o: HubOptions, lock: InstanceLock) {
   const bus = createHubBus();
   const runtimes = new RuntimeRegistry({ claude: o.runtime, ...o.extraRuntimes });
   const personas = new PersonaRepository(o.personasDir, undefined, () => runtimes.names());
-  runStartupMaintenance({ sessions: sessionsRepo, permissions: permissionsRepo, personas, now: now() });
+  const home = o.home ?? dirname(o.personasDir);
+  runStartupMaintenance({ sessions: sessionsRepo, permissions: permissionsRepo, personas, now: now(), dirs: { chats: join(home, "chats"), worktrees: join(home, "worktrees") } });
   const models = new ModelCatalog();
   // shortcut: mide en el bucle del hub (máx. ~3 s por comando, solo si es destructivo); asíncrono si molesta.
   const permissions = new PermissionBroker(permissionsRepo, bus, Date.now, (sid, ask) =>
@@ -146,7 +147,6 @@ function createHubWithLock(o: HubOptions, lock: InstanceLock) {
   let status: SessionStatus | undefined;
   const questions = createQuestions({ db, bus, permissions, signal: (id, s) => status?.signal(id, s), send: (id, text) => sessions?.send(id, text, "queue") });
   const quota = new QuotaMeter(bus);
-  const home = o.home ?? dirname(o.personasDir);
   const nodeConfig = o.node ?? loadNodeConfig(home);
   const effectiveHost = listenHost(o.host, nodeConfig);
   const userProfile = new UserProfileFile(join(home, "USER.md"));

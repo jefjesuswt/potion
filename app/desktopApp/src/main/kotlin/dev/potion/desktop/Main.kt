@@ -32,6 +32,7 @@ fun main(args: Array<String>) {
         themeStore = FileThemeStore(File(target.configDir, "theme")),
         reduceMotionStore = FileReduceMotionStore(File(target.configDir, "reduce-motion")),
         playfulModeStore = FilePlayfulModeStore(File(target.configDir, "playful-mode")),
+        environmentFilterStore = FileEnvironmentFilterStore(File(target.configDir, "environment-filter")),
     )
     val uiScale = DesktopScale.detect()
 

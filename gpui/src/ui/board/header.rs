@@ -5,13 +5,16 @@ use crate::i18n::{fill, tr};
 use crate::protocol::models::SessionSummary;
 use crate::state::app_state::recent_folders_from;
 use crate::state::board_state::{project_name, projects_of, BoardFilter, BoardState};
+use crate::state::environment_pref;
+use crate::state::environments::EnvOptions;
+use crate::ui::env_selector::env_selector;
 use crate::theme::PotionColors;
 use crate::ui::kit::{
     banner, card, icon_button, pill_button, segment, IconFill, PillVariant, SegmentLook, Tone,
 };
 use gpui_kit::component::input::Input;
 use gpui_kit::{
-    div, px, Context, FontWeight, IntoElement, ParentElement, StatefulInteractiveElement, Styled,
+    div, px, Context, FontWeight, InteractiveElement, IntoElement, ParentElement, StatefulInteractiveElement, Styled,
 };
 
 pub fn render_board_header<V: BoardHost>(
@@ -27,22 +30,8 @@ pub fn render_board_header<V: BoardHost>(
     };
 
     let board_projects = projects_of(&board.cards);
-    let project_bar = (board_projects.len() > 1).then(|| {
-        div()
-            .flex()
-            .flex_wrap()
-            .gap(px(6.0))
-            .child(
-                segment("board_proj_all", tr("All projects"), board.project_filter.is_none(), SegmentLook::Ghost, None)
-                    .on_click(cx.listener(|v, _, _, cx| v.on_set_project_filter(None, cx))),
-            )
-            .children(board_projects.iter().enumerate().map(|(ix, dir)| {
-                let active = board.project_filter.as_deref() == Some(dir.as_str());
-                let dir_owned = dir.clone();
-                segment(("board_proj", ix), project_name(dir).to_string(), active, SegmentLook::Ghost, None)
-                    .on_click(cx.listener(move |v, _, _, cx| v.on_set_project_filter(Some(dir_owned.clone()), cx)))
-            }))
-    });
+    let chosen_env = environment_pref::current();
+    let env_opts = EnvOptions::build(sessions, &board.cards, &chosen_env);
 
     let header = div()
         .px(px(24.0))
@@ -56,7 +45,8 @@ pub fn render_board_header<V: BoardHost>(
                 .flex()
                 .items_center()
                 .gap(px(8.0))
-                .child(div().flex_1().min_h(px(44.0)).flex().items_center().font_weight(FontWeight::MEDIUM).text_color(c.fg).child(tr("Board")))
+                .child(div().min_h(px(44.0)).flex().items_center().font_weight(FontWeight::MEDIUM).text_color(c.fg).child(tr("Board")))
+                .child(div().id("board_env").flex_1().child(env_selector(&host.board_inputs().env_menu, &env_opts, c, cx)))
                 .child(icon_button("refresh_board_btn", "refresh", 32.0, IconFill::Ghost, false, c).on_click(cx.listener(|v, _, _, cx| v.on_refresh_board(cx))))
                 .child(
                     icon_button("new_card_btn", "plus", 44.0, IconFill::Surface, false, c)
@@ -71,8 +61,7 @@ pub fn render_board_header<V: BoardHost>(
                 .gap(px(8.0))
                 .child(filter_pill("board_filter_all", tr("All"), BoardFilter::All, cx))
                 .child(filter_pill("board_filter_verdict", tr("With verdict"), BoardFilter::WithVerdict, cx))
-                .child(filter_pill("board_filter_blocked", tr("Blocked"), BoardFilter::Blocked, cx))
-                .children(project_bar),
+                .child(filter_pill("board_filter_blocked", tr("Blocked"), BoardFilter::Blocked, cx)),
         );
 
     let rejection_banner = board.move_rejection.as_ref().map(|r| {
@@ -95,7 +84,7 @@ pub fn render_board_header<V: BoardHost>(
     let chosen_proj = board
         .new_card_project
         .as_deref()
-        .or(board.project_filter.as_deref())
+        .or(chosen_env.dir())
         .or_else(|| create_projects.first().map(String::as_str));
 
     let create_box = board.creating_card.then(|| {

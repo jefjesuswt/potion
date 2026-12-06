@@ -96,7 +96,12 @@ data class Card(
     val arena: Arena? = null,
     val createdAt: Long,
     val updatedAt: Long,
-)
+    /** Proyecto de la tarjeta (el repo principal si se creó en un worktree); ausente en tarjetas antiguas. */
+    val environment: String? = null,
+) {
+    /** El environment de la tarjeta: el del hub o, si falta, [projectDir]. */
+    val environmentKey: String get() = environment ?: projectDir
+}
 
 /** Enlace firmado a un archivo de evidencia: [path] es relativa al hub (`/evidence?...`). */
 @Serializable

@@ -39,7 +39,7 @@ impl ScrollHarness {
                 persona_id: "kai".into(),
                 kind: None,
                 runtime: None,
-                project_dir: "/tmp/p".into(),
+                project_dir: "/tmp/p".into(), environment: None,
                 title: "Chat".into(),
                 state: SessionState::Idle,
                 parent_session_id: None,

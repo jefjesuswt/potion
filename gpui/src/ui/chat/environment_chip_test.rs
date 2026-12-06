@@ -252,7 +252,7 @@ fn state_6_turn_end_triggers_changes_refresh_and_updates_branch(cx: &mut TestApp
         persona_id: "kai".into(),
         kind: None,
         runtime: None,
-        project_dir: "/home/user/potion".into(),
+        project_dir: "/home/user/potion".into(), environment: None,
         title: "Work".into(),
         state: SessionState::Running,
         parent_session_id: None,

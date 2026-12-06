@@ -39,6 +39,8 @@ import dev.potion.shared.protocol.SendMode
 import dev.potion.ui.app.BackHandlerCompat
 import dev.potion.ui.components.LocalActions
 import dev.potion.ui.evidence.EvidenceViewer
+import dev.potion.shared.EnvironmentFilter
+import dev.potion.ui.environment.EnvironmentSelection
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /** Lo que el tablero lee y escribe. [sessions], [permissions] y [questions] alimentan el estado en vivo de cada tarjeta. */
@@ -56,7 +58,10 @@ class BoardDeps(
  * derecha; en el móvil, cada paso ocupa la pantalla y "atrás" vuelve al anterior.
  */
 @Composable
-fun BoardRoute(deps: BoardDeps, personas: List<PersonaSummary>, extraProjects: List<String>, wide: Boolean, onBack: (() -> Unit)?, onOpenSession: (String) -> Unit = {}) {
+fun BoardRoute(
+    deps: BoardDeps, personas: List<PersonaSummary>, extraProjects: List<String>, wide: Boolean, onBack: (() -> Unit)?, onOpenSession: (String) -> Unit = {},
+    environments: EnvironmentSelection? = null,
+) {
     val actions = LocalActions.current
     val cards by deps.board.cards.collectAsState()
     val sessions by deps.sessions.sessions.collectAsState()
@@ -149,7 +154,7 @@ fun BoardRoute(deps: BoardDeps, personas: List<PersonaSummary>, extraProjects: L
                         cards, personas, query, { query = it },
                         rejection, { rejection = null },
                         openId, { openId = it.id; rejection = null }, { creating = true }, ::move, onBack, wide,
-                        Modifier.fillMaxSize(), live,
+                        Modifier.fillMaxSize(), live, environments,
                     )
                     Box(
                         Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.25f))
@@ -165,7 +170,7 @@ fun BoardRoute(deps: BoardDeps, personas: List<PersonaSummary>, extraProjects: L
                         cards, personas, query, { query = it },
                         rejection, { rejection = null },
                         openId, { openId = it.id; rejection = null }, { creating = true }, ::move, onBack, wide,
-                        Modifier.weight(1f), live,
+                        Modifier.weight(1f), live, environments,
                     )
                     if (open != null) ResizablePane(detailWidth, HandleSide.Start, max = 720.dp) { detail(open, Modifier) }
                 }
@@ -175,7 +180,7 @@ fun BoardRoute(deps: BoardDeps, personas: List<PersonaSummary>, extraProjects: L
 
     if (creating) {
         NewCardDialog(
-            (projectsOf(cards) + extraProjects).distinct(), query.projectDir,
+            (projectsOf(cards) + extraProjects).distinct(), (environments?.selected as? EnvironmentFilter.Folder)?.path,
             onCreate = { n ->
                 creating = false
                 actions.run { openId = deps.board.create(n.projectDir, n.title, n.body, n.feature).id }

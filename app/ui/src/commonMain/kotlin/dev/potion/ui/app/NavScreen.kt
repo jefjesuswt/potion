@@ -13,6 +13,7 @@ import dev.potion.shared.protocol.SessionSummary
 import dev.potion.ui.board.BoardDeps
 import dev.potion.ui.board.BoardRoute
 import dev.potion.ui.components.LocalActions
+import dev.potion.ui.environment.EnvironmentSelection
 import dev.potion.shared.protocol.MemoryProposalDecision
 import dev.potion.shared.protocol.ModelOption
 import dev.potion.ui.pairing.PairDeviceDialog
@@ -51,10 +52,11 @@ internal fun NavScreen(
     onNewPersona: () -> Unit,
     onBack: (() -> Unit)?,
     onNewLooseSession: () -> Unit = {},
+    environments: EnvironmentSelection? = null,
 ) {
     val actions = LocalActions.current
     when (item) {
-        NavItem.Board -> BoardRoute(boardDeps, personas, recentFolders, wide, onBack, onOpenSession)
+        NavItem.Board -> BoardRoute(boardDeps, personas, recentFolders, wide, onBack, onOpenSession, environments)
         NavItem.Sessions -> {
             var open by remember { mutableStateOf<dev.potion.shared.protocol.LooseSession?>(null) }
             val current = open

@@ -35,6 +35,16 @@ class ProtocolFixturesTest {
     @Test fun sessions() {
         val list = read("sessions.json", ListSerializer(SessionSummary.serializer()))
         assertTrue(list.isNotEmpty())
+        // El worker en un worktree pertenece al proyecto de su coordinador (docs/features/selector-environment.md).
+        assertEquals("/home/user/coding/potion", list.first { it.id == "s-kai-1" }.environmentKey)
+        assertEquals(listOf(4, 1), list.groupBy { it.environmentKey }.values.map { it.size })
+        // Hub antiguo (sin el campo): su projectDir. null explícito: chat sin carpeta.
+        fun session(env: String) = strict.decodeFromString(
+            SessionSummary.serializer(),
+            """{"id":"c","personaId":"ada","projectDir":"/w/potion-kai1"$env,"title":"t","state":"idle","createdAt":1,"updatedAt":2}""",
+        )
+        assertEquals("/w/potion-kai1", session("").environmentKey)
+        assertEquals(null, session(""","environment":null""").environmentKey)
     }
 
     @Test fun permissions() {
@@ -58,6 +68,7 @@ class ProtocolFixturesTest {
 
     @Test fun tablero() {
         val cards = read("board.json", ListSerializer(dev.potion.shared.protocol.Card.serializer()))
+        assertEquals(setOf("/home/user/coding/potion"), cards.map { it.environmentKey }.toSet(), "con environment o, si falta, projectDir")
         assertEquals(dev.potion.shared.protocol.CardStatus.entries.toSet(), cards.map { it.status }.toSet(), "una tarjeta por columna")
         assertEquals(dev.potion.shared.protocol.Actor.Session("s-vera-1", "vera"), cards.first { it.id == "card-4" }.verdicts.single().by)
         assertEquals(dev.potion.shared.protocol.Actor.Human, cards.first { it.id == "card-6" }.evidence.single().addedBy)

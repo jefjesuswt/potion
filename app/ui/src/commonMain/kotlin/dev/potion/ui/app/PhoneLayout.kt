@@ -36,6 +36,7 @@ internal fun PhoneLayout(graph: PotionGraph, data: WorkspaceData, nav: Workspace
             tasks = { BackgroundTasksSection(graph.tasks, graph.sessions) },
             onRoutines = { nav.pick(NavItem.Routines) },
             onLooseSessions = { nav.pick(NavItem.Sessions) },
+            environments = data.environments,
         )
     }
 }

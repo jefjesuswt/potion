@@ -121,6 +121,8 @@ const MIGRATIONS: string[] = [
    );
    ALTER TABLE sessions ADD COLUMN node_id TEXT;
    CREATE INDEX sessions_node ON sessions(node_id);`,
+  // Selector de environment: '' = sin carpeta; NULL = aún sin calcular (backfillEnvironment).
+  `ALTER TABLE sessions ADD COLUMN environment TEXT;`,
 ];
 
 /** Abre la base (o `:memory:` en tests) y aplica las migraciones pendientes. */

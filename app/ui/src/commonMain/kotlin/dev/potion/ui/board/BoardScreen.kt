@@ -1,10 +1,7 @@
 package dev.potion.ui.board
 
-import dev.potion.ui.components.folderName
 import dev.potion.ui.components.Tone
 import dev.potion.ui.components.Banner
-import dev.potion.ui.components.MenuOption
-import dev.potion.ui.components.ComposerMenu
 import dev.potion.ui.components.EmptyState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -28,7 +25,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -53,6 +49,9 @@ import dev.potion.ui.components.PotionIcons
 import dev.potion.ui.components.CircleButton
 import dev.potion.ui.components.ScreenHeader
 import dev.potion.ui.components.SegmentChip
+import dev.potion.ui.environment.EnvironmentSelection
+import dev.potion.ui.environment.EnvironmentSelector
+import dev.potion.ui.environment.cardsInEnvironment
 import dev.potion.ui.theme.Potion
 import dev.potion.ui.theme.PotionShapes
 import dev.potion.ui.theme.monoFamily
@@ -65,8 +64,8 @@ private const val MAX_COLUMN_WIDTH = 360f
 /** Un movimiento que el hub rechazó: se explica en el tablero, con el código del guardrail. */
 data class MoveRejection(val cardTitle: String, val to: CardStatus, val code: String, val message: String)
 
-/** Qué se ve del tablero: proyecto y filtro elegidos. */
-data class BoardQuery(val projectDir: String? = null, val filter: BoardFilter = BoardFilter.All)
+/** Qué se ve del tablero: el filtro elegido (el environment lo elige [EnvironmentSelection], compartido con la portada). */
+data class BoardQuery(val filter: BoardFilter = BoardFilter.All)
 
 @Composable
 fun BoardScreen(
@@ -84,25 +83,28 @@ fun BoardScreen(
     wide: Boolean,
     modifier: Modifier = Modifier,
     live: BoardLive = BoardLive.None,
+    /** Selector de environment; null = sin selector y todas las tarjetas. */
+    environments: EnvironmentSelection? = null,
 ) {
+    val shown = environments?.let { cards.cardsInEnvironment(it.selected) } ?: cards
     val drag = rememberCardDrag()
     var status by remember { mutableStateOf<CardStatus?>(null) }
     Column(modifier.fillMaxSize().background(Potion.colors.bg)) {
-        BoardHeader(projectsOf(cards), query, onQuery, onNewCard, onBack, filters = wide)
+        BoardHeader(environments, query, onQuery, onNewCard, onBack, filters = wide)
         rejection?.let { RejectionBanner(it, onDismissRejection) }
         if (cards.isEmpty()) {
             EmptyState(text = "No cards yet. The coordinator adds them as it splits the work, or create one with New card.")
             return@Column
         }
         if (!wide) {
-            BoardList(boardColumns(cards, query.projectDir, query.filter), status, { status = it }, personas, onOpenCard, Modifier.weight(1f), live)
+            BoardList(boardColumns(shown, query.filter), status, { status = it }, personas, onOpenCard, Modifier.weight(1f), live)
             return@Column
         }
         var boardOrigin by remember { mutableStateOf(Offset.Zero) }
         Box(Modifier.fillMaxSize().onGloballyPositioned { boardOrigin = it.positionInRoot() }) {
             BoxWithConstraints(Modifier.fillMaxSize().padding(16.dp)) {
                 // Responsive: tantas columnas por fila como quepan a su ancho mínimo; las demás bajan a otra fila.
-                val columns = boardColumns(cards, query.projectDir, query.filter)
+                val columns = boardColumns(shown, query.filter)
                 val grid = boardGrid(maxWidth.value, columns.size, MIN_COLUMN_WIDTH, COLUMN_GAP, MAX_COLUMN_WIDTH)
                 val colWidth = grid.width.coerceAtLeast(MIN_COLUMN_WIDTH)
                 val oneRow = grid.perRow == columns.size
@@ -140,9 +142,9 @@ fun BoardScreen(
 }
 
 @Composable
-private fun BoardHeader(projects: List<String>, query: BoardQuery, onQuery: (BoardQuery) -> Unit, onNewCard: () -> Unit, onBack: (() -> Unit)?, filters: Boolean) {
+private fun BoardHeader(environments: EnvironmentSelection?, query: BoardQuery, onQuery: (BoardQuery) -> Unit, onNewCard: () -> Unit, onBack: (() -> Unit)?, filters: Boolean) {
     ScreenHeader("Board", onBack) {
-        if (projects.size > 1) ProjectFilter(projects, query.projectDir) { onQuery(query.copy(projectDir = it)) }
+        environments?.let { EnvironmentSelector(it) }
         CircleButton(PotionIcons.Plus, "New card", onNewCard)
     }
     if (filters) Row(
@@ -150,21 +152,6 @@ private fun BoardHeader(projects: List<String>, query: BoardQuery, onQuery: (Boa
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         BoardFilter.entries.forEach { f -> SegmentChip(f.label, selected = f == query.filter) { onQuery(query.copy(filter = f)) } }
-    }
-}
-
-@Composable
-private fun ProjectFilter(projects: List<String>, selected: String?, onSelect: (String?) -> Unit) {
-    var open by remember { mutableStateOf(false) }
-    Box {
-        TextButton({ open = true }) {
-            Text(selected?.let(::folderName) ?: "All projects", maxLines = 1)
-            Icon(PotionIcons.ChevronDown, null, Modifier.padding(start = 4.dp).size(14.dp))
-        }
-        ComposerMenu(open, { open = false }) {
-            MenuOption("All projects", selected = selected == null) { onSelect(null); open = false }
-            projects.forEach { p -> MenuOption(folderName(p), selected = p == selected) { onSelect(p); open = false } }
-        }
     }
 }
 

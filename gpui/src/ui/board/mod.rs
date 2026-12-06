@@ -27,6 +27,8 @@ use crate::protocol::board::CardStatus;
 use crate::protocol::models::{PermissionRequest, SessionSummary};
 use crate::protocol::persona::PersonaSummary;
 use crate::state::board_state::{BoardFilter, BoardState};
+use crate::state::environments::card_env;
+use crate::ui::env_selector::EnvSelectorHost;
 use crate::state::questions_state::QuestionsState;
 use crate::theme::theme_colors;
 use gpui_kit::base::TestSupportExt;
@@ -50,13 +52,12 @@ pub fn detail_panel_width(board_width: f32) -> f32 {
     DETAIL_PANEL_WIDTH.min((board_width - 24.0).max(280.0))
 }
 
-pub trait BoardHost: CardTileHost + CardDetailHost {
+pub trait BoardHost: CardTileHost + CardDetailHost + EnvSelectorHost {
     fn on_refresh_board(&mut self, cx: &mut Context<Self>);
     fn on_toggle_create_card(&mut self, open: bool, cx: &mut Context<Self>);
     fn on_select_new_card_project(&mut self, dir: String, cx: &mut Context<Self>);
     fn on_create_card(&mut self, window: &mut Window, cx: &mut Context<Self>);
     fn on_set_board_filter(&mut self, filter: BoardFilter, cx: &mut Context<Self>);
-    fn on_set_project_filter(&mut self, project: Option<String>, cx: &mut Context<Self>);
     fn on_dismiss_move_rejection(&mut self, cx: &mut Context<Self>);
 }
 
@@ -91,6 +92,7 @@ pub fn render_board_area<V: BoardHost>(
         CardStatus::Blocked,
     ];
 
+    let env = crate::state::environment_pref::current();
     let mut col_elems = Vec::with_capacity(cols.len());
     for (ix, status) in cols.into_iter().enumerate() {
         let (title, _) = status_style(status);
@@ -100,7 +102,7 @@ pub fn render_board_area<V: BoardHost>(
             .filter(|card| {
                 card.status == status
                     && board.filter.keeps(card)
-                    && board.project_filter.as_deref().is_none_or(|p| p == card.project_dir)
+                    && env.keeps(Some(card_env(card)))
             })
             .collect();
         let selected_id = board.selected_card_id.as_deref();

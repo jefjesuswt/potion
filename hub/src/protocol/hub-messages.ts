@@ -44,6 +44,9 @@ export const SessionSummary = SessionSettings.extend({
   /** Nodo en el que corre la sesión; ausente = máquina del hub principal. */
   nodeId: z.string().optional(),
   projectDir: z.string(),
+  /** Proyecto al que pertenece (docs/features/selector-environment.md): el repo principal si `projectDir` es un worktree;
+   * null = chat sin carpeta («No environment»). Ausente en hubs anteriores: usa `projectDir`. */
+  environment: z.string().nullable().optional(),
   title: z.string(),
   state: SessionState,
   /** Sesión que la lanzó (el coordinador), si no la abriste tú. */

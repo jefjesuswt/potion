@@ -5,6 +5,8 @@ import android.content.SharedPreferences
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
 import dev.potion.shared.EndpointStore
+import dev.potion.shared.EnvironmentFilter
+import dev.potion.shared.EnvironmentFilterStore
 import dev.potion.shared.PlayfulMode
 import dev.potion.shared.PlayfulModeStore
 import dev.potion.shared.ReduceMotionStore
@@ -67,5 +69,13 @@ class PrefsPlayfulModeStore(context: Context) : PlayfulModeStore {
     override fun load(): PlayfulMode = PlayfulMode.fromCode(prefs.getString("playful_mode", null))
     override fun save(mode: PlayfulMode) {
         prefs.edit().putString("playful_mode", mode.code).apply()
+    }
+}
+
+class PrefsEnvironmentFilterStore(context: Context) : EnvironmentFilterStore {
+    private val prefs = context.getSharedPreferences("potion-prefs", Context.MODE_PRIVATE)
+    override fun load(): EnvironmentFilter = EnvironmentFilter.fromCode(prefs.getString("environment_filter", null))
+    override fun save(filter: EnvironmentFilter) {
+        prefs.edit().putString("environment_filter", filter.code).apply()
     }
 }

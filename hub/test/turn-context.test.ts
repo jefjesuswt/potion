@@ -1,3 +1,4 @@
+import { PROTOCOL_VERSION } from "../src/protocol/index.ts";
 import { afterEach, describe, expect, test } from "bun:test";
 import { HubClient } from "../src/client/hub-client.ts";
 import { pairWithMain } from "../src/nodes/node-pairing.ts";
@@ -116,12 +117,12 @@ describe("cliente de origen (0051 §2, estados 5-9)", () => {
     expect(runtime.last.sent.at(-1)).toEqual({ text: "[desde: Escritorio, en primer plano]\npara y di hola", mode: "steer" });
   });
 
-  test("el welcome trae protocolVersion 0.39.0, hubVersion por compatibilidad y capabilities", async () => {
+  test("el welcome trae protocolVersion (PROTOCOL_VERSION), hubVersion por compatibilidad y capabilities", async () => {
     const { hub } = await start();
     const c = await helloClient(hub.url, "android");
     const welcome = await c.waitFor("welcome");
     expect(welcome.hubVersion).toBeString();
-    expect(welcome.protocolVersion).toBe("0.39.0");
+    expect(welcome.protocolVersion).toBe(PROTOCOL_VERSION);
     expect(welcome.capabilities).toBeArray();
   });
 

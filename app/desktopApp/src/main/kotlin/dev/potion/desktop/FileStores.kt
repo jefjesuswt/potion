@@ -1,6 +1,8 @@
 package dev.potion.desktop
 
 import dev.potion.shared.EndpointStore
+import dev.potion.shared.EnvironmentFilter
+import dev.potion.shared.EnvironmentFilterStore
 import dev.potion.shared.PlayfulMode
 import dev.potion.shared.PlayfulModeStore
 import dev.potion.shared.ReduceMotionStore
@@ -52,6 +54,11 @@ class FileReduceMotionStore(private val file: File) : ReduceMotionStore {
 class FilePlayfulModeStore(private val file: File) : PlayfulModeStore {
     override fun load(): PlayfulMode = PlayfulMode.fromCode(runCatching { file.readText() }.getOrNull())
     override fun save(mode: PlayfulMode) = writePrivate(file, mode.code)
+}
+
+class FileEnvironmentFilterStore(private val file: File) : EnvironmentFilterStore {
+    override fun load(): EnvironmentFilter = EnvironmentFilter.fromCode(runCatching { file.readText() }.getOrNull())
+    override fun save(filter: EnvironmentFilter) = writePrivate(file, filter.code)
 }
 
 internal fun writePrivate(file: File, text: String) {

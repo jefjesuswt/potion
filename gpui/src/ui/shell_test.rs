@@ -700,7 +700,7 @@ async fn queued_session_shows_bubble_header_sidebar_and_idle_mascot(cx: &mut Tes
         v.state.set_sessions(vec![SessionSummary {
             node_id: None,
             id: "s-q".into(), persona_id: "kai".into(), kind: None, runtime: None,
-            project_dir: "/tmp/p".into(), title: "Kai · queued task".into(),
+            project_dir: "/tmp/p".into(), environment: None, title: "Kai · queued task".into(),
             state: SessionState::Queued, parent_session_id: None, preview: None,
             model: "sonnet".into(), effort: None, permission_mode: PermissionMode::Default,
             created_at: 1, updated_at: 2,

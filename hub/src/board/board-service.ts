@@ -1,3 +1,4 @@
+import { environmentOf } from "../workspace/environment.ts";
 import { existsSync, realpathSync } from "node:fs";
 import { isAbsolute, relative, resolve, sep } from "node:path";
 import type { Actor, Arena, Card, CardStatus, Evidence, GateRun, Verdict } from "../protocol/index.ts";
@@ -57,6 +58,7 @@ export class BoardService {
     return this.commit({
       id: this.newId(),
       projectDir: input.projectDir,
+      environment: environmentOf(input.projectDir) ?? undefined,
       title: requireTitle(input.title),
       body: input.body,
       feature: input.feature,
