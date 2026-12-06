@@ -14,7 +14,11 @@ import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import dev.potion.shared.PotionGraph
+import dev.potion.shared.push.NotificationsState
 import dev.potion.ui.app.PotionApp
+import dev.potion.ui.settings.LocalNotificationsAccess
+import dev.potion.ui.settings.NotificationsAccess
+import kotlinx.coroutines.flow.MutableStateFlow
 import java.io.File
 
 fun main(args: Array<String>) {
@@ -29,6 +33,7 @@ fun main(args: Array<String>) {
     val graph = PotionGraph(
         endpoints,
         FileSeqStore(File(target.configDir, "last-seq")),
+        clientName = "desktop",
         themeStore = FileThemeStore(File(target.configDir, "theme")),
         reduceMotionStore = FileReduceMotionStore(File(target.configDir, "reduce-motion")),
         playfulModeStore = FilePlayfulModeStore(File(target.configDir, "playful-mode")),
@@ -43,12 +48,26 @@ fun main(args: Array<String>) {
             icon = remember { BitmapPainter(useResource("potion-icon.png", ::loadImageBitmap)) },
             state = rememberWindowState(width = 1280.dp, height = 820.dp),
         ) {
+            // En el escritorio no hay notificaciones de sistema (feature map, estado 16).
+            val desktopNotifications = remember {
+                val state = MutableStateFlow(NotificationsState(desktop = true))
+                object : NotificationsAccess {
+                    override val state: MutableStateFlow<NotificationsState> = state
+                    override fun refresh() = Unit
+                    override fun enable() = Unit
+                    override fun disable() = Unit
+                    override fun sendTest() = Unit
+                    override fun retry() = Unit
+                    override fun openSystemSettings() = Unit
+                    override fun allowBackground() = Unit
+                }
+            }
             // Sin foco, el hub manda push (ntfy) en vez de contar con que miras la ventana.
             val focused = LocalWindowInfo.current.isWindowFocused
             LaunchedEffect(focused) { graph.hub.setForeground(focused) }
             val base = LocalDensity.current
             val density = if (uiScale != 1f && base.density == 1f) Density(uiScale, base.fontScale) else base
-            CompositionLocalProvider(LocalDensity provides density) {
+            CompositionLocalProvider(LocalDensity provides density, LocalNotificationsAccess provides desktopNotifications) {
                 PotionApp(graph)
             }
         }

@@ -13,6 +13,7 @@ class PotionApplication : Application() {
         graph = PotionGraph(
             KeystoreEndpointStore(this),
             PrefsSeqStore(this),
+            clientName = "android",
             themeStore = PrefsThemeStore(this),
             reduceMotionStore = PrefsReduceMotionStore(this),
             playfulModeStore = PrefsPlayfulModeStore(this),

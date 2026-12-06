@@ -31,6 +31,8 @@ export const Verdict = z.object({
   /** Ids de evidencia de la tarjeta en los que se apoya el veredicto. */
   evidenceIds: z.array(z.string()),
   by: Actor,
+  /** Quién llevaba la tarjeta cuando se dio: la racha de FAILs se cuenta por owner (97b2ddb4). */
+  ownerSessionId: z.string().optional(),
   createdAt: z.number(),
 });
 export type Verdict = z.infer<typeof Verdict>;

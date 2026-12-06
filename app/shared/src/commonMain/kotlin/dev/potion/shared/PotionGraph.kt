@@ -26,6 +26,7 @@ import dev.potion.shared.data.PairingRepository
 import dev.potion.shared.data.KtorPairingHttp
 import dev.potion.shared.data.PermissionRepository
 import dev.potion.shared.data.PersonaRepository
+import dev.potion.shared.data.PushRepository
 import dev.potion.shared.data.QuotaRepository
 import dev.potion.shared.data.RoutineRepository
 import dev.potion.shared.data.SessionRepository
@@ -63,8 +64,9 @@ class PotionGraph(
     files: HubFiles = KtorHubFiles(),
     pairingHttp: PairingHttp = KtorPairingHttp(),
     val scope: CoroutineScope = CoroutineScope(SupervisorJob()),
-    private val themeStore: ThemeStore = InMemoryThemeStore(),
-    private val reduceMotionStore: ReduceMotionStore = InMemoryReduceMotionStore(),
+    /** Plataforma para el `hello` (0052 §1): "android" en el teléfono, "desktop" en GPUI. */
+    private val clientName: String? = null,
+    private val themeStore: ThemeStore = InMemoryThemeStore(),    private val reduceMotionStore: ReduceMotionStore = InMemoryReduceMotionStore(),
     private val playfulModeStore: PlayfulModeStore = InMemoryPlayfulModeStore(),
     private val environmentFilterStore: EnvironmentFilterStore = InMemoryEnvironmentFilterStore(),
 ) {
@@ -84,7 +86,8 @@ class PotionGraph(
     /** Environment elegido en la portada y el tablero: una sola elección para los dos. */
     val environmentFilter: StateFlow<EnvironmentFilter> = _environmentFilter.asStateFlow()
 
-    val hub = HubClient(socket, endpoint, seqStore, scope)
+    val hub = HubClient(socket, endpoint, seqStore, scope, client = clientName)
+    val push = PushRepository(hub, scope)
     val personas = PersonaRepository(hub, scope)
     val sessions = SessionRepository(hub, scope)
     val loose = LooseSessionRepository(hub)

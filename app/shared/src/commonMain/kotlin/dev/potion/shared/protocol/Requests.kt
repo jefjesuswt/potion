@@ -34,7 +34,7 @@ private object EmptySerializer : KSerializer<Empty> {
     }
 }
 
-@Serializable data class Hello(val token: String, val lastSeq: Long? = null)
+@Serializable data class Hello(val token: String, val lastSeq: Long? = null, val client: String? = null)
 @Serializable data class Presence(val foreground: Boolean)
 @Serializable data class SessionsListPayload(val personaId: String? = null)
 /** Sin [projectDir], la sesión es de solo chatear (el hub la pone en ~/.potion/chats). */
@@ -76,6 +76,8 @@ object Requests {
     private val none = JsonObject.serializer()
 
     val Hello = Request("hello", dev.potion.shared.protocol.Hello.serializer(), EmptySerializer)
+    val PushTest = Request("push.test", none, EmptySerializer)
+    val PushStatus = Request("push.status", none, dev.potion.shared.protocol.PushStatus.serializer())
     val ClientPresence = Request("client.presence", Presence.serializer(), EmptySerializer)
     val PersonasList = Request("personas.list", none, ListSerializer(PersonaSummary.serializer()))
     val SessionsList = Request("sessions.list", SessionsListPayload.serializer(), ListSerializer(SessionSummary.serializer()))

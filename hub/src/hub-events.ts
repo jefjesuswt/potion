@@ -1,4 +1,4 @@
-import type { Card, HubPayload, Verdict } from "./protocol/index.ts";
+import type { Card, CardStatus, HubPayload, Verdict } from "./protocol/index.ts";
 import { EventBus } from "./shared/event-bus.ts";
 
 /**
@@ -33,6 +33,8 @@ export type HubEvents = {
   /** Un turno terminó. `lastText` es el último texto del agente en ese turno, recortado. */
   "session.turn_ended": { sessionId: string; outcome: "success" | "error" | "interrupted"; lastText: string };
   "verdict.submitted": { card: Card; verdict: Verdict };
+  /** Cambio de columna de una tarjeta, con el estado anterior (lo conoce el servicio, no quien escucha). */
+  "card.status_changed": { card: Card; prevStatus: CardStatus };
 };
 
 export type HubBus = EventBus<HubEvents>;
