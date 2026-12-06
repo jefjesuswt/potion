@@ -40,7 +40,7 @@ Causa de los bugs `b4de3052` y `45060ae2`, así que va normado:
 - `session.send` / `session.interrupt` a una sesión en `stopped`/`error` pasa por `QueueDrainer.admit` con el **runtime guardado en la sesión** (`record.runtime`), nunca el actual de la persona. Con hueco, reanuda en el acto; sin hueco, devuelve `capacity` y no se encola (quien llama reintenta o espera al `drain`). No revive procesos por la puerta de atrás.
 - Reanuda con el **runtime y modelo guardados** en la sesión. Si ese runtime ya no está instalado, error claro y estable: «Esta sesión es de Claude; la persona ahora usa opencode. Abre una sesión nueva.» (texto exacto en el feature map).
 - `session.send` a una sesión en `queued` sigue rechazado como hoy (ya lo hace `SessionService.send`).
-- **Un solo mensaje pendiente por sesión de worker** (`45060ae2`): si la sesión está en `running`/`waiting_permission` y ya hay un `user_message` pendiente desde el último `turn_end`, otro `session.send` en modo `queue` se rechaza con `pending` («ya hay un mensaje en cola para esta sesión; espera al turno o usa interrupt»). Excepción: el humano (`actor.kind === "human"`) siempre puede escribir; el límite es para sesiones que se hablan entre sí.
+- **Un solo mensaje pendiente por sesión de worker** (`45060ae2`): si la sesión está en `running`/`waiting_permission` y ya hay un `user_message` pendiente desde el último `turn_end`, otro `session.send` en modo `queue` se rechaza con `pending` (`send_pending_error`, texto en el feature map). Excepción: el humano (`actor.kind === "human"`) siempre puede escribir; el límite es para sesiones que se hablan entre sí.
 
 ### 4. Dependencias explícitas entre tarjetas
 
@@ -52,20 +52,20 @@ Causa de los bugs `b4de3052` y `45060ae2`, así que va normado:
 
 - El hub escucha `board.changed`. Si una tarjeta está en `ready`, tiene al menos una persona en `assignees`, no tiene `ownerSessionId` vivo y **todas** sus dependencias están cumplidas, lanza la primera persona de `assignees` con `session.start({ personaId, projectDir: card.projectDir, title: card.title, text: prompt })`.
 - **Dependencia cumplida** = la tarjeta está en `done` (solo la marca el humano, así que implica PR fusionado si lo había) o en `verified` (permite arrancar la siguiente en paralelo mientras se confirma el `done`).
-- **Capacidad por runtime** (0017): el arranque pasa por la admisión con el runtime de la persona. Sin hueco, la tarjeta se queda en `ready` con aviso `card_queued` («Waiting for a <runtime> slot») y se reintenta en cada `drain` (fin de turno, cierre, hueco libre). No se crean sesiones fantasma.
+- **Capacidad por runtime** (0017): el arranque pasa por la admisión con el runtime de la persona. Sin hueco, la tarjeta se queda en `ready` con nota `card_queued_note` («Waiting for a <runtime> slot», texto en el feature map) y se reintenta en cada `drain` (fin de turno, cierre, hueco libre). No se crean sesiones fantasma.
 - Idempotencia: el arranque marca `ownerSessionId`; si ya hay uno vivo, no se lanza otra. El prompt incluye título, cuerpo, feature map y dependencias (`after` con su estado), para que el worker no trabaje a ciegas.
 - `after` viaja en el protocolo (`card.create` / `card.update`, SPEC §11). Clientes viejos lo ignoran y ven la tarjeta normal.
 
 ### 6. Revisión automática
 
-- Al entrar una tarjeta en `review` con `gateRun` en verde y sin veredicto posterior, el hub pide la revisión solo (`CardReview.request`) a una persona con rol revisor que **no** hizo el trabajo (ni owner ni autor de la tarjeta), sin esperar al coordinador. Sin revisor disponible: aviso `review_no_reviewer` al coordinador y la tarjeta espera; no se bloquea nada.
+- Al entrar una tarjeta en `review` con `gateRun` en verde y sin veredicto posterior, el hub pide la revisión solo (`CardReview.request`) a una persona con rol revisor que **no** hizo el trabajo (ni owner ni autor de la tarjeta), sin esperar al coordinador. Sin revisor disponible: nota `review_no_reviewer_note` al coordinador y la tarjeta espera; no se bloquea nada.
 - Idempotencia: una revisión por cada entrada en `review` (si vuelve a `in_progress` y regresa, se puede pedir otra).
 
 ### 7. Qué sigue haciendo el coordinador y qué deja de hacer
 
 Deja de hacer (lo hace el hub): cerrar sesiones a mano, esperar a cada merge o veredicto para lanzar la siguiente, pedir cada revisión a mano, reintentar colas atascadas.
 
-Sigue haciendo: partir el trabajo en tarjetas y sus dependencias, asignar personas, resolver bloqueos (`blocked` con motivo) y contradicciones entre mensajes, vigilar los avisos (`card_queued`, `review_no_reviewer`, `pending`), dar el `done` humano y convertir fallos en reglas. El `done` sigue siendo solo humano (`needs_human`, 0008).
+Sigue haciendo: partir el trabajo en tarjetas y sus dependencias, asignar personas, resolver bloqueos (`blocked` con motivo) y contradicciones entre mensajes, vigilar las notas (`card_queued_note`, `review_no_reviewer_note`, `send_pending_error`), dar el `done` humano y convertir fallos en reglas. El `done` sigue siendo solo humano (`needs_human`, 0008).
 
 ## Consecuencias
 

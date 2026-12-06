@@ -7,7 +7,7 @@ Que las sesiones se cierren y archiven solas al terminar su trabajo, y que las t
 
 ## Archivos
 - Hub: `hub/src/board/board-service.ts` (`after`, regla `needs_deps`), `hub/src/board/card-rules.ts`, `hub/src/board/card-review.ts` (cierre tras veredicto, revisión automática), `hub/src/sessions/session-service.ts` (admisión al reanudar, runtime guardado, un solo pendiente), `hub/src/sessions/session-scheduler.ts` + `queue-drainer.ts` (reintento del arranque), `hub/src/sessions/session-queries.ts` (archivo), `hub/src/protocol/board.ts` (`after`), `hub/src/config/config.ts` (`sessions.idleCloseMin`).
-- App y escritorio: lista de sesiones con archivadas (`session_list_archived`, filtros), chip `card_blocked_by`, tira en `Waiting`, avisos `card_queued`, `review_no_reviewer`.
+- App y escritorio: lista de sesiones con archivadas (`session_list_archived`, filtros), chip `card_blocked_by`, tira en `Waiting`, notas y errores con tag común en ambos clientes: `session_stopped_note`, `card_queued_note`, `review_no_reviewer_note`, `session_runtime_error`, `send_pending_error`, `send_capacity_error`, `card_needs_deps` (textos en la tabla de abajo; GPUI los pinta con `tr()`).
 - Tests: `hub/test/lifecycle-autoclose.test.ts`, `hub/test/card-deps.test.ts` (incluye el test de `b4de3052`: crear con runtime A, cambiar la persona a B, reanudar → usa A o error claro; y el de `45060ae2`: `stopped` en BD no cuenta en `LiveSessions`, la cola drena sola).
 
 ## Datos de prueba
@@ -18,20 +18,20 @@ Que las sesiones se cierren y archiven solas al terminar su trabajo, y que las t
 - Una sesión creada con `runtime = claude` cuya persona ahora usa `opencode`.
 
 ## Estados esperados
-| # | Estado | Cómo llegar | Qué debe verse (test tag / texto) |
-|---|---|---|---|
-| 1 | Revisión que termina cierra su sesión | El revisor registra PASS/FAIL/BLOCKED | La tarjeta se mueve por veredicto y la sesión del revisor queda en `stopped`; su conversación se sigue leyendo |
-| 2 | Worker que termina cierra su sesión | La tarjeta del worker llega a `verified` o `done` | Su `ownerSessionId` queda en `stopped`; aviso corto en el tablero («Kai's session stopped: card verified») |
-| 3 | Reposo sin tarjeta se cierra solo | Sesión de worker en `idle` 30 min sin ser owner de nada abierto | Queda en `stopped`; las del coordinador, las sueltas y los chats del humano no se cierran solos; con permiso o pregunta pendiente no se toca |
-| 4 | Archivadas plegadas | Abrir la lista con paradas de 10 días y de ayer | Solo la de ayer a la vista; fila `session_list_archived`: «Stopped · 1 — Show archived». Filtros `session_filter_active` / `session_filter_archived` |
-| 5 | Escribir a una parada pasa por admisión | Mensaje a sesión `stopped`: con hueco reanuda; con el runtime lleno devuelve `capacity` | No revive directa sin hueco y no se encola; con hueco reanuda con su runtime guardado y al arrancar drena la cola |
-| 6 | Reanuda con su runtime | Mensaje a sesión creada con Claude cuya persona ahora usa opencode | Arranca con Claude o error claro: «This session is claude; the persona now uses opencode. Open a new session.» Nunca `runtime_error` en bucle (bug `b4de3052`) |
-| 7 | Un solo pendiente por worker | Dos `session.send` en `queue` seguidos a un worker en turno | El segundo se rechaza con `pending`: «There is already a queued message for this session; wait for the turn or use interrupt». El humano siempre puede escribir (bug `45060ae2`) |
-| 8 | Dependencia visible | Abrir `B` con `A` sin terminar | Chip `card_blocked_by`: «Waiting for <título de A>»; tira con Build en `Waiting` (tres puntitos que laten) |
-| 9 | Sin dependencias no sale de Ready | Mover `B` a `in_progress` con `A` sin cumplir | Se niega con `needs_deps`: «Waiting on <id>…»; al cumplir `A`, sale |
-| 10 | Arranque automático | `A` llega a `done` con `B` en `ready` y `kai` asignado | El hub lanza a `kai` (`ownerSessionId` marcado, prompt con título, cuerpo y `after`); sin hueco, aviso `card_queued`: «Waiting for a claude slot» y reintenta en cada `drain` |
-| 11 | `verified` vale para seguir | `A` en `verified` (PASS ajeno con evidencia) | `B` arranca igual; el `done` humano puede llegar después |
-| 12 | Revisión automática | Tarjeta entra en `review` con gates en verde | El hub pide revisión a un revisor que no hizo el trabajo; sin revisor, aviso «No reviewer available; the card waits in review» y la tarjeta espera sin bloquearse |
+| # | Estado | Cómo llegar | Qué debe verse (test tag / texto) | Android / GPUI |
+|---|---|---|---|---|
+| 1 | Revisión que termina cierra su sesión | El revisor registra PASS/FAIL/BLOCKED | La tarjeta se mueve por veredicto y la sesión del revisor queda en `stopped`; su conversación se sigue leyendo | Igual en ambos: nota `session_stopped_note` en el transcript («<Name>'s session stopped: card verified») |
+| 2 | Worker que termina cierra su sesión | La tarjeta del worker llega a `verified` o `done` | Su `ownerSessionId` queda en `stopped` | Igual en ambos: nota `session_stopped_note` en el transcript («<Name>'s session stopped: card done»); la tira ya no marca owner trabajando (pipeline 4) |
+| 3 | Reposo sin tarjeta se cierra solo | Sesión de worker en `idle` 30 min sin ser owner de nada abierto | Queda en `stopped`; las del coordinador, las sueltas y los chats del humano no se cierran solos; con permiso o pregunta pendiente no se toca | Igual en ambos: la sesión sale de la lista visible y pasa a archivadas (`session_list_archived`) |
+| 4 | Archivadas plegadas | Abrir la lista con paradas de 10 días y de ayer | Solo la de ayer a la vista; fila `session_list_archived`: «Stopped · 1 — Show archived». Filtros `session_filter_active` / `session_filter_archived` | Igual en ambos: fila plegable con el mismo tag y texto de la tabla |
+| 5 | Escribir a una parada pasa por admisión | Mensaje a sesión `stopped`: con hueco reanuda; con el runtime lleno devuelve `capacity` | No revive directa sin hueco y no se encola; con hueco reanuda con su runtime guardado y al arrancar drena la cola | Igual en ambos: con hueco se abre el chat de la sesión; sin hueco el compositor muestra el error (`send_capacity_error`, «Waiting for a <runtime> slot») |
+| 6 | Reanuda con su runtime | Mensaje a sesión creada con Claude cuya persona ahora usa opencode | Arranca con Claude o error claro (`session_runtime_error`): «This session is claude; the persona now uses opencode. Open a new session.» Nunca `runtime_error` en bucle (bug `b4de3052`) | Igual en ambos: la sesión abre su chat, o el error con ese tag en el compositor |
+| 7 | Un solo pendiente por worker | Dos `session.send` en `queue` seguidos a un worker en turno | El segundo se rechaza con `pending` (`send_pending_error`): «There is already a queued message for this session; wait for the turn or use interrupt». El humano siempre puede escribir (bug `45060ae2`) | Igual en ambos: el rechazo se ve como error con ese tag en la sesión que lo mandó |
+| 8 | Dependencia visible | Abrir `B` con `A` sin terminar | Chip `card_blocked_by`: «Waiting for <título de A>»; tira con Build en `Waiting` (tres puntitos que laten) | Igual en ambos: chip en la tarjeta y tira en `Waiting` (detalle y kanban) |
+| 9 | Sin dependencias no sale de Ready | Mover `B` a `in_progress` con `A` sin cumplir | Se niega con `needs_deps` (`card_needs_deps`): «Waiting on <id>…»; al cumplir `A`, sale | Igual en ambos: el tablero muestra la negación con ese tag y texto |
+| 10 | Arranque automático | `A` llega a `done` con `B` en `ready` y `kai` asignado | El hub lanza a `kai` (`ownerSessionId` marcado, prompt con título, cuerpo y `after`); sin hueco, nota `card_queued_note`: «Waiting for a claude slot» y reintenta en cada `drain` | Igual en ambos: la nota con ese tag en la tarjeta; al arrancar, la tira y la mascota del owner (pipeline 2, 4) |
+| 11 | `verified` vale para seguir | `A` en `verified` (PASS ajeno con evidencia) | `B` arranca igual; el `done` humano puede llegar después | Igual que el 10 en ambos clientes |
+| 12 | Revisión automática | Tarjeta entra en `review` con gates en verde | El hub pide revisión a un revisor que no hizo el trabajo; sin revisor, nota `review_no_reviewer_note`: «No reviewer available; the card waits in review» y la tarjeta espera sin bloquearse | Igual en ambos: la nota con ese tag en el detalle de la tarjeta; con revisor, su sesión aparece trabajando (pipeline 4) |
 
 ## Textos
 | en | es |
