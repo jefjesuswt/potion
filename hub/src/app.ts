@@ -49,6 +49,7 @@ import { EventRepository } from "./store/event-repository.ts";
 import { PermissionRepository } from "./store/permission-repository.ts";
 import { SessionRepository } from "./store/session-repository.ts";
 import { runStartupMaintenance } from "./store/startup-maintenance.ts";
+import { acquireInstanceLock, type InstanceLock } from "./store/instance-lock.ts";
 import { BackgroundTasks } from "./tasks/background-tasks.ts";
 import { SessionConnectorRegistry } from "./sessions/session-connectors.ts";
 import { RestartCoordinator } from "./deploy/restart-coordinator.ts";
@@ -116,6 +117,18 @@ function attachPush(
 
 /** Raíz de composición: crea y conecta todas las piezas. La usan main.ts, los tests y el smoke test. */
 export function createHub(o: HubOptions) {
+  // Antes de abrir ni migrar la base: si otro hub vivo usa la misma, este no debe correr el mantenimiento
+  // de arranque (marcaría huérfanas sus sesiones). El candado se toma aquí; la base se abre después.
+  const lock = acquireInstanceLock(o.dbPath);
+  try {
+    return createHubWithLock(o, lock);
+  } catch (err) {
+    lock.release();
+    throw err;
+  }
+}
+
+function createHubWithLock(o: HubOptions, lock: InstanceLock) {
   const now = Date.now;
   const db = openDatabase(o.dbPath);
   const sessionsRepo = new SessionRepository(db);
@@ -260,7 +273,9 @@ export function createHub(o: HubOptions) {
   if (search.autostart) void search.service.autostart();
 
   const close = () =>
-    closeHub({ nodeLink, nodeChannel: mainNodes?.channel, routines, sessions, terminals, browsers: browser.browsers, server, db });
+    closeHub({ nodeLink, nodeChannel: mainNodes?.channel, routines, sessions, terminals, browsers: browser.browsers, server, db }).finally(() =>
+      lock.release(),
+    );
 
   return {
     server, sessions, queries: sessionQueries, board, debates, routines, reflector, plans, bus,

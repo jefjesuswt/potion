@@ -9,6 +9,9 @@ Todos los cambios que notan los usuarios de Potion. Formato [Keep a Changelog](h
 
 ## [Unreleased]
 
+### Fixed
+- **Sesiones «stopped» que bloqueaban la cola.** Un segundo `potion-hub` sobre la misma base (por ejemplo `potion-hub --help` o un deploy solapado) corría el mantenimiento de arranque y marcaba huérfanas las sesiones vivas. Ahora el hub toma un candado en `<base>.lock` (pid + instante de arranque + boot) antes de abrir la base: un segundo proceso sale sin tocarla. Si el arranque del otro proceso no se puede leer (fuera de Linux o sin `/proc`), se respeta solo si el pid sigue vivo (`process.kill(pid, 0)`); un lock huérfano (pid muerto o reutilizado) lo reemplaza el siguiente arranque. `potion-hub --help` ya no arranca el hub. El gate `e2e board` usa un puerto libre por corrida.
+
 ### Added
 - **Cambiar permisos de una persona por chat.** Pídeselo al coordinador («quítale a Kai el `rm -rf`») y te sale en el chat una tarjeta de confirmación con el cambio («Delete folders (rm -rf): deny → ask»). Solo se aplica si la aceptas.
   - Ningún agente puede cambiar sus propios permisos.
@@ -73,6 +76,9 @@ Todos los cambios que notan los usuarios de Potion. Formato [Keep a Changelog](h
 
 ### Fixed
 - **«Jump to latest» ya no se queda a medias mientras el agente escribe.** Al pulsarlo con una respuesta en curso, la lista llega al final y sigue lo nuevo, en vez de quedarse en mitad del chat.
+- Gates: cambiar el contenido de un archivo nuevo (sin seguimiento en git) después de pasar los gates ahora los invalida y hay que repetirlos; antes pasaba por «sin cambios».
+- Hub: el material de revisión ya incluye lo que el worker dejó en commits (diff contra la merge-base de la rama), no solo lo que quedó sin confirmar. Las evidencias `.diff` y `.patch` se leen como texto.
+- Las personas con runtime **opencode** respetan ahora lo que les deniegas en sus permisos (por ejemplo, un revisor sin `git push`). Antes opencode lo ignoraba.
 - Android: abrir un debate fallaba desde que el hub exige objetivo (`goal`). Ahora se envía con él.
 - Escritorio: las rutinas vencidas dicen «Overdue since 09:00», como en Android.
 - Escritorio: el botón de parar sesión y el del modelo tienen tooltip («Stop session», «Model and effort»).

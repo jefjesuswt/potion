@@ -18,6 +18,7 @@ Decidir qué puede hacer una persona sin escribir `Bash(git push *)` a mano, có
 - Las reglas de las listas que no son del catálogo son **propias**: se ven como fichas «✓ regla» (allow) o «✕ regla» (deny) y se quitan con su botón.
 - Añadir una propia: se escribe en el campo y se pulsa «Allow» o «Deny». Vacía o repetida, no se añade.
 - Los cambios se guardan con «Save», como el resto del editor.
+- Con el runtime **opencode** (2.x) solo cuenta `deny`: el hub lo traduce a reglas del agente de la sesión (`Bash(git push *)` → shell «git push *», `Edit`/`Write` → edit) y lanza el turno con `--standalone` para que opencode las lea. `allow` no cambia nada, porque el agente de opencode ya lo permite todo.
 
 ## Datos de prueba
 Kai: `allow: [Read, Grep, Glob, mcp__potion__board_get]`, `deny: [Bash(git push *), Bash(rm -rf *)]`.
