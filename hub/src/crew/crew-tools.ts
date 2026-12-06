@@ -40,6 +40,8 @@ export function crewTools(crew: CrewTracker): ToolDef[] {
       name: "progress",
       description:
         "Informa al usuario del plan de un trabajo de varios pasos: título, fase (plan, design, delegate, review, close), tareas planeadas y cuántas están hechas. Solo dibuja una barra de progreso en la app. Llámala al planear y cada vez que una tarea quede aceptada; finished: true al terminar. Cada llamada cambia solo lo que pases.",
+      group: "usuario",
+      hint: "plan y fase",
       input: ProgressInput,
       run: async (a, host, _ctx, call) => {
         const who = await callerOf(crew, host.sessionId, call);
@@ -54,6 +56,8 @@ export function crewTools(crew: CrewTracker): ToolDef[] {
       name: "step",
       description:
         "Si eres un subagente: informa de tus pasos para la barra de la app. Antes de empezar, llámala con total (tu plan en 3 a 8 pasos) y done: 0; después, con done y una nota de pocas palabras al terminar cada paso.",
+      group: "usuario",
+      hint: "pasos del subagente",
       input: StepInput,
       run: async (a, host, _ctx, call) => {
         const who = await callerOf(crew, host.sessionId, call);

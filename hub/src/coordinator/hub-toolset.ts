@@ -4,6 +4,7 @@ import type { ClientMessageType } from "../protocol/index.ts";
 import type { HubTool, HubToolCall } from "../runtime/agent-runtime.ts";
 import type { QuestionBroker } from "../questions/question-broker.ts";
 import { clarifyTool } from "../questions/clarify-tool.ts";
+import { type HubToolInfo, type ToolGroup } from "./tool-groups.ts";
 import type { CrewTracker } from "../crew/crew-tracker.ts";
 import { crewTools } from "../crew/crew-tools.ts";
 import type { SessionQueries } from "../sessions/session-queries.ts";
@@ -40,6 +41,9 @@ export type HubToolsetDeps = {
 export type ToolDef = {
   name: string;
   description: string;
+  /** Grupo y pista del mapa de capacidades (0051 §1): obligatorios para que el mapa no se quede atrás. */
+  group: ToolGroup;
+  hint: string;
   input: ZodRawShape;
   run(args: Record<string, unknown>, host: ToolHost, ctx: CommandContext, call?: HubToolCall): Promise<unknown>;
 };
@@ -58,13 +62,15 @@ export class HubToolset {
     return this.defs.map((t) => t.name);
   }
 
-  forSession(host: ToolHost, allowed: string[]): HubTool[] {
+  forSession(host: ToolHost, allowed: string[]): (HubTool & HubToolInfo)[] {
     const ctx: CommandContext = { actor: { kind: "session", sessionId: host.sessionId, personaId: host.personaId } };
     return this.defs
       .filter((t) => allowed.includes(t.name))
       .map((t) => ({
         name: t.name,
         description: t.description,
+        group: t.group,
+        hint: t.hint,
         input: t.input,
         run: async (args, call) => {
           try {
@@ -76,6 +82,11 @@ export class HubToolset {
           }
         },
       }));
+  }
+
+  /** Catálogo entero, para el test que impide que el mapa se desincronice (0051 §1, estado 3). */
+  get definitions(): readonly ToolDef[] {
+    return this.defs;
   }
 
   private catalog(): ToolDef[] {

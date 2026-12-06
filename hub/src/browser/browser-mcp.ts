@@ -5,6 +5,9 @@ export type StdioMcp = { command: string; args: string[] };
 export const BROWSER_MCP = "browser";
 /** Entrada de `hubTools` del rol que da el navegador compartido (no es una herramienta del hub). */
 export const BROWSER_TOOL = "browser";
+
+/** El navegador en el mapa de capacidades (0051 §1): grupo y pista junto al MCP, no en el prompt a mano. */
+export const BROWSER_CAPABILITY = { name: BROWSER_TOOL, group: "usuario", hint: "navegador compartido" } as const;
 /** Versión fijada: probada con el hub; subirla a mano tras probar. */
 const CHROME_DEVTOOLS_MCP = "chrome-devtools-mcp@1.14.0";
 

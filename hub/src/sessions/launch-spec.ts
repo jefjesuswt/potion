@@ -1,5 +1,6 @@
-import { BROWSER_MCP, BROWSER_PROMPT, BROWSER_TOOL, type StdioMcp } from "../browser/browser-mcp.ts";
+import { BROWSER_MCP, BROWSER_PROMPT, BROWSER_TOOL, BROWSER_CAPABILITY, type StdioMcp } from "../browser/browser-mcp.ts";
 import type { HubToolset } from "../coordinator/hub-toolset.ts";
+import { type HubToolInfo } from "../coordinator/tool-groups.ts";
 import type { Persona } from "../personas/persona.ts";
 import { composePersonaPrompt } from "../personas/prompt-composer.ts";
 import type { SessionSettings } from "../protocol/index.ts";
@@ -45,7 +46,12 @@ export class LaunchSpecBuilder {
       ? this.tools.forSession({ sessionId: record.id, personaId: persona.id, projectDir: record.projectDir }, [...role.hubTools, ...UNIVERSAL_HUB_TOOLS, ...CREW_TOOLS])
       : [];
     const browser = caps.hubTools && role.hubTools.includes(BROWSER_TOOL) ? (this.browser?.(record.projectDir) ?? null) : null;
-    const prompt = composePersonaPrompt(persona, role, hubTools.map((t) => t.name), this.user.read());
+    // El navegador no es una herramienta del hub: entra en el mapa como capacidad externa (0051 §1).
+    const capabilities: HubToolInfo[] = [
+      ...hubTools.map((t) => ({ name: t.name, group: t.group, hint: t.hint })),
+      ...(browser ? [BROWSER_CAPABILITY] : []),
+    ];
+    const prompt = composePersonaPrompt(persona, role, capabilities, this.user.read());
     return {
       persona,
       projectDir: record.projectDir,

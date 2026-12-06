@@ -27,6 +27,8 @@ export function permissionTools(dispatch: Dispatch, permissions: Pick<Permission
       name: "persona_permissions",
       description:
         "Cambia las herramientas permitidas o denegadas (o el modo de permisos) de otra persona. Úsala solo cuando el usuario te lo pida explícitamente en el chat. El usuario lo confirma en una tarjeta; si la rechaza, no cambia nada. No puedes cambiar tus propios permisos.",
+      group: "equipo",
+      hint: "permisos",
       input: Input,
       run: async (a, host, ctx, call) => {
         const p = z.object(Input).parse(a);
