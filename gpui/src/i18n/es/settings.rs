@@ -14,6 +14,8 @@ pub const ENTRIES: &[(&str, &str)] = &[
     ("Concurrent sessions per runtime", "Sesiones simultáneas por runtime"),
     ("Configure runtimeLimits in config.yaml; extras wait in their runtime's queue", "Configura runtimeLimits en config.yaml; las demás esperan en la cola de su runtime"),
     ("Dark", "Oscuro"),
+    ("Desktop", "Escritorio"),
+    ("Desktop notifications are not available yet.", "Las notificaciones de escritorio aún no están disponibles."),
     ("Decision logs", "Registros de decisiones"),
     ("Default mode per persona", "Modo por defecto de cada persona"),
     ("Each card keeps .potion/runs/<card>/decisions.tsv; the reviewer audits it.", "Cada tarjeta guarda .potion/runs/<tarjeta>/decisions.tsv; el revisor lo audita."),

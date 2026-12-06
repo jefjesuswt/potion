@@ -74,6 +74,10 @@ sealed interface HubMessage {
     data class ArtifactChanged(val artifact: Artifact) : HubMessage
     /** Cambió el plan o algún subagente de una sesión (`session.crew`): la lista entera. */
     data class SessionCrew(val crew: dev.potion.shared.protocol.SessionCrew) : HubMessage
+    /** El hub manda un aviso por el WebSocket (decisión 0052 §9): la app pinta la notificación local. */
+    data class PushNotify(val payload: PushPayload) : HubMessage
+    /** Se resolvió desde la app: retirar la notificación con este `tag`. */
+    data class PushCancel(val tag: String) : HubMessage
     /** Un tipo que esta versión de la app no conoce: se ignora. */
     data class Unknown(val type: String) : HubMessage
 }
@@ -108,6 +112,8 @@ object HubMessageCodec {
             "browser.frame" -> json.decodeFromJsonElement<HubMessage.BrowserFrame>(p)
             "artifact.changed" -> HubMessage.ArtifactChanged(json.decodeFromJsonElement(p))
             "session.crew" -> HubMessage.SessionCrew(json.decodeFromJsonElement(p))
+            "push.notify" -> HubMessage.PushNotify(json.decodeFromJsonElement<PushNotifyPayload>(p).payload)
+            "push.cancel" -> HubMessage.PushCancel(json.decodeFromJsonElement<PushCancelPayload>(p).tag)
             else -> HubMessage.Unknown(raw.type)
         }
     }
