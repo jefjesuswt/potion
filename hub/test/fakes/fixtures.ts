@@ -12,6 +12,14 @@ import type { HubOptions, PushOptions } from "../../src/app.ts";
 export const TOKEN = "test-token";
 const EXAMPLE_PERSONAS = join(import.meta.dir, "../../../personas.example");
 
+/** Un puerto TCP libre ahora mismo (para tests que necesitan un puerto fijo). */
+export async function freePort(): Promise<number> {
+  const server = Bun.serve({ hostname: "127.0.0.1", port: 0, fetch: () => new Response("ok") });
+  const port = server.port!;
+  await server.stop(true);
+  return port;
+}
+
 /** Directorio temporal con las personas de ejemplo copiadas. */
 export function tempHome(): { home: string; personasDir: string; projectDir: string } {
   const home = mkdtempSync(join(tmpdir(), "potion-test-"));
@@ -47,6 +55,8 @@ export async function startTestHub(
     onShutdown?: HubOptions["onShutdown"];
     onRestart?: HubOptions["onRestart"];
     host?: string;
+    /** Puerto fijo (para probar el candado de instancia); por defecto efímero. */
+    port?: number;
     node?: HubOptions["node"];
     nodeTimings?: HubOptions["nodeTimings"];
     nodes?: HubOptions["nodes"];
@@ -59,7 +69,7 @@ export async function startTestHub(
     dbPath: opts.reuse?.dbPath ?? ":memory:",
     personasDir: dirs.personasDir,
     host: opts.host ?? "127.0.0.1",
-    port: 0,
+    port: opts.port ?? 0,
     maxConcurrentSessions: opts.maxConcurrentSessions ?? 2,
     gateSpawn: opts.gateSpawn,
     ptySpawn: opts.ptySpawn,
