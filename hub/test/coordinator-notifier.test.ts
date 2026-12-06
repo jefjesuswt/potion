@@ -1,8 +1,10 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { startTestHub } from "./fakes/fixtures.ts";
+import { CoordinatorNotifier } from "../src/coordinator/coordinator-notifier.ts";
+import type { PotionTopic } from "../src/protocol/index.ts";
 import type { Card } from "../src/protocol/index.ts";
+import { startTestHub } from "./fakes/fixtures.ts";
 
 type TestHub = Awaited<ReturnType<typeof startTestHub>>;
 let current: TestHub | null = null;
@@ -15,7 +17,6 @@ afterEach(async () => {
 async function team() {
   current = await startTestHub({ maxConcurrentSessions: 6 });
   const personasDir = current.personasDir;
-  const { mkdirSync, writeFileSync } = await import("node:fs");
   for (const [id, name, role] of [["ada", "Ada", "coordinador"], ["vera", "Vera", "verificador"]] as const) {
     mkdirSync(join(personasDir, id), { recursive: true });
     writeFileSync(join(personasDir, id, "persona.yaml"), `id: ${id}\nname: ${name}\nrole: ${role}\nmodel: haiku\n`);
@@ -23,12 +24,11 @@ async function team() {
   return current;
 }
 
-async function launchWorker(t: TestHub, coordId: string, title: string): Promise<string> {
-  const s = t.hub.sessions.start(
+function launchWorker(t: TestHub, coordId: string, title: string): string {
+  return t.hub.sessions.start(
     { personaId: "kai", projectDir: t.projectDir, title },
     { kind: "session", sessionId: coordId, personaId: "ada" },
-  );
-  return s.id;
+  ).id;
 }
 
 /** Tarjeta en review con evidencia, lista para veredictos. */
@@ -65,7 +65,7 @@ describe("coordinator notifier: silencio de revisión y avisos de tarjeta", () =
   test("worker (agent/you) que termina turno sí avisa", async () => {
     const t = await team();
     const coord = (await t.client.request("session.start", { personaId: "ada", projectDir: t.projectDir })) as { id: string };
-    await launchWorker(t, coord.id, "Kai tarea");
+    launchWorker(t, coord.id, "Kai tarea");
     t.runtime.last.reply("hecho");
     await Bun.sleep(10);
     expect(t.runtime.sessions[0]!.sent.at(-1)!.text).toContain("finished a turn");
@@ -74,7 +74,7 @@ describe("coordinator notifier: silencio de revisión y avisos de tarjeta", () =
   test("tarjeta a verified o blocked avisa 1 vez al coordinador", async () => {
     const t = await team();
     const coord = (await t.client.request("session.start", { personaId: "ada", projectDir: t.projectDir })) as { id: string };
-    const workerId = await launchWorker(t, coord.id, "Kai tarea");
+    const workerId = launchWorker(t, coord.id, "Kai tarea");
     const { id, evidenceId } = await cardForVerdicts(t, workerId);
     await t.client.request("session.start", { personaId: "vera", projectDir: t.projectDir });
     const base = t.runtime.sessions[0]!.sent.length;
@@ -85,7 +85,7 @@ describe("coordinator notifier: silencio de revisión y avisos de tarjeta", () =
     expect(t.runtime.sessions[0]!.sent.at(-1)!.text).toContain("verified");
     // El aviso llega como `verdict`, no como `child_turn` (no es un fin de turno).
     type Msg = { event: { kind: string; from?: unknown } };
-    const fromOf = async (id: string) => ((await t.client.request("session.history", { sessionId: id })) as Msg[]).filter((e) => e.event.kind === "user_message").map((e) => e.event.from);
+    const fromOf = async (sid: string) => ((await t.client.request("session.history", { sessionId: sid })) as Msg[]).filter((e) => e.event.kind === "user_message").map((e) => e.event.from);
     expect(await fromOf(coord.id)).toContainEqual({ kind: "potion", topic: "verdict" });
     // Pedir verified otra vez (ya lo está) no reavisa.
     await t.client.request("card.move", { cardId: id, to: "verified" });
@@ -101,10 +101,34 @@ describe("coordinator notifier: silencio de revisión y avisos de tarjeta", () =
     expect(t.runtime.sessions[0]!.sent.at(-1)!.text).toContain("blocked");
   });
 
+  test("notifier recién arrancado con tarjeta ya en review: verified avisa 1 vez", async () => {
+    const t = await team();
+    const coord = (await t.client.request("session.start", { personaId: "ada", projectDir: t.projectDir })) as { id: string };
+    const workerId = launchWorker(t, coord.id, "Kai tarea");
+    const { id, evidenceId } = await cardForVerdicts(t, workerId);
+    // Simula un reinicio: un notifier nuevo que no vio la historia de la tarjeta.
+    const calls: { text: string; topic: PotionTopic }[] = [];
+    const fresh = new CoordinatorNotifier(
+      t.hub.bus,
+      { get: (sid: string) => t.hub.queries.list().find((s) => s.id === sid) ?? null },
+      { isLive: () => true, notify: (_sid: string, text: string, topic: PotionTopic) => void calls.push({ text, topic }) },
+    );
+    const stop = fresh.start();
+    try {
+      await t.client.request("verdict.submit", { cardId: id, verdict: "PASS", reason: "se ve bien", evidenceIds: [evidenceId] });
+      await Bun.sleep(10);
+    } finally {
+      stop();
+    }
+    expect(calls.length).toBe(1);
+    expect(calls[0]!.text).toContain("verified");
+    expect(calls[0]!.topic).toBe("verdict");
+  });
+
   test("comentario, evidencia o reasignación en tarjeta blocked no reavisa", async () => {
     const t = await team();
     const coord = (await t.client.request("session.start", { personaId: "ada", projectDir: t.projectDir })) as { id: string };
-    const workerId = await launchWorker(t, coord.id, "Kai tarea");
+    const workerId = launchWorker(t, coord.id, "Kai tarea");
     const card = (await t.client.request("card.create", { projectDir: t.projectDir, title: "Atasco", body: "" })) as Card;
     await t.client.request("card.assign", { cardId: card.id, ownerSessionId: workerId });
     await t.client.request("card.move", { cardId: card.id, to: "blocked", reason: "sin API" });
@@ -113,7 +137,7 @@ describe("coordinator notifier: silencio de revisión y avisos de tarjeta", () =
     await t.client.request("card.comment", { cardId: card.id, text: "sigo mirando" });
     writeFileSync(join(t.projectDir, "nota.log"), "nota");
     await t.client.request("evidence.attach", { cardId: card.id, path: "nota.log", kind: "log" });
-    const other = await launchWorker(t, coord.id, "Otro worker");
+    const other = launchWorker(t, coord.id, "Otro worker");
     await t.client.request("card.assign", { cardId: card.id, ownerSessionId: other });
     await Bun.sleep(10);
     expect(t.runtime.sessions[0]!.sent.length).toBe(base);
@@ -122,7 +146,7 @@ describe("coordinator notifier: silencio de revisión y avisos de tarjeta", () =
   test("3 FAIL seguidos escalan 1 vez; 2 no; PASS reinicia", async () => {
     const t = await team();
     const coord = (await t.client.request("session.start", { personaId: "ada", projectDir: t.projectDir })) as { id: string };
-    const workerId = await launchWorker(t, coord.id, "Kai tarea");
+    const workerId = launchWorker(t, coord.id, "Kai tarea");
     const { id, evidenceId } = await cardForVerdicts(t, workerId);
     const base = t.runtime.sessions[0]!.sent.length;
     await fail(t, id, evidenceId, "mal 1");
@@ -153,8 +177,8 @@ describe("coordinator notifier: silencio de revisión y avisos de tarjeta", () =
   test("la racha es del mismo owner: reasignar reinicia la cuenta", async () => {
     const t = await team();
     const coord = (await t.client.request("session.start", { personaId: "ada", projectDir: t.projectDir })) as { id: string };
-    const workerA = await launchWorker(t, coord.id, "Worker A");
-    const workerB = await launchWorker(t, coord.id, "Worker B");
+    const workerA = launchWorker(t, coord.id, "Worker A");
+    const workerB = launchWorker(t, coord.id, "Worker B");
     const { id, evidenceId } = await cardForVerdicts(t, workerA);
     const base = t.runtime.sessions[0]!.sent.length;
     await fail(t, id, evidenceId, "mal de A 1");
