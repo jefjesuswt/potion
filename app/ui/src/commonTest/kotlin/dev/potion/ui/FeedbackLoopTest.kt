@@ -8,10 +8,13 @@ import dev.potion.shared.protocol.EvidenceKind
 import dev.potion.shared.protocol.PersonaSummary
 import dev.potion.shared.protocol.Verdict
 import dev.potion.shared.protocol.VerdictValue
+import dev.potion.shared.protocol.SessionState
+import dev.potion.shared.protocol.SessionSummary
 import dev.potion.ui.board.StepState
 import dev.potion.ui.board.attemptHistory
 import dev.potion.ui.board.loopSteps
 import dev.potion.ui.board.loopSummary
+import dev.potion.ui.board.steerTarget
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -47,5 +50,18 @@ class FeedbackLoopTest {
     @Test fun historialDeIntentos() {
         assertNull(attemptHistory(card(CardStatus.InProgress), personas))
         assertEquals("Attempt 1: FAIL by Rex → Attempt 2: PASS by Rex", attemptHistory(card(CardStatus.Verified, 2, VerdictValue.FAIL, VerdictValue.PASS), personas))
+    }
+
+    private fun sess(id: String, state: SessionState) =
+        SessionSummary(id, "kai", "/p", "Kai · $id", state, parentSessionId = null, createdAt = 1, updatedAt = 1)
+
+    @Test fun steerSoloEnCursoConOwnerVivo() {
+        val live = listOf(sess("s1", SessionState.Running))
+        assertEquals("s1", steerTarget(card(CardStatus.InProgress).copy(ownerSessionId = "s1"), live)?.id)
+        assertNull(steerTarget(card(CardStatus.InProgress).copy(ownerSessionId = "s1"), listOf(sess("s1", SessionState.Stopped))))
+        assertNull(steerTarget(card(CardStatus.InProgress).copy(ownerSessionId = "s1"), listOf(sess("s1", SessionState.Error))))
+        assertNull(steerTarget(card(CardStatus.InProgress), live))
+        assertNull(steerTarget(card(CardStatus.Done).copy(ownerSessionId = "s1"), live))
+        assertNull(steerTarget(card(CardStatus.Review).copy(ownerSessionId = "s1"), live))
     }
 }

@@ -26,7 +26,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -37,12 +39,15 @@ import dev.potion.shared.protocol.Card
 import dev.potion.shared.protocol.CardStatus
 import dev.potion.shared.protocol.Evidence
 import dev.potion.shared.protocol.PersonaSummary
+import dev.potion.shared.protocol.SessionSummary
 import dev.potion.shared.protocol.Verdict
 import dev.potion.ui.persona.roleLabel
 import dev.potion.ui.components.BottomAction
 import dev.potion.ui.components.CircleButton
 import dev.potion.ui.components.PotionIcons
+import dev.potion.ui.components.RoundIconButton
 import dev.potion.ui.components.StatusPill
+import dev.potion.ui.components.SuggestingPromptField
 import androidx.compose.ui.text.font.FontWeight
 import dev.potion.ui.components.SecondaryPill
 import dev.potion.ui.markdown.MarkdownText
@@ -68,6 +73,10 @@ fun CardDetail(
     onReview: (PersonaSummary) -> Unit,
     /** Vuelve a correr un gate (nombre) sin el resto. */
     onRerunGate: (String) -> Unit = {},
+    /** Escribe al worker en su turno (steer): solo llega cuando hay owner con sesión viva. */
+    onSteer: (text: String, onSent: () -> Unit) -> Unit = { _, _ -> },
+    /** Sesiones vivas para localizar al owner (feature steer-desde-la-tarjeta). */
+    sessions: List<SessionSummary> = emptyList(),
     /** Convierte un fallo (veredicto FAIL o comentario) en una tarjeta de regla de capa 3. */
     onMakeRule: (String) -> Unit = {},
     /** Arena (0031): lanzarla con unas personas, quedarse con un intento, descartarla y abrir el chat de un intento. */
@@ -102,6 +111,10 @@ fun CardDetail(
                 if (canStartArena(card)) ArenaButton(personas, arena.onStart)
             }
             if (card.verdicts.isNotEmpty()) SectionTitle("Agent review") { card.verdicts.forEach { v -> VerdictRow(v, personas, now, onMakeRule.takeIf { v.verdict == VerdictValue.FAIL }) } }
+            steerTarget(card, sessions)?.let { target ->
+                val name = personas.firstOrNull { it.id == target.personaId }?.name ?: "worker"
+                SteerWorkerCard(name, onSteer)
+            }
             SectionTitle("Comments") {
                 card.comments.forEach { cm -> Note("${actorName(cm.by, personas)} · ${ago(cm.createdAt, now)}", cm.text, onMakeRule) }
                 CommentComposer(searchFiles, onComment)
@@ -186,6 +199,38 @@ private fun RuleLink(onClick: () -> Unit) {
         "Turn into rule", Modifier.padding(top = 4.dp).clip(PotionShapes.xs).clickable(role = Role.Button, onClick = onClick),
         style = MaterialTheme.typography.labelSmall, color = Potion.colors.muted,
     )
+}
+
+/** Escribirle al worker sin abrir su chat: entra en su turno en curso (steer). Si el envío
+ * falla, el texto se queda para reintentarlo (feature steer-desde-la-tarjeta, estados 1/5/6). */
+@Composable
+internal fun SteerWorkerCard(
+    workerName: String,
+    onSteer: (text: String, onSent: () -> Unit) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var value by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue("")) }
+    fun send() {
+        val text = value.text.trim()
+        if (text.isEmpty()) return
+        onSteer(text) { value = TextFieldValue("") }
+    }
+    SectionTitle("Message the worker") {
+        Text(
+            "To $workerName · goes into their current turn",
+            style = MaterialTheme.typography.bodySmall, color = Potion.colors.muted,
+        )
+        SuggestingPromptField(
+            value, { value = it }, triggers = emptyList(), "Message the worker", onEnter = ::send,
+            modifier = modifier, tag = "steer_field", textStyle = MaterialTheme.typography.bodyMedium,
+            maxHeight = 200.dp, sendOnImeEnter = true,
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f))
+                RoundIconButton(PotionIcons.Send, "Send to worker", ::send, Modifier.testTag("steer_send_btn"), enabled = value.text.isNotBlank())
+            }
+        }
+    }
 }
 
 

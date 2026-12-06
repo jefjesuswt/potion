@@ -10,6 +10,8 @@ pub struct BoardInputs {
     pub comment: Entity<InputState>,
     pub block_reason: Entity<InputState>,
     pub verdict_reason: Entity<InputState>,
+    /// Escribirle al worker desde el detalle (feature steer-desde-la-tarjeta).
+    pub steer: Entity<InputState>,
     pub env_menu: PopoverState,
 }
 
@@ -21,6 +23,7 @@ impl BoardInputs {
             comment: localized_input(window, cx, "Add a comment…"),
             block_reason: localized_input(window, cx, "Why is it blocked?"),
             verdict_reason: localized_input(window, cx, "Why?"),
+            steer: localized_input(window, cx, "Message the worker…"),
             env_menu: PopoverState::new(cx),
         }
     }

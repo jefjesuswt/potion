@@ -1,13 +1,14 @@
 use super::arena::{render_arena_section, ArenaHost};
-use super::detail_actions::render_move_and_actions;
+use super::detail_actions::{render_move_and_actions, render_steer_section};
 use super::evidence::render_evidence_section;
 use super::gates::render_gate_run;
 use super::inputs::BoardInputs;
 use super::tile::status_pill;
 use crate::i18n::tr;
 use crate::protocol::board::{Card, CardStatus, VerdictValue};
+use crate::protocol::models::SessionSummary;
 use crate::protocol::persona::PersonaSummary;
-use crate::state::board_state::{actor_name, can_direct_done, project_name, BoardState};
+use crate::state::board_state::{actor_name, can_direct_done, project_name, steer_target, BoardState};
 use crate::theme::theme_colors;
 use crate::ui::kit::{
     self, icon_button, pill, pill_button, pill_input, section_label, IconFill, PillSize,
@@ -63,6 +64,8 @@ pub trait CardDetailHost: ArenaHost {
     );
     fn on_make_rule(&mut self, card_id: String, mistake: String, window: &mut Window, cx: &mut Context<Self>);
     fn on_add_comment(&mut self, card_id: String, window: &mut Window, cx: &mut Context<Self>);
+    /// Escribe al owner en su turno (steer) desde el detalle (feature steer-desde-la-tarjeta).
+    fn on_steer_worker(&mut self, card_id: String, window: &mut Window, cx: &mut Context<Self>);
 }
 
 pub fn render_card_detail<V: CardDetailHost>(
@@ -70,6 +73,7 @@ pub fn render_card_detail<V: CardDetailHost>(
     card: &Card,
     board: &BoardState,
     personas: &[PersonaSummary],
+    sessions: &[SessionSummary],
     width: f32,
     dark: bool,
     cx: &mut Context<V>,
@@ -135,6 +139,14 @@ pub fn render_card_detail<V: CardDetailHost>(
                 .child(render_move_and_actions(host, card, board, personas, dark, cx))
                 .children(card.gate_run.as_ref().map(|gr| render_gate_run(card, gr, board, dark, cx)))
                 .child(render_arena_section(card, board, personas, dark, cx))
+                .children(steer_target(card, sessions).map(|target| {
+                    let name = personas
+                        .iter()
+                        .find(|p| p.id == target.persona_id)
+                        .map(|p| p.name.as_str())
+                        .unwrap_or("worker");
+                    render_steer_section(host, card, name, dark, cx)
+                }))
                 .child(render_evidence_section(card, dark, cx))
                 .child(render_verdicts_section(card, personas, dark, cx))
                 .child(render_comments_section(card, personas, dark, cx)),

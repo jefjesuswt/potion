@@ -163,6 +163,7 @@ pub fn render_board_area<V: BoardHost>(
 
     let columns_row = div()
         .id("board_columns_scroll")
+        .test_support()
         .flex_1()
         .min_h_0()
         .w_full()
@@ -178,7 +179,7 @@ pub fn render_board_area<V: BoardHost>(
     let side_detail = (!overlay_detail)
         .then(|| board.selected_card())
         .flatten()
-        .map(|card| render_card_detail(host, card, board, personas, detail_w, dark, cx));
+        .map(|card| render_card_detail(host, card, board, personas, sessions, detail_w, dark, cx));
     let overlay = overlay_detail
         .then(|| board.selected_card())
         .flatten()
@@ -192,7 +193,7 @@ pub fn render_board_area<V: BoardHost>(
                 .justify_end()
                 .on_click(cx.listener(|v, _, _, cx| v.on_close_detail(cx)))
                 .child(
-                    render_card_detail(host, card, board, personas, detail_w, dark, cx)
+                    render_card_detail(host, card, board, personas, sessions, detail_w, dark, cx)
                         .shadow_lg()
                         .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation()),
                 )

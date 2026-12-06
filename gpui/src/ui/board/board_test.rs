@@ -241,6 +241,7 @@ impl CardDetailHost for BoardHarness {
         cx.notify();
     }
     fn on_reverify_card(&mut self, _: String, _: String, _: String, _: &mut Window, _: &mut Context<Self>) {}
+    fn on_steer_worker(&mut self, _: String, _: &mut Window, _: &mut Context<Self>) {}
     fn on_make_rule(&mut self, _: String, _: String, _: &mut Window, _: &mut Context<Self>) {}
     fn on_add_comment(&mut self, _: String, _: &mut Window, _: &mut Context<Self>) {}
 }
@@ -890,4 +891,25 @@ fn board_in_small_windows_keeps_column_min_width_and_overlays_detail(cx: &mut Te
         })
         .unwrap();
     }
+}
+
+#[test]
+fn steer_target_only_in_progress_with_live_owner() {
+    use crate::state::board_state::steer_target;
+    let live = vec![session("s1", "kai", SessionState::Running)];
+    let c = card("c1", CardStatus::InProgress);
+    assert_eq!(steer_target(&c, &live).map(|s| s.id.as_str()), Some("s1"));
+    let stopped = vec![session("s1", "kai", SessionState::Stopped)];
+    assert!(steer_target(&c, &stopped).is_none());
+    let errored = vec![session("s1", "kai", SessionState::Error)];
+    assert!(steer_target(&c, &errored).is_none());
+    let mut no_owner = card("c2", CardStatus::InProgress);
+    no_owner.owner_session_id = None;
+    assert!(steer_target(&no_owner, &live).is_none());
+    let mut done = card("c3", CardStatus::Done);
+    done.owner_session_id = Some("s1".into());
+    assert!(steer_target(&done, &live).is_none());
+    let mut review = card("c4", CardStatus::Review);
+    review.owner_session_id = Some("s1".into());
+    assert!(steer_target(&review, &live).is_none());
 }

@@ -1,5 +1,6 @@
 //! Pure helpers for the Board and Evidence viewer (Compose `BoardModel.kt` + `HarnessCards.kt`).
 use crate::protocol::board::{Actor, Card, CardStatus, VerdictValue};
+use crate::protocol::models::SessionSummary;
 use crate::protocol::persona::PersonaSummary;
 
 /// Max characters shown inline for text/log evidence (matches Compose `EvidenceContent.kt`).
@@ -125,6 +126,17 @@ pub fn reverify_message(card: &Card) -> String {
 
 pub fn takes_verdict(status: CardStatus) -> bool {
     !matches!(status, CardStatus::Backlog | CardStatus::Ready | CardStatus::Done)
+}
+
+/// Worker al que escribir desde el detalle (feature steer-desde-la-tarjeta, estados 1-4):
+/// solo en curso, con owner y sesión viva. Nada más: sin owner, con la sesión parada o fuera
+/// de curso no hay campo (Compose `steerTarget`).
+pub fn steer_target<'a>(card: &Card, sessions: &'a [SessionSummary]) -> Option<&'a SessionSummary> {
+    if card.status != CardStatus::InProgress {
+        return None;
+    }
+    let owner = card.owner_session_id.as_deref()?;
+    sessions.iter().find(|s| s.id == owner && s.state.is_live())
 }
 
 /// Review → Done directo (hub `canDirectDone`): último veredicto PASS de una

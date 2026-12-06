@@ -10,6 +10,7 @@ Todos los cambios que notan los usuarios de Potion. Formato [Keep a Changelog](h
 ## [Unreleased]
 
 ### Added
+- **«Message the worker» desde la tarjeta en curso.** El detalle de una tarjeta en curso con owner y sesión viva trae un campo para escribirle al worker sin abrir su chat: entra en su turno (`session.send` en modo `steer`). Sin owner, con la sesión parada o fuera de curso no sale el campo. Android y escritorio.
 - **Los avisos de Potion ya no parecen tuyos.** En el chat, los avisos automáticos (un hijo que terminó, un gate que falla, un FAIL) salen como una línea centrada que se despliega, lo que un agente le manda a otro lleva su nombre, y el veredicto del revisor es una tarjeta en vez de un JSON. Protocolo 0.42.0: `from` en `user_message`.
 - **Tus chats y las tareas de agentes, por separado.** Las sesiones que abre un agente (el coordinador con un worker) o el hub (revisiones, arenas, debates, rutinas) ya no salen en tu lista de chats: van en «Agent tasks», con filtro por persona, y se abren y se les escribe igual. Protocolo 0.41.0: `startedBy` en las sesiones.
 - **Selector de environment.** En la pantalla principal eliges un proyecto (Potion, gInm.Net…) y ves solo sus conversaciones y su tablero, o «All environments» para verlo todo. El trabajo de un worker en su worktree sale en el proyecto de su coordinador. Protocolo 0.40.0: `environment` en sesiones y tarjetas.

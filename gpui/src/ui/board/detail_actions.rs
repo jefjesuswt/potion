@@ -1,17 +1,21 @@
 //! Card detail action controls: column moves (all 7 + block reason), Assign picker and Ask for review picker.
 use super::detail::CardDetailHost;
-use crate::i18n::tr;
+use crate::i18n::{fill, tr};
 use crate::protocol::board::{Card, CardStatus};
 use crate::protocol::persona::PersonaSummary;
 use crate::state::board_state::{reviewers, BoardState};
 use crate::theme::theme_colors;
 use crate::ui::icons::icon;
-use crate::ui::kit::{card, list_row, pill_button, segment, Density, PillVariant, SegmentLook};
+use crate::ui::kit::{
+    card, icon_button, list_row, pill_button, pill_input, section_label, segment, Density,
+    IconFill, PillVariant, SegmentLook,
+};
 use crate::ui::mascot::persona_mascot;
 use crate::ui::sidebar_state::role_label;
 use gpui_kit::component::input::Input;
 use gpui_kit::{
-    div, px, Context, FontWeight, IntoElement, ParentElement, StatefulInteractiveElement, Styled,
+    div, px, Context, FontWeight, InteractiveElement, IntoElement, ParentElement,
+    StatefulInteractiveElement, Styled,
 };
 
 pub fn render_move_and_actions<V: CardDetailHost>(
@@ -165,4 +169,42 @@ pub fn render_move_and_actions<V: CardDetailHost>(
         .child(action_bar)
         .children(assign_picker)
         .children(review_picker)
+}
+
+/// Escribirle al worker sin abrir su chat: entra en su turno en curso (steer). Si el envío
+/// falla, el texto se queda para reintentarlo (feature steer-desde-la-tarjeta, estados 1/5/6).
+/// Se enseña solo con owner y sesión viva; quien decide es [`steer_target`].
+pub fn render_steer_section<V: CardDetailHost>(
+    host: &V,
+    item: &Card,
+    worker_name: &str,
+    dark: bool,
+    cx: &mut Context<V>,
+) -> impl IntoElement {
+    let c = theme_colors(dark);
+    let cid = item.id.clone();
+    div()
+        .flex()
+        .flex_col()
+        .gap(px(8.0))
+        .child(section_label(tr("Message the worker"), true, c))
+        .child(
+            div()
+                .text_color(c.muted)
+                .child(fill(tr("To {} · goes into their current turn"), &[worker_name])),
+        )
+        .child(
+            div()
+                .id("steer_field")
+                .flex()
+                .items_center()
+                .gap(px(8.0))
+                .child(pill_input(Input::new(&host.board_inputs().steer), 44.0, None, c).flex_1())
+                .child(
+                    icon_button("steer_send_btn", "send", 44.0, IconFill::Primary, false, c)
+                        .on_click(cx.listener(move |v, _, window, cx| {
+                            v.on_steer_worker(cid.clone(), window, cx);
+                        })),
+                ),
+        )
 }

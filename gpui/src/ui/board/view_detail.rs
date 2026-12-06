@@ -5,7 +5,9 @@ use crate::protocol::board_requests::{
     CardAssignPayload, CardCommentPayload, CardCreatePayload, CardRerunGatePayload,
     CardReviewPayload,
 };
-use crate::state::board_state::rule_card_payload;
+use crate::protocol::models::SendMode;
+use crate::protocol::requests::SessionSendPayload;
+use crate::state::board_state::{rule_card_payload, steer_target};
 use crate::ui::board::detail::CardDetailHost;
 use crate::ui::board::inputs::BoardInputs;
 use super::view::{BoardEvent, BoardView};
@@ -207,5 +209,52 @@ impl CardDetailHost for BoardView {
         }
         self.inputs.comment.update(cx, |s, cx| s.set_value("", window, cx));
         self.upsert_from(self.api.comment(CardCommentPayload { card_id, text }), cx);
+    }
+
+    fn on_steer_worker(&mut self, card_id: String, window: &mut Window, cx: &mut Context<Self>) {
+        let text = self.inputs.steer.read(cx).value().trim().to_string();
+        if text.is_empty() {
+            return;
+        }
+        let Some(card) = self.state.cards.iter().find(|c| c.id == card_id) else {
+            return;
+        };
+        let Some(target) = steer_target(card, &self.context.sessions) else {
+            window.push_notification(
+                Notification::error(tr("The worker is no longer available.")),
+                cx,
+            );
+            return;
+        };
+        let session_id = target.id.clone();
+        let target_persona = target.persona_id.clone();
+        let api = Rc::clone(&self.api);
+        cx.spawn_in(window, async move |this, cx| {
+            let payload = SessionSendPayload { session_id, text, mode: SendMode::Steer };
+            let res = api.send_to_session(payload).await;
+            let _ = this.update_in(cx, |v, window, cx| {
+                match res {
+                    Ok(_) => {
+                        v.inputs.steer.update(cx, |s, cx| s.set_value("", window, cx));
+                        let who = v
+                            .context
+                            .personas
+                            .iter()
+                            .find(|p| p.id == target_persona)
+                            .map(|p| p.name.clone())
+                            .unwrap_or_else(|| "worker".to_string());
+                        window.push_notification(
+                            Notification::info(fill(tr("Sent to {}."), &[&who])),
+                            cx,
+                        );
+                    }
+                    Err(e) => {
+                        window.push_notification(Notification::error(e.to_string()), cx);
+                    }
+                }
+                cx.notify();
+            });
+        })
+        .detach();
     }
 }
