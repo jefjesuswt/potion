@@ -1,6 +1,6 @@
 import { dirname, join } from "node:path";
 import { version as POTION_VERSION } from "../package.json";
-import type { HubOptions, PushOptions } from "./app-options.ts";
+import type { HubOptions } from "./app-options.ts";
 import { createBoardStack, createMainNodeStack, createTeamServices } from "./app-workflows.ts";
 import type { HttpRoute } from "./api/http-route.ts";
 import { createHubRouter } from "./api/hub-router.ts";
@@ -8,6 +8,7 @@ import { Presence } from "./api/presence.ts";
 import { HUMAN_CONTEXT, type Router } from "./api/router.ts";
 import { startWsServer } from "./api/ws-server.ts";
 import { createBrowserModule } from "./browser/browser-module.ts";
+import { envelope } from "./api/envelope.ts";
 import { DEFAULT_SEARXNG_URL, resolveRuntimeLimits } from "./config/config.ts";
 import { CoordinatorNotifier } from "./coordinator/coordinator-notifier.ts";
 import { HubToolset } from "./coordinator/hub-toolset.ts";
@@ -25,9 +26,8 @@ import { PermissionBroker } from "./permissions/permission-broker.ts";
 import { PersonaRepository } from "./personas/persona-repository.ts";
 import { UserProfileFile } from "./personas/user-profile.ts";
 import { startPlanReviews } from "./plans/plan-reviews.ts";
-import { ActionSigner } from "./push/action-signer.ts";
-import { permissionActionRoute } from "./push/permission-action-route.ts";
-import { PushDispatcher } from "./push/push-dispatcher.ts";
+import { attachPushStack } from "./push/push-stack.ts";
+import type { PushWire } from "./push/websocket-notifier.ts";
 import { createQuestions } from "./questions/create-questions.ts";
 import { QuotaMeter } from "./quota/quota-meter.ts";
 import { BUNDLED_ROLES } from "./roles/bundled-roles.ts";
@@ -93,26 +93,22 @@ function loadExtraRuntimeModels(models: ModelCatalog, extraRuntimes: HubOptions[
   ).then(() => {});
 }
 
-function attachPush(
-  push: PushOptions,
-  bus: HubBus,
-  permissions: PermissionBroker,
-  presence: Presence,
-  personas: PersonaRepository,
-  sessionsRepo: SessionRepository,
-): HttpRoute {
-  const signer = new ActionSigner(push.secret);
-  new PushDispatcher({
-    bus,
-    notifier: push.notifier,
-    signer,
-    isAppInForeground: () => presence.hasForegroundClient(),
-    personaName: (id) => personas.get(id)?.name ?? id,
-    sessionTitle: (id) => sessionsRepo.get(id)?.title ?? id,
-    hubUrl: push.hubUrl,
-    detail: push.detail,
-  }).start();
-  return permissionActionRoute(permissions, signer);
+/** Cable del push a los WebSocket abiertos (0052, opción a). Solo la raíz toca el transporte. */
+function pushWire(): PushWire {
+  type Sender = { send(data: string): void };
+  const sendAll = (msg: string, to: object[]) => {
+    for (const conn of to) {
+      try {
+        (conn as unknown as Sender).send(msg);
+      } catch (err) {
+        console.warn("[push] no pude escribir en el WebSocket", err);
+      }
+    }
+  };
+  return {
+    pushNotify: (payload, to) => sendAll(envelope("push.notify", { payload }), to),
+    pushCancel: (tag, to) => sendAll(envelope("push.cancel", { tag }), to),
+  };
 }
 
 /** Raíz de composición: crea y conecta todas las piezas. La usan main.ts, los tests y el smoke test. */
@@ -223,6 +219,9 @@ function createHubWithLock(o: HubOptions, lock: InstanceLock) {
   const requestShutdown = shutdownTrigger(() => (o.onShutdown ? o.onShutdown() : close()));
   const restart = new RestartCoordinator({ bus, states: () => sessionQueries.list().map((s) => s.state), restart: () => void (o.onRestart ? o.onRestart() : close()) });
 
+  const presence = new Presence();
+  const pushStack = o.push ? attachPushStack({ push: o.push, bus, permissions, presence, personas, sessionsRepo, wire: pushWire() }) : undefined;
+
   const baseRouter = createHubRouter({
     chatsDir,
     personas, userProfile, sessions, sessionQueries, loose, models, runtimes, git, permissions, questions,
@@ -230,13 +229,13 @@ function createHubWithLock(o: HubOptions, lock: InstanceLock) {
     reflector, plans, browser, bus, hubOrigin, searchService: search.service, requestShutdown,
     folders, github: o.github, pairingUrl, pairingPins, nodes: mainNodes?.handlersDeps,
     deploy: { restart, launcher: new DeployLauncher({ home }), nodes: mainNodes?.channel, node: nodeConfig ? { main: nodeConfig.main, token: nodeConfig.token } : undefined },
+    push: pushStack?.push,
   });
   router = mainNodes ? mainNodes.wrapRouter(baseRouter) : baseRouter;
 
-  const presence = new Presence();
   const routes: HttpRoute[] = [evidenceLinks.route(), pairRoute(pairingPins), ...browser.routes];
   if (mainNodes) routes.push(mainNodes.pairRoute, hubBinaryRoute((t) => mainNodes.handlersDeps.repo.authenticate(t)));
-  if (o.push) routes.push(attachPush(o.push, bus, permissions, presence, personas, sessionsRepo));
+  if (pushStack) routes.push(pushStack.route);
 
   const server = startWsServer(
     {

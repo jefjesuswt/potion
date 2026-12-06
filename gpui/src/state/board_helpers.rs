@@ -127,6 +127,30 @@ pub fn takes_verdict(status: CardStatus) -> bool {
     !matches!(status, CardStatus::Backlog | CardStatus::Ready | CardStatus::Done)
 }
 
+/// Review → Done directo (hub `canDirectDone`): último veredicto PASS de una
+/// sesión distinta del owner, con al menos una evidencia. El clic humano es la
+/// verificación: no exige captura del feature map ni huella de gates al día.
+pub fn can_direct_done(card: &Card) -> bool {
+    if card.status != CardStatus::Review {
+        return false;
+    }
+    let Some(last) = card.verdicts.last() else {
+        return false;
+    };
+    if last.verdict != VerdictValue::PASS {
+        return false;
+    }
+    if last.evidence_ids.is_empty() {
+        return false;
+    }
+    if let Actor::Session { session_id, .. } = &last.by {
+        if Some(session_id.as_str()) == card.owner_session_id.as_deref() {
+            return false;
+        }
+    }
+    true
+}
+
 /// Builds a layer-3 rule card from a mistake (Compose `HarnessCards.kt::ruleCard`).
 pub fn rule_card_payload(source: &Card, mistake: &str) -> (String, String) {
     let first: String = mistake.lines().next().unwrap_or("").chars().take(60).collect();

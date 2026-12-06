@@ -18,6 +18,7 @@ import { Routine, RoutineRun } from "./routine.ts";
 import { MemoryProposal } from "./memory.ts";
 import { PlanResponses } from "./plan.ts";
 import { QuestionSet } from "./questions.ts";
+import { PushStatus } from "./push.ts";
 import { FolderListing, GithubRepo, HubMessages, MemoryNote, WorkspaceChanges, PermissionRequest, PersonaSummary, SessionSummary } from "./hub-messages.ts";
 
 /** Respuesta sin contenido: `ack.result` es null. */
@@ -54,6 +55,8 @@ export const ClientResponses = {
   "user.save": Empty,
   "permissions.list": z.array(PermissionRequest),
   "permission.respond": Empty,
+  "push.test": Empty,
+  "push.status": PushStatus,
   "fs.list": FolderListing,
   "fs.health": RepoHealth,
   "fs.files": z.object({ files: z.array(z.string()) }),

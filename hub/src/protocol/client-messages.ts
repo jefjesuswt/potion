@@ -93,6 +93,10 @@ export const ClientMessages = {
     message: z.string().optional(),
     remember: z.boolean().optional(),
   }),
+  /** Manda un aviso de prueba por el transporte activo aunque la app esté abierta (0052). */
+  "push.test": z.object({}),
+  /** Estado del push del hub: transporte, detalle y conexión. Sin endpoints ni secretos. */
+  "push.status": z.object({}),
   /** Carpetas de un directorio del equipo del hub (por defecto, el home), para elegir el entorno. */
   "fs.list": z.object({ path: z.string().optional(), showHidden: z.boolean().optional(), nodeId: z.string().min(1).optional() }),
   /** Repos de tu cuenta de GitHub (vía `gh`). */

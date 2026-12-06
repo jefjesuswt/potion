@@ -5,16 +5,22 @@ import { z } from "zod";
 import { DomainError } from "../shared/domain-error.ts";
 import { formatIssues } from "../shared/format-issues.ts";
 
-const PushConfig = z.object({
-  /** Servidor ntfy: tu instancia propia (recomendado) o https://ntfy.sh. */
-  ntfyUrl: z.string().url(),
-  /** Tema secreto: quien lo conozca puede leer tus notificaciones en un servidor público. */
-  topic: z.string().regex(/^[A-Za-z0-9_-]{16,64}$/, "topic of 16 to 64 characters [A-Za-z0-9_-]; make it hard to guess"),
-  accessToken: z.string().optional(),
-  /** URL del hub que el teléfono puede alcanzar (p. ej. http://100.x.y.z:7317 por Tailscale). */
-  hubUrl: z.string().url(),
-  detail: z.enum(["minimal", "full"]).default("minimal"),
-});
+const PushConfig = z
+  .object({
+    /** Servidor ntfy (modo antiguo de 0005): sin esto solo hay WebSocket (opción a de la 0052). */
+    ntfyUrl: z.string().url().optional(),
+    /** Tema secreto: quien lo conozca puede leer tus notificaciones en un servidor público. */
+    topic: z
+      .string()
+      .regex(/^[A-Za-z0-9_-]{16,64}$/, "topic of 16 to 64 characters [A-Za-z0-9_-]; make it hard to guess")
+      .optional(),
+    accessToken: z.string().optional(),
+    /** URL del hub que el teléfono puede alcanzar (p. ej. http://100.x.y.z:7317 por Tailscale). */
+    hubUrl: z.string().url().optional(),
+    detail: z.enum(["minimal", "full"]).default("minimal"),
+  })
+  .refine((p) => !p.ntfyUrl || p.topic, { message: "push.topic es obligatorio si hay push.ntfyUrl" })
+  .refine((p) => !p.topic || p.ntfyUrl, { message: "push.ntfyUrl es obligatorio si hay push.topic" });
 export type PushConfig = z.infer<typeof PushConfig>;
 
 export const DEFAULT_SEARXNG_URL = "http://127.0.0.1:8888";

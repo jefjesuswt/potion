@@ -15,6 +15,20 @@ export class Presence {
     this.conns.delete(connection);
   }
 
+  /** Conexiones Android en segundo plano: las únicas que reciben `push.notify` (0052 §1). */
+  androidBackground(): object[] {
+    const out: object[] = [];
+    for (const [conn, c] of this.conns) if (c.client === "android" && !c.foreground) out.push(conn);
+    return out;
+  }
+
+  /** Todas las conexiones Android (para `push.cancel`: también limpia al estar en primer plano). */
+  androidAll(): object[] {
+    const out: object[] = [];
+    for (const [conn, c] of this.conns) if (c.client === "android") out.push(conn);
+    return out;
+  }
+
   hasForegroundClient(): boolean {
     for (const c of this.conns.values()) if (c.foreground) return true;
     return false;

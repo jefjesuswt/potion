@@ -12,8 +12,8 @@ use crate::protocol::models::{PermissionRequest, SessionState, SessionSummary};
 use crate::protocol::persona::PersonaSummary;
 use crate::protocol::questions::{Question, QuestionSet, QuestionSetStatus, QuestionSource};
 use crate::state::board_state::{
-    evidence_view_kind, parse_tsv, reviewers, rule_card_payload, BoardFilter, BoardState,
-    EvidencePreview, EvidenceViewKind, MoveRejection,
+    can_direct_done, evidence_view_kind, parse_tsv, reviewers, rule_card_payload, BoardFilter,
+    BoardState, EvidencePreview, EvidenceViewKind, MoveRejection,
 };
 use crate::state::pipeline::{
     card_needs_you, gate_summary, pipeline_steps, retries_count, step_activity, step_tooltip,
@@ -499,6 +499,80 @@ fn board_actions_cover_review_assign_block_rejection_and_mark_done(cx: &mut Test
     view.read_with(cx, |v, _| {
         assert!(v.moved.contains(&("v1".into(), CardStatus::Done)));
     });
+}
+
+#[gpui_kit::test]
+fn review_with_agent_pass_shows_direct_mark_done_and_needs_you(cx: &mut TestAppContext) {
+    // Estado 8: «Mark done» también en Review con PASS de agente distinto del owner.
+    // Estado 13: la tarjeta te necesita con «Confirm it's done».
+    // Estado 15: sin PASS el hub rechaza review → done y la tarjeta se queda en Review.
+    let pass_by_other = Verdict {
+        id: "v-pass".into(),
+        verdict: VerdictValue::PASS,
+        reason: "looks good".into(),
+        evidence_ids: vec!["ev-1".into()],
+        by: Actor::Session { session_id: "s-rev".into(), persona_id: "rex".into() },
+        created_at: 3,
+    };
+    let mut ok = card("ok", CardStatus::Review);
+    ok.evidence = vec![Evidence {
+        id: "ev-1".into(),
+        path: "/repo/shot.png".into(),
+        kind: EvidenceKind::Screenshot,
+        added_by: Actor::Session { session_id: "s-rev".into(), persona_id: "rex".into() },
+        added_at: 2,
+    }];
+    ok.verdicts = vec![pass_by_other.clone()];
+    assert!(can_direct_done(&ok));
+
+    // Sin PASS / FAIL / PASS del owner / PASS sin evidencia → no hay done directo.
+    let mut no_verdict = card("no", CardStatus::Review);
+    assert!(!can_direct_done(&no_verdict));
+    no_verdict.verdicts = vec![Verdict { verdict: VerdictValue::FAIL, ..pass_by_other.clone() }];
+    assert!(!can_direct_done(&no_verdict));
+    let mut owner_pass = card("own", CardStatus::Review);
+    owner_pass.evidence = ok.evidence.clone();
+    owner_pass.verdicts = vec![Verdict {
+        by: Actor::Session { session_id: "s1".into(), persona_id: "kai".into() },
+        ..pass_by_other.clone()
+    }];
+    assert!(!can_direct_done(&owner_pass));
+    let mut no_evidence = card("noe", CardStatus::Review);
+    no_evidence.verdicts = vec![Verdict { evidence_ids: vec![], ..pass_by_other.clone() }];
+    assert!(!can_direct_done(&no_evidence));
+
+    let empty_q = QuestionsState::default();
+    assert_eq!(card_needs_you(&ok, &[], &[], &empty_q), Some(CardNeedsYou::ConfirmDone));
+    assert_eq!(card_needs_you(&no_verdict, &[], &[], &empty_q), None);
+
+    let mut board = BoardState::default();
+    board.cards = vec![ok, no_verdict];
+    board.selected_card_id = Some("ok".into());
+    let (w, view) = open_board(cx, board);
+
+    cx.update_window(w, |_, win, cx| {
+        win.render_frame(cx);
+        // Estado 8 + 13 en la tarjeta con PASS: botón y pastilla visibles.
+        assert!(win.try_find("mark_done_btn").is_some());
+        assert!(win.try_find("card_needs_you").is_some());
+        win.click("mark_done_btn", cx);
+    })
+    .unwrap();
+    view.read_with(cx, |v, _| {
+        assert!(v.moved.contains(&("ok".into(), CardStatus::Done)));
+    });
+
+    // Sin PASS no hay botón (estado 15: el hub lo rechazaría).
+    // La pastilla de la otra tarjeta sigue en su tile: aquí solo importa el detalle.
+    view.update(cx, |v, cx| {
+        v.board.select_card(Some("no".into()));
+        cx.notify();
+    });
+    cx.update_window(w, |_, win, cx| {
+        win.render_frame(cx);
+        assert!(win.try_find("mark_done_btn").is_none());
+    })
+    .unwrap();
 }
 
 #[gpui_kit::test]

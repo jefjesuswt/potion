@@ -8,7 +8,7 @@ use crate::protocol::board::{Card, CardStatus};
 use crate::protocol::board_requests::CardMovePayload;
 use crate::protocol::models::{PermissionRequest, SessionSummary};
 use crate::protocol::persona::PersonaSummary;
-use crate::state::board_state::{BoardState, MoveRejection};
+use crate::state::board_state::{can_direct_done, BoardState, MoveRejection};
 use crate::state::questions_state::QuestionsState;
 use gpui_kit::{Context, EventEmitter, IntoElement, Render, Window};
 use std::rc::Rc;
@@ -56,7 +56,11 @@ impl BoardView {
 
     /// Cards waiting for the user to confirm them (the sidebar badge).
     pub fn cards_to_confirm(&self) -> usize {
-        self.state.cards.iter().filter(|card| card.status == CardStatus::Verified).count()
+        self.state
+            .cards
+            .iter()
+            .filter(|card| card.status == CardStatus::Verified || can_direct_done(card))
+            .count()
     }
 
     pub fn set_cards(&mut self, cards: Vec<Card>, cx: &mut Context<Self>) {
