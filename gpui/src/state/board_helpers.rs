@@ -140,9 +140,10 @@ pub fn steer_target<'a>(card: &Card, sessions: &'a [SessionSummary]) -> Option<&
 }
 
 /// Si el ack de un steer debe vaciar el campo: sigues en esa tarjeta y no escribiste nada más
-/// desde el envío. Si cambiaste de tarjeta o seguiste escribiendo, el texto se queda.
+/// desde el envío. Los bordes blancos no cuentan: se comparan recortados. Si cambiaste de
+/// tarjeta o seguiste escribiendo, el texto se queda.
 pub fn should_clear_steer(selected: Option<&str>, sent_card: &str, current: &str, sent: &str) -> bool {
-    selected == Some(sent_card) && current == sent
+    selected == Some(sent_card) && current.trim() == sent.trim()
 }
 
 /// Review → Done directo (hub `canDirectDone`): último veredicto PASS de una

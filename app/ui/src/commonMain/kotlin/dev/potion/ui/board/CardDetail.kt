@@ -74,7 +74,7 @@ fun CardDetail(
     /** Vuelve a correr un gate (nombre) sin el resto. */
     onRerunGate: (String) -> Unit = {},
     /** Escribe al worker en su turno (steer): solo llega cuando hay owner con sesión viva. */
-    onSteer: (text: String, onSent: () -> Unit) -> Unit = { _, _ -> },
+    onSteer: (text: String, onSent: () -> Unit, onError: () -> Unit) -> Unit = { _, _, _ -> },
     /** Sesiones vivas para localizar al owner (feature steer-desde-la-tarjeta). */
     sessions: List<SessionSummary> = emptyList(),
     /** Convierte un fallo (veredicto FAIL o comentario) en una tarjeta de regla de capa 3. */
@@ -203,19 +203,26 @@ private fun RuleLink(onClick: () -> Unit) {
 
 /** Escribirle al worker sin abrir su chat: entra en su turno en curso (steer). Si el envío
  * falla, el texto se queda para reintentarlo (feature steer-desde-la-tarjeta, estados 1/5/6).
- * El borrador es de la tarjeta: [cardId] lo ata para que no viaje a otra (pública para el test). */
+ * El borrador es de la tarjeta: [cardId] lo ata para que no viaje a otra; el ack solo vacía
+ * si no escribiste nada más desde el envío, y el botón se desactiva mientras vuela (pública para el test). */
 @Composable
 fun SteerWorkerCard(
     cardId: String,
     workerName: String,
-    onSteer: (text: String, onSent: () -> Unit) -> Unit,
+    onSteer: (text: String, onSent: () -> Unit, onError: () -> Unit) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var value by rememberSaveable(cardId, stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue("")) }
+    var sending by rememberSaveable(cardId) { mutableStateOf(false) }
     fun send() {
+        if (sending) return
         val text = value.text.trim()
         if (text.isEmpty()) return
-        onSteer(text) { value = TextFieldValue("") }
+        sending = true
+        onSteer(text, {
+            if (value.text.trim() == text) value = TextFieldValue("")
+            sending = false
+        }, { sending = false })
     }
     SectionTitle("Message the worker") {
         Text(
@@ -229,7 +236,7 @@ fun SteerWorkerCard(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f))
-                RoundIconButton(PotionIcons.Send, "Send to worker", ::send, Modifier.testTag("steer_send_btn"), enabled = value.text.isNotBlank())
+                RoundIconButton(PotionIcons.Send, "Send to worker", ::send, Modifier.testTag("steer_send_btn"), enabled = value.text.isNotBlank() && !sending)
             }
         }
     }

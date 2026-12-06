@@ -27,7 +27,7 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalTestApi::class)
 class SteerWorkerTest {
     @Composable
-    private fun frame(cardId: String, onSteer: (String, () -> Unit) -> Unit) {
+    private fun frame(cardId: String, onSteer: (String, () -> Unit, () -> Unit) -> Unit) {
         PotionTheme(dark = true) {
             CompositionLocalProvider(LocalActions provides rememberActionRunner(remember { SnackbarHostState() })) {
                 SteerWorkerCard(cardId, "Kai", onSteer)
@@ -38,7 +38,7 @@ class SteerWorkerTest {
     @Test fun elBorradorNoViajaDeTarjeta() = runComposeUiTest {
         val sent = mutableListOf<String>()
         var id by mutableStateOf("a")
-        setContent { frame(id) { t, _ -> sent += t } }
+        setContent { frame(id) { t, _, _ -> sent += t } }
         onNodeWithTag("steer_field").performTextInput("para Kai")
         id = "b"
         waitForIdle()
@@ -49,7 +49,7 @@ class SteerWorkerTest {
     @Test fun enviadoVaciaElCampoConAck() = runComposeUiTest {
         var ack: (() -> Unit)? = null
         val sent = mutableListOf<String>()
-        setContent { frame("a") { t, ok -> sent += t; ack = ok } }
+        setContent { frame("a") { t, ok, _ -> sent += t; ack = ok } }
         onNodeWithTag("steer_field").performTextInput("hola")
         onNodeWithTag("steer_send_btn").performClick()
         assertEquals(listOf("hola"), sent)
@@ -58,14 +58,42 @@ class SteerWorkerTest {
     }
 
     @Test fun errorConservaElTexto() = runComposeUiTest {
-        setContent { frame("a") { _, _ -> } }
+        setContent { frame("a") { _, _, _ -> } }
         onNodeWithTag("steer_field").performTextInput("hola")
         onNodeWithTag("steer_send_btn").performClick()
         onNodeWithTag("steer_field").assertTextEquals("hola")
     }
 
+    @Test fun ackTardioNoBorraLoNuevo() = runComposeUiTest {
+        var ack: (() -> Unit)? = null
+        setContent { frame("a") { _, ok, _ -> ack = ok } }
+        onNodeWithTag("steer_field").performTextInput("hola")
+        onNodeWithTag("steer_send_btn").performClick()
+        onNodeWithTag("steer_field").performTextInput(" y mas")
+        ack!!()
+        onNodeWithTag("steer_field").assertTextEquals("hola y mas")
+    }
+
+    @Test fun dobleClicMandaUnaSolaVez() = runComposeUiTest {
+        val sent = mutableListOf<String>()
+        setContent { frame("a") { t, _, _ -> sent += t } }
+        onNodeWithTag("steer_field").performTextInput("hola")
+        onNodeWithTag("steer_send_btn").performClick()
+        onNodeWithTag("steer_send_btn").performClick()
+        assertEquals(listOf("hola"), sent)
+    }
+
+    @Test fun errorReactivaElBoton() = runComposeUiTest {
+        var fail: (() -> Unit)? = null
+        setContent { frame("a") { _, _, no -> fail = no } }
+        onNodeWithTag("steer_field").performTextInput("hola")
+        onNodeWithTag("steer_send_btn").performClick()
+        fail!!()
+        onNodeWithTag("steer_send_btn").assertIsEnabled()
+    }
+
     @Test fun elBotonSoloSeActivaConTexto() = runComposeUiTest {
-        setContent { frame("a") { _, _ -> } }
+        setContent { frame("a") { _, _, _ -> } }
         onNodeWithTag("steer_send_btn").assertIsNotEnabled()
         onNodeWithTag("steer_field").performTextInput("hola")
         onNodeWithTag("steer_send_btn").assertIsEnabled()

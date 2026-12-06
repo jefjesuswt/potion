@@ -179,6 +179,7 @@ pub fn render_move_and_actions<V: CardDetailHost>(
 pub fn render_steer_section<V: CardDetailHost>(
     host: &V,
     item: &Card,
+    board: &BoardState,
     worker_name: &str,
     dark: bool,
     cx: &mut Context<V>,
@@ -186,6 +187,7 @@ pub fn render_steer_section<V: CardDetailHost>(
     let c = theme_colors(dark);
     let cid = item.id.clone();
     let empty = host.board_inputs().steer.read(cx).value().trim().is_empty();
+    let sending = board.steer_sending.as_deref() == Some(item.id.as_str());
     div()
         .flex()
         .flex_col()
@@ -206,7 +208,7 @@ pub fn render_steer_section<V: CardDetailHost>(
                 .child(
                     Button::new("steer_send_btn")
                         .primary()
-                        .disabled(empty)
+                        .disabled(empty || sending)
                         .label(tr("Send"))
                         .on_click(cx.listener(move |v, _, window, cx| {
                             v.on_steer_worker(cid.clone(), window, cx);

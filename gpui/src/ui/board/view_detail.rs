@@ -216,6 +216,9 @@ impl CardDetailHost for BoardView {
         if text.is_empty() {
             return;
         }
+        if self.state.steer_sending.as_deref() == Some(card_id.as_str()) {
+            return;
+        }
         let Some(card) = self.state.cards.iter().find(|c| c.id == card_id) else {
             return;
         };
@@ -229,12 +232,15 @@ impl CardDetailHost for BoardView {
         let session_id = target.id.clone();
         let target_persona = target.persona_id.clone();
         let sent_card = card_id.clone();
+        self.state.steer_sending = Some(card_id);
+        cx.notify();
         let api = Rc::clone(&self.api);
         cx.spawn_in(window, async move |this, cx| {
             let sent_text = text.clone();
             let payload = SessionSendPayload { session_id, text, mode: SendMode::Steer };
             let res = api.send_to_session(payload).await;
             let _ = this.update_in(cx, |v, window, cx| {
+                v.state.steer_sending = None;
                 match res {
                     Ok(_) => {
                         let cur = v.inputs.steer.read(cx).value().to_string();

@@ -918,6 +918,7 @@ fn steer_target_only_in_progress_with_live_owner() {
 fn steer_ack_clears_only_its_own_untouched_card() {
     use crate::state::board_state::should_clear_steer;
     assert!(should_clear_steer(Some("a"), "a", "hola", "hola"));
+    assert!(should_clear_steer(Some("a"), "a", "hola ", "hola"), "un espacio al final no es escribir mas");
     assert!(!should_clear_steer(Some("b"), "a", "hola", "hola"), "el ack de A no toca B");
     assert!(!should_clear_steer(None, "a", "hola", "hola"));
     assert!(!should_clear_steer(Some("a"), "a", "hola y más", "hola"), "lo nuevo no se pierde");

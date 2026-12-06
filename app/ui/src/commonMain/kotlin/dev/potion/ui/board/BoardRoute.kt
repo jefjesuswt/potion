@@ -129,16 +129,22 @@ fun BoardRoute(
             },
             onRerunGate = { g -> actions.run { deps.board.rerunGate(card.id, g) } },
             onMakeRule = { text -> actions.createCard(deps.board, ruleCard(card, text)) },
-            onSteer = { text, onSent ->
+            onSteer = { text, onSent, onError ->
                 val target = steerTarget(card, sessions)
                 if (target == null) {
                     actions.notify("The worker is no longer available.")
+                    onError()
                 } else {
                     actions.run {
-                        deps.sessions.send(target.id, text, SendMode.Steer)
-                        onSent()
-                        val name = personas.firstOrNull { it.id == target.personaId }?.name ?: "worker"
-                        actions.notify("Sent to $name.")
+                        try {
+                            deps.sessions.send(target.id, text, SendMode.Steer)
+                            onSent()
+                            val name = personas.firstOrNull { it.id == target.personaId }?.name ?: "worker"
+                            actions.notify("Sent to $name.")
+                        } catch (e: Exception) {
+                            onError()
+                            throw e
+                        }
                     }
                 }
             },

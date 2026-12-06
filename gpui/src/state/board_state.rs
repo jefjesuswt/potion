@@ -151,6 +151,9 @@ pub struct BoardState {
     pub evidence_preview: Option<EvidencePreview>,
     pub evidence_error: Option<String>,
     pub pending_verdict: Option<VerdictValue>,
+    /// Tarjeta con un steer en vuelo (`session.send` sin ack todavía): su Send se desactiva
+    /// para no mandar dos veces (feature steer-desde-la-tarjeta, estado 5).
+    pub steer_sending: Option<String>,
     /// Previous pipeline steps recorded only on live card updates (never on initial board load)
     /// so one-shot Passed/Failed animations fire only when a transition is observed.
     pub prev_steps: HashMap<String, [StepState; 4]>,

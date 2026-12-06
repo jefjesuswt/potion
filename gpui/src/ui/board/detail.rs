@@ -145,7 +145,7 @@ pub fn render_card_detail<V: CardDetailHost>(
                         .find(|p| p.id == target.persona_id)
                         .map(|p| p.name.as_str())
                         .unwrap_or("worker");
-                    render_steer_section(host, card, name, dark, cx)
+                    render_steer_section(host, card, board, name, dark, cx)
                 }))
                 .child(render_evidence_section(card, dark, cx))
                 .child(render_verdicts_section(card, personas, dark, cx))

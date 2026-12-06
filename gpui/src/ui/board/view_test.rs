@@ -271,3 +271,36 @@ fn selecting_another_card_clears_steer_draft(cx: &mut TestAppContext) {
     cx.run_until_parked();
     assert!(steer_value(&board, cx).is_empty(), "cambiar de tarjeta vacía el borrador");
 }
+
+/// Reabrir la tarjeta que ya está abierta no borra lo escrito.
+#[gpui_kit::test]
+fn selecting_open_card_keeps_steer_draft(cx: &mut TestAppContext) {
+    let api = Rc::new(SteerApi { sent: RefCell::new(vec![]), fail: false });
+    let (window, board) = open_steer(cx, api);
+    board.update(cx, |b, cx| {
+        b.state.select_card(Some("a".into()));
+        cx.notify();
+    });
+    steer_text(&board, window, "sigo aquí", cx);
+    cx.update_window(window, |_, window, cx| {
+        board.update(cx, |b, cx| b.on_select_card("a".into(), window, cx));
+    })
+    .unwrap();
+    cx.run_until_parked();
+    assert_eq!(steer_value(&board, cx), "sigo aquí", "la misma tarjeta no vacía");
+}
+
+/// Un doble clic manda un solo steer: el segundo se ignora mientras el primero vuela.
+#[gpui_kit::test]
+fn double_steer_sends_once(cx: &mut TestAppContext) {
+    let api = Rc::new(SteerApi { sent: RefCell::new(vec![]), fail: false });
+    let (window, board) = open_steer(cx, api.clone());
+    steer_text(&board, window, "hola", cx);
+    cx.update_window(window, |_, window, cx| {
+        board.update(cx, |b, cx| b.on_steer_worker("a".into(), window, cx));
+        board.update(cx, |b, cx| b.on_steer_worker("a".into(), window, cx));
+    })
+    .unwrap();
+    cx.run_until_parked();
+    assert_eq!(api.sent.borrow().len(), 1, "un doble clic = un session.send");
+}
