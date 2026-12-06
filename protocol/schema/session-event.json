@@ -1,5 +1,5 @@
 {
-  "protocolVersion": "0.37.0",
+  "protocolVersion": "0.38.0",
   "schema": {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "oneOf": [
@@ -20,6 +20,26 @@
               "queue",
               "interrupt"
             ]
+          },
+          "origin": {
+            "type": "object",
+            "properties": {
+              "client": {
+                "type": "string",
+                "enum": [
+                  "android",
+                  "desktop"
+                ]
+              },
+              "foreground": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "client",
+              "foreground"
+            ],
+            "additionalProperties": false
           }
         },
         "required": [

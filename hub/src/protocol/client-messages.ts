@@ -11,6 +11,7 @@ import { RoutineMessages } from "./routine.ts";
 import { MemoryMessages } from "./memory.ts";
 import { PlanMessages } from "./plan.ts";
 import { QuestionMessages } from "./questions.ts";
+import { OriginClient, TurnOrigin } from "./turn-origin.ts";
 import { SearchMessages } from "./search.ts";
 import { LooseMessages } from "./loose.ts";
 import { NodeMessages } from "./nodes.ts";
@@ -20,7 +21,7 @@ import { DeployMessages } from "./deploy.ts";
 
 /** Mensajes app → hub. Cada uno va en un sobre `{ type, id, payload }` y se responde con `ack` o `error`. */
 export const ClientMessages = {
-  hello: z.object({ token: z.string().min(1), lastSeq: z.number().int().nonnegative().optional() }),
+  hello: z.object({ token: z.string().min(1), lastSeq: z.number().int().nonnegative().optional(), client: OriginClient.optional() }),
   /** La app avisa si está en primer plano (sin push) o en segundo plano (con push). */
   "client.presence": z.object({ foreground: z.boolean() }),
   "personas.list": z.object({}),
@@ -33,6 +34,8 @@ export const ClientMessages = {
     text: z.string().optional(),
     /** Nodo donde arrancar la sesión; ausente = máquina del principal. */
     nodeId: z.string().min(1).optional(),
+    /** Solo lo pone el principal al reenviar por node.call; en el borde se sobrescribe con la conexión. */
+    origin: TurnOrigin.optional(),
     /** Lo que no se indique sale de la persona. */
     ...SessionSettings.partial().shape,
   }),
@@ -49,8 +52,15 @@ export const ClientMessages = {
     text: z.string().min(1),
     /** steer: entra en el turno en curso (o abre uno si está libre). queue: espera al final del turno. */
     mode: z.enum(["steer", "queue"]).default("steer"),
+    /** Solo lo pone el principal al reenviar por node.call; en el borde se sobrescribe con la conexión. */
+    origin: TurnOrigin.optional(),
   }),
-  "session.interrupt": z.object({ sessionId: z.string(), text: z.string().optional() }),
+  "session.interrupt": z.object({
+    sessionId: z.string(),
+    text: z.string().optional(),
+    /** Solo lo pone el principal al reenviar por node.call; en el borde se sobrescribe con la conexión. */
+    origin: TurnOrigin.optional(),
+  }),
   "session.stop": z.object({ sessionId: z.string() }),
   "session.history": z.object({
     sessionId: z.string(),

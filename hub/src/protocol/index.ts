@@ -1,4 +1,5 @@
 export * from "./session-event.ts";
+export * from "./turn-origin.ts";
 export * from "./client-messages.ts";
 export * from "./hub-messages.ts";
 export * from "./board.ts";
@@ -8,7 +9,7 @@ export * from "./client-responses.ts";
 
 export * from "./debate.ts";
 
-export const PROTOCOL_VERSION = "0.37.0";
+export const PROTOCOL_VERSION = "0.38.0";
 export * from "./session-settings.ts";
 export * from "./persona-config.ts";
 export * from "./terminal.ts";
