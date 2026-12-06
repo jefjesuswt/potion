@@ -63,12 +63,16 @@ export function hasIndependentPass(card: Card): RuleResult {
 /**
  * "→ review" en un proyecto con harness (0024): la última pasada de gates tiene que estar en verde y
  * ser del estado actual de la carpeta. Sin huella (sin git) no se puede saber si cambió: no vale.
+ * Excepción (0321b293): un humano que lleva a "verified" no exige la huella al día —al fusionar el PR
+ * HEAD avanza y la huella vieja bloquearía para siempre—. Basta con que los gates pasaran alguna vez.
+ * Para las sesiones no cambia nada: un PASS de agente sobre código cambiado se queda en review.
  */
-export function gatesPassed(card: Card, fingerprint: string | undefined): RuleResult {
+export function gatesPassed(card: Card, fingerprint: string | undefined, actor?: Actor, to?: CardStatus): RuleResult {
   const run = card.gateRun;
   // Una pasada de fin de turno solo corre los gates rápidos: no basta para review.
   if (!run || run.status !== "passed" || run.stage === "turn") return fail("needs_gates", "The project's gates (.potion/harness.json) have to pass before review.");
   if (run.only) return fail("needs_gates", `Only "${run.only}" was re-run. All the gates have to pass before review.`);
+  if (actor?.kind === "human" && to === "verified") return OK;
   if (!fingerprint || run.fingerprint !== fingerprint) return fail("needs_gates", "The code changed after the gates passed. They have to run again.");
   return OK;
 }

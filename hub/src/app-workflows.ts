@@ -63,7 +63,7 @@ export function createBoardStack(d: BoardStackDeps) {
     personas: { exists: (id) => d.personas.get(id) !== null },
     evidenceRoots: [d.home],
     bus: d.bus,
-    gates: { check: (card) => gates.check(card) },
+    gates: { check: (card, actor, to) => gates.check(card, actor, to) },
   });
   /** Encola un mensaje para el worker de una tarjeta (gate que falla, FAIL del revisor). */
   const tellOwner = (sessionId: string, text: string) => {

@@ -26,7 +26,7 @@ export type BoardServiceDeps = {
   evidenceRoots: string[];
   bus: HubBus;
   /** Gates del harness para "→ review" (0024). Sin esto, no se exigen. */
-  gates?: { check(card: Card): RuleResult };
+  gates?: { check(card: Card, actor?: Actor, to?: CardStatus): RuleResult };
   newId?: () => string;
   now?: () => number;
 };
@@ -79,7 +79,7 @@ export class BoardService {
   move(cardId: string, to: CardStatus, actor: Actor, reason?: string): Card {
     const card = this.require(cardId);
     const gates = this.d.gates;
-    const rule = canMove(card, to, actor, reason, gates && (() => gates.check(card)));
+    const rule = canMove(card, to, actor, reason, gates && (() => gates.check(card, actor, to)));
     if (!rule.ok) throw new BoardError(rule.code, rule.reason);
     return this.commit(withStatus(card, to, reason));
   }
@@ -164,11 +164,12 @@ export class BoardService {
     const withVerdict = { ...card, verdicts: [...card.verdicts, verdict] };
     let next = statusAfterVerdict(withVerdict);
     const gates = this.d.gates;
-    // Un PASS sobre código que cambió después de los gates no verifica nada: se queda en review.
+    // Un PASS de sesión sobre código que cambió después de los gates no verifica nada: se queda en review.
+    // Un PASS humano no exige la huella al día (0321b293): basta con que los gates pasaran alguna vez.
     // Sin harness, solo el PASS de una persona verifica (gateWaived).
     let held: string | undefined;
     if (next === "verified" && gates) {
-      const g = gates.check(withVerdict);
+      const g = gates.check(withVerdict, by, "verified");
       if (!g.ok && !gateWaived(g, "verified", by)) [next, held] = [null, g.reason];
     }
     if (input.verdict === "PASS" && card.status === "review" && !next && !held) {

@@ -1,4 +1,4 @@
-import type { Actor, Card, GateRun, GateStage, GateStep } from "../protocol/index.ts";
+import type { Actor, Card, CardStatus, GateRun, GateStage, GateStep } from "../protocol/index.ts";
 import type { BoardService } from "../board/board-service.ts";
 import { BoardError } from "../board/board-service.ts";
 import { canMove, gatesPassed, type RuleResult } from "../board/card-rules.ts";
@@ -46,10 +46,10 @@ export class GateService {
   }
 
   /** La regla de "→ review" y "→ verified" para BoardService. Sin harness, `needs_human` (ver gateWaived). */
-  check(card: Card): RuleResult {
+  check(card: Card, actor?: Actor, to?: CardStatus): RuleResult {
     const dir = this.d.workDir(card);
     if (!this.harnessFor(card)) return { ok: false, code: "needs_human", reason: NO_HARNESS };
-    return gatesPassed(card, this.d.fingerprint(dir));
+    return gatesPassed(card, this.d.fingerprint(dir), actor, to);
   }
 
   /**
@@ -59,7 +59,7 @@ export class GateService {
   requestReview(cardId: string, actor: Actor): { card: Card; done: Promise<void> } {
     const card = this.d.board.get(cardId);
     const harness = this.harnessFor(card);
-    if (!harness || this.check(card).ok) return { card: this.d.board.move(cardId, "review", actor), done: Promise.resolve() };
+    if (!harness || this.check(card, actor, "review").ok) return { card: this.d.board.move(cardId, "review", actor), done: Promise.resolve() };
     const flow = canMove(card, "review", actor); // primero, que el salto sea válido (p. ej. no desde backlog)
     if (!flow.ok) throw new BoardError(flow.code, flow.reason);
     if (this.running.has(cardId)) return { card, done: Promise.resolve() };

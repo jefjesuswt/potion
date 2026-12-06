@@ -75,6 +75,7 @@ Todos los cambios que notan los usuarios de Potion. Formato [Keep a Changelog](h
 - **SearXNG desde Android.** Ajustes → Hub muestra su estado y permite arrancarlo, pararlo y reiniciarlo, como en el escritorio.
 
 ### Fixed
+- Hub: el PASS humano (o tu move a «verified») ya no exige la huella al día: basta con que los gates pasaran alguna vez. Al fusionar el PR la tarjeta se quedaba en review sin poder cerrarla desde la app. Los PASS de agentes siguen exigiendo el código sin cambios.
 - **«Jump to latest» ya no se queda a medias mientras el agente escribe.** Al pulsarlo con una respuesta en curso, la lista llega al final y sigue lo nuevo, en vez de quedarse en mitad del chat.
 - Gates: cambiar el contenido de un archivo nuevo (sin seguimiento en git) después de pasar los gates ahora los invalida y hay que repetirlos; antes pasaba por «sin cambios».
 - Hub: el material de revisión ya incluye lo que el worker dejó en commits (diff contra la merge-base de la rama), no solo lo que quedó sin confirmar. Las evidencias `.diff` y `.patch` se leen como texto.
