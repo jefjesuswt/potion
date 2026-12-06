@@ -30,9 +30,10 @@ import dev.potion.ui.settings.SettingsPane
 import dev.potion.ui.settings.SettingsSection
 import dev.potion.ui.settings.SettingsSectionContent
 import dev.potion.ui.settings.NodesAccess
+import dev.potion.ui.settings.LocalNotificationsAccess
+import dev.potion.ui.settings.mobileSettingsItems
 import dev.potion.ui.settings.SearchServiceAccess
 import dev.potion.ui.settings.UpdateAccess
-import dev.potion.ui.settings.mobileSettingsItems
 import dev.potion.ui.settings.rememberKnowledgeSectionState
 
 /** La pantalla de cada sección del pie del sidebar. */
@@ -124,12 +125,14 @@ internal fun NavScreen(
                 update = UpdateAccess(graph.deploy::status, graph.deploy::check, { graph.deploy.start() }),
                 nodes = NodesAccess(nodes, graph.nodes::createPairing, graph.nodes::remove),
             )
+            val notifications = LocalNotificationsAccess.current
             if (wide) {
                 SettingsPane(start) { section ->
                     SettingsSectionContent(
                         section, personas, models, hub, knowledge, theme, graph::setTheme, onEditPersona, onNewPersona,
                         reduceMotion = reduceMotion, onSetReduceMotion = graph::setReduceMotion,
                         playful = playful, onSetPlayful = graph::setPlayfulMode,
+                        notifications = notifications, onPairNotifications = { showPair = true },
                     )
                 }
             } else {
@@ -139,6 +142,7 @@ internal fun NavScreen(
                         personas, models, hub, knowledge, knowledgeState, theme, graph::setTheme,
                         reduceMotion = reduceMotion, onSetReduceMotion = graph::setReduceMotion,
                         playful = playful, onSetPlayful = graph::setPlayfulMode,
+                        notifications = notifications, onPairNotifications = { showPair = true },
                     )
                 }
             }
