@@ -1,14 +1,20 @@
 package dev.potion.desktop
 
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.runComposeUiTest
 import dev.potion.shared.protocol.Actor
 import dev.potion.shared.protocol.Card
 import dev.potion.shared.protocol.CardStatus
+import dev.potion.shared.protocol.Evidence
+import dev.potion.shared.protocol.EvidenceKind
 import dev.potion.shared.protocol.GateRun
 import dev.potion.shared.protocol.GateStatus
 import dev.potion.shared.protocol.GateStep
@@ -20,9 +26,14 @@ import dev.potion.shared.protocol.VerdictValue
 import dev.potion.ui.board.BoardLive
 import dev.potion.ui.board.BoardQuery
 import dev.potion.ui.board.BoardScreen
+import dev.potion.ui.board.CardDetail
+import dev.potion.ui.board.MoveRejection
 import dev.potion.ui.board.PipeNode
 import dev.potion.ui.board.RetryLevel
 import dev.potion.ui.board.StepState
+import dev.potion.ui.board.canMarkDone
+import dev.potion.ui.board.cardNeedsYou
+import dev.potion.ui.board.NeedsYouReason
 import dev.potion.ui.board.pipelineSteps
 import dev.potion.ui.board.retries
 import dev.potion.ui.board.retryLevel
@@ -83,5 +94,68 @@ class PipelineTest {
         assertEquals("s1", openedSession)
         onNodeWithContentDescription("Gates: failed", useUnmergedTree = true).performClick()
         assertEquals("c1", openedCard)
+    }
+
+    /** 6b26367e: review con PASS de otra sesión con evidencia pide tu «Mark done». */
+    @Test fun reviewConPassDeAgentePideConfirmarYMuestraMarkDone() {
+        val other = Actor.Session("s-rev", "rex")
+        val ev = Evidence("e1", "/p/gates.log", EvidenceKind.Log, other, 1)
+        val pass = Verdict("v1", VerdictValue.PASS, "pasa", listOf("e1"), other, 2)
+        val review = card.copy(status = CardStatus.Review, ownerSessionId = "s-owner", evidence = listOf(ev), verdicts = listOf(pass), gateFailures = 0, gateRun = null)
+        assertEquals(NeedsYouReason.ConfirmDone, cardNeedsYou(review))
+        assertEquals(true, canMarkDone(review))
+        // Sin PASS no hay done directo; el PASS del owner tampoco te necesita.
+        assertEquals(null, cardNeedsYou(card.copy(status = CardStatus.Review, verdicts = emptyList())))
+        assertEquals(false, canMarkDone(card.copy(status = CardStatus.Review, verdicts = emptyList())))
+        val ownerPass = review.copy(verdicts = listOf(pass.copy(by = Actor.Session("s-owner", "kai"))))
+        assertEquals(null, cardNeedsYou(ownerPass))
+        assertEquals(false, canMarkDone(ownerPass))
+        // FAIL como último veredicto: sin botón; PASS sin evidencia: sin botón (el hub lo rechazaría).
+        val failLast = review.copy(verdicts = listOf(pass, Verdict("v2", VerdictValue.FAIL, "roto", emptyList(), other, 3)))
+        assertEquals(false, canMarkDone(failLast))
+        assertEquals(null, cardNeedsYou(failLast))
+        assertEquals(false, canMarkDone(review.copy(verdicts = listOf(pass.copy(evidenceIds = emptyList())))))
+    }
+
+    @Test fun elDetalleEnReviewConPassMuestraMarkDoneConTag() = runComposeUiTest {        var movedTo: CardStatus? = null
+        val other = Actor.Session("s-rev", "rex")
+        val ev = Evidence("e1", "/p/gates.log", EvidenceKind.Log, other, 1)
+        val review = card.copy(status = CardStatus.Review, ownerSessionId = "s-owner", evidence = listOf(ev), gateFailures = 0, gateRun = null, verdicts = listOf(Verdict("v1", VerdictValue.PASS, "pasa", listOf("e1"), other, 2)))
+        setContent {
+            PotionTheme(dark = true) {
+                CardDetail(review, emptyList(), onClose = {}, onMove = { movedTo = it }, onComment = { _, _ -> }, onOpenEvidence = {}, onReview = {}, searchFiles = { emptyList() })
+            }
+        }
+        onNodeWithTag("mark_done_btn", useUnmergedTree = true).assertIsDisplayed()
+        onNodeWithTag("mark_done_btn", useUnmergedTree = true).performClick()
+        assertEquals(CardStatus.Done, movedTo)
+    }
+
+    /** 6b26367e (punto 2 de Gum): con PASS del owner o sin evidencia no hay botón. */
+    @Test fun elDetalleEnReviewConPassDelOwnerNoMuestraMarkDone() = runComposeUiTest {
+        val other = Actor.Session("s-rev", "rex")
+        val ev = Evidence("e1", "/p/gates.log", EvidenceKind.Log, other, 1)
+        val ownerPass = Verdict("v1", VerdictValue.PASS, "pasa", listOf("e1"), Actor.Session("s-owner", "kai"), 2)
+        val review = card.copy(status = CardStatus.Review, ownerSessionId = "s-owner", evidence = listOf(ev), gateFailures = 0, gateRun = null, verdicts = listOf(ownerPass))
+        setContent {
+            PotionTheme(dark = true) {
+                CardDetail(review, emptyList(), onClose = {}, onMove = {}, onComment = { _, _ -> }, onOpenEvidence = {}, onReview = {}, searchFiles = { emptyList() })
+            }
+        }
+        onAllNodesWithTag("mark_done_btn", useUnmergedTree = true).assertCountEquals(0)
+    }
+
+    /** Estado 15: el rechazo del hub enseña su motivo en el tablero. */
+    @Test fun elRechazoDelHubMuestraSuMotivo() = runComposeUiTest {
+        setContent {
+            PotionTheme(dark = true) {
+                BoardScreen(
+                    listOf(card), emptyList(), BoardQuery(), {}, MoveRejection("Login", CardStatus.Done, "needs_pass", "Needs a PASS verdict"), {}, null, {}, {}, { _, _ -> }, null, wide = false,
+                    live = BoardLive(emptyList()),
+                )
+            }
+        }
+        onNodeWithText("Needs a PASS verdict", substring = true).assertIsDisplayed()
+        onNodeWithText("needs_pass", substring = true).assertIsDisplayed()
     }
 }
