@@ -81,6 +81,19 @@ export class BoardService {
     const gates = this.d.gates;
     const rule = canMove(card, to, actor, reason, gates && (() => gates.check(card, actor, to)));
     if (!rule.ok) throw new BoardError(rule.code, rule.reason);
+    // review → done directo: el clic del humano es la verificación; queda como PASS suyo.
+    if (to === "done" && card.status === "review" && actor.kind === "human") {
+      const last = card.verdicts.at(-1);
+      const confirmed = {
+        id: this.newId(),
+        verdict: "PASS" as const,
+        reason: "Confirmed done",
+        evidenceIds: last?.evidenceIds ?? [],
+        by: actor,
+        createdAt: this.now(),
+      };
+      return this.commit(withStatus({ ...card, verdicts: [...card.verdicts, confirmed] }, to, reason));
+    }
     return this.commit(withStatus(card, to, reason));
   }
 
