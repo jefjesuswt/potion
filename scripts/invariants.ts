@@ -187,6 +187,26 @@ export const IMPORT_RULES: ImportRule[] = [
   },
 ];
 
+/** La fila «Agent tasks» enseña el mismo icono en los dos clientes (Layers): si diverge, la tarjeta 92fcd81a vuelve. */
+export function checkEntryIcons(files: SourceFile[]): Problem[] {
+  const byPath = new Map(files.map((f) => [f.path, f.content]));
+  const kt = byPath.get("app/ui/src/commonMain/kotlin/dev/potion/ui/sessions/AgentTasksScreen.kt");
+  const rs = byPath.get("gpui/src/ui/sidebar_tasks.rs");
+  if (!kt || !rs) return [];
+  const norm = (s: string) => s.toLowerCase();
+  const ktIcon = /fun AgentTasksRow[\s\S]*?PotionIcons\.(\w+)/.exec(kt)?.[1];
+  const rsIcon = /fn agent_tasks_row[\s\S]*?icon\("(\w+)"/.exec(rs)?.[1];
+  if (!ktIcon || !rsIcon) {
+    return [{ rule: "entry-icons", message: "No encuentro el icono de «Agent tasks» en AgentTasksScreen.kt o sidebar_tasks.rs. Búscalo a mano y fija la paridad." }];
+  }
+  return norm(ktIcon) === norm(rsIcon)
+    ? []
+    : [{
+      rule: "entry-icons",
+      message: `«Agent tasks» usa PotionIcons.${ktIcon} en Android y "${rsIcon}" en GPUI. Igualadlos (componentes.md) y cambiad el otro cliente.`,
+    }];
+}
+
 function stripComments(content: string, includeSingleQuotes: boolean): string {
   const re = includeSingleQuotes
     ? /("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`)|\/\*[\s\S]*?\*\/|\/\/.*/g
@@ -273,6 +293,7 @@ function main(): number {
     ...checkFileSizes(sizes),
     ...IMPORT_RULES.flatMap((rule) => checkImports(sources, rule)),
     ...checkAndroidManifest(readFileSync(join(android, "AndroidManifest.xml"), "utf8"), existsSync(netConfig) ? readFileSync(netConfig, "utf8") : null),
+    ...checkEntryIcons(sources),
     ...checkFeatureMap(changes, process.env.POTION_CARD_FEATURE || undefined),
     ...checkFeatureMapDocs(featureDocs),
     ...checkVersionSync(readVersion("."), (path) => readFileSync(path, "utf8")),

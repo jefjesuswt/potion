@@ -48,6 +48,15 @@ Cada cliente tiene un test que lee el código fuente y falla si reaparecen los p
 | Ajustes de sesión | `runtimeLabel`, `modelLabel`, `effortLabel`, `modeLabel`, `contextFraction` (`components/SessionSettingsLabels.kt`) | nombre visible del runtime, modelo, esfuerzo y modo, y fracción de la ventana de contexto |
 | Opciones de modelo | `ModelMenuOptions` (`components/ModelMenu.kt`) | una `MenuOption` por modelo dentro de un `ComposerMenu`, marcada la elegida; el pie del compositor y el editor de personas ponen su propio disparador |
 
+## Iconos de entradas compartidas
+La misma entrada enseña el mismo icono en los dos clientes (92fcd81a: «Agent tasks» era Layers en Android y queue en GPUI).
+
+| Entrada | Icono | Compose | GPUI |
+|---|---|---|---|
+| Agent tasks (tareas de agentes) | Layers | `PotionIcons.Layers` en `AgentTasksRow` (`sessions/AgentTasksScreen.kt`) | `icon("layers", …)` en `agent_tasks_row` (`ui/sidebar_tasks.rs`) |
+
+Lo hace cumplir `checkEntryIcons` en `scripts/invariants.ts` (falla diciendo qué cliente cambiar).
+
 ## Tipografía (GPUI)
 - **Un solo tamaño de texto** en toda la app: `theme::TEXT_SIZE` (13 px), fijado una vez en la vista raíz.
 - La jerarquía (títulos, nombres) va con color y `FontWeight::MEDIUM`. Nunca con tamaño, ni con SemiBold o Bold, que se veían mal con Google Sans a escala 1,2.

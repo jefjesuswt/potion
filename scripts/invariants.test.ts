@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import {
   checkAndroidManifest,
+  checkEntryIcons,
   checkFeatureMap,
   checkFeatureMapDocs,
   checkFileSizes,
@@ -192,5 +193,23 @@ describe("invariantes del repo (capa 3)", () => {
     expect(p1!.message).toContain("crate::ui::theme::Color");
     expect(p1!.message).toContain("Move UI/state logic");
     expect(p2!.message).toContain("crate::state::AppState");
+  });
+
+  test("«Agent tasks» enseña el mismo icono en Android y GPUI", () => {
+    const kt = {
+      path: "app/ui/src/commonMain/kotlin/dev/potion/ui/sessions/AgentTasksScreen.kt",
+      content: "fun AgentTasksRow(tasks: List<SessionSummary>) {\n leading = { Icon(PotionIcons.Layers, null) }\n}",
+    };
+    const rs = {
+      path: "gpui/src/ui/sidebar_tasks.rs",
+      content: 'pub fn agent_tasks_row() {\n .child(icon("layers", 18.0, c.muted))\n}',
+    };
+    expect(checkEntryIcons([kt, rs])).toEqual([]);
+    const rsQueue = { ...rs, content: rs.content.replace('"layers"', '"queue"') };
+    const [p] = checkEntryIcons([kt, rsQueue]);
+    expect(p!.rule).toBe("entry-icons");
+    expect(p!.message).toContain("PotionIcons.Layers");
+    expect(p!.message).toContain('"queue"');
+    expect(checkEntryIcons([kt])).toEqual([]);
   });
 });

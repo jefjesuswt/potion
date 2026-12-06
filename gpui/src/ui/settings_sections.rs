@@ -11,6 +11,7 @@ use crate::ui::kit::{page_section, pill, pill_button, segment, setting_row, soon
 use crate::ui::mascot::persona_mascot;
 use crate::ui::playful::{mode as playful_mode, PlayfulMode};
 use gpui_kit::base::TestSupportExt;
+use gpui_kit::component::label::Label;
 use gpui_kit::InteractiveElement;
 use crate::ui::settings::SettingsHost;
 use crate::ui::settings_knowledge::render_knowledge_section;
@@ -147,9 +148,8 @@ pub fn render_section<V: SettingsHost>(host: &V, state: &SettingsPage, section: 
             ], c).into_any_element(),
         ],
         SettingsSection::Notifications => vec![page_section("Push", None, vec![
-            setting_row(tr("Push with ntfy"), detail("Approve or deny permissions from the notification"), Some(soon_tag(c).into_any_element()), c),
-            setting_row(tr("When a card needs your verdict"), None, Some(soon_tag(c).into_any_element()), c),
-            setting_row(tr("When the quota passes 70 %"), None, Some(soon_tag(c).into_any_element()), c),
+            // El detalle va en un Label para que los tests lo vean como texto (detail() no pinta snapshot).
+            div().id("notifications_desktop").child(setting_row(tr("Desktop"), None, None, c)).child(div().pl(px(16.0)).child(Label::new(tr("Desktop notifications are not available yet.")))).into_any_element(),
         ], c).into_any_element()],
         SettingsSection::Hub => vec![
             local_services_section(state, cx).into_any_element(),

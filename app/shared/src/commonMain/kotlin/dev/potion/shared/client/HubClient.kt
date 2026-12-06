@@ -45,6 +45,8 @@ class HubClient(
     private val scope: CoroutineScope,
     private val backoff: Backoff = Backoff(),
     private val callTimeoutMs: Long = 30_000,
+    /** Plataforma que se declara en el `hello` (0051 §2, 0052 §1): "android" o "desktop". */
+    private val client: String? = null,
 ) : HubApi {
     private val _connection = MutableStateFlow<ConnectionState>(ConnectionState.NotPaired)
     override val connection: StateFlow<ConnectionState> = _connection.asStateFlow()
@@ -84,6 +86,9 @@ class HubClient(
         val conn = live ?: return
         scope.launch { runCatching { send(conn, Requests.ClientPresence, Presence(value)) } }
     }
+
+    /** Si la app está en primer plano, el aviso que llegue se descarta (no hay notificación atrasada). */
+    fun isForeground(): Boolean = foreground
 
     private suspend fun keepConnected(ep: HubEndpoint) {
         var attempt = 0
@@ -134,7 +139,7 @@ class HubClient(
                         withContext(NonCancellable) { pending.failAll("Se cortó la conexión con el hub.") }
                     }
                 }
-                send(conn, Requests.Hello, Hello(ep.token, seqStore.load()))
+                send(conn, Requests.Hello, Hello(ep.token, seqStore.load(), client))
                 live = conn
                 onAuthenticated()
                 _connection.value = ConnectionState.Connected(welcome?.hubVersion ?: "?", welcome?.potionVersion, welcome?.capabilities?.toSet() ?: emptySet())

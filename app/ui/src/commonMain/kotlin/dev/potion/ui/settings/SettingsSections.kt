@@ -60,6 +60,8 @@ fun SettingsSectionContent(
     onSetReduceMotion: (Boolean) -> Unit = {},
     playful: PlayfulMode = PlayfulMode.Subtle,
     onSetPlayful: (PlayfulMode) -> Unit = {},
+    notifications: NotificationsAccess? = null,
+    onPairNotifications: () -> Unit = {},
 ) {
     when (section) {
         SettingsSection.General -> GeneralSection(theme, onSetTheme, reduceMotion, onSetReduceMotion, playful, onSetPlayful)
@@ -69,7 +71,7 @@ fun SettingsSectionContent(
         SettingsSection.Sessions -> SessionsSection()
         SettingsSection.Skills -> SkillsSection()
         SettingsSection.Evals -> EvalsSection()
-        SettingsSection.Notifications -> NotificationsSection()
+        SettingsSection.Notifications -> NotificationsSection(notifications, onPairNotifications)
         SettingsSection.Hub -> HubSection(hub)
     }
 }
@@ -87,6 +89,8 @@ fun LazyListScope.mobileSettingsItems(
     onSetReduceMotion: (Boolean) -> Unit = {},
     playful: PlayfulMode = PlayfulMode.Subtle,
     onSetPlayful: (PlayfulMode) -> Unit = {},
+    notifications: NotificationsAccess? = null,
+    onPairNotifications: () -> Unit = {},
 ) {
     mobileSettingsSections.forEach { section ->
         if (section == SettingsSection.Knowledge) {
@@ -98,6 +102,7 @@ fun LazyListScope.mobileSettingsItems(
                         section, personas, models, hub, knowledge, theme, onSetTheme,
                         reduceMotion = reduceMotion, onSetReduceMotion = onSetReduceMotion,
                         playful = playful, onSetPlayful = onSetPlayful,
+                        notifications = notifications, onPairNotifications = onPairNotifications,
                     )
                 }
             }
@@ -187,16 +192,6 @@ private fun SessionsSection() {
         SettingRow("Max turns per session", "Worker 60 · Verifier 25 · Coordinator 40. Stops loops before they eat quota.") { SettingSelect("By role") }
         SettingRow("Pause the queue at", "Share of the 5-hour window; asks you before starting more") { SettingSelect("70 %") }
         SettingRow("Free memory needed to start", "Shared across all runtimes; checked before each session") { SettingSelect("2 GB") }
-    }
-}
-
-@Composable
-private fun NotificationsSection() {
-    ReadOnlyNote("~/.potion/config.yaml (push)")
-    PageSection("Push") {
-        SettingRow("Push with ntfy", "Approve or deny permissions from the notification") { SettingSwitch(false) }
-        SettingRow("When a card needs your verdict") { SettingSwitch(false) }
-        SettingRow("When the quota passes 70 %") { SettingSwitch(false) }
     }
 }
 
