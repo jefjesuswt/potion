@@ -44,7 +44,7 @@ Causa de los bugs `b4de3052` y `45060ae2`, así que va normado:
 
 ### 4. Dependencias explícitas entre tarjetas
 
-- `Card` gana `after: string[]` (ids de tarjeta, por defecto `[]`). Validación al crear/editar: sin auto-referencia y sin ciclos (el cierre que pasara por la propia tarjeta se rechaza con `invalid`).
+- `Card` gana `after: string[]` (ids de tarjeta, por defecto `[]`). Validación al crear/editar: sin auto-referencia y sin ciclos (el cierre que pasara por la propia tarjeta se rechaza con `invalid`, `card_after_cycle`, texto en el feature map, estado 13).
 - Visible en el tablero: chip `card_blocked_by` con «Espera a <título>» por cada dependencia sin cumplir, y la tira de pipeline deja Build en `Waiting` (decisión 0043: tres puntitos que laten).
 - Regla: una tarjeta con dependencias sin cumplir no sale de `ready` hacia `in_progress` (nuevo código `needs_deps`: «Waiting on <id>…»). El movimiento manual del humano la puede forzar solo llevándola de vuelta a `backlog` y quitando la dependencia; no hay bypass silencioso.
 
