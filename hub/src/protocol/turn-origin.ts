@@ -36,3 +36,17 @@ export function withContextLine(text: string, origin: TurnOrigin | undefined, so
   const line = contextLine(origin, source);
   return line ? `${line}\n${text}` : text;
 }
+
+/**
+ * Quién escribió el mensaje, si no fuiste tú (docs/features/mensajes-del-sistema.md).
+ * - `agent`: otra sesión (el coordinador a su worker, un agente a otro).
+ * - `potion`: un aviso automático del hub; `topic` dice de qué.
+ * Sin `from`, el mensaje es tuyo.
+ */
+export const PotionTopic = z.enum(["child_turn", "gate", "verdict", "answers", "review", "arena", "debate", "routine"]);
+export type PotionTopic = z.infer<typeof PotionTopic>;
+export const MessageFrom = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("agent"), sessionId: z.string(), personaId: z.string() }),
+  z.object({ kind: z.literal("potion"), topic: PotionTopic }),
+]);
+export type MessageFrom = z.infer<typeof MessageFrom>;

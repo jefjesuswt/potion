@@ -18,12 +18,27 @@ pub enum TurnOutcome {
     Interrupted,
 }
 
+/// `user_message.from` (`MessageFrom` en hub/src/protocol/turn-origin.ts). `topic` va como texto y
+/// un `kind` desconocido cae en `Unknown`: un hub más nuevo no rompe el evento entero.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum MessageFrom {
+    #[serde(rename_all = "camelCase")]
+    Agent { session_id: String, persona_id: String },
+    Potion { topic: String },
+    #[serde(other)]
+    Unknown,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum SessionEvent {
     UserMessage {
         text: String,
         mode: UserMessageMode,
+        /// Quién lo escribió si no fuiste tú (docs/features/mensajes-del-sistema.md); `None` = tuyo.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        from: Option<MessageFrom>,
     },
     #[serde(rename_all = "camelCase")]
     TextDelta {

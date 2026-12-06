@@ -32,6 +32,12 @@ describe("quién abrió la sesión (startedBy)", () => {
     expect(review.startedBy).toBe("review");
     const list = (await client.request("sessions.list", {})) as SessionSummary[];
     expect(Object.fromEntries(list.map((s) => [s.id, s.startedBy]))).toEqual({ [mine.id]: "you", [review.id]: "review" });
+    // El encargo de la revisión es un mensaje de Potion; lo que escribes tú no lleva `from`.
+    await client.request("session.send", { sessionId: mine.id, text: "hola", mode: "steer" });
+    type Msg = { event: { kind: string; from?: unknown } };
+    const firstFrom = async (id: string) => ((await client.request("session.history", { sessionId: id })) as Msg[]).find((e) => e.event.kind === "user_message")?.event;
+    expect((await firstFrom(review.id))?.from).toEqual({ kind: "potion", topic: "review" });
+    expect(await firstFrom(mine.id)).not.toHaveProperty("from");
   });
 
   test("la migración lo deduce en las sesiones antiguas: padre, título y rutinas", () => {

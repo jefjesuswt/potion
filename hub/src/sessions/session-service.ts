@@ -1,6 +1,6 @@
 import { environmentOf } from "../workspace/environment.ts";
 import { basename } from "node:path";
-import type { Actor, SessionSettings, SessionStarter, SessionSummary, TurnOrigin, TurnSource } from "../protocol/index.ts";
+import type { Actor, MessageFrom, PotionTopic, SessionSettings, SessionStarter, SessionSummary, TurnOrigin, TurnSource } from "../protocol/index.ts";
 import type { PersonaRepository } from "../personas/persona-repository.ts";
 import type { Persona } from "../personas/persona.ts";
 import type { PermissionBroker } from "../permissions/permission-broker.ts";
@@ -20,7 +20,7 @@ import type { SessionScheduler } from "./session-scheduler.ts";
 import type { SessionStatus } from "./session-status.ts";
 import { settingsFor, titleFrom, type LaunchSpecBuilder, type ResumeOptions } from "./launch-spec.ts";
 import { claimStartAttachments, peekStartAttachments, resolveSendAttachments } from "./session-attachments.ts";
-import { metas, userMessage } from "./session-user-message.ts";
+import { fromActor, fromStarter, metas, userMessage } from "./session-user-message.ts";
 import type { AttachmentStore, StoredAttachment } from "../attachments/attachment-store.ts";
 import { withContextLine } from "../protocol/turn-origin.ts";
 
@@ -113,10 +113,11 @@ export class SessionService {
     this.d.sessions.insert(record, !input.title?.trim());
     // Los adjuntos se mueven al cwd real antes de lanzar el runtime (o de encolar).
     const claimed = claimStartAttachments(this.d, record.id, projectDir, input.draftId, input.attachments);
-    if (admission.ok) this.begin(record, persona, input.text, resume, false, origin, input.source, claimed);
+    const from = fromStarter(record.startedBy, actor);
+    if (admission.ok) this.begin(record, persona, input.text, resume, false, origin, input.source, claimed, from);
     else {
       // Tu mensaje se ve ya en el chat aunque la sesión espere hueco; al arrancar se entrega sin volver a registrarlo.
-      if (input.text) this.d.recorder.record(record.id, userMessage(input.text, "queue", origin, input.source, metas(claimed)));
+      if (input.text) this.d.recorder.record(record.id, userMessage(input.text, "queue", origin, input.source, metas(claimed), from));
       this.d.scheduler.enqueue({ sessionId: record.id, runtime: persona.runtime, text: input.text, ...resume, origin, source: input.source, ...(claimed?.length ? { attachments: claimed } : {}) }, record.title, admission.reason);
     }
     return toSummary(this.access.record(record.id));
@@ -146,13 +147,22 @@ export class SessionService {
 
   /** Si la sesión no está viva (p. ej. tras reiniciar el hub), se reanuda con el runtime. */
   send(sessionId: string, text: string, mode: "steer" | "queue", actor: Actor = HUMAN, origin?: TurnOrigin, source?: TurnSource, attachmentIds?: string[]): void {
+    this.deliver(sessionId, text, mode, actor, fromActor(actor), origin, source, attachmentIds);
+  }
+
+  /** Un aviso automático de Potion (gate, veredicto, un hijo que acabó…): se encola y se marca como suyo. */
+  notify(sessionId: string, text: string, topic: PotionTopic): void {
+    this.deliver(sessionId, text, "queue", HUMAN, { kind: "potion", topic });
+  }
+
+  private deliver(sessionId: string, text: string, mode: "steer" | "queue", actor: Actor, from: MessageFrom | undefined, origin?: TurnOrigin, source?: TurnSource, attachmentIds?: string[]): void {
     const record = this.access.controllable(sessionId, actor);
     if (record.state === "queued") {
       throw new SessionError("not_live", "The session is queued; it starts when there's a free slot.");
     }
     const files = resolveSendAttachments(this.d.attachments, sessionId, attachmentIds);
     const session = this.liveOrResume(sessionId);
-    this.d.recorder.record(sessionId, userMessage(text, mode, origin, source, metas(files)));
+    this.d.recorder.record(sessionId, userMessage(text, mode, origin, source, metas(files), from));
     session.agent.send(withContextLine(text, origin, source), mode, files);
     this.d.status.signal(sessionId, "message_sent");
   }
@@ -170,7 +180,7 @@ export class SessionService {
       await turnClosed;
     }
     if (text) {
-      this.d.recorder.record(sessionId, userMessage(text, "interrupt", origin, source));
+      this.d.recorder.record(sessionId, userMessage(text, "interrupt", origin, source, undefined, fromActor(actor)));
       // Al cerrarse el turno pudo pausarse para dejar sitio a la cola: entonces se reanuda.
       this.liveOrResume(sessionId).agent.send(withContextLine(text, origin, source), "steer");
       this.d.status.signal(sessionId, "message_sent");
@@ -204,10 +214,10 @@ export class SessionService {
 
   // ---- internos ----
 
-  private begin(record: SessionRecord, persona: Persona, text?: string, resume?: ResumeOptions, alreadyRecorded = false, origin?: TurnOrigin, source?: TurnSource, attachments?: StoredAttachment[]): void {
+  private begin(record: SessionRecord, persona: Persona, text?: string, resume?: ResumeOptions, alreadyRecorded = false, origin?: TurnOrigin, source?: TurnSource, attachments?: StoredAttachment[], from?: MessageFrom): void {
     const session = this.launch(record, persona, resume);
     if (!text) return this.d.status.signal(record.id, "ready");
-    if (!alreadyRecorded) return this.send(record.id, text, "steer", HUMAN, origin, source, attachments?.map((a) => a.id));
+    if (!alreadyRecorded) return this.deliver(record.id, text, "steer", HUMAN, from, origin, source, attachments?.map((a) => a.id));
     if (attachments?.length) session.agent.send(withContextLine(text, origin, source), "steer", attachments);
     else session.agent.send(withContextLine(text, origin, source), "steer");
     this.d.status.signal(record.id, "message_sent");

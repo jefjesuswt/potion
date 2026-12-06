@@ -30,6 +30,8 @@ pub trait ChatFeedHost: crate::ui::permissions::PermissionReplyHost {
     fn is_tool_expanded(&self, tool_use_id: &str) -> bool;
     fn on_toggle_tool(&mut self, tool_use_id: String, cx: &mut Context<Self>);
     fn on_interrupt_with_text(&mut self, text: String, cx: &mut Context<Self>);
+    /// Para poner nombre y mascota a los mensajes de otros agentes.
+    fn personas(&self) -> &[PersonaSummary] { &[] }
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -123,6 +125,7 @@ fn render_item<V: ChatFeedHost>(
 ) -> gpui_kit::AnyElement {
     let c = theme_colors(dark);
     match item {
+        TranscriptItem::User { from: Some(from), key, text, .. } => super::system_messages::render_from(host, idx, key, from, text, dark, cx),
         TranscriptItem::User { text, mode, .. } => {
             let bubble = user_bubble(Label::new(text.clone()).text_color(c.on_bubble_me), 620.0, c);
             // A queued message stops being "Queued" once a turn has ended after it: the hub has delivered it.
@@ -146,8 +149,10 @@ fn render_item<V: ChatFeedHost>(
         }
         TranscriptItem::Agent { message_id, text, streaming, .. } => {
             let md_id = format!("md_{message_id}_{idx}");
-            agent_bubble(markdown(md_id, text.clone()), false, c)
+            let (text, verdict) = super::system_messages::agent_text(text, *streaming);
+            agent_bubble(div().children((!text.is_empty()).then(|| markdown(md_id, text))), false, c)
                 .children(streaming.then(|| div().text_color(c.muted).child(tr("Writing…"))))
+                .children(verdict.map(|v| super::system_messages::render_verdict_card(idx, &v, c)))
                 .into_any_element()
         }
         TranscriptItem::Tool { tool_use_id, name, summary, result, is_error, output, .. } => {

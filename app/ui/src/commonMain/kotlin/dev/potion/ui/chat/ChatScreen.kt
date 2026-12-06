@@ -66,6 +66,8 @@ fun ChatScreen(
     wide: Boolean = true,
     activity: SessionActivity? = null,
     nodes: List<NodeSummary> = emptyList(),
+    /** Todas las personas: para el nombre de otro agente que escribe en esta sesión. */
+    personas: List<PersonaSummary> = emptyList(),
 ) {
     val actions = LocalActions.current
     val machine = machineOf(session.nodeId, nodes)
@@ -106,7 +108,7 @@ fun ChatScreen(
                 }
                 items(transcript.items, key = { it.key }) { item ->
                     val set = (item as? TranscriptItem.Tool)?.let { inline[it.toolUseId] }
-                    if (set != null) QuestionCard(set, persona, { answer(set.id, it) }) else TranscriptRow(item)
+                    if (set != null) QuestionCard(set, persona, { answer(set.id, it) }) else TranscriptRow(item, personas)
                 }
                 items(trailing, key = { "q:" + it.id }) { set -> QuestionCard(set, persona, { answer(set.id, it) }) }
                 if (showThinking && activity != null) {

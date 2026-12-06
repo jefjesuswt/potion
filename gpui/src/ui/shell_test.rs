@@ -707,7 +707,7 @@ async fn queued_session_shows_bubble_header_sidebar_and_idle_mascot(cx: &mut Tes
         }]);
         v.state.set_history("s-q", &[SessionEventEnvelope {
             seq: Some(1), session_id: "s-q".into(), ts: 1,
-            event: SessionEvent::UserMessage { text: "Wait for a slot".into(), mode: UserMessageMode::Queue },
+            event: SessionEvent::UserMessage { text: "Wait for a slot".into(), mode: UserMessageMode::Queue, from: None },
         }]);
         v.state.nav.open_session("s-q".into());
         v.sidebar.expanded.insert("kai".into());

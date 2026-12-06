@@ -21,7 +21,8 @@ import { transcript, type Member } from "./debate-prompts.ts";
 
 export type OutcomeSessionApi = {
   start(input: { personaId: string; projectDir?: string; title: string; text: string; startedBy: "debate" }, actor: Actor): SessionSummary;
-  send(sessionId: string, text: string, mode: "steer" | "queue", actor: Actor): void;
+  /** Un aviso de Potion a una sesión del debate (su turno, el borrador): se encola. */
+  notify(sessionId: string, text: string): void;
 };
 
 type DraftingEntry = {
@@ -70,7 +71,7 @@ export class DebateOutcomeCoordinator {
     try {
       if (existingSession) {
         this.drafting.set(existingSession, { debateId: debate.id, moderatorId, attempt: 1, texts: [] });
-        this.d.sessions.send(existingSession, prompt, "queue", actor);
+        this.d.sessions.notify(existingSession, prompt);
       } else {
         const s = this.d.sessions.start(
           { personaId: moderatorId, projectDir: this.d.projectDir(debate.id), title: `Debate: ${debate.topic.slice(0, 60)}`, text: prompt, startedBy: "debate" },
@@ -158,7 +159,7 @@ export class DebateOutcomeCoordinator {
     if (entry.attempt === 1) {
       try {
         this.drafting.set(sessionId, { ...entry, attempt: 2, texts: [] });
-        this.d.sessions.send(sessionId, retryDraftPrompt(debate.goal, result.error), "queue", { kind: "human" });
+        this.d.sessions.notify(sessionId, retryDraftPrompt(debate.goal, result.error));
         return;
       } catch (err) {
         this.drafting.delete(sessionId);

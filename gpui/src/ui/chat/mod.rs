@@ -10,6 +10,7 @@ pub mod question_block;
 pub mod question_inputs;
 pub mod questions;
 pub mod stick_to_bottom;
+pub mod system_messages;
 
 #[cfg(test)]
 mod environment_chip_test;
@@ -28,6 +29,9 @@ mod send_modes_test;
 
 #[cfg(test)]
 mod stick_to_bottom_test;
+
+#[cfg(test)]
+mod system_messages_test;
 
 use crate::protocol::models::{PermissionMode, PermissionRequest, SessionSettings, SessionSummary};
 use crate::protocol::persona::{ModelOption, PersonaSummary, CLAUDE};

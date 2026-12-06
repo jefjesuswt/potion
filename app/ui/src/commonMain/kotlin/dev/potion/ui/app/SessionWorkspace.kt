@@ -95,6 +95,7 @@ internal fun SessionWorkspace(
                 wide = wide,
                 activity = activity,
                 nodes = nodes,
+                personas = personas,
             )
             val open = panel
             if (wide && open != null) {

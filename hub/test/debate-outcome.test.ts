@@ -37,7 +37,7 @@ function makeHarness(opts?: {
         started.push({ personaId: i.personaId, projectDir: i.projectDir, text: i.text });
         return { id: `s-${i.personaId}`, personaId: i.personaId } as never;
       },
-      send: (sessionId, text) => void sent.push({ sessionId, text }),
+      notify: (sessionId, text) => void sent.push({ sessionId, text }),
     },
     members: (list) => list.map((id) => ({ id, name: id.toUpperCase(), role: roles[id] ?? "worker" })),
     bus,

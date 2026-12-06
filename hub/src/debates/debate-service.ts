@@ -14,7 +14,8 @@ export { DebateError } from "./debate-goal.ts";
 export type DebateDeps = {
   sessions: {
     start(input: { personaId: string; projectDir?: string; title: string; text: string; startedBy: "debate" }, actor: Actor): SessionSummary;
-    send(sessionId: string, text: string, mode: "steer" | "queue", actor: Actor): void;
+    /** Un aviso de Potion a una sesión del debate (su turno, el borrador): se encola. */
+    notify(sessionId: string, text: string): void;
   };
   members(ids: string[]): Member[];
   bus: HubBus;
@@ -195,7 +196,7 @@ export class DebateService {
       } else {
         this.listening.set(sessionId, { debateId: d.id, texts: [] });
         const since = d.turns.slice(seenMap[who] ?? 0).filter((t) => t.personaId !== who);
-        this.d.sessions.send(sessionId, turnPrompt(d, since, members), "queue", actor);
+        this.d.sessions.notify(sessionId, turnPrompt(d, since, members));
       }
       seenMap[who] = deliveredUpTo;
     } catch (err) {

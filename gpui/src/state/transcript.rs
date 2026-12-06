@@ -1,4 +1,4 @@
-use crate::protocol::session::{SessionEvent, SessionEventEnvelope, TurnOutcome, UserMessageMode};
+use crate::protocol::session::{MessageFrom, SessionEvent, SessionEventEnvelope, TurnOutcome, UserMessageMode};
 
 /// Folded item rendered in the chat feed (mirror of `TranscriptItem` in `Transcript.kt`).
 #[derive(Debug, Clone, PartialEq)]
@@ -8,6 +8,8 @@ pub enum TranscriptItem {
         text: String,
         mode: UserMessageMode,
         ts: i64,
+        /// `None` = tu mensaje; si no, otro agente o un aviso de Potion.
+        from: Option<MessageFrom>,
     },
     Agent {
         message_id: String,
@@ -91,11 +93,12 @@ impl Transcript {
 fn apply_event(items: &mut Vec<TranscriptItem>, env: &SessionEventEnvelope) {
     let key = format!("s:{}", env.seq.unwrap_or(env.ts));
     match &env.event {
-        SessionEvent::UserMessage { text, mode } => items.push(TranscriptItem::User {
+        SessionEvent::UserMessage { text, mode, from } => items.push(TranscriptItem::User {
             key,
             text: text.clone(),
             mode: *mode,
             ts: env.ts,
+            from: from.clone(),
         }),
         SessionEvent::TextDelta { message_id, delta } => {
             upsert_agent(items, message_id, env.ts, |text, streaming| {

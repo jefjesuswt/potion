@@ -30,6 +30,7 @@ fn user_msg(seq: i64, ts: i64) -> SessionEventEnvelope {
         SessionEvent::UserMessage {
             text: "hi".into(),
             mode: UserMessageMode::Steer,
+            from: None,
         },
     )
 }

@@ -11,7 +11,7 @@ use super::persona::PersonaSummary;
 use super::plan::{PlanAuthor, PlanReview, PlanStatus, PlanVersion};
 use super::requests::{HelloPayload, PresencePayload, session_configure_payload};
 use super::routine::{Routine, RoutineSchedule};
-use super::session::{SessionEvent, SessionEventEnvelope};
+use super::session::{MessageFrom, SessionEvent, SessionEventEnvelope};
 use super::terminal::{BackgroundTask, TerminalInfo};
 use super::workspace::{MemoryNote, WorkspaceChanges};
 use super::{HubMessage, decode_hub_message, encode_client_request};
@@ -136,6 +136,30 @@ fn parses_all_15_protocol_examples_strictly() {
         })
         .collect();
     assert_eq!(kinds.len(), 7);
+
+    // docs/features/mensajes-del-sistema.md: `from` ausente = tuyo; agente o aviso de Potion.
+    let system: Vec<SessionEventEnvelope> = read_example("system-messages.json");
+    let froms: Vec<Option<MessageFrom>> = system
+        .iter()
+        .filter_map(|e| match &e.event {
+            SessionEvent::UserMessage { from, .. } => Some(from.clone()),
+            _ => None,
+        })
+        .collect();
+    let potion = |t: &str| Some(MessageFrom::Potion { topic: t.into() });
+    assert_eq!(
+        froms,
+        vec![
+            None,
+            potion("child_turn"),
+            Some(MessageFrom::Agent { session_id: "s-ada-1".into(), persona_id: "ada".into() }),
+            potion("gate"),
+            potion("verdict"),
+            potion("review"),
+        ]
+    );
+    let unknown: SessionEvent = serde_json::from_str(r#"{"kind":"user_message","text":"x","mode":"queue","from":{"kind":"robot"}}"#).unwrap();
+    assert!(matches!(unknown, SessionEvent::UserMessage { from: Some(MessageFrom::Unknown), .. }));
 }
 
 #[test]

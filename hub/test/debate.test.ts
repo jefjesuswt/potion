@@ -59,7 +59,7 @@ describe("servicio de debates", () => {
     const svc = new DebateService({
       sessions: {
         start: (i) => (started.push(i), { id: `s-${i.personaId}`, personaId: i.personaId } as never),
-        send: (sessionId, text) => void sent.push({ sessionId, text }),
+        notify: (sessionId, text) => void sent.push({ sessionId, text }),
       },
       members: (list) => list.map((id) => ({ id, name: id.toUpperCase(), role: id === "ada" ? "coordinador" : "worker" })),
       bus,
@@ -94,7 +94,7 @@ describe("servicio de debates", () => {
   });
 
   test("hacen falta dos personas que existan", () => {
-    const svc = new DebateService({ sessions: { start: () => ({}) as never, send: () => {} }, members: () => [], bus: createHubBus() });
+    const svc = new DebateService({ sessions: { start: () => ({}) as never, notify: () => {} }, members: () => [], bus: createHubBus() });
     expect(() => svc.open({ topic: "x", personaIds: ["ada"], maxTurns: 5, goal: risksGoal }, { kind: "human" })).toThrow(/two personas/);
     expect(() => svc.open({ topic: "x", personaIds: ["ada", "kai"], maxTurns: 5, goal: risksGoal }, { kind: "human" })).toThrow(/don't exist/);
   });
@@ -106,7 +106,7 @@ describe("servicio de debates", () => {
     const svc = new DebateService({
       sessions: {
         start: (i) => (started.push(i), { id: `s-${i.personaId}`, personaId: i.personaId } as never),
-        send: (sessionId, text) => void sent.push({ sessionId, text }),
+        notify: (sessionId, text) => void sent.push({ sessionId, text }),
       },
       members: (list) => list.map((id) => ({ id, name: id.toUpperCase(), role: "worker" })),
       bus,
@@ -146,7 +146,7 @@ describe("servicio de debates", () => {
     const svc = new DebateService({
       sessions: {
         start: (i) => ({ id: `s-${i.personaId}`, personaId: i.personaId }) as never,
-        send: (sessionId, text) => void sent.push({ sessionId, text }),
+        notify: (sessionId, text) => void sent.push({ sessionId, text }),
       },
       members: (list) => list.map((id) => ({ id, name: id.toUpperCase(), role: "worker" })),
       bus,

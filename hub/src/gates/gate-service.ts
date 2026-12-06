@@ -14,7 +14,7 @@ export type GateServiceDeps = {
   spawn: Spawn;
   fingerprint(dir: string): string | undefined;
   /** Devuelve el fallo al worker en su siguiente turno. */
-  tellOwner(sessionId: string, text: string): void;
+  tellOwner(sessionId: string, text: string, topic: "gate"): void;
   /** Dónde se guardan los logs de gates (fallos y pasadas verdes) como evidencia de la tarjeta (dentro de ~/.potion). */
   evidenceDir: string;
   now?: () => number;
@@ -138,7 +138,7 @@ export class GateService {
     const what = stage === "turn" ? `Gate "${failed.name}" failed after the last turn.` : `Gate "${failed.name}" failed. The card stays in progress.`;
     const pause = stop ? ` ${MAX_TURN_FAILURES} failures in a row: turn checks pause until the gates pass on a review request.` : "";
     this.d.board.comment(card.id, what + pause, HUB);
-    if (card.ownerSessionId) this.d.tellOwner(card.ownerSessionId, failurePrompt(card, failed, stage));
+    if (card.ownerSessionId) this.d.tellOwner(card.ownerSessionId, failurePrompt(card, failed, stage), "gate");
   }
 
   private enterReview(cardId: string, actor: Actor): void {
