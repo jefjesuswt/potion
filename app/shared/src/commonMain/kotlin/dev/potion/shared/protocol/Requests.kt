@@ -48,8 +48,12 @@ private object EmptySerializer : KSerializer<Empty> {
     val permissionMode: PermissionMode? = null,
     /** Máquina donde arrancar la sesión; null = la del hub. */
     val nodeId: String? = null,
+    /** Ids de `POST /attachments` ya subidos (docs/decisions/0051, §4). */
+    val attachments: List<String> = emptyList(),
+    /** UUID que el compositor crea al abrirse, para adjuntar antes de que exista la sesión. */
+    val draftId: String? = null,
 )
-@Serializable data class SessionSendPayload(val sessionId: String, val text: String, val mode: SendMode)
+@Serializable data class SessionSendPayload(val sessionId: String, val text: String, val mode: SendMode, val attachments: List<String> = emptyList())
 @Serializable data class SessionInterruptPayload(val sessionId: String, val text: String? = null)
 @Serializable data class SessionStopPayload(val sessionId: String)
 @Serializable data class SessionHistoryPayload(val sessionId: String, val afterSeq: Long? = null, val limit: Int? = null)

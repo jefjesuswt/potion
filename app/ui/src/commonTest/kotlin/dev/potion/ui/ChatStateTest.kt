@@ -2,6 +2,7 @@ package dev.potion.ui
 
 import dev.potion.shared.client.ConnectionState
 import dev.potion.shared.client.HubApi
+import dev.potion.shared.data.AttachmentRepository
 import dev.potion.shared.data.BoardRepository
 import dev.potion.shared.data.EnvironmentRepository
 import dev.potion.shared.data.ModelRepository
@@ -12,6 +13,8 @@ import dev.potion.shared.data.SessionRepository
 import dev.potion.shared.data.TranscriptRepository
 import dev.potion.shared.data.WorkspaceRepository
 import dev.potion.shared.protocol.Card
+import dev.potion.shared.protocol.AttachmentInfo
+import dev.potion.shared.protocol.AttachmentKind
 import dev.potion.shared.protocol.CardStatus
 import dev.potion.shared.protocol.GateRun
 import dev.potion.shared.protocol.GateStatus
@@ -83,6 +86,7 @@ class ChatStateTest {
                 SessionRepository(hub, scope), TranscriptRepository(hub, scope), PermissionRepository(hub, scope),
                 ModelRepository(hub, scope), QuotaRepository(hub, scope), BoardRepository(hub, scope),
                 EnvironmentRepository(hub), QuestionRepository(hub, scope), WorkspaceRepository(hub),
+                attachments = AttachmentRepository({ _, _, _, name, mime, bytes -> AttachmentInfo("a-$name", name, mime, bytes.size.toLong(), AttachmentKind.Image) }, { "http://test/" }, { "t" }),
             )
             val holder = ChatStateHolder("s1", deps, scope, connected = true)
             hub.messages.tryEmit(HubMessage.PermissionRequested(permission("p1", "s1")))

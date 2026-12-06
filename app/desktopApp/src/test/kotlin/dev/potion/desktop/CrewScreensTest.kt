@@ -204,6 +204,7 @@ class CrewScreensTest {
                 SessionRepository(hub, scope), TranscriptRepository(hub, scope), PermissionRepository(hub, scope),
                 ModelRepository(hub, scope), QuotaRepository(hub, scope), BoardRepository(hub, scope),
                 EnvironmentRepository(hub), QuestionRepository(hub, scope), crew = CrewRepository(hub, scope),
+                attachments = dev.potion.desktop.testAttachments(),
             )
             val kai = PersonaSummary("kai", "Kai", "worker", "sonnet")
             val session = SessionSummary(

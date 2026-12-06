@@ -256,6 +256,7 @@ class MascotActivityUiTest {
                 BoardRepository(fakeHub, scope),
                 EnvironmentRepository(fakeHub),
                 QuestionRepository(fakeHub, scope),
+                attachments = dev.potion.desktop.testAttachments(),
             )
             val s1 = session("s1", "ada", SessionState.Running)
             var currentActivity by mutableStateOf<SessionActivity>(SessionActivity.Thinking)

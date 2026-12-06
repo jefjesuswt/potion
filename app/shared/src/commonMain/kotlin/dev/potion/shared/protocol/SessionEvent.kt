@@ -9,7 +9,7 @@ import kotlinx.serialization.json.JsonElement
 sealed interface SessionEvent {
     @Serializable @SerialName("user_message")
     /** [from]: quién lo escribió si no fuiste tú (docs/features/mensajes-del-sistema.md); null = tuyo. */
-    data class UserMessage(val text: String, val mode: Mode, val from: MessageFrom? = null) : SessionEvent {
+    data class UserMessage(val text: String, val mode: Mode, val from: MessageFrom? = null, val attachments: List<AttachmentInfo> = emptyList()) : SessionEvent {
         @Serializable
         enum class Mode { @SerialName("steer") Steer, @SerialName("queue") Queue, @SerialName("interrupt") Interrupt }
     }

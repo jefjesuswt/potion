@@ -47,7 +47,7 @@ class SessionRepository(private val api: HubApi, scope: CoroutineScope) {
         _sessions.value = api.call(Requests.SessionsList, SessionsListPayload()).sortedByRecent()
     }
 
-    /** [projectDir] null = sesión sin entorno (solo chatear). [settings] null = los de la persona. [nodeId] null = la máquina del hub. */
+    /** [projectDir] null = sesión sin entorno (solo chatear). [nodeId] null = la máquina del hub. */
     suspend fun start(
         personaId: String,
         projectDir: String?,
@@ -55,10 +55,12 @@ class SessionRepository(private val api: HubApi, scope: CoroutineScope) {
         title: String? = null,
         settings: SessionSettings? = null,
         nodeId: String? = null,
+        attachments: List<String> = emptyList(),
+        draftId: String? = null,
     ): SessionSummary {
         val s = api.call(
             Requests.SessionStart,
-            SessionStartPayload(personaId, projectDir, title, text?.takeIf { it.isNotBlank() }, settings?.model, settings?.effort, settings?.permissionMode, nodeId),
+            SessionStartPayload(personaId, projectDir, title, text?.takeIf { it.isNotBlank() }, settings?.model, settings?.effort, settings?.permissionMode, nodeId, attachments, draftId),
         )
         upsert(s)
         return s
@@ -75,8 +77,8 @@ class SessionRepository(private val api: HubApi, scope: CoroutineScope) {
         _sessions.update { list -> list.map { if (it.id == s.id) s else it } }
     }
 
-    suspend fun send(sessionId: String, text: String, mode: SendMode) {
-        api.call(Requests.SessionSend, SessionSendPayload(sessionId, text, mode))
+    suspend fun send(sessionId: String, text: String, mode: SendMode, attachments: List<String> = emptyList()) {
+        api.call(Requests.SessionSend, SessionSendPayload(sessionId, text, mode, attachments))
     }
 
     suspend fun interrupt(sessionId: String, text: String? = null) {

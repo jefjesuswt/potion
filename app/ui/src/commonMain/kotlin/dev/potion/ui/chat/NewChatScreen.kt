@@ -21,6 +21,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import dev.potion.shared.data.AttachmentRepository
+import dev.potion.shared.data.AttachmentTarget
 import dev.potion.shared.data.EnvironmentRepository
 import dev.potion.shared.protocol.ModelOption
 import dev.potion.shared.protocol.PersonaSummary
@@ -50,9 +52,11 @@ fun NewChatScreen(
     /** Uso de un runtime sin cuota propia (opencode), para el anillo del pie. */
     runtimeUsage: suspend (String) -> RuntimeUsage?,
     connected: Boolean,
-    onStart: (environment: Environment, text: String, settings: SessionSettings) -> Unit,
+    onStart: (environment: Environment, text: String, settings: SessionSettings, draftId: String?, attachments: List<String>) -> Unit,
     onBack: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    capabilities: Set<String> = emptySet(),
+    attachments: AttachmentRepository? = null,
 ) {
     val look = PersonaLooks.of(persona)
     // La carpeta reciente más usada es la apuesta por defecto; si no hay, solo chatear.
@@ -77,15 +81,22 @@ fun NewChatScreen(
             }
         }
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            val draft = attachments?.let { rememberNewChatAttachments((env as? Environment.Folder)?.path, it) }
+            val pick = rememberAttachmentPicker { draft?.add(it) }
+            // Estado 29: con draftId se puede adjuntar antes de que exista la sesión. Estado 25: sin capacidad, sin "+".
+            val composerAttachments = if (draft != null && "attachments" in capabilities) {
+                ComposerAttachments(draft, nodeSession = false, onPick = { pick?.invoke() })
+            } else null
             Composer(
                 agentName = persona.name,
                 busy = false,
                 enabled = connected,
                 placeholder = if (connected) "Message ${persona.name}…" else "Can't reach the hub",
-                onSend = { text, _ -> onStart(env, text, settings) },
+                onSend = { text, _ -> onStart(env, text, settings, (draft?.target as? AttachmentTarget.Draft)?.draftId, draft?.uploadedIds ?: emptyList()); draft?.markSent() },
                 onInterrupt = {},
                 modifier = Modifier.widthIn(max = 720.dp),
                 triggers = remember(env, persona.runtime) { chatTriggers(environments, persona.runtime, (env as? Environment.Folder)?.path) },
+                attachments = composerAttachments,
             )
             ComposerFooter(settings, models, contextTokens = 0, quota = quota, onChange = { settings = it }, runtime = persona.runtime,
                 usage = { runtimeUsage(persona.runtime) }, modifier = Modifier.widthIn(max = 720.dp))

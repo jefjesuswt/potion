@@ -5,6 +5,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import dev.potion.shared.data.AttachmentRepository
 import dev.potion.shared.data.BoardRepository
 import dev.potion.shared.data.CrewRepository
 import dev.potion.shared.data.EnvironmentRepository
@@ -55,6 +56,8 @@ class ChatDeps(
     val workspace: WorkspaceRepository? = null,
     /** Plan y subagentes de la sesión (la barra encima del compositor). */
     val crew: CrewRepository? = null,
+    /** Subida de adjuntos del compositor (docs/decisions/0051 §4). */
+    val attachments: AttachmentRepository,
 )
 
 /** Lo que pinta el chat de una sesión, ya filtrado para ella. */
@@ -142,7 +145,7 @@ class ChatStateHolder(
 
     fun close() = job.cancel()
 
-    suspend fun send(text: String, mode: SendMode) = deps.sessions.send(sessionId, text, mode)
+    suspend fun send(text: String, mode: SendMode, attachments: List<String> = emptyList()) = deps.sessions.send(sessionId, text, mode, attachments)
 
     suspend fun interrupt() = deps.sessions.interrupt(sessionId)
 

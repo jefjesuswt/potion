@@ -46,7 +46,8 @@ internal fun MainPane(
 ) {
     val actions = LocalActions.current
     val connected = connection is ConnectionState.Connected
-    val chatDeps = remember(graph) { ChatDeps(graph.sessions, graph.transcripts, graph.permissions, graph.models, graph.quota, graph.board, graph.environments, graph.questions, graph.workspace, graph.crew) }
+    val capabilities = (connection as? ConnectionState.Connected)?.capabilities ?: emptySet()
+    val chatDeps = remember(graph) { ChatDeps(graph.sessions, graph.transcripts, graph.permissions, graph.models, graph.quota, graph.board, graph.environments, graph.questions, graph.workspace, graph.crew, graph.attachments) }
     val boardDeps = remember(graph) { BoardDeps(graph.board, graph.evidence, graph.sessions, graph.environments, graph.permissions, graph.questions) }
     val selectedSession = (sel as? Selection.Session)?.let { data.session(it.id) }
     val draftPersona = (sel as? Selection.Draft)?.let { data.persona(it.personaId) }
@@ -73,14 +74,16 @@ internal fun MainPane(
                 )
                 sel is Selection.NewLoose -> LooseNewScreen(
                     graph.loose, data.recent, graph.environments, connected,
-                    onStart = { rt, env, text, nodeId ->
+                    onStart = { rt, env, text, nodeId, draftId, attachments ->
                         actions.run {
-                            val s = graph.sessions.start(rt.personaId, (env as? Environment.Folder)?.path, text, nodeId = nodeId)
+                            val s = graph.sessions.start(rt.personaId, (env as? Environment.Folder)?.path, text, nodeId = nodeId, attachments = attachments, draftId = draftId)
                             nav.openSession(s.id, s.personaId)
                         }
                     },
                     onBack = onBack, initialRuntime = sel.runtime,
                     nodes = data.nodes,
+                    capabilities = capabilities,
+                    attachments = graph.attachments,
                     recentFoldersOn = { nodeId -> if (nodeId == null) data.recent else data.recentOn(nodeId) },
                 )
                 draftPersona != null -> NewChatScreen(
@@ -91,13 +94,15 @@ internal fun MainPane(
                     quota = data.quota,
                     runtimeUsage = graph.quota::runtimeUsage,
                     connected = connected,
-                    onStart = { env, text, settings ->
+                    onStart = { env, text, settings, draftId, attachments ->
                         actions.run {
-                            val s = graph.sessions.start(draftPersona.id, (env as? Environment.Folder)?.path, text, settings = settings)
+                            val s = graph.sessions.start(draftPersona.id, (env as? Environment.Folder)?.path, text, settings = settings, attachments = attachments, draftId = draftId)
                             nav.openSession(s.id, s.personaId)
                         }
                     },
                     onBack = onBack,
+                    capabilities = capabilities,
+                    attachments = graph.attachments,
                 )
                 selectedSession != null -> SessionWorkspace(
                     session = selectedSession,
@@ -106,6 +111,7 @@ internal fun MainPane(
                     graph = graph,
                     deps = chatDeps,
                     connected = connected,
+                    capabilities = capabilities,
                     wide = wide,
                     onSelectSession = nav::openSession,
                     onNewSession = { nav.newSessionLike(selectedSession) },
