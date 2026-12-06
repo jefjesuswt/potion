@@ -2,6 +2,7 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import { isAbsolute, join, relative, resolve } from "node:path";
 import { DomainError } from "../shared/domain-error.ts";
 import { runCommand, type RunCommand } from "../shared/run-command.ts";
+import { gitDirs, isLinkedWorktree } from "./git-dirs.ts";
 
 export type ChangedFile = { path: string; status: string; added: number; removed: number };
 /** `worktree`: la carpeta es un worktree enlazado (git-dir distinto del común), p. ej. el de una tarjeta. */
@@ -15,9 +16,7 @@ export class GitChanges {
     const top = this.git(projectDir, ["rev-parse", "--show-toplevel"]);
     if (!top.ok) return { projectDir, isGit: false, branch: null, worktree: false, files: [] };
     const branch = this.git(projectDir, ["rev-parse", "--abbrev-ref", "HEAD"]);
-    const dirs = this.git(projectDir, ["rev-parse", "--path-format=absolute", "--git-dir", "--git-common-dir"]);
-    const [gitDir, commonDir] = dirs.ok ? dirs.out.trim().split("\n") : [];
-    const worktree = !!gitDir && !!commonDir && commonDir !== gitDir;
+    const worktree = isLinkedWorktree(gitDirs(projectDir, this.run));
     // Con -z los nombres raros (espacios, comillas) llegan tal cual.
     const status = this.git(projectDir, ["status", "--porcelain=v1", "-z", "--untracked-files=all", "--", "."]);
     const numstat = this.git(projectDir, ["diff", "--numstat", "-z", "HEAD", "--", "."]);
