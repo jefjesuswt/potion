@@ -9,7 +9,7 @@ const FLOW: Record<CardStatus, CardStatus[]> = {
   backlog: ["ready"],
   ready: ["backlog", "in_progress"],
   in_progress: ["ready", "review"],
-  review: ["in_progress", "verified"],
+  review: ["in_progress", "verified", "done"],
   verified: ["in_progress", "done"],
   done: [],
   blocked: ["backlog", "ready", "in_progress"],
@@ -31,6 +31,10 @@ export function canMove(card: Card, to: CardStatus, actor: Actor, reason?: strin
   if (to === "verified") {
     const pass = hasIndependentPass(card);
     if (!pass.ok) return pass;
+  }
+  // review → done directo: el humano confirma con su clic; no exige captura ni huella al día.
+  if (to === "done" && card.status === "review") {
+    return canDirectDone(card, actor);
   }
   // "→ verified" también: si el código cambió desde que pasaron los gates, lo revisado ya no es lo que hay.
   if ((to === "review" || to === "verified") && gates) {
@@ -60,6 +64,21 @@ export function hasIndependentPass(card: Card): RuleResult {
   return OK;
 }
 
+/**
+ * review → done directo: el actor es humano y el último veredicto es PASS de una
+ * sesión distinta del owner, con al menos una evidencia. El clic del humano es la
+ * verificación: no exige captura del feature map ni huella de gates al día.
+ */
+export function canDirectDone(card: Card, actor: Actor): RuleResult {
+  if (actor.kind !== "human") return fail("needs_human", "Only you can mark a card as done.");
+  const last = card.verdicts.at(-1);
+  if (!last || last.verdict !== "PASS") return fail("needs_pass", "Needs a PASS verdict: the latest verdict isn't PASS.");
+  if (last.by.kind === "session" && last.by.sessionId === card.ownerSessionId) {
+    return fail("needs_pass", "The PASS came from the session that did the work. Another session has to verify it.");
+  }
+  if (last.evidenceIds.length === 0) return fail("needs_pass", "The PASS has no evidence (test, screenshot, video or log).");
+  return OK;
+}
 /**
  * "→ review" en un proyecto con harness (0024): la última pasada de gates tiene que estar en verde y
  * ser del estado actual de la carpeta. Sin huella (sin git) no se puede saber si cambió: no vale.
