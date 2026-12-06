@@ -12,6 +12,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
@@ -19,11 +20,13 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.runComposeUiTest
+import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.unit.dp
 import dev.potion.ui.theme.PotionTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** Chat que sigue lo nuevo solo si estás al fondo (docs/features/chat.md, estado 3), también mientras el agente escribe. */
@@ -154,5 +157,46 @@ class StickToBottomTest {
             runOnIdle { kotlinx.coroutines.runBlocking { list.scrollToItem(0) } }
             waitForIdle()
         }
+    }
+
+    /** Regresión del gesto del usuario: último item visible, subida corta (~100 px) y botón.
+     * Con END_OFFSET el botón baja al final sin viajar hacia el mensaje más antiguo (con
+     * `Int.MAX_VALUE` el `(offset + scrollOffset)` que suma `animateScrollToItem` se desborda a
+     * negativo y la animación consume hacia arriba; el `snapToItem` final lo tapa, pero
+     * `lastScrolledBackward` lo delata). */
+    @Test fun conUltimoVisibleYSubidaCortaElBotonBajaAlFinal() = runComposeUiTest {
+        val msgs = mutableStateListOf(*Array(40) { "m$it" to 200 })
+        lateinit var list: LazyListState
+        setContent {
+            PotionTheme(dark = true) {
+                list = rememberLazyListState()
+                val stick = rememberStickToBottom(list, "s1", msgs.toList())
+                Box(Modifier.height(400.dp)) {
+                    LazyColumn(Modifier.fillMaxSize().testTag("chat"), state = list) {
+                        items(msgs, key = { it.first }) { (k, h) -> Text(k, Modifier.height(h.dp)) }
+                    }
+                    JumpToLatest(stick, writing = true, Modifier.align(Alignment.BottomEnd))
+                }
+            }
+        }
+        waitForIdle()
+        // Al final desde el primer frame: el último item está visible.
+        fun lastVisible() = list.layoutInfo.visibleItemsInfo.lastOrNull()?.index
+        assertTrue(lastVisible() == msgs.lastIndex, "El último item está visible: ${lastVisible()}")
+        // Subida corta con el dedo: el último item sigue visible y sale el botón.
+        onNodeWithTag("chat").performTouchInput { swipe(start = center, end = center + Offset(0f, 100f)) }
+        waitForIdle()
+        assertTrue(lastVisible() == msgs.lastIndex, "El último item sigue visible tras subir ~100 px: ${lastVisible()}")
+        onNodeWithTag("jump_to_latest").assertIsDisplayed()
+        // Pulsar baja al final y el botón desaparece.
+        onNodeWithTag("jump_to_latest").performClick()
+        waitForIdle()
+        // La animación viaja hacia abajo: con `Int.MAX_VALUE` el `(offset + scrollOffset)` de
+        // `animateScrollToItem` se desborda a negativo y el primer (y único) frame consume hacia
+        // arriba, hasta el mensaje más antiguo; el `snapToItem` final lo tapa, pero la dirección
+        // del último scroll lo delata.
+        assertFalse(list.lastScrolledBackward, "La animación del botón viaja hacia el mensaje más antiguo (desborde de Int)")
+        assertTrue(!list.canScrollForward, "Debe quedar al final, no en ${list.firstVisibleItemIndex}")
+        onNodeWithTag("jump_to_latest").assertDoesNotExist()
     }
 }
