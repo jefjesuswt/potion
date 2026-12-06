@@ -1,15 +1,17 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { HubClient } from "../src/client/hub-client.ts";
 import { ClientMessages } from "../src/protocol/client-messages.ts";
 import { ATTACHMENT_LIMITS } from "../src/protocol/attachments.ts";
 import { claudeContent, messageWithAttachments } from "../src/attachments/to-runtime.ts";
-import { ensureGitExclude } from "../src/attachments/attachment-git.ts";
+import { gitExcludeFile, ensureGitExclude } from "../src/attachments/attachment-git.ts";
 import { sanitizeName } from "../src/attachments/attachment-validation.ts";
 import { startTestHub, TOKEN } from "./fakes/fixtures.ts";
 import { rejectionOf } from "./fakes/rejection.ts";
+
+const git = (cwd: string, ...args: string[]) => Bun.spawnSync(["git", "-C", cwd, ...args], { stdout: "pipe", stderr: "pipe" });
 
 type TestHub = Awaited<ReturnType<typeof startTestHub>>;
 const openHubs: TestHub[] = [];
@@ -247,6 +249,29 @@ describe("adjuntos (0051 §4)", () => {
     const content = readFileSync(join(dir, ".git", "info", "exclude"), "utf8");
     expect(content).toContain(".potion/attachments/");
     expect(sanitizeName("../../etc/passwd")).not.toContain("..");
+  });
+
+  test("hueco 4 en worktrees reales: el exclude va al common dir y git lo respeta", () => {
+    // Repo real con worktree real (`git worktree add`): `<wt>/.git` apunta al gitdir
+    // del worktree, pero git lee `info/exclude` del common dir (`git rev-parse
+    // --git-common-dir`). Escribirlo en `.git/worktrees/<id>/info/exclude` no ignoraría nada.
+    const main = mkdtempSync(join(tmpdir(), "potion-gitmain-"));
+    git(main, "init", "-q", "-b", "main");
+    git(main, "config", "user.email", "t@t");
+    git(main, "config", "user.name", "t");
+    git(main, "commit", "-q", "--allow-empty", "-m", "inicio");
+    const wt = join(mkdtempSync(join(tmpdir(), "potion-gitwt-")), "wt");
+    expect(git(main, "worktree", "add", "-q", wt).exitCode).toBe(0);
+    const common = git(main, "rev-parse", "--git-common-dir").stdout.toString().trim();
+    expect(gitExcludeFile(wt)).toBe(join(resolve(main, common), "info", "exclude"));
+    ensureGitExclude(wt);
+    expect(readFileSync(join(resolve(main, common), "info", "exclude"), "utf8")).toContain(".potion/attachments/");
+    const wtGit = readFileSync(join(wt, ".git"), "utf8").trim().replace(/^gitdir:\s*/, "");
+    expect(existsSync(join(resolve(wt, wtGit), "info", "exclude"))).toBe(false);
+    // Prueba de verdad: git ignora el adjunto dentro del worktree.
+    mkdirSync(join(wt, ".potion", "attachments"), { recursive: true });
+    writeFileSync(join(wt, ".potion", "attachments", "c.png"), "x");
+    expect(git(wt, "check-ignore", "-q", ".potion/attachments/c.png").exitCode).toBe(0);
   });
 
   test("la subida exige Bearer y exactamente un destino", async () => {
