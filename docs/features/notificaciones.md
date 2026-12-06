@@ -16,8 +16,8 @@ Comunes al contrato:
 - Hub, envío: `hub/src/push/push-dispatcher.ts` (eventos y cancelaciones), `hub/src/push/websocket-notifier.ts` (opción a), `hub/src/api/bus-broadcaster.ts` y `hub/src/api/presence.ts` (conexiones y primer plano).
 - Android, recepción: `app/androidApp/.../push/PushNotifications.kt` (canales y notificación local), `PushActionReceiver.kt` (botones).
 - Android, enlaces: `app/androidApp/.../MainActivity.kt` (`intent-filter` y `onNewIntent`) y `DeepLinks.kt`.
-- Compose: `app/shared/.../protocol/Push.kt`, `app/shared/.../data/PushRepository.kt`, `app/ui/.../settings/NotificationsSection.kt`, `app/ui/.../app/WorkspaceNavigator.kt` y `app/ui/.../board/BoardRoute.kt` (tarjeta inicial).
-- Tests: `hub/test/push.test.ts`, `app/.../PushPayloadTest.kt`, `app/.../PushSettingsTest.kt`, `app/.../DeepLinkTest.kt`.
+- Compose: `app/shared/.../protocol/Push.kt` (sobre, estado y canal por aviso), `app/shared/.../push/PushSettings.kt` (prioridad de la fila), `app/shared/.../data/PushRepository.kt` (eventos del hub, la prueba salta el filtro de primer plano), `app/ui/.../settings/NotificationsSection.kt` (fila por estado con sus test tags), `app/ui/.../settings/NotificationsAccess.kt` (estado y acciones por plataforma), `app/ui/.../app/WorkspaceNavigator.kt` y `app/ui/.../board/BoardRoute.kt` (tarjeta inicial).
+- Tests: `hub/test/push.test.ts`, `app/.../PushPayloadTest.kt` (sobre y canales), `app/.../PushSettingsTest.kt` (prioridad de la fila), `app/.../DeepLinkTest.kt`.
 
 De la opción (a), que es la aceptada:
 - `app/androidApp/.../push/NotificationRelayService.kt` (servicio en primer plano y WebSocket) y `BootReceiver.kt`.

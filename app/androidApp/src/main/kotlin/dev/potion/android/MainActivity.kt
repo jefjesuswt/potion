@@ -10,6 +10,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -18,7 +19,10 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
+import dev.potion.android.push.rememberAndroidNotificationsAccess
+import dev.potion.android.push.currentAndroidNotifications
 import dev.potion.ui.app.PotionApp
+import dev.potion.ui.settings.LocalNotificationsAccess
 
 @OptIn(ExperimentalComposeUiApi::class)
 class MainActivity : ComponentActivity() {
@@ -41,7 +45,10 @@ class MainActivity : ComponentActivity() {
             // Los test tags de Compose salen como resource-id para uiautomator: así verify-potion-android
             // pulsa por tag y no por texto ni coordenadas (docs/decisions/0045).
             Box(Modifier.semantics { testTagsAsResourceId = true }) {
-                PotionApp(graph, defaultHubUrl = "ws://100.")
+                val notifications = rememberAndroidNotificationsAccess(graph)
+                CompositionLocalProvider(LocalNotificationsAccess provides notifications) {
+                    PotionApp(graph, defaultHubUrl = "ws://100.")
+                }
             }
         }
     }
@@ -58,6 +65,12 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         graph.hub.setForeground(true)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Al volver de los ajustes del sistema, el permiso o la batería pueden haber cambiado.
+        currentAndroidNotifications?.refresh()
     }
 
     override fun onStop() {
