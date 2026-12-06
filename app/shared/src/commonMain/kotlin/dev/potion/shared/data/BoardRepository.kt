@@ -2,6 +2,8 @@ package dev.potion.shared.data
 
 import dev.potion.shared.client.HubApi
 import dev.potion.shared.protocol.BoardGetPayload
+import dev.potion.shared.protocol.BoardArchivedPayload
+import dev.potion.shared.protocol.CardArchivePayload
 import dev.potion.shared.protocol.Card
 import dev.potion.shared.protocol.CardCommentPayload
 import dev.potion.shared.protocol.CardArenaDiscardPayload
@@ -33,15 +35,30 @@ import kotlinx.coroutines.flow.update
 class BoardRepository(private val api: HubApi, scope: CoroutineScope) {
     private val _cards = MutableStateFlow<List<Card>>(emptyList())
     val cards: StateFlow<List<Card>> = _cards.asStateFlow()
+    /** Solo las archivadas (vista «Archived»): el tablero no las lista. */
+    private val _archived = MutableStateFlow<List<Card>>(emptyList())
+    val archived: StateFlow<List<Card>> = _archived.asStateFlow()
 
     init {
         scope.onMessage(api) { msg -> if (msg is HubMessage.BoardChanged) upsert(msg.card) }
-        scope.onEachConnect(api) { refresh() }
+        scope.onEachConnect(api) { refresh(); refreshArchived() }
     }
 
     suspend fun refresh() {
         _cards.value = api.call(Requests.BoardGet, BoardGetPayload())
     }
+
+    suspend fun refreshArchived() {
+        _archived.value = api.call(Requests.BoardArchived, BoardArchivedPayload())
+    }
+
+    /** Archiva una tarjeta en done (a mano): sale del tablero. */
+    suspend fun archive(cardId: String): Card =
+        api.call(Requests.CardArchive, CardArchivePayload(cardId)).also(::upsert)
+
+    /** Desarchiva: vuelve a done. */
+    suspend fun unarchive(cardId: String): Card =
+        api.call(Requests.CardUnarchive, CardArchivePayload(cardId)).also(::upsert)
 
     suspend fun create(projectDir: String, title: String, body: String, feature: String?): Card =
         api.call(Requests.CardCreate, CardCreatePayload(projectDir, title, body, feature?.takeIf { it.isNotBlank() })).also(::upsert)
@@ -78,7 +95,17 @@ class BoardRepository(private val api: HubApi, scope: CoroutineScope) {
     suspend fun discardArena(cardId: String): Card =
         api.call(Requests.CardArenaDiscard, CardArenaDiscardPayload(cardId)).also(::upsert)
 
-    private fun upsert(card: Card) = _cards.update { list ->
-        if (list.any { it.id == card.id }) list.map { if (it.id == card.id) card else it } else list + card
+    private fun upsert(card: Card) {
+        if (card.archivedAt != null) {
+            _cards.update { list -> list.filter { it.id != card.id } }
+            _archived.update { list ->
+                if (list.any { it.id == card.id }) list.map { if (it.id == card.id) card else it } else list + card
+            }
+            return
+        }
+        _archived.update { list -> list.filter { it.id != card.id } }
+        _cards.update { list ->
+            if (list.any { it.id == card.id }) list.map { if (it.id == card.id) card else it } else list + card
+        }
     }
 }

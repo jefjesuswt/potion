@@ -209,8 +209,9 @@ function createHubWithLock(o: HubOptions, lock: InstanceLock) {
   new CoordinatorNotifier(bus, sessionsRepo, sessions).start();
 
   const git = o.git ?? new GitChanges();
-  const { board, gates, review, arena, evidenceLinks } = createBoardStack({
+  const { board, gates, review, arena, evidenceLinks, archiveSweep } = createBoardStack({
     db, home, bus, personas, roles, runtimes, sessionsRepo, sessions, sessionQueries, worktrees, git, gateSpawn: o.gateSpawn,
+    archiveAfterDays: o.archiveAfterDays ?? o.board?.archiveAfterDays,
   });
   const { evals, debates, routines, reflector } = createTeamServices({
     db, home, bus, personas, roles, runtimes, sessionsRepo, sessions, sessionQueries, board, titleModels: o.titleModels, reflectAsk: o.reflectAsk,
@@ -277,7 +278,7 @@ function createHubWithLock(o: HubOptions, lock: InstanceLock) {
   if (search.autostart) void search.service.autostart();
 
   const close = () =>
-    closeHub({ nodeLink, nodeChannel: mainNodes?.channel, routines, sessions, terminals, browsers: browser.browsers, server, db }).finally(() =>
+    closeHub({ archiveSweep, nodeLink, nodeChannel: mainNodes?.channel, routines, sessions, terminals, browsers: browser.browsers, server, db }).finally(() =>
       lock.release(),
     );
 

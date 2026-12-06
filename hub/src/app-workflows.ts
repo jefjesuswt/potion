@@ -4,6 +4,7 @@ import type { Database } from "bun:sqlite";
 import type { Router } from "./api/router.ts";
 import type { HubOptions, NodeChannelTimings } from "./app-options.ts";
 import { ArenaService } from "./board/arena-service.ts";
+import { startArchiveSweep } from "./board/archive-sweep.ts";
 import { BoardService } from "./board/board-service.ts";
 import { CardReview } from "./board/card-review.ts";
 import { EvidenceLinks } from "./board/evidence-links.ts";
@@ -53,6 +54,8 @@ export type BoardStackDeps = {
   worktrees: WorktreeManager;
   git: GitChanges;
   gateSpawn: HubOptions["gateSpawn"];
+  /** Días en done antes del barrido automático de archivo (por defecto 7). */
+  archiveAfterDays?: number;
 };
 
 /** Tablero, gates de verificación, revisión de tarjetas, arena y enlaces de evidencia. */
@@ -110,7 +113,12 @@ export function createBoardStack(d: BoardStackDeps) {
   arena.start();
   // ponytail: secreto por proceso; al reiniciar el hub caducan los enlaces (duran 15 min de todos modos).
   const evidenceLinks = new EvidenceLinks({ board, secret: randomBytes(32).toString("hex") });
-  return { board, gates, review, arena, evidenceLinks };
+  // Barrido de archivo al arrancar: las done con más de `archiveAfterDays` días salen del tablero.
+  const afterDays = d.archiveAfterDays ?? 7;
+  board.sweepArchivable(afterDays);
+  // …y cada hora: un hub encendido archiva sin esperar un reinicio (decisión del FAIL de Gum).
+  const archiveSweep = startArchiveSweep(board, afterDays);
+  return { board, gates, review, arena, evidenceLinks, archiveSweep };
 }
 
 export type TeamServicesDeps = {

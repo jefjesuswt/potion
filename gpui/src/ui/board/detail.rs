@@ -63,6 +63,8 @@ pub trait CardDetailHost: ArenaHost {
     );
     fn on_make_rule(&mut self, card_id: String, mistake: String, window: &mut Window, cx: &mut Context<Self>);
     fn on_add_comment(&mut self, card_id: String, window: &mut Window, cx: &mut Context<Self>);
+    fn on_archive_card(&mut self, card_id: String, cx: &mut Context<Self>);
+    fn on_unarchive_card(&mut self, card_id: String, cx: &mut Context<Self>);
 }
 
 pub fn render_card_detail<V: CardDetailHost>(
@@ -77,6 +79,8 @@ pub fn render_card_detail<V: CardDetailHost>(
     let c = theme_colors(dark);
     let cid_comment = card.id.clone();
     let cid_done = card.id.clone();
+    let cid_archive = card.id.clone();
+    let cid_unarchive = card.id.clone();
     let project = project_name(&card.project_dir).to_string();
     let short_id: String = card.id.chars().take(8).collect();
     let people: Vec<&PersonaSummary> = card
@@ -132,7 +136,7 @@ pub fn render_card_detail<V: CardDetailHost>(
                 }))
                 .children((!card.body.is_empty()).then(|| div().text_color(c.fg).child(card.body.clone())))
                 .children(card.blocked_reason.as_ref().map(|r| kit::card(c.err_bg, 14.0, 14.0, false, c).text_color(c.err).child(r.clone())))
-                .child(render_move_and_actions(host, card, board, personas, dark, cx))
+                .children(card.archived_at.is_none().then(|| render_move_and_actions(host, card, board, personas, dark, cx)))
                 .children(card.gate_run.as_ref().map(|gr| render_gate_run(card, gr, board, dark, cx)))
                 .child(render_arena_section(card, board, personas, dark, cx))
                 .child(render_evidence_section(card, dark, cx))
@@ -152,6 +156,25 @@ pub fn render_card_detail<V: CardDetailHost>(
                             v.on_move_card(cid_done.clone(), CardStatus::Done, cx);
                         })),
                 )
+        }))
+        // Archivo de tarjetas: en done se archiva a mano; la archivada vuelve a done.
+        .children(card.archived_at.is_some().then(|| {
+            div().px(px(16.0)).pt(px(10.0)).child(
+                pill_button("unarchive_btn", tr("Unarchive"), PillVariant::Primary)
+                    .w_full()
+                    .on_click(cx.listener(move |v, _, _, cx| {
+                        v.on_unarchive_card(cid_unarchive.clone(), cx);
+                    })),
+            )
+        }))
+        .children((card.archived_at.is_none() && card.status == CardStatus::Done).then(|| {
+            div().px(px(16.0)).pt(px(10.0)).child(
+                pill_button("archive_btn", tr("Archive"), PillVariant::Outline)
+                    .w_full()
+                    .on_click(cx.listener(move |v, _, _, cx| {
+                        v.on_archive_card(cid_archive.clone(), cx);
+                    })),
+            )
         }))
         .child(
             div()

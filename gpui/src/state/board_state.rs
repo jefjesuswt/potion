@@ -112,18 +112,21 @@ pub struct MoveRejection {
     pub message: String,
 }
 
-/// Board filter pills (Compose: All / With verdict / Blocked).
+/// Board filter pills (Compose: All / With verdict / Blocked / Archived).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum BoardFilter {
     #[default]
     All,
     WithVerdict,
     Blocked,
+    Archived,
 }
 
 impl BoardFilter {
     pub fn keeps(self, card: &Card) -> bool {
         match self {
+            // Archived cards live in their own list; the columns never show them.
+            Self::Archived => false,
             Self::All => true,
             Self::WithVerdict => !card.verdicts.is_empty(),
             Self::Blocked => card.status == CardStatus::Blocked,
@@ -134,6 +137,8 @@ impl BoardFilter {
 #[derive(Debug, Default)]
 pub struct BoardState {
     pub cards: Vec<Card>,
+    /// Only archived cards (the «Archived» view; the board hides them).
+    pub archived: Vec<Card>,
     pub filter: BoardFilter,
     pub selected_card_id: Option<String>,
     pub creating_card: bool,
@@ -166,6 +171,17 @@ impl BoardState {
     }
 
     pub fn upsert_card(&mut self, card: Card) {
+        if card.archived_at.is_some() {
+            let id = card.id.clone();
+            if let Some(existing) = self.archived.iter_mut().find(|c| c.id == id) {
+                *existing = card;
+            } else {
+                self.archived.push(card);
+            }
+            self.cards.retain(|c| c.id != id);
+            return;
+        }
+        self.archived.retain(|c| c.id != card.id);
         if let Some(existing) = self.cards.iter_mut().find(|c| c.id == card.id) {
             let old_steps = pipeline_steps(existing).map(|s| s.map(|(_, st)| st));
             let new_steps = pipeline_steps(&card).map(|s| s.map(|(_, st)| st));
@@ -195,9 +211,17 @@ impl BoardState {
         })
     }
 
+    /// Replaces the archived list on load/refresh.
+    pub fn set_archived(&mut self, archived: Vec<Card>) {
+        self.archived = archived;
+    }
+
     pub fn selected_card(&self) -> Option<&Card> {
         let id = self.selected_card_id.as_deref()?;
-        self.cards.iter().find(|c| c.id == id)
+        self.cards
+            .iter()
+            .find(|c| c.id == id)
+            .or_else(|| self.archived.iter().find(|c| c.id == id))
     }
 
     pub fn select_card(&mut self, card_id: Option<String>) {

@@ -82,6 +82,16 @@ impl BoardView {
             }
         })
         .detach();
+        let archived = self.api.archived();
+        cx.spawn(async move |this, cx| {
+            if let Ok(archived) = archived.await {
+                let _ = this.update(cx, |v, cx| {
+                    v.state.set_archived(archived);
+                    cx.notify();
+                });
+            }
+        })
+        .detach();
     }
 
     /// Replaces a card with the hub's answer to a call.

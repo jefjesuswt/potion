@@ -1,5 +1,5 @@
 {
-  "protocolVersion": "0.39.0",
+  "protocolVersion": "0.43.0",
   "messages": {
     "hello": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -680,6 +680,15 @@
         }
       }
     },
+    "board.archived": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "projectDir": {
+          "type": "string"
+        }
+      }
+    },
     "card.create": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
@@ -752,6 +761,30 @@
       "required": [
         "cardId",
         "to"
+      ]
+    },
+    "card.archive": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "cardId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "cardId"
+      ]
+    },
+    "card.unarchive": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "cardId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "cardId"
       ]
     },
     "card.assign": {

@@ -1,5 +1,5 @@
 {
-  "protocolVersion": "0.39.0",
+  "protocolVersion": "0.43.0",
   "schema": {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "oneOf": [
@@ -89,6 +89,58 @@
               ],
               "additionalProperties": false
             }
+          },
+          "from": {
+            "oneOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "agent"
+                  },
+                  "sessionId": {
+                    "type": "string"
+                  },
+                  "personaId": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "sessionId",
+                  "personaId"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "const": "potion"
+                  },
+                  "topic": {
+                    "type": "string",
+                    "enum": [
+                      "child_turn",
+                      "gate",
+                      "verdict",
+                      "answers",
+                      "review",
+                      "arena",
+                      "debate",
+                      "routine"
+                    ]
+                  }
+                },
+                "required": [
+                  "kind",
+                  "topic"
+                ],
+                "additionalProperties": false
+              }
+            ]
           }
         },
         "required": [

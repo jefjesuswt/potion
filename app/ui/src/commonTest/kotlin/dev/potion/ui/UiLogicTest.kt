@@ -138,6 +138,18 @@ class UiLogicTest {
         assertEquals("potion", dev.potion.ui.components.folderName("/home/u/potion/"))
     }
 
+    @Test fun elFiltroArchivedNoMuestraColumnas() {
+        fun card(id: String, archived: Long? = null) = dev.potion.shared.protocol.Card(
+            id, "/p", id, "", status = dev.potion.shared.protocol.CardStatus.Done, assignees = emptyList(),
+            evidence = emptyList(), verdicts = emptyList(), comments = emptyList(), createdAt = 1, updatedAt = 1, archivedAt = archived,
+        )
+        val cards = listOf(card("a"), card("b", archived = 7))
+        // El tablero solo enseña no archivadas; el filtro Archived no pinta columnas (lo lista la vista).
+        assertEquals(listOf("a"), cards.filter { it.archivedAt == null }.map { it.id })
+        assertEquals(emptyList(), dev.potion.ui.board.boardColumns(cards, dev.potion.ui.board.BoardFilter.Archived))
+        assertEquals(listOf("b"), cards.filter { it.archivedAt != null }.map { it.id })
+    }
+
     @Test fun laEvidenciaSeAbreSegunSuTipoYLaHoraEsRelativa() {
         assertEquals(EvidenceView.Image, dev.potion.ui.board.evidenceView("login-after.PNG"))
         assertEquals(EvidenceView.Video, dev.potion.ui.board.evidenceView("flow.mp4"))

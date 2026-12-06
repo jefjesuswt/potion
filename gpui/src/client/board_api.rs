@@ -5,9 +5,9 @@ use super::api::{hub_call, hub_send};
 use super::ws::HubClient;
 use crate::protocol::board::{Card, EvidenceLink};
 use crate::protocol::board_requests::{
-    BoardGetPayload, CardArenaDiscardPayload, CardArenaPromotePayload, CardArenaStartPayload, CardAssignPayload,
-    CardCommentPayload, CardCreatePayload, CardMovePayload, CardRerunGatePayload, CardReviewPayload,
-    EvidenceLinkPayload, VerdictSubmitPayload,
+    BoardArchivedPayload, BoardGetPayload, CardArchivePayload, CardArenaDiscardPayload, CardArenaPromotePayload,
+    CardArenaStartPayload, CardAssignPayload, CardCommentPayload, CardCreatePayload, CardMovePayload,
+    CardRerunGatePayload, CardReviewPayload, EvidenceLinkPayload, VerdictSubmitPayload,
 };
 use crate::protocol::models::SessionSummary;
 use crate::protocol::requests::SessionSendPayload;
@@ -15,8 +15,14 @@ use std::sync::Arc;
 
 pub trait BoardApi {
     fn cards(&self) -> Call<Vec<Card>>;
+    /// Only archived cards (the «Archived» view; the board hides them).
+    fn archived(&self) -> Call<Vec<Card>>;
     fn create_card(&self, payload: CardCreatePayload) -> Call<Card>;
     fn move_card(&self, payload: CardMovePayload) -> Call<Card>;
+    /// Archives a done card; returns it with `archived_at` set.
+    fn archive_card(&self, payload: CardArchivePayload) -> Call<Card>;
+    /// Unarchives back to done.
+    fn unarchive_card(&self, payload: CardArchivePayload) -> Call<Card>;
     fn assign(&self, payload: CardAssignPayload) -> Call<Card>;
     fn comment(&self, payload: CardCommentPayload) -> Call<Card>;
     /// Starts a review session; the hub answers with that session.
@@ -39,11 +45,20 @@ impl BoardApi for HubBoardApi {
     fn cards(&self) -> Call<Vec<Card>> {
         hub_call(&self.0, "board.get", BoardGetPayload::default())
     }
+    fn archived(&self) -> Call<Vec<Card>> {
+        hub_call(&self.0, "board.archived", BoardArchivedPayload::default())
+    }
     fn create_card(&self, payload: CardCreatePayload) -> Call<Card> {
         hub_call(&self.0, "card.create", payload)
     }
     fn move_card(&self, payload: CardMovePayload) -> Call<Card> {
         hub_call(&self.0, "card.move", payload)
+    }
+    fn archive_card(&self, payload: CardArchivePayload) -> Call<Card> {
+        hub_call(&self.0, "card.archive", payload)
+    }
+    fn unarchive_card(&self, payload: CardArchivePayload) -> Call<Card> {
+        hub_call(&self.0, "card.unarchive", payload)
     }
     fn assign(&self, payload: CardAssignPayload) -> Call<Card> {
         hub_call(&self.0, "card.assign", payload)

@@ -61,7 +61,8 @@ pub fn render_board_header<V: BoardHost>(
                 .gap(px(8.0))
                 .child(filter_pill("board_filter_all", tr("All"), BoardFilter::All, cx))
                 .child(filter_pill("board_filter_verdict", tr("With verdict"), BoardFilter::WithVerdict, cx))
-                .child(filter_pill("board_filter_blocked", tr("Blocked"), BoardFilter::Blocked, cx)),
+                .child(filter_pill("board_filter_blocked", tr("Blocked"), BoardFilter::Blocked, cx))
+                .child(filter_pill("board_filter_archived", tr("Archived"), BoardFilter::Archived, cx)),
         );
 
     let rejection_banner = board.move_rejection.as_ref().map(|r| {

@@ -12,6 +12,7 @@ describe("piezas sacadas de createHub", () => {
     const order: string[] = [];
     const mark = (name: string) => () => void order.push(name);
     await closeHub({
+      archiveSweep: { stop: mark("archiveSweep") },
       nodeLink: { stop: mark("nodeLink") },
       nodeChannel: { close: mark("nodeChannel") },
       routines: { stop: mark("routines") },
@@ -21,7 +22,7 @@ describe("piezas sacadas de createHub", () => {
       server: { stop: async () => void order.push("server") },
       db: { close: mark("db") },
     });
-    expect(order).toEqual(["nodeLink", "nodeChannel", "routines", "sessions", "terminals", "browsers", "server", "db"]);
+    expect(order).toEqual(["archiveSweep", "nodeLink", "nodeChannel", "routines", "sessions", "terminals", "browsers", "server", "db"]);
   });
 
   test("shutdownTrigger apaga una sola vez y después del ack", async () => {
