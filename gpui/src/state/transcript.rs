@@ -50,6 +50,16 @@ impl TranscriptItem {
             Self::Tool { tool_use_id, .. } => format!("t:{tool_use_id}"),
         }
     }
+
+    pub fn ts(&self) -> i64 {
+        match self {
+            Self::User { ts, .. }
+            | Self::Agent { ts, .. }
+            | Self::Tool { ts, .. }
+            | Self::TurnEnded { ts, .. }
+            | Self::Failure { ts, .. } => *ts,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -70,6 +80,16 @@ impl Transcript {
                 _ => None,
             })
             .unwrap_or(0)
+    }
+
+    pub fn tool_ids(&self) -> std::collections::HashSet<String> {
+        self.items
+            .iter()
+            .filter_map(|i| match i {
+                TranscriptItem::Tool { tool_use_id, .. } => Some(tool_use_id.clone()),
+                _ => None,
+            })
+            .collect()
     }
 
     pub fn reduce(&mut self, env: &SessionEventEnvelope) -> bool {

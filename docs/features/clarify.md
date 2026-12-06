@@ -35,8 +35,8 @@ Decisión: [0041](../decisions/0041-clarify-nativo.md).
 | 7 | Abierta | `options: []` | Solo el campo de texto «Your answer» / «Tu respuesta» |
 | 8 | Decidida | `decided` | Texto de la decisión, sin controles, chip «Decided» / «Decidida» |
 | 9 | Enviar | Botón `questions_submit_<setId>` «Send answers» / «Enviar respuestas» | Un solo `questions.answer` con todas; la tarjeta pasa a solo lectura |
-| 10 | Respondida | Set `answered` | En el sitio del tool_use que la abrió (o al final): cada pregunta con su respuesta y nota, sin controles; «Answered» / «Respondidas» |
-| 11 | Caducada | Set `expired` (sesión detenida o turno cortado en `AskUserQuestion`) | «Expired» / «Caducadas», sin controles |
+| 10 | Respondida | Set `answered` | En el sitio del tool_use que la abrió; sin tool_use en la conversación va entre los mensajes por `createdAt`, no al final (al final solo van pendientes): cada pregunta con su respuesta y nota, sin controles; «Answered» / «Respondidas» |
+| 11 | Caducada | Set `expired` (sesión detenida o turno cortado en `AskUserQuestion`) | «Expired» / «Caducadas», sin controles. Con `tool_use` en la conversación va en su sitio; sin él va entre los mensajes por `createdAt`, no al final (al final solo van pendientes) |
 | 12 | Encontrable | Hay sets pendientes | Insignia «n waiting» / «n esperando» del menú; fila de la sesión: «Waiting for your answer (n)»; página Permisos: sección «Questions waiting» con botón `open_questions_<setId>` |
 
 ## Comportamiento del hub

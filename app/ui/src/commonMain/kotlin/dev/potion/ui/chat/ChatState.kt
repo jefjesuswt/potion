@@ -67,8 +67,10 @@ data class ChatUiState(
     val permissions: List<PermissionRequest> = emptyList(),
     /** Preguntas ya respondidas, en el sitio de su tool_use (por toolUseId). */
     val inlineQuestions: Map<String, QuestionSet> = emptyMap(),
-    /** Preguntas pendientes o sin tool_use en la conversación: al final. */
+    /** Pendientes: al final, sobre el compositor. */
     val trailingQuestions: List<QuestionSet> = emptyList(),
+    /** Respondidas o caducadas sin tool_use en la conversación: entre los mensajes por fecha, no al final. */
+    val historyQuestions: List<QuestionSet> = emptyList(),
     /** Tarjetas de esta sesión con gates: el worker ve aquí por qué su tarjeta no entró en review. */
     val gatedCards: List<Card> = emptyList(),
     /** Carpeta, rama y worktree para el pie (`session.changes`). */
@@ -79,7 +81,8 @@ data class ChatUiState(
 
 /**
  * Reparte lo del hub para la sesión [sessionId]. Preguntas del agente (docs/features/clarify.md): las respondidas
- * van en el sitio de su tool_use; las pendientes, al final.
+ * van en el sitio de su tool_use; las pendientes, al final; las caducadas o respondidas sin tool_use, entre
+ * los mensajes por fecha para no quedarse pegadas al final.
  */
 fun chatUiState(
     sessionId: String,
@@ -96,13 +99,42 @@ fun chatUiState(
     return ChatUiState(
         transcript = transcript,
         permissions = pending.filter { it.sessionId == sessionId },
-        inlineQuestions = asked.filter { it.status != QuestionSetStatus.Pending && it.toolUseId in toolIds }.associateBy { it.toolUseId!! },
-        trailingQuestions = asked.filter { it.status == QuestionSetStatus.Pending || it.toolUseId !in toolIds },
+        inlineQuestions = asked.filter { it.status != QuestionSetStatus.Pending && it.toolUseId != null && it.toolUseId in toolIds }.associateBy { it.toolUseId!! },
+        trailingQuestions = asked.filter { it.status == QuestionSetStatus.Pending },
+        historyQuestions = asked.filter { it.status != QuestionSetStatus.Pending && (it.toolUseId == null || it.toolUseId !in toolIds) },
         gatedCards = cards.filter { it.ownerSessionId == sessionId && it.gateRun != null },
         changes = changes,
         models = models,
         quota = quota,
     )
+}
+
+/** Entrada del feed del chat: un mensaje o una pregunta ya resuelta intercalada por fecha. */
+sealed interface ChatFeedEntry {
+    val key: String
+    data class Message(val item: TranscriptItem) : ChatFeedEntry {
+        override val key get() = item.key
+    }
+    data class History(val set: QuestionSet) : ChatFeedEntry {
+        override val key get() = "q:" + set.id
+    }
+}
+
+/**
+ * Intercala las preguntas resueltas sin tool_use ([history], ya por `createdAt`) entre los mensajes del
+ * transcript por fecha, para que una caducada no se quede pegada al final cuando la conversación continúa.
+ */
+fun chatFeedEntries(transcript: Transcript, history: List<QuestionSet>): List<ChatFeedEntry> {
+    if (history.isEmpty()) return transcript.items.map { ChatFeedEntry.Message(it) }
+    val ordered = history.sortedBy { it.createdAt }
+    val out = ArrayList<ChatFeedEntry>(transcript.items.size + ordered.size)
+    var h = 0
+    for (item in transcript.items) {
+        while (h < ordered.size && ordered[h].createdAt <= item.ts) out += ChatFeedEntry.History(ordered[h++])
+        out += ChatFeedEntry.Message(item)
+    }
+    while (h < ordered.size) out += ChatFeedEntry.History(ordered[h++])
+    return out
 }
 
 /**

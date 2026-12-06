@@ -19,6 +19,7 @@ Todos los cambios que notan los usuarios de Potion. Formato [Keep a Changelog](h
 
 ### Fixed
 - El despliegue de `main` vuelve a pasar los gates: al juntarse el selector de environment y los adjuntos, `session-service.ts` pasaba de 300 líneas. La validación de `session.start` va aparte y la consulta a git del worktree es un helper compartido (`workspace/git-dirs.ts`).
+- **Preguntas caducadas pegadas al final del chat.** Un set respondido o caducado sin `tool_use` en la conversación ya no queda abajo para siempre: va entre los mensajes por fecha y al final solo quedan los pendientes. Android y escritorio (docs/features/clarify.md, estado 11).
 - **Sesiones «stopped» que bloqueaban la cola.** Un segundo `potion-hub` sobre la misma base (por ejemplo `potion-hub --help` o un deploy solapado) corría el mantenimiento de arranque y marcaba huérfanas las sesiones vivas. Ahora el hub toma un candado en `<base>.lock` (pid + instante de arranque + boot) antes de abrir la base: un segundo proceso sale sin tocarla. Si el arranque del otro proceso no se puede leer (fuera de Linux o sin `/proc`), se respeta solo si el pid sigue vivo (`process.kill(pid, 0)`); un lock huérfano (pid muerto o reutilizado) lo reemplaza el siguiente arranque. `potion-hub --help` ya no arranca el hub. El gate `e2e board` usa un puerto libre por corrida.
 
 ### Added

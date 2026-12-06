@@ -10,10 +10,11 @@ import dev.potion.shared.protocol.SessionEventEnvelope
 /** Lo que la pantalla de chat dibuja: la conversación ya plegada a partir de los eventos. */
 sealed interface TranscriptItem {
     val key: String
+    val ts: Long
 
     /** [from]: null = tuyo; si no, de otro agente o un aviso de Potion. */
-    data class User(override val key: String, val text: String, val mode: Mode, val ts: Long, val from: MessageFrom? = null, val attachments: List<AttachmentInfo> = emptyList()) : TranscriptItem
-    data class Agent(val messageId: String, val text: String, val streaming: Boolean, val ts: Long) : TranscriptItem {
+    data class User(override val key: String, val text: String, val mode: Mode, override val ts: Long, val from: MessageFrom? = null, val attachments: List<AttachmentInfo> = emptyList()) : TranscriptItem
+    data class Agent(val messageId: String, val text: String, val streaming: Boolean, override val ts: Long) : TranscriptItem {
         override val key get() = "m:$messageId"
     }
     data class Tool(
@@ -22,7 +23,7 @@ sealed interface TranscriptItem {
         val summary: String,
         val result: String? = null,
         val isError: Boolean = false,
-        val ts: Long,
+        override val ts: Long,
         /** La salida completa (con saltos de línea); si el hub no la manda, el resumen. */
         val output: String? = null,
     ) : TranscriptItem {
@@ -30,8 +31,8 @@ sealed interface TranscriptItem {
         val running get() = result == null
     }
     /** [contextTokens]: estimación del contexto que ocupa la conversación al cerrar el turno. */
-    data class TurnEnded(override val key: String, val outcome: Outcome, val costUsd: Double, val ts: Long, val contextTokens: Long = 0) : TranscriptItem
-    data class Failure(override val key: String, val message: String, val ts: Long) : TranscriptItem
+    data class TurnEnded(override val key: String, val outcome: Outcome, val costUsd: Double, override val ts: Long, val contextTokens: Long = 0) : TranscriptItem
+    data class Failure(override val key: String, val message: String, override val ts: Long) : TranscriptItem
 }
 
 data class Transcript(val items: List<TranscriptItem> = emptyList(), val lastSeq: Long = 0) {
