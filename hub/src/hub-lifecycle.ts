@@ -1,5 +1,6 @@
 /** Lo que hay que cerrar al apagar el hub. */
 export type HubParts = {
+  archiveSweep?: { stop(): void };
   nodeLink?: { stop(): void };
   nodeChannel?: { close(): void };
   routines: { stop(): void };
@@ -18,6 +19,7 @@ const SHUTDOWN_DELAY_MS = 20;
  * después el servidor y por último la base.
  */
 export async function closeHub(p: HubParts): Promise<void> {
+  p.archiveSweep?.stop();
   p.nodeLink?.stop();
   p.nodeChannel?.close();
   p.routines.stop();

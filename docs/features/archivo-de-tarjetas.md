@@ -4,7 +4,7 @@
 
 ## Propósito
 
-Las tarjetas en done se archivan solas pasado un plazo (configurable, 7 días por defecto) y también a mano. Salen del tablero y pasan a una vista «Archived», desde donde se ven y se desarchivan (vuelven a done).
+Las tarjetas en done se archivan solas pasado un plazo (configurable, 7 días por defecto) y también a mano. Salen del tablero y pasan a una vista «Archived», desde donde se ven y se desarchivan (vuelven a done). El barrido corre al arrancar el hub y cada hora: un hub encendido archiva sin reiniciar.
 
 ## Archivos
 
@@ -40,3 +40,8 @@ Las tarjetas en done se archivan solas pasado un plazo (configurable, 7 días po
 - Borrar tarjetas definitivamente: archivar no borra, solo oculta del tablero.
 - Cambiar el plazo desde la app: solo `config.yaml` en el hub.
 - Re-abrir una archivada a otra columna que no sea done: desarchivar siempre vuelve a done.
+
+## Notas de paridad (del FAIL de revisión)
+
+- Con filtro, las columnas vacías se ocultan en los dos clientes (antes GPUI las dejaba).
+- Los pills de filtro (All, With verdict, Blocked, Archived) se ven también en el móvil (antes solo en ancho escritorio).

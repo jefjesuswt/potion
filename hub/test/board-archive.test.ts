@@ -78,6 +78,29 @@ describe("archivo de tarjetas (servicio)", () => {
     expect(board.sweepArchivable(7, NOW).map((c) => c.id)).toEqual(["done8"]);
   });
 
+  test("el barrido periodico archiva sin reiniciar: done, pasa el tiempo, barre otra vez", () => {
+    let now = 10 * DAY;
+    const db = openDatabase(":memory:");
+    const repo = new CardRepository(db);
+    repo.save({
+      id: "d", projectDir: "/p", title: "d", body: "", status: "done",
+      assignees: [], evidence: [], verdicts: [], comments: [], createdAt: now, updatedAt: now,
+    });
+    const board = new BoardService({
+      cards: repo, sessions: { exists: () => true }, personas: { exists: () => true },
+      evidenceRoots: [], bus: createHubBus(), now: () => now,
+    });
+    // Arranque: aún no tiene 7 días.
+    expect(board.sweepArchivable(7, now)).toEqual([]);
+    // Una hora después (el intervalo): sigue sin tenerlos.
+    now += 3_600_000;
+    expect(board.sweepArchivable(7, now)).toEqual([]);
+    // 8 días después: el mismo barrido la archiva, sin reiniciar nada.
+    now += 8 * DAY;
+    expect(board.sweepArchivable(7, now).map((c) => c.id)).toEqual(["d"]);
+    expect(board.list()).toEqual([]);
+  });
+
   test("archivar exige done; desarchivar vuelve a done", () => {
     const { board } = seed([
       { id: "r", status: "review", updatedAt: 1 },
