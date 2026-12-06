@@ -1,6 +1,6 @@
 import { basename } from "node:path";
 import { existsSync, mkdirSync, statSync } from "node:fs";
-import type { Actor, SessionEvent, SessionSettings, SessionSummary, TurnOrigin, TurnSource } from "../protocol/index.ts";
+import type { Actor, SessionSettings, SessionSummary, TurnOrigin, TurnSource } from "../protocol/index.ts";
 import type { PersonaRepository } from "../personas/persona-repository.ts";
 import type { Persona } from "../personas/persona.ts";
 import type { PermissionBroker } from "../permissions/permission-broker.ts";
@@ -18,6 +18,9 @@ import { toSummary } from "./session-queries.ts";
 import type { SessionScheduler } from "./session-scheduler.ts";
 import type { SessionStatus } from "./session-status.ts";
 import { settingsFor, titleFrom, type LaunchSpecBuilder, type ResumeOptions } from "./launch-spec.ts";
+import { claimStartAttachments, peekStartAttachments, resolveSendAttachments } from "./session-attachments.ts";
+import { metas, userMessage } from "./session-user-message.ts";
+import type { AttachmentStore, StoredAttachment } from "../attachments/attachment-store.ts";
 import { withContextLine } from "../protocol/turn-origin.ts";
 
 export { SessionError } from "./session-error.ts";
@@ -36,6 +39,8 @@ export type SessionServiceDeps = {
   scheduler: SessionScheduler;
   bridge: RuntimeEventBridge;
   specs: LaunchSpecBuilder;
+  /** Adjuntos del compositor (0051 §4): subida, drafts y resolución de ids. */
+  attachments: AttachmentStore;
   /** Carpeta de las sesiones sin entorno (solo chatear). Persiste entre reinicios. */
   chatsDir: string;
   newId?: () => string;
@@ -74,7 +79,7 @@ export class SessionService {
 
   /** Si la lanza una sesión (el coordinador), queda como su hija. `resumeId`/`fork` son solo para personas sueltas. */
   start(
-    input: { personaId: string; projectDir?: string; title?: string; text?: string; resumeId?: string; fork?: boolean; source?: TurnSource } & Partial<SessionSettings>,
+    input: { personaId: string; projectDir?: string; title?: string; text?: string; resumeId?: string; fork?: boolean; source?: TurnSource; attachments?: string[]; draftId?: string; nodeId?: string } & Partial<SessionSettings>,
     actor: Actor = HUMAN,
     origin?: TurnOrigin,
   ): SessionSummary {
@@ -83,6 +88,15 @@ export class SessionService {
       throw new SessionError("invalid", "resumeId and fork are only supported for loose sessions.");
     }
     if (input.fork && !input.resumeId) throw new SessionError("invalid", "fork requires resumeId.");
+    if (input.nodeId && input.attachments?.length) {
+      throw new SessionError("invalid", "Attachments aren't available on remote nodes.");
+    }
+    if (input.attachments?.length && !input.draftId) {
+      throw new SessionError("invalid", "Attachments on session.start need their draftId.");
+    }
+    if (input.draftId && !input.attachments?.length) {
+      throw new SessionError("invalid", "draftId needs its attachments.");
+    }
     const projectDir = input.projectDir ?? this.chatsDir();
     if (!existsSync(projectDir) || !statSync(projectDir).isDirectory()) {
       throw new SessionError("invalid", `Project folder not found: ${projectDir}`);
@@ -104,14 +118,19 @@ export class SessionService {
       createdAt: now,
       updatedAt: now,
     };
+    if (input.nodeId) (record as SessionRecord).nodeId = input.nodeId;
     const resume = input.resumeId ? { resumeId: input.resumeId, fork: input.fork } : undefined;
     if (resume?.fork) this.pendingFork.set(record.id, resume);
+    // Valida el draft antes de insertar (ids, límites); el traslado va después de insertar.
+    peekStartAttachments(this.d, input.draftId, input.attachments);
     this.d.sessions.insert(record, !input.title?.trim());
-    if (admission.ok) this.begin(record, persona, input.text, resume, false, origin, input.source);
+    // Los adjuntos se mueven al cwd real antes de lanzar el runtime (o de encolar).
+    const claimed = claimStartAttachments(this.d, record.id, projectDir, input.draftId, input.attachments);
+    if (admission.ok) this.begin(record, persona, input.text, resume, false, origin, input.source, claimed);
     else {
       // Tu mensaje se ve ya en el chat aunque la sesión espere hueco; al arrancar se entrega sin volver a registrarlo.
-      if (input.text) this.d.recorder.record(record.id, userMessage(input.text, "queue", origin, input.source));
-      this.d.scheduler.enqueue({ sessionId: record.id, runtime: persona.runtime, text: input.text, ...resume, origin, source: input.source }, record.title, admission.reason);
+      if (input.text) this.d.recorder.record(record.id, userMessage(input.text, "queue", origin, input.source, metas(claimed)));
+      this.d.scheduler.enqueue({ sessionId: record.id, runtime: persona.runtime, text: input.text, ...resume, origin, source: input.source, ...(claimed?.length ? { attachments: claimed } : {}) }, record.title, admission.reason);
     }
     return toSummary(this.access.record(record.id));
   }
@@ -144,14 +163,15 @@ export class SessionService {
   }
 
   /** Si la sesión no está viva (p. ej. tras reiniciar el hub), se reanuda con el runtime. */
-  send(sessionId: string, text: string, mode: "steer" | "queue", actor: Actor = HUMAN, origin?: TurnOrigin, source?: TurnSource): void {
+  send(sessionId: string, text: string, mode: "steer" | "queue", actor: Actor = HUMAN, origin?: TurnOrigin, source?: TurnSource, attachmentIds?: string[]): void {
     const record = this.access.controllable(sessionId, actor);
     if (record.state === "queued") {
       throw new SessionError("not_live", "The session is queued; it starts when there's a free slot.");
     }
+    const files = resolveSendAttachments(this.d.attachments, sessionId, attachmentIds);
     const session = this.liveOrResume(sessionId);
-    this.d.recorder.record(sessionId, userMessage(text, mode, origin, source));
-    session.agent.send(withContextLine(text, origin, source), mode);
+    this.d.recorder.record(sessionId, userMessage(text, mode, origin, source, metas(files)));
+    session.agent.send(withContextLine(text, origin, source), mode, files);
     this.d.status.signal(sessionId, "message_sent");
   }
 
@@ -202,11 +222,12 @@ export class SessionService {
 
   // ---- internos ----
 
-  private begin(record: SessionRecord, persona: Persona, text?: string, resume?: ResumeOptions, alreadyRecorded = false, origin?: TurnOrigin, source?: TurnSource): void {
+  private begin(record: SessionRecord, persona: Persona, text?: string, resume?: ResumeOptions, alreadyRecorded = false, origin?: TurnOrigin, source?: TurnSource, attachments?: StoredAttachment[]): void {
     const session = this.launch(record, persona, resume);
     if (!text) return this.d.status.signal(record.id, "ready");
-    if (!alreadyRecorded) return this.send(record.id, text, "steer", HUMAN, origin, source);
-    session.agent.send(withContextLine(text, origin, source), "steer");
+    if (!alreadyRecorded) return this.send(record.id, text, "steer", HUMAN, origin, source, attachments?.map((a) => a.id));
+    if (attachments?.length) session.agent.send(withContextLine(text, origin, source), "steer", attachments);
+    else session.agent.send(withContextLine(text, origin, source), "steer");
     this.d.status.signal(record.id, "message_sent");
   }
 
@@ -215,7 +236,7 @@ export class SessionService {
       const persona = this.access.persona(record.personaId);
       this.d.status.signal(record.id, "dequeued");
       const resume = next.resumeId ? { resumeId: next.resumeId, fork: next.fork } : undefined;
-      this.begin({ ...record, state: "starting" }, persona, next.text, resume, true, next.origin, next.source);
+      this.begin({ ...record, state: "starting" }, persona, next.text, resume, true, next.origin, next.source, next.attachments);
     } catch (err) {
       this.failToStart(record.id, "No pude arrancar la sesión encolada", err);
     }
@@ -275,12 +296,4 @@ export class SessionService {
     if (error) this.d.recorder.record(sessionId, { kind: "runtime_error", message: error });
     this.d.status.signal(sessionId, error ? "failed" : "stopped");
   }
-}
-
-/**
- * Evento del mensaje del usuario: el texto original se guarda tal cual (la línea de
- * origen solo va al prompt del turno) y el `origin`/`source` quedan para historial y depuración.
- */
-function userMessage(text: string, mode: "steer" | "queue" | "interrupt", origin?: TurnOrigin, source?: TurnSource): SessionEvent {
-  return { kind: "user_message", text, mode, ...(origin ? { origin } : {}), ...(source ? { source } : {}) };
 }

@@ -1,6 +1,8 @@
-import type { TurnOrigin, TurnSource } from "../protocol/index.ts";
+import type { AttachmentMeta, TurnOrigin, TurnSource } from "../protocol/index.ts";
 
-export type QueuedStart = { sessionId: string; runtime: string; text?: string; resumeId?: string; fork?: boolean; origin?: TurnOrigin; source?: TurnSource };
+export type QueuedAttachment = AttachmentMeta & { path: string };
+
+export type QueuedStart = { sessionId: string; runtime: string; text?: string; resumeId?: string; fork?: boolean; origin?: TurnOrigin; source?: TurnSource; attachments?: QueuedAttachment[] };
 
 /** Cola FIFO de sesiones que esperan capacidad para arrancar (cada runtime puede avanzar sin bloquear a los demás). */
 export class SessionQueue {

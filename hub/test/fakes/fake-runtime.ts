@@ -11,7 +11,7 @@ import type { SessionSettings } from "../../src/protocol/index.ts";
 export type FakeSession = {
   spec: RuntimeStartSpec;
   cb: RuntimeCallbacks;
-  sent: { text: string; mode: "steer" | "queue" }[];
+  sent: { text: string; mode: "steer" | "queue"; attachments?: { id: string; name: string; path: string }[] }[];
   interrupted: number;
   stopped: boolean;
   /** Ajustes aplicados en vivo con configure(). */
@@ -58,8 +58,8 @@ export class FakeRuntime implements AgentRuntime {
     this.sessions.push(s);
     cb.onRuntimeSessionId(spec.resumeId && !spec.fork ? spec.resumeId : `runtime-${n}`);
     return {
-      send: (text, mode) => {
-        s.sent.push({ text, mode });
+      send: (text, mode, attachments) => {
+        s.sent.push(attachments?.length ? { text, mode, attachments: attachments.map((a) => ({ id: a.id, name: a.name, path: a.path })) } : { text, mode });
         turnActive = true;
       },
       // Como el real: el turno cortado termina con un turn_end "interrupted", algo después.

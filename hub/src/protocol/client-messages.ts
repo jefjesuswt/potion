@@ -38,6 +38,10 @@ export const ClientMessages = {
     nodeId: z.string().min(1).optional(),
     /** Solo lo pone el principal al reenviar por node.call; en el borde se sobrescribe con la conexión. */
     origin: TurnOrigin.optional(),
+    /** Ids de `POST /attachments` con `draftId` (chat nuevo); el hub los mueve al cwd de la sesión. */
+    attachments: z.array(z.string().uuid()).optional(),
+    /** Chat nuevo con adjuntos: los subidos con este draft se mueven a la sesión (0051 §4). */
+    draftId: z.string().uuid().optional(),
     /** Lo que no se indique sale de la persona. */
     ...SessionSettings.partial().shape,
   }),
@@ -58,6 +62,8 @@ export const ClientMessages = {
     source: TurnSource.optional(),
     /** Solo lo pone el principal al reenviar por node.call; en el borde se sobrescribe con la conexión. */
     origin: TurnOrigin.optional(),
+    /** Ids de `POST /attachments` con `sessionId`; se rechazan los ajenos o de otra sesión. */
+    attachments: z.array(z.string().uuid()).optional(),
   }),
   "session.interrupt": z.object({
     sessionId: z.string(),
@@ -66,6 +72,7 @@ export const ClientMessages = {
     source: TurnSource.optional(),
     /** Solo lo pone el principal al reenviar por node.call; en el borde se sobrescribe con la conexión. */
     origin: TurnOrigin.optional(),
+    /** Sin `attachments` a propósito (0051 §4): para adjuntar con el agente ocupado se usa `session.send` con steer/queue. */
   }),
   "session.stop": z.object({ sessionId: z.string() }),
   "session.history": z.object({
