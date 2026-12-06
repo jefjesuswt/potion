@@ -40,6 +40,13 @@
               "foreground"
             ],
             "additionalProperties": false
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "typed",
+              "voice"
+            ]
           }
         },
         "required": [

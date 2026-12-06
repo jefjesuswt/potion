@@ -1,6 +1,6 @@
-import type { TurnOrigin } from "../protocol/index.ts";
+import type { TurnOrigin, TurnSource } from "../protocol/index.ts";
 
-export type QueuedStart = { sessionId: string; runtime: string; text?: string; resumeId?: string; fork?: boolean; origin?: TurnOrigin };
+export type QueuedStart = { sessionId: string; runtime: string; text?: string; resumeId?: string; fork?: boolean; origin?: TurnOrigin; source?: TurnSource };
 
 /** Cola FIFO de sesiones que esperan capacidad para arrancar (cada runtime puede avanzar sin bloquear a los demás). */
 export class SessionQueue {

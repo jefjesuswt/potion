@@ -68,6 +68,13 @@
         "text": {
           "type": "string"
         },
+        "source": {
+          "type": "string",
+          "enum": [
+            "typed",
+            "voice"
+          ]
+        },
         "nodeId": {
           "type": "string",
           "minLength": 1
@@ -230,6 +237,13 @@
             "queue"
           ]
         },
+        "source": {
+          "type": "string",
+          "enum": [
+            "typed",
+            "voice"
+          ]
+        },
         "origin": {
           "type": "object",
           "properties": {
@@ -264,6 +278,13 @@
         },
         "text": {
           "type": "string"
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "typed",
+            "voice"
+          ]
         },
         "origin": {
           "type": "object",

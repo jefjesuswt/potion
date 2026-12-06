@@ -114,7 +114,7 @@ function hello(deps: WsServerDeps, ws: ServerWebSocket<ConnData>, data: ClientCo
     envelope("welcome", {
       hubVersion: PROTOCOL_VERSION,
       protocolVersion: PROTOCOL_VERSION,
-      capabilities: [],
+      capabilities: ["voice"],
       potionVersion: POTION_VERSION,
       potionCommit: BUILD.commit,
       lastSeq: deps.events.lastSeq(),
