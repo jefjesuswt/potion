@@ -20,6 +20,15 @@ if (process.argv.includes("--version")) {
   process.exit(0);
 }
 
+// `potion-hub --help`: sin esta salida temprana el proceso cargaba la config, corría el mantenimiento de
+// arranque (que marca huérfanas TODAS las sesiones locales de la BD compartida) y moría al no poder
+// escuchar en el puerto del hub que ya estaba vivo, dejando la BD y la memoria del hub desalineadas.
+if (process.argv.includes("--help") || process.argv.includes("-h")) {
+  console.log(`Uso: potion-hub [--version] [--help]
+       potion-hub node pair <ws://principal/ws> <PIN> [--name <nombre>]`);
+  process.exit(0);
+}
+
 const config = (() => {
   try {
     return loadConfig();

@@ -7,7 +7,13 @@ HUB="$APP/../hub"
 WORK=$(mktemp -d -t potion-board-XXXXXX)
 command -v cygpath >/dev/null && WORK=$(cygpath -m "$WORK") # Git Bash en Windows: rutas que entienda bun
 EVIDENCE=${1:-$APP/desktopApp/build/e2e-board}
-PORT=${POTION_E2E_PORT:-7392}
+# Puerto libre por corrida: el 7392 fijo chocaba cuando dos worktrees corrían este script a la vez
+# (EADDRINUSE en uno y el seed del otro contra un hub que no era el suyo). POTION_E2E_PORT lo fija.
+if [ -n "${POTION_E2E_PORT:-}" ]; then
+  PORT=$POTION_E2E_PORT
+else
+  PORT=$(bun -e 'const net = require("node:net"); const s = net.createServer(); s.listen(0, "127.0.0.1", () => { console.log(s.address().port); s.close(); });')
+fi
 
 for p in ada:coordinador:purple kai:worker:teal vera:verificador:amber; do
   IFS=: read -r id role color <<<"$p"
@@ -21,7 +27,21 @@ printf 'port: %s\nclaudeExecutable: unused\nsearch:\n  autostart: false\n' "$POR
 (cd "$HUB" && POTION_HOME="$WORK/home" exec bun src/main.ts) > "$WORK/hub.log" 2>&1 &
 HUB_PID=$!
 trap 'kill $HUB_PID 2>/dev/null || true; wait $HUB_PID 2>/dev/null || true' EXIT
-for _ in $(seq 1 50); do [ -s "$WORK/home/token" ] && grep -q escuchando "$WORK/hub.log" && break; sleep 0.2; done
+ready=0
+for _ in $(seq 1 50); do
+  if [ -s "$WORK/home/token" ] && grep -q escuchando "$WORK/hub.log"; then ready=1; break; fi
+  if ! kill -0 "$HUB_PID" 2>/dev/null; then
+    echo "El hub de prueba no arrancó:" >&2
+    cat "$WORK/hub.log" >&2
+    exit 1
+  fi
+  sleep 0.2
+done
+if [ "$ready" != 1 ]; then
+  echo "El hub de prueba no escuchó en 10 s:" >&2
+  cat "$WORK/hub.log" >&2
+  exit 1
+fi
 
 (cd "$HUB" && bun scripts/seed-board.ts "ws://127.0.0.1:$PORT/ws" "$(cat "$WORK/home/token")" "$WORK/project/potion" "$APP/../design/icon/potion-icon-512.png")
 POTION_E2E_HOME="$WORK/home" POTION_E2E_EVIDENCE="$EVIDENCE" \

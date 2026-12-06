@@ -8,6 +8,8 @@ import { RoleRepository } from "../src/roles/role-repository.ts";
 import type { AgentRuntime, AgentSession, RuntimeCallbacks, RuntimeStartSpec } from "../src/runtime/agent-runtime.ts";
 import { OpencodeEventMapper } from "../src/runtime/opencode/opencode-event-mapper.ts";
 import { OpencodeRuntime, settingsArgs, type OpencodeProcess } from "../src/runtime/opencode/opencode-runtime.ts";
+import { opencodeDenyConfig, opencodeRule } from "../src/runtime/opencode/opencode-permissions.ts";
+import type { PersonaProfile } from "../src/protocol/index.ts";
 import { parseModels, parseUsage } from "../src/runtime/opencode/opencode-info.ts";
 import { ModelCatalog } from "../src/models/model-catalog.ts";
 import { RuntimeRegistry } from "../src/runtime/runtime-registry.ts";
@@ -62,15 +64,17 @@ function fakeProcess(lines: string[], code = 0, opts: { hold?: boolean; stderr?:
   return proc;
 }
 
-function opencodeHarness(script: Array<() => ReturnType<typeof fakeProcess>>, major?: number) {
+function opencodeHarness(script: Array<() => ReturnType<typeof fakeProcess>>, major?: number, overrides: Partial<PersonaProfile> = {}) {
   const calls: string[][] = [];
+  const envs: (Record<string, string> | undefined)[] = [];
   const procs: ReturnType<typeof fakeProcess>[] = [];
   const runtime = new OpencodeRuntime({
     executable: "opencode",
     major,
     // El mensaje va por stdin: se guarda al final de la llamada para comprobarlo con at(-1).
-    spawn: (args, _cwd, stdin) => {
+    spawn: (args, _cwd, stdin, env) => {
       calls.push([...args, stdin]);
+      envs.push(env);
       const p = script[calls.length - 1]!();
       procs.push(p);
       return p;
@@ -86,9 +90,9 @@ function opencodeHarness(script: Array<() => ReturnType<typeof fakeProcess>>, ma
     askPermission: async () => ({ behavior: "deny", message: "no" }),
   };
   const { personasDir } = tempHome();
-  const persona = { ...new PersonaRepository(personasDir).get("kai")!, runtime: "opencode", model: "opencode-go/deepseek-v4.1-flash", agent: "plan" };
+  const persona = { ...new PersonaRepository(personasDir).get("kai")!, runtime: "opencode", model: "opencode-go/deepseek-v4.1-flash", agent: "plan", ...overrides };
   const session = runtime.start({ persona, projectDir: "/tmp", settings: settingsFor(persona), systemPromptAppend: "ERES REX" }, cb);
-  return { calls, procs, events, ids, session };
+  return { calls, envs, procs, events, ids, session };
 }
 
 describe("OpencodeRuntime", () => {
@@ -118,6 +122,35 @@ describe("OpencodeRuntime", () => {
     await Bun.sleep(5);
     expect(h.calls[2]).not.toContain("--variant");
     expect(h.calls[2]).not.toContain("--auto");
+  });
+
+  test("el tools.deny de la persona llega a opencode 2.x como reglas de su agente, con servidor privado", async () => {
+    expect(opencodeRule("Bash(git push *)")).toEqual({ action: "shell", resource: "git push *", effect: "deny" });
+    expect(opencodeRule("Bash(npm run:*)")?.resource).toBe("npm run *");
+    expect(opencodeRule("Write")).toEqual({ action: "edit", resource: "*", effect: "deny" });
+    expect(opencodeRule("mcp__potion__board_get")).toBeUndefined();
+    expect(opencodeDenyConfig(["mcp__x__y"], "build")).toBeUndefined();
+
+    const tools = { allow: ["Bash"], deny: ["Edit", "Bash(git push *)"] };
+    const h = opencodeHarness([() => fakeProcess(FIXTURE), () => fakeProcess(FIXTURE)], 2, { tools, agent: undefined });
+    h.session.send("uno", "steer");
+    await Bun.sleep(5);
+    expect(h.calls[0]).toEqual(expect.arrayContaining(["--agent", "build", "--standalone"]));
+    expect(JSON.parse(h.envs[0]!.OPENCODE_CONFIG_CONTENT!)).toEqual({
+      agents: { build: { permissions: [{ action: "edit", resource: "*", effect: "deny" }, { action: "shell", resource: "git push *", effect: "deny" }] } },
+    });
+    // En Plan, las reglas van al agente plan.
+    await h.session.configure!({ model: "m/x", effort: null, permissionMode: "plan" });
+    h.session.send("dos", "steer");
+    await Bun.sleep(5);
+    expect(Object.keys(JSON.parse(h.envs[1]!.OPENCODE_CONFIG_CONTENT!).agents)).toEqual(["plan"]);
+
+    // Sin denegaciones, como siempre: el servicio de fondo y sin variable.
+    const plain = opencodeHarness([() => fakeProcess(FIXTURE)], 2, { tools: { allow: [], deny: [] } });
+    plain.session.send("hola", "steer");
+    await Bun.sleep(5);
+    expect(plain.calls[0]).not.toContain("--standalone");
+    expect(plain.envs[0]).toBeUndefined();
   });
 
   test("settingsArgs: Plan usa el agente plan; el resto, el de la persona (o ninguno = build)", () => {
