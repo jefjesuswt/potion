@@ -3,10 +3,11 @@
 use crate::i18n::tr;
 use crate::state::transcript::{Transcript, TranscriptItem};
 use crate::theme::PotionColors;
-use crate::ui::kit::{pill_button, PillVariant};
-use gpui_kit::component::Sizable;
+use crate::ui::kit::{labeled_icon_button, spinner_ring, text_tooltip, IconFill};
+use gpui_kit::base::TestSupportExt;
 use gpui_kit::{
-    div, px, Context, IntoElement, ParentElement, ScrollHandle, Styled,
+    div, px, Context, IntoElement, InteractiveElement, ParentElement, ScrollHandle, SharedString,
+    StatefulInteractiveElement, Styled,
 };
 
 const BOTTOM_EPSILON: f32 = 8.0;
@@ -127,23 +128,46 @@ impl StickToBottom {
     }
 }
 
-/// Floating "Jump to latest" pill anchored bottom-right over the feed (mirrors Compose `JumpToLatest`).
+/// Accessible text of the round button: its tooltip and the contract in
+/// docs/features/chat.md, state 3 (`jump_to_latest` + this text).
+pub fn jump_to_latest_label() -> SharedString {
+    tr("Jump to latest").into()
+}
+
+/// Round "Jump to latest" button anchored bottom-right over the feed (mirrors Compose
+/// `JumpToLatest`): a 40 px round icon button with a down chevron, bordered like the Android
+/// circle, and a spinner ring on top while the agent is working.
 pub fn render_jump_to_latest<V: 'static>(
     is_busy: bool,
     c: PotionColors,
     on_jump: impl Fn(&mut V, &mut Context<V>) + 'static,
     cx: &mut Context<V>,
 ) -> impl IntoElement {
-    let variant = if is_busy { PillVariant::Primary } else { PillVariant::Outline };
     div()
         .absolute()
         .bottom(px(12.0))
         .right(px(24.0))
-        .rounded_full()
-        .bg(c.surface)
         .child(
-            pill_button("jump_to_latest", tr("Jump to latest"), variant)
-                .small()
-                .on_click(cx.listener(move |v, _, _, cx| on_jump(v, cx))),
+            div()
+                .relative()
+                .size(px(40.0))
+                .child(
+                    labeled_icon_button("jump_to_latest", "chevron-down", 40.0, IconFill::Surface, jump_to_latest_label(), false, c)
+                        .border_1()
+                        .border_color(c.border)
+                        .tooltip(text_tooltip("jump_to_latest_tip", jump_to_latest_label(), c))
+                        .on_click(cx.listener(move |v, _, _, cx| on_jump(v, cx))),
+                )
+                .children(is_busy.then(|| {
+                    div()
+                        .id("jump_to_latest_spinner")
+                        .absolute()
+                        .inset_0()
+                        .flex()
+                        .items_center()
+                        .justify_center()
+                        .child(spinner_ring("jump_to_latest_spin", 36.0, c.muted))
+                        .test_support()
+                })),
         )
 }

@@ -78,6 +78,7 @@ pub fn render_chat_feed<V: ChatFeedHost>(
                 v.on_chat_scroll_up(cx);
             }
         }))
+        .test_support()
         .px(px(24.0)).py(px(20.0)).flex().flex_col().items_center()
         .child(column()
         .children((items.is_empty() && rendered.is_empty()).then(|| {

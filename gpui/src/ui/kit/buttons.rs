@@ -5,7 +5,7 @@ use gpui_kit::base::{ObservedElement, TestSupportExt};
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::Sizable;
 use gpui_kit::prelude::FluentBuilder;
-use gpui_kit::{div, px, AnyElement, Div, ElementId, InteractiveElement, ParentElement, SharedString, Stateful, Styled};
+use gpui_kit::{div, px, AnyElement, Div, ElementId, InteractiveElement, ParentElement, SharedString, Stateful, StatefulInteractiveElement, Styled};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PillVariant {
@@ -75,6 +75,17 @@ pub enum IconFill {
 
 /// Round icon button of `size` 28 / 32 / 38 / 44 px; callers chain `.on_click(..)`. UI tests find it by id.
 pub fn icon_button(id: impl Into<ElementId>, glyph: &'static str, size: f32, fill: IconFill, active: bool, c: PotionColors) -> ObservedElement<Stateful<Div>> {
+    icon_button_inner(id, glyph, size, fill, None, active, c)
+}
+
+/// Icon button with an accessible label, read by screen readers, `ctl tree` and UI tests
+/// (`find(id).label()`): for icon-only buttons like "Jump to latest", whose text lives nowhere else.
+pub fn labeled_icon_button(id: impl Into<ElementId>, glyph: &'static str, size: f32, fill: IconFill, label: impl Into<SharedString>, active: bool, c: PotionColors) -> ObservedElement<Stateful<Div>> {
+    icon_button_inner(id, glyph, size, fill, Some(label.into()), active, c)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn icon_button_inner(id: impl Into<ElementId>, glyph: &'static str, size: f32, fill: IconFill, label: Option<SharedString>, active: bool, c: PotionColors) -> ObservedElement<Stateful<Div>> {
     let (bg, fg, hover) = match fill {
         IconFill::Ghost => (active.then_some(c.surface3), if active { c.fg } else { c.muted }, Some(c.surface3)),
         IconFill::Surface => (Some(c.surface2), c.fg, Some(c.surface3)),
@@ -94,6 +105,7 @@ pub fn icon_button(id: impl Into<ElementId>, glyph: &'static str, size: f32, fil
         .justify_center()
         .when_some(bg, |d, bg| d.bg(bg))
         .when_some(hover, |d, h| d.hover(move |s| s.bg(h)))
+        .when_some(label, |d, l| d.aria_label(l))
         .child(icon(glyph, glyph_px, fg))
         .test_support()
 }
