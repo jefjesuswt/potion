@@ -17,6 +17,8 @@ export function searchTools(search: Pick<SearxngClient, "search">): ToolDef[] {
       name: "web_search",
       description:
         "Search the web (local SearXNG). Use it instead of opening google.com in the shared browser. Returns title, url and snippet; open a result with the browser only if you need the full page.",
+      group: "buscar",
+      hint: "busca",
       input: WebSearchInput,
       run: (a, _h, _ctx, call) => {
         const parsed = z.object(WebSearchInput).safeParse(a);

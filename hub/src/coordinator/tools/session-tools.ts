@@ -22,12 +22,16 @@ export function sessionTools({ dispatch, queries, worktrees, newId }: SessionToo
     {
       name: "personas_list",
       description: "Lista las personas del equipo (id, nombre, rol, modelo).",
+      group: "equipo",
+      hint: "lista",
       input: {},
       run: (_a, _h, ctx) => dispatch("personas.list", {}, ctx),
     },
     {
       name: "sessions_list",
       description: "Lista las sesiones que lanzaste tú, con su estado.",
+      group: "coordinar",
+      hint: "tus sesiones",
       input: {},
       run: async (_a, host) => myChildren(host).map((s: SessionSummary) => ({ id: s.id, personaId: s.personaId, title: s.title, state: s.state })),
     },
@@ -35,6 +39,8 @@ export function sessionTools({ dispatch, queries, worktrees, newId }: SessionToo
       name: "session_start",
       description:
         "Lanza una sesión de otra persona con un brief corto (apunta a archivos, no pegues contenido). Con worktree: true trabaja en su propia copia git.",
+      group: "coordinar",
+      hint: "lanza",
       input: {
         personaId: z.string(),
         brief: z.string().min(1).max(BRIEF_MAX),
@@ -52,6 +58,8 @@ export function sessionTools({ dispatch, queries, worktrees, newId }: SessionToo
     {
       name: "session_send",
       description: "Habla con una sesión que lanzaste. steer: entra en su turno actual; queue: al terminar; interrupt: corta y le da el mensaje.",
+      group: "coordinar",
+      hint: "habla",
       input: { sessionId: z.string(), text: z.string().min(1), mode: z.enum(["steer", "queue", "interrupt"]).default("steer") },
       run: (a, _h, ctx) =>
         a.mode === "interrupt"
@@ -61,6 +69,8 @@ export function sessionTools({ dispatch, queries, worktrees, newId }: SessionToo
     {
       name: "session_status",
       description: "Estado y último mensaje de una sesión que lanzaste (no el transcript).",
+      group: "coordinar",
+      hint: "estado",
       input: { sessionId: z.string() },
       run: async (a, host) => {
         const s = myChildren(host).find((c) => c.id === a.sessionId);
@@ -78,6 +88,8 @@ export function sessionTools({ dispatch, queries, worktrees, newId }: SessionToo
     {
       name: "session_stop",
       description: "Detiene una sesión que lanzaste.",
+      group: "coordinar",
+      hint: "detiene",
       input: ClientMessages["session.stop"].shape,
       run: (a, _h, ctx) => dispatch("session.stop", a, ctx),
     },

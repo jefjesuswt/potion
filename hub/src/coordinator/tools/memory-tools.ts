@@ -9,6 +9,8 @@ export function memoryTools(dispatch: Dispatch): ToolDef[] {
     {
       name: "memory_write",
       description: `Reescribe entera tu memoria (MEMORY.md), máximo ${MEMORY_MAX} caracteres: si no cabe, borra o resume lo menos útil.`,
+      group: "memoria",
+      hint: "tu MEMORY.md",
       input: { content: z.string() },
       run: async (a, host, ctx) => {
         const profile = (await dispatch("persona.get", { personaId: host.personaId }, ctx)) as PersonaProfile;
@@ -19,6 +21,8 @@ export function memoryTools(dispatch: Dispatch): ToolDef[] {
     {
       name: "user_profile_write",
       description: `Reescribe entero USER.md, el perfil del usuario que comparte todo el equipo (quién es, preferencias, hábitos), máximo ${USER_MAX} caracteres.`,
+      group: "memoria",
+      hint: "USER.md",
       input: { content: z.string() },
       run: async (a, _h, ctx) => {
         await dispatch("user.save", { text: a.content }, ctx);
@@ -28,6 +32,8 @@ export function memoryTools(dispatch: Dispatch): ToolDef[] {
     {
       name: "persona_get",
       description: "Perfil completo de una persona (también tú): persona.yaml, personalidad (soul) y memoria.",
+      group: "equipo",
+      hint: "lee",
       input: ClientMessages["persona.get"].shape,
       run: (a, _h, ctx) => dispatch("persona.get", a, ctx),
     },
@@ -35,6 +41,8 @@ export function memoryTools(dispatch: Dispatch): ToolDef[] {
       name: "persona_save",
       description:
         "Crea (create: true) o reescribe una persona, también tú: rol, runtime, modelo, personalidad (soul) y memoria. Lee antes su perfil con persona_get y cambia solo lo necesario. Las herramientas y el modo de permisos no se cambian aquí: eso es persona_permissions, con la confirmación del usuario.",
+      group: "equipo",
+      hint: "edita",
       input: ClientMessages["persona.save"].shape,
       run: async (a, _h, ctx) => {
         const next = (a as { profile: PersonaProfile; create?: boolean });
