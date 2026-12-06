@@ -227,6 +227,8 @@ fn auto_scrolls_at_bottom_and_shows_jump_to_latest_when_scrolled_up(cx: &mut Tes
         assert!(win.try_find("jump_to_latest").is_some());
         assert!(win.try_find("jump_to_latest_spinner").is_some(), "spinner shows while the agent works");
     }).unwrap();
+    // The round button keeps its accessible text (tooltip `jump_to_latest` + "Jump to latest").
+    assert_eq!(super::stick_to_bottom::jump_to_latest_label().as_ref(), "Jump to latest");
     view.update(cx, |v, cx| {
         v.session.state = SessionState::Idle;
         cx.notify();

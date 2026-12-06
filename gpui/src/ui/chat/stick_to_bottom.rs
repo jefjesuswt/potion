@@ -6,7 +6,7 @@ use crate::theme::PotionColors;
 use crate::ui::kit::{icon_button, spinner_ring, text_tooltip, IconFill};
 use gpui_kit::base::TestSupportExt;
 use gpui_kit::{
-    div, px, Context, IntoElement, InteractiveElement, ParentElement, ScrollHandle,
+    div, px, Context, IntoElement, InteractiveElement, ParentElement, ScrollHandle, SharedString,
     StatefulInteractiveElement, Styled,
 };
 
@@ -128,6 +128,12 @@ impl StickToBottom {
     }
 }
 
+/// Accessible text of the round button: its tooltip and the contract in
+/// docs/features/chat.md, state 3 (`jump_to_latest` + this text).
+pub fn jump_to_latest_label() -> SharedString {
+    tr("Jump to latest").into()
+}
+
 /// Round "Jump to latest" button anchored bottom-right over the feed (mirrors Compose
 /// `JumpToLatest`): a 40 px round icon button with a down chevron, bordered like the Android
 /// circle, and a spinner ring on top while the agent is working.
@@ -149,7 +155,7 @@ pub fn render_jump_to_latest<V: 'static>(
                     icon_button("jump_to_latest", "chevron-down", 40.0, IconFill::Surface, false, c)
                         .border_1()
                         .border_color(c.border)
-                        .tooltip(text_tooltip("jump_to_latest_tip", tr("Jump to latest"), c))
+                        .tooltip(text_tooltip("jump_to_latest_tip", jump_to_latest_label(), c))
                         .on_click(cx.listener(move |v, _, _, cx| on_jump(v, cx))),
                 )
                 .children(is_busy.then(|| {
