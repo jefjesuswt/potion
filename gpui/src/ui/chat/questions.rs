@@ -80,11 +80,11 @@ impl QuestionCards {
 }
 
 /// Intercala huérfanos (ya por fecha) entre los mensajes por `ts`: lo que estaba pegado al final vuelve a su sitio.
-pub fn interleave_orphans(
-    mut orphans: Vec<(i64, AnyElement)>,
+pub fn interleave_orphans<T>(
+    mut orphans: Vec<(i64, T)>,
     message_ts: &[i64],
-    messages: Vec<AnyElement>,
-) -> Vec<AnyElement> {
+    messages: Vec<T>,
+) -> Vec<T> {
     debug_assert_eq!(message_ts.len(), messages.len());
     let mut out = Vec::with_capacity(orphans.len() + messages.len());
     let mut msgs = messages.into_iter();
@@ -206,5 +206,22 @@ mod orphan_tests {
         assert_eq!(ts, vec![10, 12, 20]);
         assert!(cards.by_tool_use.contains_key("t-present"));
         assert!(!cards.by_tool_use.contains_key("t-missing"));
+    }
+
+    #[test]
+    fn interleave_orphans_goes_by_date_not_at_the_end() {
+        // Caducada (t=10) y respondida huérfana (t=12) con mensajes en t=5 y t=20:
+        // van entre los mensajes, no al final.
+        let out = interleave_orphans(vec![(10, "exp"), (12, "ans")], &[5, 20], vec!["s:1", "s:2"]);
+        assert_eq!(out, vec!["s:1", "exp", "ans", "s:2"]);
+        // Igual fecha que el mensaje: el huérfano va antes.
+        let out = interleave_orphans(vec![(20, "exp")], &[20], vec!["s:2"]);
+        assert_eq!(out, vec!["exp", "s:2"]);
+        // Huérfano más nuevo que todo: queda al final, antes de los pendientes (que no entran aquí).
+        let out = interleave_orphans(vec![(30, "exp")], &[5, 20], vec!["s:1", "s:2"]);
+        assert_eq!(out, vec!["s:1", "s:2", "exp"]);
+        // Sin huérfanos ni mensajes: identidad.
+        let out: Vec<&str> = interleave_orphans(vec![], &[], vec![]);
+        assert!(out.is_empty());
     }
 }

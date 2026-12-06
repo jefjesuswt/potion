@@ -1,4 +1,5 @@
-use super::permission_row::{column, render_permission};
+use super::reading::column;
+use super::permission_row::render_permission;
 use super::stick_to_bottom::{render_jump_to_latest, StickToBottom};
 use crate::i18n::tr;
 use crate::protocol::models::{PermissionRequest, SessionSummary};

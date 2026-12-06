@@ -10,6 +10,7 @@ pub mod permission_row;
 pub mod question_block;
 pub mod question_inputs;
 pub mod questions;
+pub mod reading;
 pub mod stick_to_bottom;
 pub mod system_messages;
 

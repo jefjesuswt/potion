@@ -4,15 +4,13 @@ use crate::i18n::{fill, tr};
 use crate::protocol::models::{PermissionDecision, PermissionRequest};
 use crate::protocol::persona::PersonaSummary;
 use crate::theme::theme_colors;
-use crate::ui::kit::{page_column, pill_button, PillVariant, READING_WIDTH};
+use crate::ui::kit::{pill_button, PillVariant};
 use crate::ui::mascot::{animated_mascot_for, MascotState};
 use crate::ui::request_card::RequestCard;
 use crate::ui::sessions::loose::agent_name;
 use gpui_kit::base::TestSupportExt;
-use gpui_kit::component::Sizable;
-use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::{
-    div, px, Context, FontWeight, InteractiveElement, IntoElement, ParentElement, SharedString, StatefulInteractiveElement, Styled,
+    div, px, Context, FontWeight, InteractiveElement, IntoElement, ParentElement, SharedString, Styled,
 };
 
 pub fn render_permission<V: ChatFeedHost>(
@@ -65,9 +63,4 @@ pub fn render_permission<V: ChatFeedHost>(
         })));
     }
     card.action(deny).render(c)
-}
-
-/// The centered reading column shared by transcript and permission cards.
-pub fn column() -> gpui_kit::Div {
-    page_column(READING_WIDTH).gap(px(12.0))
 }
