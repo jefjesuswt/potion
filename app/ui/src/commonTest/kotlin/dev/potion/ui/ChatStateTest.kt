@@ -31,7 +31,10 @@ import dev.potion.shared.protocol.SessionEventEnvelope
 import dev.potion.shared.protocol.Usage
 import dev.potion.shared.protocol.WorkspaceChanges
 import dev.potion.ui.chat.ChatDeps
+import dev.potion.ui.chat.ChatFeedEntry
 import dev.potion.ui.chat.ChatStateHolder
+import dev.potion.ui.chat.chatFeedEntries
+import dev.potion.ui.chat.chatUiState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -61,8 +64,8 @@ private class FakeChatHub : HubApi {
 }
 
 class ChatStateTest {
-    private fun set(id: String, sessionId: String, status: QuestionSetStatus, toolUseId: String?) =
-        QuestionSet(id, sessionId, "kai", QuestionSource.Ask, toolUseId, questions = emptyList(), status = status, createdAt = 1)
+    private fun set(id: String, sessionId: String, status: QuestionSetStatus, toolUseId: String?, createdAt: Long = 1) =
+        QuestionSet(id, sessionId, "kai", QuestionSource.Ask, toolUseId, questions = emptyList(), status = status, createdAt = createdAt)
 
     private fun permission(id: String, sessionId: String) =
         PermissionRequest(id, sessionId, "kai", "Bash", inputSummary = "ls", canRemember = false, createdAt = 1)
@@ -115,5 +118,28 @@ class ChatStateTest {
         } finally {
             scope.cancel()
         }
+    }
+
+    @Test fun caducadaSinToolNoVaAlFinalYSoloQuedanPendientesAlFinal() {
+        val expired = set("exp", "s1", QuestionSetStatus.Expired, null, createdAt = 10)
+        val answeredOrphan = set("ans", "s1", QuestionSetStatus.Answered, "t-missing", createdAt = 12)
+        val pending = set("pend", "s1", QuestionSetStatus.Pending, null, createdAt = 11)
+        val transcript = dev.potion.shared.transcript.Transcript(
+            listOf(
+                dev.potion.shared.transcript.TranscriptItem.User("s:1", "hola", SessionEvent.UserMessage.Mode.Steer, 5),
+                dev.potion.shared.transcript.TranscriptItem.User("s:2", "sigue", SessionEvent.UserMessage.Mode.Steer, 20),
+            )
+        )
+        val ui = chatUiState("s1", transcript, emptyList(), listOf(expired, answeredOrphan, pending), emptyList(), null, emptyList(), null)
+        assertEquals(listOf("pend"), ui.trailingQuestions.map { it.id })
+        assertEquals(listOf("exp", "ans"), ui.historyQuestions.map { it.id })
+        assertEquals(emptyMap(), ui.inlineQuestions)
+
+        val feed = chatFeedEntries(transcript, ui.historyQuestions)
+        assertEquals(
+            listOf("s:1", "q:exp", "q:ans", "s:2"),
+            feed.map { it.key },
+        )
+        assertEquals("exp", (feed[1] as ChatFeedEntry.History).set.id)
     }
 }

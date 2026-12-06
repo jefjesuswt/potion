@@ -80,10 +80,12 @@ fun ChatScreen(
     val mine = ui.permissions
     val inline = ui.inlineQuestions
     val trailing = ui.trailingQuestions
+    val history = ui.historyQuestions
     val gated = ui.gatedCards
     val answer = { setId: String, answers: Map<String, dev.potion.shared.protocol.QuestionAnswer> -> actions.run { holder.answer(setId, answers) } }
     val list = rememberLazyListState()
-    val stick = rememberStickToBottom(list, session.id, listOf(transcript.items.size, mine.size, gated.size, trailing.size, transcript.items.lastOrNull(), plan?.status, activity))
+    val feed = remember(transcript, history) { chatFeedEntries(transcript, history) }
+    val stick = rememberStickToBottom(list, session.id, listOf(transcript.items.size, mine.size, gated.size, trailing.size, history.size, transcript.items.lastOrNull(), plan?.status, activity))
     val agentName = persona?.name ?: if (session.isLoose) runtimeDisplayName(session.effectiveRuntime) else "The agent"
     val showThinking = !session.isLoose && (activity == SessionActivity.Thinking || activity == SessionActivity.Starting)
 
@@ -106,12 +108,18 @@ fun ChatScreen(
                 contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                if (transcript.items.isEmpty() && mine.isEmpty() && !showThinking && session.state != SessionState.Queued) {
+                if (feed.isEmpty() && trailing.isEmpty() && mine.isEmpty() && !showThinking && session.state != SessionState.Queued) {
                     item { EmptyHint("No messages in this session yet.") }
                 }
-                items(transcript.items, key = { it.key }) { item ->
-                    val set = (item as? TranscriptItem.Tool)?.let { inline[it.toolUseId] }
-                    if (set != null) QuestionCard(set, persona, { answer(set.id, it) }) else TranscriptRow(item, personas)
+                items(feed, key = { it.key }) { entry ->
+                    when (entry) {
+                        is ChatFeedEntry.History -> QuestionCard(entry.set, persona, { answer(entry.set.id, it) })
+                        is ChatFeedEntry.Message -> {
+                            val item = entry.item
+                            val set = (item as? TranscriptItem.Tool)?.let { inline[it.toolUseId] }
+                            if (set != null) QuestionCard(set, persona, { answer(set.id, it) }) else TranscriptRow(item, personas)
+                        }
+                    }
                 }
                 items(trailing, key = { "q:" + it.id }) { set -> QuestionCard(set, persona, { answer(set.id, it) }) }
                 if (showThinking && activity != null) {

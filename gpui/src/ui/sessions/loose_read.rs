@@ -7,7 +7,7 @@ use crate::i18n::tr;
 use crate::protocol::loose::{LooseContinueMode, LooseHistoryMessage, LooseMessageRole};
 use crate::state::loose_state::LooseReadState;
 use crate::theme::{theme_colors, PotionColors};
-use crate::ui::chat::feed::column;
+use crate::ui::chat::permission_row::column;
 use crate::ui::kit::{
     agent_bubble, banner, empty_hint, icon_button, loading, page, page_column, page_scroll, pill,
     pill_button, spinner_ring, user_bubble, IconFill, PillSize, PillVariant, Tone, READING_WIDTH,
