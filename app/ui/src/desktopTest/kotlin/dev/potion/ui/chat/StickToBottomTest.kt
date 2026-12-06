@@ -110,4 +110,49 @@ class StickToBottomTest {
         assertTrue(!list.canScrollForward, "Debe quedar al final, no en ${list.firstVisibleItemIndex} de ${msgs.size}")
         onNodeWithTag("jump_to_latest").assertDoesNotExist()
     }
+
+    /** Desde cualquier punto, tras pulsar el botón la vista solo avanza hacia el último mensaje: nunca vuelve al más antiguo. */
+    @Test fun trasPulsarLaVistaNuncaRetrocede() = runComposeUiTest {
+        val msgs = mutableStateListOf(*Array(300) { "m$it" to (if (it % 7 == 0) 120 else if (it == 299) 900 else 40) })
+        lateinit var list: LazyListState
+        setContent {
+            PotionTheme(dark = true) {
+                list = rememberLazyListState()
+                val stick = rememberStickToBottom(list, "s1", listOf(msgs.size, msgs.lastOrNull()))
+                Box(Modifier.height(300.dp)) {
+                    LazyColumn(Modifier.fillMaxSize().testTag("chat"), state = list) {
+                        items(msgs, key = { it.first }) { (k, h) -> Text(k, Modifier.height(h.dp)) }
+                    }
+                    JumpToLatest(stick, writing = true, Modifier.align(Alignment.BottomEnd))
+                }
+            }
+        }
+        waitForIdle()
+        for (target in listOf(0, 3, 150, 250)) {
+            runOnIdle { kotlinx.coroutines.runBlocking { list.scrollToItem(target) } }
+            waitForIdle()
+            onNodeWithTag("chat").performTouchInput { swipeDown() } // el usuario toca: deja de seguir
+            waitForIdle()
+            val start = list.firstVisibleItemIndex
+            onNodeWithTag("jump_to_latest").assertIsDisplayed()
+            mainClock.autoAdvance = false
+            onNodeWithTag("jump_to_latest").performClick()
+            var prev = start
+            repeat(240) { frame ->
+                // el último mensaje, alto, sigue creciendo mientras dura la animación
+                if (frame % 3 == 0) runOnIdle { val l = msgs.lastIndex; msgs[l] = msgs[l].first to msgs[l].second + 40 }
+                mainClock.advanceTimeByFrame()
+                val now = list.firstVisibleItemIndex
+                assertTrue(now >= prev, "Retrocede en el frame $frame: $prev -> $now (empezó en $start)")
+                prev = now
+            }
+            mainClock.autoAdvance = true
+            waitForIdle()
+            assertTrue(!list.canScrollForward, "Debe acabar al final, no en ${list.firstVisibleItemIndex} (empezó en $start)")
+            onNodeWithTag("jump_to_latest").assertDoesNotExist()
+            // vuelve a subir para la siguiente vuelta
+            runOnIdle { kotlinx.coroutines.runBlocking { list.scrollToItem(0) } }
+            waitForIdle()
+        }
+    }
 }

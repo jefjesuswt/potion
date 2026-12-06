@@ -17,6 +17,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -26,8 +27,13 @@ import androidx.compose.ui.unit.dp
 import dev.potion.ui.components.PotionIcons
 import dev.potion.ui.theme.Potion
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+
+/** Offset finito y mayor que cualquier mensaje: Compose lo acota al final del item sin sumarlo a otras distancias (nada de `Int.MAX_VALUE`). */
+private const val END_OFFSET = 1 shl 24
 
 /** Si el chat sigue lo nuevo ([following]) y cómo volver al fondo. */
 class StickToBottom internal constructor(private val list: LazyListState, private val scope: CoroutineScope) {
@@ -48,14 +54,16 @@ class StickToBottom internal constructor(private val list: LazyListState, privat
         if (animate) {
             animating = true
             try {
-                list.animateScrollToItem(lastIndex(), Int.MAX_VALUE)
+                list.animateScrollToItem(lastIndex(), END_OFFSET)
             } finally {
+                // `isScrollInProgress` sigue en true un instante tras acabar o cancelarse: no es del usuario.
+                withContext(NonCancellable) { snapshotFlow { list.isScrollInProgress }.first { !it } }
                 animating = false
             }
         }
         // Offset enorme: el último mensaje crece mientras se escribe y hay que ver su final, no su principio.
         // Tras animar se vuelve a calcular: mientras tanto han podido llegar items y texto.
-        list.scrollToItem(lastIndex(), Int.MAX_VALUE)
+        list.scrollToItem(lastIndex(), END_OFFSET)
     }
 
     // Antes del primer layout la lista aún no sabe cuántos items tiene: se espera a que lo sepa.
@@ -76,7 +84,10 @@ fun rememberStickToBottom(list: LazyListState, sessionId: String, content: Any?)
             if (scrolling && !stick.animating) stick.following = !more
         }
     }
-    LaunchedEffect(stick, content) { if (stick.following) stick.toEnd(animate = false) }
+    LaunchedEffect(stick, content) {
+        // Un frame: el item que ha crecido aún no está medido y el scroll se quedaría un delta corto.
+        if (stick.following) { withFrameNanos { }; if (stick.following) stick.toEnd(animate = false) }
+    }
     return stick
 }
 
