@@ -24,7 +24,7 @@ Esta tarjeta es solo documentación; el código va en las tarjetas de implementa
 
 - **Sesión de revisión:** `CardReview.settle()` registra el veredicto (`submitVerdict`) y después detiene la sesión del revisor (`session.stop`, que drena la cola). La conversación se conserva; si el humano sigue escribiendo en esa sesión, no se cierra (hay actividad posterior al veredicto).
 - **Sesión del worker:** cuando su tarjeta llega a `verified` o `done` (`board.changed`), el hub detiene su `ownerSessionId` (si sigue viva). Punto único: el mismo sitio que hoy mueve la tarjeta por veredicto.
-- **Reposo sin tarjeta abierta:** una sesión en `idle` durante más de `N` minutos sin ser owner de ninguna tarjeta abierta (`in_progress`/`review`) se detiene sola. `N = sessions.idleCloseMin`, por defecto 30, configurable en `config.yaml`. Las sesiones sueltas y las del coordinador cuentan igual; una sesión con permiso o pregunta pendiente no se toca.
+- **Reposo sin tarjeta abierta (solo worker y revisor):** una sesión `idle` de una persona con rol `worker` o revisor, durante más de `N` minutos sin ser owner de ninguna tarjeta abierta (`in_progress`/`review`), se detiene sola. `N = sessions.idleCloseMin`, por defecto 30, configurable en `config.yaml`. Nunca se cierran solas: las sesiones del coordinador, las sueltas (`kind: "loose"`) ni los chats del humano, aunque no tengan tarjeta; una sesión con permiso o pregunta pendiente tampoco se toca.
 - Cerrar nunca borra: el registro queda en `stopped` con su historial, y la UI lo archiva (apartado 2). Nada de esto toca `harness.json` ni los gates.
 
 ### 2. Archivo en la UI (las paradas no saturan la lista)
@@ -37,7 +37,7 @@ Esta tarjeta es solo documentación; el código va en las tarjetas de implementa
 
 Causa de los bugs `b4de3052` y `45060ae2`, así que va normado:
 
-- `session.send` / `session.interrupt` a una sesión en `stopped`/`error` pasa por `QueueDrainer.admit` con el **runtime guardado en la sesión** (`record.runtime`), nunca el actual de la persona. Sin hueco: se encola o se devuelve `capacity`, igual que un arranque nuevo. No revive procesos por la puerta de atrás.
+- `session.send` / `session.interrupt` a una sesión en `stopped`/`error` pasa por `QueueDrainer.admit` con el **runtime guardado en la sesión** (`record.runtime`), nunca el actual de la persona. Con hueco, reanuda en el acto; sin hueco, devuelve `capacity` y no se encola (quien llama reintenta o espera al `drain`). No revive procesos por la puerta de atrás.
 - Reanuda con el **runtime y modelo guardados** en la sesión. Si ese runtime ya no está instalado, error claro y estable: «Esta sesión es de Claude; la persona ahora usa opencode. Abre una sesión nueva.» (texto exacto en el feature map).
 - `session.send` a una sesión en `queued` sigue rechazado como hoy (ya lo hace `SessionService.send`).
 - **Un solo mensaje pendiente por sesión de worker** (`45060ae2`): si la sesión está en `running`/`waiting_permission` y ya hay un `user_message` pendiente desde el último `turn_end`, otro `session.send` en modo `queue` se rechaza con `pending` («ya hay un mensaje en cola para esta sesión; espera al turno o usa interrupt»). Excepción: el humano (`actor.kind === "human"`) siempre puede escribir; el límite es para sesiones que se hablan entre sí.
