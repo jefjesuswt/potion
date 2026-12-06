@@ -72,6 +72,7 @@ Todos los cambios que notan los usuarios de Potion. Formato [Keep a Changelog](h
 - **SearXNG desde Android.** Ajustes → Hub muestra su estado y permite arrancarlo, pararlo y reiniciarlo, como en el escritorio.
 
 ### Fixed
+- Gates: cambiar el contenido de un archivo nuevo (sin seguimiento en git) después de pasar los gates ahora los invalida y hay que repetirlos; antes pasaba por «sin cambios».
 - Android: abrir un debate fallaba desde que el hub exige objetivo (`goal`). Ahora se envía con él.
 - Escritorio: las rutinas vencidas dicen «Overdue since 09:00», como en Android.
 - Escritorio: el botón de parar sesión y el del modelo tienen tooltip («Stop session», «Model and effort»).

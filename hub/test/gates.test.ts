@@ -107,6 +107,15 @@ function gitRepo(): string {
 }
 
 describe("huella y regla → review", () => {
+  test("cambia si cambia el contenido de un archivo sin seguimiento", () => {
+    const dir = gitRepo();
+    writeFileSync(join(dir, "nuevo.txt"), "uno\n");
+    const before = workspaceFingerprint(dir, runCommand);
+    expect(workspaceFingerprint(dir, runCommand)).toBe(before!);
+    writeFileSync(join(dir, "nuevo.txt"), "dos\n");
+    expect(workspaceFingerprint(dir, runCommand)).not.toBe(before!);
+  });
+
   test("cambia si cambia el código, no si se añade evidencia en .potion/", () => {
     const dir = gitRepo();
     const before = workspaceFingerprint(dir, runCommand);
