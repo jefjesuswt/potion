@@ -75,6 +75,7 @@ Todos los cambios que notan los usuarios de Potion. Formato [Keep a Changelog](h
 - **SearXNG desde Android.** Ajustes → Hub muestra su estado y permite arrancarlo, pararlo y reiniciarlo, como en el escritorio.
 
 ### Fixed
+- Gates: cambiar el contenido de un archivo nuevo (sin seguimiento en git) después de pasar los gates ahora los invalida y hay que repetirlos; antes pasaba por «sin cambios».
 - Hub: el material de revisión ya incluye lo que el worker dejó en commits (diff contra la merge-base de la rama), no solo lo que quedó sin confirmar. Las evidencias `.diff` y `.patch` se leen como texto.
 - Las personas con runtime **opencode** respetan ahora lo que les deniegas en sus permisos (por ejemplo, un revisor sin `git push`). Antes opencode lo ignoraba.
 - Android: abrir un debate fallaba desde que el hub exige objetivo (`goal`). Ahora se envía con él.
