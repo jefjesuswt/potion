@@ -1,0 +1,63 @@
+# Feature: Mensajes de Potion y de otros agentes en el chat
+
+> Lo usan los verificadores (skill `verify-feature`). Cumplen este contrato Android (Compose) y el escritorio (GPUI).
+
+## Propósito
+En el chat del coordinador (y en el de un worker) salían como burbujas tuyas los avisos automáticos de Potion («[potion] … finished a turn», un gate que falla, un FAIL del revisor) y los encargos que un agente le manda a otro. Y el revisor terminaba con un JSON crudo. Ahora cada mensaje dice quién lo escribió y se dibuja según eso: lo tuyo como siempre, lo de otro agente con su nombre, los avisos de Potion como una línea centrada y discreta, y el veredicto como una tarjeta.
+
+## Archivos
+- Protocolo: `user_message.from` (`MessageFrom` en `hub/src/protocol/turn-origin.ts`): `{kind:"agent", sessionId, personaId}` o `{kind:"potion", topic}`. Sin `from`, el mensaje es tuyo.
+- Hub: `SessionService.notify(sessionId, text, topic)` para los avisos; `send` con una sesión como actor marca `agent`; el primer mensaje de una sesión lanzada por Potion lleva el `topic` de su `startedBy` (`session-user-message.ts`). Tests: `hub/test/coordinator.test.ts`, `hub/test/session-starter.test.ts`.
+- Fixture: `protocol/examples/system-messages.json`.
+- Android: transcripción del chat (`app/ui/.../chat/`).
+- GPUI: transcripción del chat (`gpui/src/ui/chat/`).
+
+## Modelo
+- **`from` ausente** → tu mensaje: la burbuja de siempre, sin cambios.
+- **`from.kind == "agent"`** → mensaje de otro agente: burbuja alineada a la izquierda (no a la derecha como las tuyas), con la mascota y el nombre de la persona de `from.personaId` encima («Ada»; si la persona no existe, el `personaId`). Test tag `agent_message`.
+- **`from.kind == "potion"`** → aviso de Potion: sin burbuja, centrado, en una línea con color secundario: un chip con el tema y la primera línea del texto (sin el prefijo `[potion] `), cortada con «…». Test tag `potion_notice`. Plegado por defecto; al tocarlo se despliega el texto entero debajo (y se vuelve a plegar). Temas:
+  | topic | chip (en) |
+  |---|---|
+  | `child_turn` | Agent update |
+  | `gate` | Gate |
+  | `verdict` | Review verdict |
+  | `answers` | Answers |
+  | `review` | Review request |
+  | `arena` | Arena |
+  | `debate` | Debate |
+  | `routine` | Routine |
+  Un `topic` desconocido (hub más nuevo) usa el chip «Potion».
+- **Veredicto** → un mensaje del agente (`text`) que **termina** en un objeto JSON con `"verdict"` `PASS`, `FAIL` o `BLOCKED` (puede ir dentro de un bloque ```` ```json ````; solo espacios después): se quita el JSON del texto y debajo sale una tarjeta `verdict_card` con el veredicto como insignia (PASS verde, FAIL rojo, BLOCKED ámbar) y su `reason`. Si no quedaba texto antes del JSON, solo la tarjeta. Un JSON que no es un veredicto, o que no está al final, se deja tal cual. Mientras el texto llega en streaming no se transforma: solo el `text` final.
+- Los avisos y los mensajes de agentes no cambian nada más: siguen contando para el orden, el scroll y el estado de la sesión.
+
+## Datos de prueba
+- `protocol/examples/system-messages.json` con las sesiones de `protocol/examples/sessions.json`:
+  - `s-ada-1` (Ada · plan fase 2): un mensaje tuyo y un aviso `child_turn`.
+  - `s-kai-1` (Kai · pantalla de login): el encargo de Ada (`agent`), un aviso `gate` y uno `verdict`.
+  - `s-vera-1` (Vera · verificar login): el encargo de revisión (`review`) y la respuesta de Vera que termina en `{"verdict":"FAIL",…}`.
+
+## Estados esperados
+| # | Estado | Cómo llegar | Qué debe verse (test tag / texto) |
+|---|---|---|---|
+| 1 | Aviso plegado | Abrir «Ada · plan fase 2» | Tu burbuja «Haz la pantalla de login y que Vera la verifique»; debajo `potion_notice` con «Agent update» y ««Kai · pantalla de login» (s-kai-1) finished a turn: success.»; no hay burbuja tuya con ese texto ni se ve «[potion]» |
+| 2 | Aviso desplegado | Tocar `potion_notice` | Se ve también «Hecho. Formulario con el TextField compartido y tests en verde.»; al tocarlo otra vez se pliega |
+| 3 | De otro agente | Abrir «Kai · pantalla de login» | `agent_message` con «Ada» encima y «Implementa la tarjeta card-3…», a la izquierda |
+| 4 | Gate y FAIL | Misma sesión | Dos `potion_notice`: «Gate» con «The gate "test" failed when card card-3…» y «Review verdict» con «Card card-3 «Pantalla de login» was rejected (FAIL)…» |
+| 5 | Veredicto | Abrir «Vera · verificar login» | `potion_notice` «Review request»; el texto de Vera «El diff hace lo pedido salvo un caso…» sin el JSON; `verdict_card` con «FAIL» y «El botón de entrar no se desactiva con el formulario vacío.» |
+| 6 | Hub antiguo | Mensajes sin `from` | Todo como burbujas tuyas, como antes |
+
+## Textos
+| en | es |
+|---|---|
+| Agent update | Aviso de agente |
+| Gate | Gate |
+| Review verdict | Veredicto |
+| Answers | Respuestas |
+| Review request | Petición de revisión |
+| Arena · Debate · Routine · Potion | Arena · Debate · Rutina · Potion |
+| PASS · FAIL · BLOCKED | PASS · FAIL · BLOCKED |
+
+## Fuera de alcance
+- Que el revisor hable directamente con el worker y menos avisos al coordinador (siguiente feature).
+- Agrupar llamadas a herramientas y tarjetas de las herramientas de Potion en el chat.
+- Filtrar u ocultar los avisos.

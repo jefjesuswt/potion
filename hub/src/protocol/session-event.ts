@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { AttachmentMeta } from "./attachments.ts";
-import { TurnOrigin, TurnSource } from "./turn-origin.ts";
+import { MessageFrom, TurnOrigin, TurnSource } from "./turn-origin.ts";
 
 /** Estados de una sesión (máquina de estados en sessions/session-state.ts). */
 export const SessionState = z.enum(["queued", "starting", "idle", "running", "waiting_permission", "stopped", "error"]);
@@ -19,7 +19,7 @@ export type Usage = z.infer<typeof Usage>;
  * `text_delta` es efímero: se reenvía en vivo pero no se guarda en el log.
  */
 export const SessionEvent = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("user_message"), text: z.string(), mode: z.enum(["steer", "queue", "interrupt"]), origin: TurnOrigin.optional(), source: TurnSource.optional(), attachments: z.array(AttachmentMeta).optional() }),
+  z.object({ kind: z.literal("user_message"), text: z.string(), mode: z.enum(["steer", "queue", "interrupt"]), origin: TurnOrigin.optional(), source: TurnSource.optional(), attachments: z.array(AttachmentMeta).optional(), from: MessageFrom.optional() }),
   z.object({ kind: z.literal("text_delta"), messageId: z.string(), delta: z.string() }),
   z.object({ kind: z.literal("text"), messageId: z.string(), text: z.string() }),
   z.object({ kind: z.literal("tool_use"), toolUseId: z.string(), name: z.string(), summary: z.string(), input: z.unknown() }),

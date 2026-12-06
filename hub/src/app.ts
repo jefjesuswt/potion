@@ -145,7 +145,7 @@ function createHubWithLock(o: HubOptions, lock: InstanceLock) {
   // SessionStatus y SessionService se crean después: el broker los usa por cierre.
   let sessions: SessionService | undefined;
   let status: SessionStatus | undefined;
-  const questions = createQuestions({ db, bus, permissions, signal: (id, s) => status?.signal(id, s), send: (id, text) => sessions?.send(id, text, "queue") });
+  const questions = createQuestions({ db, bus, permissions, signal: (id, s) => status?.signal(id, s), send: (id, text) => sessions?.notify(id, text, "answers") });
   const quota = new QuotaMeter(bus);
   const nodeConfig = o.node ?? loadNodeConfig(home);
   const effectiveHost = listenHost(o.host, nodeConfig);

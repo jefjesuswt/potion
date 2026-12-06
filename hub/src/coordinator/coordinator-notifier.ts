@@ -4,7 +4,7 @@ import type { SessionRepository } from "../store/session-repository.ts";
 /** Lo que el aviso necesita de las sesiones: saber si la madre está viva y escribirle. */
 export type ParentChannel = {
   isLive(sessionId: string): boolean;
-  send(sessionId: string, text: string, mode: "steer" | "queue"): void;
+  notify(sessionId: string, text: string, topic: "child_turn"): void;
 };
 
 /**
@@ -33,6 +33,6 @@ export class CoordinatorNotifier {
     const parentId = child?.parentSessionId;
     if (!child || !parentId || !this.parents.isLive(parentId)) return;
     const summary = lastText.trim() ? `\n${lastText.trim()}` : "";
-    this.parents.send(parentId, `[potion] «${child.title}» (${childId}) finished a turn: ${outcome}.${summary}`, "queue");
+    this.parents.notify(parentId, `[potion] «${child.title}» (${childId}) finished a turn: ${outcome}.${summary}`, "child_turn");
   }
 }

@@ -66,9 +66,9 @@ export function createBoardStack(d: BoardStackDeps) {
     gates: { check: (card, actor, to) => gates.check(card, actor, to) },
   });
   /** Encola un mensaje para el worker de una tarjeta (gate que falla, FAIL del revisor). */
-  const tellOwner = (sessionId: string, text: string) => {
+  const tellOwner = (sessionId: string, text: string, topic: "gate" | "verdict") => {
     try {
-      d.sessions.send(sessionId, text, "queue");
+      d.sessions.notify(sessionId, text, topic);
     } catch (err) {
       console.error(`[board] no se pudo avisar a la sesión ${sessionId}:`, (err as Error).message);
     }
@@ -141,7 +141,7 @@ export function createTeamServices(d: TeamServicesDeps) {
   d.bus.on("session.event", ({ sessionId, event }) => event.kind === "turn_end" && void titler.onTurnEnd(sessionId), { deferred: true });
   const evals = new EvalRunner({ personas: d.personas, roles: d.roles, runtimes: d.runtimes, storeDir: join(d.home, "evals") });
   const debates = new DebateService({
-    sessions: { start: (i, a) => d.sessions.start(i, a), send: (id, text, mode, a) => d.sessions.send(id, text, mode, a) },
+    sessions: { start: (i, a) => d.sessions.start(i, a), notify: (id, text) => d.sessions.notify(id, text, "debate") },
     members: (ids) => ids.flatMap((id) => d.personas.get(id) ?? []).map((p) => ({ id: p.id, name: p.name, role: p.role })),
     bus: d.bus,
     store: new DebateRepository(d.db),

@@ -181,6 +181,11 @@ describe("coordinador", () => {
     worker.reply("Hecho. Tests en verde. Falta nada.");
     await Bun.sleep(5); // el aviso es diferido
     expect(ada.sent.at(-1)).toEqual({ mode: "queue", text: `[potion] «Login» (${child}) finished a turn: success.\nHecho. Tests en verde. Falta nada.` });
+    // En el historial, el aviso es de Potion y el encargo al worker es de Ada, no tuyo.
+    type Msg = { event: { kind: string; from?: unknown } };
+    const fromOf = async (id: string) => ((await t.client.request("session.history", { sessionId: id })) as Msg[]).filter((e) => e.event.kind === "user_message").map((e) => e.event.from);
+    expect(await fromOf(coord.id)).toEqual([{ kind: "potion", topic: "child_turn" }]);
+    expect(await fromOf(child)).toEqual([{ kind: "agent", sessionId: coord.id, personaId: "ada" }]);
 
     await t.client.request("session.stop", { sessionId: coord.id });
     const before = t.runtime.sessions.length;
