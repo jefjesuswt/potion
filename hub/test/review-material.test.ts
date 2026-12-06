@@ -28,7 +28,7 @@ function worktreeWithCommitAndPending(): { repo: string; wt: string } {
   git(wt, "add", ".");
   git(wt, "commit", "-q", "-m", "trabajo del worker");
   writeFileSync(join(wt, "pendiente.txt"), "linea sin commit\n");
-  writeFileSync(join(wt, "base.txt"), "base\nlinea sin commit en seguido\n");
+  writeFileSync(join(wt, "base.txt"), "base\nlinea en seguido\n");
   return { repo, wt };
 }
 
