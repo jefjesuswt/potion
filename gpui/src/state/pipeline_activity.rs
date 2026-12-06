@@ -1,5 +1,6 @@
 //! Pure state decisions for board pipeline step activities, tooltips and card attention badges
 //! (`docs/features/pipeline.md`, states 10–13 and "Actividad de un paso").
+use super::board_helpers::can_direct_done;
 use super::pipeline::StepState;
 use super::questions_state::QuestionsState;
 use crate::i18n::{fill, tr};
@@ -228,6 +229,9 @@ pub fn card_needs_you(
         return Some(CardNeedsYou::Permission);
     }
     if card.status == CardStatus::Verified {
+        return Some(CardNeedsYou::ConfirmDone);
+    }
+    if can_direct_done(card) {
         return Some(CardNeedsYou::ConfirmDone);
     }
     None
