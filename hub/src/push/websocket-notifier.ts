@@ -28,4 +28,9 @@ export class WebSocketNotifier implements PushNotifier {
   async retract(tag: string): Promise<void> {
     this.wire.pushCancel(tag, this.presence.androidAll());
   }
+
+  /** Aviso de prueba (`push.test`): llega a todos los Android aunque estén en primer plano. */
+  async broadcast(payload: PushPayload): Promise<void> {
+    this.wire.pushNotify(payload, this.presence.androidAll());
+  }
 }

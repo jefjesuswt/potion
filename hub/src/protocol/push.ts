@@ -33,20 +33,6 @@ export const PushPayload = z.object({
 });
 export type PushPayload = z.infer<typeof PushPayload>;
 
-/** Transportes futuros (opciones descartadas b/c/d): se definen en la 0.39.0 para no subir dos veces. */
-export const PushTransportKind = z.enum(["fcm", "unifiedpush"]);
-export type PushTransportKind = z.infer<typeof PushTransportKind>;
-
-export const PushRegistration = z.object({
-  transport: PushTransportKind,
-  token: z.string().optional(),
-  endpoint: z.string().optional(),
-  p256dh: z.string().optional(),
-  auth: z.string().optional(),
-  deviceName: z.string().optional(),
-});
-export type PushRegistration = z.infer<typeof PushRegistration>;
-
 /** Lo que devuelve `push.status`: sin endpoints ni secretos. */
 export const PushStatus = z.object({
   transport: z.enum(["websocket", "ntfy", "websocket+ntfy", "none"]),

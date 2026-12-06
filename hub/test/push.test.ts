@@ -260,13 +260,21 @@ describe("push: fin de turno (0052 §4)", () => {
 });
 
 describe("push: test y estado (0052 §9)", () => {
-  test("push.test avisa aunque la app esté abierta; push.status no lleva secretos", async () => {
-    const { client, notifier } = await startWithPush("minimal");
+  test("push.test llega por WS al Android en primer plano; push.status no lleva secretos", async () => {
+    const { client, notifier, hub } = await startWithPush("minimal");
     // Sin tocar la presencia: la app sigue en primer plano.
+    const { HubClient } = await import("../src/client/hub-client.ts");
+    const android = await HubClient.connect(hub.url);
+    await android.request("hello", { token: "test-token", client: "android" });
+    await android.request("client.presence", { foreground: true });
     await client.request("push.test", {});
+    // El falso también lo recibe (ntfy en paralelo), pero lo que importa es el WS en primer plano.
     expect(notifier.sent).toHaveLength(1);
     expect(notifier.sent[0]!.kind).toBe("notice");
-    expect(notifier.sent[0]!.title).toBe("Potion");
+    const notify = (await android.waitFor("push.notify")) as { payload: { kind: string; title: string } };
+    expect(notify.payload.kind).toBe("notice");
+    expect(notify.payload.title).toBe("Potion");
+    android.close();
 
     const status = (await client.request("push.status", {})) as { transport: string; detail: string; connected: unknown };
     expect(status.detail).toBe("minimal");
@@ -281,15 +289,6 @@ describe("push: test y estado (0052 §9)", () => {
     expect(status.detail).toBe("full");
   });
 
-  test("push.register/unregister para transportes futuros", async () => {
-    const { client } = await startWithPush();
-    const reg = (await client.request("push.register", { transport: "unifiedpush", endpoint: "https://ntfy.example.com/abc", deviceName: "pixel" })) as {
-      registrationId: string;
-    };
-    expect(reg.registrationId.length).toBeGreaterThan(0);
-    await client.request("push.unregister", { registrationId: reg.registrationId });
-    await client.request("push.unregister", { registrationId: "que-no-existe" });
-  });
 });
 
 describe("push: solo Android en segundo plano por WebSocket (0052 §1)", () => {
@@ -337,16 +336,16 @@ describe("push: solo Android en segundo plano por WebSocket (0052 §1)", () => {
     await desktop.request("hello", { token: "test-token", client: "desktop" });
     await desktop.request("client.presence", { foreground: false });
 
+    let desktopGot = false;
+    desktop.onAny((m) => {
+      if ((m as { type: string }).type === "push.notify") desktopGot = true;
+    });
     await client.request("session.start", { personaId: "kai", projectDir, text: "x" });
     void runtime.last.ask("Bash", { command: "ls" });
     const notify = (await android.waitFor("push.notify")) as { payload: { kind: string; tag: string; sessionId: string } };
     expect(notify.payload.kind).toBe("permission");
     expect(notify.payload.sessionId).toBeTruthy();
 
-    let desktopGot = false;
-    desktop.onAny((m) => {
-      if ((m as { type: string }).type === "push.notify") desktopGot = true;
-    });
     await Bun.sleep(50);
     expect(desktopGot).toBe(false);
 

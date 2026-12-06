@@ -8,9 +8,8 @@ import type { PushOptions } from "../app-options.ts";
 import { ActionSigner } from "./action-signer.ts";
 import { permissionActionRoute } from "./permission-action-route.ts";
 import { PushDispatcher } from "./push-dispatcher.ts";
-import { CompositeNotifier } from "./push-notifier.ts";
+import { CompositeNotifier, type PushNotifier } from "./push-notifier.ts";
 import { testPayload, type PushHandlersDeps } from "./push-handlers.ts";
-import { PushRegistry } from "./push-registry.ts";
 import { WebSocketNotifier, type PushWire } from "./websocket-notifier.ts";
 
 export type PushStackDeps = {
@@ -27,7 +26,14 @@ export type PushStackDeps = {
 /** Composición del push (0052): WebSocket siempre + extra (ntfy en producción, falso en tests). */
 export function attachPushStack(d: PushStackDeps): { route: HttpRoute; push: PushHandlersDeps } {
   const signer = new ActionSigner(d.push.secret);
-  const composite = new CompositeNotifier([new WebSocketNotifier(d.presence, d.wire), ...(d.push.notifier ? [d.push.notifier] : [])]);
+  const extras = d.push.notifier ? [d.push.notifier] : [];
+  const ws = new WebSocketNotifier(d.presence, d.wire);
+  const composite = new CompositeNotifier([ws, ...extras]);
+  // La prueba ignora la presencia: al Android en primer plano también le llega (botón de Ajustes).
+  const testFanout: PushNotifier = {
+    send: (p) => Promise.all([ws.broadcast(p), ...extras.map((n) => n.send(p))]).then(() => {}),
+    retract: () => Promise.resolve(),
+  };
   new PushDispatcher({
     bus: d.bus,
     notifier: composite,
@@ -44,8 +50,7 @@ export function attachPushStack(d: PushStackDeps): { route: HttpRoute; push: Pus
     push: {
       detail: d.push.detail,
       transport: d.push.transport ?? (d.push.notifier ? "websocket+ntfy" : "websocket"),
-      sendTest: () => composite.send(testPayload()).then(() => {}),
-      registry: new PushRegistry(),
+      sendTest: () => testFanout.send(testPayload()),
     },
   };
 }

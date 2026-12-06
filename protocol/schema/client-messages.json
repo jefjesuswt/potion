@@ -571,50 +571,6 @@
       "type": "object",
       "properties": {}
     },
-    "push.register": {
-      "$schema": "https://json-schema.org/draft/2020-12/schema",
-      "type": "object",
-      "properties": {
-        "transport": {
-          "type": "string",
-          "enum": [
-            "fcm",
-            "unifiedpush"
-          ]
-        },
-        "token": {
-          "type": "string"
-        },
-        "endpoint": {
-          "type": "string"
-        },
-        "p256dh": {
-          "type": "string"
-        },
-        "auth": {
-          "type": "string"
-        },
-        "deviceName": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "transport"
-      ]
-    },
-    "push.unregister": {
-      "$schema": "https://json-schema.org/draft/2020-12/schema",
-      "type": "object",
-      "properties": {
-        "registrationId": {
-          "type": "string",
-          "minLength": 1
-        }
-      },
-      "required": [
-        "registrationId"
-      ]
-    },
     "fs.list": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",

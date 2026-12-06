@@ -57,8 +57,6 @@ export const ClientResponses = {
   "permission.respond": Empty,
   "push.test": Empty,
   "push.status": PushStatus,
-  "push.register": z.object({ registrationId: z.string() }),
-  "push.unregister": Empty,
   "fs.list": FolderListing,
   "fs.health": RepoHealth,
   "fs.files": z.object({ files: z.array(z.string()) }),

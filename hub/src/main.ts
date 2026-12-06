@@ -11,7 +11,7 @@ import { NtfyNotifier } from "./push/ntfy-notifier.ts";
 import { AgyRuntime } from "./runtime/agy/agy-runtime.ts";
 import { OpencodeRuntime } from "./runtime/opencode/opencode-runtime.ts";
 import type { AgentRuntime } from "./runtime/agent-runtime.ts";
-import { buildPairingUri, renderTerminalQr } from "./pairing/pairing-url.ts";
+import { buildPairingUri, renderTerminalQr, resolveReachableHttpUrl } from "./pairing/pairing-url.ts";
 import { buildLabel } from "./deploy/build-info.ts";
 
 // `potion-hub --version`: lo usa scripts/deploy.ts para comprobar que el binario nuevo arranca.
@@ -93,7 +93,7 @@ const hub = createHub({
         ? new NtfyNotifier({ serverUrl: config.push.ntfyUrl, topic: config.push.topic, accessToken: config.push.accessToken })
         : undefined,
     secret: TokenStore.loadOrCreate(config.pushSecretPath).token,
-    hubUrl: config.push?.hubUrl ?? `http://${config.host}:${config.port}`,
+    hubUrl: resolveReachableHttpUrl({ host: config.host, port: config.port, pushHubUrl: config.push?.hubUrl }),
     detail: config.push?.detail ?? "minimal",
     transport: config.push?.ntfyUrl && config.push?.topic ? "websocket+ntfy" : "websocket",
   },

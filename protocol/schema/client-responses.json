@@ -1176,23 +1176,6 @@
       ],
       "additionalProperties": false
     },
-    "push.register": {
-      "$schema": "https://json-schema.org/draft/2020-12/schema",
-      "type": "object",
-      "properties": {
-        "registrationId": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "registrationId"
-      ],
-      "additionalProperties": false
-    },
-    "push.unregister": {
-      "$schema": "https://json-schema.org/draft/2020-12/schema",
-      "type": "null"
-    },
     "fs.list": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",

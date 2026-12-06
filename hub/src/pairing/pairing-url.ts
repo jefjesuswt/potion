@@ -62,6 +62,18 @@ function isTailscaleIpv4(ip: string): boolean {
   return a === 100 && b !== undefined && b >= 64 && b <= 127;
 }
 
+/**
+ * URL http(s) del hub para los botones del push (POST /push/permission): la `push.hubUrl`
+ * configurada o, sin sección push, la misma dirección que alcanza el teléfono (nunca 0.0.0.0).
+ */
+export function resolveReachableHttpUrl(opts: { host: string; port: number; pushHubUrl?: string; interfaces?: ReturnType<typeof networkInterfaces> }): string {
+  if (opts.pushHubUrl) return opts.pushHubUrl.replace(/\/+$/, "");
+  return resolveReachableWsUrl(opts)
+    .wsUrl.replace(/^wss:\/\//, "https://")
+    .replace(/^ws:\/\//, "http://")
+    .replace(/\/ws$/, "");
+}
+
 export function buildPairingUri(wsUrl: string, token: string): string {
   return `potion://pair?url=${encodeURIComponent(wsUrl)}&token=${encodeURIComponent(token)}`;
 }
