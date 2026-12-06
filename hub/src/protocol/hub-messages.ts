@@ -13,6 +13,7 @@ import { MemoryProposal } from "./memory.ts";
 import { PlanReview } from "./plan.ts";
 import { QuestionSet } from "./questions.ts";
 import { NodeSummary } from "./nodes.ts";
+import { PushPayload } from "./push.ts";
 
 export const PersonaSummary = z.object({
   id: z.string(),
@@ -107,7 +108,7 @@ export const HubMessages = {
   welcome: z.object({
     /** Versión del protocolo. */
     hubVersion: z.string(),
-    /** Versión del protocolo (0.38.0): `hubVersion` se queda por compatibilidad, pero el nombre engaña. */
+    /** Versión del protocolo (0.39.0): `hubVersion` se queda por compatibilidad, pero el nombre engaña. */
     protocolVersion: z.string(),
     /** Lo que este hub sabe hacer (`voice`, `attachments`); ausente en hubs viejos. */
     capabilities: z.array(HubCapability).optional(),
@@ -151,6 +152,10 @@ export const HubMessages = {
   /** La lista de nodos cambió (emparejado, conectado, desconectado o borrado). */
   "nodes.changed": z.array(NodeSummary),
   notice: z.object({ level: z.enum(["info", "warning", "error"]), message: z.string() }),
+  /** Aviso para Android en segundo plano (0052, opción a): la app publica la notificación local. */
+  "push.notify": z.object({ payload: PushPayload }),
+  /** Retira el aviso con ese `tag` (permiso resuelto, plan respondido, etc.). */
+  "push.cancel": z.object({ tag: z.string().min(1) }),
   ...BrowserEvents,
   ...ConnectorEvents,
   ...CrewEvents,

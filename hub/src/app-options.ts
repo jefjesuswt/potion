@@ -20,7 +20,17 @@ import type { FolderBrowser } from "./workspace/folder-browser.ts";
 import type { GitChanges } from "./workspace/git-changes.ts";
 import type { GithubRepos } from "./workspace/github-repos.ts";
 
-export type PushOptions = { notifier: PushNotifier; secret: string; hubUrl: string; detail: PushDetail };
+import type { PushStatus } from "./protocol/push.ts";
+
+export type PushOptions = {
+  /** Extra además del WebSocket (ntfy en producción, falso en tests). */
+  notifier?: PushNotifier;
+  secret: string;
+  hubUrl: string;
+  detail: PushDetail;
+  /** Etiqueta para `push.status`; por defecto según haya extra o no. */
+  transport?: PushStatus["transport"];
+};
 
 export type SearchOptions = {
   searxngUrl?: string;

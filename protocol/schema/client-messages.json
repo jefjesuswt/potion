@@ -1,5 +1,5 @@
 {
-  "protocolVersion": "0.38.0",
+  "protocolVersion": "0.39.0",
   "messages": {
     "hello": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -560,6 +560,16 @@
         "requestId",
         "decision"
       ]
+    },
+    "push.test": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {}
+    },
+    "push.status": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {}
     },
     "fs.list": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",

@@ -446,7 +446,7 @@ describe("sad paths: push", () => {
     await t.client.request("permission.respond", { requestId: req.requestId, decision: "allow" });
     expect((await answer).behavior).toBe("allow");
     await Bun.sleep(20);
-    expect(warn.mock.calls.map((c) => String(c[0]))).toEqual(["[push] no pude enviar la notificación", "[push] no pude retirar la notificación"]);
+    expect(warn.mock.calls.map((c) => String(c[0]))).toEqual(["[push] un transporte falló", "[push] un transporte falló"]);
     warn.mockRestore();
     expect(await t.client.request("personas.list")).toBeArray();
   });
@@ -478,7 +478,7 @@ describe("sad paths: configuración", () => {
   test("YAML roto, tipos incorrectos y campos que faltan: mensaje legible con la ruta del archivo", () => {
     expect(() => loadConfig(homeWith("port: [sin cerrar\n  - : :"))).toThrow(/config\.yaml is not valid YAML/);
     expect(() => loadConfig(homeWith("port: abc\nmaxConcurrentSessions: 99\n"))).toThrow(/port: .*maxConcurrentSessions: /);
-    expect(() => loadConfig(homeWith("push:\n  topic: abcdefghijklmnop\n"))).toThrow(/push\.ntfyUrl.*push\.hubUrl/);
+    expect(() => loadConfig(homeWith("push:\n  topic: abcdefghijklmnop\n"))).toThrow(/push\.ntfyUrl/);
   });
 
   test("sin config.yaml o vacío: valores por defecto", () => {

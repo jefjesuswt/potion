@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { PairingPinStore } from "../src/pairing/pairing-pin.ts";
-import { buildPairingUri, renderTerminalQr, resolveReachableWsUrl } from "../src/pairing/pairing-url.ts";
+import { buildPairingUri, renderTerminalQr, resolveReachableHttpUrl, resolveReachableWsUrl } from "../src/pairing/pairing-url.ts";
 import { startTestHub } from "./fakes/fixtures.ts";
 
 type TestHub = Awaited<ReturnType<typeof startTestHub>>;
@@ -64,6 +64,22 @@ describe("pairing", () => {
         interfaces: { eth0: ifaces.eth0 },
       }).wsUrl,
     ).toBe("ws://192.168.1.42:7317/ws");
+  });
+
+  test("resolveReachableHttpUrl: sin push.hubUrl usa la IP que alcanza el teléfono, nunca 0.0.0.0", () => {
+    const ifaces = {
+      lo: [{ address: "127.0.0.1", netmask: "255.0.0.0", family: "IPv4" as const, mac: "", internal: true, cidr: null }],
+      eth0: [{ address: "192.168.1.42", netmask: "255.255.255.0", family: "IPv4" as const, mac: "", internal: false, cidr: null }],
+      tailscale0: [{ address: "100.88.12.5", netmask: "255.192.0.0", family: "IPv4" as const, mac: "", internal: false, cidr: null }],
+    };
+    // Host por defecto (127.0.0.1, el de una máquina sin sección push): Tailscale, no localhost.
+    expect(resolveReachableHttpUrl({ host: "127.0.0.1", port: 7317, interfaces: ifaces })).toBe("http://100.88.12.5:7317");
+    // Escuchando en 0.0.0.0: los botones no pueden apuntar a 0.0.0.0.
+    expect(resolveReachableHttpUrl({ host: "0.0.0.0", port: 7317, interfaces: ifaces })).toBe("http://100.88.12.5:7317");
+    // Con push.hubUrl se respeta tal cual (sin barra final).
+    expect(resolveReachableHttpUrl({ host: "0.0.0.0", port: 7317, pushHubUrl: "http://100.1.2.3:7317/", interfaces: ifaces })).toBe(
+      "http://100.1.2.3:7317",
+    );
   });
 
   test("resolveReachableWsUrl ignora VPN y adaptadores virtuales y prefiere 192.168", () => {

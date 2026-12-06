@@ -35,6 +35,7 @@ import type { SessionService } from "../sessions/session-service.ts";
 import type { BackgroundTasks } from "../tasks/background-tasks.ts";
 import type { TerminalService } from "../terminal/terminal-service.ts";
 import { FileSearch } from "../workspace/file-search.ts";
+import { pushHandlers, type PushHandlersDeps } from "../push/push-handlers.ts";
 import { FolderBrowser } from "../workspace/folder-browser.ts";
 import type { GitChanges } from "../workspace/git-changes.ts";
 import { GithubRepos } from "../workspace/github-repos.ts";
@@ -78,6 +79,8 @@ export type HubRouterDeps = {
   connectors: SessionConnectorRegistry;
   crew: CrewTracker;
   deploy: DeployHandlersDeps;
+  /** Push por WebSocket (0052): test/status/register/unregister. Sin esto no hay `push.*`. */
+  push?: PushHandlersDeps;
 };
 
 /** Construye el router WebSocket/MCP con todos los módulos del hub. */
@@ -106,6 +109,7 @@ export function createHubRouter(d: HubRouterDeps): Router {
     .register(searchHandlers(d.searchService, d.requestShutdown))
     .register(workspaceHandlers(d.folders ?? new FolderBrowser(), d.github ?? new GithubRepos(), new FileSearch()))
     .register({ "pairing.info": () => ({ wsUrl: d.pairingUrl().wsUrl, ...d.pairingPins.create() }) });
+  if (d.push) router.register(pushHandlers(d.push));
   if (d.nodes) router.register(nodeHandlers(d.nodes));
   return router;
 }

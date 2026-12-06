@@ -1,5 +1,5 @@
 {
-  "protocolVersion": "0.38.0",
+  "protocolVersion": "0.39.0",
   "responses": {
     "hello": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -1140,6 +1140,41 @@
     "permission.respond": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "null"
+    },
+    "push.test": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "null"
+    },
+    "push.status": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "transport": {
+          "type": "string",
+          "enum": [
+            "websocket",
+            "ntfy",
+            "websocket+ntfy",
+            "none"
+          ]
+        },
+        "detail": {
+          "type": "string",
+          "enum": [
+            "minimal",
+            "full"
+          ]
+        },
+        "connected": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "transport",
+        "detail",
+        "connected"
+      ],
+      "additionalProperties": false
     },
     "fs.list": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",

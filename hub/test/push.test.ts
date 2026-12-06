@@ -2,7 +2,9 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { ActionSigner } from "../src/push/action-signer.ts";
 import { NtfyNotifier } from "../src/push/ntfy-notifier.ts";
 import type { PushDetail } from "../src/push/push-dispatcher.ts";
-import type { PushAction } from "../src/push/push-notifier.ts";
+import type { PushAction } from "../src/protocol/push.ts";
+import { Presence } from "../src/api/presence.ts";
+import { WebSocketNotifier } from "../src/push/websocket-notifier.ts";
 import { FakeNotifier } from "./fakes/fake-notifier.ts";
 import { startTestHub } from "./fakes/fixtures.ts";
 import { rejectionOf } from "./fakes/rejection.ts";
@@ -27,11 +29,14 @@ describe("NtfyNotifier", () => {
     }) as unknown as typeof fetch;
     const n = new NtfyNotifier({ serverUrl: "https://ntfy.example.com/", topic: "potion-abc123def456", accessToken: "tk_x", fetch: fakeFetch });
     await n.send({
+      v: 1,
+      kind: "permission",
       title: "Kai asks for permission",
-      message: "Bash · ls",
+      body: "Bash · ls",
+      tag: "req-1",
+      sessionId: "s-1",
       priority: 4,
       tags: ["lock"],
-      sequenceId: "req-1",
       actions: [{ kind: "http", label: "Allow", url: "http://100.1.2.3:7317/push/permission", body: '{"a":1}', clear: true }],
     });
     await n.retract("req-1");
@@ -97,7 +102,7 @@ describe("push: qué se notifica", () => {
       await client.waitFor("permission.requested");
       const [msg] = notifier.sent;
       expect(msg!.title).toBe("Kai asks for permission");
-      expect(msg!.message.includes("rm -rf build")).toBe(detail === "full");
+      expect(msg!.body.includes("rm -rf build")).toBe(detail === "full");
       expect(msg!.actions.map((a) => a.label)).toEqual(detail === "full" ? ["Allow", "Deny"] : ["Deny"]);
       expect(JSON.stringify(msg)).not.toContain("test-token");
       client.close();
@@ -126,7 +131,7 @@ describe("push: qué se notifica", () => {
     await client.request("verdict.submit", { cardId: card.id, verdict: "BLOCKED", reason: "sin emulador" });
     await client.request("card.comment", { cardId: card.id, text: "lo miro luego" });
     expect(notifier.sent.map((m) => m.title)).toEqual(["BLOCKED · Login"]);
-    expect(notifier.sent[0]!.message).toBe("sin emulador");
+    expect(notifier.sent[0]!.body).toBe("sin emulador");
   });
 });
 
@@ -138,9 +143,10 @@ describe("push: lo que espera tu respuesta", () => {
     const agent = runtime.last;
     void agent.ask("ExitPlanMode", { plan: "# Add a README\n\n1. Intro." });
     const plan = (await client.waitFor("plan.changed")) as { id: string };
-    expect(notifier.sent.map((m) => [m.title, m.sequenceId])).toEqual([["Kai has a plan for you", `plan-${plan.id}`]]);
-    expect(notifier.sent[0]!.message).toContain("Add a README");
-    expect(notifier.sent[0]!.click).toBe(`potion://session/${s.id}`);
+    expect(notifier.sent.map((m) => [m.title, m.tag])).toEqual([["Kai has a plan for you", `plan-${plan.id}`]]);
+    expect(notifier.sent[0]!.body).toContain("Add a README");
+    expect(notifier.sent[0]!.sessionId).toBe(s.id);
+    expect(notifier.sent[0]!.kind).toBe("plan");
 
     await client.request("plan.comment", { planId: plan.id, version: 1, block: 1, quote: "1. Intro.", text: "more" });
     expect(notifier.sent).toHaveLength(1);
@@ -162,7 +168,7 @@ describe("push: lo que espera tu respuesta", () => {
     );
     const set = (await client.waitFor("questions.changed")) as { id: string };
     expect(notifier.sent.map((m) => m.title)).toEqual(["Kai has a question for you"]);
-    expect(notifier.sent[0]!.message).not.toContain("Before I start");
+    expect(notifier.sent[0]!.body).not.toContain("Before I start");
     await client.request("questions.answer", { setId: set.id, answers: { q1: { options: ["pg"], note: "" } } });
     expect(notifier.retracted).toEqual([`questions-${set.id}`]);
   });
@@ -202,5 +208,168 @@ describe("push: botones de la notificación", () => {
     const req = await client.waitFor("permission.requested");
     await client.request("permission.respond", { requestId: req.requestId, decision: "deny" });
     expect(notifier.retracted).toEqual([req.requestId]);
+  });
+});
+
+describe("push: fin de turno (0052 §4)", () => {
+  test("success avisa con tag turn:<sesión>; minimal no lleva el texto; full sí", async () => {
+    for (const detail of ["minimal", "full"] as const) {
+      const { client, projectDir, notifier, hub, runtime } = await startWithPush(detail);
+      await client.request("client.presence", { foreground: false });
+      const s = (await client.request("session.start", { personaId: "kai", projectDir, text: "hola" })) as { id: string };
+      // El runtime termina el turno con éxito: el bridge emite session.turn_ended.
+      runtime.last.reply("aquí está el resumen");
+      await Bun.sleep(30);
+      const [msg] = notifier.sent;
+      expect(msg!.kind).toBe("turn");
+      expect(msg!.title).toBe("Kai finished");
+      expect(msg!.tag).toBe(`turn:${s.id}`);
+      expect(msg!.sessionId).toBe(s.id);
+      expect(msg!.body.includes("aquí está el resumen")).toBe(detail === "full");
+      if (detail === "minimal") expect(msg!.body).toBe("Open Potion to read it.");
+      client.close();
+      await hub.close();
+      current = null;
+    }
+  });
+
+  test("un turno nuevo sustituye al anterior; con la app en primer plano no avisa", async () => {
+    const { client, projectDir, notifier, runtime } = await startWithPush("minimal");
+    await client.request("client.presence", { foreground: false });
+    await client.request("session.start", { personaId: "kai", projectDir, text: "hola" });
+    runtime.last.reply("uno");
+    runtime.last.reply("dos");
+    await Bun.sleep(30);
+    expect(notifier.sent).toHaveLength(2);
+    expect(notifier.sent[0]!.tag).toBe(notifier.sent[1]!.tag);
+
+    await client.request("client.presence", { foreground: true });
+    runtime.last.reply("tres");
+    await Bun.sleep(30);
+    expect(notifier.sent).toHaveLength(2);
+  });
+
+  test("un turno con error no avisa de fin (va por session.status)", async () => {
+    const { client, projectDir, notifier, runtime } = await startWithPush("minimal");
+    await client.request("client.presence", { foreground: false });
+    await client.request("session.start", { personaId: "kai", projectDir, text: "hola" });
+    runtime.last.cb.onEvent({ kind: "turn_end", outcome: "error", numTurns: 1, costUsd: 0, usage: { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheCreationTokens: 0 } });
+    await Bun.sleep(30);
+    expect(notifier.sent).toEqual([]);
+  });
+});
+
+describe("push: test y estado (0052 §9)", () => {
+  test("push.test llega por WS al Android en primer plano; push.status no lleva secretos", async () => {
+    const { client, notifier, hub } = await startWithPush("minimal");
+    // Sin tocar la presencia: la app sigue en primer plano.
+    const { HubClient } = await import("../src/client/hub-client.ts");
+    const android = await HubClient.connect(hub.url);
+    await android.request("hello", { token: "test-token", client: "android" });
+    await android.request("client.presence", { foreground: true });
+    await client.request("push.test", {});
+    // El falso también lo recibe (ntfy en paralelo), pero lo que importa es el WS en primer plano.
+    expect(notifier.sent).toHaveLength(1);
+    expect(notifier.sent[0]!.kind).toBe("notice");
+    const notify = (await android.waitFor("push.notify")) as { payload: { kind: string; title: string } };
+    expect(notify.payload.kind).toBe("notice");
+    expect(notify.payload.title).toBe("Potion");
+    android.close();
+
+    const status = (await client.request("push.status", {})) as { transport: string; detail: string; connected: unknown };
+    expect(status.detail).toBe("minimal");
+    expect(status.connected).toBe(true);
+    expect(String(JSON.stringify(status))).not.toContain("test-token");
+    expect(String(JSON.stringify(status))).not.toContain("s3cret");
+  });
+
+  test("push.status refleja el detalle full", async () => {
+    const { client } = await startWithPush("full");
+    const status = (await client.request("push.status", {})) as { detail: string };
+    expect(status.detail).toBe("full");
+  });
+
+});
+
+describe("push: solo Android en segundo plano por WebSocket (0052 §1)", () => {
+  test("push.notify solo llega a Android en segundo plano; push.cancel a todos los Android", async () => {
+    const presence = new Presence();
+    const got: Record<string, string[]> = { androidBg: [], androidFg: [], desktopBg: [], unknown: [] };
+    const conn = (key: keyof typeof got, foreground: boolean, client?: "android" | "desktop") => {
+      const c = { send: (m: string) => void got[key].push(m) };
+      presence.set(c, foreground, client);
+      return c;
+    };
+    conn("androidBg", false, "android");
+    conn("androidFg", true, "android");
+    conn("desktopBg", false, "desktop");
+    conn("unknown", false, undefined);
+    const notified: { payload: unknown; to: object[] }[] = [];
+    const cancelled: { tag: string; to: object[] }[] = [];
+    const ws = new WebSocketNotifier(presence, {
+      pushNotify: (payload, to) => void notified.push({ payload, to }),
+      pushCancel: (tag, to) => void cancelled.push({ tag, to }),
+    });
+
+    await ws.send({ v: 1, kind: "permission", title: "Kai asks for permission", body: "x", tag: "r1", priority: 4, actions: [], tags: [] });
+    expect(notified).toHaveLength(1);
+    expect(got.androidBg).toHaveLength(0);
+    const [n] = notified;
+    expect(n!.to).toHaveLength(1);
+    // Solo el Android en segundo plano; ni el Android en primer plano, ni el escritorio, ni el desconocido.
+    expect(n!.to[0]).toBe([...presence.androidBackground()][0]);
+
+    await ws.retract("r1");
+    expect(cancelled).toHaveLength(1);
+    expect(cancelled[0]!.tag).toBe("r1");
+    expect(cancelled[0]!.to).toHaveLength(2);
+  });
+
+  test("de punta a punta: el permiso llega por WS al Android en segundo plano, no al escritorio", async () => {
+    const { client, runtime, projectDir, hub } = await startWithPush("minimal");
+    await client.request("client.presence", { foreground: false });
+    const { HubClient } = await import("../src/client/hub-client.ts");
+    const android = await HubClient.connect(hub.url);
+    await android.request("hello", { token: "test-token", client: "android" });
+    await android.request("client.presence", { foreground: false });
+    const desktop = await HubClient.connect(hub.url);
+    await desktop.request("hello", { token: "test-token", client: "desktop" });
+    await desktop.request("client.presence", { foreground: false });
+
+    let desktopGot = false;
+    desktop.onAny((m) => {
+      if ((m as { type: string }).type === "push.notify") desktopGot = true;
+    });
+    await client.request("session.start", { personaId: "kai", projectDir, text: "x" });
+    void runtime.last.ask("Bash", { command: "ls" });
+    const notify = (await android.waitFor("push.notify")) as { payload: { kind: string; tag: string; sessionId: string } };
+    expect(notify.payload.kind).toBe("permission");
+    expect(notify.payload.sessionId).toBeTruthy();
+
+    await Bun.sleep(50);
+    expect(desktopGot).toBe(false);
+
+    const req = await client.waitFor("permission.requested");
+    await client.request("permission.respond", { requestId: (req as { requestId: string }).requestId, decision: "deny" });
+    const cancel = (await android.waitFor("push.cancel")) as { tag: string };
+    expect(cancel.tag).toBe((req as { requestId: string }).requestId);
+
+    android.close();
+    desktop.close();
+  });
+});
+
+describe("push: compatibilidad con ntfy (0005)", () => {
+  test("el sobre nuevo se publica con click desde sessionId y sequence_id desde tag", async () => {
+    const calls: { url: string; init: RequestInit }[] = [];
+    const fakeFetch = (async (url: string, init: RequestInit) => {
+      calls.push({ url, init });
+      return new Response("{}", { status: 200 });
+    }) as unknown as typeof fetch;
+    const { NtfyNotifier: N } = await import("../src/push/ntfy-notifier.ts");
+    const n = new N({ serverUrl: "https://ntfy.example.com/", topic: "potion-abc123def456", fetch: fakeFetch });
+    await n.send({ v: 1, kind: "turn", title: "Kai finished", body: "Open Potion to read it.", tag: "turn:s-1", sessionId: "s-1", priority: 3, actions: [], tags: [] });
+    const body = JSON.parse(String(calls[0]!.init.body));
+    expect(body).toMatchObject({ message: "Open Potion to read it.", sequence_id: "turn:s-1", click: "potion://session/s-1" });
   });
 });
