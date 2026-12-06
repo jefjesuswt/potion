@@ -28,8 +28,6 @@ function seed(cards: Partial<Card>[]): { board: BoardService; now: number } {
   for (const over of cards) {
     const id = over.id ?? `c${n++}`;
     repo.save({
-      id,
-      projectDir: "/p",
       title: id,
       body: "",
       status: "backlog",
