@@ -7,7 +7,7 @@ use super::tile::status_pill;
 use crate::i18n::tr;
 use crate::protocol::board::{Card, CardStatus, VerdictValue};
 use crate::protocol::persona::PersonaSummary;
-use crate::state::board_state::{actor_name, project_name, BoardState};
+use crate::state::board_state::{actor_name, can_direct_done, project_name, BoardState};
 use crate::theme::theme_colors;
 use crate::ui::kit::{
     self, icon_button, pill, pill_button, pill_input, section_label, IconFill, PillSize,
@@ -139,7 +139,7 @@ pub fn render_card_detail<V: CardDetailHost>(
                 .child(render_verdicts_section(card, personas, dark, cx))
                 .child(render_comments_section(card, personas, dark, cx)),
         )
-        .children((card.status == CardStatus::Verified).then(|| {
+        .children(((card.status == CardStatus::Verified || can_direct_done(card))).then(|| {
             div()
                 .px(px(16.0))
                 .pt(px(10.0))

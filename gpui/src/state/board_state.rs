@@ -1,6 +1,6 @@
 pub use super::board_helpers::{
-    actor_name, evidence_view_kind, file_name_of, parse_tsv, project_name, projects_of,
-    reverify_message, reverify_target, reviewers, rule_card_payload, takes_verdict,
+    actor_name, can_direct_done, evidence_view_kind, file_name_of, parse_tsv, project_name,
+    projects_of, reverify_message, reverify_target, reviewers, rule_card_payload, takes_verdict,
     EvidenceViewKind, MAX_EVIDENCE_CHARS,
 };
 use super::pipeline::{pipeline_steps, StepState};
