@@ -184,7 +184,7 @@ class EnvironmentSelectorTest {
                     Box(Modifier.size(412.dp, 800.dp)) {
                         LooseNewScreen(
                             LooseSessionRepository(hub), proposedFolders(EnvironmentFilter.Folder(potion), recent), EnvironmentRepository(hub), connected = true,
-                            onStart = { _, env, _, _ -> started = env }, onBack = {},
+                            onStart = { _, env, _, _, _, _ -> started = env }, onBack = {},
                         )
                     }
                 }

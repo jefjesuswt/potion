@@ -112,6 +112,7 @@ class AgentTasksScreenTest {
         return ChatDeps(
             SessionRepository(hub, scope), TranscriptRepository(hub, scope), PermissionRepository(hub, scope), ModelRepository(hub, scope),
             QuotaRepository(hub, scope), BoardRepository(hub, scope), EnvironmentRepository(hub), QuestionRepository(hub, scope),
+            attachments = testAttachments(),
         )
     }
 
