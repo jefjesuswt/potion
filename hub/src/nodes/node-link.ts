@@ -1,5 +1,7 @@
 import type { HubBus } from "../hub-events.ts";
 import { MainToNodeFrame, NODE_BUS_EVENTS, type NodeToMainFrame } from "../protocol/node-channel.ts";
+import { TurnOrigin } from "../protocol/turn-origin.ts";
+import type { CommandContext } from "../api/router.ts";
 import { DomainError } from "../shared/domain-error.ts";
 
 const DEFAULT_HEARTBEAT_MS = 15_000;
@@ -43,7 +45,7 @@ export type NodeLinkDeps = {
   /** Commit del binario del nodo (0050). */
   commit?: string;
   runtimes: () => string[];
-  dispatch: (type: string, payload: unknown) => Promise<unknown>;
+  dispatch: (type: string, payload: unknown, ctx?: CommandContext) => Promise<unknown>;
   bus: HubBus;
   heartbeatMs?: number;
   initialReconnectMs?: number;
@@ -180,7 +182,8 @@ export class NodeLink {
       return;
     }
     try {
-      const result = await this.d.dispatch(type, payload);
+      const { ctx, body } = trustedNodeCall(payload);
+      const result = await this.d.dispatch(type, body, ctx);
       this.send({ type: "node.result", payload: { replyTo: id, result } });
     } catch (err) {
       const error =
@@ -218,4 +221,20 @@ export class NodeLink {
       // el cierre del socket reconecta
     }
   }
+}
+
+const NODE_ACTOR: CommandContext["actor"] = { kind: "human" };
+
+/**
+ * El `node.call` llega por el canal autenticado del nodo, así que su `origin` es de confianza:
+ * va al contexto y se quita del payload para que el handler tenga una sola fuente.
+ * Sin `origin` (principal viejo) no hay línea: degradación, no error.
+ */
+function trustedNodeCall(payload: unknown): { ctx: CommandContext | undefined; body: unknown } {
+  if (!payload || typeof payload !== "object" || Array.isArray(payload)) return { ctx: undefined, body: payload };
+  const { origin, ...body } = payload as Record<string, unknown>;
+  if (origin === undefined) return { ctx: undefined, body };
+  const checked = TurnOrigin.safeParse(origin);
+  if (!checked.success) return { ctx: undefined, body };
+  return { ctx: { actor: NODE_ACTOR, origin: checked.data }, body };
 }

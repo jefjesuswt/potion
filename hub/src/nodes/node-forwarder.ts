@@ -132,7 +132,9 @@ export class NodeForwarder {
     const nodeId = typeof parsed.nodeId === "string" ? parsed.nodeId : undefined;
     if (!nodeId) return this.d.inner.dispatch(type, payload, ctx);
     const { nodeId: _drop, ...rest } = parsed;
-    const raw = await this.d.channel.call(nodeId, type, rest);
+    // El principal reenvía el origin ya calculado por el borde; el nodo lo usa tal cual (0051 §2).
+    const body = type === "session.start" && ctx.origin ? { ...rest, origin: ctx.origin } : rest;
+    const raw = await this.d.channel.call(nodeId, type, body);
     const checked = parseResponse(type, raw);
     if (type === "loose.continue" || type === "session.start") {
       return this.d.mirror.register(nodeId, checked as SessionSummary);
@@ -144,7 +146,9 @@ export class NodeForwarder {
     const parsed = parsePayload(type, payload) as { sessionId: string };
     const record = this.d.sessions.get(parsed.sessionId);
     if (!record?.nodeId) return this.d.inner.dispatch(type, payload, ctx);
-    const raw = await this.d.channel.call(record.nodeId, type, parsed);
+    // El origin viaja en el payload por el canal autenticado; el nodo no lo recalcula (0051 §2).
+    const body = (type === "session.send" || type === "session.interrupt") && ctx.origin ? { ...parsed, origin: ctx.origin } : parsed;
+    const raw = await this.d.channel.call(record.nodeId, type, body);
     const checked = parseResponse(type, raw);
     if (type === "session.configure") {
       return this.d.mirror.updateSettings(record.nodeId, checked as SessionSummary);

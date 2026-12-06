@@ -1,20 +1,37 @@
+import type { OriginClient, TurnOrigin } from "../protocol/turn-origin.ts";
+
 /**
- * Qué conexiones tienen la app en primer plano. Las notificaciones push solo se mandan
- * cuando ninguna lo está: si estás mirando la app, ya ves el evento en vivo.
+ * Qué conexiones tienen la app en primer plano (para el push) y qué plataforma
+ * declaró cada una en su `hello` (para la línea de origen del turno, 0051 §2).
  */
 export class Presence {
-  private readonly foreground = new Map<object, boolean>();
+  private readonly conns = new Map<object, { foreground: boolean; client?: OriginClient }>();
 
-  set(connection: object, isForeground: boolean): void {
-    this.foreground.set(connection, isForeground);
+  set(connection: object, isForeground: boolean, client?: OriginClient): void {
+    this.conns.set(connection, { foreground: isForeground, client: client ?? this.conns.get(connection)?.client });
   }
 
   remove(connection: object): void {
-    this.foreground.delete(connection);
+    this.conns.delete(connection);
   }
 
   hasForegroundClient(): boolean {
-    for (const fg of this.foreground.values()) if (fg) return true;
+    for (const c of this.conns.values()) if (c.foreground) return true;
     return false;
+  }
+
+  /** Plataforma declarada en el `hello` de la conexión, si dijo alguna. */
+  clientOf(connection: object): OriginClient | undefined {
+    return this.conns.get(connection)?.client;
+  }
+
+  /**
+   * Origen calculado en el borde desde la conexión. Sin `hello.client` (cliente viejo o
+   * herramienta interna) no hay: no se inventa «desconocido».
+   */
+  originOf(connection: object): TurnOrigin | undefined {
+    const c = this.conns.get(connection);
+    if (!c?.client) return undefined;
+    return { client: c.client, foreground: c.foreground };
   }
 }

@@ -1,6 +1,6 @@
 import { basename } from "node:path";
 import { existsSync, mkdirSync, statSync } from "node:fs";
-import type { Actor, SessionSettings, SessionSummary } from "../protocol/index.ts";
+import type { Actor, SessionEvent, SessionSettings, SessionSummary, TurnOrigin } from "../protocol/index.ts";
 import type { PersonaRepository } from "../personas/persona-repository.ts";
 import type { Persona } from "../personas/persona.ts";
 import type { PermissionBroker } from "../permissions/permission-broker.ts";
@@ -18,6 +18,7 @@ import { toSummary } from "./session-queries.ts";
 import type { SessionScheduler } from "./session-scheduler.ts";
 import type { SessionStatus } from "./session-status.ts";
 import { settingsFor, titleFrom, type LaunchSpecBuilder, type ResumeOptions } from "./launch-spec.ts";
+import { withContextLine } from "../protocol/turn-origin.ts";
 
 export { SessionError } from "./session-error.ts";
 export { settingsFor, titleFrom } from "./launch-spec.ts";
@@ -75,6 +76,7 @@ export class SessionService {
   start(
     input: { personaId: string; projectDir?: string; title?: string; text?: string; resumeId?: string; fork?: boolean } & Partial<SessionSettings>,
     actor: Actor = HUMAN,
+    origin?: TurnOrigin,
   ): SessionSummary {
     const persona = this.access.persona(input.personaId);
     if ((input.resumeId || input.fork) && !persona.loose) {
@@ -105,11 +107,11 @@ export class SessionService {
     const resume = input.resumeId ? { resumeId: input.resumeId, fork: input.fork } : undefined;
     if (resume?.fork) this.pendingFork.set(record.id, resume);
     this.d.sessions.insert(record, !input.title?.trim());
-    if (admission.ok) this.begin(record, persona, input.text, resume);
+    if (admission.ok) this.begin(record, persona, input.text, resume, false, origin);
     else {
       // Tu mensaje se ve ya en el chat aunque la sesión espere hueco; al arrancar se entrega sin volver a registrarlo.
-      if (input.text) this.d.recorder.record(record.id, { kind: "user_message", text: input.text, mode: "queue" });
-      this.d.scheduler.enqueue({ sessionId: record.id, runtime: persona.runtime, text: input.text, ...resume }, record.title, admission.reason);
+      if (input.text) this.d.recorder.record(record.id, userMessage(input.text, "queue", origin));
+      this.d.scheduler.enqueue({ sessionId: record.id, runtime: persona.runtime, text: input.text, ...resume, origin }, record.title, admission.reason);
     }
     return toSummary(this.access.record(record.id));
   }
@@ -142,18 +144,18 @@ export class SessionService {
   }
 
   /** Si la sesión no está viva (p. ej. tras reiniciar el hub), se reanuda con el runtime. */
-  send(sessionId: string, text: string, mode: "steer" | "queue", actor: Actor = HUMAN): void {
+  send(sessionId: string, text: string, mode: "steer" | "queue", actor: Actor = HUMAN, origin?: TurnOrigin): void {
     const record = this.access.controllable(sessionId, actor);
     if (record.state === "queued") {
       throw new SessionError("not_live", "The session is queued; it starts when there's a free slot.");
     }
     const session = this.liveOrResume(sessionId);
-    this.d.recorder.record(sessionId, { kind: "user_message", text, mode });
-    session.agent.send(text, mode);
+    this.d.recorder.record(sessionId, userMessage(text, mode, origin));
+    session.agent.send(withContextLine(text, origin), mode);
     this.d.status.signal(sessionId, "message_sent");
   }
 
-  async interrupt(sessionId: string, text?: string, actor: Actor = HUMAN): Promise<void> {
+  async interrupt(sessionId: string, text?: string, actor: Actor = HUMAN, origin?: TurnOrigin): Promise<void> {
     this.access.controllable(sessionId, actor);
     const session = this.live.get(sessionId);
     if (!session) throw new SessionError("not_live", "The session isn't active.");
@@ -166,9 +168,9 @@ export class SessionService {
       await turnClosed;
     }
     if (text) {
-      this.d.recorder.record(sessionId, { kind: "user_message", text, mode: "interrupt" });
+      this.d.recorder.record(sessionId, userMessage(text, "interrupt", origin));
       // Al cerrarse el turno pudo pausarse para dejar sitio a la cola: entonces se reanuda.
-      this.liveOrResume(sessionId).agent.send(text, "steer");
+      this.liveOrResume(sessionId).agent.send(withContextLine(text, origin), "steer");
       this.d.status.signal(sessionId, "message_sent");
     }
   }
@@ -200,11 +202,11 @@ export class SessionService {
 
   // ---- internos ----
 
-  private begin(record: SessionRecord, persona: Persona, text?: string, resume?: ResumeOptions, alreadyRecorded = false): void {
+  private begin(record: SessionRecord, persona: Persona, text?: string, resume?: ResumeOptions, alreadyRecorded = false, origin?: TurnOrigin): void {
     const session = this.launch(record, persona, resume);
     if (!text) return this.d.status.signal(record.id, "ready");
-    if (!alreadyRecorded) return this.send(record.id, text, "steer");
-    session.agent.send(text, "steer");
+    if (!alreadyRecorded) return this.send(record.id, text, "steer", HUMAN, origin);
+    session.agent.send(withContextLine(text, origin), "steer");
     this.d.status.signal(record.id, "message_sent");
   }
 
@@ -213,7 +215,7 @@ export class SessionService {
       const persona = this.access.persona(record.personaId);
       this.d.status.signal(record.id, "dequeued");
       const resume = next.resumeId ? { resumeId: next.resumeId, fork: next.fork } : undefined;
-      this.begin({ ...record, state: "starting" }, persona, next.text, resume, true);
+      this.begin({ ...record, state: "starting" }, persona, next.text, resume, true, next.origin);
     } catch (err) {
       this.failToStart(record.id, "No pude arrancar la sesión encolada", err);
     }
@@ -273,4 +275,12 @@ export class SessionService {
     if (error) this.d.recorder.record(sessionId, { kind: "runtime_error", message: error });
     this.d.status.signal(sessionId, error ? "failed" : "stopped");
   }
+}
+
+/**
+ * Evento del mensaje del usuario: el texto original se guarda tal cual (la línea de
+ * origen solo va al prompt del turno) y el `origin` queda para historial y depuración.
+ */
+function userMessage(text: string, mode: "steer" | "queue" | "interrupt", origin?: TurnOrigin): SessionEvent {
+  return origin ? { kind: "user_message", text, mode, origin } : { kind: "user_message", text, mode };
 }

@@ -10,7 +10,7 @@ import type { EventRepository } from "../store/event-repository.ts";
 import { DomainError } from "../shared/domain-error.ts";
 import { broadcastBus } from "./bus-broadcaster.ts";
 import { envelope } from "./envelope.ts";
-import { ApiError, HUMAN_CONTEXT, type Router } from "./router.ts";
+import { ApiError, HUMAN_CONTEXT, type CommandContext, type Router } from "./router.ts";
 import type { TokenStore } from "./token-store.ts";
 import type { HttpRoute } from "./http-route.ts";
 import type { Presence } from "./presence.ts";
@@ -87,7 +87,9 @@ async function handleMessage(deps: WsServerDeps, ws: ServerWebSocket<ConnData>, 
     if (env.type === "hello") return hello(deps, ws, data, env.id, env.payload);
     if (!data.authed) throw new ApiError("unauthorized", "Send hello with the token first.");
     if (env.type === "client.presence") return presence(deps, ws, env.id, env.payload);
-    const result = await deps.router.dispatch(env.type, env.payload, HUMAN_CONTEXT);
+    const origin = deps.presence.originOf(ws);
+    const ctx: CommandContext = origin ? { actor: { kind: "human" }, origin } : HUMAN_CONTEXT;
+    const result = await deps.router.dispatch(env.type, stripClientOrigin(env.type, env.payload), ctx);
     ws.send(envelope("ack", { replyTo: env.id, result }));
   } catch (err) {
     ws.send(envelope("error", { replyTo: id, ...toError(err) }));
@@ -107,8 +109,18 @@ function hello(deps: WsServerDeps, ws: ServerWebSocket<ConnData>, data: ClientCo
   }
   clearTimeout(data.helloTimer);
   data.authed = true;
-  deps.presence.set(ws, true);
-  ws.send(envelope("welcome", { hubVersion: PROTOCOL_VERSION, potionVersion: POTION_VERSION, potionCommit: BUILD.commit, lastSeq: deps.events.lastSeq(), quota: deps.quota.current() }));
+  deps.presence.set(ws, true, p.data.client);
+  ws.send(
+    envelope("welcome", {
+      hubVersion: PROTOCOL_VERSION,
+      protocolVersion: PROTOCOL_VERSION,
+      capabilities: [],
+      potionVersion: POTION_VERSION,
+      potionCommit: BUILD.commit,
+      lastSeq: deps.events.lastSeq(),
+      quota: deps.quota.current(),
+    }),
+  );
   // Replay de lo que la app se perdió, y luego los permisos que siguen pendientes.
   for (const e of deps.events.after(p.data.lastSeq ?? deps.events.lastSeq(), REPLAY_LIMIT)) {
     ws.send(envelope("session.event", { seq: e.seq, sessionId: e.sessionId, ts: e.ts, event: e.event }));
@@ -123,6 +135,16 @@ function presence(deps: WsServerDeps, ws: ServerWebSocket<ConnData>, id: string,
   const p = ClientMessages["client.presence"].parse(payload);
   deps.presence.set(ws, p.foreground);
   ws.send(envelope("ack", { replyTo: id, result: null }));
+}
+
+/** El `origin` no es un campo de cliente: si lo manda, el borde lo reemplaza con el de su conexión. */
+const ORIGIN_STRIPPED: ReadonlySet<string> = new Set(["session.start", "session.send", "session.interrupt"]);
+
+function stripClientOrigin(type: string, payload: unknown): unknown {
+  if (!ORIGIN_STRIPPED.has(type) || !payload || typeof payload !== "object" || Array.isArray(payload)) return payload;
+  if (!("origin" in payload)) return payload;
+  const { origin: _ignored, ...rest } = payload as Record<string, unknown>;
+  return rest;
 }
 
 function toError(err: unknown): { code: ErrorCode; message: string } {

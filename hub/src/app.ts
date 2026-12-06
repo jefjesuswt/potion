@@ -262,7 +262,7 @@ function createHubWithLock(o: HubOptions, lock: InstanceLock) {
         version: POTION_VERSION,
         commit: BUILD.commit,
         runtimes: () => [...runtimes.names()],
-        dispatch: (type, payload) => baseRouter.dispatch(type, payload, HUMAN_CONTEXT),
+        dispatch: (type, payload, ctx) => baseRouter.dispatch(type, payload, ctx ?? HUMAN_CONTEXT),
         bus,
         heartbeatMs: o.node?.heartbeatMs ?? o.nodeTimings?.heartbeatMs,
         initialReconnectMs: o.node?.initialReconnectMs ?? o.nodeTimings?.initialReconnectMs,

@@ -64,9 +64,9 @@ const summary = (p: Persona) => ({
 /** Handlers de sesiones. */
 export const sessionHandlers = (sessions: SessionService, queries: SessionQueries): HandlerMap => ({
   "sessions.list": ({ personaId }) => queries.list(personaId),
-  "session.start": (p, { actor }) => sessions.start(p, actor),
-  "session.send": ({ sessionId, text, mode }, { actor }) => sessions.send(sessionId, text, mode, actor),
-  "session.interrupt": ({ sessionId, text }, { actor }) => sessions.interrupt(sessionId, text, actor),
+  "session.start": (p, { actor, origin }) => sessions.start(p, actor, origin),
+  "session.send": ({ sessionId, text, mode }, { actor, origin }) => sessions.send(sessionId, text, mode, actor, origin),
+  "session.interrupt": ({ sessionId, text }, { actor, origin }) => sessions.interrupt(sessionId, text, actor, origin),
   "session.stop": ({ sessionId }, { actor }) => sessions.stop(sessionId, { actor }),
   "session.configure": ({ sessionId, ...patch }, { actor }) => sessions.configure(sessionId, patch, actor),
   "session.history": ({ sessionId, afterSeq, limit }) => queries.history(sessionId, afterSeq, limit),

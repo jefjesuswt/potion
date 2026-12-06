@@ -7,10 +7,11 @@ import {
   type ClientMessageType,
   type ClientPayload,
   type ClientResponse,
+  type TurnOrigin,
 } from "../protocol/index.ts";
 
 /** Quién manda el comando. Sale de la conexión (app = humano; MCP = la sesión dueña), nunca del payload. */
-export type CommandContext = { actor: Actor };
+export type CommandContext = { actor: Actor; /** Origen calculado en el borde; ausente sin `hello.client`. */ origin?: TurnOrigin };
 export const HUMAN_CONTEXT: CommandContext = Object.freeze({ actor: Object.freeze({ kind: "human" as const }) });
 
 /** Las respuestas vacías (null) se pueden devolver como `void`. */

@@ -1,5 +1,5 @@
 {
-  "protocolVersion": "0.37.0",
+  "protocolVersion": "0.38.0",
   "messages": {
     "welcome": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -7,6 +7,19 @@
       "properties": {
         "hubVersion": {
           "type": "string"
+        },
+        "protocolVersion": {
+          "type": "string"
+        },
+        "capabilities": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "voice",
+              "attachments"
+            ]
+          }
         },
         "potionVersion": {
           "type": "string"
@@ -70,6 +83,7 @@
       },
       "required": [
         "hubVersion",
+        "protocolVersion",
         "lastSeq",
         "quota"
       ]
@@ -169,6 +183,25 @@
                     "steer",
                     "queue",
                     "interrupt"
+                  ]
+                },
+                "origin": {
+                  "type": "object",
+                  "properties": {
+                    "client": {
+                      "type": "string",
+                      "enum": [
+                        "android",
+                        "desktop"
+                      ]
+                    },
+                    "foreground": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "client",
+                    "foreground"
                   ]
                 }
               },

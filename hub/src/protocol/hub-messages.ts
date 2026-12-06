@@ -98,11 +98,19 @@ export const Quota = z.object({
 });
 export type Quota = z.infer<typeof Quota>;
 
+/** Funciones de la app que el hub anuncia: la UI muestra cada botón por su capacidad, sin comparar versiones. */
+export const HubCapability = z.enum(["voice", "attachments"]);
+export type HubCapability = z.infer<typeof HubCapability>;
+
 /** Mensajes hub → app. */
 export const HubMessages = {
   welcome: z.object({
     /** Versión del protocolo. */
     hubVersion: z.string(),
+    /** Versión del protocolo (0.38.0): `hubVersion` se queda por compatibilidad, pero el nombre engaña. */
+    protocolVersion: z.string(),
+    /** Lo que este hub sabe hacer (`voice`, `attachments`); ausente en hubs viejos. */
+    capabilities: z.array(HubCapability).optional(),
     /** Versión de Potion (VERSION), la que se muestra al usuario. */
     potionVersion: z.string().optional(),
     /** Commit del que salió el hub ("dev" si corre desde el código). */
