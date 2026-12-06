@@ -175,7 +175,7 @@ export class BoardService {
     const known = new Set(card.evidence.map((e) => e.id));
     const unknown = input.evidenceIds.filter((id) => !known.has(id));
     if (unknown.length) throw new BoardError("not_found", `Unknown evidence on the card: ${unknown.join(", ")}.`);
-    const verdict: Verdict = { id: this.newId(), ...input, by, createdAt: this.now() };
+    const verdict: Verdict = { id: this.newId(), ...input, ownerSessionId: card.ownerSessionId, by, createdAt: this.now() };
     const withVerdict = { ...card, verdicts: [...card.verdicts, verdict] };
     let next = statusAfterVerdict(withVerdict);
     const gates = this.d.gates;
@@ -206,9 +206,14 @@ export class BoardService {
   }
 
   private commit(card: Card): Card {
+    const prevStatus = this.d.cards.get(card.id)?.status ?? null;
     const saved = { ...card, updatedAt: this.now() };
     this.d.cards.save(saved);
     this.d.bus.emit("board.changed", saved);
+    // El anterior lo conoce el servicio, no quien escucha: así un reinicio no pierde transiciones.
+    if (prevStatus !== null && prevStatus !== saved.status) {
+      this.d.bus.emit("card.status_changed", { card: saved, prevStatus });
+    }
     return saved;
   }
 }

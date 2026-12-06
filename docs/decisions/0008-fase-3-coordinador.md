@@ -81,3 +81,10 @@ Un rol desconocido o inválido no da herramientas del hub (falla cerrado).
 - **Coste**: cada fin de turno de un hijo abre un turno del coordinador (en producción, opus). Con workers que responden mucho, eso suma. Si se nota en la cuota, la siguiente palanca es agrupar avisos o avisar solo al cerrar la tarjeta.
 - **Aviso del SDK**: las herramientas en `allowedTools` (las de la persona y las del hub) se auto-aprueban sin pasar por `canUseTool`, y el SDK lo avisa por consola. Es lo que queremos en ambos casos.
 - **Pendiente para la fase 4**: `AgentSpec` neutral, `RuntimeRegistry` y el adaptador de opencode para el revisor.
+
+## Enmienda: menos ruido al coordinador (tarjeta 97b2ddb4, vueltas 2-3)
+- `CoordinatorNotifier` ya no avisa de sesiones con `startedBy` review, arena, debate o routine: su turno no es trabajo del coordinador.
+- La tarjeta avisa al pasar a `verified` o `blocked` mediante el evento de dominio `card.status_changed`, que emite `BoardService` con el estado anterior (sin memoria en el notifier: un reinicio no pierde transiciones; un comentario, evidencia o reasignación posterior no reavisa). Aviso con topic `verdict`, no `child_turn`. El `board.changed` del protocolo no cambia.
+- 3 FAIL seguidos del mismo owner escalan con 1 aviso (motivo recortado a 200). Cada veredicto guarda su `ownerSessionId` (campo opcional, compatible) y la racha se calcula de los veredictos: un PASS, un BLOCKED, reasignar o un reinicio reinician bien la cuenta.
+- El revisor sigue sin hablar con el worker por chat: el único canal es el veredicto (verdict-feedback). Sin canal nuevo.
+- Tests: `hub/test/coordinator-notifier.test.ts` (rojo real contra la vuelta anterior, verde después).
