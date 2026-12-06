@@ -4,9 +4,15 @@ import type { Card } from "../protocol/index.ts";
 import type { GitChanges } from "../workspace/git-changes.ts";
 
 /** Lo que el material necesita de git: la lista de cambios y el diff de cada archivo. */
-export type ChangesSource = Pick<GitChanges, "changes" | "diff">;
+export type ChangesSource = Pick<GitChanges, "changes" | "diff"> & {
+  /** Commit base del trabajo (merge-base con la rama de la que salió). Sin esto, se compara con HEAD. */
+  reviewBase?: (projectDir: string) => string | null;
+  /** Diff del árbol de trabajo frente a un commit. */
+  diffFrom?: (projectDir: string, revision: string) => string;
+};
 
-const TEXT = new Set([".log", ".txt", ".xml", ".json", ".md", ".tsv", ".csv"]);
+// `.diff` y `.patch` son texto: el revisor necesita leerlos, no solo saber que existen.
+const TEXT = new Set([".log", ".txt", ".xml", ".json", ".md", ".tsv", ".csv", ".diff", ".patch"]);
 const DIFF_MAX = 30_000;
 const EVIDENCE_MAX = 6_000;
 
@@ -39,9 +45,19 @@ function diffOf(projectDir: string, git: ChangesSource): string {
   if (!changes.isGit) return "(la carpeta no es un repo git)";
   // La evidencia vive en .potion/: no es parte del cambio.
   // El harness.json sí: si el autor toca sus gates, el revisor tiene que verlo.
-  const files = changes.files.filter((f) => !f.path.startsWith(".potion/") || f.path === ".potion/harness.json");
+  const keep = (path: string) => !path.startsWith(".potion/") || path === ".potion/harness.json";
+  const base = git.reviewBase?.(projectDir) ?? null;
+  if (base && git.diffFrom) {
+    // Frente a la merge-base: incluye los commits de la rama y lo que aún no tiene commit.
+    const parts = [git.diffFrom(projectDir, base)];
+    // Un archivo nuevo que git aún no sigue no sale en `git diff <base>`.
+    for (const f of changes.files.filter((f) => f.status === "??" && keep(f.path))) parts.push(git.diff(projectDir, f.path));
+    const text = parts.filter((p) => p.trim()).join("\n");
+    return text ? clip(text, DIFF_MAX) : "(sin cambios frente a la base)";
+  }
+  // Sin base conocida (repo sin rama principal, o fuente de git de un test): frente a HEAD.
+  const files = changes.files.filter((f) => keep(f.path));
   if (files.length === 0) return "(sin cambios sin confirmar frente a HEAD)";
-  // ponytail: frente a HEAD; si el autor ya hizo commit en su rama, habría que comparar con la base.
   return clip(files.map((f) => git.diff(projectDir, f.path)).join("\n"), DIFF_MAX);
 }
 
