@@ -22,7 +22,7 @@ Mostrar la persona, la sesión activa y su estado en la cabecera del chat, y per
 |---|---|---|---|
 | 1 | Detener sesión | Abrir una sesión viva (`isLive`) | Botón `stop_session` (descripción «Stop session») en la cabecera; al pulsarlo envía `session.stop` con el id de la sesión. En sesiones `Stopped` o `Error`, `stop_session` no existe |
 | 2 | Home sin sesión | Abrir la app sin sesión ni persona elegida | Sin cabecera de chat (ni persona ni «New session»); el cuerpo muestra «Pick a persona to start a chat or open a debate.» |
-| 3 | Auto-scroll y «Jump to latest» | Estar al final de un chat largo y recibir mensajes; después subir con el scroll | Al final, los mensajes nuevos mantienen el scroll abajo y `jump_to_latest` no aparece; al subir, la vista no salta al llegar mensajes y aparece `jump_to_latest` («Jump to latest»), que vuelve al final al pulsarlo |
+| 3 | Auto-scroll y «Jump to latest» | Estar al final de un chat largo y recibir mensajes; después subir con el scroll | Al final, los mensajes nuevos mantienen el scroll abajo y `jump_to_latest` no aparece; al subir, la vista no salta al llegar mensajes y aparece `jump_to_latest`: botón redondo (40 dp, flecha abajo, descripción accesible «Jump to latest») con spinner mientras el agente trabaja, que vuelve al final al pulsarlo |
 | 4 | Nueva sesión con carpeta | Elegir una persona sin sesión activa | Bienvenida «What are we working on?», lista de proyectos recientes (`new_chat_folder`), opción `new_chat_no_env` («No environment») y `new_chat_browse_folder` («Browse folders…», abre diálogo nativo de carpetas en GPUI). Al enviar el primer mensaje, `session.start` lleva el `projectDir` elegido (o ninguno si «No environment») |
 
 ## Fuera de alcance

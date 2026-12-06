@@ -207,13 +207,30 @@ fn auto_scrolls_at_bottom_and_shows_jump_to_latest_when_scrolled_up(cx: &mut Tes
         assert!(win.try_find("jump_to_latest").is_none());
     }).unwrap();
 
-    // User scrolls up -> Jump to latest appears, and a new message does NOT snap back down.
+    // User scrolls up -> round Jump to latest appears (no spinner while idle),
+    // and a new message does NOT snap back down.
     cx.update_window(w, |_, win, cx| {
         view.read(cx).chat_scroll.handle.set_offset(point(px(0.0), px(-40.0)));
         view.update(cx, |_, cx| cx.notify());
         win.render_frame(cx);
-        assert_eq!(win.find("jump_to_latest").label(), Some("Jump to latest"));
+        assert!(win.try_find("jump_to_latest").is_some(), "round button appears when scrolled up");
+        assert!(win.try_find("jump_to_latest_spinner").is_none(), "no spinner while the agent is idle");
     }).unwrap();
+
+    // While the agent works the round button keeps a spinner on top.
+    view.update(cx, |v, cx| {
+        v.session.state = SessionState::Running;
+        cx.notify();
+    });
+    cx.update_window(w, |_, win, cx| {
+        win.render_frame(cx);
+        assert!(win.try_find("jump_to_latest").is_some());
+        assert!(win.try_find("jump_to_latest_spinner").is_some(), "spinner shows while the agent works");
+    }).unwrap();
+    view.update(cx, |v, cx| {
+        v.session.state = SessionState::Idle;
+        cx.notify();
+    });
 
     view.update(cx, |v, cx| {
         v.transcript.items.push(msg(27));
