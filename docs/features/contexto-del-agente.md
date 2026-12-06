@@ -70,7 +70,7 @@ El «+» y el micrófono son el mismo diseño, no dos features pegadas:
 
 | # | Estado | Cómo llegar | Qué debe verse (test tag / texto) |
 |---|---|---|---|
-| 1 | Mapa del rol | Sesión de un `worker` con herramientas del hub | En el prompt: `# Herramientas de Potion` y los grupos `Hablar con el usuario`, `Coordinar el trabajo`, `Equipo`, `Memoria`, `Buscar en la web`; solo las herramientas del worker. `—; test de hub` |
+| 1 | Mapa del rol | Sesión de un `worker` con herramientas del hub | En el prompt: `# Herramientas de Potion` y solo los grupos que el worker tiene de verdad (`Hablar con el usuario`, `Coordinar el trabajo`, `Memoria`, `Buscar en la web`; `Equipo` no aparece porque el worker no tiene herramientas de ese grupo); solo las herramientas del worker. `—; test de hub` |
 | 2 | Sin herramientas | Sesión `opencode`, `agy` o suelta | El prompt no contiene `# Herramientas de Potion`. `—; test de hub` |
 | 3 | Registro completo | Añadir una herramienta al catálogo sin grupo o sin pista | El test de hub falla diciendo cuál falta. `—; test de hub` |
 | 4 | Navegador en el mapa | Un rol con `browser` y otro sin él | Con navegador, `browser (navegador compartido)` dentro de `Hablar con el usuario`; sin él, no aparece. `—; test de hub` |

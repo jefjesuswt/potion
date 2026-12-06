@@ -22,15 +22,20 @@ function toolset() {
   });
 }
 
-function workerCaps(): { role: { id: string; name: string; hubTools: string[] }; caps: HubToolInfo[] } {
-  const role = roles.get("worker");
+function capsFor(roleId: string): { role: { name: string; hubTools: string[] }; caps: HubToolInfo[] } {
+  const role = roles.get(roleId);
   const tools = toolset().forSession(
     { sessionId: "s1", personaId: "p1", projectDir: "/tmp/p" },
     [...role.hubTools, ...UNIVERSAL_HUB_TOOLS, ...CREW_TOOLS],
   );
   const caps: HubToolInfo[] = tools.map((t) => ({ name: t.name, group: t.group, hint: t.hint }));
   if (role.hubTools.includes("browser")) caps.push(BROWSER_CAPABILITY);
-  return { role: { id: role.id, name: role.name, hubTools: role.hubTools }, caps };
+  return { role: { name: role.name, hubTools: role.hubTools }, caps };
+}
+
+function workerCaps(): { role: { id: string; name: string; hubTools: string[] }; caps: HubToolInfo[] } {
+  const { role, caps } = capsFor("worker");
+  return { role: { id: "worker", ...role }, caps };
 }
 
 const persona = { name: "W", role: "worker", soul: "", memoryIndex: "", memoryDir: "/tmp/m" } as never;
@@ -78,5 +83,18 @@ describe("mapa de capacidades (0051 §1)", () => {
     expect(noBrowser).not.toContain("browser");
     // La sección de comportamiento de progreso/subagentes se queda.
     expect(withBrowser).toContain("# Progreso y subagentes");
+  });
+
+  test("otro rol, otro juego: el revisor no promete lo que no tiene", () => {
+    const { caps } = capsFor("revisor");
+    const prompt = composePersonaPrompt(persona, { name: "Revisor", contract: "" } as never, caps, "");
+    expect(prompt).toContain("# Herramientas de Potion");
+    for (const tool of ["board_get (lee tarjetas)", "card_comment (comenta)", "verdict_submit (da veredicto)"]) {
+      expect(prompt, `falta «${tool}»`).toContain(tool);
+    }
+    for (const tool of ["card_move", "harness_run", "session_start", "persona_save", "browser"]) {
+      expect(prompt, `sobra «${tool}»`).not.toContain(tool);
+    }
+    expect(prompt).not.toContain("Equipo");
   });
 });
