@@ -239,11 +239,11 @@ El hub lleva un **medidor de uso** por sesión (con `usage`/`modelUsage` del res
 - **Cliente → hub (implementado en la fase 1a)**:
   - `hello { token, lastSeq?, client? }` (`client`: `"android" | "desktop"`, 0051 §2)
   - `personas.list`, `sessions.list { personaId? }`
-  - `session.start { personaId, projectDir, title?, text? }`, `session.send { sessionId, text, mode: steer|queue }`, `session.interrupt { sessionId, text? }`, `session.stop`, `session.history { sessionId, afterSeq?, limit? }`. El `origin { client, foreground }` de start/send/interrupt lo pone el borde desde la conexión o lo reenvía el principal por `node.call`; el cliente no lo manda (0051 §2, protocolo 0.38.0)
+  - `session.start { personaId, projectDir, title?, text?, source? }`, `session.send { sessionId, text, mode: steer|queue, source? }`, `session.interrupt { sessionId, text?, source? }`, `session.stop`, `session.history { sessionId, afterSeq?, limit? }`. El `origin { client, foreground }` de start/send/interrupt lo pone el borde desde la conexión o lo reenvía el principal por `node.call`; el cliente no lo manda (0051 §2, protocolo 0.38.0). Con `source: "voice"`, el turno lleva `· dictado` en la línea de contexto (0051 §3)
   - `permissions.list`, `permission.respond { requestId, decision, message?, remember? }`
 - **Hub → cliente (implementado)**:
   - `welcome { hubVersion, protocolVersion, capabilities?, lastSeq, quota }` (`capabilities`: `voice`/`attachments` si el hub las tiene; `hubVersion` se queda por compatibilidad)
-  - `session.event { seq, sessionId, ts, event }`, con `event.kind`: `user_message` (con `origin?` y el texto original sin la línea de contexto), `text_delta` (efímero, `seq: null`), `text`, `tool_use`, `tool_result`, `turn_end` (`success|error|interrupted`, coste, uso) y `runtime_error`
+  - `session.event { seq, sessionId, ts, event }`, con `event.kind`: `user_message` (con `origin?`, `source?` y el texto original sin la línea de contexto), `text_delta` (efímero, `seq: null`), `text`, `tool_use`, `tool_result`, `turn_end` (`success|error|interrupted`, coste, uso) y `runtime_error`
   - `session.status { sessionId, state }`
   - `permission.requested`, `permission.resolved { decision: allow|deny|expired }`
   - `quota`, `notice`

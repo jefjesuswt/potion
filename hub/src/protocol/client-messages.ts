@@ -11,7 +11,7 @@ import { RoutineMessages } from "./routine.ts";
 import { MemoryMessages } from "./memory.ts";
 import { PlanMessages } from "./plan.ts";
 import { QuestionMessages } from "./questions.ts";
-import { OriginClient, TurnOrigin } from "./turn-origin.ts";
+import { OriginClient, TurnOrigin, TurnSource } from "./turn-origin.ts";
 import { SearchMessages } from "./search.ts";
 import { LooseMessages } from "./loose.ts";
 import { NodeMessages } from "./nodes.ts";
@@ -32,6 +32,8 @@ export const ClientMessages = {
     projectDir: z.string().optional(),
     title: z.string().optional(),
     text: z.string().optional(),
+    /** Cómo llegó el texto: teclado o dictado por voz (0051 §3). Por defecto, teclado. */
+    source: TurnSource.optional(),
     /** Nodo donde arrancar la sesión; ausente = máquina del principal. */
     nodeId: z.string().min(1).optional(),
     /** Solo lo pone el principal al reenviar por node.call; en el borde se sobrescribe con la conexión. */
@@ -52,12 +54,16 @@ export const ClientMessages = {
     text: z.string().min(1),
     /** steer: entra en el turno en curso (o abre uno si está libre). queue: espera al final del turno. */
     mode: z.enum(["steer", "queue"]).default("steer"),
+    /** Cómo llegó el texto: teclado o dictado por voz (0051 §3). */
+    source: TurnSource.optional(),
     /** Solo lo pone el principal al reenviar por node.call; en el borde se sobrescribe con la conexión. */
     origin: TurnOrigin.optional(),
   }),
   "session.interrupt": z.object({
     sessionId: z.string(),
     text: z.string().optional(),
+    /** Cómo llegó el texto: teclado o dictado por voz (0051 §3). */
+    source: TurnSource.optional(),
     /** Solo lo pone el principal al reenviar por node.call; en el borde se sobrescribe con la conexión. */
     origin: TurnOrigin.optional(),
   }),

@@ -1,5 +1,6 @@
 [
   {"seq": 201, "sessionId": "s-kai-1", "ts": 1796519000000, "event": {"kind": "user_message", "text": "revisa el feature map", "mode": "steer", "origin": {"client": "android", "foreground": true}}},
   {"seq": 202, "sessionId": "s-kai-2", "ts": 1796519001000, "event": {"kind": "user_message", "text": "sigue", "mode": "steer", "origin": {"client": "desktop", "foreground": false}}},
-  {"seq": 203, "sessionId": "s-kai-3", "ts": 1796519002000, "event": {"kind": "user_message", "text": "hola", "mode": "queue"}}
+  {"seq": 203, "sessionId": "s-kai-3", "ts": 1796519002000, "event": {"kind": "user_message", "text": "hola", "mode": "queue"}},
+  {"seq": 204, "sessionId": "s-kai-4", "ts": 1796519003000, "event": {"kind": "user_message", "text": "revisa el feature map", "mode": "steer", "origin": {"client": "android", "foreground": true}, "source": "voice"}}
 ]

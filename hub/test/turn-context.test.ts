@@ -133,6 +133,102 @@ describe("cliente de origen (0051 §2, estados 5-9)", () => {
     c.close();
   });
 
+describe("dictado por voz (0051 §3, estado 14)", () => {
+  test("session.send con source voice añade · dictado y guarda source en user_message", async () => {
+    const { hub, runtime, projectDir } = await start();
+    const android = await helloClient(hub.url, "android");
+    const s = (await android.request("session.start", { personaId: "kai", projectDir })) as { id: string };
+    await android.request("session.send", { sessionId: s.id, text: "revisa el feature map", mode: "steer", source: "voice" });
+    expect(runtime.last.sent.at(-1)).toEqual({ text: "[desde: Android, en primer plano · dictado]\nrevisa el feature map", mode: "steer" });
+    const history = (await android.request("session.history", { sessionId: s.id })) as {
+      event: { kind: string; text?: string; source?: string; origin?: unknown };
+    }[];
+    const user = history.filter((h) => h.event.kind === "user_message").at(-1)!;
+    expect(user.event.text).toBe("revisa el feature map");
+    expect(user.event.source).toBe("voice");
+    expect(user.event.origin).toEqual({ client: "android", foreground: true });
+  });
+
+  test("session.start con source voice marca el primer turno", async () => {
+    const { hub, runtime, projectDir } = await start();
+    const android = await helloClient(hub.url, "android");
+    const s = (await android.request("session.start", { personaId: "kai", projectDir, text: "check the feature map", source: "voice" })) as {
+      id: string;
+    };
+    expect(runtime.last.sent).toEqual([{ text: "[desde: Android, en primer plano · dictado]\ncheck the feature map", mode: "steer" }]);
+    const history = (await android.request("session.history", { sessionId: s.id })) as {
+      event: { kind: string; source?: string };
+    }[];
+    expect(history.find((h) => h.event.kind === "user_message")!.event.source).toBe("voice");
+  });
+
+  test("sin source no hay · dictado (cliente viejo)", async () => {
+    const { hub, runtime, projectDir } = await start();
+    const android = await helloClient(hub.url, "android");
+    const s = (await android.request("session.start", { personaId: "kai", projectDir })) as { id: string };
+    await android.request("session.send", { sessionId: s.id, text: "hola", mode: "steer" });
+    expect(runtime.last.sent.at(-1)).toEqual({ text: "[desde: Android, en primer plano]\nhola", mode: "steer" });
+    const history = (await android.request("session.history", { sessionId: s.id })) as {
+      event: { kind: string; source?: string };
+    }[];
+    expect(history.find((h) => h.event.kind === "user_message")!.event.source).toBeUndefined();
+  });
+
+  test("interrupt con source voice lleva dictado", async () => {
+    const { hub, runtime, projectDir } = await start();
+    const android = await helloClient(hub.url, "android");
+    const s = (await android.request("session.start", { personaId: "kai", projectDir, text: "tarea larga" })) as { id: string };
+    await android.request("session.interrupt", { sessionId: s.id, text: "para ya", source: "voice" });
+    expect(runtime.last.sent.at(-1)).toEqual({ text: "[desde: Android, en primer plano · dictado]\npara ya", mode: "steer" });
+  });
+
+  test("la sesión encolada conserva el source de voz en su primer turno", async () => {
+    const { hub, projectDir } = await start({ maxConcurrentSessions: 1 });
+    const android = await helloClient(hub.url, "android");
+    const first = (await android.request("session.start", { personaId: "kai", projectDir, text: "trabaja" })) as { id: string };
+    const second = (await android.request("session.start", { personaId: "kai", projectDir, text: "dictado en cola", source: "voice" })) as {
+      id: string;
+      state: string;
+    };
+    expect(second.state).toBe("queued");
+    await android.request("session.stop", { sessionId: first.id });
+    await android.waitFor("session.status", (p) => p.sessionId === second.id && p.state === "running");
+    const node = openHubs.at(-1)!;
+    expect(node.runtime.last.sent).toEqual([{ text: "[desde: Android, en primer plano · dictado]\ndictado en cola", mode: "steer" }]);
+  });
+
+  test("el welcome anuncia la capacidad voice", async () => {
+    const { hub } = await start();
+    const c = await helloClient(hub.url, "android");
+    const welcome = await c.waitFor("welcome");
+    expect(welcome.capabilities).toContain("voice");
+  });
+
+  test("el nodo usa el source reenviado y añade dictado una sola vez", async () => {
+    const main = await start();
+    const { pin } = (await main.client.request("node.pair.create", {})) as { pin: string };
+    const dirs = tempHome();
+    const cfg = await pairWithMain({ main: main.hub.url, pin, name: "laptop", home: dirs.home });
+    const node = await startTestHub({
+      reuse: { dbPath: ":memory:", dirs },
+      nodeTimings: { heartbeatMs: 500, initialReconnectMs: 50, maxReconnectMs: 200 },
+      authenticate: false,
+    });
+    openHubs.push(node);
+    await main.client.waitFor("nodes.changed", (list) => list.some((n) => n.id === cfg.nodeId && n.online));
+    const android = await helloClient(main.hub.url, "android");
+    const s = (await android.request("session.start", {
+      personaId: "kai",
+      projectDir: node.projectDir,
+      nodeId: cfg.nodeId,
+      text: "hola nodo",
+      source: "voice",
+    })) as { id: string };
+    expect(s.id).toBeString();
+    expect(node.runtime.last.sent).toEqual([{ text: "[desde: Android, en primer plano · dictado]\nhola nodo", mode: "steer" }]);
+  });
+});
+
   test("estado 9: el principal reenvía el origin por node.call y el nodo añade la línea una sola vez", async () => {
     const main = await start();
     const { pin } = (await main.client.request("node.pair.create", {})) as { pin: string };

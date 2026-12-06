@@ -203,6 +203,13 @@
                     "client",
                     "foreground"
                   ]
+                },
+                "source": {
+                  "type": "string",
+                  "enum": [
+                    "typed",
+                    "voice"
+                  ]
                 }
               },
               "required": [
