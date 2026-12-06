@@ -75,6 +75,7 @@ Todos los cambios que notan los usuarios de Potion. Formato [Keep a Changelog](h
 - **SearXNG desde Android.** Ajustes → Hub muestra su estado y permite arrancarlo, pararlo y reiniciarlo, como en el escritorio.
 
 ### Fixed
+- **«Jump to latest» ya no se queda a medias mientras el agente escribe.** Al pulsarlo con una respuesta en curso, la lista llega al final y sigue lo nuevo, en vez de quedarse en mitad del chat.
 - Gates: cambiar el contenido de un archivo nuevo (sin seguimiento en git) después de pasar los gates ahora los invalida y hay que repetirlos; antes pasaba por «sin cambios».
 - Hub: el material de revisión ya incluye lo que el worker dejó en commits (diff contra la merge-base de la rama), no solo lo que quedó sin confirmar. Las evidencias `.diff` y `.patch` se leen como texto.
 - Las personas con runtime **opencode** respetan ahora lo que les deniegas en sus permisos (por ejemplo, un revisor sin `git push`). Antes opencode lo ignoraba.

@@ -346,16 +346,30 @@ fn foreground_changes_send_presence_on_live_connection() {
         wait_for_state(&client, |s| matches!(s, ConnectionState::Connected { .. })).await;
 
         let conn = socket.conns()[0].clone();
+        // El handshake también manda `presence(false)` si el flag ya está en false al llegar aquí:
+        // no se cuenta con el número de mensajes, sino con el último presence enviado.
+        let presences = |conn: &FakeConnection| -> Vec<bool> {
+            conn.sent_messages()
+                .iter()
+                .filter(|m| m["type"] == "client.presence")
+                .map(|m| m["payload"]["foreground"].as_bool().unwrap())
+                .collect()
+        };
         client.set_foreground(false);
-        let sent = wait_for_sent(&conn, 2).await;
-        assert_eq!(sent[1]["type"], "client.presence");
-        assert_eq!(sent[1]["payload"]["foreground"], false);
+        wait_until(|| presences(&conn).last() == Some(&false)).await;
 
         client.set_foreground(true);
-        let sent = wait_for_sent(&conn, 3).await;
-        assert_eq!(sent[2]["type"], "client.presence");
-        assert_eq!(sent[2]["payload"]["foreground"], true);
+        wait_until(|| presences(&conn).last() == Some(&true)).await;
+        assert!(presences(&conn).contains(&false), "{:?}", presences(&conn));
     });
+}
+
+async fn wait_until(mut done: impl FnMut() -> bool) {
+    let deadline = std::time::Instant::now() + Duration::from_secs(2);
+    while !done() {
+        assert!(std::time::Instant::now() < deadline, "timed out");
+        smol::Timer::after(Duration::from_millis(1)).await;
+    }
 }
 
 #[test]
