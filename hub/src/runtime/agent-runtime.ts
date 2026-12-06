@@ -86,10 +86,13 @@ export interface RuntimeCallbacks {
   onCrew?(event: CrewEvent): void;
 }
 
+/** Un adjunto resuelto a su ruta absoluta dentro del cwd real de la sesión (0051 §4). */
+export type AgentAttachment = { id: string; name: string; mime: string; size: number; kind: "image" | "pdf" | "text"; path: string };
+
 /** Una sesión viva de agente. */
 export interface AgentSession {
   /** steer: entra en el turno en curso tras la herramienta actual. queue: espera al final del turno. */
-  send(text: string, mode: "steer" | "queue"): void;
+  send(text: string, mode: "steer" | "queue", attachments?: AgentAttachment[]): void;
   interrupt(): Promise<void>;
   stop(): void;
   /** Cambia los ajustes en vivo. Solo existe si el runtime tiene la capacidad `liveSettings`. */

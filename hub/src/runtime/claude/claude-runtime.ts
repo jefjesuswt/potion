@@ -13,6 +13,7 @@ import {
 import { InputQueue } from "../../shared/input-queue.ts";
 import type { SessionSettings, SlashCommand } from "../../protocol/index.ts";
 import { claudeSources, scanCommands } from "../slash-commands.ts";
+import { claudeContent } from "../../attachments/to-runtime.ts";
 import type { AgentRuntime, AgentSession, HubTool, HubToolCall, RuntimeCallbacks, RuntimeStartSpec } from "../agent-runtime.ts";
 
 /** Nombre del servidor MCP con las herramientas del hub: Claude las ve como `mcp__potion__<nombre>`. */
@@ -94,11 +95,11 @@ export class ClaudeRuntime implements AgentRuntime {
     })();
 
     return {
-      send(text, mode) {
+      send(text, mode, attachments) {
         mapper.markTurnStarted();
         input.push({
           type: "user",
-          message: { role: "user", content: text },
+          message: { role: "user", content: claudeContent(text, attachments ?? []) },
           parent_tool_use_id: null,
           priority: mode === "queue" ? "later" : "next",
         });

@@ -131,6 +131,10 @@ export class NodeForwarder {
     const parsed = parsePayload(type, payload) as Record<string, unknown>;
     const nodeId = typeof parsed.nodeId === "string" ? parsed.nodeId : undefined;
     if (!nodeId) return this.d.inner.dispatch(type, payload, ctx);
+    // Los adjuntos no cruzan al nodo (0051 §4): el archivo está en la máquina del principal.
+    if (type === "session.start" && Array.isArray(parsed.attachments) && parsed.attachments.length) {
+      throw new DomainError("invalid", "Attachments aren't available on remote nodes.");
+    }
     const { nodeId: _drop, ...rest } = parsed;
     // El principal reenvía el origin ya calculado por el borde; el nodo lo usa tal cual (0051 §2).
     const body = type === "session.start" && ctx.origin ? { ...rest, origin: ctx.origin } : rest;
@@ -143,9 +147,13 @@ export class NodeForwarder {
   }
 
   private async forwardBySession(type: ClientMessageType, payload: unknown, ctx: CommandContext): Promise<unknown> {
-    const parsed = parsePayload(type, payload) as { sessionId: string };
+    const parsed = parsePayload(type, payload) as { sessionId: string; attachments?: unknown[] };
     const record = this.d.sessions.get(parsed.sessionId);
     if (!record?.nodeId) return this.d.inner.dispatch(type, payload, ctx);
+    // Los adjuntos no cruzan al nodo (0051 §4); la voz sí porque es solo texto.
+    if (type === "session.send" && Array.isArray(parsed.attachments) && parsed.attachments.length) {
+      throw new DomainError("invalid", "Attachments aren't available on remote nodes.");
+    }
     // El origin viaja en el payload por el canal autenticado; el nodo no lo recalcula (0051 §2).
     const body = (type === "session.send" || type === "session.interrupt") && ctx.origin ? { ...parsed, origin: ctx.origin } : parsed;
     const raw = await this.d.channel.call(record.nodeId, type, body);

@@ -32,7 +32,7 @@ export type TurnSessionOptions<L> = {
  */
 export function createTurnSession<L>(opts: TurnSessionOptions<L>, cb: RuntimeCallbacks): AgentSession {
   let current: { proc: TurnProcess; interrupted: boolean } | null = null;
-  const pending: string[] = [];
+  const pending: { text: string }[] = [];
   let stopped = false;
 
   const runTurn = async (text: string) => {
@@ -61,14 +61,15 @@ export function createTurnSession<L>(opts: TurnSessionOptions<L>, cb: RuntimeCal
     }
     current = null;
     const next = pending.shift();
-    if (next !== undefined && !stopped) void runTurn(next);
+    if (next !== undefined && !stopped) void runTurn(next.text);
   };
 
   return {
-    send(text) {
+    send(text, _mode, attachments) {
+      const full = attachments?.length ? `${text}\n${attachments.map((a) => `[adjunto: ${a.path}]`).join("\n")}` : text;
       if (stopped) return;
-      if (current) pending.push(text);
-      else void runTurn(text);
+      if (current) pending.push({ text: full });
+      else void runTurn(full);
     },
     async interrupt() {
       if (!current) return;

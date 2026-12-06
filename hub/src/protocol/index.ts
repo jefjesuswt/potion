@@ -1,5 +1,6 @@
 export * from "./session-event.ts";
 export * from "./turn-origin.ts";
+export * from "./attachments.ts";
 export * from "./client-messages.ts";
 export * from "./hub-messages.ts";
 export * from "./board.ts";

@@ -16,6 +16,7 @@ describe("protocol/examples", () => {
     ["permissions.json", z.array(HubMessages["permission.requested"])],
     ["session-events.json", z.array(HubMessages["session.event"])],
     ["turn-context.json", z.array(HubMessages["session.event"])],
+    ["user-message-attachments.json", z.array(HubMessages["session.event"])],
     ["quota.json", HubMessages.quota],
     ["board.json", z.array(Card)],
     ["folders.json", ClientResponses["fs.list"]],
