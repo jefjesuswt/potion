@@ -45,7 +45,7 @@ kotlin {
             implementation(libs.kotlin.test)
         }
         // Skiko nativo para renderizar mascotas a PNG en los tests de escritorio.
-        val desktopTest by getting { dependencies { implementation(compose.desktop.currentOs) } }
+        val desktopTest by getting { dependencies { implementation(compose.desktop.currentOs); implementation(libs.compose.ui.test) } }
     }
 }
 

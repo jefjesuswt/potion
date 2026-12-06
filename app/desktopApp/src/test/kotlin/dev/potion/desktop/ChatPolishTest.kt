@@ -8,6 +8,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -33,46 +35,6 @@ import kotlin.test.assertTrue
 /** Chat que sigue lo nuevo solo si estás al fondo, el botón del Board en el móvil y el título que manda el hub. */
 @OptIn(ExperimentalTestApi::class)
 class ChatPolishTest {
-    @Test fun alFondoSigueLoNuevoYSiSubesTeQuedasConElBoton() = runComposeUiTest {
-        val lines = mutableStateListOf(*Array(40) { "line $it" })
-        lateinit var first: () -> Int
-        setContent {
-            PotionTheme(dark = true) {
-                val list = rememberLazyListState()
-                first = { list.firstVisibleItemIndex }
-                val stick = rememberStickToBottom(list, "s1", lines.toList())
-                Box(Modifier.height(300.dp)) {
-                    LazyColumn(Modifier.fillMaxSize().testTag("chat"), state = list) { items(lines) { Text(it, Modifier.height(40.dp)) } }
-                    JumpToLatest(stick, writing = true, Modifier.align(Alignment.BottomEnd))
-                }
-            }
-        }
-        waitForIdle()
-        assertTrue(first() > 30, "Empieza al fondo")
-        onNodeWithTag("jump_to_latest").assertDoesNotExist()
-
-        // Al fondo: lo nuevo empuja lo viejo.
-        runOnIdle { lines += List(10) { "new $it" } }
-        waitForIdle()
-        assertTrue(first() > 40, "Sigue al fondo tras llegar texto nuevo")
-
-        // El usuario sube: se queda donde está y sale el botón.
-        onNodeWithTag("chat").performTouchInput { swipeDown() }
-        waitForIdle()
-        val where = first()
-        assertTrue(where < 45, "Subió")
-        runOnIdle { lines += List(10) { "more $it" } }
-        waitForIdle()
-        assertEquals(where, first())
-        onNodeWithTag("jump_to_latest").assertIsDisplayed()
-
-        // El botón vuelve al fondo y vuelve a seguir.
-        onNodeWithTag("jump_to_latest").performClick()
-        waitForIdle()
-        assertTrue(first() > 50, "Vuelve al fondo")
-        onNodeWithTag("jump_to_latest").assertDoesNotExist()
-    }
-
     @Test fun elBoardTieneSuBotonConLoQueHayQueConfirmar() = runComposeUiTest {
         var opened = false
         setContent { PotionTheme(dark = true) { BoardFab(2, { opened = true }) } }

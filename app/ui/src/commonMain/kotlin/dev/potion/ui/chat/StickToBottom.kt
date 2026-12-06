@@ -25,33 +25,55 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import dev.potion.ui.components.PotionIcons
 import dev.potion.ui.theme.Potion
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /** Si el chat sigue lo nuevo ([following]) y cómo volver al fondo. */
-class StickToBottom internal constructor(private val list: LazyListState) {
+class StickToBottom internal constructor(private val list: LazyListState, private val scope: CoroutineScope) {
     var following by mutableStateOf(true)
         internal set
 
-    internal suspend fun toEnd(animate: Boolean) {
-        // Antes del primer layout la lista aún no sabe cuántos items tiene: se espera a que lo sepa.
-        val last = snapshotFlow { list.layoutInfo.totalItemsCount }.first { it > 0 } - 1
-        // Offset enorme: el último mensaje crece mientras se escribe y hay que ver su final, no su principio.
-        if (animate) list.animateScrollToItem(last, Int.MAX_VALUE) else list.scrollToItem(last, Int.MAX_VALUE)
+    /** Nuestra animación hacia el fondo está en marcha: su `isScrollInProgress` no es del usuario. */
+    internal var animating = false
+        private set
+
+    /** Vuelve al fondo y sigue lo nuevo. Corre en el scope del chat: el botón desaparece al pulsarlo y no puede cancelarlo. */
+    fun jumpToLatest() {
+        following = true
+        scope.launch { toEnd(animate = true) }
     }
+
+    internal suspend fun toEnd(animate: Boolean) {
+        if (animate) {
+            animating = true
+            try {
+                list.animateScrollToItem(lastIndex(), Int.MAX_VALUE)
+            } finally {
+                animating = false
+            }
+        }
+        // Offset enorme: el último mensaje crece mientras se escribe y hay que ver su final, no su principio.
+        // Tras animar se vuelve a calcular: mientras tanto han podido llegar items y texto.
+        list.scrollToItem(lastIndex(), Int.MAX_VALUE)
+    }
+
+    // Antes del primer layout la lista aún no sabe cuántos items tiene: se espera a que lo sepa.
+    private suspend fun lastIndex() = snapshotFlow { list.layoutInfo.totalItemsCount }.first { it > 0 } - 1
 }
 
 /**
  * Comportamiento de chat: al fondo, lo nuevo empuja lo viejo hacia arriba; si el usuario sube, se queda donde
- * está. Solo cuenta el scroll del usuario: el nuestro es instantáneo y no marca `isScrollInProgress`.
+ * está. Solo cuenta el scroll del usuario: el instantáneo no marca `isScrollInProgress` y el animado se ignora con `animating`.
  * [content] cambia con cada mensaje o trozo de texto nuevo.
  */
 @Composable
 fun rememberStickToBottom(list: LazyListState, sessionId: String, content: Any?): StickToBottom {
-    val stick = remember(list, sessionId) { StickToBottom(list) }
+    val scope = rememberCoroutineScope()
+    val stick = remember(list, sessionId) { StickToBottom(list, scope) }
     LaunchedEffect(stick) {
         snapshotFlow { list.isScrollInProgress to list.canScrollForward }.collect { (scrolling, more) ->
-            if (scrolling) stick.following = !more
+            if (scrolling && !stick.animating) stick.following = !more
         }
     }
     LaunchedEffect(stick, content) { if (stick.following) stick.toEnd(animate = false) }
@@ -63,13 +85,9 @@ fun rememberStickToBottom(list: LazyListState, sessionId: String, content: Any?)
 fun JumpToLatest(stick: StickToBottom, writing: Boolean, modifier: Modifier = Modifier) {
     if (stick.following) return
     val c = Potion.colors
-    val scope = rememberCoroutineScope()
     Box(
         modifier.size(40.dp).clip(CircleShape).background(c.surface).border(1.dp, c.border, CircleShape)
-            .clickable(role = Role.Button, onClickLabel = "Jump to latest") {
-                stick.following = true
-                scope.launch { stick.toEnd(animate = true) }
-            }
+            .clickable(role = Role.Button, onClickLabel = "Jump to latest") { stick.jumpToLatest() }
             .testTag("jump_to_latest"),
         contentAlignment = Alignment.Center,
     ) {
