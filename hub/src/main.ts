@@ -87,11 +87,15 @@ const hub = createHub({
   titleModels: DEFAULT_TITLE_MODELS,
   onShutdown: () => void shutdown(),
   onRestart: () => void restart(),
-  push: config.push && {
-    notifier: new NtfyNotifier({ serverUrl: config.push.ntfyUrl, topic: config.push.topic, accessToken: config.push.accessToken }),
+  push: {
+    notifier:
+      config.push?.ntfyUrl && config.push?.topic
+        ? new NtfyNotifier({ serverUrl: config.push.ntfyUrl, topic: config.push.topic, accessToken: config.push.accessToken })
+        : undefined,
     secret: TokenStore.loadOrCreate(config.pushSecretPath).token,
-    hubUrl: config.push.hubUrl,
-    detail: config.push.detail,
+    hubUrl: config.push?.hubUrl ?? `http://${config.host}:${config.port}`,
+    detail: config.push?.detail ?? "minimal",
+    transport: config.push?.ntfyUrl && config.push?.topic ? "websocket+ntfy" : "websocket",
   },
 });
 
@@ -100,7 +104,9 @@ console.log(`Personas: ${config.personasDir} · token: ${config.tokenPath}`);
 console.log(
   `Runtimes: claude${opencode ? ` · opencode (${opencode})` : " (opencode not found)"}${agy ? ` · agy (${agy})` : " (agy not found)"}`,
 );
-console.log(config.push ? `Push: ntfy ${config.push.ntfyUrl} (detalle: ${config.push.detail})` : "Push: desactivado (añade push: a config.yaml)");
+console.log(
+  `Push: websocket${config.push?.ntfyUrl ? ` + ntfy ${config.push.ntfyUrl}` : ""} (detalle: ${config.push?.detail ?? "minimal"})`,
+);
 
 if (hub.nodeMode && hub.nodeConfig) {
   console.log(`Modo nodo: "${hub.nodeConfig.name}" (${hub.nodeConfig.nodeId}) → ${hub.nodeConfig.main}`);

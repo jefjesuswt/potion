@@ -1,4 +1,5 @@
-import type { PushAction, PushMessage, PushNotifier } from "./push-notifier.ts";
+import type { PushAction, PushPayload } from "../protocol/push.ts";
+import type { PushNotifier } from "./push-notifier.ts";
 
 export type NtfyOptions = {
   /** Servidor ntfy, p. ej. https://ntfy.sh o tu instancia propia. */
@@ -8,7 +9,7 @@ export type NtfyOptions = {
   fetch?: typeof fetch;
 };
 
-/** Adaptador de PushNotifier sobre ntfy (publicación JSON en la raíz del servidor). */
+/** Adaptador de PushNotifier sobre ntfy (publicación JSON en la raíz del servidor). Modo antiguo de 0005. */
 export class NtfyNotifier implements PushNotifier {
   private readonly base: string;
   private readonly doFetch: typeof fetch;
@@ -18,21 +19,21 @@ export class NtfyNotifier implements PushNotifier {
     this.doFetch = o.fetch ?? fetch;
   }
 
-  async send(m: PushMessage): Promise<void> {
+  async send(m: PushPayload): Promise<void> {
     await this.request("POST", `${this.base}/`, {
       topic: this.o.topic,
       title: m.title,
-      message: m.message,
+      message: m.body,
       priority: m.priority,
       tags: m.tags,
-      click: m.click,
-      sequence_id: m.sequenceId,
+      click: clickOf(m),
+      sequence_id: m.tag,
       actions: m.actions.map(toNtfyAction),
     });
   }
 
-  async retract(sequenceId: string): Promise<void> {
-    await this.request("DELETE", `${this.base}/${encodeURIComponent(this.o.topic)}/${encodeURIComponent(sequenceId)}`);
+  async retract(tag: string): Promise<void> {
+    await this.request("DELETE", `${this.base}/${encodeURIComponent(this.o.topic)}/${encodeURIComponent(tag)}`);
   }
 
   private async request(method: string, url: string, body?: unknown): Promise<void> {
@@ -41,6 +42,12 @@ export class NtfyNotifier implements PushNotifier {
     const res = await this.doFetch(url, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
     if (!res.ok) throw new Error(`ntfy answered ${res.status}: ${(await res.text()).slice(0, 200)}`);
   }
+}
+
+function clickOf(m: PushPayload): string | undefined {
+  if (m.sessionId) return `potion://session/${encodeURIComponent(m.sessionId)}`;
+  if (m.cardId) return `potion://card/${encodeURIComponent(m.cardId)}`;
+  return undefined;
 }
 
 function toNtfyAction(a: PushAction): Record<string, unknown> {

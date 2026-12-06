@@ -12,6 +12,7 @@ import { MemoryMessages } from "./memory.ts";
 import { PlanMessages } from "./plan.ts";
 import { QuestionMessages } from "./questions.ts";
 import { OriginClient, TurnOrigin, TurnSource } from "./turn-origin.ts";
+import { PushRegistration } from "./push.ts";
 import { SearchMessages } from "./search.ts";
 import { LooseMessages } from "./loose.ts";
 import { NodeMessages } from "./nodes.ts";
@@ -93,6 +94,13 @@ export const ClientMessages = {
     message: z.string().optional(),
     remember: z.boolean().optional(),
   }),
+  /** Manda un aviso de prueba por el transporte activo aunque la app esté abierta (0052). */
+  "push.test": z.object({}),
+  /** Estado del push del hub: transporte, detalle y conexión. Sin endpoints ni secretos. */
+  "push.status": z.object({}),
+  /** Registro para transportes futuros (b/c/d); la opción (a) no lo usa. Definido en la 0.39.0. */
+  "push.register": PushRegistration,
+  "push.unregister": z.object({ registrationId: z.string().min(1) }),
   /** Carpetas de un directorio del equipo del hub (por defecto, el home), para elegir el entorno. */
   "fs.list": z.object({ path: z.string().optional(), showHidden: z.boolean().optional(), nodeId: z.string().min(1).optional() }),
   /** Repos de tu cuenta de GitHub (vía `gh`). */

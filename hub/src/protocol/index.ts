@@ -6,10 +6,11 @@ export * from "./board.ts";
 export * from "./harness.ts";
 export * from "./error-codes.ts";
 export * from "./client-responses.ts";
+export * from "./push.ts";
 
 export * from "./debate.ts";
 
-export const PROTOCOL_VERSION = "0.38.0";
+export const PROTOCOL_VERSION = "0.39.0";
 export * from "./session-settings.ts";
 export * from "./persona-config.ts";
 export * from "./terminal.ts";
