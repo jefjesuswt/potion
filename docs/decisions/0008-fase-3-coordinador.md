@@ -84,7 +84,7 @@ Un rol desconocido o inválido no da herramientas del hub (falla cerrado).
 
 ## Enmienda: menos ruido al coordinador (tarjeta 97b2ddb4)
 - `CoordinatorNotifier` ya no avisa de sesiones con `startedBy` review, arena, debate o routine: su turno no es trabajo del coordinador.
-- El coordinador se entera cuando la tarjeta de su worker cambia de verdad: `verified` o `blocked` (1 aviso).
-- 3 FAIL seguidos del mismo worker en la misma tarjeta escalan con 1 aviso; un PASS entre medias reinicia la cuenta.
+- El coordinador se entera cuando la tarjeta de su worker cambia de estado de verdad a `verified` o `blocked` (transición: un comentario, evidencia o reasignación posterior no reavisa). Aviso con topic `verdict`, no `child_turn`.
+- 3 FAIL seguidos del mismo owner en la misma tarjeta escalan con 1 aviso; un PASS, un BLOCKED o reasignar el owner reinicia la cuenta. También con topic `verdict`.
 - El revisor sigue sin hablar con el worker por chat: el único canal es el veredicto (verdict-feedback). Sin canal nuevo.
-- Tests: `hub/test/coordinator-notifier.test.ts`.
+- Tests: `hub/test/coordinator-notifier.test.ts` (rojo real contra el notifier anterior, verde después).
