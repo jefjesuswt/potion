@@ -289,6 +289,54 @@ fn tool_row_expands_shows_output_and_collapses_on_click(cx: &mut TestAppContext)
 }
 
 #[gpui_kit::test]
+fn tool_group_collapses_expands_and_shows_running(cx: &mut TestAppContext) {
+    let running = TranscriptItem::Tool {
+        tool_use_id: "tu-3".into(),
+        name: "Bash".into(),
+        summary: "cargo build".into(),
+        result: None,
+        is_error: false,
+        ts: 3,
+        output: None,
+    };
+    let done = |id: &str, summary: &str| TranscriptItem::Tool {
+        tool_use_id: id.into(),
+        name: "Bash".into(),
+        summary: summary.into(),
+        result: Some("ok".into()),
+        is_error: false,
+        ts: 1,
+        output: Some(format!("out {id}")),
+    };
+    let items = vec![done("tu-1", "cargo test"), done("tu-2", "cargo lint"), running];
+    let (w, _view) = open(cx, SessionState::Idle, items);
+    cx.update_window(w, |_, win, cx| {
+        // Tres Bash seguidos: un solo grupo plegado, sin filas sueltas.
+        let before = texts(win, cx);
+        assert!(before.iter().any(|s| s == "Bash · 3 calls"), "expected collapsed group in {before:?}");
+        assert!(!before.iter().any(|s| s == "out tu-1"), "child output must hide while collapsed");
+        assert!(win.try_find("tool_row_tu-1").is_none(), "child rows must hide while collapsed");
+        assert!(before.iter().any(|s| s == "running"), "running group shows its badge in {before:?}");
+
+        win.click("tool_group_tu-1", cx);
+        let expanded = texts(win, cx);
+        assert!(expanded.iter().any(|s| s == "Collapse"), "expected Collapse after expanding in {expanded:?}");
+        assert!(win.try_find("tool_row_tu-1").is_some(), "expected first child row in {expanded:?}");
+        assert!(!expanded.iter().any(|s| s == "out tu-1"), "child output stays collapsed until its row opens");
+        win.click("tool_row_tu-1", cx);
+        let child_open = texts(win, cx);
+        assert!(child_open.iter().any(|s| s == "out tu-1"), "expected first child output in {child_open:?}");
+        win.click("tool_row_tu-1", cx);
+        win.render_frame(cx);
+
+        win.click("tool_group_tu-1", cx);
+        let collapsed = texts(win, cx);
+        assert!(!collapsed.iter().any(|s| s == "out tu-1"), "output must hide after collapsing");
+    })
+    .unwrap();
+}
+
+#[gpui_kit::test]
 fn a_queued_message_stops_being_queued_once_a_turn_ends_after_it(cx: &mut TestAppContext) {
     // Seen in a real session: the answer arrived but the bubble still said "Queued".
     let items = vec![

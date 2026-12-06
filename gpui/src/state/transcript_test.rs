@@ -1,3 +1,4 @@
+use super::tool_groups::{group_tools, tool_group_key, GroupedItem};
 use super::transcript::{Transcript, TranscriptItem};
 use crate::protocol::models::Usage;
 use crate::protocol::session::{SessionEvent, SessionEventEnvelope, TurnOutcome, UserMessageMode};
@@ -136,4 +137,75 @@ fn final_text_with_new_id_replaces_active_streaming_message() {
         TranscriptItem::Agent { message_id, text, streaming: false, .. }
             if message_id == "final-2" && text == "cerrado"
     ));
+}
+
+fn tool(id: &str, name: &str, done: bool, error: bool) -> TranscriptItem {
+    TranscriptItem::Tool {
+        tool_use_id: id.into(),
+        name: name.into(),
+        summary: format!("{name} {id}"),
+        result: done.then(|| "ok".into()),
+        is_error: error,
+        ts: 0,
+        output: done.then(|| format!("out {id}")),
+    }
+}
+
+fn agent() -> TranscriptItem {
+    TranscriptItem::Agent { message_id: "m1".into(), text: "mirando…".into(), streaming: false, ts: 0 }
+}
+
+/// Espejo de `ToolGroupsTest.kt`.
+#[test]
+fn tres_bash_seguidos_son_un_grupo() {
+    let items = vec![tool("t1", "Bash", true, false), tool("t2", "Bash", true, false), tool("t3", "Bash", true, false)];
+    let grouped = group_tools(&items, tool_group_key);
+    assert_eq!(grouped.len(), 1);
+    match &grouped[0] {
+        GroupedItem::Group(g) => {
+            assert_eq!(g.name, "Bash");
+            assert_eq!(g.tool_ids(), vec!["t1", "t2", "t3"]);
+        }
+        GroupedItem::Single(_) => panic!("esperaba un grupo"),
+    }
+}
+
+#[test]
+fn cambio_de_tipo_empieza_otro_grupo() {
+    let items = vec![tool("t1", "Bash", true, false), tool("t2", "Bash", true, false), tool("t3", "Edit", true, false)];
+    let grouped = group_tools(&items, tool_group_key);
+    assert_eq!(grouped.len(), 2);
+    match &grouped[0] {
+        GroupedItem::Group(g) => assert_eq!(g.tool_ids(), vec!["t1", "t2"]),
+        _ => panic!("esperaba grupo Bash"),
+    }
+    assert!(matches!(&grouped[1], GroupedItem::Single(TranscriptItem::Tool { tool_use_id, .. }) if tool_use_id == "t3"));
+}
+
+#[test]
+fn el_texto_del_agente_corta_el_grupo() {
+    let items = vec![tool("t1", "Bash", true, false), agent(), tool("t2", "Bash", true, false)];
+    let grouped = group_tools(&items, tool_group_key);
+    assert_eq!(grouped.len(), 3);
+    assert!(grouped.iter().all(|g| matches!(g, GroupedItem::Single(_))));
+}
+
+#[test]
+fn ultima_sin_salida_es_grupo_en_curso() {
+    let items = vec![tool("t1", "Bash", true, false), tool("t2", "Bash", false, false)];
+    let grouped = group_tools(&items, tool_group_key);
+    match &grouped[0] {
+        GroupedItem::Group(g) => assert!(g.running(), "el grupo con la última sin resultado está en curso"),
+        _ => panic!("esperaba grupo en curso"),
+    }
+}
+
+#[test]
+fn error_marca_el_grupo() {
+    let items = vec![tool("t1", "Bash", true, false), tool("t2", "Bash", true, true)];
+    let grouped = group_tools(&items, tool_group_key);
+    match &grouped[0] {
+        GroupedItem::Group(g) => assert!(g.has_error()),
+        _ => panic!("esperaba grupo con error"),
+    }
 }

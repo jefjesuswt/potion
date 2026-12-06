@@ -31,10 +31,12 @@ import dev.potion.shared.protocol.SessionEventEnvelope
 import dev.potion.shared.protocol.Usage
 import dev.potion.shared.protocol.WorkspaceChanges
 import dev.potion.ui.chat.ChatDeps
+import dev.potion.ui.chat.ChatFeedBlock
 import dev.potion.ui.chat.ChatFeedEntry
 import dev.potion.ui.chat.ChatStateHolder
 import dev.potion.ui.chat.chatFeedEntries
 import dev.potion.ui.chat.chatUiState
+import dev.potion.ui.chat.groupChatFeed
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -141,5 +143,26 @@ class ChatStateTest {
             feed.map { it.key },
         )
         assertEquals("exp", (feed[1] as ChatFeedEntry.History).set.id)
+    }
+
+    @Test fun agrupaHerramientasSeguidasYRespetaPreguntasEnLinea() {
+        fun tool(id: String, name: String) =
+            dev.potion.shared.transcript.TranscriptItem.Tool(id, name, "$name $id", result = "ok", ts = 0)
+        val feed = listOf(
+            ChatFeedEntry.Message(tool("t1", "Bash")),
+            ChatFeedEntry.Message(tool("t2", "Bash")),
+            ChatFeedEntry.Message(tool("t3", "Edit")),
+        )
+        val grouped = groupChatFeed(feed)
+        assertEquals(2, grouped.size)
+        val first = (grouped[0] as ChatFeedBlock.Tools).group
+        assertEquals(listOf("t1", "t2"), first.tools.map { it.toolUseId })
+        assertEquals("t3", ((grouped[1] as ChatFeedBlock.Entry).entry as ChatFeedEntry.Message).let { (it.item as dev.potion.shared.transcript.TranscriptItem.Tool).toolUseId })
+
+        // Con pregunta en línea no se agrupa: pinta su QuestionCard.
+        val inline = mapOf("t2" to set("q", "s1", QuestionSetStatus.Answered, "t2"))
+        val split = groupChatFeed(feed.take(2), inline)
+        assertEquals(2, split.size)
+        assertEquals(true, split.all { it is ChatFeedBlock.Entry })
     }
 }

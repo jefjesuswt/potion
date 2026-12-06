@@ -23,6 +23,7 @@ pub mod routes;
 pub mod services_state;
 pub mod session_activity;
 pub mod system_messages;
+pub mod tool_groups;
 pub mod transcript;
 
 #[cfg(test)]

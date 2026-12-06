@@ -28,8 +28,11 @@ import dev.potion.shared.protocol.RuntimeUsage
 import dev.potion.shared.protocol.SendMode
 import dev.potion.shared.protocol.SessionSettings
 import dev.potion.shared.protocol.WorkspaceChanges
+import dev.potion.shared.transcript.GroupedItem
+import dev.potion.shared.transcript.ToolGroup
 import dev.potion.shared.transcript.Transcript
 import dev.potion.shared.transcript.TranscriptItem
+import dev.potion.shared.transcript.groupTools
 import dev.potion.ui.panel.finishedTurns
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -134,6 +137,49 @@ fun chatFeedEntries(transcript: Transcript, history: List<QuestionSet>): List<Ch
         out += ChatFeedEntry.Message(item)
     }
     while (h < ordered.size) out += ChatFeedEntry.History(ordered[h++])
+    return out
+}
+
+/** El feed ya plegado para pintar: una entrada suelta o un grupo de herramientas del mismo tipo. */
+sealed interface ChatFeedBlock {
+    val key: String
+    data class Entry(val entry: ChatFeedEntry) : ChatFeedBlock {
+        override val key get() = entry.key
+    }
+    data class Tools(val group: ToolGroup) : ChatFeedBlock {
+        override val key get() = group.key
+    }
+}
+
+/**
+ * Agrupa las herramientas seguidas del mismo tipo (docs/features/herramientas-en-el-chat.md).
+ * Una herramienta con pregunta en línea pinta su [QuestionCard] y no se agrupa; una [History]
+ * intercalada corta el grupo.
+ */
+fun groupChatFeed(feed: List<ChatFeedEntry>, inline: Map<String, QuestionSet> = emptyMap()): List<ChatFeedBlock> {
+    if (feed.isEmpty()) return emptyList()
+    val out = ArrayList<ChatFeedBlock>(feed.size)
+    val pending = ArrayList<TranscriptItem.Tool>()
+    var pendingKey: String? = null
+    fun flush() {
+        if (pending.isEmpty()) return
+        if (pending.size == 1) out += ChatFeedBlock.Entry(ChatFeedEntry.Message(pending[0]))
+        else out += ChatFeedBlock.Tools(ToolGroup(pendingKey!!, pending.toList()))
+        pending.clear()
+        pendingKey = null
+    }
+    for (entry in feed) {
+        val tool = (entry as? ChatFeedEntry.Message)?.item as? TranscriptItem.Tool
+        if (tool != null && inline[tool.toolUseId] == null) {
+            if (pending.isNotEmpty() && pendingKey != tool.name) flush()
+            if (pending.isEmpty()) pendingKey = tool.name
+            pending += tool
+        } else {
+            flush()
+            out += ChatFeedBlock.Entry(entry)
+        }
+    }
+    flush()
     return out
 }
 

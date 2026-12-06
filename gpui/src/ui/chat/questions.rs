@@ -59,6 +59,10 @@ impl QuestionCards {
         self.by_tool_use.remove(tool_use_id).map(|(_, el)| el)
     }
 
+    pub fn contains(&self, tool_use_id: &str) -> bool {
+        self.by_tool_use.contains_key(tool_use_id)
+    }
+
     /// Saca los sets cuyo tool_use no está en la conversación: son huérfanos y van entre los mensajes por fecha.
     /// Lo que queda en `by_tool_use` sí tiene su fila y lo reclama `take` al pasar por ella.
     pub fn drain_orphans(&mut self, tool_ids: &std::collections::HashSet<String>) -> Vec<(i64, AnyElement)> {

@@ -13,6 +13,7 @@ pub mod questions;
 pub mod reading;
 pub mod stick_to_bottom;
 pub mod system_messages;
+pub(crate) mod tool_rows;
 
 #[cfg(test)]
 mod environment_chip_test;

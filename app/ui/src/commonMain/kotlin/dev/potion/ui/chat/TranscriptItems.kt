@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -27,11 +28,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.potion.shared.protocol.SessionEvent.TurnEnd.Outcome
 import dev.potion.shared.protocol.SessionEvent.UserMessage.Mode
+import dev.potion.shared.transcript.GroupedItem
+import dev.potion.shared.transcript.ToolGroup
 import dev.potion.shared.transcript.TranscriptItem
 import dev.potion.shared.transcript.parseVerdict
 import dev.potion.shared.protocol.PersonaSummary
@@ -91,6 +95,15 @@ private fun AgentText(item: TranscriptItem.Agent) {
     }
 }
 
+/** Dibuja un elemento ya plegado: una fila suelta o un grupo de herramientas. */
+@Composable
+fun GroupedTranscriptRow(block: GroupedItem, personas: List<PersonaSummary> = emptyList()) {
+    when (block) {
+        is GroupedItem.Single -> TranscriptRow(block.item, personas)
+        is GroupedItem.Group -> ToolGroupRow(block.group)
+    }
+}
+
 /** Fila plegable de herramienta: "Bash · ./gradlew test ›". Al abrirla, el resultado. */
 @Composable
 private fun ToolRow(item: TranscriptItem.Tool) {
@@ -100,7 +113,8 @@ private fun ToolRow(item: TranscriptItem.Tool) {
         Modifier.fillMaxWidth().animateContentSize().clip(PotionShapes.sm)
             .background(c.surface2, PotionShapes.sm)
             .clickable(role = Role.Button, onClickLabel = if (open) "Collapse" else "Show result") { open = !open }
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .testTag("tool_row_${item.toolUseId}"),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             StatusDot(
@@ -130,9 +144,56 @@ private fun ToolRow(item: TranscriptItem.Tool) {
                 Text(
                     item.output ?: item.result!!,
                     style = MaterialTheme.typography.bodySmall.copy(fontFamily = monoFamily(), color = if (item.isError) c.err else c.muted),
-                    modifier = Modifier.padding(top = 6.dp),
+                    modifier = Modifier.padding(top = 6.dp).testTag("tool_output_${item.toolUseId}"),
                 )
             }
+        }
+    }
+}
+
+/** Grupo plegable de herramientas del mismo tipo: "Bash · 3 calls". Al abrirlo, una fila por llamada. */
+@Composable
+private fun ToolGroupRow(group: ToolGroup) {
+    val c = Potion.colors
+    val first = group.tools.first()
+    var open by rememberSaveable(group.key) { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(
+            Modifier.fillMaxWidth().animateContentSize().clip(PotionShapes.sm)
+                .background(c.surface2, PotionShapes.sm)
+                .clickable(role = Role.Button, onClickLabel = if (open) "Collapse" else "Show result") { open = !open }
+                .padding(horizontal = 12.dp, vertical = 8.dp)
+                .testTag("tool_group_${first.toolUseId}"),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (group.running) {
+                    CircularProgressIndicator(Modifier.size(14.dp), color = c.info, strokeWidth = 2.dp)
+                } else {
+                    StatusDot(color = if (group.hasError) c.err else c.ok)
+                }
+                Text(
+                    "${group.name} · ${group.tools.size} calls",
+                    style = MaterialTheme.typography.bodyMedium.copy(fontFamily = monoFamily()),
+                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(
+                    when {
+                        group.running -> "running"
+                        group.hasError -> "error"
+                        else -> if (open) "‹" else "›"
+                    },
+                    style = MaterialTheme.typography.labelSmall,
+                    color = when {
+                        group.running -> c.info
+                        group.hasError -> c.err
+                        else -> c.muted
+                    },
+                )
+            }
+        }
+        if (open) {
+            group.tools.forEach { ToolRow(it) }
         }
     }
 }

@@ -1,24 +1,25 @@
 use super::reading::column;
 use super::permission_row::render_permission;
 use super::stick_to_bottom::{render_jump_to_latest, StickToBottom};
+use super::tool_rows::{render_tool_group, render_tool_row};
 use crate::i18n::tr;
 use crate::protocol::models::{PermissionRequest, SessionSummary};
 use crate::protocol::persona::PersonaSummary;
 use crate::protocol::session::{TurnOutcome, UserMessageMode};
 use crate::state::session_activity::SessionActivity;
+use crate::state::tool_groups::{group_tools, tool_group_key, GroupedItem};
 use crate::state::transcript::{Transcript, TranscriptItem};
 use crate::theme::theme_colors;
 use crate::ui::sessions::loose::agent_name;
-use crate::ui::kit::{agent_bubble, card, list_row, pill, pill_button, user_bubble, Density, PillSize, PillVariant, Tone};
+use crate::ui::kit::{agent_bubble, pill, pill_button, user_bubble, PillSize, PillVariant, Tone};
 use crate::ui::markdown::markdown;
 use crate::ui::mascot::{animated_mascot_for, MascotState};
 use gpui_kit::base::TestSupportExt;
 use gpui_kit::component::label::Label;
 use gpui_kit::component::Sizable;
-use gpui_kit::prelude::FluentBuilder;
 use gpui_kit::{
-    div, px, Context, FontWeight, InteractiveElement, IntoElement, ParentElement, ScrollEvent,
-    SharedString, StatefulInteractiveElement, Styled,
+    div, px, Context, InteractiveElement, IntoElement, ParentElement, ScrollEvent,
+    StatefulInteractiveElement, Styled,
 };
 
 pub trait ChatFeedHost: crate::ui::permissions::PermissionReplyHost {
@@ -51,25 +52,57 @@ pub fn render_chat_feed<V: ChatFeedHost>(
     let items = transcript.map(|t| t.items.as_slice()).unwrap_or(&[]);
     let pending_questions = std::mem::take(&mut questions.pending);
     let orphans = questions.drain_orphans(&transcript.map(|t| t.tool_ids()).unwrap_or_default());
-    // Resueltas o caducadas sin tool_use: entre los mensajes por fecha, no al final.
-    let ts: Vec<i64> = items.iter().map(|i| i.ts()).collect();
-    let msgs: Vec<gpui_kit::AnyElement> = items
-        .iter()
-        .enumerate()
-        .map(|(idx, item)| {
-            let turn_ended_after = items[idx + 1..].iter().any(|i| matches!(i, TranscriptItem::TurnEnded { .. }));
-            match item {
-                // A question set replaces the row of the tool_use that opened it (docs/features/clarify.md).
-                TranscriptItem::Tool { tool_use_id, .. } => questions
-                    .take(tool_use_id)
-                    .unwrap_or_else(|| render_item(host, idx, item, is_busy, turn_ended_after, dark, cx).into_any_element()),
-                _ => render_item(host, idx, item, is_busy, turn_ended_after, dark, cx).into_any_element(),
+    // Herramientas seguidas del mismo tipo, en un solo grupo (docs/features/herramientas-en-el-chat.md).
+    // Una con pregunta en línea pinta su QuestionCard y no se agrupa.
+    let grouped = group_tools(items, tool_group_key);
+    let mut ts: Vec<i64> = Vec::with_capacity(grouped.len());
+    let mut msgs: Vec<gpui_kit::AnyElement> = Vec::with_capacity(grouped.len());
+    let mut item_idx = 0usize;
+    for block in &grouped {
+        match block {
+            GroupedItem::Single(item) => {
+                let turn_ended_after = items[item_idx + 1..].iter().any(|i| matches!(i, TranscriptItem::TurnEnded { .. }));
+                let el = match item {
+                    // A question set replaces the row of the tool_use that opened it (docs/features/clarify.md).
+                    TranscriptItem::Tool { tool_use_id, .. } => questions
+                        .take(tool_use_id)
+                        .unwrap_or_else(|| render_item(host, item_idx, item, is_busy, turn_ended_after, dark, cx).into_any_element()),
+                    _ => render_item(host, item_idx, item, is_busy, turn_ended_after, dark, cx).into_any_element(),
+                };
+                ts.push(item.ts());
+                msgs.push(el);
+                item_idx += 1;
             }
-        })
-        .collect();
+            GroupedItem::Group(group) => {
+                let has_question = group.tools.iter().any(|t| match t {
+                    TranscriptItem::Tool { tool_use_id, .. } => questions.contains(tool_use_id),
+                    _ => false,
+                });
+                if has_question {
+                    for tool in &group.tools {
+                        let turn_ended_after = items[item_idx + 1..].iter().any(|i| matches!(i, TranscriptItem::TurnEnded { .. }));
+                        let el = match tool {
+                            TranscriptItem::Tool { tool_use_id, .. } => questions
+                                .take(tool_use_id)
+                                .unwrap_or_else(|| render_item(host, item_idx, tool, is_busy, turn_ended_after, dark, cx).into_any_element()),
+                            _ => render_item(host, item_idx, tool, is_busy, turn_ended_after, dark, cx).into_any_element(),
+                        };
+                        ts.push(tool.ts());
+                        msgs.push(el);
+                        item_idx += 1;
+                    }
+                } else {
+                    ts.push(group.tools.first().map(|t| t.ts()).unwrap_or(0));
+                    msgs.push(render_tool_group(host, group, dark, cx).into_any_element());
+                    item_idx += group.tools.len();
+                }
+            }
+        }
+    }
     let rendered = super::questions::interleave_orphans(orphans, &ts, msgs);
     let feed = div()
         .id("chat_feed_scroll")
+        .test_support()
         .flex_1()
         .overflow_y_scroll()
         .track_scroll(&host.chat_scroll().handle)
@@ -188,64 +221,3 @@ fn render_item<V: ChatFeedHost>(
             .into_any_element(),
     }
 }
-
-#[allow(clippy::too_many_arguments)]
-fn render_tool_row<V: ChatFeedHost>(
-    host: &V,
-    tool_use_id: &str,
-    name: &str,
-    summary: &str,
-    result: Option<&str>,
-    output: Option<&str>,
-    is_error: bool,
-    dark: bool,
-    cx: &mut Context<V>,
-) -> gpui_kit::AnyElement {
-    let c = theme_colors(dark);
-    let expanded = host.is_tool_expanded(tool_use_id);
-    let body = output.or(result);
-    let (badge_c, badge_lbl) = if is_error {
-        (c.err, "Error")
-    } else if body.is_some() {
-        (c.ok, "OK")
-    } else {
-        (c.info, tr("running"))
-    };
-    let toggle_lbl = tr(if expanded { "Collapse" } else { "Show result" });
-    let id_toggle = tool_use_id.to_string();
-    let header = list_row(SharedString::from(format!("tool_row_{tool_use_id}")), Density::Compact, false, true, c)
-        .on_click(cx.listener(move |v, _, _, cx| v.on_toggle_tool(id_toggle.clone(), cx)))
-        .child(div().size(px(8.0)).flex_none().rounded_full().bg(badge_c))
-        .child(
-            div().flex_1().min_w_0().when(!expanded, |d| d.truncate()).child(
-                Label::new(SharedString::from(format!("{name} · {summary}")))
-                    .font_family(crate::theme::FONT_MONO)
-                    .text_color(c.fg),
-            ),
-        )
-        .child(Label::new(badge_lbl).font_weight(FontWeight::MEDIUM).text_color(badge_c))
-        .children(body.is_some().then(|| Label::new(toggle_lbl).text_color(c.muted)));
-
-    let out_c = if is_error { c.err } else { c.muted };
-    card(c.surface2, 10.0, 4.0, true, c)
-        .child(header)
-        .children(expanded.then_some(body).flatten().map(|text| {
-            div()
-                .id(SharedString::from(format!("tool_output_{tool_use_id}")))
-                .max_h(px(240.0))
-                .overflow_y_scroll()
-                .flex()
-                .flex_col()
-                .mt(px(4.0))
-                .mx(px(4.0))
-                .mb(px(4.0))
-                .p(px(8.0))
-                .rounded(px(8.0))
-                .bg(c.bg)
-                .font_family(crate::theme::FONT_MONO)
-                .text_color(out_c)
-                .child(Label::new(SharedString::from(text.to_string())).font_family(crate::theme::FONT_MONO).text_color(out_c))
-        }))
-        .into_any_element()
-}
-
