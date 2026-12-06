@@ -11,6 +11,7 @@ Todos los cambios que notan los usuarios de Potion. Formato [Keep a Changelog](h
 
 ### Added
 - **«Mark done» directo en una tarjeta en review con PASS de un agente.** Si el último veredicto es PASS de una sesión distinta del owner y cita evidencia, el humano puede llevar la tarjeta de review a done sin pasar por Verified: su clic es la verificación (no exige captura del feature map ni huella de gates al día) y queda registrado como PASS suyo («Confirmed done»). Un agente no puede marcar done, y sin PASS (o con FAIL) se rechaza con el motivo.
+- **El botón «Mark done» y la pastilla «Confirm it's done» en Android.** La tarjeta en review con ese PASS independiente ya ofrece «Mark done» en su detalle y avisa en el tablero; con PASS del owner, sin evidencia o con FAIL no sale el botón, y el rechazo del hub enseña su motivo.
 
 ### Fixed
 - **Sesiones «stopped» que bloqueaban la cola.** Un segundo `potion-hub` sobre la misma base (por ejemplo `potion-hub --help` o un deploy solapado) corría el mantenimiento de arranque y marcaba huérfanas las sesiones vivas. Ahora el hub toma un candado en `<base>.lock` (pid + instante de arranque + boot) antes de abrir la base: un segundo proceso sale sin tocarla. Si el arranque del otro proceso no se puede leer (fuera de Linux o sin `/proc`), se respeta solo si el pid sigue vivo (`process.kill(pid, 0)`); un lock huérfano (pid muerto o reutilizado) lo reemplaza el siguiente arranque. `potion-hub --help` ya no arranca el hub. El gate `e2e board` usa un puerto libre por corrida.
