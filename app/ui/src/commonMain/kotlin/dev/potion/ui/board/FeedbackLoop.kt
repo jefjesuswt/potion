@@ -235,14 +235,14 @@ fun cardNeedsYou(
     }
     // Review con PASS independiente (de otra sesión, con evidencia): falta tu «Mark done»
     // directo; el clic humano es la verificación (hub canDirectDone, tarjeta 6b26367e).
-    if (hasIndependentPass(card)) {
+    if (canDirectDone(card)) {
         return NeedsYouReason.ConfirmDone
     }
     return null
 }
 
 /** Review → done directo: último veredicto PASS de otra sesión con evidencia (hub canDirectDone). */
-fun hasIndependentPass(card: Card): Boolean {
+fun canDirectDone(card: Card): Boolean {
     if (card.status != CardStatus.Review) return false
     val last = card.verdicts.lastOrNull() ?: return false
     if (last.verdict != VerdictValue.PASS) return false
@@ -250,9 +250,10 @@ fun hasIndependentPass(card: Card): Boolean {
     return last.evidenceIds.isNotEmpty()
 }
 
-/** La tarjeta ofrece «Mark done»: verificada, o en review con último veredicto PASS (el hub decide; si no vale, enseña su motivo). */
+/** La tarjeta ofrece «Mark done»: verificada, o en review con PASS independiente de un
+ * agente (misma regla que el hub: pipeline.md estado 8). Si no hay PASS independiente, el hub
+ * rechaza con needs_pass y el tablero enseña su motivo. */
 fun canMarkDone(card: Card): Boolean {
     if (card.status == CardStatus.Verified) return true
-    if (card.status != CardStatus.Review) return false
-    return card.verdicts.lastOrNull()?.verdict == VerdictValue.PASS
+    return canDirectDone(card)
 }

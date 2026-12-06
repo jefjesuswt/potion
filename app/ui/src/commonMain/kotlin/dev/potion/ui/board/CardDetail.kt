@@ -108,8 +108,8 @@ fun CardDetail(
             }
         }
         // Lo único que espera de ti: confirmar lo que otra sesión ya verificó.
-        // En Review con último veredicto PASS también: el hub decide si vale (done directo,
-        // tarjeta 6b26367e); si lo rechaza, el tablero enseña su motivo.
+        // En Review con PASS independiente de un agente también: pipeline.md estado 8.
+        // Si el hub rechaza el done directo, el tablero enseña su motivo (estado 15).
         if (canMarkDone(card)) BottomAction("Mark done", { onMove(CardStatus.Done) }, Modifier.testTag("mark_done_btn"))
     }
 }
