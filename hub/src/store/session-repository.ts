@@ -11,6 +11,7 @@ type Row = {
   runtime: string | null;
   node_id: string | null;
   project_dir: string;
+  environment: string | null;
   title: string;
   state: SessionState;
   runtime_session_id: string | null;
@@ -32,8 +33,8 @@ export class SessionRepository {
     const runtime = s.runtime ?? looseRuntimeOf(s.personaId) ?? null;
     this.db
       .query(
-        `INSERT INTO sessions (id, persona_id, kind, runtime, node_id, project_dir, title, state, runtime_session_id, parent_session_id, model, effort, permission_mode, created_at, updated_at, title_auto)
-         VALUES ($id, $personaId, $kind, $runtime, $nodeId, $projectDir, $title, $state, $runtimeSessionId, $parentSessionId, $model, $effort, $permissionMode, $createdAt, $updatedAt, $titleAuto)`,
+        `INSERT INTO sessions (id, persona_id, kind, runtime, node_id, project_dir, environment, title, state, runtime_session_id, parent_session_id, model, effort, permission_mode, created_at, updated_at, title_auto)
+         VALUES ($id, $personaId, $kind, $runtime, $nodeId, $projectDir, $environment, $title, $state, $runtimeSessionId, $parentSessionId, $model, $effort, $permissionMode, $createdAt, $updatedAt, $titleAuto)`,
       )
       .run({
         id: s.id,
@@ -42,6 +43,7 @@ export class SessionRepository {
         runtime,
         nodeId: s.nodeId ?? null,
         projectDir: s.projectDir,
+        environment: s.environment === undefined ? null : (s.environment ?? ""),
         title: s.title,
         state: s.state,
         runtimeSessionId: s.runtimeSessionId,
@@ -114,6 +116,28 @@ export class SessionRepository {
     return rows.length;
   }
 
+  /**
+   * Al arrancar el hub: sesiones anteriores a la columna `environment`. Se calcula con [of]; si la carpeta era un
+   * worktree que ya no existe, hereda el environment de la sesión que la lanzó (por eso van de la más antigua a la más nueva).
+   */
+  backfillEnvironment(of: (projectDir: string) => string | null, isWorktree: (projectDir: string) => boolean): number {
+    const rows = this.db
+      .query("SELECT id, project_dir, parent_session_id FROM sessions WHERE environment IS NULL ORDER BY created_at")
+      .all() as { id: string; project_dir: string; parent_session_id: string | null }[];
+    const set = this.db.query("UPDATE sessions SET environment = $env WHERE id = $id");
+    const known = new Map<string, string>();
+    for (const r of rows) {
+      const parent = r.parent_session_id
+        ? (known.get(r.parent_session_id) ??
+          (this.db.query("SELECT environment FROM sessions WHERE id = $id").get({ id: r.parent_session_id }) as { environment: string | null } | null)?.environment)
+        : undefined;
+      const env = isWorktree(r.project_dir) && parent != null ? parent : (of(r.project_dir) ?? "");
+      known.set(r.id, env);
+      set.run({ id: r.id, env });
+    }
+    return rows.length;
+  }
+
   /** Al arrancar el hub: las sesiones locales que quedaron vivas ya no tienen proceso. Los espejos de nodos no se tocan. */
   markOrphansStopped(now: number): number {
     return this.db
@@ -132,6 +156,8 @@ function toRecord(r: Row): SessionRecord {
     ...(runtime ? { runtime } : {}),
     ...(r.node_id ? { nodeId: r.node_id } : {}),
     projectDir: r.project_dir,
+    // '' = sin carpeta; NULL (antes del backfill) = su carpeta.
+    environment: r.environment === "" ? null : (r.environment ?? r.project_dir),
     title: r.title,
     state: r.state,
     runtimeSessionId: r.runtime_session_id,

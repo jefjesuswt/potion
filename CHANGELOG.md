@@ -10,6 +10,7 @@ Todos los cambios que notan los usuarios de Potion. Formato [Keep a Changelog](h
 ## [Unreleased]
 
 ### Added
+- **Selector de environment.** En la pantalla principal eliges un proyecto (Potion, gInm.Net…) y ves solo sus conversaciones y su tablero, o «All environments» para verlo todo. El trabajo de un worker en su worktree sale en el proyecto de su coordinador. Protocolo 0.39.0: `environment` en sesiones y tarjetas.
 - **«Mark done» directo en una tarjeta en review con PASS de un agente.** Si el último veredicto es PASS de una sesión distinta del owner y cita evidencia, el humano puede llevar la tarjeta de review a done sin pasar por Verified: su clic es la verificación (no exige captura del feature map ni huella de gates al día) y queda registrado como PASS suyo («Confirmed done»). Un agente no puede marcar done, y sin PASS (o con FAIL) se rechaza con el motivo.
 - **El botón «Mark done» y la pastilla «Confirm it's done» en Android.** La tarjeta en review con ese PASS independiente ya ofrece «Mark done» en su detalle y avisa en el tablero; con PASS del owner, sin evidencia o con FAIL no sale el botón, y el rechazo del hub enseña su motivo.
 

@@ -1,3 +1,4 @@
+import { environmentOf } from "../workspace/environment.ts";
 import { basename } from "node:path";
 import { existsSync, mkdirSync, statSync } from "node:fs";
 import type { Actor, SessionEvent, SessionSettings, SessionSummary, TurnOrigin, TurnSource } from "../protocol/index.ts";
@@ -96,6 +97,7 @@ export class SessionService {
       kind: persona.loose ? "loose" : "persona",
       runtime: persona.runtime,
       projectDir,
+      environment: environmentOf(projectDir, this.d.chatsDir),
       title: input.title?.trim() || `${persona.name} · ${titleFrom(input.text) || (input.projectDir ? basename(projectDir) : "chat")}`,
       state: admission.ok ? "starting" : "queued",
       runtimeSessionId: input.resumeId && !input.fork ? input.resumeId : null,

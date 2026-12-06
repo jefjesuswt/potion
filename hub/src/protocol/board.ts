@@ -103,6 +103,8 @@ export const CardComment = z.object({ id: z.string(), text: z.string(), by: Acto
 export const Card = z.object({
   id: z.string(),
   projectDir: z.string(),
+  /** Proyecto de la tarjeta (el repo principal si se creó en un worktree). Ausente en tarjetas antiguas: usa `projectDir`. */
+  environment: z.string().optional(),
   title: z.string(),
   body: z.string(),
   feature: z.string().optional(),
