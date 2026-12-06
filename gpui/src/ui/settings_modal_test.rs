@@ -295,13 +295,12 @@ fn settings_notifications_shows_desktop_placeholder(cx: &mut TestAppContext) {
             SidebarHost::on_open_settings_at(v, SettingsSection::Notifications, win, cx);
         });
         win.render_frame(cx);
-        // La fila vive bajo notifications_desktop (el detalle no sale como texto visible).
-        let want = gpui_kit::ElementId::Name("notifications_desktop".into());
-        let hit = gpui_kit::base::test_support::texts(win)
-            .into_iter()
-            .any(|t| t.path().contains(&want));
-        assert!(hit, "sin fila de escritorio");
+        // El texto exacto del estado: si se quita el detalle, esto falla.
         let texts = all_texts(win, cx);
+        assert!(
+            texts.iter().any(|t| t == "Desktop notifications are not available yet."),
+            "sin detalle: {texts:?}"
+        );
         assert!(
             !texts.iter().any(|t| t.contains("ntfy")),
             "sigue el falso push: {texts:?}",

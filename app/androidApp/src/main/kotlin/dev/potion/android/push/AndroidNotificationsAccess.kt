@@ -20,8 +20,11 @@ import androidx.core.content.ContextCompat
 import dev.potion.shared.PotionGraph
 import dev.potion.shared.client.ConnectionState
 import dev.potion.shared.push.NotificationsState
+import dev.potion.shared.push.PushDeviceFlags
+import dev.potion.shared.push.resolveNotificationsState
 import dev.potion.ui.settings.NotificationsAccess
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 
@@ -32,6 +35,8 @@ class AndroidNotificationsAccess(
     private var scope: CoroutineScope? = null
     /** Último detalle conocido; hasta saberlo se supone minimal para no pedir actualizar en vano. */
     private var lastDetail: String? = "minimal"
+    /** El refresco en curso: se cancela al pedir otro para no pisar un estado más nuevo. */
+    private var statusJob: Job? = null
 
     fun attach(scope: CoroutineScope) {
         this.scope = scope
@@ -39,7 +44,12 @@ class AndroidNotificationsAccess(
 
     override fun refresh() {
         state.value = load(graph.hub.connection.value, lastDetail)
-        scope?.launch { runCatching { refreshWithStatus() } }
+        refreshStatusAsync()
+    }
+
+    private fun refreshStatusAsync() {
+        statusJob?.cancel()
+        statusJob = scope?.launch { runCatching { refreshWithStatus() } }
     }
 
     suspend fun refreshWithStatus() {
@@ -49,6 +59,8 @@ class AndroidNotificationsAccess(
         var status = if (connection is ConnectionState.Connected) runCatching { graph.push.status() }.getOrNull() else null
         if (connection is ConnectionState.Connected && status == null) {
             kotlinx.coroutines.delay(1_000)
+            // Si la conexión cambió durante la espera, este resultado ya es viejo: no se escribe.
+            if (graph.hub.connection.value != connection) return
             status = runCatching { graph.push.status() }.getOrNull()
         }
         // null con hub conectado = anterior a la 0052 (o push apagado): pide actualizar.
@@ -59,18 +71,18 @@ class AndroidNotificationsAccess(
     private fun load(connection: ConnectionState?, detail: String?): NotificationsState {
         val appCtx = context.applicationContext
         val manager = appCtx.getSystemService(NotificationManager::class.java)
-        // En SDK < 33 no hay permiso en ejecución: las notificaciones siempre pueden mostrarse.
-        val blocked = Build.VERSION.SDK_INT >= 33 && manager?.areNotificationsEnabled() == false
+        // areNotificationsEnabled existe desde API 24 y el minSdk es 26: vale en todas.
+        // En Android 8-12 el usuario también puede bloquearlas desde ajustes del sistema.
         val power = appCtx.getSystemService(PowerManager::class.java)
-        val unrestricted = power?.isIgnoringBatteryOptimizations(appCtx.packageName) != false
-        return NotificationsState(
-            notificationsBlocked = blocked,
-            paired = connection != null && connection !is ConnectionState.NotPaired,
-            serviceOn = NotificationRelayService.isEnabled(appCtx),
-            hubDown = connection != null && connection !is ConnectionState.Connected,
-            batteryUnrestricted = unrestricted,
-            // Sin push.status el hub es anterior a la 0052: pide actualizar.
-            outdatedHub = connection is ConnectionState.Connected && detail == null,
+        return resolveNotificationsState(
+            connection,
+            detail,
+            PushDeviceFlags(
+                notificationsBlocked = manager?.areNotificationsEnabled() == false,
+                paired = connection != null && connection !is ConnectionState.NotPaired,
+                serviceOn = NotificationRelayService.isEnabled(appCtx),
+                batteryUnrestricted = power?.isIgnoringBatteryOptimizations(appCtx.packageName) != false,
+            ),
         )
     }
 
@@ -97,7 +109,7 @@ class AndroidNotificationsAccess(
 
     override fun retry() {
         graph.hub.retryNow()
-        scope?.launch { runCatching { refreshWithStatus() } } ?: refresh()
+        refreshStatusAsync()
     }
 
     override fun openSystemSettings() {
