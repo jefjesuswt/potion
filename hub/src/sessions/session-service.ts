@@ -1,6 +1,5 @@
 import { environmentOf } from "../workspace/environment.ts";
 import { basename } from "node:path";
-import { existsSync, mkdirSync, statSync } from "node:fs";
 import type { Actor, SessionSettings, SessionSummary, TurnOrigin, TurnSource } from "../protocol/index.ts";
 import type { PersonaRepository } from "../personas/persona-repository.ts";
 import type { Persona } from "../personas/persona.ts";
@@ -14,6 +13,7 @@ import type { QueuedStart } from "./session-queue.ts";
 import type { RuntimeEventBridge } from "./runtime-event-bridge.ts";
 import { SessionAccess } from "./session-access.ts";
 import { SessionError } from "./session-error.ts";
+import { checkStartInput } from "./session-start-input.ts";
 import type { SessionEventRecorder } from "./session-event-recorder.ts";
 import { toSummary } from "./session-queries.ts";
 import type { SessionScheduler } from "./session-scheduler.ts";
@@ -85,23 +85,7 @@ export class SessionService {
     origin?: TurnOrigin,
   ): SessionSummary {
     const persona = this.access.persona(input.personaId);
-    if ((input.resumeId || input.fork) && !persona.loose) {
-      throw new SessionError("invalid", "resumeId and fork are only supported for loose sessions.");
-    }
-    if (input.fork && !input.resumeId) throw new SessionError("invalid", "fork requires resumeId.");
-    if (input.nodeId && input.attachments?.length) {
-      throw new SessionError("invalid", "Attachments aren't available on remote nodes.");
-    }
-    if (input.attachments?.length && !input.draftId) {
-      throw new SessionError("invalid", "Attachments on session.start need their draftId.");
-    }
-    if (input.draftId && !input.attachments?.length) {
-      throw new SessionError("invalid", "draftId needs its attachments.");
-    }
-    const projectDir = input.projectDir ?? this.chatsDir();
-    if (!existsSync(projectDir) || !statSync(projectDir).isDirectory()) {
-      throw new SessionError("invalid", `Project folder not found: ${projectDir}`);
-    }
+    const projectDir = checkStartInput(input, persona, this.d.chatsDir);
     const admission = this.drainer.admit(persona.runtime);
     if (!admission.ok && !admission.queueable) throw new SessionError("capacity", admission.reason);
     const now = this.now();
@@ -135,11 +119,6 @@ export class SessionService {
       this.d.scheduler.enqueue({ sessionId: record.id, runtime: persona.runtime, text: input.text, ...resume, origin, source: input.source, ...(claimed?.length ? { attachments: claimed } : {}) }, record.title, admission.reason);
     }
     return toSummary(this.access.record(record.id));
-  }
-
-  private chatsDir(): string {
-    mkdirSync(this.d.chatsDir, { recursive: true });
-    return this.d.chatsDir;
   }
 
   /**

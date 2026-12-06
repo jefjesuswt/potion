@@ -1,5 +1,6 @@
 import { dirname, resolve } from "node:path";
 import { runCommand, type RunCommand } from "../shared/run-command.ts";
+import { gitDirs, isLinkedWorktree } from "./git-dirs.ts";
 
 /**
  * El environment de una carpeta (docs/features/selector-environment.md): el proyecto al que pertenece.
@@ -10,9 +11,7 @@ import { runCommand, type RunCommand } from "../shared/run-command.ts";
  */
 export function environmentOf(projectDir: string, chatsDir?: string, run: RunCommand = runCommand): string | null {
   if (chatsDir && resolve(projectDir) === resolve(chatsDir)) return null;
-  const r = run(["git", "-C", projectDir, "rev-parse", "--path-format=absolute", "--git-dir", "--git-common-dir"]);
-  if (!r.ok) return projectDir;
-  const [gitDir, commonDir] = r.out.trim().split("\n");
+  const dirs = gitDirs(projectDir, run);
   // En un worktree enlazado, git-dir es <repo>/.git/worktrees/<nombre> y git-common-dir es <repo>/.git.
-  return gitDir && commonDir && gitDir !== commonDir && commonDir.endsWith("/.git") ? dirname(commonDir) : projectDir;
+  return dirs && isLinkedWorktree(dirs) && dirs.commonDir.endsWith("/.git") ? dirname(dirs.commonDir) : projectDir;
 }
