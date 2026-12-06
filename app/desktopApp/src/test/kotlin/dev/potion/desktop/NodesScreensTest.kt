@@ -136,7 +136,7 @@ class NodesScreensTest {
                             recentFolders = listOf("/home/ana/code/potion"),
                             environments = EnvironmentRepository(hub),
                             connected = true,
-                            onStart = { rt, _, _, nodeId -> started = rt to nodeId },
+                            onStart = { rt, _, _, nodeId, _, _ -> started = rt to nodeId },
                             onBack = {},
                             nodes = listOf(laptop, desk),
                             recentFoldersOn = { if (it == null) listOf("/home/ana/code/potion") else listOf("/home/ana/code/kitto") },

@@ -46,6 +46,7 @@ import dev.potion.ui.persona.toMascotState
 import dev.potion.ui.sessions.runtimeDisplayName
 import dev.potion.ui.sessions.machineOf
 import dev.potion.ui.sessions.offlineComposerText
+import dev.potion.shared.data.AttachmentTarget
 import dev.potion.shared.protocol.NodeSummary
 import dev.potion.ui.theme.Potion
 import dev.potion.ui.crew.CrewBandHost
@@ -58,6 +59,8 @@ fun ChatScreen(
     deps: ChatDeps,
     connected: Boolean,
     modifier: Modifier = Modifier,
+    /** Capacidades del `welcome` del hub (`attachments`, `voice`); hub viejo = conjunto vacío. */
+    capabilities: Set<String> = emptySet(),
     /** Abre la salida de un gate que falló en el panel Terminal. */
     onOpenGateLog: (GateLog) -> Unit = {},
     /** El plan de la sesión, como tarjeta en el chat; "Review plan" lo abre en el panel. */
@@ -139,6 +142,12 @@ fun ChatScreen(
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             val crew = rememberSessionCrew(deps.crew, session.id, connected)
             CrewBandHost(crew, PersonaLooks.of(persona), Modifier.widthIn(max = 720.dp).padding(bottom = 8.dp))
+            val draft = rememberAttachments(AttachmentTarget.Session(session.id), deps.attachments)
+            val pick = rememberAttachmentPicker { draft.add(it) }
+            // Estado 25: sin la capacidad, el "+" no se pinta. Estado 24: en nodo, desactivado.
+            val composerAttachments = if ("attachments" in capabilities) {
+                ComposerAttachments(draft, nodeSession = session.nodeId != null, onPick = { pick?.invoke() })
+            } else null
             Composer(
                 agentName = agentName,
                 busy = session.state.isBusy,
@@ -152,10 +161,11 @@ fun ChatScreen(
                     session.state.isBusy -> "Message $agentRef to steer…"
                     else -> "Message $agentRef…"
                 },
-                onSend = { text, mode -> actions.run { holder.send(text, mode) } },
+                onSend = { text, mode -> actions.run { holder.send(text, mode, draft.uploadedIds); draft.markSent() } },
                 onInterrupt = { actions.run { holder.interrupt() } },
                 modifier = Modifier.widthIn(max = 720.dp),
                 triggers = remember(session.projectDir, runtime) { holder.triggers(runtime, session.projectDir) },
+                attachments = composerAttachments,
             )
             ComposerFooter(
                 settings = session.settings.let { if (it.model.isEmpty()) it.copy(model = persona?.model ?: "") else it },

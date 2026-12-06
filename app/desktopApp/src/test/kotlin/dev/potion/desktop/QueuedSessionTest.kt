@@ -97,6 +97,7 @@ class QueuedSessionTest {
             board = BoardRepository(hub, scope),
             environments = EnvironmentRepository(hub),
             questions = QuestionRepository(hub, scope),
+            attachments = dev.potion.desktop.testAttachments(),
         )
 
         setContent {

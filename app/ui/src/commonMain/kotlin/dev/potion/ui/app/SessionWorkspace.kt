@@ -53,6 +53,7 @@ internal fun SessionWorkspace(
     onNewSession: () -> Unit,
     onBack: (() -> Unit)?,
     activities: Map<String, SessionActivity> = emptyMap(),
+    capabilities: Set<String> = emptySet(),
 ) {
     val actions = LocalActions.current
     var panel by remember { mutableStateOf<PanelView?>(null) }
@@ -85,6 +86,7 @@ internal fun SessionWorkspace(
         Row(Modifier.weight(1f)) {
             ChatScreen(
                 session, persona, deps, connected, Modifier.weight(1f),
+                capabilities = capabilities,
                 onOpenGateLog = { log ->
                     gateLog = log
                     if (wide) panel = PanelView.Terminal else sheet = PanelView.Terminal

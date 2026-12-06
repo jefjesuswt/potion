@@ -300,7 +300,7 @@ class LooseSessionsScreenTest {
                             recentFolders = listOf("/home/ana/code/potion"),
                             environments = EnvironmentRepository(hub),
                             connected = true,
-                            onStart = { rt, env, text, _ -> started = Triple(rt, env, text) },
+                            onStart = { rt, env, text, _, _, _ -> started = Triple(rt, env, text) },
                             onBack = {},
                         )
                     }

@@ -25,13 +25,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import dev.potion.shared.data.AttachmentRepository
+import dev.potion.shared.data.AttachmentTarget
 import dev.potion.shared.data.EnvironmentRepository
 import dev.potion.shared.data.LooseSessionRepository
 import dev.potion.shared.protocol.LooseRuntime
 import dev.potion.shared.protocol.LooseRuntimeInfo
 import dev.potion.shared.protocol.NodeSummary
 import dev.potion.ui.chat.Composer
+import dev.potion.ui.chat.ComposerAttachments
 import dev.potion.ui.chat.chatTriggers
+import dev.potion.ui.chat.rememberAttachmentPicker
+import dev.potion.ui.chat.rememberNewChatAttachments
 import dev.potion.ui.components.Banner
 import dev.potion.ui.components.EmptyState
 import dev.potion.ui.components.LoadingBox
@@ -54,11 +59,13 @@ fun LooseNewScreen(
     recentFolders: List<String>,
     environments: EnvironmentRepository,
     connected: Boolean,
-    onStart: (runtime: LooseRuntime, environment: Environment, text: String, nodeId: String?) -> Unit,
+    onStart: (runtime: LooseRuntime, environment: Environment, text: String, nodeId: String?, draftId: String?, attachments: List<String>) -> Unit,
     onBack: (() -> Unit)?,
     initialRuntime: LooseRuntime? = null,
     modifier: Modifier = Modifier,
     nodes: List<NodeSummary> = emptyList(),
+    capabilities: Set<String> = emptySet(),
+    attachments: AttachmentRepository? = null,
     /** Carpetas recientes de cada máquina (null = la del hub). */
     recentFoldersOn: (String?) -> List<String> = { recentFolders },
 ) {
@@ -139,6 +146,12 @@ fun LooseNewScreen(
                     }
                 }
                 Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    val draft = attachments?.let { rememberNewChatAttachments((env as? Environment.Folder)?.path, it) }
+                    val pick = rememberAttachmentPicker { draft?.add(it) }
+                    val nodeSession = machine != null
+                    val composerAttachments = if (draft != null && "attachments" in capabilities) {
+                        ComposerAttachments(draft, nodeSession = nodeSession, onPick = { pick?.invoke() })
+                    } else null
                     Composer(
                         agentName = runtimeName,
                         busy = false,
@@ -148,12 +161,13 @@ fun LooseNewScreen(
                             !machineOf(machine, nodes).online -> offlineComposerText(machineOf(machine, nodes).name)
                             else -> "Message $runtimeName…"
                         },
-                        onSend = { text, _ -> onStart(activeRuntime, env, text, machine) },
+                        onSend = { text, _ -> onStart(activeRuntime, env, text, machine, (draft?.target as? AttachmentTarget.Draft)?.draftId, draft?.uploadedIds ?: emptyList()); draft?.markSent() },
                         onInterrupt = {},
                         modifier = Modifier.widthIn(max = 720.dp),
                         triggers = remember(env, activeRuntime) {
                             chatTriggers(machineEnv, activeRuntime.wire, (env as? Environment.Folder)?.path)
                         },
+                        attachments = composerAttachments,
                     )
                 }
             }

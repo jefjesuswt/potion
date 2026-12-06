@@ -170,6 +170,7 @@ class EnvironmentChipTest {
                 EnvironmentRepository(fakeHub),
                 QuestionRepository(fakeHub, scope),
                 WorkspaceRepository(fakeHub),
+                attachments = dev.potion.desktop.testAttachments(),
             )
             val session = SessionSummary("s1", "kai", "/home/u/potion", "Chat", SessionState.Idle, model = "opus", createdAt = 1, updatedAt = 2)
             val kai = PersonaSummary("kai", "Kai", "worker", "opus")

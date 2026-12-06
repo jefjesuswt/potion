@@ -120,7 +120,12 @@ class HubClient(
                     try {
                         conn.incoming.collect { text ->
                             val msg = runCatching { HubMessageCodec.decode(text) }.getOrNull() ?: return@collect
-                            if (msg is HubMessage.Welcome) welcome = msg
+                            if (msg is HubMessage.Welcome) {
+                                welcome = msg
+                                // El welcome puede llegar después del primer Connected: actualiza las capacidades sin reconectar.
+                                val cur = _connection.value
+                                if (cur is ConnectionState.Connected) _connection.value = cur.copy(capabilities = msg.capabilities.toSet())
+                            }
                             if (msg is HubMessage.Event) msg.envelope.seq?.let { if (it > (seqStore.load() ?: 0)) seqStore.save(it) }
                             if (!pending.complete(msg)) _messages.emit(msg)
                         }
@@ -132,7 +137,7 @@ class HubClient(
                 send(conn, Requests.Hello, Hello(ep.token, seqStore.load()))
                 live = conn
                 onAuthenticated()
-                _connection.value = ConnectionState.Connected(welcome?.hubVersion ?: "?", welcome?.potionVersion)
+                _connection.value = ConnectionState.Connected(welcome?.hubVersion ?: "?", welcome?.potionVersion, welcome?.capabilities?.toSet() ?: emptySet())
                 if (!foreground) runCatching { send(conn, Requests.ClientPresence, Presence(false)) }
                 reader.join()
                 "El hub cerró la conexión."

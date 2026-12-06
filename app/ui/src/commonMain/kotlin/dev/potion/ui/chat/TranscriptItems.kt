@@ -69,6 +69,9 @@ private fun UserMessage(item: TranscriptItem.User) {
             )
         }
         UserBubble(item.text, markdown = true)
+        if (item.attachments.isNotEmpty()) {
+            MessageAttachments(item.attachments, Modifier.padding(top = 6.dp))
+        }
     }
 }
 

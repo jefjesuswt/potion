@@ -5,6 +5,8 @@ import dev.potion.shared.client.HubClient
 import dev.potion.shared.client.HubEndpoint
 import dev.potion.shared.client.SeqStore
 import dev.potion.shared.data.ArtifactRepository
+import dev.potion.shared.data.AttachmentRepository
+import dev.potion.shared.data.KtorAttachmentHttp
 import dev.potion.shared.data.DeployRepository
 import dev.potion.shared.data.SearchServiceRepository
 import dev.potion.shared.data.NodeRepository
@@ -35,6 +37,7 @@ import dev.potion.shared.transport.HubFiles
 import dev.potion.shared.transport.HubSocket
 import dev.potion.shared.transport.KtorHubFiles
 import dev.potion.shared.transport.KtorHubSocket
+import dev.potion.shared.transport.potionHttp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
@@ -106,6 +109,7 @@ class PotionGraph(
     val nodes = NodeRepository(hub, scope)
     val crew = CrewRepository(hub, scope)
     val evidence = EvidenceRepository(hub, files) { endpoint.value?.url }
+    val attachments = AttachmentRepository(KtorAttachmentHttp(potionHttp), { endpoint.value?.url }, { endpoint.value?.token })
     val artifacts = ArtifactRepository(hub) { endpoint.value?.url }
 
     /** El navegador compartido de un proyecto (o el visor de artefactos con [ARTIFACT_VIEWER]). */
