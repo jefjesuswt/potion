@@ -7,7 +7,7 @@ import { reviewMaterial, type ChangesSource } from "./review-material.ts";
 
 /** Lo que la revisión necesita de las sesiones: lanzar la del revisor y saber dónde trabajó el autor. */
 export type ReviewSessions = {
-  start(input: { personaId: string; projectDir: string; title: string; text: string }, actor: Actor): SessionSummary;
+  start(input: { personaId: string; projectDir: string; title: string; text: string; startedBy: "review" }, actor: Actor): SessionSummary;
   projectDir(sessionId: string): string;
 };
 
@@ -50,7 +50,7 @@ export class CardReview {
     // fuera de su carpeta en una ejecución sin nadie que conteste, y el revisor se quedaba sin verlos.
     const projectDir = card.ownerSessionId ? this.d.sessions.projectDir(card.ownerSessionId) : card.projectDir;
     const session = this.d.sessions.start(
-      { personaId, projectDir, title: `Review: ${card.title}`, text: reviewPrompt(card, reviewMaterial(card, projectDir, this.d.git)) },
+      { personaId, projectDir, title: `Review: ${card.title}`, startedBy: "review", text: reviewPrompt(card, reviewMaterial(card, projectDir, this.d.git)) },
       actor,
     );
     this.pending.set(session.id, { cardId, personaId: session.personaId, texts: [] });

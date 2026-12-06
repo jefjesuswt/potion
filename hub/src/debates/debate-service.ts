@@ -13,7 +13,7 @@ export { DebateError } from "./debate-goal.ts";
 /** Lo que el debate necesita de las sesiones, las personas y el tablero. */
 export type DebateDeps = {
   sessions: {
-    start(input: { personaId: string; projectDir?: string; title: string; text: string }, actor: Actor): SessionSummary;
+    start(input: { personaId: string; projectDir?: string; title: string; text: string; startedBy: "debate" }, actor: Actor): SessionSummary;
     send(sessionId: string, text: string, mode: "steer" | "queue", actor: Actor): void;
   };
   members(ids: string[]): Member[];
@@ -187,7 +187,7 @@ export class DebateService {
       if (!sessionId) {
         const text = openingPrompt(d, me, members, me.role === COORDINATOR_ROLE);
         const s = this.d.sessions.start(
-          { personaId: who, projectDir: this.projectDirs.get(d.id), title: `Debate: ${d.topic.slice(0, 60)}`, text },
+          { personaId: who, projectDir: this.projectDirs.get(d.id), title: `Debate: ${d.topic.slice(0, 60)}`, text, startedBy: "debate" },
           actor,
         );
         d.sessionIds[who] = s.id;

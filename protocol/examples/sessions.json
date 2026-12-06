@@ -9,6 +9,7 @@
     "createdAt": 1795350000000,
     "updatedAt": 1795351200000,
     "parentSessionId": null,
+    "startedBy": "you",
     "model": "opus",
     "effort": "medium",
     "permissionMode": "auto"
@@ -23,6 +24,7 @@
     "createdAt": 1795350300000,
     "updatedAt": 1795351100000,
     "parentSessionId": "s-ada-1",
+    "startedBy": "agent",
     "model": "sonnet",
     "effort": "high",
     "permissionMode": "default"
@@ -37,6 +39,7 @@
     "createdAt": 1795300000000,
     "updatedAt": 1795310000000,
     "parentSessionId": null,
+    "startedBy": "you",
     "model": "sonnet",
     "effort": "high",
     "permissionMode": "default"
@@ -51,6 +54,7 @@
     "createdAt": 1795340000000,
     "updatedAt": 1795345000000,
     "parentSessionId": "s-ada-1",
+    "startedBy": "agent",
     "model": "haiku",
     "effort": null,
     "permissionMode": "default"
@@ -65,6 +69,7 @@
     "createdAt": 1795351300000,
     "updatedAt": 1795351300000,
     "parentSessionId": "s-ada-1",
+    "startedBy": "agent",
     "model": "sonnet",
     "effort": "high",
     "permissionMode": "default"

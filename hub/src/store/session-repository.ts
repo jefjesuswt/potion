@@ -1,6 +1,6 @@
 import type { Database } from "bun:sqlite";
 import { isLoosePersonaId, looseRuntimeOf } from "../personas/loose-personas.ts";
-import type { EffortLevel, PermissionMode, SessionKind, SessionSettings, SessionState, SessionSummary } from "../protocol/index.ts";
+import type { EffortLevel, PermissionMode, SessionKind, SessionSettings, SessionStarter, SessionState, SessionSummary } from "../protocol/index.ts";
 
 export type SessionRecord = SessionSummary & { runtimeSessionId: string | null };
 
@@ -12,6 +12,7 @@ type Row = {
   node_id: string | null;
   project_dir: string;
   environment: string | null;
+  started_by: SessionStarter;
   title: string;
   state: SessionState;
   runtime_session_id: string | null;
@@ -33,8 +34,8 @@ export class SessionRepository {
     const runtime = s.runtime ?? looseRuntimeOf(s.personaId) ?? null;
     this.db
       .query(
-        `INSERT INTO sessions (id, persona_id, kind, runtime, node_id, project_dir, environment, title, state, runtime_session_id, parent_session_id, model, effort, permission_mode, created_at, updated_at, title_auto)
-         VALUES ($id, $personaId, $kind, $runtime, $nodeId, $projectDir, $environment, $title, $state, $runtimeSessionId, $parentSessionId, $model, $effort, $permissionMode, $createdAt, $updatedAt, $titleAuto)`,
+        `INSERT INTO sessions (id, persona_id, kind, runtime, node_id, project_dir, environment, started_by, title, state, runtime_session_id, parent_session_id, model, effort, permission_mode, created_at, updated_at, title_auto)
+         VALUES ($id, $personaId, $kind, $runtime, $nodeId, $projectDir, $environment, $startedBy, $title, $state, $runtimeSessionId, $parentSessionId, $model, $effort, $permissionMode, $createdAt, $updatedAt, $titleAuto)`,
       )
       .run({
         id: s.id,
@@ -44,6 +45,7 @@ export class SessionRepository {
         nodeId: s.nodeId ?? null,
         projectDir: s.projectDir,
         environment: s.environment === undefined ? null : (s.environment ?? ""),
+        startedBy: s.startedBy ?? (s.parentSessionId ? "agent" : "you"),
         title: s.title,
         state: s.state,
         runtimeSessionId: s.runtimeSessionId,
@@ -162,6 +164,7 @@ function toRecord(r: Row): SessionRecord {
     state: r.state,
     runtimeSessionId: r.runtime_session_id,
     parentSessionId: r.parent_session_id,
+    startedBy: r.started_by,
     model: r.model ?? "",
     effort: r.effort,
     permissionMode: r.permission_mode ?? "default",

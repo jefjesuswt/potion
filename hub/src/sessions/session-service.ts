@@ -1,6 +1,6 @@
 import { environmentOf } from "../workspace/environment.ts";
 import { basename } from "node:path";
-import type { Actor, SessionSettings, SessionSummary, TurnOrigin, TurnSource } from "../protocol/index.ts";
+import type { Actor, SessionSettings, SessionStarter, SessionSummary, TurnOrigin, TurnSource } from "../protocol/index.ts";
 import type { PersonaRepository } from "../personas/persona-repository.ts";
 import type { Persona } from "../personas/persona.ts";
 import type { PermissionBroker } from "../permissions/permission-broker.ts";
@@ -80,7 +80,7 @@ export class SessionService {
 
   /** Si la lanza una sesión (el coordinador), queda como su hija. `resumeId`/`fork` son solo para personas sueltas. */
   start(
-    input: { personaId: string; projectDir?: string; title?: string; text?: string; resumeId?: string; fork?: boolean; source?: TurnSource; attachments?: string[]; draftId?: string; nodeId?: string } & Partial<SessionSettings>,
+    input: { personaId: string; projectDir?: string; title?: string; text?: string; resumeId?: string; fork?: boolean; source?: TurnSource; attachments?: string[]; draftId?: string; nodeId?: string; startedBy?: SessionStarter } & Partial<SessionSettings>,
     actor: Actor = HUMAN,
     origin?: TurnOrigin,
   ): SessionSummary {
@@ -100,6 +100,7 @@ export class SessionService {
       state: admission.ok ? "starting" : "queued",
       runtimeSessionId: input.resumeId && !input.fork ? input.resumeId : null,
       parentSessionId: actor.kind === "session" ? actor.sessionId : null,
+      startedBy: input.startedBy ?? (actor.kind === "session" ? "agent" : "you"),
       ...settingsFor(persona, input),
       createdAt: now,
       updatedAt: now,

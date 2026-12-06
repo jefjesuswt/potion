@@ -11,7 +11,7 @@ export * from "./push.ts";
 
 export * from "./debate.ts";
 
-export const PROTOCOL_VERSION = "0.40.0";
+export const PROTOCOL_VERSION = "0.41.0";
 export * from "./session-settings.ts";
 export * from "./persona-config.ts";
 export * from "./terminal.ts";
