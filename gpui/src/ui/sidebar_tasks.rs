@@ -27,7 +27,8 @@ pub fn agent_tasks_row<V: SidebarHost>(tasks: &[&SessionSummary], open: bool, c:
             ui.tasks_open = !ui.tasks_open;
             cx.notify();
         }))
-        .child(icon("queue", 18.0, c.muted))
+        // Como en Android (`AgentTasksRow`, `PotionIcons.Layers`): docs/features/componentes.md.
+        .child(icon("layers", 18.0, c.muted))
         .child(row_text(Label::new(tr("Agent tasks")).text_color(c.fg), Some(Label::new(running).text_color(c.muted).into_any_element())))
         .child(icon(if open { "chevron-down" } else { "chevron-right" }, 14.0, c.muted));
     Some(row.into_any_element())
