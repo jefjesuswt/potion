@@ -19,6 +19,8 @@ internal sealed interface Selection {
     data class NewLoose(val runtime: LooseRuntime? = null) : Selection
     data class Nav(val item: NavItem) : Selection
     data class Debate(val id: String) : Selection
+    /** La lista de tareas de agentes (docs/features/chats-de-agentes.md). */
+    data object AgentTasks : Selection
 }
 
 /** Lo que se abre en el panel lateral derecho (escritorio) o en hoja inferior (móvil). */
@@ -76,6 +78,7 @@ internal class WorkspaceNavigator(private val personaOf: (String) -> String?) {
         onNewPersona = { drawer = SideDrawer.Persona(null) },
         onNewDebate = { drawer = SideDrawer.NewDebate },
         onNewLooseSession = { selection = Selection.NewLoose() },
+        onAgentTasks = { selection = Selection.AgentTasks },
     )
 }
 

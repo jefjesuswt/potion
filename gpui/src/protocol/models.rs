@@ -87,6 +87,9 @@ pub struct SessionSummary {
     pub state: SessionState,
     #[serde(default)]
     pub parent_session_id: Option<String>,
+    /// Who opened it; `None` = absent (old hub), see [`SessionSummary::started_by`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub started_by: Option<StartedBy>,
     #[serde(default)]
     pub preview: Option<String>,
     #[serde(default)]
@@ -104,7 +107,24 @@ fn present<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(d: D) -> Resul
     T::deserialize(d).map(Some)
 }
 
+/// Who opened a session (docs/features/chats-de-agentes.md): you, another agent or the hub.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum StartedBy {
+    You,
+    Agent,
+    Review,
+    Arena,
+    Debate,
+    Routine,
+}
+
 impl SessionSummary {
+    /// `startedBy`, or for an old hub: `agent` when it has a parent session, otherwise `you`.
+    pub fn started_by(&self) -> StartedBy {
+        self.started_by.unwrap_or(if self.parent_session_id.is_some() { StartedBy::Agent } else { StartedBy::You })
+    }
+
     /// True for loose sessions without a persona (whether tagged by `kind` or `loose-*` persona id).
     pub fn is_loose(&self) -> bool {
         self.kind == Some(SessionKind::Loose) || LooseRuntime::from_persona_id(&self.persona_id).is_some()

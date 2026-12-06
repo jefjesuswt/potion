@@ -34,6 +34,10 @@ export const PersonaSummary = z.object({
 export const SessionKind = z.enum(["persona", "loose"]);
 export type SessionKind = z.infer<typeof SessionKind>;
 
+/** Quién abrió la sesión (docs/features/chats-de-agentes.md). Solo las tuyas («you») son chats tuyos; el resto son tareas de agentes. */
+export const SessionStarter = z.enum(["you", "agent", "review", "arena", "debate", "routine"]);
+export type SessionStarter = z.infer<typeof SessionStarter>;
+
 export const SessionSummary = SessionSettings.extend({
   id: z.string(),
   personaId: z.string(),
@@ -51,6 +55,8 @@ export const SessionSummary = SessionSettings.extend({
   state: SessionState,
   /** Sesión que la lanzó (el coordinador), si no la abriste tú. */
   parentSessionId: z.string().nullable(),
+  /** Ausente en hubs anteriores: «agent» si tiene parentSessionId, si no «you». */
+  startedBy: SessionStarter.optional(),
   /** El último mensaje (tuyo o del agente), para la lista de conversaciones. */
   preview: z.string().optional(),
   createdAt: z.number(),

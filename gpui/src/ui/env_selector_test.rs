@@ -19,7 +19,7 @@ impl HubSocket for NoSocket {
     }
 }
 
-fn open_shell(cx: &mut TestAppContext) -> (AnyWindowHandle, Entity<ShellView>) {
+pub(crate) fn open_shell(cx: &mut TestAppContext) -> (AnyWindowHandle, Entity<ShellView>) {
     cx.update(gpui_kit::init);
     let client = HubClient::new(Arc::new(NoSocket), None, Arc::new(InMemorySeqStore::new(None)), Backoff::default(), Duration::from_secs(5));
     let options = WindowOptions {
@@ -42,7 +42,7 @@ fn open_shell(cx: &mut TestAppContext) -> (AnyWindowHandle, Entity<ShellView>) {
     (w, view)
 }
 
-fn texts(win: &mut gpui_kit::Window, cx: &mut gpui_kit::App) -> Vec<String> {
+pub(crate) fn texts(win: &mut gpui_kit::Window, cx: &mut gpui_kit::App) -> Vec<String> {
     win.render_frame(cx);
     gpui_kit::base::test_support::texts(win).into_iter().filter(|t| t.visible()).map(|t| t.text().to_string()).collect()
 }
@@ -62,7 +62,7 @@ fn the_selector_filters_the_sidebar_and_the_board_with_one_choice(cx: &mut TestA
     cx.update_window(w, |_, win, cx| {
         win.render_frame(cx);
         assert_eq!(win.within("sidebar_env").find("env_selector").label(), Some("All environments"));
-        assert_eq!(rows_shown(win).len(), 5);
+        assert_eq!(rows_shown(win), ["session_row_s-ada-1", KITTO_ROW], "your chats; the rest are agent tasks");
         assert!(win.try_find("env_empty").is_none());
     })
     .unwrap();
@@ -80,13 +80,13 @@ fn the_selector_filters_the_sidebar_and_the_board_with_one_choice(cx: &mut TestA
     })
     .unwrap();
 
-    // 3. potion: its 4 sessions (worktree included), not the kitto one; the board keeps its 7 cards.
+    // 3. potion: its chat (its 3 agent tasks are behind `agent_tasks`), not the kitto one; the board keeps its 7 cards.
     cx.update_window(w, |_, win, cx| {
         win.click(("env_option", 0usize), cx);
         win.render_frame(cx);
         assert!(win.try_find("env_menu").is_none(), "choosing closes the menu");
         assert_eq!(win.within("sidebar_env").find("env_selector").label(), Some("potion"));
-        assert_eq!(rows_shown(win), POTION_ROWS);
+        assert_eq!(rows_shown(win), ["session_row_s-ada-1"]);
     })
     .unwrap();
     view.update(cx, |v, cx| SidebarHost::on_navigate(v, AppRoute::Board, cx));

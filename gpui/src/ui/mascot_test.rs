@@ -95,7 +95,7 @@ fn session(id: &str, persona_id: &str, state: SessionState) -> SessionSummary {
         project_dir: "/tmp/proj".into(), environment: None,
         title: "Test chat".into(),
         state,
-        parent_session_id: None,
+        parent_session_id: None, started_by: None,
         kind: None,
         runtime: None,
         preview: None,

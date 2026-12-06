@@ -13,6 +13,8 @@ pub mod debates_view;
 pub mod env_selector;
 #[cfg(test)]
 mod env_selector_test;
+#[cfg(test)]
+mod sidebar_tasks_test;
 mod debates_view_actions;
 pub mod icons;
 pub mod kit;
@@ -78,6 +80,7 @@ pub mod shell_sync;
 pub mod sidebar;
 pub mod sidebar_rows;
 pub mod sidebar_state;
+pub mod sidebar_tasks;
 pub mod sidebar_nav;
 
 #[cfg(test)]

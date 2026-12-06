@@ -17,6 +17,8 @@ data class HomeListModel(
     val pendingBySession: Map<String, Int> = emptyMap(),
     /** Actividad en vivo por sesión (thinking/writing/working/done…), para las mascotas. */
     val activities: Map<String, SessionActivity> = emptyMap(),
+    /** Tareas de agentes ([agentTasks]); [groups] solo lleva tus chats. Vacía = sin fila «Agent tasks». */
+    val agentTasks: List<SessionSummary> = emptyList(),
 )
 
 /** Lo que se puede hacer desde las listas de inicio; cada lista usa las que muestra. */
@@ -32,4 +34,6 @@ class HomeListActions(
     val onNewDebate: () -> Unit = {},
     /** "+": nueva sesión suelta sin persona. */
     val onNewLooseSession: () -> Unit = {},
+    /** Fila «Agent tasks»: abrir la lista de tareas de agentes. */
+    val onAgentTasks: () -> Unit = {},
 )

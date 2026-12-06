@@ -8,7 +8,7 @@ import { reviewMaterial, type ChangesSource } from "./review-material.ts";
 
 export type ArenaDeps = {
   board: Pick<BoardService, "get" | "list" | "setArena" | "assign" | "move">;
-  sessions: { start(input: { personaId: string; projectDir: string; title: string; text: string }, actor: Actor): SessionSummary; stop(sessionId: string): void };
+  sessions: { start(input: { personaId: string; projectDir: string; title: string; text: string; startedBy: "arena" }, actor: Actor): SessionSummary; stop(sessionId: string): void };
   worktrees: { create(repoDir: string, id: string): Worktree; remove(repoDir: string, wt: Worktree): void };
   /** Los gates del harness en [dir]; undefined si el proyecto no tiene harness. */
   gates(dir: string, card: Card): Promise<GateRun | undefined>;
@@ -58,7 +58,7 @@ export class ArenaService {
       for (const personaId of ids) {
         const id = this.newId();
         const wt = this.d.worktrees.create(card.projectDir, id);
-        const s = this.d.sessions.start({ personaId, projectDir: wt.dir, title: `Arena: ${card.title}`, text: brief(card) }, actor);
+        const s = this.d.sessions.start({ personaId, projectDir: wt.dir, title: `Arena: ${card.title}`, text: brief(card), startedBy: "arena" }, actor);
         attempts.push({ id, personaId, sessionId: s.id, dir: wt.dir, branch: wt.branch, status: "working" });
       }
     } catch (err) {

@@ -18,7 +18,7 @@ fn sample_session(id: &str, updated_at: i64) -> SessionSummary {
         project_dir: "/tmp/p".into(), environment: None,
         title: format!("Title {id}"),
         state: SessionState::Idle,
-        parent_session_id: None,
+        parent_session_id: None, started_by: None,
         preview: None,
         model: "sonnet".into(),
         effort: None,

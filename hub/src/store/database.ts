@@ -1,7 +1,7 @@
 import { Database } from "bun:sqlite";
 
 /** Migraciones en orden. Solo se añaden al final; nunca se editan las existentes. */
-const MIGRATIONS: string[] = [
+export const MIGRATIONS: string[] = [
   `CREATE TABLE sessions (
      id TEXT PRIMARY KEY,
      persona_id TEXT NOT NULL,
@@ -123,6 +123,15 @@ const MIGRATIONS: string[] = [
    CREATE INDEX sessions_node ON sessions(node_id);`,
   // Selector de environment: '' = sin carpeta; NULL = aún sin calcular (backfillEnvironment).
   `ALTER TABLE sessions ADD COLUMN environment TEXT;`,
+  // Chats de agentes: quién abrió cada sesión. Las anteriores se deducen de su padre, su título y las rutinas.
+  `ALTER TABLE sessions ADD COLUMN started_by TEXT NOT NULL DEFAULT 'you';
+   UPDATE sessions SET started_by = CASE
+     WHEN parent_session_id IS NOT NULL THEN 'agent'
+     WHEN title LIKE 'Review: %' THEN 'review'
+     WHEN title LIKE 'Arena: %' THEN 'arena'
+     WHEN title LIKE 'Debate: %' THEN 'debate'
+     WHEN id IN (SELECT json_extract(data, '$.sessionId') FROM routine_runs) THEN 'routine'
+     ELSE 'you' END;`,
 ];
 
 /** Abre la base (o `:memory:` en tests) y aplica las migraciones pendientes. */

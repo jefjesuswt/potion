@@ -11,7 +11,7 @@ export type RoutineServiceDeps = {
   store: RoutineRepository;
   personas: { exists(id: string): boolean };
   sessions: {
-    start(input: { personaId: string; projectDir?: string; title?: string; text?: string }, actor: Actor): SessionSummary | Promise<SessionSummary>;
+    start(input: { personaId: string; projectDir?: string; title?: string; text?: string; startedBy: "routine" }, actor: Actor): SessionSummary | Promise<SessionSummary>;
   };
   bus: HubBus;
   now?: () => number;
@@ -138,7 +138,7 @@ export class RoutineService {
 
     try {
       const session = await this.d.sessions.start(
-        { personaId: routine.personaId, projectDir: routine.projectDir ?? undefined, title: routine.name, text: routine.prompt },
+        { personaId: routine.personaId, projectDir: routine.projectDir ?? undefined, title: routine.name, text: routine.prompt, startedBy: "routine" },
         { kind: "human" },
       );
       run = { ...run, sessionId: session.id };

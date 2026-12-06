@@ -42,7 +42,7 @@ impl ScrollHarness {
                 project_dir: "/tmp/p".into(), environment: None,
                 title: "Chat".into(),
                 state: SessionState::Idle,
-                parent_session_id: None,
+                parent_session_id: None, started_by: None,
                 preview: None,
                 model: "sonnet".into(),
                 effort: None,

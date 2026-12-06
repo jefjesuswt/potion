@@ -3,6 +3,7 @@ use crate::i18n::tr;
 use crate::protocol::debate::{Debate, DebateOutcomeStatus};
 use crate::protocol::models::{SessionState, SessionSummary};
 use crate::protocol::persona::PersonaSummary;
+use crate::state::app_state::AppState;
 use crate::theme::PotionColors;
 use crate::ui::icons::icon;
 use crate::ui::kit::{icon_button, list_row, pill, row_text, section_label, Density, IconFill, PillSize, Tone};
@@ -168,6 +169,17 @@ pub fn loose_sidebar_session_row(
                 .into_any_element(),
         ),
     ))
+}
+
+/// «Waiting for your answer (n)» / «Waiting for permission (n)» while the session needs you.
+pub fn waiting_status(state: &AppState, s: &SessionSummary) -> Option<String> {
+    let asking = state.questions.pending_for(&s.id);
+    let waiting = state.permissions.iter().filter(|p| p.session_id == s.id).count() + asking;
+    match (asking, waiting) {
+        (1.., _) => Some(format!("{} ({waiting})", tr("Waiting for your answer"))),
+        (0, 1..) => Some(format!("{} ({waiting})", tr("Waiting for permission"))),
+        _ => None,
+    }
 }
 
 pub fn session_subtitle(s: &SessionSummary) -> String {

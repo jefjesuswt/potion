@@ -1,3 +1,4 @@
+pub mod agent_tasks;
 pub mod app_state;
 pub mod artifacts_state;
 pub mod board_helpers;
@@ -23,6 +24,8 @@ pub mod services_state;
 pub mod session_activity;
 pub mod transcript;
 
+#[cfg(test)]
+pub(crate) mod agent_tasks_test;
 #[cfg(test)]
 mod app_state_test;
 #[cfg(test)]

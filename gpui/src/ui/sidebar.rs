@@ -12,10 +12,12 @@ use crate::ui::icons::icon;
 use crate::ui::kit::{icon_button, pill_input, popover_card, row_text, Density, IconFill};
 use crate::ui::mascot::{animated_persona_mascot, MascotState};
 use crate::ui::menu::menu_option;
+use crate::state::agent_tasks::{agent_tasks, is_yours};
 use crate::ui::sidebar_rows::{
     debate_row, group_label, loose_sidebar_session_row, persona_row, session_row, session_subtitle,
-    sidebar_row,
+    sidebar_row, waiting_status,
 };
+use crate::ui::sidebar_tasks::{agent_tasks_list, agent_tasks_row};
 use crate::ui::sidebar_state::{
     ago, filter_debates, is_coordinator, loose_sessions, persona_groups, session_label, SidebarUi,
 };
@@ -29,6 +31,7 @@ use gpui_kit::{
 
 pub trait SidebarHost: EnvSelectorHost {
     fn sidebar_ui(&self) -> &SidebarUi;
+    fn sidebar_ui_mut(&mut self) -> &mut SidebarUi;
     /// Options of the environment selector (the shell adds the board's cards).
     fn env_options(&self, state: &AppState, cx: &gpui_kit::App) -> EnvOptions {
         let _ = cx;
@@ -130,6 +133,15 @@ fn list<V: SidebarHost>(host: &V, state: &AppState, env_opts: &EnvOptions, c: Po
         let text = env_empty_text(&env, env_opts);
         out.push(div().id("env_empty").p(px(16.0)).text_color(c.muted).child(text.clone()).test_support().test_text(text).into_any_element());
     }
+    let tasks = agent_tasks(&sessions, |s| waiting_status(state, s).is_some());
+    let tasks_open = ui.tasks_open && !tasks.is_empty();
+    let tasks_row = agent_tasks_row(&tasks, tasks_open, c, cx);
+    if tasks_open {
+        out.extend(tasks_row);
+        out.push(agent_tasks_list(host, state, &tasks, active_sid.as_deref(), now, c, cx));
+        return out;
+    }
+    let sessions: Vec<_> = sessions.into_iter().filter(is_yours).collect();
 
     let debates = filter_debates(&state.debates, &query);
     if !debates.is_empty() {
@@ -147,21 +159,15 @@ fn list<V: SidebarHost>(host: &V, state: &AppState, env_opts: &EnvOptions, c: Po
         out.push(group_label(format!("{} · {}", tr("Sessions"), loose.len()), c).into_any_element());
         for s in loose {
             let sid = s.id.clone();
-            let asking = state.questions.pending_for(&s.id);
-            let waiting = state.permissions.iter().filter(|p| p.session_id == s.id).count() + asking;
-            let subtitle = if asking > 0 {
-                format!("{} ({waiting})", tr("Waiting for your answer"))
-            } else if waiting > 0 {
-                format!("{} ({waiting})", tr("Waiting for permission"))
-            } else {
-                session_subtitle(s)
-            };
+            let status = waiting_status(state, s);
+            let warn = status.is_some() || s.state == crate::protocol::models::SessionState::Queued;
+            let subtitle = status.unwrap_or_else(|| session_subtitle(s));
             out.push(
                 loose_sidebar_session_row(
                     s,
                     subtitle,
                     active_sid.as_deref() == Some(s.id.as_str()),
-                    waiting > 0 || s.state == crate::protocol::models::SessionState::Queued,
+                    warn,
                     c,
                     cx.listener(move |v, _, _, cx| v.on_navigate(AppRoute::Chat { session_id: Some(sid.clone()), persona_id: None }, cx)),
                 )
@@ -226,15 +232,9 @@ fn list<V: SidebarHost>(host: &V, state: &AppState, env_opts: &EnvOptions, c: Po
         );
         for s in &g.sessions {
             let sid = s.id.clone();
-            let asking = state.questions.pending_for(&s.id);
-            let waiting = state.permissions.iter().filter(|p| p.session_id == s.id).count() + asking;
-            let subtitle = if asking > 0 {
-                format!("{} ({waiting})", tr("Waiting for your answer"))
-            } else if waiting > 0 {
-                format!("{} ({waiting})", tr("Waiting for permission"))
-            } else {
-                session_subtitle(s)
-            };
+            let status = waiting_status(state, s);
+            let warn = status.is_some() || s.state == crate::protocol::models::SessionState::Queued;
+            let subtitle = status.unwrap_or_else(|| session_subtitle(s));
             let mstate = MascotState::from_activity(state.session_activity(s, now));
             out.push(
                 session_row(
@@ -243,7 +243,7 @@ fn list<V: SidebarHost>(host: &V, state: &AppState, env_opts: &EnvOptions, c: Po
                     session_label(&s.title),
                     Some(subtitle),
                     active_sid.as_deref() == Some(s.id.as_str()),
-                    waiting > 0 || s.state == crate::protocol::models::SessionState::Queued,
+                    warn,
                     c,
                     cx.listener(move |v, _, _, cx| v.on_navigate(AppRoute::Chat { session_id: Some(sid.clone()), persona_id: None }, cx)),
                 )
@@ -251,6 +251,7 @@ fn list<V: SidebarHost>(host: &V, state: &AppState, env_opts: &EnvOptions, c: Po
             );
         }
     }
+    out.splice(0..0, tasks_row);
     out
 }
 
