@@ -30,10 +30,13 @@ export class GitChanges {
   }
 
   /**
-   * El commit contra el que se revisa una rama: la merge-base de HEAD con la rama base (la del
-   * worktree principal, `origin/HEAD`, `main` o `master`). Null si no se puede averiguar.
+   * El commit contra el que se revisa una rama: la merge-base de HEAD con origin/main (fetch previo;
+   * el main local puede seguir en la base vieja tras rebasar y arrastraría otras PRs ya fusionadas).
+   * Si no hay remoto, la rama del worktree principal, `origin/HEAD`, `main` o `master`. Null si no hay.
    */
   reviewBase(projectDir: string): string | null {
+    // Traer el remoto: si falla (sin remoto, sin red), se sigue con lo local.
+    this.git(projectDir, ["fetch", "--quiet", "origin"]);
     const current = this.git(projectDir, ["symbolic-ref", "--quiet", "--short", "HEAD"]).out.trim();
     for (const ref of this.baseCandidates(projectDir)) {
       if (!ref || ref === current) continue;
@@ -44,6 +47,16 @@ export class GitChanges {
     return null;
   }
 
+  /** Rutas cambiadas entre un commit y el árbol de trabajo (commits de la rama y cambios sin commit). */
+  filesFrom(projectDir: string, revision: string): string[] {
+    const r = this.git(projectDir, ["diff", "--name-only", revision, "--", "."]);
+    if (!r.ok) return [];
+    return r.out
+      .split("\n")
+      .map((l) => l.trim())
+      .filter(Boolean);
+  }
+
   /** Diff del árbol de trabajo —commits de la rama y cambios sin commit— frente a un commit. */
   diffFrom(projectDir: string, revision: string): string {
     const r = this.git(projectDir, ["diff", revision, "--", "."]);
@@ -52,7 +65,8 @@ export class GitChanges {
 
   private baseCandidates(projectDir: string): string[] {
     const main = this.mainWorktreeBranch(projectDir);
-    return [...new Set([main, "origin/HEAD", "main", "master"].filter((r): r is string => !!r))];
+    // El remoto primero: tras rebasar, el main local sigue en la base vieja.
+    return [...new Set([main ? `origin/${main}` : null, "origin/HEAD", "origin/main", "origin/master", main, "main", "master"].filter((r): r is string => !!r))];
   }
 
   /** La rama del worktree principal (el primero de `git worktree list`). */

@@ -5,10 +5,12 @@ import type { GitChanges } from "../workspace/git-changes.ts";
 
 /** Lo que el material necesita de git: la lista de cambios y el diff de cada archivo. */
 export type ChangesSource = Pick<GitChanges, "changes" | "diff"> & {
-  /** Commit base del trabajo (merge-base con la rama de la que salió). Sin esto, se compara con HEAD. */
+  /** Commit base del trabajo (merge-base con origin/main tras fetch; ver GitChanges.reviewBase). Sin esto, se compara con HEAD. */
   reviewBase?: (projectDir: string) => string | null;
   /** Diff del árbol de trabajo frente a un commit. */
   diffFrom?: (projectDir: string, revision: string) => string;
+  /** Rutas cambiadas entre un commit y el árbol de trabajo. */
+  filesFrom?: (projectDir: string, revision: string) => string[];
 };
 
 // `.diff` y `.patch` son texto: el revisor necesita leerlos, no solo saber que existen.
@@ -48,17 +50,31 @@ function diffOf(projectDir: string, git: ChangesSource): string {
   const keep = (path: string) => !path.startsWith(".potion/") || path === ".potion/harness.json";
   const base = git.reviewBase?.(projectDir) ?? null;
   if (base && git.diffFrom) {
-    // Frente a la merge-base: incluye los commits de la rama y lo que aún no tiene commit.
+    // Frente a la merge-base con origin/main: solo los commits de la rama y lo que aún no tiene commit.
     const parts = [git.diffFrom(projectDir, base)];
     // Un archivo nuevo que git aún no sigue no sale en `git diff <base>`.
     for (const f of changes.files.filter((f) => f.status === "??" && keep(f.path))) parts.push(git.diff(projectDir, f.path));
     const text = parts.filter((p) => p.trim()).join("\n");
-    return text ? clip(text, DIFF_MAX) : "(sin cambios frente a la base)";
+    if (!text) return "(sin cambios frente a la base)";
+    return withFileList(text, () => git.filesFrom?.(projectDir, base) ?? changes.files.map((f) => f.path));
   }
   // Sin base conocida (repo sin rama principal, o fuente de git de un test): frente a HEAD.
   const files = changes.files.filter((f) => keep(f.path));
   if (files.length === 0) return "(sin cambios sin confirmar frente a HEAD)";
-  return clip(files.map((f) => git.diff(projectDir, f.path)).join("\n"), DIFF_MAX);
+  return withFileList(
+    files.map((f) => git.diff(projectDir, f.path)).join("\n"),
+    () => files.map((f) => f.path),
+  );
+}
+
+/**
+ * Si el diff sigue siendo enorme, no truncarlo en silencio: listar los archivos y avisar de que
+ * solo van principio y final, para que el revisor pida el resto en vez de juzgar a ciegas.
+ */
+function withFileList(text: string, names: () => string[]): string {
+  if (text.length <= DIFF_MAX) return text;
+  const list = [...new Set(names())].sort((a, b) => a.localeCompare(b)).map((n) => `- ${n}`).join("\n");
+  return `(aviso: el diff completo tiene ${text.length} caracteres y supera el límite de ${DIFF_MAX}; archivos cambiados:\n${list}\nSe muestran principio y final)\n\n${clip(text, DIFF_MAX)}`;
 }
 
 function evidenceOf(card: Card): string {
