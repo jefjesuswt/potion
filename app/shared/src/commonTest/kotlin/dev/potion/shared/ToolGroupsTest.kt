@@ -93,4 +93,12 @@ class ToolGroupsTest {
         assertEquals("…", readableSummary("{}"))
         assertEquals("…", readableSummary("{mal"))
     }
+
+    @Test fun elResumenTruncadoEnsenaLoQueCupo() {
+        assertEquals("…", readableSummary("{\"pro"))
+        assertEquals(
+            "projectDir: /tmp/p",
+            readableSummary("{\"projectDir\": \"/tmp/p\", \"lim"),
+        )
+    }
 }

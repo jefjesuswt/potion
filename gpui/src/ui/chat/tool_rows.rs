@@ -46,7 +46,7 @@ pub(super) fn render_tool_row<V: ChatFeedHost>(
     let (badge_c, badge_lbl) = if is_error {
         (c.err, "Error")
     } else if body.is_some() {
-        (c.ok, "OK")
+        (c.ok, tr("OK"))
     } else {
         (c.info, tr("running"))
     };
@@ -109,17 +109,19 @@ pub(super) fn render_tool_group<V: ChatFeedHost>(
     let group_key = format!("group:{first_id}");
     let expanded = host.is_tool_expanded(&group_key);
     let running = group.running();
-    let (badge_c, badge_lbl): (gpui_kit::Hsla, SharedString) = if group.has_error() {
+    let (badge_c, badge_lbl): (gpui_kit::Hsla, SharedString) = if running {
+        // En curso manda el peor estado: con una llamada fallida, todo el grupo va en rojo.
+        if group.has_error() { (c.err, tr("running").into()) } else { (c.info, tr("running").into()) }
+    } else if group.has_error() {
         (c.err, "Error".into())
-    } else if running {
-        (c.info, tr("running").into())
     } else {
-        (c.ok, "OK".into())
+        (c.ok, tr("OK").into())
     };
     let toggle_lbl = tr(if expanded { "Collapse" } else { "Show result" });
     let id_toggle = group_key.clone();
+    // El peor estado tiñe todo el grupo (error > en curso > ok): con error, hasta el spinner va en rojo.
     let leading: gpui_kit::AnyElement = if running {
-        spinner_ring(SharedString::from(format!("tool_group_spin_{first_id}")), 14.0, c.info).into_any_element()
+        spinner_ring(SharedString::from(format!("tool_group_spin_{first_id}")), 14.0, badge_c).into_any_element()
     } else {
         div()
             .id(SharedString::from(format!("tool_group_icon_{first_id}")))

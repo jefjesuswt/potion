@@ -183,8 +183,9 @@ private fun ToolGroupRow(group: ToolGroup) {
                 .testTag("tool_group_${first.toolUseId}"),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // El peor estado tiñe todo el grupo (error > en curso > ok): con error, hasta el spinner va en rojo.
                 if (group.running) {
-                    CircularProgressIndicator(Modifier.size(14.dp), color = c.info, strokeWidth = 2.dp)
+                    CircularProgressIndicator(Modifier.size(14.dp), color = if (group.hasError) c.err else c.info, strokeWidth = 2.dp)
                 } else {
                     Icon(
                         toolKindIcon(toolKindOf(group.name)), group.name,
@@ -206,8 +207,8 @@ private fun ToolGroupRow(group: ToolGroup) {
                     },
                     style = MaterialTheme.typography.labelSmall,
                     color = when {
-                        group.running -> c.info
                         group.hasError -> c.err
+                        group.running -> c.info
                         else -> c.muted
                     },
                 )

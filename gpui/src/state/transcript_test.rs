@@ -240,3 +240,15 @@ fn el_resumen_legible_no_muestra_json_crudo() {
     );
     assert_eq!(readable_summary("{}"), "…");
 }
+
+/// El hub trunca los resúmenes largos (`{"pro…`): nunca sale JSON crudo,
+/// y los pares completos se siguen enseñando.
+#[test]
+fn el_resumen_truncado_ensena_lo_que_cupo() {
+    use super::tool_groups::readable_summary;
+    assert_eq!(readable_summary("{\"pro"), "…");
+    assert_eq!(
+        readable_summary("{\"projectDir\": \"/tmp/p\", \"lim"),
+        "projectDir: /tmp/p"
+    );
+}

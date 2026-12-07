@@ -100,27 +100,107 @@ pub fn readable_summary(summary: &str) -> String {
     if !t.starts_with('{') {
         return summary.to_string();
     }
-    let v: serde_json::Value = match serde_json::from_str(t) {
-        Ok(v) => v,
-        Err(_) => return "…".to_string(),
-    };
-    let obj = match v.as_object() {
-        Some(o) if !o.is_empty() => o,
-        _ => return "…".to_string(),
-    };
-    let mut pairs = Vec::new();
-    for (k, v) in obj.iter().take(2) {
-        let val = match v {
-            serde_json::Value::String(s) => s.clone(),
-            serde_json::Value::Null => continue,
-            other => cut(&other.to_string(), 24),
-        };
-        pairs.push(format!("{k}: {val}"));
-    }
-    if pairs.is_empty() {
+    // JSON completo: pares `clave: valor` con serde. Truncado por el hub (p. ej. `{"pro…`):
+    // escaneo manual de los pares completos, igual que `readableSummary` en Kotlin.
+    if let Ok(v) = serde_json::from_str::<serde_json::Value>(t) {
+        if let Some(obj) = v.as_object() {
+            if !obj.is_empty() {
+                let mut pairs = Vec::new();
+                for (k, v) in obj.iter().take(2) {
+                    let val = match v {
+                        serde_json::Value::String(s) => s.clone(),
+                        serde_json::Value::Null => continue,
+                        other => cut(&other.to_string(), 24),
+                    };
+                    pairs.push(format!("{k}: {val}"));
+                }
+                if !pairs.is_empty() {
+                    return cut(&pairs.join(", "), MAX_LEN);
+                }
+            }
+        }
         return "…".to_string();
     }
-    cut(&pairs.join(", "), MAX_LEN)
+    cut(&scan_pairs(t).join(", "), MAX_LEN).if_empty_ellipsis()
+}
+
+/// Escanea pares `"clave": valor` completos en un JSON truncado (`{"a": 1, "b…` → `["a: 1"]`).
+/// Espejo del escaneo manual de `readableSummary` en `ToolGroups.kt`.
+fn scan_pairs(t: &str) -> Vec<String> {
+    let b: Vec<char> = t.chars().collect();
+    let mut i = 1;
+    let mut pairs = Vec::new();
+    let skip_ws = |i: &mut usize| {
+        while *i < b.len() && b[*i].is_whitespace() {
+            *i += 1;
+        }
+    };
+    // String entre comillas desde `i` (que apunta a `"`); None si se acaba antes de cerrar.
+    let quoted = |i: &mut usize| -> Option<String> {
+        if *i >= b.len() || b[*i] != '"' {
+            return None;
+        }
+        let mut out = String::new();
+        *i += 1;
+        while *i < b.len() {
+            let ch = b[*i];
+            *i += 1;
+            if ch == '\\' && *i < b.len() {
+                out.push(b[*i]);
+                *i += 1;
+                continue;
+            }
+            if ch == '"' {
+                return Some(out);
+            }
+            out.push(ch);
+        }
+        None
+    };
+    while pairs.len() < 2 {
+        skip_ws(&mut i);
+        let key = match quoted(&mut i) {
+            Some(k) => k,
+            None => break,
+        };
+        skip_ws(&mut i);
+        if i >= b.len() || b[i] != ':' {
+            break;
+        }
+        i += 1;
+        skip_ws(&mut i);
+        let value = match quoted(&mut i) {
+            Some(v) => v,
+            None => {
+                let start = i;
+                while i < b.len() && b[i] != ',' && b[i] != '}' {
+                    i += 1;
+                }
+                b[start..i].iter().collect::<String>().trim().to_string()
+            }
+        };
+        if value.is_empty() {
+            break;
+        }
+        pairs.push(format!("{key}: {value}"));
+        skip_ws(&mut i);
+        if i < b.len() && b[i] == ',' {
+            i += 1;
+        } else {
+            break;
+        }
+    }
+    pairs
+}
+
+trait IfEmptyEllipsis {
+    fn if_empty_ellipsis(self) -> String;
+}
+
+impl IfEmptyEllipsis for String {
+    fn if_empty_ellipsis(self) -> String {
+        if self.is_empty() { "…".to_string() } else { self }
+    }
 }
 
 /// Junta las `Tool` seguidas con la misma `group_key` en un `GroupedItem::Group`.
