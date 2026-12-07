@@ -28,6 +28,8 @@ export type BoardServiceDeps = {
   bus: HubBus;
   /** Gates del harness para "→ review" (0024). Sin esto, no se exigen. */
   gates?: { check(card: Card, actor?: Actor, to?: CardStatus): RuleResult };
+  /** Huella del trabajo de la tarjeta (la de los gates, 0024): se guarda con cada veredicto. */
+  fingerprint?: (card: Card) => string | undefined;
   newId?: () => string;
   now?: () => number;
 };
@@ -211,7 +213,7 @@ export class BoardService {
     const known = new Set(card.evidence.map((e) => e.id));
     const unknown = input.evidenceIds.filter((id) => !known.has(id));
     if (unknown.length) throw new BoardError("not_found", `Unknown evidence on the card: ${unknown.join(", ")}.`);
-    const verdict: Verdict = { id: this.newId(), ...input, ownerSessionId: card.ownerSessionId, by, createdAt: this.now() };
+    const verdict: Verdict = { id: this.newId(), ...input, ownerSessionId: card.ownerSessionId, fingerprint: this.d.fingerprint?.(card), by, createdAt: this.now() };
     const withVerdict = { ...card, verdicts: [...card.verdicts, verdict] };
     let next = statusAfterVerdict(withVerdict);
     const gates = this.d.gates;

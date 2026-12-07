@@ -195,7 +195,7 @@ describe("FAIL del revisor despierta al worker", () => {
     expect(told[0]).toContain(ev.path);
 
     const card = s.board.get(s.card.id);
-    expect(rejectionPrompt(card, card.verdicts.at(-1)!)).toContain("back in progress");
+    expect(rejectionPrompt(card, card.verdicts.at(-1)!)).toContain("FAIL de revisión");
   });
 });
 

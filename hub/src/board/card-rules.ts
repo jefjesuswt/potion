@@ -104,6 +104,27 @@ export function gateWaived(g: RuleResult, to: CardStatus, actor: Actor): boolean
   return !g.ok && g.code === "needs_human" && (to === "review" || actor.kind === "human");
 }
 
+/** Quién firma un veredicto o actúa: la persona de la sesión, o el humano. */
+export function reviewerName(by: Actor): string {
+  return by.kind === "session" ? by.personaId : "human";
+}
+
+/**
+ * Un FAIL sin atender bloquea la vuelta a review mientras la huella del trabajo (la de los
+ * gates, 0024) no cambie desde ese FAIL: el worker no puede tomar el FAIL por un aviso viejo
+ * de gates y volver a pedir review sin tocar nada. Solo bloquea cuando se puede probar que no
+ * hubo cambios (ambas huellas definidas e iguales); si no se sabe, decide la regla de gates.
+ */
+export function unaddressedFail(card: Card, fingerprint: string | undefined): RuleResult {
+  const lastFail = [...card.verdicts].reverse().find((v) => v.verdict === "FAIL");
+  if (!lastFail) return OK;
+  const failFp = lastFail.fingerprint ?? card.gateRun?.fingerprint;
+  if (fingerprint !== undefined && failFp !== undefined && failFp === fingerprint) {
+    return fail("needs_gates", `Hay un FAIL de ${reviewerName(lastFail.by)} sin atender (${lastFail.id}): cambia algo antes de volver a review.`);
+  }
+  return OK;
+}
+
 /** A qué columna lleva un veredicto, si corresponde moverla. */
 export function statusAfterVerdict(card: Card): CardStatus | null {
   const last = card.verdicts.at(-1);
