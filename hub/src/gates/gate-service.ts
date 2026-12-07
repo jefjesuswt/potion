@@ -5,6 +5,7 @@ import { canMove, gatesPassed, type RuleResult } from "../board/card-rules.ts";
 import { GateEvidenceLog } from "./gate-evidence-log.ts";
 import { runGates, type Spawn } from "./gate-runner.ts";
 import type { Harness } from "./harness.ts";
+import { ensureDepsLinked } from "../workspace/js-deps.ts";
 
 export type GateServiceDeps = {
   board: Pick<BoardService, "get" | "list" | "move" | "setGateRun" | "comment" | "attachEvidence" | "removeEvidence">;
@@ -122,7 +123,8 @@ export class GateService {
 
   private async run(card: Card, dir: string, harness: Harness, kind: { stage: GateStage; only?: string }, actor: Actor, startedAt: number): Promise<void> {
     const { stage, only } = kind;
-    const fingerprint = this.d.fingerprint(dir); // el estado que se va a probar
+    ensureDepsLinked(card.projectDir, dir); // worktree viejo sin enlazar ni excluir: lo deja listo
+    const fingerprint = this.d.fingerprint(dir); // el estado que se va a probar (tras enlazar)
     const live = (steps: GateStep[]) => this.d.board.setGateRun(card.id, { status: "running", stage, only, steps, startedAt });
     const result = await runGates(harness, dir, this.d.spawn, live, this.now, cardEnv(card));
     const status = result.passed ? "passed" : "failed";

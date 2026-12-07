@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { join, relative, resolve } from "node:path";
+import { dirname, join, relative, resolve } from "node:path";
 import type { GateStep } from "../protocol/index.ts";
 import { spawnAndWait } from "../shared/run-command.ts";
 import type { Gate, Harness } from "./harness.ts";
@@ -45,11 +45,35 @@ export function commandOf(gate: Gate, which: (bin: string) => string | null = Bu
 /**
  * Si el gate corre donde hay un `package.json` sin su `node_modules` (worktree nuevo sin
  * enlazar), no lanza el comando: fallaría con un error críptico (p. ej. TS2688). Una línea clara.
+ * No salta cuando el propio gate prepara sus deps (`bun install && …`) ni en workspaces con
+ * `node_modules` elevado a un ancestro: en esos casos el comando sí puede funcionar.
  */
-export function missingDepsMessage(projectDir: string, cwd: string): string | null {
+export function missingDepsMessage(projectDir: string, cwd: string, run: string | string[]): string | null {
   if (!existsSync(join(cwd, "package.json")) || existsSync(join(cwd, "node_modules"))) return null;
+  if (installsDeps(run) || hoistedNodeModules(projectDir, cwd)) return null;
   const where = relative(projectDir, cwd) || ".";
   return `Missing dependencies in ${where}/node_modules: run 'bun install --frozen-lockfile' in ${where}.`;
+}
+
+/** El comando trae su propio `bun/npm/pnpm install` (o `yarn`): las deps ya van en camino. */
+function installsDeps(run: string | string[]): boolean {
+  const cmd = Array.isArray(run) ? run.join(" ") : run;
+  return cmd
+    .split(/&&|\|\||[|&;]/)
+    .some((part) => /^\s*(bun|npm|pnpm)\s+(install|ci)\b/.test(part) || /^\s*yarn(\s+install)?(\s|$)/.test(part));
+}
+
+/** Un ancestro hasta `projectDir` trae `node_modules`: el paquete resuelve por hoisting. */
+function hoistedNodeModules(projectDir: string, cwd: string): boolean {
+  const top = resolve(projectDir);
+  let dir = dirname(resolve(cwd));
+  for (;;) {
+    if (existsSync(join(dir, "node_modules"))) return true;
+    if (dir === top || relative(top, dir).startsWith("..")) return false;
+    const parent = dirname(dir);
+    if (parent === dir) return false;
+    dir = parent;
+  }
 }
 
 /**
@@ -72,7 +96,7 @@ export async function runGates(
     const started = now();
     const cwd = resolve(projectDir, gate.cwd ?? ".");
     const command = Array.isArray(gate.run) ? gate.run.join(" ") : gate.run;
-    const missing = missingDepsMessage(projectDir, cwd);
+    const missing = missingDepsMessage(projectDir, cwd, gate.run);
     if (missing) {
       const durationMs = now() - started;
       logs.push({ name: gate.name, command, exitCode: 127, durationMs, output: missing });
