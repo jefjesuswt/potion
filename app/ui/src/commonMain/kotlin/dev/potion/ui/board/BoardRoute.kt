@@ -64,6 +64,7 @@ fun BoardRoute(
 ) {
     val actions = LocalActions.current
     val cards by deps.board.cards.collectAsState()
+    val archivedCards by deps.board.archived.collectAsState()
     val sessions by deps.sessions.sessions.collectAsState()
     val pendingPermissions by (deps.permissions?.pending ?: remember { MutableStateFlow(emptyList()) }).collectAsState()
     val questionSets by (deps.questions?.sets ?: remember { MutableStateFlow(emptyList()) }).collectAsState()
@@ -76,7 +77,7 @@ fun BoardRoute(
     var rejection by remember { mutableStateOf<MoveRejection?>(null) }
     var creating by remember { mutableStateOf(false) }
     var blocking by remember { mutableStateOf<Card?>(null) }
-    val open = cards.firstOrNull { it.id == openId }
+    val open = cards.firstOrNull { it.id == openId } ?: archivedCards.firstOrNull { it.id == openId }
 
     fun move(card: Card, to: CardStatus, reason: String? = null) {
         if (to == CardStatus.Blocked && reason == null) {
@@ -127,6 +128,24 @@ fun BoardRoute(
                     actions.notify("${p.name} is reviewing «${card.title}». The verdict lands on the card.")
                 }
             },
+            onArchive = {
+                actions.run {
+                    try {
+                        deps.board.archive(card.id)
+                    } catch (e: HubError) {
+                        rejection = MoveRejection(card.title, card.status, e.code, e.message)
+                    }
+                }
+            },
+            onUnarchive = {
+                actions.run {
+                    try {
+                        deps.board.unarchive(card.id)
+                    } catch (e: HubError) {
+                        rejection = MoveRejection(card.title, card.status, e.code, e.message)
+                    }
+                }
+            },
             onRerunGate = { g -> actions.run { deps.board.rerunGate(card.id, g) } },
             onMakeRule = { text -> actions.createCard(deps.board, ruleCard(card, text)) },
             onSteer = { text, onSent, onError ->
@@ -174,7 +193,7 @@ fun BoardRoute(
                         cards, personas, query, { query = it },
                         rejection, { rejection = null },
                         openId, { openId = it.id; rejection = null }, { creating = true }, ::move, onBack, wide,
-                        Modifier.fillMaxSize(), live, environments,
+                        Modifier.fillMaxSize(), live, environments, archivedCards,
                     )
                     Box(
                         Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.25f))
@@ -190,7 +209,7 @@ fun BoardRoute(
                         cards, personas, query, { query = it },
                         rejection, { rejection = null },
                         openId, { openId = it.id; rejection = null }, { creating = true }, ::move, onBack, wide,
-                        Modifier.weight(1f), live, environments,
+                        Modifier.weight(1f), live, environments, archivedCards,
                     )
                     if (open != null) ResizablePane(detailWidth, HandleSide.Start, max = 720.dp) { detail(open, Modifier) }
                 }

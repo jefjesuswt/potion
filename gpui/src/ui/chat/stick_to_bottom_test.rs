@@ -207,13 +207,46 @@ fn auto_scrolls_at_bottom_and_shows_jump_to_latest_when_scrolled_up(cx: &mut Tes
         assert!(win.try_find("jump_to_latest").is_none());
     }).unwrap();
 
-    // User scrolls up -> Jump to latest appears, and a new message does NOT snap back down.
+    // User scrolls up -> round Jump to latest appears with its accessible text
+    // (no spinner while idle), and a new message does NOT snap back down.
     cx.update_window(w, |_, win, cx| {
         view.read(cx).chat_scroll.handle.set_offset(point(px(0.0), px(-40.0)));
         view.update(cx, |_, cx| cx.notify());
         win.render_frame(cx);
         assert_eq!(win.find("jump_to_latest").label(), Some("Jump to latest"));
+        assert!(win.try_find("jump_to_latest_spinner").is_none(), "no spinner while the agent is idle");
     }).unwrap();
+
+    // While the agent works (any busy state: Running, WaitingPermission, Starting)
+    // the round button keeps a spinner on top, and clicking it still jumps
+    // to the bottom through the overlay.
+    for state in [SessionState::Running, SessionState::WaitingPermission, SessionState::Starting] {
+        view.update(cx, |v, cx| {
+            v.session.state = state;
+            cx.notify();
+        });
+        cx.update_window(w, |_, win, cx| {
+            win.render_frame(cx);
+            assert_eq!(win.find("jump_to_latest").label(), Some("Jump to latest"));
+            assert!(win.try_find("jump_to_latest_spinner").is_some(), "spinner shows while the agent works ({state:?})");
+            win.click("jump_to_latest", cx);
+            win.render_frame(cx);
+            let (off, max) = view.read(cx).chat_scroll.handle.pipe_offsets();
+            assert!(is_at_bottom(off, max), "click jumps to bottom through the spinner overlay ({state:?})");
+            assert!(win.try_find("jump_to_latest").is_none());
+        }).unwrap();
+        // Back up for the next busy state.
+        cx.update_window(w, |_, win, cx| {
+            view.read(cx).chat_scroll.handle.set_offset(point(px(0.0), px(-40.0)));
+            view.update(cx, |_, cx| cx.notify());
+            win.render_frame(cx);
+            assert!(win.try_find("jump_to_latest").is_some());
+        }).unwrap();
+    }
+    view.update(cx, |v, cx| {
+        v.session.state = SessionState::Idle;
+        cx.notify();
+    });
 
     view.update(cx, |v, cx| {
         v.transcript.items.push(msg(27));

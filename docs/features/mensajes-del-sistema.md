@@ -7,7 +7,7 @@ En el chat del coordinador (y en el de un worker) salían como burbujas tuyas lo
 
 ## Archivos
 - Protocolo: `user_message.from` (`MessageFrom` en `hub/src/protocol/turn-origin.ts`): `{kind:"agent", sessionId, personaId}` o `{kind:"potion", topic}`. Sin `from`, el mensaje es tuyo.
-- Hub: `SessionService.notify(sessionId, text, topic)` para los avisos; `send` con una sesión como actor marca `agent`; el primer mensaje de una sesión lanzada por Potion lleva el `topic` de su `startedBy` (`session-user-message.ts`). Tests: `hub/test/coordinator.test.ts`, `hub/test/session-starter.test.ts`.
+- Hub: `SessionService.notify(sessionId, text, topic)` para los avisos; `send` con una sesión como actor marca `agent`; el primer mensaje de una sesión lanzada por Potion lleva el `topic` de su `startedBy` (`session-user-message.ts`). Tests: `hub/test/coordinator.test.ts`, `hub/test/coordinator-notifier.test.ts`, `hub/test/session-starter.test.ts`.
 - Fixture: `protocol/examples/system-messages.json`.
 - Android: transcripción del chat (`app/ui/.../chat/`).
 - GPUI: transcripción del chat (`gpui/src/ui/chat/`).
@@ -58,6 +58,6 @@ En el chat del coordinador (y en el de un worker) salían como burbujas tuyas lo
 | PASS · FAIL · BLOCKED | PASS · FAIL · BLOCKED |
 
 ## Fuera de alcance
-- Que el revisor hable directamente con el worker y menos avisos al coordinador (siguiente feature).
+- Que el revisor hable directamente con el worker: el único canal sigue siendo el veredicto de la tarjeta (verdict-feedback).
 - Agrupar llamadas a herramientas y tarjetas de las herramientas de Potion en el chat.
 - Filtrar u ocultar los avisos.

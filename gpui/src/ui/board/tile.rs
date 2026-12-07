@@ -183,6 +183,7 @@ pub fn render_card_tile<V: CardTileHost>(
         tile.border_1()
             .border_color(if selected { c.focus } else { c.surface2 })
             .hover(move |s| s.border_color(c.border))
+            .test_support()
             .into_any_element()
     }
 }

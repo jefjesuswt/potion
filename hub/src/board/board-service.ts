@@ -50,7 +50,42 @@ export class BoardService {
   }
 
   list(projectDir?: string): Card[] {
-    return this.d.cards.list(projectDir);
+    return this.d.cards.list(projectDir).filter((c) => c.archivedAt == null);
+  }
+
+  /** Solo las archivadas (vista «Archived»): el tablero no las lista. */
+  archived(projectDir?: string): Card[] {
+    return this.d.cards.list(projectDir).filter((c) => c.archivedAt != null);
+  }
+
+  /** Archiva una tarjeta en done (a mano): sale del tablero. */
+  archive(cardId: string): Card {
+    const card = this.require(cardId);
+    if (card.archivedAt != null) return card;
+    if (card.status !== "done") throw new BoardError("not_done", `Only done cards can be archived (card is ${card.status}).`);
+    return this.commit({ ...card, archivedAt: this.now() });
+  }
+
+  /** Desarchiva: vuelve a done. */
+  unarchive(cardId: string): Card {
+    const card = this.require(cardId);
+    if (card.archivedAt == null) return card;
+    const next = { ...card };
+    delete next.archivedAt;
+    return this.commit(withStatus(next, "done"));
+  }
+
+  /**
+   * Barrido automático: archiva las tarjetas en done sin archivar cuya `updatedAt` tenga más de
+   * `afterDays` días. Solo done: review/verified/in_progress nunca se archivan solas.
+   * Devuelve las archivadas.
+   */
+  sweepArchivable(afterDays: number, now = this.now()): Card[] {
+    const cutoff = now - afterDays * 86_400_000;
+    return this.d.cards
+      .list()
+      .filter((c) => c.archivedAt == null && c.status === "done" && c.updatedAt <= cutoff)
+      .map((c) => this.commit({ ...c, archivedAt: now }));
   }
 
   create(input: { projectDir: string; title: string; body: string; feature?: string }): Card {
@@ -80,6 +115,7 @@ export class BoardService {
 
   move(cardId: string, to: CardStatus, actor: Actor, reason?: string): Card {
     const card = this.require(cardId);
+    if (card.archivedAt != null) throw new BoardError("archived", "The card is archived. Unarchive it first.");
     const gates = this.d.gates;
     const rule = canMove(card, to, actor, reason, gates && (() => gates.check(card, actor, to)));
     if (!rule.ok) throw new BoardError(rule.code, rule.reason);
@@ -175,7 +211,7 @@ export class BoardService {
     const known = new Set(card.evidence.map((e) => e.id));
     const unknown = input.evidenceIds.filter((id) => !known.has(id));
     if (unknown.length) throw new BoardError("not_found", `Unknown evidence on the card: ${unknown.join(", ")}.`);
-    const verdict: Verdict = { id: this.newId(), ...input, by, createdAt: this.now() };
+    const verdict: Verdict = { id: this.newId(), ...input, ownerSessionId: card.ownerSessionId, by, createdAt: this.now() };
     const withVerdict = { ...card, verdicts: [...card.verdicts, verdict] };
     let next = statusAfterVerdict(withVerdict);
     const gates = this.d.gates;
@@ -206,9 +242,14 @@ export class BoardService {
   }
 
   private commit(card: Card): Card {
+    const prevStatus = this.d.cards.get(card.id)?.status ?? null;
     const saved = { ...card, updatedAt: this.now() };
     this.d.cards.save(saved);
     this.d.bus.emit("board.changed", saved);
+    // El anterior lo conoce el servicio, no quien escucha: así un reinicio no pierde transiciones.
+    if (prevStatus !== null && prevStatus !== saved.status) {
+      this.d.bus.emit("card.status_changed", { card: saved, prevStatus });
+    }
     return saved;
   }
 }

@@ -56,6 +56,15 @@ fn visible_texts(window: &mut gpui_kit::Window, cx: &mut gpui_kit::App) -> Vec<S
         .collect()
 }
 
+/// Todo el texto pintado, visible o no (la sección puede quedar bajo el pliegue).
+fn all_texts(window: &mut gpui_kit::Window, cx: &mut gpui_kit::App) -> Vec<String> {
+    window.render_frame(cx);
+    gpui_kit::base::test_support::texts(window)
+        .into_iter()
+        .map(|t| t.text().to_string())
+        .collect()
+}
+
 #[gpui_kit::test]
 fn settings_modal_opens_over_current_route_and_closes_via_button_esc_and_backdrop(
     cx: &mut TestAppContext,
@@ -276,4 +285,26 @@ fn sidebar_plus_and_nav_menus_dismiss_on_outside_click_escape_and_trigger(
     })
     .unwrap();
     view.read_with(cx, |v, _| assert!(!v.sidebar.nav.open));
+}
+
+#[gpui_kit::test]
+fn settings_notifications_shows_desktop_placeholder(cx: &mut TestAppContext) {
+    let (window, view) = open_shell(cx);
+    cx.update_window(window, |_, win, cx| {
+        view.update(cx, |v, cx| {
+            SidebarHost::on_open_settings_at(v, SettingsSection::Notifications, win, cx);
+        });
+        win.render_frame(cx);
+        // El texto exacto del estado: si se quita el detalle, esto falla.
+        let texts = all_texts(win, cx);
+        assert!(
+            texts.iter().any(|t| t == "Desktop notifications are not available yet."),
+            "sin detalle: {texts:?}"
+        );
+        assert!(
+            !texts.iter().any(|t| t.contains("ntfy")),
+            "sigue el falso push: {texts:?}",
+        );
+    })
+    .unwrap();
 }

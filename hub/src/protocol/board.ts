@@ -31,6 +31,8 @@ export const Verdict = z.object({
   /** Ids de evidencia de la tarjeta en los que se apoya el veredicto. */
   evidenceIds: z.array(z.string()),
   by: Actor,
+  /** Quién llevaba la tarjeta cuando se dio: la racha de FAILs se cuenta por owner (97b2ddb4). */
+  ownerSessionId: z.string().optional(),
   createdAt: z.number(),
 });
 export type Verdict = z.infer<typeof Verdict>;
@@ -123,6 +125,11 @@ export const Card = z.object({
   /** Las últimas pasadas terminadas (hasta 10, la más reciente al final), para ver qué cambió entre una y otra. */
   gateHistory: z.array(GateRun).optional(),
   arena: Arena.optional(),
+  /**
+   * Instante en que se archivó (ms). Ausente = en el tablero. Solo se archivan tarjetas en done;
+   * desarchivar la devuelve a done. El tablero (`board.get`) no lista archivadas.
+   */
+  archivedAt: z.number().int().nonnegative().optional(),
   createdAt: z.number(),
   updatedAt: z.number(),
 });

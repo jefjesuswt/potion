@@ -107,6 +107,10 @@ export type HubOptions = {
   nodeTimings?: NodeLinkTimings;
   /** Plazos ajustables del canal `/node` y reenvío en el principal (tests). */
   nodes?: NodeChannelTimings;
+  /** Días en done antes del barrido automático de archivo (por defecto 7). */
+  archiveAfterDays?: number;
+  /** Lo mismo, anidado como en `config.yaml` (`board.archiveAfterDays`, vía `...config` en main.ts). */
+  board?: { archiveAfterDays?: number };
   /** Cierre limpio invocado por `hub.shutdown` (en producción, el mismo camino que SIGTERM). */
   onShutdown?: () => void | Promise<void>;
   /** `hub.restart` (0050): cierra y sale con 75 para que systemd lo levante. Sin esto, solo se cierra. */

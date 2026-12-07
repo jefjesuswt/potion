@@ -31,6 +31,12 @@ const SearchConfigFile = z.object({
 });
 export type SearchConfig = { searxngUrl: string; autostart: boolean };
 
+/** Archivo de tarjetas: días en done antes del barrido automático (por defecto 7). */
+const BoardConfigFile = z.object({
+  archiveAfterDays: z.number().min(1).default(7),
+});
+export type BoardConfig = z.infer<typeof BoardConfigFile>;
+
 /** Límites de concurrencia por defecto para cada runtime si no se especifican en config.yaml. */
 export const DEFAULT_RUNTIME_LIMITS: Readonly<Record<string, number>> = {
   claude: 2,
@@ -53,6 +59,7 @@ const ConfigFile = z.object({
   agyExecutable: z.string().optional(),
   push: PushConfig.optional(),
   search: SearchConfigFile.default({ autostart: true }),
+  board: BoardConfigFile.default({ archiveAfterDays: 7 }),
 });
 
 /** Combina `maxConcurrentSessions`, los valores por defecto por runtime y los overrides de `runtimeLimits`. */
@@ -64,8 +71,9 @@ export function resolveRuntimeLimits(maxConcurrentSessions: number, overrides: R
   };
 }
 
-export type HubConfig = Omit<z.infer<typeof ConfigFile>, "search"> & {
+export type HubConfig = Omit<z.infer<typeof ConfigFile>, "search" | "board"> & {
   search: SearchConfig;
+  board: BoardConfig;
   home: string;
   personasDir: string;
   dbPath: string;

@@ -23,6 +23,7 @@ use self::detail::{render_card_detail, CardDetailHost};
 use self::evidence_viewer::render_evidence_viewer;
 use self::header::render_board_header;
 use self::tile::{render_card_tile, status_style, CardTileHost, DraggedCard};
+use crate::i18n::tr;
 use crate::protocol::board::CardStatus;
 use crate::protocol::models::{PermissionRequest, SessionSummary};
 use crate::protocol::persona::PersonaSummary;
@@ -105,6 +106,10 @@ pub fn render_board_area<V: BoardHost>(
                     && env.keeps(Some(card_env(card)))
             })
             .collect();
+        // Con filtro, las columnas vacías solo estorban (como en Compose): no se pintan.
+        if board.filter != BoardFilter::All && cards.is_empty() {
+            continue;
+        }
         let selected_id = board.selected_card_id.as_deref();
         let mut card_elems = Vec::with_capacity(cards.len());
         for card in &cards {
@@ -198,6 +203,64 @@ pub fn render_board_area<V: BoardHost>(
                 )
                 .test_support()
         });
+
+    // Vista «Archived»: las archivadas no salen en columnas (archivo-de-tarjetas.md, estados 4-5).
+    if board.filter == BoardFilter::Archived {
+        let mut archived: Vec<&crate::protocol::board::Card> = board.archived.iter().collect();
+        archived.sort_by_key(|c| std::cmp::Reverse(c.updated_at));
+        let list = div()
+            .id("archived_list")
+            .flex_1()
+            .min_h_0()
+            .overflow_y_scroll()
+            .p(px(12.0))
+            .flex()
+            .flex_col()
+            .gap(px(8.0))
+            .test_support()
+            .children(archived.is_empty().then(|| {
+                div()
+                    .id("archived_empty")
+                    .p(px(32.0))
+                    .text_color(c.muted)
+                    .child(tr("No archived cards"))
+                    .test_support()
+            }))
+            .children(archived.iter().map(|card| {
+                let id = card.id.clone();
+                let row_id = format!("archived_card_{}", card.id);
+                div()
+                    .id(row_id)
+                    .flex()
+                    .items_center()
+                    .gap(px(8.0))
+                    .px(px(12.0))
+                    .py(px(8.0))
+                    .cursor_pointer()
+                    .on_click(cx.listener(move |v, _, _, cx| v.on_select_card(id.clone(), cx)))
+                    .child(div().flex_1().text_color(c.fg).child(card.title.clone()))
+                    .child(div().text_color(c.muted).child(status_style(card.status).0))
+                    .test_support()
+            }));
+        let archived_detail = board.selected_card().map(|card| render_card_detail(host, card, board, personas, detail_w, dark, cx));
+        return div()
+            .relative()
+            .size_full()
+            .flex()
+            .flex_row()
+            .child(
+                div()
+                    .flex_1()
+                    .h_full()
+                    .min_w_0()
+                    .flex()
+                    .flex_col()
+                    .child(render_board_header(host, board, sessions, c, cx))
+                    .child(list),
+            )
+            .children(archived_detail)
+            .into_any_element();
+    }
 
     div()
         .relative()

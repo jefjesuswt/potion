@@ -119,8 +119,11 @@ export const workspaceHandlers = (folders: FolderBrowser, github: GithubRepos, f
 /** Handlers del kanban. */
 export const boardHandlers = (board: BoardService, links: EvidenceLinks, review: CardReview, gates: GateService, arena: ArenaService): HandlerMap => ({
   "board.get": ({ projectDir }) => board.list(projectDir),
+  "board.archived": ({ projectDir }) => board.archived(projectDir),
   "card.create": (p) => board.create(p),
   "card.update": ({ cardId, ...patch }) => board.update(cardId, patch),
+  "card.archive": ({ cardId }) => board.archive(cardId),
+  "card.unarchive": ({ cardId }) => board.unarchive(cardId),
   // → review pasa por los gates del harness (0024): puede quedarse en curso con los gates corriendo.
   "card.move": ({ cardId, to, reason }, { actor }) => (to === "review" ? gates.requestReview(cardId, actor).card : board.move(cardId, to, actor, reason)),
   "card.rerunGate": ({ cardId, gate }) => gates.rerunGate(cardId, gate).card,

@@ -115,6 +115,8 @@ export const ClientMessages = {
   /** Clona un repo (`dueño/nombre`) dentro de `parentDir`; si ya estaba clonado, lo reutiliza. */
   "github.clone": z.object({ repo: z.string(), parentDir: z.string() }),
   "board.get": z.object({ projectDir: z.string().optional() }),
+  /** Solo las archivadas (el tablero no las lista): vista «Archived». */
+  "board.archived": z.object({ projectDir: z.string().optional() }),
   "card.create": z.object({
     projectDir: z.string(),
     title: z.string().min(1),
@@ -128,6 +130,10 @@ export const ClientMessages = {
     feature: z.string().optional(),
   }),
   "card.move": z.object({ cardId: z.string(), to: CardStatus, reason: z.string().optional() }),
+  /** Archiva una tarjeta en done (a mano): sale del tablero. */
+  "card.archive": z.object({ cardId: z.string() }),
+  /** Desarchiva: vuelve a done. */
+  "card.unarchive": z.object({ cardId: z.string() }),
   "card.assign": z.object({ cardId: z.string(), ownerSessionId: z.string().optional(), assignees: z.array(z.string()).optional() }),
   "card.comment": z.object({ cardId: z.string(), text: z.string().min(1) }),
   "evidence.attach": z.object({ cardId: z.string(), path: z.string(), kind: EvidenceKind }),

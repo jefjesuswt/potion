@@ -5,6 +5,7 @@ import dev.potion.ui.components.Banner
 import dev.potion.ui.components.EmptyState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -42,6 +44,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.testTag
 import dev.potion.shared.protocol.Card
 import dev.potion.shared.protocol.CardStatus
 import dev.potion.shared.protocol.PersonaSummary
@@ -85,19 +88,29 @@ fun BoardScreen(
     live: BoardLive = BoardLive.None,
     /** Selector de environment; null = sin selector y todas las tarjetas. */
     environments: EnvironmentSelection? = null,
+    /** Solo las archivadas (vista «Archived»): el tablero no las lista. */
+    archived: List<Card> = emptyList(),
 ) {
     val shown = environments?.let { cards.cardsInEnvironment(it.selected) } ?: cards
     val drag = rememberCardDrag()
     var status by remember { mutableStateOf<CardStatus?>(null) }
     Column(modifier.fillMaxSize().background(Potion.colors.bg)) {
-        BoardHeader(environments, query, onQuery, onNewCard, onBack, filters = wide)
+        BoardHeader(environments, query, onQuery, onNewCard, onBack, filters = true)
         rejection?.let { RejectionBanner(it, onDismissRejection) }
+        if (query.filter == BoardFilter.Archived) {
+            ArchivedList(archived, onOpenCard, Modifier.weight(1f))
+            return@Column
+        }
         if (cards.isEmpty()) {
             EmptyState(text = "No cards yet. The coordinator adds them as it splits the work, or create one with New card.")
             return@Column
         }
         if (!wide) {
-            BoardList(boardColumns(shown, query.filter), status, { status = it }, personas, onOpenCard, Modifier.weight(1f), live)
+            if (query.filter == BoardFilter.Archived) {
+                ArchivedList(archived, onOpenCard, Modifier.weight(1f))
+            } else {
+                BoardList(boardColumns(shown, query.filter), status, { status = it }, personas, onOpenCard, Modifier.weight(1f), live)
+            }
             return@Column
         }
         var boardOrigin by remember { mutableStateOf(Offset.Zero) }
@@ -155,9 +168,29 @@ private fun BoardHeader(environments: EnvironmentSelection?, query: BoardQuery, 
     }
 }
 
+/** Vista «Archived»: las archivadas no salen en columnas (archivo-de-tarjetas.md, estados 4-5). */
 @Composable
-private fun RejectionBanner(r: MoveRejection, onDismiss: () -> Unit) {
-    Banner(
+private fun ArchivedList(archived: List<Card>, onOpenCard: (Card) -> Unit, modifier: Modifier = Modifier) {
+    if (archived.isEmpty()) {
+        EmptyState(text = "No archived cards", modifier = modifier.testTag("archived_empty"))
+        return
+    }
+    Column(modifier.verticalScroll(rememberScrollState()).padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        archived.sortedByDescending { it.updatedAt }.forEach { card ->
+            Row(
+                Modifier.fillMaxWidth().testTag("archived_card_${card.id}")
+                    .clickable { onOpenCard(card) }.padding(horizontal = 6.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(card.title, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                Text(card.status.label(), style = MaterialTheme.typography.bodySmall, color = Potion.colors.muted)
+            }
+        }
+    }
+}
+
+@Composable
+private fun RejectionBanner(r: MoveRejection, onDismiss: () -> Unit) {    Banner(
         Tone.Err, Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp),
         title = "Can't move «${r.cardTitle}» to ${r.to.label()}", text = r.message, onDismiss = onDismiss,
     ) {
