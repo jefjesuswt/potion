@@ -185,7 +185,10 @@ describe("worktree nuevo sin pasos manuales (3c561d41)", () => {
     const wm = new WorktreeManager(join(repo, "..", "wt"));
     const wt = wm.create(repo, "wtdeps01");
     expect(existsSync(join(wt.dir, "hub", "node_modules"))).toBe(true);
+    // Un `git add -A` del worker no mete el enlace (absoluto a la máquina) en el índice.
+    expect(runCommand(["git", "-C", wt.dir, "add", "-A"]).ok).toBe(true);
     expect(runCommand(["git", "-C", wt.dir, "status", "--porcelain"]).out).toBe("");
+    expect(runCommand(["git", "-C", wt.dir, "diff", "--cached", "--name-only"]).out).toBe("");
     const r = await runGates(typecheckGate(), wt.dir, bunSpawn);
     expect(r.passed).toBe(true);
   });
