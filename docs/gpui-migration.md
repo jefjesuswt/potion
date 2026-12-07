@@ -1,5 +1,8 @@
 # Plan de migración del cliente de escritorio a GPUI (Rust)
 
+> **SUPERADO por `docs/decisions/0054-web-ui-unica.md` (2026-12-07).** No se ejecuta: la UI única es `web/` (React servida por el hub; Tauri en escritorio, WebView en Android). Se conserva como histórico. En `gpui/` solo bugs graves hasta su borrado (ver `docs/web-migration.md` §6).
+>
+
 Documento guía para reemplazar el cliente Compose Desktop (`app/desktopApp` + `app/ui` en JVM/Skiko) por un cliente nativo en **Rust + GPUI** bajo `gpui/`, manteniendo intactos el **hub** (`hub/`, protocolo `0.24.0`) y la **app de Android** (`app/androidApp` + `app/shared` + `app/ui`).
 
 ---
