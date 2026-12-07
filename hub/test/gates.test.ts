@@ -193,24 +193,13 @@ describe("worktree nuevo sin pasos manuales (3c561d41)", () => {
     expect(r.passed).toBe(true);
   });
 
-  test("sin node_modules el gate falla con una línea clara (no un TS2688 críptico)", async () => {
+  test("sin node_modules el gate corre igual: habla el comando, no el preflight", async () => {
     const dir = mkdtempSync(join(tmpdir(), "potion-nodeps-"));
     mkdirSync(join(dir, "hub"), { recursive: true });
     writeFileSync(join(dir, "hub", "package.json"), '{"name":"x","dependencies":{"zod":"^4.0.0"}}\n');
     const spawn = scripted({});
     const r = await runGates(typecheckGate(), dir, spawn);
-    expect(r.passed).toBe(false);
-    expect(spawn.calls).toEqual([]); // ni lo intenta: ya sabe qué falta
-    expect(r.steps[0]!.output).toContain("bun install");
-  });
-
-  test("sin dependencias declaradas no hay preflight: el gate corre como siempre", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "potion-nodeps-empty-"));
-    mkdirSync(join(dir, "hub"), { recursive: true });
-    writeFileSync(join(dir, "hub", "package.json"), '{"name":"x"}\n'); // sin dependencies: nada que instalar
-    const spawn = scripted({});
-    const r = await runGates(typecheckGate(), dir, spawn);
-    expect(r.passed).toBe(true);
+    expect(r.passed).toBe(true); // sin preflight: el comando decide
     expect(spawn.calls.length).toBeGreaterThan(0);
   });
 
@@ -230,28 +219,6 @@ describe("worktree nuevo sin pasos manuales (3c561d41)", () => {
     expect(runCommand(["git", "-C", wt.dir, "status", "--porcelain"]).out).toBe("");
   });
 
-  test("el preflight no salta si el gate instala sus deps o el workspace las eleva", async () => {
-    // Gate que prepara sus propias dependencias: se ejecuta aunque falte node_modules.
-    const installing = mkdtempSync(join(tmpdir(), "potion-installs-"));
-    mkdirSync(join(installing, "hub"), { recursive: true });
-    writeFileSync(join(installing, "hub", "package.json"), '{"name":"x"}\n');
-    const s1 = scripted({});
-    const r1 = await runGates(typecheckGate("bun install --frozen-lockfile && bunx tsc --noEmit -p ."), installing, s1);
-    expect(r1.passed).toBe(true);
-    expect(s1.calls.length).toBeGreaterThan(0);
-
-    // Workspace con node_modules en la raíz: el subpaquete resuelve por hoisting.
-    const ws = mkdtempSync(join(tmpdir(), "potion-ws-"));
-    mkdirSync(join(ws, "node_modules"), { recursive: true });
-    writeFileSync(join(ws, "package.json"), '{"name":"root"}\n');
-    mkdirSync(join(ws, "sub", "pkg"), { recursive: true });
-    writeFileSync(join(ws, "sub", "pkg", "package.json"), '{"name":"pkg"}\n');
-    const s2 = scripted({});
-    const h: Harness = { gates: [{ name: "unit", run: "bun test", cwd: join("sub", "pkg"), timeoutSec: 60, on: ["review"] }] };
-    const r2 = await runGates(h, ws, s2);
-    expect(r2.passed).toBe(true);
-    expect(s2.calls.length).toBeGreaterThan(0);
-  });
 });
 
 type TestHub = Awaited<ReturnType<typeof startTestHub>>;
