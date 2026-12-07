@@ -196,12 +196,38 @@ describe("worktree nuevo sin pasos manuales (3c561d41)", () => {
   test("sin node_modules el gate falla con una línea clara (no un TS2688 críptico)", async () => {
     const dir = mkdtempSync(join(tmpdir(), "potion-nodeps-"));
     mkdirSync(join(dir, "hub"), { recursive: true });
-    writeFileSync(join(dir, "hub", "package.json"), '{"name":"x"}\n');
+    writeFileSync(join(dir, "hub", "package.json"), '{"name":"x","dependencies":{"zod":"^4.0.0"}}\n');
     const spawn = scripted({});
     const r = await runGates(typecheckGate(), dir, spawn);
     expect(r.passed).toBe(false);
     expect(spawn.calls).toEqual([]); // ni lo intenta: ya sabe qué falta
     expect(r.steps[0]!.output).toContain("bun install");
+  });
+
+  test("sin dependencias declaradas no hay preflight: el gate corre como siempre", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "potion-nodeps-empty-"));
+    mkdirSync(join(dir, "hub"), { recursive: true });
+    writeFileSync(join(dir, "hub", "package.json"), '{"name":"x"}\n'); // sin dependencies: nada que instalar
+    const spawn = scripted({});
+    const r = await runGates(typecheckGate(), dir, spawn);
+    expect(r.passed).toBe(true);
+    expect(spawn.calls.length).toBeGreaterThan(0);
+  });
+
+  test("la raíz con package.json también enlaza su node_modules", async () => {
+    const root = mkdtempSync(join(tmpdir(), "potion-wtroot-"));
+    const repo = join(root, "repo");
+    const git = (...args: string[]) => runCommand(["git", "-C", repo, ...args]);
+    runCommand(["git", "init", "-q", repo]);
+    writeFileSync(join(repo, "package.json"), '{"name":"root"}\n');
+    git("add", ".");
+    git("-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", "init");
+    mkdirSync(join(repo, "node_modules"), { recursive: true });
+    writeFileSync(join(repo, "node_modules", "marker"), "deps\n");
+    const wt = new WorktreeManager(join(root, "wt")).create(repo, "wtroot01");
+    expect(existsSync(join(wt.dir, "node_modules", "marker"))).toBe(true);
+    expect(runCommand(["git", "-C", wt.dir, "add", "-A"]).ok).toBe(true);
+    expect(runCommand(["git", "-C", wt.dir, "status", "--porcelain"]).out).toBe("");
   });
 
   test("el preflight no salta si el gate instala sus deps o el workspace las eleva", async () => {

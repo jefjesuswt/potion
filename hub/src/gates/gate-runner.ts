@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import type { GateStep } from "../protocol/index.ts";
 import { spawnAndWait } from "../shared/run-command.ts";
@@ -45,12 +45,14 @@ export function commandOf(gate: Gate, which: (bin: string) => string | null = Bu
 /**
  * Si el gate corre donde hay un `package.json` sin su `node_modules` (worktree nuevo sin
  * enlazar), no lanza el comando: fallaría con un error críptico (p. ej. TS2688). Una línea clara.
- * No salta cuando el propio gate prepara sus deps (`bun install && …`) ni en workspaces con
- * `node_modules` elevado a un ancestro: en esos casos el comando sí puede funcionar.
+ * No salta cuando el propio gate prepara sus deps (`bun install && …`), en workspaces con
+ * `node_modules` elevado a un ancestro ni si el `package.json` no declara dependencias:
+ * en esos casos el comando sí puede funcionar.
  */
 export function missingDepsMessage(projectDir: string, cwd: string, run: string | string[]): string | null {
-  if (!existsSync(join(cwd, "package.json")) || existsSync(join(cwd, "node_modules"))) return null;
-  if (installsDeps(run) || hoistedNodeModules(projectDir, cwd)) return null;
+  const pkgFile = join(cwd, "package.json");
+  if (!existsSync(pkgFile) || existsSync(join(cwd, "node_modules"))) return null;
+  if (installsDeps(run) || hoistedNodeModules(projectDir, cwd) || !declaresDeps(pkgFile)) return null;
   const where = relative(projectDir, cwd) || ".";
   return `Missing dependencies in ${where}/node_modules: run 'bun install --frozen-lockfile' in ${where}.`;
 }
@@ -73,6 +75,19 @@ function hoistedNodeModules(projectDir: string, cwd: string): boolean {
     const parent = dirname(dir);
     if (parent === dir) return false;
     dir = parent;
+  }
+}
+
+/** Sin dependencias declaradas no hay nada que instalar: el comando ya funcionaba sin `node_modules`. */
+function declaresDeps(pkgFile: string): boolean {
+  try {
+    const pkg = JSON.parse(readFileSync(pkgFile, "utf8")) as Record<string, unknown>;
+    return ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies"].some((k) => {
+      const v = pkg[k];
+      return !!v && typeof v === "object" && Object.keys(v).length > 0;
+    });
+  } catch {
+    return true; // ilegible: que hable el comando, no el preflight
   }
 }
 
