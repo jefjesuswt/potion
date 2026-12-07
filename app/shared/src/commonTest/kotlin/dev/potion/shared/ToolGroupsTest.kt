@@ -2,8 +2,11 @@ package dev.potion.shared
 
 import dev.potion.shared.transcript.GroupedItem
 import dev.potion.shared.transcript.ToolGroup
+import dev.potion.shared.transcript.ToolKind
 import dev.potion.shared.transcript.TranscriptItem
 import dev.potion.shared.transcript.groupTools
+import dev.potion.shared.transcript.readableSummary
+import dev.potion.shared.transcript.toolKindOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -64,5 +67,30 @@ class ToolGroupsTest {
         val g = ((groupTools(items).single() as GroupedItem.Group).group)
         assertTrue(g.hasError)
         assertEquals("t1", (g as ToolGroup).tools.first().toolUseId)
+    }
+
+    @Test fun elTipoMapeaABashEditReadSearchMcpAgentYGenerico() {
+        assertEquals(ToolKind.Bash, toolKindOf("Bash"))
+        assertEquals(ToolKind.Edit, toolKindOf("Edit"))
+        assertEquals(ToolKind.Edit, toolKindOf("Write"))
+        assertEquals(ToolKind.Edit, toolKindOf("MultiEdit"))
+        assertEquals(ToolKind.Edit, toolKindOf("NotebookEdit"))
+        assertEquals(ToolKind.Read, toolKindOf("Read"))
+        assertEquals(ToolKind.Search, toolKindOf("Grep"))
+        assertEquals(ToolKind.Search, toolKindOf("Glob"))
+        assertEquals(ToolKind.Mcp, toolKindOf("mcp__potion__board_get"))
+        assertEquals(ToolKind.Mcp, toolKindOf("mcp__otro__algo"))
+        assertEquals(ToolKind.Agent, toolKindOf("Task"))
+        assertEquals(ToolKind.Other, toolKindOf("WebFetch"))
+    }
+
+    @Test fun elResumenLegibleNoMuestraJsonCrudo() {
+        assertEquals("Bash · ls", readableSummary("Bash · ls"))
+        assertEquals(
+            "projectDir: /tmp/p, limit: 5",
+            readableSummary("{\"projectDir\": \"/tmp/p\", \"limit\": 5}"),
+        )
+        assertEquals("…", readableSummary("{}"))
+        assertEquals("…", readableSummary("{mal"))
     }
 }

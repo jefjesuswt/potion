@@ -209,3 +209,34 @@ fn error_marca_el_grupo() {
         _ => panic!("esperaba grupo con error"),
     }
 }
+
+/// Espejo de `elTipoMapea…` en `ToolGroupsTest.kt`.
+#[test]
+fn el_tipo_mapea_a_bash_edit_read_search_mcp_agent_y_generico() {
+    use super::tool_groups::kind_of;
+    use super::tool_groups::ToolKind;
+    assert_eq!(kind_of("Bash"), ToolKind::Bash);
+    assert_eq!(kind_of("Edit"), ToolKind::Edit);
+    assert_eq!(kind_of("Write"), ToolKind::Edit);
+    assert_eq!(kind_of("MultiEdit"), ToolKind::Edit);
+    assert_eq!(kind_of("NotebookEdit"), ToolKind::Edit);
+    assert_eq!(kind_of("Read"), ToolKind::Read);
+    assert_eq!(kind_of("Grep"), ToolKind::Search);
+    assert_eq!(kind_of("Glob"), ToolKind::Search);
+    assert_eq!(kind_of("mcp__potion__board_get"), ToolKind::Mcp);
+    assert_eq!(kind_of("mcp__otro__algo"), ToolKind::Mcp);
+    assert_eq!(kind_of("Task"), ToolKind::Agent);
+    assert_eq!(kind_of("WebFetch"), ToolKind::Other);
+}
+
+/// Espejo de `elResumenLegible…` en `ToolGroupsTest.kt`.
+#[test]
+fn el_resumen_legible_no_muestra_json_crudo() {
+    use super::tool_groups::readable_summary;
+    assert_eq!(readable_summary("Bash · ls"), "Bash · ls");
+    assert_eq!(
+        readable_summary("{\"projectDir\": \"/tmp/p\", \"limit\": 5}"),
+        "projectDir: /tmp/p, limit: 5"
+    );
+    assert_eq!(readable_summary("{}"), "…");
+}

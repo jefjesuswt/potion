@@ -332,6 +332,39 @@ fn tool_group_collapses_expands_and_shows_running(cx: &mut TestAppContext) {
         win.click("tool_group_tu-1", cx);
         let collapsed = texts(win, cx);
         assert!(!collapsed.iter().any(|s| s == "out tu-1"), "output must hide after collapsing");
+        assert!(win.try_find("tool_group_tu-1").is_some());
+    })
+    .unwrap();
+}
+
+#[gpui_kit::test]
+fn tool_rows_show_kind_icon_and_never_raw_json(cx: &mut TestAppContext) {
+    // MCP + Task no se agrupan (distinto tipo): filas sueltas con icono y resumen legible.
+    let mcp = TranscriptItem::Tool {
+        tool_use_id: "tu-m".into(),
+        name: "mcp__potion__board_get".into(),
+        summary: "{\"projectDir\": \"/tmp/p\", \"limit\": 5}".into(),
+        result: Some("ok".into()),
+        is_error: false,
+        ts: 1,
+        output: Some("[]".into()),
+    };
+    let task = TranscriptItem::Tool {
+        tool_use_id: "tu-t".into(),
+        name: "Task".into(),
+        summary: "Task · agents".into(),
+        result: Some("ok".into()),
+        is_error: false,
+        ts: 2,
+        output: Some("done".into()),
+    };
+    let (w, _view) = open(cx, SessionState::Idle, vec![mcp, task]);
+    cx.update_window(w, |_, win, cx| {
+        let t = texts(win, cx);
+        assert!(!t.iter().any(|s| s.contains('{')), "no JSON crudo en las filas: {t:?}");
+        assert!(t.iter().any(|s| s == "projectDir: /tmp/p, limit: 5"), "resumen legible del MCP en {t:?}");
+        assert!(win.try_find("tool_icon_tu-m").is_some(), "icono del MCP en {t:?}");
+        assert!(win.try_find("tool_icon_tu-t").is_some(), "icono del Task en {t:?}");
     })
     .unwrap();
 }

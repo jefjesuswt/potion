@@ -1,6 +1,7 @@
 package dev.potion.ui.chat
 
 import dev.potion.ui.components.PillSize
+import dev.potion.ui.components.PotionIcons
 import dev.potion.ui.components.StatusPill
 import dev.potion.ui.components.Tone
 import dev.potion.ui.components.Banner
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,14 +38,27 @@ import dev.potion.shared.protocol.SessionEvent.TurnEnd.Outcome
 import dev.potion.shared.protocol.SessionEvent.UserMessage.Mode
 import dev.potion.shared.transcript.GroupedItem
 import dev.potion.shared.transcript.ToolGroup
+import dev.potion.shared.transcript.ToolKind
 import dev.potion.shared.transcript.TranscriptItem
 import dev.potion.shared.transcript.parseVerdict
+import dev.potion.shared.transcript.readableSummary
+import dev.potion.shared.transcript.toolKindOf
 import dev.potion.shared.protocol.PersonaSummary
 import dev.potion.ui.markdown.MarkdownText
-import dev.potion.ui.components.StatusDot
 import dev.potion.ui.theme.Potion
 import dev.potion.ui.theme.PotionShapes
 import dev.potion.ui.theme.monoFamily
+
+/** Icono de la tabla tipo → icono (docs/features/herramientas-en-el-chat.md). */
+private fun toolKindIcon(kind: ToolKind) = when (kind) {
+    ToolKind.Bash -> PotionIcons.Terminal
+    ToolKind.Edit -> PotionIcons.Edit
+    ToolKind.Read -> PotionIcons.File
+    ToolKind.Search -> PotionIcons.Search
+    ToolKind.Mcp -> PotionIcons.Plug
+    ToolKind.Agent -> PotionIcons.Brain
+    ToolKind.Other -> PotionIcons.Layers
+}
 
 /** Dibuja un elemento de la conversación. [personas]: para el nombre de otro agente que escribe aquí. */
 @Composable
@@ -104,11 +119,16 @@ fun GroupedTranscriptRow(block: GroupedItem, personas: List<PersonaSummary> = em
     }
 }
 
-/** Fila plegable de herramienta: "Bash · ./gradlew test ›". Al abrirla, el resultado. */
+/** Fila plegable de herramienta: icono de su tipo con el color del estado + resumen legible. */
 @Composable
 private fun ToolRow(item: TranscriptItem.Tool) {
     val c = Potion.colors
     var open by rememberSaveable(item.toolUseId) { mutableStateOf(false) }
+    val stateColor = when {
+        item.running -> c.info
+        item.isError -> c.err
+        else -> c.ok
+    }
     Column(
         Modifier.fillMaxWidth().animateContentSize().clip(PotionShapes.sm)
             .background(c.surface2, PotionShapes.sm)
@@ -117,15 +137,12 @@ private fun ToolRow(item: TranscriptItem.Tool) {
             .testTag("tool_row_${item.toolUseId}"),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            StatusDot(
-                color = when {
-                    item.running -> c.info
-                    item.isError -> c.err
-                    else -> c.ok
-                },
+            Icon(
+                toolKindIcon(toolKindOf(item.name)), item.name,
+                Modifier.size(14.dp).testTag("tool_icon_${item.toolUseId}"), tint = stateColor,
             )
             Text(
-                item.summary,
+                readableSummary(item.summary),
                 style = MaterialTheme.typography.bodyMedium.copy(fontFamily = monoFamily()),
                 maxLines = if (open) Int.MAX_VALUE else 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
@@ -169,7 +186,11 @@ private fun ToolGroupRow(group: ToolGroup) {
                 if (group.running) {
                     CircularProgressIndicator(Modifier.size(14.dp), color = c.info, strokeWidth = 2.dp)
                 } else {
-                    StatusDot(color = if (group.hasError) c.err else c.ok)
+                    Icon(
+                        toolKindIcon(toolKindOf(group.name)), group.name,
+                        Modifier.size(14.dp).testTag("tool_group_icon_${first.toolUseId}"),
+                        tint = if (group.hasError) c.err else c.ok,
+                    )
                 }
                 Text(
                     "${group.name} · ${group.tools.size} calls",

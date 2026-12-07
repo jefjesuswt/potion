@@ -53,6 +53,76 @@ pub fn tool_group_key(item: &TranscriptItem) -> String {
     }
 }
 
+/// El tipo de herramienta para su icono (`docs/features/herramientas-en-el-chat.md`, tabla tipo → icono).
+/// Espejo de `ToolKind` en `ToolGroups.kt`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ToolKind {
+    Bash,
+    Edit,
+    Read,
+    Search,
+    Mcp,
+    Agent,
+    Other,
+}
+
+/// Clasifica por `name`; los `mcp__*` van juntos para que la tarjeta de Potion los aparte sin tocar esto.
+pub fn kind_of(name: &str) -> ToolKind {
+    if name == "Bash" {
+        ToolKind::Bash
+    } else if ["Edit", "Write", "MultiEdit", "NotebookEdit"].contains(&name) {
+        ToolKind::Edit
+    } else if name == "Read" {
+        ToolKind::Read
+    } else if ["Grep", "Glob"].contains(&name) {
+        ToolKind::Search
+    } else if name.starts_with("mcp__") {
+        ToolKind::Mcp
+    } else if name == "Task" {
+        ToolKind::Agent
+    } else {
+        ToolKind::Other
+    }
+}
+
+/// Resumen legible para la fila plegada: si es un objeto JSON (los MCP), enseña hasta 2 pares
+/// `clave: valor`; si no, el resumen tal cual. Espejo de `readableSummary` en `ToolGroups.kt`.
+pub fn readable_summary(summary: &str) -> String {
+    const MAX_LEN: usize = 60;
+    fn cut(s: &str, max: usize) -> String {
+        if s.chars().count() <= max {
+            s.to_string()
+        } else {
+            format!("{}…", s.chars().take(max - 1).collect::<String>())
+        }
+    }
+    let t = summary.trim();
+    if !t.starts_with('{') {
+        return summary.to_string();
+    }
+    let v: serde_json::Value = match serde_json::from_str(t) {
+        Ok(v) => v,
+        Err(_) => return "…".to_string(),
+    };
+    let obj = match v.as_object() {
+        Some(o) if !o.is_empty() => o,
+        _ => return "…".to_string(),
+    };
+    let mut pairs = Vec::new();
+    for (k, v) in obj.iter().take(2) {
+        let val = match v {
+            serde_json::Value::String(s) => s.clone(),
+            serde_json::Value::Null => continue,
+            other => cut(&other.to_string(), 24),
+        };
+        pairs.push(format!("{k}: {val}"));
+    }
+    if pairs.is_empty() {
+        return "…".to_string();
+    }
+    cut(&pairs.join(", "), MAX_LEN)
+}
+
 /// Junta las `Tool` seguidas con la misma `group_key` en un `GroupedItem::Group`.
 /// Cualquier otro item (texto del agente, mensaje, fin de turno, fallo) corta el grupo, y una
 /// herramienta suelta queda como `Single`.

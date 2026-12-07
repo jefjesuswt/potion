@@ -17,6 +17,64 @@ sealed interface GroupedItem {
     data class Group(val group: ToolGroup) : GroupedItem
 }
 
+/** El tipo de herramienta para su icono (docs/features/herramientas-en-el-chat.md, tabla tipo → icono). */
+enum class ToolKind { Bash, Edit, Read, Search, Mcp, Agent, Other }
+
+/** Clasifica por `name`; los `mcp__*` van juntos para que la tarjeta de Potion los aparte sin tocar esto. */
+fun toolKindOf(name: String): ToolKind = when {
+    name == "Bash" -> ToolKind.Bash
+    name == "Edit" || name == "Write" || name == "MultiEdit" || name == "NotebookEdit" -> ToolKind.Edit
+    name == "Read" -> ToolKind.Read
+    name == "Grep" || name == "Glob" -> ToolKind.Search
+    name.startsWith("mcp__") -> ToolKind.Mcp
+    name == "Task" -> ToolKind.Agent
+    else -> ToolKind.Other
+}
+
+/**
+ * Resumen legible para la fila plegada: si es un objeto JSON (los MCP), enseña hasta 2 pares
+ * `clave: valor`; si no, el resumen tal cual. Sin dependencias, para no engordar `shared`.
+ */
+fun readableSummary(summary: String, maxLen: Int = 60): String {
+    val t = summary.trim()
+    if (!t.startsWith("{")) return summary
+    val pairs = ArrayList<String>()
+    var i = 1
+    fun skipWs() { while (i < t.length && t[i].isWhitespace()) i++ }
+    fun quoted(): String? {
+        if (i >= t.length || t[i] != '"') return null
+        val out = StringBuilder()
+        i++
+        while (i < t.length) {
+            val ch = t[i++]
+            if (ch == '\\' && i < t.length) { out.append(t[i++]); continue }
+            if (ch == '"') return out.toString()
+            out.append(ch)
+        }
+        return null
+    }
+    while (pairs.size < 2) {
+        skipWs()
+        val key = quoted() ?: break
+        skipWs()
+        if (i >= t.length || t[i] != ':') break
+        i++
+        skipWs()
+        val value = quoted() ?: run {
+            val start = i
+            while (i < t.length && t[i] != ',' && t[i] != '}') i++
+            t.substring(start, i).trim().ifEmpty { return "…" }
+        }
+        pairs += "$key: $value"
+        skipWs()
+        if (i < t.length && t[i] == ',') { i++; continue }
+        break
+    }
+    if (pairs.isEmpty()) return "…"
+    val joined = pairs.joinToString(", ")
+    return if (joined.length <= maxLen) joined else joined.take(maxLen - 1) + "…"
+}
+
 /**
  * Junta las [TranscriptItem.Tool] seguidas con la misma [groupKey] en un [GroupedItem.Group].
  * Cualquier otro item (texto del agente, mensaje, fin de turno, fallo) corta el grupo, y una
