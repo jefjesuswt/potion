@@ -183,7 +183,7 @@ pub fn render_board_area<V: BoardHost>(
     let side_detail = (!overlay_detail)
         .then(|| board.selected_card())
         .flatten()
-        .map(|card| render_card_detail(host, card, board, personas, detail_w, dark, cx));
+        .map(|card| render_card_detail(host, card, board, personas, sessions, detail_w, dark, cx));
     let overlay = overlay_detail
         .then(|| board.selected_card())
         .flatten()
@@ -197,7 +197,7 @@ pub fn render_board_area<V: BoardHost>(
                 .justify_end()
                 .on_click(cx.listener(|v, _, _, cx| v.on_close_detail(cx)))
                 .child(
-                    render_card_detail(host, card, board, personas, detail_w, dark, cx)
+                    render_card_detail(host, card, board, personas, sessions, detail_w, dark, cx)
                         .shadow_lg()
                         .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation()),
                 )
@@ -237,12 +237,12 @@ pub fn render_board_area<V: BoardHost>(
                     .px(px(12.0))
                     .py(px(8.0))
                     .cursor_pointer()
-                    .on_click(cx.listener(move |v, _, _, cx| v.on_select_card(id.clone(), cx)))
+                    .on_click(cx.listener(move |v, _, window, cx| v.on_select_card(id.clone(), window, cx)))
                     .child(div().flex_1().text_color(c.fg).child(card.title.clone()))
                     .child(div().text_color(c.muted).child(status_style(card.status).0))
                     .test_support()
             }));
-        let archived_detail = board.selected_card().map(|card| render_card_detail(host, card, board, personas, detail_w, dark, cx));
+        let archived_detail = board.selected_card().map(|card| render_card_detail(host, card, board, personas, sessions, detail_w, dark, cx));
         return div()
             .relative()
             .size_full()

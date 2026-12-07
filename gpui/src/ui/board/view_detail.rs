@@ -5,7 +5,9 @@ use crate::protocol::board_requests::{
     CardArchivePayload, CardAssignPayload, CardCommentPayload, CardCreatePayload, CardRerunGatePayload,
     CardReviewPayload,
 };
-use crate::state::board_state::rule_card_payload;
+use crate::protocol::models::SendMode;
+use crate::protocol::requests::SessionSendPayload;
+use crate::state::board_state::{rule_card_payload, should_clear_steer, steer_target};
 use crate::ui::board::detail::CardDetailHost;
 use crate::ui::board::inputs::BoardInputs;
 use super::view::{BoardEvent, BoardView};
@@ -207,6 +209,64 @@ impl CardDetailHost for BoardView {
         }
         self.inputs.comment.update(cx, |s, cx| s.set_value("", window, cx));
         self.upsert_from(self.api.comment(CardCommentPayload { card_id, text }), cx);
+    }
+
+    fn on_steer_worker(&mut self, card_id: String, window: &mut Window, cx: &mut Context<Self>) {
+        let text = self.inputs.steer.read(cx).value().trim().to_string();
+        if text.is_empty() {
+            return;
+        }
+        if self.state.steer_sending.as_deref() == Some(card_id.as_str()) {
+            return;
+        }
+        let Some(card) = self.state.cards.iter().find(|c| c.id == card_id) else {
+            return;
+        };
+        let Some(target) = steer_target(card, &self.context.sessions) else {
+            window.push_notification(
+                Notification::error(tr("The worker is no longer available.")),
+                cx,
+            );
+            return;
+        };
+        let session_id = target.id.clone();
+        let target_persona = target.persona_id.clone();
+        let sent_card = card_id.clone();
+        self.state.steer_sending = Some(card_id);
+        cx.notify();
+        let api = Rc::clone(&self.api);
+        cx.spawn_in(window, async move |this, cx| {
+            let sent_text = text.clone();
+            let payload = SessionSendPayload { session_id, text, mode: SendMode::Steer };
+            let res = api.send_to_session(payload).await;
+            let _ = this.update_in(cx, |v, window, cx| {
+                v.state.steer_sending = None;
+                match res {
+                    Ok(_) => {
+                        let cur = v.inputs.steer.read(cx).value().to_string();
+                        if should_clear_steer(v.state.selected_card_id.as_deref(), &sent_card, &cur, &sent_text) {
+                            v.inputs.steer.update(cx, |s, cx| s.set_value("", window, cx));
+                        }
+                        let who = v
+                            .context
+                            .personas
+                            .iter()
+                            .find(|p| p.id == target_persona)
+                            .map(|p| p.name.clone())
+                            .unwrap_or_else(|| "worker".to_string());
+                        window.push_notification(
+                            Notification::info(fill(tr("Sent to {}."), &[&who])),
+                            cx,
+                        );
+                    }
+                    Err(e) => {
+                        window.push_notification(Notification::error(e.to_string()), cx);
+                    }
+                }
+                cx.notify();
+            });
+        })
+        .detach();
     }
 
     fn on_archive_card(&mut self, card_id: String, cx: &mut Context<Self>) {

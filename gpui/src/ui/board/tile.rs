@@ -34,7 +34,7 @@ impl Render for DragGhost {
 }
 
 pub trait CardTileHost: Sized + 'static {
-    fn on_select_card(&mut self, card_id: String, cx: &mut Context<Self>);
+    fn on_select_card(&mut self, card_id: String, window: &mut Window, cx: &mut Context<Self>);
     fn on_open_owner_chat(&mut self, session_id: String, window: &mut Window, cx: &mut Context<Self>);
 }
 
@@ -135,7 +135,7 @@ pub fn render_card_tile<V: CardTileHost>(
             let title = d.0.clone();
             cx.new(|_| DragGhost(title))
         })
-        .on_click(cx.listener(move |v, _, _, cx| v.on_select_card(cid_click.clone(), cx)))
+        .on_click(cx.listener(move |v, _, window, cx| v.on_select_card(cid_click.clone(), window, cx)))
         .child(
             div()
                 .w_full()

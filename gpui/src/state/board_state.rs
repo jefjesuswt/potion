@@ -1,6 +1,6 @@
 pub use super::board_helpers::{
     actor_name, can_direct_done, evidence_view_kind, file_name_of, parse_tsv, project_name,
-    projects_of, reverify_message, reverify_target, reviewers, rule_card_payload, takes_verdict,
+    projects_of, reverify_message, reverify_target, reviewers, rule_card_payload, should_clear_steer, steer_target, takes_verdict,
     EvidenceViewKind, MAX_EVIDENCE_CHARS,
 };
 use super::pipeline::{pipeline_steps, StepState};
@@ -156,6 +156,9 @@ pub struct BoardState {
     pub evidence_preview: Option<EvidencePreview>,
     pub evidence_error: Option<String>,
     pub pending_verdict: Option<VerdictValue>,
+    /// Tarjeta con un steer en vuelo (`session.send` sin ack todavía): su Send se desactiva
+    /// para no mandar dos veces (feature steer-desde-la-tarjeta, estado 5).
+    pub steer_sending: Option<String>,
     /// Previous pipeline steps recorded only on live card updates (never on initial board load)
     /// so one-shot Passed/Failed animations fire only when a transition is observed.
     pub prev_steps: HashMap<String, [StepState; 4]>,

@@ -82,9 +82,14 @@ impl EnvSelectorHost for BoardView {
 }
 
 impl CardTileHost for BoardView {
-    fn on_select_card(&mut self, card_id: String, cx: &mut Context<Self>) {
+    fn on_select_card(&mut self, card_id: String, window: &mut Window, cx: &mut Context<Self>) {
         self.state.move_rejection = None;
-        self.state.select_card(Some(card_id));
+        // El borrador es de la tarjeta: al abrir otra, el campo amanece vacío. Reabrir la
+        // misma no borra lo escrito.
+        if self.state.selected_card_id.as_deref() != Some(card_id.as_str()) {
+            self.state.select_card(Some(card_id));
+            self.inputs.steer.update(cx, |s, cx| s.set_value("", window, cx));
+        }
         cx.notify();
     }
 
