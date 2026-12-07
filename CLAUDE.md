@@ -23,6 +23,7 @@ Lee [docs/SPEC.md](docs/SPEC.md) antes de programar. Las decisiones tomadas est�
 
 - Nada se da por terminado sin evidencia: un test que falla y luego pasa, una captura o un log.
 - Cuando un error se repite, súbelo de capa (arquitectura > tipos/lint > test > doc). Ver SPEC §13.
+- Los worktrees nuevos enlazan `hub/node_modules` del repo (sin copiar ~800 MB); si un gate echa en falta dependencias, lo dice en una línea con el `bun install` exacto.
 
 ## Paridad Android / GPUI (escritorio)
 

@@ -1,13 +1,14 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { gatesPassed } from "../src/board/card-rules.ts";
-import { commandOf, OUTPUT_TAIL, runGates, type Spawn, type SpawnResult } from "../src/gates/gate-runner.ts";
+import { bunSpawn, commandOf, OUTPUT_TAIL, runGates, type Spawn, type SpawnResult } from "../src/gates/gate-runner.ts";
 import { HARNESS_PATH, harnessFile, parseHarness, type Harness } from "../src/gates/harness.ts";
 import { workspaceFingerprint } from "../src/gates/workspace-fingerprint.ts";
 import type { Card, HarnessRunResult } from "../src/protocol/index.ts";
 import { runCommand } from "../src/shared/run-command.ts";
+import { WorktreeManager } from "../src/workspace/worktree-manager.ts";
 import { startTestHub } from "./fakes/fixtures.ts";
 import { rejectionOf } from "./fakes/rejection.ts";
 
@@ -136,6 +137,49 @@ describe("huella y regla → review", () => {
     expect(gatesPassed(run("passed", "f0"), "f1")).toMatchObject({ ok: false, code: "needs_gates" });
     expect(gatesPassed(run("passed", "f1"), undefined)).toMatchObject({ ok: false, code: "needs_gates" });
     expect(gatesPassed(run("passed", "f1"), "f1").ok).toBe(true);
+  });
+});
+
+describe("worktree nuevo sin pasos manuales (3c561d41)", () => {
+  /** Repo git con hub/package.json y hub/node_modules con un marcador. */
+  function repoWithHubDeps(): string {
+    const root = mkdtempSync(join(tmpdir(), "potion-wtdeps-"));
+    const repo = join(root, "repo");
+    const git = (...args: string[]) => runCommand(["git", "-C", repo, ...args]);
+    runCommand(["git", "init", "-q", repo]);
+    mkdirSync(join(repo, "hub"), { recursive: true });
+    writeFileSync(join(repo, "hub", "package.json"), '{"name":"x"}\n');
+    writeFileSync(join(repo, "a.txt"), "a\n");
+    git("add", ".");
+    git("-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", "init");
+    // Como en la realidad (gitignored): existe en el repo pero no en el commit ni en el worktree.
+    mkdirSync(join(repo, "hub", "node_modules"), { recursive: true });
+    writeFileSync(join(repo, "hub", "node_modules", "marker"), "deps\n");
+    return repo;
+  }
+
+  test("el worktree enlaza hub/node_modules y el gate lo ve", async () => {
+    const repo = repoWithHubDeps();
+    const wm = new WorktreeManager(join(repo, "..", "wt"));
+    const wt = wm.create(repo, "wtdeps01");
+    expect(readlinkSync(join(wt.dir, "hub", "node_modules"))).toContain(join("hub", "node_modules"));
+    const h: Harness = { gates: [{ name: "deps", run: "test -f node_modules/marker", cwd: "hub", timeoutSec: 60, on: ["review"] }] };
+    const r = await runGates(h, wt.dir, bunSpawn);
+    expect(r.passed).toBe(true);
+  });
+
+  test("sin node_modules el gate falla con una línea clara (no un TS2688 críptico)", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "potion-nodeps-"));
+    mkdirSync(join(dir, "hub"), { recursive: true });
+    writeFileSync(join(dir, "hub", "package.json"), '{"name":"x"}\n');
+    const spawn = scripted({});
+    const h: Harness = {
+      gates: [{ name: "hub typecheck", run: "bunx tsc --noEmit -p .", cwd: "hub", timeoutSec: 600, on: ["review"] }],
+    };
+    const r = await runGates(h, dir, spawn);
+    expect(r.passed).toBe(false);
+    expect(spawn.calls).toEqual([]); // ni lo intenta: ya sabe qué falta
+    expect(r.steps[0]!.output).toContain("bun install");
   });
 });
 

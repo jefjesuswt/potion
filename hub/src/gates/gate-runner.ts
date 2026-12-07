@@ -1,4 +1,5 @@
-import { resolve } from "node:path";
+import { existsSync } from "node:fs";
+import { join, relative, resolve } from "node:path";
 import type { GateStep } from "../protocol/index.ts";
 import { spawnAndWait } from "../shared/run-command.ts";
 import type { Gate, Harness } from "./harness.ts";
@@ -42,6 +43,16 @@ export function commandOf(gate: Gate, which: (bin: string) => string | null = Bu
 }
 
 /**
+ * Si el gate corre donde hay un `package.json` sin su `node_modules` (worktree nuevo sin
+ * enlazar), no lanza el comando: fallaría con un error críptico (p. ej. TS2688). Una línea clara.
+ */
+export function missingDepsMessage(projectDir: string, cwd: string): string | null {
+  if (!existsSync(join(cwd, "package.json")) || existsSync(join(cwd, "node_modules"))) return null;
+  const where = relative(projectDir, cwd) || ".";
+  return `Missing dependencies in ${where}/node_modules: run 'bun install --frozen-lockfile' in ${where}.`;
+}
+
+/**
  * Ejecuta los gates en orden y para en el primero que falla (los siguientes quedan "pending").
  * `onStep` recibe la lista entera cada vez que cambia, para pintarla en vivo.
  */
@@ -59,9 +70,18 @@ export async function runGates(
     steps[i] = { name: gate.name, status: "running" };
     onStep([...steps]);
     const started = now();
-    const r = await spawn(commandOf(gate), resolve(projectDir, gate.cwd ?? "."), gate.timeoutSec * 1000, env);
-    const durationMs = now() - started;
+    const cwd = resolve(projectDir, gate.cwd ?? ".");
     const command = Array.isArray(gate.run) ? gate.run.join(" ") : gate.run;
+    const missing = missingDepsMessage(projectDir, cwd);
+    if (missing) {
+      const durationMs = now() - started;
+      logs.push({ name: gate.name, command, exitCode: 127, durationMs, output: missing });
+      steps[i] = { name: gate.name, status: "failed", durationMs, output: missing };
+      onStep([...steps]);
+      return { passed: false, steps, logs };
+    }
+    const r = await spawn(commandOf(gate), cwd, gate.timeoutSec * 1000, env);
+    const durationMs = now() - started;
     logs.push({ name: gate.name, command, exitCode: r.exitCode, durationMs, output: r.output.slice(-OUTPUT_TAIL) });
     if (r.exitCode === 0) {
       steps[i] = { name: gate.name, status: "passed", durationMs };
