@@ -59,9 +59,10 @@ export async function runGates(
     steps[i] = { name: gate.name, status: "running" };
     onStep([...steps]);
     const started = now();
-    const r = await spawn(commandOf(gate), resolve(projectDir, gate.cwd ?? "."), gate.timeoutSec * 1000, env);
-    const durationMs = now() - started;
+    const cwd = resolve(projectDir, gate.cwd ?? ".");
     const command = Array.isArray(gate.run) ? gate.run.join(" ") : gate.run;
+    const r = await spawn(commandOf(gate), cwd, gate.timeoutSec * 1000, env);
+    const durationMs = now() - started;
     logs.push({ name: gate.name, command, exitCode: r.exitCode, durationMs, output: r.output.slice(-OUTPUT_TAIL) });
     if (r.exitCode === 0) {
       steps[i] = { name: gate.name, status: "passed", durationMs };

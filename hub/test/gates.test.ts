@@ -1,13 +1,14 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { gatesPassed } from "../src/board/card-rules.ts";
-import { commandOf, OUTPUT_TAIL, runGates, type Spawn, type SpawnResult } from "../src/gates/gate-runner.ts";
+import { bunSpawn, commandOf, OUTPUT_TAIL, runGates, type Spawn, type SpawnResult } from "../src/gates/gate-runner.ts";
 import { HARNESS_PATH, harnessFile, parseHarness, type Harness } from "../src/gates/harness.ts";
 import { workspaceFingerprint } from "../src/gates/workspace-fingerprint.ts";
 import type { Card, HarnessRunResult } from "../src/protocol/index.ts";
 import { runCommand } from "../src/shared/run-command.ts";
+import { WorktreeManager } from "../src/workspace/worktree-manager.ts";
 import { startTestHub } from "./fakes/fixtures.ts";
 import { rejectionOf } from "./fakes/rejection.ts";
 
@@ -128,6 +129,21 @@ describe("huella y regla → review", () => {
     expect(workspaceFingerprint(mkdtempSync(join(tmpdir(), "potion-nogit-")), runCommand)).toBeUndefined();
   });
 
+  test("un enlace sin seguimiento (hub/node_modules del worktree) no rompe la huella; cambiarlo la cambia", () => {
+    const dir = gitRepo();
+    for (const d of ["deps-a", "deps-b"]) {
+      mkdirSync(join(dir, d), { recursive: true });
+      writeFileSync(join(dir, d, "m"), `${d}\n`);
+    }
+    symlinkSync("deps-a", join(dir, "hub-deps"));
+    const fp = () => workspaceFingerprint(dir, runCommand);
+    expect(fp()).toBeString();
+    const before = fp();
+    runCommand(["rm", join(dir, "hub-deps")]);
+    symlinkSync("deps-b", join(dir, "hub-deps"));
+    expect(fp()).not.toBe(before!);
+  });
+
   test("solo vale un verde del estado actual", () => {
     const base = { id: "c", projectDir: "/p", title: "t", body: "", status: "in_progress", assignees: [], evidence: [], verdicts: [], comments: [], createdAt: 1, updatedAt: 1 } as Card;
     const run = (status: "passed" | "failed", fingerprint?: string) => ({ ...base, gateRun: { status, steps: [], fingerprint, startedAt: 1 } });
@@ -137,6 +153,62 @@ describe("huella y regla → review", () => {
     expect(gatesPassed(run("passed", "f1"), undefined)).toMatchObject({ ok: false, code: "needs_gates" });
     expect(gatesPassed(run("passed", "f1"), "f1").ok).toBe(true);
   });
+});
+
+describe("worktree nuevo sin pasos manuales (3c561d41)", () => {
+  /** Las deps reales del checkout: tsc y `@types/bun` para el gate de verdad. */
+  const REAL_DEPS = resolve(import.meta.dir, "..", "node_modules");
+
+  /** Repo git con hub mínimo (package.json + tsconfig que exige tipos de bun) y sus deps. */
+  function repoWithHubDeps(): string {
+    const root = mkdtempSync(join(tmpdir(), "potion-wtdeps-"));
+    const repo = join(root, "repo");
+    const git = (...args: string[]) => runCommand(["git", "-C", repo, ...args]);
+    runCommand(["git", "init", "-q", repo]);
+    mkdirSync(join(repo, "hub", "src"), { recursive: true });
+    writeFileSync(join(repo, "hub", "package.json"), '{"name":"x"}\n');
+    writeFileSync(join(repo, "hub", "tsconfig.json"), '{"compilerOptions":{"noEmit":true,"strict":true,"types":["bun"]},"include":["src"]}\n');
+    writeFileSync(join(repo, "hub", "src", "ok.ts"), "export const x: number = 1;\n");
+    git("add", ".");
+    git("-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", "init");
+    // Como en la realidad (gitignored): existe en el repo pero no en el commit ni en el worktree.
+    symlinkSync(REAL_DEPS, join(repo, "hub", "node_modules"));
+    return repo;
+  }
+
+  const typecheckGate = (run = "bunx tsc --noEmit -p ."): Harness => ({
+    gates: [{ name: "hub typecheck", run, cwd: "hub", timeoutSec: 300, on: ["review"] }],
+  });
+
+  test("el worktree trae el typecheck enlazado, sin rastro en git y en verde", async () => {
+    const repo = repoWithHubDeps();
+    const wm = new WorktreeManager(join(repo, "..", "wt"));
+    const wt = wm.create(repo, "wtdeps01");
+    expect(existsSync(join(wt.dir, "hub", "node_modules"))).toBe(true);
+    // Un `git add -A` del worker no mete el enlace (absoluto a la máquina) en el índice.
+    expect(runCommand(["git", "-C", wt.dir, "add", "-A"]).ok).toBe(true);
+    expect(runCommand(["git", "-C", wt.dir, "status", "--porcelain"]).out).toBe("");
+    expect(runCommand(["git", "-C", wt.dir, "diff", "--cached", "--name-only"]).out).toBe("");
+    const r = await runGates(typecheckGate(), wt.dir, bunSpawn);
+    expect(r.passed).toBe(true);
+  });
+
+  test("la raíz con package.json también enlaza su node_modules", async () => {
+    const root = mkdtempSync(join(tmpdir(), "potion-wtroot-"));
+    const repo = join(root, "repo");
+    const git = (...args: string[]) => runCommand(["git", "-C", repo, ...args]);
+    runCommand(["git", "init", "-q", repo]);
+    writeFileSync(join(repo, "package.json"), '{"name":"root"}\n');
+    git("add", ".");
+    git("-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", "init");
+    mkdirSync(join(repo, "node_modules"), { recursive: true });
+    writeFileSync(join(repo, "node_modules", "marker"), "deps\n");
+    const wt = new WorktreeManager(join(root, "wt")).create(repo, "wtroot01");
+    expect(existsSync(join(wt.dir, "node_modules", "marker"))).toBe(true);
+    expect(runCommand(["git", "-C", wt.dir, "add", "-A"]).ok).toBe(true);
+    expect(runCommand(["git", "-C", wt.dir, "status", "--porcelain"]).out).toBe("");
+  });
+
 });
 
 type TestHub = Awaited<ReturnType<typeof startTestHub>>;

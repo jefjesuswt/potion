@@ -2,6 +2,7 @@ import { existsSync, mkdirSync } from "node:fs";
 import { basename, join } from "node:path";
 import { DomainError } from "../shared/domain-error.ts";
 import { runCommand } from "../shared/run-command.ts";
+import { ensureDepsLinked } from "./js-deps.ts";
 
 export type Worktree = { dir: string; branch: string };
 
@@ -23,6 +24,7 @@ export class WorktreeManager {
     mkdirSync(this.root, { recursive: true });
     const add = git(repo, ["worktree", "add", "-b", branch, dir, "HEAD"]);
     if (!add.ok) throw new DomainError("invalid", `Couldn't create the worktree: ${add.err.trim()}`);
+    ensureDepsLinked(repo, dir); // mejor esfuerzo: sin node_modules el gate lo dice claro
     return { dir, branch };
   }
 
