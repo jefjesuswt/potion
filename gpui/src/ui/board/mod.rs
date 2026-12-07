@@ -237,12 +237,12 @@ pub fn render_board_area<V: BoardHost>(
                     .px(px(12.0))
                     .py(px(8.0))
                     .cursor_pointer()
-                    .on_click(cx.listener(move |v, _, _, cx| v.on_select_card(id.clone(), cx)))
+                    .on_click(cx.listener(move |v, _, window, cx| v.on_select_card(id.clone(), window, cx)))
                     .child(div().flex_1().text_color(c.fg).child(card.title.clone()))
                     .child(div().text_color(c.muted).child(status_style(card.status).0))
                     .test_support()
             }));
-        let archived_detail = board.selected_card().map(|card| render_card_detail(host, card, board, personas, detail_w, dark, cx));
+        let archived_detail = board.selected_card().map(|card| render_card_detail(host, card, board, personas, sessions, detail_w, dark, cx));
         return div()
             .relative()
             .size_full()

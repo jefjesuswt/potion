@@ -186,6 +186,9 @@ impl BoardApi for SteerApi {
     fn discard_arena(&self, _: CardArenaDiscardPayload) -> Call<Card> { unused() }
     fn evidence_link(&self, _: EvidenceLinkPayload) -> Call<EvidenceLink> { unused() }
     fn submit_verdict(&self, _: VerdictSubmitPayload) -> Call<Card> { unused() }
+    fn archived(&self) -> Call<Vec<Card>> { unused() }
+    fn archive_card(&self, _: CardArchivePayload) -> Call<Card> { unused() }
+    fn unarchive_card(&self, _: CardArchivePayload) -> Call<Card> { unused() }
     fn send_to_session(&self, p: SessionSendPayload) -> Call<()> {
         self.sent.borrow_mut().push(p);
         if self.fail {
