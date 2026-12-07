@@ -150,7 +150,7 @@ Regla: **una tarjeta por feature map o grupo pequeño**, cita su mapa, cubre tod
 | 1.1 | Chat + compositor + pie + modelo | `chat.md`, `pie-del-compositor.md`, `menu-modelo-elegido.md`, `mensajes-del-sistema.md`, `contexto-del-agente.md` (solo envío `source`/`attachments`; dictado = stub + aviso) | streaming, stop, jump-to-latest, `session.start/send/interrupt` con `projectDir`/`draftId` |
 | 1.2 | Request cards + clarify + plan-review | `tarjeta-de-peticion.md`, `clarify.md`, `plan-review.md`, `blast-radius.md` | un solo componente `RequestCard`; versiones+diff+comentarios del plan |
 | 1.3 | Sesiones + environments + ciclo de vida | `sesiones.md`, `chats-de-agentes.md`, `selector-environment.md`, `ciclo-de-vida-y-cola.md` | archivadas, `session_list_archived`, dependencias visibles `card_blocked_by` |
-| 1.4 | Tablero + pipeline + gates + evidencia | `pipeline.md`, `gates.md`, `arena.md` (solo ver; lanzar/promover en Fase 3), `componentes.md` (kit tablero) | drag&drop columnas, detalle, re-run gate, visor evidencia por URL firmada |
+| 1.4 | Tablero + pipeline + gates + evidencia | `pipeline.md`, `gates.md`, `arena.md` (solo ver; lanzar/promover en Fase 3), `componentes.md` (kit tablero), `archivo-de-tarjetas.md`, `steer-desde-la-tarjeta.md` | drag&drop columnas, detalle, re-run gate, visor evidencia por URL firmada, vista Archived, «Message the worker» |
 | 1.5 | Puente Android mínimo + notificaciones | `notificaciones.md`, `contexto-del-agente.md` (subida `POST /attachments`) | WebView + `pick_files` + `NotificationRelayService` intacto contra la web; deep links |
 | 1.6 | Puente Tauri mínimo + empaquetado dev | `gpui-shell.md` (estados de conexión → ventana Tauri), `servicios-locales.md` | ventana 1280×820, foco→presence, store token, `.desktop`; dictado real en Fase 4 |
 
@@ -179,9 +179,9 @@ Regla: **una tarjeta por feature map o grupo pequeño**, cita su mapa, cubre tod
 - 5.1 `mascotas-animadas.md` + `ludico.md` (resto) en SVG/Canvas web una sola vez.
 - 5.2 Limpieza: borrar `gpui/`, `app/ui`, `app/desktopApp` (si quedó algo), actualizar SPEC §18 + CLAUDE.md + skills `control-desktop`/`verify-*`, harness final en verde.
 
-## 7. Inventario: los 35 mapas (+ plantilla) por fase y qué va al puente
+## 7. Inventario: los 37 mapas (+ plantilla) por fase y qué va al puente
 
-> La tarjeta habla de «36 feature maps»: son 35 mapas reales + `_template.md`.
+> La tarjeta habla de «36 feature maps»: al redactar eran 35 reales + `_template.md`; con main llegaron `archivo-de-tarjetas.md` y `steer-desde-la-tarjeta.md`, total 37.
 
 | Fase | Mapa | Hoy nativo (qué hace el cliente) | En la web única |
 |---|---|---|---|
@@ -203,6 +203,8 @@ Regla: **una tarjeta por feature map o grupo pequeño**, cita su mapa, cubre tod
 | 1 | `pipeline.md` | tira Build·Gates·Review·Done | 1.4 web |
 | 1 | `gates.md` | filas + re-run | 1.4 web (`card.rerunGate`, `harness.*`) |
 | 1 | `componentes.md` | kit Compose + kit GPUI | 1.4 `kit/` web (único) |
+| 1 | `archivo-de-tarjetas.md` | vista Archived + barrido auto | 1.4 web (`archive`/`unarchive`/`archived`, sweep del hub) |
+| 1 | `steer-desde-la-tarjeta.md` | «Message the worker» en el detalle | 1.4 web (`session.send` steer al owner, sin mensaje nuevo) |
 | 1 | `notificaciones.md` | servicio+canales+botones (Android) | **puente Android** 1.5 (web solo Ajustes/estado) |
 | 1 | `servicios-locales.md` | ajustes desktop | 1.6 estado en web (+4.3 resto) |
 | 2 | `paneles-y-comentarios.md` | paneles redimensionables, `@`+`/` | 2.1 web (`h_resizable`→CSS grid, popovers) |
