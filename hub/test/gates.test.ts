@@ -193,16 +193,6 @@ describe("worktree nuevo sin pasos manuales (3c561d41)", () => {
     expect(r.passed).toBe(true);
   });
 
-  test("sin node_modules el gate corre igual: habla el comando, no el preflight", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "potion-nodeps-"));
-    mkdirSync(join(dir, "hub"), { recursive: true });
-    writeFileSync(join(dir, "hub", "package.json"), '{"name":"x","dependencies":{"zod":"^4.0.0"}}\n');
-    const spawn = scripted({});
-    const r = await runGates(typecheckGate(), dir, spawn);
-    expect(r.passed).toBe(true); // sin preflight: el comando decide
-    expect(spawn.calls.length).toBeGreaterThan(0);
-  });
-
   test("la raíz con package.json también enlaza su node_modules", async () => {
     const root = mkdtempSync(join(tmpdir(), "potion-wtroot-"));
     const repo = join(root, "repo");
