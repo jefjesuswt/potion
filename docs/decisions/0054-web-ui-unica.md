@@ -42,6 +42,7 @@ Esta decisión es solo documentación; el plan técnico vive en `docs/web-migrat
 - Ventana Tauri (Rust + WebView del sistema: WebKitGTK en Linux). El frontend es el mismo `web/dist/`; el backend Tauri expone **solo** lo que la web no puede hacer sola (contrato en `docs/web-migration.md` § Puente):
   - `dictate_start/stop` → **whisper.cpp como comando nativo** (binario lateral, modelo `ggml-base-q5_1.bin` en `~/.potion/models/whisper/`, push-to-talk, 16 kHz mono). Nada de audio a la nube, nada de `cpal`/transcripción dentro del proceso UI.
   - `notify`, `pick_files`, `focus_presence`, deep links `potion://`.
+  - Las notificaciones de escritorio del sistema entran en la Fase 4.2 (`docs/web-migration.md`): el mismo `PushPayload` del hub por `notify` Tauri. No quedan fuera.
 - Sustituye al plan GPUI entero: no hay `gpui/src/ui/**`, no hay reescritura del protocolo en Rust, no hay motor de mascotas en `canvas` (las mascotas se dibujan en SVG/Canvas web una sola vez).
 
 ### 4. Android: WebView mínima + puente
@@ -68,7 +69,7 @@ Esta decisión es solo documentación; el plan técnico vive en `docs/web-migrat
 | **PWA pura** | Sin servicio en primer plano con WebSocket vivo (0052 exige notificación fija y `BOOT_COMPLETED`), sin dictado on-device garantizado, sin selector de archivos con multipart controlado, sin deep links `potion://` fiables. La instalación sin tiendas se consigue igual sirviendo la web desde el hub. |
 | **Capacitor** | Añade su propio runtime y su sistema de plugins entre la web y lo nativo, para acabar llamando al mismo WebView + al mismo servicio en primer plano. El puente propio (una interfaz JS mínima y auditada) es menos código y menos superficie que adoptar Capacitor. |
 | **Big bang** (reescribir todo y cortar un día) | Semanas sin cliente usable y sin red de seguridad. La migración por feature maps con corte en chat+tablero+sesiones permite usar la web a diario desde la Fase 1 y revertir al cliente nativo si algo falla. |
-| **Seguir con GPUI** (no migrar) | Coste: reescribir red + estado + 16 paquetes de UI en Rust, mantener dos implementaciones por feature para siempre, y el plan GPUI ni empezó (Fase 0 pendiente). La web única elimina la paridad doble en vez de cambiarla de lenguaje. |
+| **Seguir con GPUI** (no migrar) | Coste: mantener dos implementaciones por feature para siempre. El cliente GPUI existe y tiene su batería de tests de UI (board, debate, chat, shell, kit propio); lo pendiente es la Fase 0 del plan de migración, no el cliente. La web única elimina la paridad doble en vez de cambiarla de lenguaje. |
 
 ## Consecuencias
 
@@ -87,6 +88,5 @@ Esta decisión es solo documentación; el plan técnico vive en `docs/web-migrat
 ## Fuera de esta versión
 
 - Publicar en Play Store / Flathub / firmas de instaladores.
-- Notificaciones de escritorio del sistema (siguen los avisos dentro de la app, como en 0052).
 - Streaming de voz en escritorio (sigue push-to-talk + transcripción al soltar, 0051).
 - Compartir la WebView entre varios hubs a la vez (un WebView = un hub emparejado).

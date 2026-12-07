@@ -20,7 +20,7 @@
 ### 1.1 `web/` en el repo
 
 - `web/` vive en la raíz junto a `hub/`, `app/`, `gpui/`, `protocol/`. Stack fijado: **React 19 + TypeScript 5 + Vite 6 + React Router + Zustand** (estado por dominio, un store por repositorio del viejo `PotionGraph`) **+ TanStack Virtual** (listas virtualizadas: chat, sesiones, tablero) **+ xterm.js** (terminal) **+ markdown** (`react-markdown` + `remark-gfm`, bloques de código con copiar).
-- Tipos del protocolo **generados**: `hub/scripts/export-schema.ts` ya produce `protocol/schema/*.json`; nuevo `web/scripts/gen-protocol.ts` genera `web/src/protocol/gen/*.ts` (zod) y falla si el JSON cambió sin regenerar. El `HubClient` web (`fetch` + `WebSocket` nativo) valida `ack`/`error`/`welcome` contra esos tipos. Versión de protocolo soportada: la de `hub/src/protocol/index.ts` (`PROTOCOL_VERSION`, hoy 0.39.0 con 0051+0052); la web lee `welcome.capabilities` para mostrar micrófono/`+`, igual que los clientes actuales.
+- Tipos del protocolo **generados**: `hub/scripts/export-schema.ts` ya produce `protocol/schema/*.json`; nuevo `web/scripts/gen-protocol.ts` genera `web/src/protocol/gen/*.ts` (zod) y falla si el JSON cambió sin regenerar. El `HubClient` web (`fetch` + `WebSocket` nativo) valida `ack`/`error`/`welcome` contra esos tipos. Versión de protocolo soportada: la de `hub/src/protocol/index.ts` (`PROTOCOL_VERSION`, hoy 0.43.0: incluye `card.archive`/`unarchive`, `board.archived`, campo `environment` y `nodeId`); la web lee `welcome.capabilities` para mostrar micrófono/`+`, igual que los clientes actuales.
 - Misma política de producto: sin cuentas, sin nube, todo en localhost + Tailscale; el hub nunca recibe audio (0051) ni tokens OAuth (§15 SPEC).
 
 ### 1.2 Cómo la sirve el hub
@@ -171,7 +171,7 @@ Regla: **una tarjeta por feature map o grupo pequeño**, cita su mapa, cubre tod
 ### Fase 4 — Persona, ajustes, voz, corte final Android (3 tarjetas)
 
 - 4.1 Editor persona + `USER.md` (`conocimiento.md` resto) + `memoria-reflect.md` (bandeja approve/reject).
-- 4.2 Dictado Tauri real (whisper.cpp lateral) + `pick_files` desktop + notificaciones desktop.
+- 4.2 Dictado Tauri real (whisper.cpp lateral) + `pick_files` desktop + notificaciones de escritorio (`notify` Tauri con el mismo `PushPayload` del hub; canales `potion_*` mapeados a libnotify; deep links abren sesión/tarjeta).
 - 4.3 Ajustes (hub, pairing, notificaciones, `actualizar.md`, `servicios-locales.md` resto) + retirada `app/shared`.
 
 ### Fase 5 — Mascotas, pulido, retirada (2 tarjetas)
@@ -205,7 +205,7 @@ Regla: **una tarjeta por feature map o grupo pequeño**, cita su mapa, cubre tod
 | 1 | `componentes.md` | kit Compose + kit GPUI | 1.4 `kit/` web (único) |
 | 1 | `archivo-de-tarjetas.md` | vista Archived + barrido auto | 1.4 web (`archive`/`unarchive`/`archived`, sweep del hub) |
 | 1 | `steer-desde-la-tarjeta.md` | «Message the worker» en el detalle | 1.4 web (`session.send` steer al owner, sin mensaje nuevo) |
-| 1 | `notificaciones.md` | servicio+canales+botones (Android) | **puente Android** 1.5 (web solo Ajustes/estado) |
+| 1 | `notificaciones.md` | servicio+canales+botones (Android) + `notify` Tauri (4.2) | **puente Android** 1.5 + **puente Tauri** 4.2 (web solo Ajustes/estado) |
 | 1 | `servicios-locales.md` | ajustes desktop | 1.6 estado en web (+4.3 resto) |
 | 2 | `paneles-y-comentarios.md` | paneles redimensionables, `@`+`/` | 2.1 web (`h_resizable`→CSS grid, popovers) |
 | 2 | `panel-agente.md` | plan/contexto/cambios/MCP | 2.1 web |
