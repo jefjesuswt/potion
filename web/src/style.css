@@ -1,0 +1,35 @@
+/* Esqueleto 0.1: solo layout + aviso de conexión con los tokens del tema. */
+body {
+  margin: 0;
+  background: var(--potion-bg);
+  color: var(--potion-fg);
+  font-family: system-ui, sans-serif;
+}
+[data-testid="app_shell"] {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 16px;
+}
+[data-testid="sidebar"] {
+  display: flex;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--potion-border);
+}
+[data-testid="connection_status"] {
+  margin: 12px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--potion-warn);
+  background: var(--potion-warn-bg);
+  border-radius: 8px;
+}
+[data-testid="connection_status"] button {
+  margin-left: 8px;
+}
+main {
+  background: var(--potion-surface);
+  border: 1px solid var(--potion-border);
+  border-radius: 8px;
+  padding: 16px;
+  margin-top: 12px;
+}
