@@ -24,10 +24,11 @@ Lee [docs/SPEC.md](docs/SPEC.md) antes de programar. Las decisiones tomadas est�
 - Nada se da por terminado sin evidencia: un test que falla y luego pasa, una captura o un log.
 - Cuando un error se repite, súbelo de capa (arquitectura > tipos/lint > test > doc). Ver SPEC §13.
 
-## Paridad Android / GPUI (escritorio)
+## Paridad: una sola web UI
 
-- El cliente de escritorio migrará de Compose a **GPUI** (`potion-siguiente.md`). No inviertas en pantallas nuevas exclusivas de Compose Desktop.
-- Cada pantalla o estado nuevo entra primero en `docs/features/<feature>.md` (sin acoplarse a la plataforma: propósito, datos de prueba, estados esperados, test tags y textos) y luego lo cumplen Android y GPUI.
+- La UI es `web/` (React servida por el hub, decisión 0054). No inviertas en pantallas nuevas de Compose ni de GPUI.
+- Cada pantalla o estado nuevo entra primero en `docs/features/<feature>.md` (sin acoplarse a la plataforma: propósito, datos de prueba, estados esperados, test tags y textos) y luego la cumple `web/` una sola vez.
+- `gpui/` y `app/ui` (y `app/desktopApp`) están congelados: solo bugs graves (crash, pérdida de datos, seguridad).
 
 ## Recursos de la máquina
 
