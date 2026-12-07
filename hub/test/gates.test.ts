@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { gatesPassed } from "../src/board/card-rules.ts";
@@ -127,6 +127,21 @@ describe("huella y regla → review", () => {
     writeFileSync(join(dir, "a.txt"), "dos\n");
     expect(workspaceFingerprint(dir, runCommand)).not.toBe(before!);
     expect(workspaceFingerprint(mkdtempSync(join(tmpdir(), "potion-nogit-")), runCommand)).toBeUndefined();
+  });
+
+  test("un enlace sin seguimiento (hub/node_modules del worktree) no rompe la huella; cambiarlo la cambia", () => {
+    const dir = gitRepo();
+    for (const d of ["deps-a", "deps-b"]) {
+      mkdirSync(join(dir, d), { recursive: true });
+      writeFileSync(join(dir, d, "m"), `${d}\n`);
+    }
+    symlinkSync("deps-a", join(dir, "hub-deps"));
+    const fp = () => workspaceFingerprint(dir, runCommand);
+    expect(fp()).toBeString();
+    const before = fp();
+    runCommand(["rm", join(dir, "hub-deps")]);
+    symlinkSync("deps-b", join(dir, "hub-deps"));
+    expect(fp()).not.toBe(before!);
   });
 
   test("solo vale un verde del estado actual", () => {
