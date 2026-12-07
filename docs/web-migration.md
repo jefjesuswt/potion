@@ -49,8 +49,10 @@ interface PotionBridge {
   caps: BridgeCap[];
   /** Tauri: comando nativo whisper.cpp · Android: SpeechRecognizer on-device · devuelve texto final */
   dictate(params: { lang?: string }): Promise<{ text: string; source: "voice" }>;
-  /** Muestra notificación local (desktop) / delega al servicio (Android la construye él) */
+  /** Tauri: notificación del sistema con botones; Android: delega al servicio (él la construye) */
   notify(payload: PushPayload): Promise<void>;
+  /** Retira el aviso con ese tag (`push.cancel`: permiso resuelto, plan respondido, turno nuevo) */
+  cancel_notification(tag: string): Promise<void>;
   /** Abre selector nativo, sube por POST /attachments (sessionId|draftId) y devuelve los ids */
   pick_files(params: { sessionId?: string; draftId?: string }): Promise<{ ids: string[] }>;
   set_presence(foreground: boolean): Promise<void>;   // foco / primer plano
@@ -65,12 +67,23 @@ Lista de capacidades por plataforma (quién implementa qué):
 | Capacidad | Web sola | Tauri (desktop) | Android (WebView) |
 |---|---|---|---|
 | Dictado | ❌ (sin micrófono en la web) | ✅ comando nativo whisper.cpp (`whisper.cpp` binario lateral, `ggml-base-q5_1.bin` ~57 MB en `~/.potion/models/whisper/`, push-to-talk; 0051 §3 con `cpal`→comando) | ✅ `SpeechRecognizer.createOnDeviceRecognitionAPI` (API 31+, 0051 §3) |
-| Notificaciones sistema | ❌ (avisos in-app) | ✅ `notify` (libnotify vía plugin) | ✅ `NotificationRelayService` + WS vivo + canales `potion_*` + botones HMAC `POST /push/permission` (0052, sin cambios) |
+| Notificaciones sistema | ❌ (avisos in-app) | ✅ `notify` + `cancel_notification` (libnotify, botones HMAC, clic → deep link; §1.4.1) | ✅ `NotificationRelayService` + WS vivo + canales `potion_*` + botones HMAC `POST /push/permission` (0052, sin cambios) |
 | Adjuntos | parcial (input file en dev) | ✅ diálogo nativo + subida multipart | ✅ selector (`GET_CONTENT`) + subida multipart |
 | Presencia / foco | ❌ | ✅ foco de ventana → `client.presence` | ✅ `onResume/onPause` + `BOOT_COMPLETED` + exención batería (0052) |
 | Deep links `potion://` | router interno | ✅ abrir sesión/tarjeta; pendiente si sin emparejar | ✅ `intent-filter` + enlace pendiente (0052 §6) |
 | Token seguro | localStorage (dev) | ✅ store `0600` | ✅ Keystore/EncryptedSharedPreferences |
 | Todo lo demás (chat, tablero, terminal xterm.js, diff, markdown, pairing QR) | ✅ web | web | web |
+
+#### 1.4.1 Contrato `notify` en Tauri (notificaciones de escritorio, en alcance: Fase 4.2)
+
+Mismo `PushPayload` que Android (0052 §2: `v, kind, title, body, tag, sessionId?, cardId?, priority?, actions?`), sin transporte nuevo: llega por el WebSocket ya abierto. Diferencias con Android:
+
+- **Mostrar**: `tauri-plugin-notification` (libnotify). Un aviso por `tag`: mismo `tag` sustituye al anterior (turnos), salvo permisos/planes/preguntas que no se colapsan entre sí. Mapeo canales→urgencia: `potion_permissions`/`potion_errors` → `Critical`, resto → `Normal`. Con `detail: minimal` (por defecto) el cuerpo no lleva comando ni ruta; `defaultToNo` nunca ofrece Aprobar.
+- **Botones Aprobar/Denegar** (solo `kind: "permission"` con `detail: full` y sin `defaultToNo`): la acción llama al comando Tauri con `{ requestId, decision, sig }` que ya trae el sobre (0052 §5) y hace `POST /push/permission`; el token del hub nunca sale del store. Mismo resultado que en Android: éxito → retira; 403/409 → retira sin molestar; fallo de red → conserva y añade «No se pudo contactar con el hub».
+- **Clic**: abre `potion://session/<id>` / `potion://card/<id>` vía `open_link` (pendiente si sin emparejar, 0052 §6).
+- **Retirada**: `push.cancel { tag }` → `cancel_notification(tag)`.
+- **Prueba**: `push.test {}` muestra la notificación aunque la ventana tenga foco (igual que en Android con la app abierta).
+- **Nada si la ventana tiene foco**: el hub solo manda a conexiones sin `foreground` (0052 §3/§9); la web también descarta lo que llegue justo al recuperar foco. Sin servicio que mantener vivo ni Doze: el hub en el mismo PC hace de transporte.
 
 ---
 
@@ -171,7 +184,7 @@ Regla: **una tarjeta por feature map o grupo pequeño**, cita su mapa, cubre tod
 ### Fase 4 — Persona, ajustes, voz, corte final Android (3 tarjetas)
 
 - 4.1 Editor persona + `USER.md` (`conocimiento.md` resto) + `memoria-reflect.md` (bandeja approve/reject).
-- 4.2 Dictado Tauri real (whisper.cpp lateral) + `pick_files` desktop + notificaciones de escritorio (`notify` Tauri con el mismo `PushPayload` del hub; canales `potion_*` mapeados a libnotify; deep links abren sesión/tarjeta).
+- 4.2 Dictado Tauri real (whisper.cpp lateral) + `pick_files` desktop + notificaciones de escritorio (contrato `notify`/`cancel_notification` §1.4.1 con el mismo `PushPayload`: botones Aprobar/Denegar por `POST /push/permission` con HMAC, clic → deep link, `push.test`).
 - 4.3 Ajustes (hub, pairing, notificaciones, `actualizar.md`, `servicios-locales.md` resto) + retirada `app/shared`.
 
 ### Fase 5 — Mascotas, pulido, retirada (2 tarjetas)
@@ -205,7 +218,7 @@ Regla: **una tarjeta por feature map o grupo pequeño**, cita su mapa, cubre tod
 | 1 | `componentes.md` | kit Compose + kit GPUI | 1.4 `kit/` web (único) |
 | 1 | `archivo-de-tarjetas.md` | vista Archived + barrido auto | 1.4 web (`archive`/`unarchive`/`archived`, sweep del hub) |
 | 1 | `steer-desde-la-tarjeta.md` | «Message the worker» en el detalle | 1.4 web (`session.send` steer al owner, sin mensaje nuevo) |
-| 1 | `notificaciones.md` | servicio+canales+botones (Android) + `notify` Tauri (4.2) | **puente Android** 1.5 + **puente Tauri** 4.2 (web solo Ajustes/estado) |
+| 1 | `notificaciones.md` | servicio+canales+botones (Android) + `notify` Tauri con botones/HMAC (§1.4.1 → 4.2) | **puente Android** 1.5 + **puente Tauri** 4.2 (web solo Ajustes/estado) |
 | 1 | `servicios-locales.md` | ajustes desktop | 1.6 estado en web (+4.3 resto) |
 | 2 | `paneles-y-comentarios.md` | paneles redimensionables, `@`+`/` | 2.1 web (`h_resizable`→CSS grid, popovers) |
 | 2 | `panel-agente.md` | plan/contexto/cambios/MCP | 2.1 web |
