@@ -81,7 +81,8 @@ function omitFile(path: string, projectDir: string, diff: string): string {
   const reason = omitReason(path, projectDir);
   if (!reason) return diff;
   const { added, removed } = countDiff(diff);
-  return `${path} (+${added} −${removed}, omitido: ${reason})`;
+  // Con salto final: en un diff combinado la sección siguiente empieza con `diff --git`.
+  return `${path} (+${added} −${removed}, omitido: ${reason})\n`;
 }
 
 /** Lo mismo para un diff combinado (`git diff <base>`): sustituye cada sección omitible por su línea. */
@@ -104,14 +105,26 @@ function omitReason(path: string, projectDir: string): "lockfile" | "generado" |
   return null;
 }
 
-/** Marca de generado en la cabecera (primeras líneas): `@generated`, `code generated`, `DO NOT EDIT`… */
+/**
+ * Marca de generado en la cabecera: solo vale en líneas de comentario (`//`, `#`, `*`, …).
+ * Así el generador (p. ej. `gen-protocol.ts`, que lleva el "Code generated ... DO NOT EDIT"
+ * dentro de un string de su plantilla) no se confunde con lo generado.
+ */
 function isGeneratedHeader(absPath: string): boolean {
+  let head: string;
   try {
-    const head = readFileSync(absPath, "utf8").slice(0, 2_000).split("\n").slice(0, 10).join("\n");
-    return /@generated|auto-generated|code generated|generated file|generat\w* (file|code)|do not edit|do not modify/i.test(head);
+    head = readFileSync(absPath, "utf8").slice(0, 2_000);
   } catch {
     return false;
   }
+  return head
+    .split("\n")
+    .slice(0, 10)
+    .some((line) => {
+      const comment = line.match(/^\s*(?:\/\/|#|\*|\/\*+|<!--|--)\s?(.*)$/)?.[1];
+      if (comment === undefined) return false;
+      return /@generated|auto-generated|code generated|do not edit|do not modify/i.test(comment);
+    });
 }
 
 function countDiff(diff: string): { added: number; removed: number } {
