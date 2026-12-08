@@ -1,0 +1,50 @@
+import React from "react";
+import { createRoot } from "react-dom/client";
+import { BrowserRouter } from "react-router-dom";
+import { App } from "./shell/App.tsx";
+import { HubClient } from "./client/hub.ts";
+import "./style.css";
+import { useConnection } from "./state/connection.ts";
+import { bridge } from "./bridge/stub.ts";
+import { applyTheme, resolveTheme } from "./theme/tokens.ts";
+
+function wsDefault(): string {
+  const proto = window.location.protocol === "https:" ? "wss" : "ws";
+  // Sirviendo la web desde el hub: mismo origen, /ws (plan §1.2).
+  if (window.location.protocol.startsWith("http")) return `${proto}://${window.location.host}/ws`;
+  return "ws://127.0.0.1:7317/ws";
+}
+
+async function boot(): Promise<void> {
+  const q = new URLSearchParams(window.location.search);
+  const b = bridge();
+  const token =
+    q.get("token") ?? (await b.get_token().catch(() => null)) ?? window.localStorage.getItem("potion_token");
+  const url = q.get("ws") ?? window.localStorage.getItem("potion_ws") ?? wsDefault();
+  const { tokens } = resolveTheme(
+    window.localStorage.getItem("potion_theme"),
+    window.matchMedia("(prefers-color-scheme: dark)").matches,
+  );
+  applyTheme(document.documentElement, tokens);
+
+  const client = new HubClient({
+    url,
+    token,
+    client: "desktop",
+    onStatus: (s) => useConnection.getState().set(s),
+  });
+  client.connect();
+  // Foco de la ventana → presence (plan §1.3; en dev el stub lo ignora).
+  window.addEventListener("focus", () => client.presence(true));
+  window.addEventListener("blur", () => client.presence(false));
+
+  createRoot(document.getElementById("root")!).render(
+    <React.StrictMode>
+      <BrowserRouter>
+        <App onRetry={() => client.retryNow()} />
+      </BrowserRouter>
+    </React.StrictMode>,
+  );
+}
+
+void boot();
