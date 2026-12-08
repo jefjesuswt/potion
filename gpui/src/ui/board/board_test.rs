@@ -79,6 +79,8 @@ fn pipeline_gates_evidence_and_rule_helpers_match_spec() {
             output: Some("assert failed".into()),
         }],
         fingerprint: None,
+        head: None,
+        dirty: None,
         started_at: 1,
         finished_at: Some(2),
     });
@@ -372,6 +374,8 @@ fn board_renders_pipeline_gates_and_arena_states(cx: &mut TestAppContext) {
         only: None,
         steps: vec![GateStep { name: "unit tests".into(), status: GateStatus::Failed, duration_ms: Some(120), output: Some("boom".into()) }],
         fingerprint: None,
+        head: None,
+        dirty: None,
         started_at: 1,
         finished_at: Some(2),
     });
@@ -381,6 +385,8 @@ fn board_renders_pipeline_gates_and_arena_states(cx: &mut TestAppContext) {
         only: None,
         steps: vec![GateStep { name: "unit tests".into(), status: GateStatus::Passed, duration_ms: Some(90), output: None }],
         fingerprint: None,
+        head: None,
+        dirty: None,
         started_at: 0,
         finished_at: Some(1),
     });
@@ -426,7 +432,7 @@ fn board_renders_pipeline_gates_and_arena_states(cx: &mut TestAppContext) {
     assert!(texts(cx, w).iter().any(|t| t == "Arena · only Kai passed the gates"));
     view.update(cx, |v, cx| {
         let a = v.board.cards[0].arena.as_mut().unwrap();
-        let red = GateRun { status: GateStatus::Failed, stage: None, only: None, steps: vec![], fingerprint: None, started_at: 1, finished_at: None };
+        let red = GateRun { status: GateStatus::Failed, stage: None, only: None, steps: vec![], fingerprint: None, head: None, dirty: None, started_at: 1, finished_at: None };
         a.attempts.iter_mut().for_each(|x| x.gate_run = Some(red.clone()));
         a.winner_id = None;
         cx.notify();
@@ -704,6 +710,8 @@ fn step_activity_tooltips_and_card_needs_you_cover_all_contract_states() {
         only: None,
         steps: vec![],
         fingerprint: None,
+        head: None,
+        dirty: None,
         started_at: 1,
         finished_at: None,
     });

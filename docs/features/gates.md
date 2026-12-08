@@ -4,7 +4,7 @@
 Ver si una tarjeta pasó la verificación determinista del harness (`.potion/harness.json`, decisión 0024) antes de la revisión del agente: qué gate corre, cuál falló y su salida.
 
 ## Archivos
-- `hub/src/gates/gate-runner.ts`, `hub/src/gates/gate-service.ts` — ejecución de gates y evidencia `log` (fallos y últimas 3 pasadas verdes por tarjeta)
+- `hub/src/gates/gate-runner.ts`, `hub/src/gates/gate-service.ts`, `hub/src/gates/worktree-guard.ts` — ejecución de gates, rechazo sobre worktree limpio y evidencia `log` (fallos y últimas 3 pasadas verdes por tarjeta)
 - `app/ui/src/commonMain/kotlin/dev/potion/ui/board/GateRunView.kt` — `GateDots`, `GateRunCard`, `gateSummary`, `gateDuration`
 - `app/ui/src/commonMain/kotlin/dev/potion/ui/board/BoardTile.kt` — puntos + resumen en la tarjeta
 - `app/ui/src/commonMain/kotlin/dev/potion/ui/board/CardDetail.kt` — `GateRunCard` antes del feedback loop; los veredictos van en "Agent review"
@@ -42,6 +42,8 @@ Los gates no corren en GitHub. Para los commits que no pasan por el tablero, `.g
 | 5 | Fin de turno | El worker acaba un turno con código cambiado y hay gates `on: ["turn"]` | "Turn · Gates n/total…"; si pasa, se adjunta `gates-passed-<startedAt>.log` en Evidence (máx. 3 verdes por tarjeta); si falla, "Turn · ✕ <gate>", la salida del gate fallido va a Evidence como log y al worker |
 | 7 | Re-run | Icono ↻ de una fila (detalle o chat) | Corre solo ese gate: "Re-ran <gate> · …"; la tarjeta no se mueve (review exige todos) |
 | 8 | Historial | Más de una pasada | "Previous runs (n)" plegado; abierto: puntos, hace cuánto, tipo (turn / only x) y qué cambió ("unit ✕→✓") |
+| 10 | Worktree limpio | Pedir review con el worktree de la sesión sin cambios respecto a `origin/main` (ni commits ni archivos sin confirmar) | Se rechaza: «Los gates correrían sobre main sin tu cambio: trabaja en <worktree>»; la tarjeta se queda en curso y ningún gate corre |
+| 11 | Commit probado | Cualquier pasada terminada | El `GateRun` guarda el `head` (commit) sobre el que corrió y si había cambios sin confirmar (`dirty`); lo muestra la web UI (0054, Compose y GPUI congelados) y el prompt del revisor lo cita para compararlo con el PR |
 | 9 | Log en terminal | Icono de terminal en un gate con salida, en el chat | Se abre el panel Terminal con la salida del gate arriba |
 | 6 | Fallos seguidos | Falla varias pasadas | "✕ <gate> · n× in a row"; a las 3 los de fin de turno paran (comentario en la tarjeta) |
 

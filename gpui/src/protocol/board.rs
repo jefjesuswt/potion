@@ -104,6 +104,12 @@ pub struct GateRun {
     pub steps: Vec<GateStep>,
     #[serde(default)]
     pub fingerprint: Option<String>,
+    /// Commit (HEAD) sobre el que corrieron los gates: el revisor lo compara con el PR.
+    #[serde(default)]
+    pub head: Option<String>,
+    /// Había cambios sin confirmar al correr: el HEAD coincide con el PR pero se probó más código.
+    #[serde(default)]
+    pub dirty: Option<bool>,
     pub started_at: i64,
     #[serde(default)]
     pub finished_at: Option<i64>,

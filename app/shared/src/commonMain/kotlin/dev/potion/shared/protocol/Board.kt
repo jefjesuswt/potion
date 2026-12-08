@@ -64,6 +64,10 @@ data class GateRun(
     val only: String? = null,
     val steps: List<GateStep>,
     val fingerprint: String? = null,
+    /** Commit (HEAD) sobre el que corrieron los gates: el revisor lo compara con el PR. */
+    val head: String? = null,
+    /** Había cambios sin confirmar al correr: el HEAD coincide con el PR pero se probó más código. */
+    val dirty: Boolean? = null,
     val startedAt: Long,
     val finishedAt: Long? = null,
 )

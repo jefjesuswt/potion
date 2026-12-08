@@ -61,6 +61,10 @@ export const GateRun = z.object({
   only: z.string().optional(),
   steps: z.array(GateStep),
   fingerprint: z.string().optional(),
+  /** Commit (HEAD) de la carpeta sobre el que corrieron los gates: el revisor lo compara con el PR. */
+  head: z.string().optional(),
+  /** Había cambios sin confirmar al correr: el HEAD coincide con el PR pero se probó más código. */
+  dirty: z.boolean().optional(),
   startedAt: z.number(),
   finishedAt: z.number().optional(),
 });

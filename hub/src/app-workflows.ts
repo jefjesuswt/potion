@@ -14,6 +14,7 @@ import { askPersona, EvalRunner } from "./evals/eval-runner.ts";
 import { bunSpawn } from "./gates/gate-runner.ts";
 import { GateService } from "./gates/gate-service.ts";
 import { harnessFile } from "./gates/harness.ts";
+import { isCleanVsMain, worktreeHead, hasUncommittedChanges } from "./gates/worktree-guard.ts";
 import { workspaceFingerprint } from "./gates/workspace-fingerprint.ts";
 import type { HubBus } from "./hub-events.ts";
 import { NodeChannel } from "./nodes/node-channel.ts";
@@ -88,6 +89,9 @@ export function createBoardStack(d: BoardStackDeps) {
     harness: harnessFile,
     spawn: d.gateSpawn ?? bunSpawn,
     fingerprint: (dir) => workspaceFingerprint(dir, runCommand),
+    head: (dir) => worktreeHead(dir, runCommand),
+    dirty: (dir) => hasUncommittedChanges(dir, runCommand),
+    isClean: (dir) => isCleanVsMain(dir, runCommand),
     tellOwner,
     evidenceDir: join(d.home, "evidence", "gates"),
   });

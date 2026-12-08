@@ -18,7 +18,7 @@ const OWNER = "s-owner";
 const HUMAN = { kind: "human" } as const;
 
 /** Tablero real en memoria + GateService con huella y spawn controlados. */
-function setup(harness: Harness | ((dir: string) => Harness | null), now?: () => number, workDir?: string) {
+function setup(harness: Harness | ((dir: string) => Harness | null), now?: () => number, workDir?: string, guard?: { head?: string; isClean?: boolean; dirty?: boolean }) {
   const home = mkdtempSync(join(tmpdir(), "potion-stages-"));
   const bus = createHubBus();
   let fingerprint = "f1";
@@ -47,6 +47,9 @@ function setup(harness: Harness | ((dir: string) => Harness | null), now?: () =>
     harness: { load: (dir) => (typeof harness === "function" ? harness(dir) : harness) },
     spawn,
     fingerprint: () => fingerprint,
+    head: guard ? () => guard.head : undefined,
+    dirty: guard ? () => guard.dirty : undefined,
+    isClean: guard ? () => guard.isClean : undefined,
     tellOwner: (sessionId, text) => told.push({ sessionId, text }),
     evidenceDir: join(home, "evidence"),
     now,
@@ -138,6 +141,30 @@ describe("gates al acabar un turno", () => {
   });
 });
 
+describe("worktree limpio sobre main (f31560ab)", () => {
+  test("rojo: sin cambios respecto a origin/main se rechaza con la línea clara; verde: con cambio acepta y guarda el HEAD", async () => {
+    const dir = "/tmp/potion-wt-f31560ab";
+    const s = setup(H, undefined, dir, { head: "abc1234def5678", isClean: true, dirty: false });
+    expect(() => s.gates.requestReview(s.card.id, HUMAN)).toThrow(
+      `Los gates correrían sobre main sin tu cambio: trabaja en ${dir}`,
+    );
+    expect(s.board.get(s.card.id).status).toBe("in_progress");
+    expect(s.calls).toEqual([]);
+
+    const s2 = setup(H, undefined, undefined, { head: "abc1234def5678", isClean: false, dirty: true });
+    await s2.gates.requestReview(s2.card.id, HUMAN).done;
+    const green = s2.board.get(s2.card.id);
+    expect(green.status).toBe("review");
+    expect(green.gateRun).toMatchObject({ status: "passed", head: "abc1234def5678", dirty: true });
+  });
+
+  test("sin guard (sin git o sin origin/main) no bloquea", async () => {
+    const s = setup(H);
+    await s.gates.requestReview(s.card.id, HUMAN).done;
+    expect(s.board.get(s.card.id).status).toBe("review");
+  });
+});
+
 describe("→ verified con gates", () => {
   test("un PASS sobre código que cambió después de los gates no verifica: se queda en review", async () => {
     const s = setup(H);
@@ -182,6 +209,10 @@ describe("prompt del revisor", () => {
     expect(p).toContain("casos borde");
     expect(p).not.toContain("PASS solo si la evidencia demuestra");
     expect(reviewPrompt({ ...card, gateRun: undefined }, "m")).toContain("no tiene gates");
+    const withHead: Card = { ...card, gateRun: { ...card.gateRun!, head: "abc1234def5678" } };
+    expect(reviewPrompt(withHead, "m")).toContain("commit abc1234");
+    const dirty: Card = { ...card, gateRun: { ...card.gateRun!, head: "abc1234def5678", dirty: true } };
+    expect(reviewPrompt(dirty, "m")).toContain("sin confirmar");
   });
 });
 
