@@ -1,5 +1,5 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
-import { extname, join } from "node:path";
+import { basename, extname, join } from "node:path";
 import type { Card } from "../protocol/index.ts";
 import type { GitChanges } from "../workspace/git-changes.ts";
 
@@ -15,8 +15,14 @@ export type ChangesSource = Pick<GitChanges, "changes" | "diff"> & {
 
 // `.diff` y `.patch` son texto: el revisor necesita leerlos, no solo saber que existen.
 const TEXT = new Set([".log", ".txt", ".xml", ".json", ".md", ".tsv", ".csv", ".diff", ".patch"]);
-const DIFF_MAX = 30_000;
+const DIFF_MAX = 100_000;
 const EVIDENCE_MAX = 6_000;
+
+// Los lockfiles no se revisan: solo ruido (p. ej. `web/bun.lock` tapaba `hub.ts` en la 8f354c29).
+const LOCKFILES = new Set(["bun.lock", "package-lock.json", "Cargo.lock", "yarn.lock", "pnpm-lock.yaml"]);
+// Generados con ruta conocida aunque la cabecera no los marque (p. ej. la web UI, decisión 0054).
+const GENERATED_EXACT = new Set(["web/src/protocol/gen.ts"]);
+const GENERATED_PREFIX = "web/src/protocol/gen/";
 
 /**
  * El material de una revisión, dentro del prompt: el diff del autor y el contenido de la evidencia que
@@ -56,15 +62,66 @@ function diffOf(projectDir: string, git: ChangesSource): string {
     for (const f of changes.files.filter((f) => f.status === "??" && keep(f.path))) parts.push(git.diff(projectDir, f.path));
     const text = parts.filter((p) => p.trim()).join("\n");
     if (!text) return "(sin cambios frente a la base)";
-    return withFileList(text, () => git.filesFrom?.(projectDir, base) ?? changes.files.map((f) => f.path));
+    return withFileList(
+      omitSections(text, projectDir),
+      () => git.filesFrom?.(projectDir, base) ?? changes.files.map((f) => f.path),
+    );
   }
   // Sin base conocida (repo sin rama principal, o fuente de git de un test): frente a HEAD.
   const files = changes.files.filter((f) => keep(f.path));
   if (files.length === 0) return "(sin cambios sin confirmar frente a HEAD)";
   return withFileList(
-    files.map((f) => git.diff(projectDir, f.path)).join("\n"),
+    files.map((f) => omitFile(f.path, projectDir, git.diff(projectDir, f.path))).join("\n"),
     () => files.map((f) => f.path),
   );
+}
+
+/** Lockfiles y generados fuera del diff: una línea `ruta (+N −M, omitido: …)` en vez del contenido. */
+function omitFile(path: string, projectDir: string, diff: string): string {
+  const reason = omitReason(path, projectDir);
+  if (!reason) return diff;
+  const { added, removed } = countDiff(diff);
+  return `${path} (+${added} −${removed}, omitido: ${reason})`;
+}
+
+/** Lo mismo para un diff combinado (`git diff <base>`): sustituye cada sección omitible por su línea. */
+function omitSections(text: string, projectDir: string): string {
+  return text
+    .split(/(?=^diff --git )/m)
+    .map((section) => {
+      const first = section.split("\n", 1)[0] ?? "";
+      const m = first.match(/^diff --git a\/(.*?) b\/(.*)$/);
+      if (!m) return section;
+      return omitFile(m[2]!, projectDir, section);
+    })
+    .join("");
+}
+
+function omitReason(path: string, projectDir: string): "lockfile" | "generado" | null {
+  if (LOCKFILES.has(basename(path))) return "lockfile";
+  if (GENERATED_EXACT.has(path) || path.startsWith(GENERATED_PREFIX)) return "generado";
+  if (isGeneratedHeader(join(projectDir, path))) return "generado";
+  return null;
+}
+
+/** Marca de generado en la cabecera (primeras líneas): `@generated`, `code generated`, `DO NOT EDIT`… */
+function isGeneratedHeader(absPath: string): boolean {
+  try {
+    const head = readFileSync(absPath, "utf8").slice(0, 2_000).split("\n").slice(0, 10).join("\n");
+    return /@generated|auto-generated|code generated|generated file|generat\w* (file|code)|do not edit|do not modify/i.test(head);
+  } catch {
+    return false;
+  }
+}
+
+function countDiff(diff: string): { added: number; removed: number } {
+  let added = 0;
+  let removed = 0;
+  for (const line of diff.split("\n")) {
+    if (line.startsWith("+") && !line.startsWith("+++")) added++;
+    else if (line.startsWith("-") && !line.startsWith("---")) removed++;
+  }
+  return { added, removed };
 }
 
 /**
