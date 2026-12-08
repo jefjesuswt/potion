@@ -88,6 +88,9 @@ export class HubClient {
     }
     this.clearTimer();
     this.attempt = 0;
+    // Cierra el socket en curso antes de marcar: sin esto su onclose huérfano
+    // tumba la conexión nueva o quedan dos hellos en vuelo.
+    this.dropSocket(1000, "retry");
     this.dial();
   }
 
@@ -119,16 +122,25 @@ export class HubClient {
     this.closed = true;
     this.clearTimer();
     this.clearHelloTimer();
+    this.dropSocket(1000, "bye");
+  }
+
+  /** Suelta el socket sin tocar el estado: los handlers huérfanos se ignoran por identidad. */
+  private dropSocket(code?: number, reason?: string): void {
+    const old = this.ws;
+    this.ws = null;
+    if (!old) return;
+    old.onopen = old.onmessage = old.onclose = old.onerror = null;
     try {
-      this.ws?.close(1000, "bye");
+      old.close(code, reason);
     } catch {
       /* socket de mentira en tests */
     }
-    this.ws = null;
   }
 
   private dial(): void {
     this.clearTimer();
+    this.clearHelloTimer();
     this.attempt += 1;
     // El aviso sale desde el 2º intento (gpui-shell estado 2 vs 4).
     this.set({ kind: "connecting", attempt: this.attempt });
@@ -144,6 +156,7 @@ export class HubClient {
     }
     this.ws = ws;
     ws.onopen = () => {
+      if (this.ws !== ws) return; // huérfano (retryNow/close en medio): ignorar
       this.send({
         type: "hello",
         id: newId(),
@@ -155,11 +168,15 @@ export class HubClient {
       });
       this.clearHelloTimer();
       this.helloTimer = setTimeout(() => {
-        this.onDrop("hello timeout");
+        if (this.ws === ws) this.onDrop("hello timeout");
       }, this.opts.helloTimeoutMs ?? REQUEST_TIMEOUT_MS);
     };
-    ws.onmessage = (e) => this.onMessage(e.data);
+    ws.onmessage = (e) => {
+      if (this.ws !== ws) return; // huérfano: su welcome/ack no vale
+      this.onMessage(e.data);
+    };
     ws.onclose = (e) => {
+      if (this.ws !== ws) return; // huérfano: no tumba la conexión nueva
       // El cierre limpio tras unauthorized lo marca hello(); no reconectar ahí.
       if (this.status.kind === "unauthorized") return;
       this.onDrop(e?.reason || `connection closed (${e?.code ?? "?"})`);

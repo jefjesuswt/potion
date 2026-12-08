@@ -85,6 +85,30 @@ describe("HubClient", () => {
     client.close();
   });
 
+  test("retry en connecting: el socket huérfano no tumba al nuevo ni duplica hello", () => {
+    const { client, sockets, seen } = setup("tok", { baseDelayMs: 60_000, maxDelayMs: 60_000 });
+    client.connect();
+    sockets[0].onopen?.(); // hello en vuelo, sin welcome
+    expect(JSON.parse(sockets[0].sent[0]).type).toBe("hello");
+    client.retryNow(); // el banner lo expone también en connecting
+    expect(sockets.length).toBe(2);
+    expect(sockets[0].closed).toBe(true); // el viejo se cierra, no queda abierto
+    expect(seen.at(-1)).toMatchObject({ kind: "connecting", attempt: 1 });
+    // El huérfano muere tarde (hub caído): no pasa a disconnected.
+    sockets[0].onclose?.({ code: 1006, reason: "connection refused" });
+    expect(seen.at(-1)).toMatchObject({ kind: "connecting", attempt: 1 });
+    // Su welcome tardío tampoco vale.
+    sockets[0].peer({ type: "welcome", ts: 1, payload: { lastSeq: 9 } });
+    expect(seen.at(-1)?.kind).toBe("connecting");
+    // El nuevo conecta normal, con un solo hello por socket.
+    sockets[1].onopen?.();
+    expect(sockets[0].sent.length).toBe(1);
+    expect(sockets[1].sent.length).toBe(1);
+    sockets[1].peer({ type: "welcome", ts: 2, payload: { lastSeq: 3 } });
+    expect(seen.at(-1)).toMatchObject({ kind: "connected", lastSeq: 3 });
+    client.close();
+  });
+
   test("request correlaciona id/replyTo y falla a los 30 s por defecto", async () => {
     const { client, sockets } = setup("tok");
     client.connect();
