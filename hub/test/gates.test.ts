@@ -5,6 +5,7 @@ import { join, resolve } from "node:path";
 import { gatesPassed } from "../src/board/card-rules.ts";
 import { bunSpawn, commandOf, OUTPUT_TAIL, runGates, type Spawn, type SpawnResult } from "../src/gates/gate-runner.ts";
 import { HARNESS_PATH, harnessFile, parseHarness, type Harness } from "../src/gates/harness.ts";
+import { isCleanVsMain, worktreeHead, hasUncommittedChanges } from "../src/gates/worktree-guard.ts";
 import { workspaceFingerprint } from "../src/gates/workspace-fingerprint.ts";
 import type { Card, HarnessRunResult } from "../src/protocol/index.ts";
 import { runCommand } from "../src/shared/run-command.ts";
@@ -106,6 +107,37 @@ function gitRepo(): string {
   git("commit", "-qm", "init");
   return dir;
 }
+
+describe("guardia del worktree (f31560ab)", () => {
+  const fakeMain = () => {
+    const d = gitRepo();
+    runCommand(["git", "update-ref", "refs/remotes/origin/main", "HEAD"], d);
+    return d;
+  };
+
+  test("limpio sobre main → true; con archivo cambiado o commit propio → false", () => {
+    const d = fakeMain();
+    expect(isCleanVsMain(d, runCommand)).toBe(true);
+    expect(hasUncommittedChanges(d, runCommand)).toBe(false);
+    expect(worktreeHead(d, runCommand)).toMatch(/^[0-9a-f]{40}$/);
+    writeFileSync(join(d, "a.txt"), "dos\n");
+    expect(isCleanVsMain(d, runCommand)).toBe(false);
+    expect(hasUncommittedChanges(d, runCommand)).toBe(true);
+    runCommand(["git", "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qam", "cambio"], d);
+    expect(isCleanVsMain(d, runCommand)).toBe(false);
+    expect(hasUncommittedChanges(d, runCommand)).toBe(false);
+  });
+
+  test("solo cambia .potion/ → sigue limpio; sin origin/main o sin git → undefined", () => {
+    const d = fakeMain();
+    mkdirSync(join(d, ".potion", "runs"), { recursive: true });
+    writeFileSync(join(d, ".potion", "runs", "shot.png"), "png");
+    expect(isCleanVsMain(d, runCommand)).toBe(true);
+    expect(isCleanVsMain(gitRepo(), runCommand)).toBeUndefined(); // sin origin/main
+    expect(isCleanVsMain(mkdtempSync(join(tmpdir(), "potion-nogit-")), runCommand)).toBeUndefined();
+    expect(worktreeHead(mkdtempSync(join(tmpdir(), "potion-nogit-")), runCommand)).toBeUndefined();
+  });
+});
 
 describe("huella y regla → review", () => {
   test("cambia si cambia el contenido de un archivo sin seguimiento", () => {

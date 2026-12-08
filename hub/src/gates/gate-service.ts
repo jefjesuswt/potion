@@ -14,6 +14,15 @@ export type GateServiceDeps = {
   harness: { load(dir: string): Harness | null };
   spawn: Spawn;
   fingerprint(dir: string): string | undefined;
+  /** Commit sobre el que corren los gates (para que el revisor lo compare con el PR). */
+  head?: (dir: string) => string | undefined;
+  /** Si había cambios sin confirmar al correr (el HEAD coincide con el PR pero se probó más código). */
+  dirty?: (dir: string) => boolean | undefined;
+  /**
+   * true si la carpeta no tiene cambios respecto a origin/main (los gates probarían main):
+   * pedir review se rechaza. Ausente o undefined = no se sabe, no bloquea.
+   */
+  isClean?: (dir: string) => boolean | undefined;
   /** Devuelve el fallo al worker en su siguiente turno. */
   tellOwner(sessionId: string, text: string, topic: "gate"): void;
   /** Dónde se guardan los logs de gates (fallos y pasadas verdes) como evidencia de la tarjeta (dentro de ~/.potion). */
@@ -65,6 +74,9 @@ export class GateService {
     if (!flow.ok) throw new BoardError(flow.code, flow.reason);
     if (this.running.has(cardId)) return { card, done: Promise.resolve() };
     const dir = this.d.workDir(card);
+    if (this.d.isClean?.(dir)) {
+      throw new BoardError("needs_gates", `Los gates correrían sobre main sin tu cambio: trabaja en ${dir}`);
+    }
     return this.launch(card, dir, harness, "review", actor);
   }
 
@@ -109,7 +121,7 @@ export class GateService {
     if (!harness) return undefined;
     const startedAt = this.now();
     const r = await runGates(harness, dir, this.d.spawn, () => {}, this.now, cardEnv(card));
-    return { status: r.passed ? "passed" : "failed", stage: "review", steps: r.steps, fingerprint: this.d.fingerprint(dir), startedAt, finishedAt: this.now() };
+    return { status: r.passed ? "passed" : "failed", stage: "review", steps: r.steps, fingerprint: this.d.fingerprint(dir), head: this.d.head?.(dir), dirty: this.d.dirty?.(dir), startedAt, finishedAt: this.now() };
   }
 
   private launch(card: Card, dir: string, harness: Harness, stage: GateStage, actor: Actor, only?: string): { card: Card; done: Promise<void> } {
@@ -125,10 +137,12 @@ export class GateService {
     const { stage, only } = kind;
     ensureDepsLinked(card.projectDir, dir); // worktree viejo sin enlazar ni excluir: lo deja listo
     const fingerprint = this.d.fingerprint(dir); // el estado que se va a probar (tras enlazar)
+    const head = this.d.head?.(dir); // el commit que se va a probar
+    const dirty = this.d.dirty?.(dir); // y si había más código sin confirmar
     const live = (steps: GateStep[]) => this.d.board.setGateRun(card.id, { status: "running", stage, only, steps, startedAt });
     const result = await runGates(harness, dir, this.d.spawn, live, this.now, cardEnv(card));
     const status = result.passed ? "passed" : "failed";
-    const saved = this.d.board.setGateRun(card.id, { status, stage, only, steps: result.steps, fingerprint, startedAt, finishedAt: this.now() });
+    const saved = this.d.board.setGateRun(card.id, { status, stage, only, steps: result.steps, fingerprint, head, dirty, startedAt, finishedAt: this.now() });
     if (result.passed) {
       this.evidence.attachPassed(card.id, result.logs, startedAt);
       if (stage === "review" && !only) this.enterReview(card.id, actor);

@@ -94,7 +94,8 @@ export function reviewPrompt(card: Card, material: string): string {
 function gatesOf(card: Card): string {
   const run = card.gateRun;
   if (!run) return "## Gates\nEl proyecto no tiene gates (.potion/harness.json): nada probó que compile; tenlo en cuenta.";
-  return `## Gates (${run.status})\n${run.steps.map((s) => `- ${s.name}: ${s.status}`).join("\n")}`;
+  const head = run.head ? ` (commit ${run.head.slice(0, 7)}${run.dirty ? ", con cambios sin confirmar: no es exactamente el PR" : ": compáralo con el PR"})` : "";
+  return `## Gates (${run.status})${head}\n${run.steps.map((s) => `- ${s.name}: ${s.status}`).join("\n")}`;
 }
 
 /**
