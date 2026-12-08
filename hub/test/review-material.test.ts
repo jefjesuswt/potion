@@ -69,4 +69,43 @@ describe("material de revisión", () => {
     expect(material).toContain("### e1 [other]");
     expect(material).toContain("+contenido de la evidencia");
   });
+
+  test("tras rebasar sobre origin/main, el diff no trae lo de otras PRs ya fusionadas", () => {
+    const repo = mkdtempSync(join(tmpdir(), "potion-review-rebase-"));
+    git(repo, "init", "-q", "-b", "main");
+    git(repo, "config", "user.email", "t@t");
+    git(repo, "config", "user.name", "t");
+    writeFileSync(join(repo, "base.txt"), "base\n");
+    git(repo, "add", ".");
+    git(repo, "commit", "-q", "-m", "inicio");
+    // Otra PR fusionada en el remoto: origin/main avanza, el main local se queda atrás.
+    writeFileSync(join(repo, "otro.txt"), "linea de otra PR\n");
+    git(repo, "add", ".");
+    git(repo, "commit", "-q", "-m", "otra PR");
+    const originMain = git(repo, "rev-parse", "HEAD").trim();
+    git(repo, "update-ref", "refs/remotes/origin/main", originMain);
+    git(repo, "reset", "-q", "--hard", "HEAD~1"); // el main local se queda atrás (base vieja 4bb3bfa)
+    // El worker rebasa su rama sobre origin/main y sigue trabajando encima.
+    const wt = join(mkdtempSync(join(tmpdir(), "potion-review-wt-")), "wt");
+    git(repo, "worktree", "add", "-q", "-b", "potion/wt", wt, originMain);
+    writeFileSync(join(wt, "mio.txt"), "linea de mi tarjeta\n");
+    git(wt, "add", ".");
+    git(wt, "commit", "-q", "-m", "trabajo del worker");
+
+    const material = reviewMaterial(card({ projectDir: wt }), wt, new GitChanges());
+
+    expect(material).toContain("linea de mi tarjeta");
+    expect(material).not.toContain("linea de otra PR");
+  });
+
+  test("si el diff sigue siendo enorme, lista los archivos y avisa en vez de truncar en silencio", () => {
+    const { wt } = worktreeWithCommitAndPending();
+    writeFileSync(join(wt, "grande.txt"), `${"x".repeat(40_000)}\n`);
+    git(wt, "add", ".");
+    git(wt, "commit", "-q", "-m", "cambio enorme");
+    const material = reviewMaterial(card({ projectDir: wt }), wt, new GitChanges());
+
+    expect(material).toContain("grande.txt");
+    expect(material).toMatch(/demasiado grande|supera el l.mite|aviso/i);
+  });
 });
