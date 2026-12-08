@@ -34,6 +34,8 @@ export const Verdict = z.object({
   /** Quién llevaba la tarjeta cuando se dio: la racha de FAILs se cuenta por owner (97b2ddb4). */
   ownerSessionId: z.string().optional(),
   createdAt: z.number(),
+  /** Huella del trabajo (la de los gates, 0024) al dar el veredicto: sin cambios desde un FAIL no se vuelve a review. */
+  fingerprint: z.string().optional(),
 });
 export type Verdict = z.infer<typeof Verdict>;
 

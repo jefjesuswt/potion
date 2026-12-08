@@ -18,6 +18,7 @@ import { isCleanVsMain, worktreeHead, hasUncommittedChanges } from "./gates/work
 import { workspaceFingerprint } from "./gates/workspace-fingerprint.ts";
 import type { HubBus } from "./hub-events.ts";
 import { NodeChannel } from "./nodes/node-channel.ts";
+import type { Card } from "./protocol/index.ts";
 import { NodeForwarder } from "./nodes/node-forwarder.ts";
 import { nodePairRoute } from "./nodes/node-pairing.ts";
 import { NodeRepository } from "./nodes/node-repository.ts";
@@ -61,6 +62,14 @@ export type BoardStackDeps = {
 
 /** Tablero, gates de verificación, revisión de tarjetas, arena y enlaces de evidencia. */
 export function createBoardStack(d: BoardStackDeps) {
+  /** Carpeta donde trabajó el owner de la tarjeta (su worktree), o la del proyecto si no tiene. */
+  const workDirOf = (card: Card): string => {
+    try {
+      return card.ownerSessionId ? d.sessionQueries.projectDir(card.ownerSessionId) : card.projectDir;
+    } catch {
+      return card.projectDir; // la sesión ya no existe
+    }
+  };
   const board = new BoardService({
     cards: new CardRepository(d.db),
     sessions: { exists: (id) => d.sessionsRepo.get(id) !== null },
@@ -68,6 +77,7 @@ export function createBoardStack(d: BoardStackDeps) {
     evidenceRoots: [d.home],
     bus: d.bus,
     gates: { check: (card, actor, to) => gates.check(card, actor, to) },
+    fingerprint: (card) => workspaceFingerprint(workDirOf(card), runCommand),
   });
   /** Encola un mensaje para el worker de una tarjeta (gate que falla, FAIL del revisor). */
   const tellOwner = (sessionId: string, text: string, topic: "gate" | "verdict") => {
@@ -79,13 +89,7 @@ export function createBoardStack(d: BoardStackDeps) {
   };
   const gates = new GateService({
     board,
-    workDir: (card) => {
-      try {
-        return card.ownerSessionId ? d.sessionQueries.projectDir(card.ownerSessionId) : card.projectDir;
-      } catch {
-        return card.projectDir; // la sesión ya no existe
-      }
-    },
+    workDir: workDirOf,
     harness: harnessFile,
     spawn: d.gateSpawn ?? bunSpawn,
     fingerprint: (dir) => workspaceFingerprint(dir, runCommand),
