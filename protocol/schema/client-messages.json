@@ -1,5 +1,5 @@
 {
-  "protocolVersion": "0.43.0",
+  "protocolVersion": "0.44.0",
   "messages": {
     "hello": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -768,6 +768,9 @@
       "type": "object",
       "properties": {
         "cardId": {
+          "type": "string"
+        },
+        "reason": {
           "type": "string"
         }
       },

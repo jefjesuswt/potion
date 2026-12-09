@@ -130,9 +130,9 @@ export const ClientMessages = {
     feature: z.string().optional(),
   }),
   "card.move": z.object({ cardId: z.string(), to: CardStatus, reason: z.string().optional() }),
-  /** Archiva una tarjeta en done (a mano): sale del tablero. */
-  "card.archive": z.object({ cardId: z.string() }),
-  /** Desarchiva: vuelve a done. */
+  /** Archiva una tarjeta en done, blocked o backlog (a mano): sale del tablero. */
+  "card.archive": z.object({ cardId: z.string(), reason: z.string().optional() }),
+  /** Desarchiva: vuelve a su estado anterior. */
   "card.unarchive": z.object({ cardId: z.string() }),
   "card.assign": z.object({ cardId: z.string(), ownerSessionId: z.string().optional(), assignees: z.array(z.string()).optional() }),
   "card.comment": z.object({ cardId: z.string(), text: z.string().min(1) }),

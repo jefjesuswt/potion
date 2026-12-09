@@ -36,6 +36,14 @@ export function boardTools(dispatch: Dispatch): ToolDef[] {
       run: (a, _h, ctx) => card("card.move", a, ctx),
     },
     {
+      name: "card_archive",
+      description: "Archiva una tarjeta en done, blocked o backlog (descartar una abandonada). Nunca in_progress ni review.",
+      group: "coordinar",
+      hint: "archiva",
+      input: ClientMessages["card.archive"].shape,
+      run: (a, _h, ctx) => card("card.archive", a, ctx),
+    },
+    {
       name: "card_assign",
       description: "Asigna el owner (sesión que hace el trabajo) y/o las personas de una tarjeta.",
       group: "coordinar",

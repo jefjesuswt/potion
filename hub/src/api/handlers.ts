@@ -122,7 +122,7 @@ export const boardHandlers = (board: BoardService, links: EvidenceLinks, review:
   "board.archived": ({ projectDir }) => board.archived(projectDir),
   "card.create": (p) => board.create(p),
   "card.update": ({ cardId, ...patch }) => board.update(cardId, patch),
-  "card.archive": ({ cardId }) => board.archive(cardId),
+  "card.archive": ({ cardId, reason }) => board.archive(cardId, reason),
   "card.unarchive": ({ cardId }) => board.unarchive(cardId),
   // → review pasa por los gates del harness (0024): puede quedarse en curso con los gates corriendo.
   "card.move": ({ cardId, to, reason }, { actor }) => (to === "review" ? gates.requestReview(cardId, actor).card : board.move(cardId, to, actor, reason)),

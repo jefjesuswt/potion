@@ -60,21 +60,25 @@ export class BoardService {
     return this.d.cards.list(projectDir).filter((c) => c.archivedAt != null);
   }
 
-  /** Archiva una tarjeta en done (a mano): sale del tablero. */
-  archive(cardId: string): Card {
+  /** Archiva una tarjeta en done, blocked o backlog (a mano): sale del tablero. */
+  archive(cardId: string, reason?: string): Card {
     const card = this.require(cardId);
     if (card.archivedAt != null) return card;
-    if (card.status !== "done") throw new BoardError("not_done", `Only done cards can be archived (card is ${card.status}).`);
-    return this.commit({ ...card, archivedAt: this.now() });
+    if (card.status !== "done" && card.status !== "blocked" && card.status !== "backlog") {
+      throw new BoardError("not_done", `Only done, blocked or backlog cards can be archived (card is ${card.status}).`);
+    }
+    return this.commit({ ...card, archivedAt: this.now(), archivedFrom: card.status, ...(reason ? { archiveReason: reason } : {}) });
   }
 
-  /** Desarchiva: vuelve a done. */
+  /** Desarchiva: vuelve a su estado anterior (done si se archivó antes de guardar el origen). */
   unarchive(cardId: string): Card {
     const card = this.require(cardId);
     if (card.archivedAt == null) return card;
     const next = { ...card };
     delete next.archivedAt;
-    return this.commit(withStatus(next, "done"));
+    delete next.archivedFrom;
+    delete next.archiveReason;
+    return this.commit(withStatus(next, card.archivedFrom ?? "done"));
   }
 
   /**

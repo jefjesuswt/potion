@@ -1,7 +1,7 @@
 // GENERADO por web/scripts/gen-protocol.ts — no editar.
-// protocolVersion=0.43.0 schemaHash=6a58ad9474b2dcb0
-export const PROTOCOL_VERSION = "0.43.0" as const;
-export const SCHEMA_HASH = "6a58ad9474b2dcb0" as const;
+// protocolVersion=0.44.0 schemaHash=6d3e6d3c110a392f
+export const PROTOCOL_VERSION = "0.44.0" as const;
+export const SCHEMA_HASH = "6d3e6d3c110a392f" as const;
 export const CLIENT_MESSAGE_TYPES = [
   "artifact.link",
   "artifact.open",
