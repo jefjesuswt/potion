@@ -23,7 +23,7 @@ export function IconButton({
   className?: string;
   children: ReactNode;
 } & ButtonHTMLAttributes<HTMLButtonElement>): ReactElement {
-  const cls = ["kit-icon-button", `kit-icon-button--${fill}`, active ? "kit-icon-button--active" : "", className]
+  const cls = ["kit-icon-button", `kit-icon-button--${fill}`, active ? "kit-iconbutton--active" : "", className]
     .filter(Boolean)
     .join(" ");
   return (

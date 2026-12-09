@@ -77,7 +77,7 @@ main {
   background: var(--potion-primary);
   color: var(--potion-on-primary);
 }
-.kit-icon-button--active {
+.kit-iconbutton--active {
   outline: 2px solid var(--potion-focus);
   outline-offset: 2px;
 }

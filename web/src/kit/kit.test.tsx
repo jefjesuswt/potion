@@ -122,7 +122,7 @@ describe("kit", () => {
         ★
       </IconButton>,
     );
-    expect(html).toContain("kit-icon-button--active");
+    expect(html).toContain("kit-iconbutton--active");
     expect(html).toContain('aria-pressed="true"');
   });
 
@@ -168,7 +168,7 @@ describe("kit", () => {
     expect(css).toContain(".kit-spinner__dot");
     expect(css).toContain("@keyframes kit-spin");
     // El active del botón de icono se ve (no como el estado 5: prop sin estilo).
-    expect(css).toContain(".kit-icon-button--active");
+    expect(css).toContain(".kit-iconbutton--active");
   });
 
   test("kit page enseña todas las secciones", () => {
