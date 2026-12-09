@@ -6,6 +6,7 @@ import { HubClient } from "./client/hub.ts";
 import "./style.css";
 import { useConnection } from "./state/connection.ts";
 import { bridge } from "./bridge/stub.ts";
+import { setHubRequest } from "./client/hub-request.ts";
 import { applyTheme, resolveTheme } from "./theme/tokens.ts";
 
 function wsDefault(): string {
@@ -34,6 +35,9 @@ async function boot(): Promise<void> {
     onStatus: (s) => useConnection.getState().set(s),
   });
   client.connect();
+  setHubRequest(<T = unknown>(type: string, payload: unknown = {}) =>
+    client.request<T>(type as never, payload),
+  );
   // Foco de la ventana → presence (plan §1.3; en dev el stub lo ignora).
   window.addEventListener("focus", () => client.presence(true));
   window.addEventListener("blur", () => client.presence(false));
