@@ -52,6 +52,22 @@ Reglas (decisión 0043):
 - El spinner y la espera siguen mientras dure el estado.
 - Cuando exista el modo lúdico, en «Off» solo quedan el spinner y el contorno de «te necesita» (sin brillo).
 
+## Tablero sin spam (vista principal + backlog aparte + limpieza rápida; solo web)
+- **Vista principal = lo vivo.** En móvil, el tablero tiene tres pestañas: `board_tab_live` (por defecto: `in_progress`, `review` y lo que espera al usuario —`card_needs_you`: permiso, pregunta o «Confirm it's done»—), `board_tab_backlog` (backlog + `ready`: lo pendiente de empezar) y `board_tab_closed` (`done` + `verified` + `blocked`, con enlace a la vista Archived). En escritorio, las mismas tres vistas como chips (`board_chip_live`, `board_chip_backlog`, `board_chip_closed`).
+- **Backlog aparte.** Backlog y `ready` viven en su propio apartado: la pestaña `board_tab_backlog`, fuera de la vista principal. Abrirla enseña las tarjetas en backlog y en ready con el mismo tile; mover una tarjeta a backlog la saca de la vista principal.
+- **Limpieza rápida.** Botones en el tablero (pestaña `board_tab_closed`): «Archivar terminadas» (`archive_done_btn`: `done` y `verified` —las `verified` pasan por «Mark done» dentro de la misma confirmación; las que no se pueden confirmar salen en `archive_skipped` con su motivo—; con `pr_merged` del hub, las `done` con PR sin fusionar no entran en el conteo; sin ese campo, entran todas, ver `archivo-de-tarjetas.md` límites) y «Archivar bloqueadas…» (`archive_blocked_btn`: **pendiente de cambio en el hub** —ver `archivo-de-tarjetas.md` límites—; sin ese cambio enseña `archive_blocked_na`, no archiva). Ambos piden confirmación (`archive_confirm` con el conteo) y ofrecen deshacer (`archive_undo`, snackbar 10 s). Selección múltiple (`board_multiselect`): marcar varias (`done`/`verified`) → «Archivar» las archiva de golpe (mismo confirm + deshacer).
+- Datos de prueba: tarjeta en done con `pr_merged: true`, done con `pr_merged: false` (fuera del conteo cuando el hub manda el campo), verified con PASS ajeno (se confirma en el lote), verified sin PASS (sale en `archive_skipped`), tarjeta en backlog, tarjeta en `in_progress`.
+
+| # | Estado | Cómo llegar | Qué debe verse (test tag / texto) |
+|---|---|---|---|
+| S1 | Vista viva (móvil) | Abrir el tablero en el móvil | Pestaña `board_tab_live`: `in_progress`, `review` y `card_needs_you` (una `verified` que espera tu «Confirm it's done» sale aquí y también en closed); nada de backlog, ready, done ni blocked |
+| S2 | Backlog aparte | Tocar `board_tab_backlog` (chip `board_chip_backlog` en escritorio) | Lista de backlog + ready plegada aparte; la vista principal no la enseña |
+| S3 | Archivar terminadas | En `board_tab_closed`, pulsar `archive_done_btn` | `archive_confirm` («¿Archivar N terminadas?»); al confirmar, las `done` salen del tablero y las `verified` se confirman (Mark done) y se archivan; las que no se pueden confirmar salen en `archive_skipped` («N no se pudieron archivar: <motivo>»); `archive_undo` devuelve las archivadas a `done` |
+| S4 | Archivar bloqueadas | En `board_tab_closed`, pulsar `archive_blocked_btn` | Pendiente del cambio de hub (`archivo-de-tarjetas.md` límites): sin él, `archive_blocked_na` («Archivar bloqueadas necesita el cambio de hub (ver notas)») en vez de archivar |
+| S5 | Selección múltiple | En `board_tab_closed`, marcar 2 `done` + 1 `verified` con PASS ajeno (`board_multiselect`) → Archivar | Un solo confirm las confirma (Mark done a la `verified`) y archiva las 3; `archive_undo` las devuelve |
+
+Textos: Archive done / Archivar terminadas · Archive blocked… / Archivar bloqueadas… · Archive N done? / ¿Archivar N terminadas? · Undo / Deshacer · Blocked archiving needs the hub change (see notes) / Archivar bloqueadas necesita el cambio de hub (ver notas) · {n} could not be archived: {reason} / {n} no se pudieron archivar: {motivo}.
+
 ## Fuera de alcance
 - Una pantalla de grafo aparte: el kanban ya es el grafo de etapas.
 - Abrir el log del gate en Terminal desde el tablero: el detalle ya enseña la salida, y el chat tiene el botón.

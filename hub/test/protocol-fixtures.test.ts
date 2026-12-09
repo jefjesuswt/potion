@@ -17,6 +17,7 @@ describe("protocol/examples", () => {
     ["session-events.json", z.array(HubMessages["session.event"])],
     ["turn-context.json", z.array(HubMessages["session.event"])],
     ["system-messages.json", z.array(HubMessages["session.event"])],
+    ["agent-threads.json", z.object({ sessions: z.array(SessionSummary), personas: z.array(PersonaSummary), events: z.array(HubMessages["session.event"]) })],
     ["user-message-attachments.json", z.array(HubMessages["session.event"])],
     ["quota.json", HubMessages.quota],
     ["board.json", z.array(Card)],
