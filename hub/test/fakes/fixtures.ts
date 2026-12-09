@@ -57,6 +57,10 @@ export async function startTestHub(
     host?: string;
     /** Puerto fijo (para probar el candado de instancia); por defecto efímero. */
     port?: number;
+    /** La web única que sirve el hub (docs/web-migration.md §1.2). */
+    webDir?: string;
+    webDev?: boolean;
+    webDevPort?: number;
     node?: HubOptions["node"];
     nodeTimings?: HubOptions["nodeTimings"];
     nodes?: HubOptions["nodes"];
@@ -81,6 +85,9 @@ export async function startTestHub(
     memoryProbe: () => opts.freeMemoryMb ?? 8192,
     push: opts.push,
     helloTimeoutMs: opts.helloTimeoutMs,
+    webDir: opts.webDir,
+    webDev: opts.webDev,
+    webDevPort: opts.webDevPort,
     interruptTurnEndTimeoutMs: opts.interruptTurnEndTimeoutMs,
     folders: opts.folders,
     github: opts.github,

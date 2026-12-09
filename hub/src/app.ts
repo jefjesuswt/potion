@@ -60,6 +60,7 @@ import { DeployLauncher } from "./deploy/deploy-launcher.ts";
 import { BUILD } from "./deploy/build-info.ts";
 import { hubBinaryRoute } from "./deploy/hub-binary.ts";
 import { CrewTracker } from "./crew/crew-tracker.ts";
+import { createWebHandler } from "./web/static-web.ts";
 import { bunPty } from "./terminal/pty.ts";
 import { TerminalService } from "./terminal/terminal-service.ts";
 import { FolderBrowser } from "./workspace/folder-browser.ts";
@@ -254,6 +255,7 @@ function createHubWithLock(o: HubOptions, lock: InstanceLock) {
       presence,
       nodeChannel: mainNodes?.channel,
       routes,
+      web: createWebHandler({ webDir: o.webDir, dev: o.webDev, devPort: o.webDevPort }),
       helloTimeoutMs: o.helloTimeoutMs,
     },
     effectiveHost,

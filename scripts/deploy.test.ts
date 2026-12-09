@@ -1,5 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import { backCheck, hubPort, parseArgs, waitForNodes } from "./deploy.ts";
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { backCheck, hasWeb, hubPort, installWebDist, parseArgs, waitForNodes, webDistTarget } from "./deploy.ts";
 
 describe("deploy", () => {
   test("opciones: por defecto main, gates, reinicio y nodos; los flags apagan o añaden", () => {
@@ -13,6 +16,23 @@ describe("deploy", () => {
     expect(hubPort("host: 0.0.0.0\nport: 7419\n")).toBe(7419);
     expect(hubPort("host: 0.0.0.0\n")).toBe(7317);
     expect(hubPort("")).toBe(7317);
+  });
+
+  test("la web viaja con el hub: hasWeb e installWebDist con .prev", () => {
+    const repo = mkdtempSync(join(tmpdir(), "potion-deploy-web-"));
+    expect(hasWeb(repo)).toBe(false);
+    expect(installWebDist(repo, join(repo, "bin"))).toBe(false);
+    mkdirSync(join(repo, "web", "dist", "assets"), { recursive: true });
+    writeFileSync(join(repo, "web", "package.json"), "{}");
+    writeFileSync(join(repo, "web", "dist", "index.html"), "v1");
+    expect(hasWeb(repo)).toBe(true);
+    const bin = join(repo, "bin");
+    expect(installWebDist(repo, bin)).toBe(true);
+    expect(readFileSync(join(webDistTarget(bin), "index.html"), "utf8")).toBe("v1");
+    writeFileSync(join(repo, "web", "dist", "index.html"), "v2");
+    expect(installWebDist(repo, bin)).toBe(true);
+    expect(readFileSync(join(webDistTarget(bin), "index.html"), "utf8")).toBe("v2");
+    expect(readFileSync(join(`${webDistTarget(bin)}.prev`, "index.html"), "utf8")).toBe("v1");
   });
 });
 
