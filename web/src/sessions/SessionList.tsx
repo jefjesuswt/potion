@@ -2,12 +2,12 @@
 // filtros + environments + sueltas. El chat (1.1) y el tablero (1.4) viven en
 // sus rutas; aquí solo se enlaza a ellos.
 import { useState, type ReactElement } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { Chip } from "../kit/Chip.tsx";
 import { ListRow } from "../kit/ListRow.tsx";
 import { EmptyState } from "../kit/EmptyState.tsx";
 import { Tabs } from "../kit/Tabs.tsx";
-import type { LooseSession, SessionSummary } from "./types.ts";
+import type { SessionSummary } from "./types.ts";
 import {
   displayEnv,
   envOfSession,
@@ -25,14 +25,12 @@ function personaNameOf(personas: { id: string; name: string }[], id: string): st
 
 export function SessionList({
   sessions,
-  loose,
   loaded,
   error,
   personas,
   envChoice,
 }: {
   sessions: SessionSummary[];
-  loose: LooseSession[] | null;
   loaded: boolean;
   error: string | null;
   personas?: { id: string; name: string }[];
@@ -60,7 +58,7 @@ export function SessionList({
 
   return (
     <main data-testid="session_list">
-      <h1>Sessions</h1>
+      <h1>Chats</h1>
       <EnvSelector envs={envs} />
       <AgentTasksRow tasks={tasks} personaName={(id) => personaNameOf(names, id)} />
       <Tabs
@@ -92,13 +90,6 @@ export function SessionList({
           onClick={() => navigate(`/session/${s.id}`)}
         />
       ))}
-      {loose !== null && loose.length > 0 && (
-        <section aria-label="Loose sessions">
-          <Link data-testid="loose_sessions_nav" to="/loose">
-            Sessions on this machine
-          </Link>
-        </section>
-      )}
     </main>
   );
 }

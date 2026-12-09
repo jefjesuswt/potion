@@ -41,8 +41,8 @@ function useLoadSessions(): void {
 
 function SessionsRoute() {
   useLoadSessions();
-  const { sessions, loose, loaded, error, personas } = useSessions();
-  return <SessionList sessions={sessions} loose={loose} loaded={loaded} error={error} personas={personas} />;
+  const { sessions, loaded, error, personas } = useSessions();
+  return <SessionList sessions={sessions} loaded={loaded} error={error} personas={personas} />;
 }
 
 function TasksRoute() {
@@ -101,10 +101,10 @@ export function App({ onRetry }: { onRetry: () => void }) {
           Board
         </Link>{" "}
         <Link data-testid="nav_sessions" to="/">
-          Sessions
+          Chats
         </Link>{" "}
         <Link data-testid="loose_sessions_nav" to="/loose">
-          Machines
+          Sessions
         </Link>
       </nav>
       <ConnectionBanner status={status} onRetry={onRetry} />

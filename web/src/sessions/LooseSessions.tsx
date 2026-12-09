@@ -33,14 +33,24 @@ export function LooseList({
   loaded: boolean;
 }): ReactElement {
   const [runtime, setRuntime] = useState<string>("all");
+  const [machine, setMachine] = useState<string>("all");
   const navigate = useNavigate();
   if (!loaded) return <main data-testid="loose_list">Loading…</main>;
   const list = loose ?? [];
+  const multiMachine = (nodes ?? []).length > 0;
   const runtimes = [...new Set(list.map((s) => s.runtime))];
-  const visible = runtime === "all" ? list : list.filter((s) => s.runtime === runtime);
+  const machineOf = (s: LooseSession): string => s.nodeId ?? "main";
+  const visible = list.filter(
+    (s) => (runtime === "all" || s.runtime === runtime) && (machine === "all" || machineOf(s) === machine),
+  );
+  const subtitle = multiMachine ? "on your machines" : undefined;
   return (
     <main data-testid="loose_list">
       <h1>Sessions</h1>
+      {subtitle && <p>{subtitle}</p>}
+      <Link data-testid="loose_new" to="/loose/new">
+        New session
+      </Link>
       <div role="group" aria-label="Filter by runtime">
         {runtimes.map((r) => (
           <button key={r} type="button" data-testid={`loose_filter_${r}`} aria-pressed={runtime === r} onClick={() => setRuntime(runtime === r ? "all" : r)}>
@@ -48,6 +58,21 @@ export function LooseList({
           </button>
         ))}
       </div>
+      {multiMachine && (
+        <div role="group" aria-label="Filter by machine">
+          <button type="button" data-testid="loose_filter_machine_all" aria-pressed={machine === "all"} onClick={() => setMachine("all")}>
+            All machines
+          </button>
+          <button type="button" data-testid="loose_filter_machine_main" aria-pressed={machine === "main"} onClick={() => setMachine(machine === "main" ? "all" : "main")}>
+            This machine
+          </button>
+          {(nodes ?? []).map((n) => (
+            <button key={n.id} type="button" data-testid={`loose_filter_machine_${n.id}`} aria-pressed={machine === n.id} onClick={() => setMachine(machine === n.id ? "all" : n.id)}>
+              {n.name}
+            </button>
+          ))}
+        </div>
+      )}
       {visible.length === 0 ? (
         <EmptyState
           title="No sessions found on this machine"
@@ -89,14 +114,15 @@ export function LooseNew({ nodes }: { nodes: NodeInfo[] | null }): ReactElement 
 
   useEffect(() => {
     hubRequest<{ runtime: string; name: string; nodeId?: string }[]>("loose.runtimes", {})
-      .then((r) => {
-        const list = Array.isArray(r) ? r : [];
-        setRuntimes(list);
-        if (!runtime && list[0]) setRuntime(list[0].runtime);
-      })
+      .then((r) => setRuntimes(Array.isArray(r) ? r : []))
       .catch(() => setRuntimes([]));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // Solo los runtimes instalados en la máquina elegida (sesiones.md 6).
+  const options = runtimes.filter((r) => (machine === "main" ? !r.nodeId : r.nodeId === machine));
+  useEffect(() => {
+    if (!options.some((r) => r.runtime === runtime)) setRuntime(options[0]?.runtime ?? "");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [machine, runtimes]);
 
   async function start(): Promise<void> {
     setError(null);
@@ -118,7 +144,7 @@ export function LooseNew({ nodes }: { nodes: NodeInfo[] | null }): ReactElement 
       <label>
         Runtime{" "}
         <select aria-label="Runtime" value={runtime} onChange={(e) => setRuntime(e.target.value)}>
-          {runtimes.map((r) => (
+          {options.map((r) => (
             <option key={`${r.nodeId ?? "main"}:${r.runtime}`} value={r.runtime}>{r.name}</option>
           ))}
         </select>
@@ -189,7 +215,7 @@ export function LooseDetail({ session, nodes }: { session: LooseSession | null; 
       {offline && <p data-testid="loose_offline_note">{node?.name} is offline. The conversation continues when it reconnects.</p>}
       {error && <p role="alert">{error}</p>}
       {messages === null ? <p>Loading…</p> : messages.map((m, i) => <p key={i}><strong>{m.role}:</strong> {m.text}</p>)}
-      {session.canFork ? (
+      {offline ? null : session.canFork ? (
         <>
           {session.inUse && (
             <p data-testid="loose_in_use_warning">
@@ -212,9 +238,11 @@ export function LooseDetail({ session, nodes }: { session: LooseSession | null; 
         </>
       )}
       {forked && <p data-testid="loose_forked_from">Copy of {session.title}. <Link to={`/session/${forked}`}>Open the copy</Link></p>}
-      <Button variant="ghost" testid="loose_continue_just_read" onClick={() => navigate("/loose")}>
-        Just read
-      </Button>
+      {!offline && (
+        <Button variant="ghost" testid="loose_continue_just_read" onClick={() => navigate("/loose")}>
+          Just read
+        </Button>
+      )}
     </main>
   );
 }

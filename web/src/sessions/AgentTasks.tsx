@@ -28,9 +28,12 @@ export function AgentTasksList({
   const tasks = sortAgentTasks(sessions.filter(isAgentTask));
   const navigate = useNavigate();
   const [persona, setPersona] = useState<string | null>(null);
-  const personas = [...new Set(tasks.map((t) => t.personaId))].sort();
   const byId = new Map(sessions.map((s) => [s.id, s]));
-  const visible = persona ? tasks.filter((t) => t.personaId === persona) : tasks;
+  // El chip de una persona enseña sus tareas Y las que lanzó (chats-de-agentes 3).
+  const launcherOf = (t: SessionSummary): string | undefined =>
+    t.parentSessionId ? byId.get(t.parentSessionId)?.personaId : undefined;
+  const personas = [...new Set(tasks.flatMap((t) => [t.personaId, launcherOf(t)].filter((p): p is string => !!p)))].sort();
+  const visible = persona ? tasks.filter((t) => t.personaId === persona || launcherOf(t) === persona) : tasks;
   if (tasks.length === 0) return <EmptyState title="No agent tasks" testid="agent_tasks_empty" />;
   return (
     <main data-testid="agent_tasks_list">

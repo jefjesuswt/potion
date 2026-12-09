@@ -68,7 +68,6 @@ describe("sessions tags", () => {
             { id: "s1", personaId: "ada", projectDir: "/p", environment: "/p", title: "Ada", state: "idle", parentSessionId: null, createdAt: 1, updatedAt: 2 },
             { id: "s2", personaId: "kai", projectDir: "/p", environment: "/p", title: "Kai agent", state: "running", parentSessionId: "s1", createdAt: 1, updatedAt: 3 },
           ]}
-          loose={[]}
           loaded
           error={null}
           personas={[{ id: "ada", name: "Ada" }]}
@@ -95,14 +94,14 @@ describe("sessions tags", () => {
         />
       </MemoryRouter>,
     );
-    for (const tag of ["loose_session_row_abc", "loose_runtime_badge", "loose_machine"]) {
+    for (const tag of ["loose_session_row_abc", "loose_runtime_badge", "loose_machine", "loose_new", "loose_filter_machine_all", "loose_filter_machine_main", "loose_filter_machine_laptop"]) {
       expect(html).toContain(`data-testid="${tag}"`);
     }
     expect(html).toContain("Claude Code");
     expect(html).toContain("laptop · offline");
   });
 
-  test("suelta offline: aviso y compositor bloqueado en el detalle", async () => {
+  test("suelta offline: aviso y pie sin continuar en el detalle", async () => {
     const { LooseDetail } = await import("./LooseSessions.tsx");
     const html = renderToStaticMarkup(
       <MemoryRouter>
@@ -112,12 +111,15 @@ describe("sessions tags", () => {
         />
       </MemoryRouter>,
     );
-    for (const tag of ["loose_detail", "loose_machine_offline", "loose_offline_note", "loose_continue_fork"]) {
+    for (const tag of ["loose_detail", "loose_machine_offline", "loose_offline_note"]) {
       expect(html).toContain(`data-testid="${tag}"`);
+    }
+    for (const tag of ["loose_continue_fork", "loose_continue_here", "loose_continue_just_read"]) {
+      expect(html).not.toContain(`data-testid="${tag}"`);
     }
   });
 
-  test("detalle: paradas, steer y anotar pendiente", async () => {
+  test("detalle: paradas, hilos hijos, steer y anotar pendiente", async () => {
     const { SessionDetail } = await import("./SessionDetail.tsx");
     const session = {
       id: "s1", personaId: "kai", projectDir: "/p", environment: "/p", title: "Kai",
@@ -127,14 +129,39 @@ describe("sessions tags", () => {
       id: "p1", personaId: "ada", projectDir: "/p", environment: "/p", title: "Ada",
       state: "idle" as const, parentSessionId: null, createdAt: 1, updatedAt: 2,
     };
+    const child = {
+      id: "c1", personaId: "vera", projectDir: "/p", environment: "/p", title: "Vera",
+      state: "running" as const, parentSessionId: "s1", startedBy: "agent" as const, createdAt: 1, updatedAt: 3,
+    };
     const html = renderToStaticMarkup(
       <MemoryRouter>
-        <SessionDetail session={session} sessions={[session, parent]} cards={[]} nodes={null} personas={[{ id: "kai", name: "Kai" }]} />
+        <SessionDetail session={session} sessions={[session, parent, child]} cards={[]} nodes={null} personas={[{ id: "kai", name: "Kai" }, { id: "vera", name: "Vera" }]} />
       </MemoryRouter>,
     );
     for (const tag of ["session_detail", "session_stopped_note", "agent_notice_row", "thread_send_hint", "thread_send_btn", "thread_note_btn"]) {
       expect(html).toContain(`data-testid="${tag}"`);
     }
+    expect(html).toContain("/session/c1");
+    expect(html).not.toContain("/session/p1");
+  });
+
+  test("tareas: el chip enseña las propias y las lanzadas", async () => {
+    const { AgentTasksList } = await import("./AgentTasks.tsx");
+    const html = renderToStaticMarkup(
+      <MemoryRouter>
+        <AgentTasksList
+          sessions={[
+            { id: "p", personaId: "ada", projectDir: "/p", environment: "/p", title: "Ada", state: "idle", parentSessionId: null, createdAt: 1, updatedAt: 1 },
+            { id: "t1", personaId: "kai", projectDir: "/p", environment: "/p", title: "T1", state: "running", parentSessionId: "p", createdAt: 1, updatedAt: 3 },
+            { id: "t2", personaId: "vera", projectDir: "/p", environment: "/p", title: "T2", state: "idle", parentSessionId: "p", createdAt: 1, updatedAt: 2 },
+          ]}
+          personaName={(id) => ({ ada: "Ada", kai: "Kai", vera: "Vera" } as Record<string, string>)[id] ?? id}
+        />
+      </MemoryRouter>,
+    );
+    expect(html).toContain('data-persona="ada"');
+    expect(html).toContain('data-persona="kai"');
+    expect(html).toContain("from Ada");
   });
 
   test("vacío: environment sin sesiones avisa", async () => {
@@ -145,7 +172,6 @@ describe("sessions tags", () => {
           sessions={[
             { id: "s1", personaId: "ada", projectDir: "/kitto", environment: "/kitto", title: "K", state: "idle", parentSessionId: null, createdAt: 1, updatedAt: 2 },
           ]}
-          loose={[]}
           loaded
           error={null}
           envChoice="/potion"

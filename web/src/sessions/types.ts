@@ -90,10 +90,6 @@ export function envOfSession(s: Pick<SessionSummary, "environment" | "projectDir
   return s.environment ?? s.projectDir;
 }
 
-export function envOfCard(c: Pick<CardRef, "environment" | "projectDir">): string | null {
-  return c.environment ?? c.projectDir ?? null;
-}
-
 /** Nombre corto del environment (basename; si choca, la tarjeta 2.2 lo desambigua). */
 export function displayEnv(path: string): string {
   const clean = path.replace(/\/+$/, "");

@@ -31,21 +31,6 @@ export function BlockedBy({
   );
 }
 
-/** Negación al salir de Ready sin dependencias cumplidas (card_needs_deps). */
-export function NeedsDeps({ ids }: { ids: string[] }): ReactElement {
-  return (
-    <p data-testid="card_needs_deps">
-      Waiting on {ids.map((id) => id.slice(0, 8)).join(", ")}…
-    </p>
-  );
-}
-
-/** Sin hueco de runtime al arrancar solo (card_queued_note). */
-export function QueuedNote({ runtime }: { runtime: string }): ReactElement {
-  return <p data-testid="card_queued_note">Waiting for a {runtime} slot</p>;
-}
-
-/** Sin revisor disponible al entrar en review (review_no_reviewer_note). */
-export function NoReviewerNote(): ReactElement {
-  return <p data-testid="review_no_reviewer_note">No reviewer available; the card waits in review</p>;
-}
+/** Negación al salir de Ready (`card_needs_deps`), arranque sin hueco
+ * (`card_queued_note`) y revisión sin revisor (`review_no_reviewer_note`):
+ * los enseña el detalle de tarjeta (1.4), no las sesiones. */

@@ -19,8 +19,6 @@ export function loadEnvChoice(): string {
 interface EnvState {
   choice: string;
   choose: (env: string) => void;
-  /** Si lo guardado ya no tiene sesiones ni tarjetas, sigue hasta elegir otro. */
-  prune: (available: string[]) => void;
 }
 
 export const useEnvironment = create<EnvState>((set) => ({
@@ -33,11 +31,6 @@ export const useEnvironment = create<EnvState>((set) => ({
     }
     set({ choice });
   },
-  prune: (available) =>
-    set((s) => {
-      if (s.choice === ENV_ALL || s.choice === ENV_NONE || available.includes(s.choice)) return s;
-      return s;
-    }),
 }));
 
 /** Opciones del selector: All, cada environment por updatedAt, y None si toca. */
