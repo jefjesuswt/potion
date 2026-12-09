@@ -54,10 +54,10 @@ El prompt de una sesión con herramientas del hub incluye una sección generada 
 - `browser` entra solo si el rol lo tiene; no es una herramienta del hub.
 - `progress` y `step` siguen teniendo su sección de comportamiento (`# Progreso y subagentes`).
 - Sin herramientas del hub (opencode, agy, sesión suelta) no hay sección.
-- Si el catálogo gana una herramienta sin grupo o sin pista, el test de hub falla diciendo cuál falta: el mapa no se queda atrás.
+- Si el catálogo gana una herramienta sin grupo o pista, el test falla: el mapa no se queda atrás.
 
 ## Mencionar tarjetas
-El prompt de una sesión con herramientas del hub incluye además una línea fija: «Menciona las tarjetas como `card:<id>` (o su id corto de 8 hex) para que el usuario pueda abrirlas desde el chat.» Así el coordinador etiqueta la tarjeta y la web la pinta como chip (`chat.md` estados 5–8).
+El prompt de una sesión con herramientas del hub incluye además una línea fija: «Menciona las tarjetas como `card:<id>` (o su id corto de 8 hex) para que el usuario pueda abrirlas desde el chat.» Vale entre backticks de código en línea: la web pinta el chip igual (`chat.md` estados 5–10).
 
 ## Compositor compartido
 
