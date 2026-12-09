@@ -9,7 +9,7 @@ import {
   starterOf,
 } from "./types.ts";
 import { matchesEnv as matchesEnvForTest } from "./environment.ts";
-import { pendingDeps as pendingDepsForTest } from "./SessionDetail.tsx";
+import { pendingDeps as pendingDepsForTest } from "./BlockedBy.tsx";
 
 void isArchivedSession;
 
@@ -159,9 +159,50 @@ describe("sessions tags", () => {
         />
       </MemoryRouter>,
     );
-    expect(html).toContain('data-persona="ada"');
-    expect(html).toContain('data-persona="kai"');
+    expect(html).toContain('data-testid="agent_tasks_persona"');
+    expect(html).toContain(">Ada<");
+    expect(html).toContain(">Kai<");
     expect(html).toContain("from Ada");
+  });
+
+  test("hilo: fusiona padre+hijo por fecha y el aviso abre el hilo", async () => {
+    const { mergeHistories, toThreadMessages, ThreadView } = await import("./ThreadView.tsx");
+    const merged = mergeHistories(
+      toThreadMessages("c", "Kai", [{ seq: 2, ts: 20, sessionId: "c", event: { kind: "text", messageId: "m", text: "voy" } }]),
+      toThreadMessages("p", "Ada", [{ seq: 1, ts: 10, sessionId: "p", event: { kind: "user_message", text: "mira", mode: "steer" } }]),
+    );
+    expect(merged.map((m) => m.text)).toEqual(["mira", "voy"]);
+    expect(merged[0]?.author).toBe("Ada");
+    const child = {
+      id: "c", personaId: "kai", projectDir: "/p", environment: "/p", title: "Kai · login",
+      state: "waiting_permission" as const, parentSessionId: "p", startedBy: "agent" as const, createdAt: 1, updatedAt: 3,
+    };
+    const parent = {
+      id: "p", personaId: "ada", projectDir: "/p", environment: "/p", title: "Ada",
+      state: "idle" as const, parentSessionId: null, createdAt: 1, updatedAt: 2,
+    };
+    const html = renderToStaticMarkup(
+      <MemoryRouter>
+        <ThreadView child={child} parent={parent} cards={[]} nodes={null} personas={[{ id: "kai", name: "Kai" }, { id: "ada", name: "Ada" }]} />
+      </MemoryRouter>,
+    );
+    for (const tag of ["thread_view", "thread_send_hint", "thread_send_btn", "thread_note_btn"]) {
+      expect(html).toContain(`data-testid="${tag}"`);
+    }
+    expect(html).toContain("from Ada");
+    expect(html).toContain("/session/p");
+  });
+
+  test("suelta nueva: personaId del hub y recientes por máquina", async () => {
+    const { loosePersonaId, recentFolders } = await import("./LooseSessions.tsx");
+    expect(loosePersonaId("claude")).toBe("loose-claude");
+    const loose = [
+      { runtime: "claude" as const, id: "a", title: "A", projectDir: "/pa", updatedAt: 5, canFork: true },
+      { runtime: "claude" as const, id: "b", title: "B", projectDir: "/pb", updatedAt: 9, canFork: true, nodeId: "laptop" },
+      { runtime: "agy" as const, id: "c", title: "C", projectDir: "/pa", updatedAt: 7, canFork: false },
+    ];
+    expect(recentFolders(loose, "main")).toEqual(["/pa"]);
+    expect(recentFolders(loose, "laptop")).toEqual(["/pb"]);
   });
 
   test("vacío: environment sin sesiones avisa", async () => {

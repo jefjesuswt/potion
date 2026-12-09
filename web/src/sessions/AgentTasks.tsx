@@ -5,6 +5,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { Badge, Chip } from "../kit/Chip.tsx";
 import { ListRow } from "../kit/ListRow.tsx";
 import { EmptyState } from "../kit/EmptyState.tsx";
+import { Tabs } from "../kit/Tabs.tsx";
 import type { SessionSummary } from "./types.ts";
 import { isAgentTask, runningCount, sortAgentTasks, starterOf, stateLabel, taskOrigin } from "./types.ts";
 
@@ -38,20 +39,12 @@ export function AgentTasksList({
   return (
     <main data-testid="agent_tasks_list">
       <h1>Agent tasks</h1>
-      <div role="group" aria-label="Filter by persona">
-        {personas.map((p) => (
-          <button
-            key={p}
-            type="button"
-            data-testid="agent_tasks_persona"
-            data-persona={p}
-            aria-pressed={persona === p}
-            onClick={() => setPersona(persona === p ? null : p)}
-          >
-            {personaName(p)}
-          </button>
-        ))}
-      </div>
+      <Tabs
+        testid="agent_tasks_personas"
+        tabs={personas.map((p) => ({ id: p, label: personaName(p), testid: "agent_tasks_persona" }))}
+        selected={persona ?? ""}
+        onSelect={(id) => setPersona(persona === id ? null : id)}
+      />
       {visible.map((t) => {
         const starter = starterOf(t);
         const parentPersonaId = t.parentSessionId ? byId.get(t.parentSessionId)?.personaId : undefined;

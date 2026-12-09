@@ -2,6 +2,27 @@
 // arranca. Presentacional: recibe títulos ya resueltos (o ids si falta la
 // tarjeta). Lo reutiliza el detalle de tarjeta de 1.4.
 import type { ReactElement } from "react";
+import type { CardRef } from "./types.ts";
+
+/** Tarjeta cuyo owner es esta sesión (para el chip de dependencia). */
+export function ownerCard(cards: CardRef[], sessionId: string): CardRef | null {
+  return cards.find((c) => c.ownerSessionId === sessionId) ?? null;
+}
+
+/** Títulos de `after` aún sin cumplir (done/verified valen, ciclo-de-vida 11). */
+export function pendingDeps(card: CardRef, byId: Map<string, CardRef>): { titles: string[]; missing: string[] } {
+  const titles: string[] = [];
+  const missing: string[] = [];
+  for (const id of card.after ?? []) {
+    const dep = byId.get(id);
+    if (!dep) {
+      missing.push(id);
+      continue;
+    }
+    if (dep.status !== "done" && dep.status !== "verified") titles.push(dep.title);
+  }
+  return { titles, missing };
+}
 
 export function BlockedBy({
   waitingOn,

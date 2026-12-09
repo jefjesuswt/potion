@@ -7,9 +7,11 @@ import { KitPage } from "../kit/KitPage.tsx";
 import { useConnection } from "../state/connection.ts";
 import { SessionList } from "../sessions/SessionList.tsx";
 import { SessionDetail } from "../sessions/SessionDetail.tsx";
+import { ThreadView } from "../sessions/ThreadView.tsx";
 import { AgentTasksList } from "../sessions/AgentTasks.tsx";
 import { LooseDetail, LooseList, LooseNew } from "../sessions/LooseSessions.tsx";
 import { useSessions } from "../sessions/store.ts";
+import { isAgentTask } from "../sessions/types.ts";
 
 function Placeholder({ title, testid }: { title: string; testid: string }) {
   return (
@@ -56,9 +58,17 @@ function SessionDetailRoute() {
   useLoadSessions();
   const { id } = useParams();
   const { sessions, cards, nodes, personas } = useSessions();
+  const session = sessions.find((s) => s.id === id) ?? null;
+  // El hilo agente↔agente no es la sesión: las tareas con padre abren el
+  // ThreadView (historial padre+hijo fusionados); el resto, el detalle.
+  const parent =
+    session && session.parentSessionId ? sessions.find((s) => s.id === session.parentSessionId) ?? null : null;
+  if (session && session.parentSessionId && isAgentTask(session)) {
+    return <ThreadView child={session} parent={parent} cards={cards} nodes={nodes} personas={personas} />;
+  }
   return (
     <SessionDetail
-      session={sessions.find((s) => s.id === id) ?? null}
+      session={session}
       sessions={sessions}
       cards={cards}
       nodes={nodes}
@@ -75,8 +85,8 @@ function LooseListRoute() {
 
 function LooseNewRoute() {
   useLoadSessions();
-  const { nodes } = useSessions();
-  return <LooseNew nodes={nodes} />;
+  const { nodes, loose } = useSessions();
+  return <LooseNew nodes={nodes} loose={loose} />;
 }
 
 function LooseDetailRoute() {

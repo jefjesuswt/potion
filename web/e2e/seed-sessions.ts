@@ -36,6 +36,20 @@ for (const s of sessions) {
   });
 }
 
+// Historial del hilo s-you-1 → s-agent-1 (ThreadView lo fusiona por fecha).
+const insertEvent = db.prepare(
+  `INSERT INTO events (session_id, ts, event) VALUES ($sessionId, $ts, $event)`,
+);
+db.prepare(`DELETE FROM events WHERE session_id IN ('s-you-1', 's-agent-1')`).run();
+insertEvent.run({
+  sessionId: "s-you-1", ts: now - 25 * 60_000,
+  event: JSON.stringify({ kind: "user_message", text: "mira el login, Kai", mode: "steer" }),
+});
+insertEvent.run({
+  sessionId: "s-agent-1", ts: now - 20 * 60_000,
+  event: JSON.stringify({ kind: "text", messageId: "m1", text: "voy con ello" }),
+});
+
 function card(id: string, status: string, title: string, extra: Record<string, unknown> = {}): void {
   const data = { id, projectDir: "/home/user/coding/potion", title, body: "", status, assignees: ["kai"], evidence: [], verdicts: [], comments: [], createdAt: now - H, updatedAt: now - 30 * 60_000, ...extra };
   db.prepare(

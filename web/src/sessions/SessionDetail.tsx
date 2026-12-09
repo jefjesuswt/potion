@@ -8,7 +8,7 @@ import type { CardRef, NodeInfo, SessionSummary } from "./types.ts";
 import { displayEnv, envOfSession, isAgentTask } from "./types.ts";
 import { nodeOf } from "./store.ts";
 import { hubRequest } from "../client/hub-request.ts";
-import { BlockedBy } from "./BlockedBy.tsx";
+import { BlockedBy, ownerCard, pendingDeps } from "./BlockedBy.tsx";
 
 interface HistoryEvent {
   kind?: string;
@@ -22,26 +22,6 @@ function eventText(e: HistoryEvent): string {
   if (typeof e.text === "string") return e.text;
   if (typeof e.message === "string") return e.message;
   return e.kind ?? "";
-}
-
-/** Tarjeta cuyo owner es esta sesión (para el chip de dependencia). */
-export function ownerCard(cards: CardRef[], sessionId: string): CardRef | null {
-  return cards.find((c) => c.ownerSessionId === sessionId) ?? null;
-}
-
-/** Títulos de `after` aún sin cumplir (done/verified valen, ciclo-de-vida 11). */
-export function pendingDeps(card: CardRef, byId: Map<string, CardRef>): { titles: string[]; missing: string[] } {
-  const titles: string[] = [];
-  const missing: string[] = [];
-  for (const id of card.after ?? []) {
-    const dep = byId.get(id);
-    if (!dep) {
-      missing.push(id);
-      continue;
-    }
-    if (dep.status !== "done" && dep.status !== "verified") titles.push(dep.title);
-  }
-  return { titles, missing };
 }
 
 export function SessionDetail({

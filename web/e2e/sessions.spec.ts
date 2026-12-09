@@ -104,12 +104,14 @@ test("1.3: sesiones, tareas, environments y archivadas", async ({ page }) => {
   await expect(page.getByTestId("session_row_s-agent-3")).toBeVisible();
   await page.getByTestId("session_filter_active").click();
 
-  // Hilo desde el aviso: el padre enseña los hilos y abre el de la tarea.
+  // Hilo desde el aviso: el padre enseña los hilos y abre el hilo (no la sesión).
   await page.goto(`${httpUrl}/session/s-you-1?token=${token}`);
   await expect(page.getByTestId("agent_notice_row")).toHaveCount(3);
   await page.getByTestId("agent_notice_row").filter({ hasText: "pantalla de login" }).click();
-  await expect(page.getByTestId("session_detail")).toBeVisible();
-  await expect(page.getByTestId("session_detail")).toContainText("Kai · pantalla de login");
+  await expect(page.getByTestId("thread_view")).toBeVisible();
+  await expect(page.getByTestId("thread_view")).toContainText("Kai · pantalla de login");
+  await expect(page.getByTestId("thread_view")).toContainText("mira el login, Kai");
+  await expect(page.getByTestId("thread_view")).toContainText("voy con ello");
   // card_blocked_by: la UI lo enseña cuando el hub manda `after` (0053, aún
   // no en el hub: el WS lo recorta; cubierto en unit con fixture).
   await expect(page.getByTestId("thread_send_hint")).toBeVisible();
@@ -117,12 +119,16 @@ test("1.3: sesiones, tareas, environments y archivadas", async ({ page }) => {
   await page.getByTestId("thread_note_btn").click();
   await expect(page.getByTestId("thread_note_na")).toContainText("Annotating needs the hub change");
 
-  // Sueltas: enlace a nueva sesión con máquina.
+  // Sueltas: enlace a nueva sesión con máquina, recientes y explorador.
   await page.goto(`${httpUrl}/loose?token=${token}`);
   await expect(page.getByTestId("loose_list")).toBeVisible();
   await page.getByTestId("loose_new").click();
   await expect(page.getByTestId("loose_new")).toBeVisible();
   await expect(page.getByTestId("loose_pick_machine")).toBeVisible();
+  await page.getByTestId("loose_browse").click();
+  await expect(page.getByTestId("loose_browse_list")).toBeVisible();
+  await page.getByTestId("loose_browse_use").click();
+  await expect(page.getByTestId("loose_browse_list")).toBeHidden();
 
   // Parada: nota de cierre legible.
   await page.goto(`${httpUrl}/session/s-agent-2?token=${token}`);
