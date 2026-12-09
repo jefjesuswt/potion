@@ -36,6 +36,17 @@ Las tarjetas en done se archivan solas pasado un plazo (configurable, 7 días po
 | 8 | Barrido a los 7 días | done con `updatedAt` de hace 8 días, plazo 7 | Aparece archivada tras el barrido |
 | 9 | Plazo configurable | Plazo 30 días, done de hace 8 días | No se archiva en el barrido |
 | 10 | No archiva fuera de done | review/in_progress de hace 30 días | No se archivan en el barrido |
+| 11 | Archivar terminadas | `archive_done_btn` en el tablero (done/verified con PR fusionado) | `archive_confirm` con el conteo; al confirmar salen del tablero; `archive_undo` (10 s) las devuelve |
+| 12 | Archivar bloqueadas | `archive_blocked_btn` en el tablero | Igual que 11, solo bloqueadas |
+| 13 | Selección múltiple | `board_multiselect` con N marcadas → Archivar | Un solo confirm y un solo deshacer para las N; cada una vuelve a done con «Unarchive» |
+
+## Textos
+| en | es |
+|---|---|
+| Archive done | Archivar terminadas |
+| Archive blocked… | Archivar bloqueadas… |
+| Archive N done? | ¿Archivar N terminadas? |
+| Undo | Deshacer |
 
 ## Fuera de alcance
 

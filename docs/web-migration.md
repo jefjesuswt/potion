@@ -160,10 +160,10 @@ Regla: **una tarjeta por feature map o grupo pequeño**, cita su mapa, cubre tod
 
 | # | Tarjeta | Mapa(s) | Notas |
 |---|---|---|---|
-| 1.1 | Chat + compositor + pie + modelo | `chat.md`, `pie-del-compositor.md`, `menu-modelo-elegido.md`, `mensajes-del-sistema.md`, `contexto-del-agente.md` (solo envío `source`/`attachments`; dictado = stub + aviso) | streaming, stop, jump-to-latest, `session.start/send/interrupt` con `projectDir`/`draftId` |
+| 1.1 | Chat + compositor + pie + modelo | `chat.md`, `pie-del-compositor.md`, `menu-modelo-elegido.md`, `mensajes-del-sistema.md` (hilos de agentes: filas `agent_notice_row`, grupo, `show_agent_messages`), `contexto-del-agente.md` (solo envío `source`/`attachments`; dictado = stub + aviso) | streaming, stop, jump-to-latest, `session.start/send/interrupt` con `projectDir`/`draftId` |
 | 1.2 | Request cards + clarify + plan-review | `tarjeta-de-peticion.md`, `clarify.md`, `plan-review.md`, `blast-radius.md` | un solo componente `RequestCard`; versiones+diff+comentarios del plan |
-| 1.3 | Sesiones + environments + ciclo de vida | `sesiones.md`, `chats-de-agentes.md`, `selector-environment.md`, `ciclo-de-vida-y-cola.md` | archivadas, `session_list_archived`, dependencias visibles `card_blocked_by` |
-| 1.4 | Tablero + pipeline + gates + evidencia | `pipeline.md`, `gates.md`, `arena.md` (solo ver; lanzar/promover en Fase 3), `componentes.md` (kit tablero), `archivo-de-tarjetas.md`, `steer-desde-la-tarjeta.md` | drag&drop columnas, detalle, re-run gate, visor evidencia por URL firmada, vista Archived, «Message the worker» |
+| 1.3 | Sesiones + environments + ciclo de vida | `sesiones.md`, `chats-de-agentes.md` (hilo agente↔agente abrible desde `agent_notice_row`), `selector-environment.md`, `ciclo-de-vida-y-cola.md` | archivadas, `session_list_archived`, dependencias visibles `card_blocked_by` |
+| 1.4 | Tablero + pipeline + gates + evidencia | `pipeline.md` (vista viva + `board_backlog_tab` + limpieza rápida), `gates.md`, `arena.md` (solo ver; lanzar/promover en Fase 3), `componentes.md` (kit tablero), `archivo-de-tarjetas.md` (archive/unarchive + barrido + archivado en lote con confirm + deshacer), `steer-desde-la-tarjeta.md` | drag&drop columnas, detalle, re-run gate, visor evidencia por URL firmada, vista Archived, «Message the worker» |
 | 1.5 | Puente Android mínimo + notificaciones | `notificaciones.md`, `contexto-del-agente.md` (subida `POST /attachments`) | WebView + `pick_files` + `NotificationRelayService` intacto contra la web; deep links |
 | 1.6 | Puente Tauri mínimo + empaquetado dev | `gpui-shell.md` (estados de conexión → ventana Tauri), `servicios-locales.md` | ventana 1280×820, foco→presence, store token, `.desktop`; dictado real en Fase 4 |
 
@@ -183,18 +183,18 @@ Regla: **una tarjeta por feature map o grupo pequeño**, cita su mapa, cubre tod
 
 ### Fase 4 — Persona, ajustes, voz, corte final Android (3 tarjetas)
 
-- 4.1 Editor persona + `USER.md` (`conocimiento.md` resto) + `memoria-reflect.md` (bandeja approve/reject).
+- 4.1 Editor persona + `USER.md` (`conocimiento.md` resto) + `memoria-reflect.md` (bandeja approve/reject en `learnings_screen`).
 - 4.2 Dictado Tauri real (whisper.cpp lateral) + `pick_files` desktop + notificaciones de escritorio (contrato `notify`/`cancel_notification` §1.4.1 con el mismo `PushPayload`: botones Aprobar/Denegar por `POST /push/permission` con HMAC, clic → deep link, `push.test`).
-- 4.3 Ajustes (hub, pairing, notificaciones, `actualizar.md`, `servicios-locales.md` resto) + retirada `app/shared`.
+- 4.3 Ajustes (`ajustes.md`: índice + subpáginas; hub, pairing, notificaciones, `actualizar.md`, `servicios-locales.md` resto) + retirada `app/shared`.
 
 ### Fase 5 — Mascotas, pulido, retirada (2 tarjetas)
 
 - 5.1 `mascotas-animadas.md` + `ludico.md` (resto) en SVG/Canvas web una sola vez.
 - 5.2 Limpieza: borrar `gpui/`, `app/ui`, `app/desktopApp` (si quedó algo), actualizar SPEC §18 + CLAUDE.md + skills `control-desktop`/`verify-*`, harness final en verde.
 
-## 7. Inventario: los 37 mapas (+ plantilla) por fase y qué va al puente
+## 7. Inventario: los 38 mapas (+ plantilla) por fase y qué va al puente
 
-> La tarjeta habla de «36 feature maps»: al redactar eran 35 reales + `_template.md`; con main llegaron `archivo-de-tarjetas.md` y `steer-desde-la-tarjeta.md`, total 37.
+> La tarjeta habla de «36 feature maps»: al redactar eran 35 reales + `_template.md`; con main llegaron `archivo-de-tarjetas.md` y `steer-desde-la-tarjeta.md`, total 37. Esta tarjeta añade `ajustes.md`, total 38.
 
 | Fase | Mapa | Hoy nativo (qué hace el cliente) | En la web única |
 |---|---|---|---|
@@ -231,8 +231,9 @@ Regla: **una tarjeta por feature map o grupo pequeño**, cita su mapa, cubre tod
 | 3 | `arena.md` | best-of-N + juez ciego | 1.4 ver + 3.2 lanzar/promover |
 | 3 | `evals.md` | historial en editor persona | 3.2 web |
 | 3 | `rutinas.md` | programar + corridas | 3.3 web (`routines.*`) |
-| 3 | `memoria-reflect.md` | bandeja approve/reject | 3.3 + 4.1 web |
+| 3 | `memoria-reflect.md` | bandeja approve/reject | 3.3 + 4.1 web (`learnings_screen` propia) |
 | 3 | `permisos-persona.md` | reglas con botones/fichas | 3.3 web |
+| 4 | `ajustes.md` | (nuevo) índice + subpáginas, learnings fuera de Ajustes | 4.3 web |
 | 4 | `ludico.md` | capa de juego ligera | 3.1 superficie + 5.1 resto (SVG web) |
 | 4 | `mascotas-animadas.md` | keyframes en canvas nativo | 5.1 SVG/Canvas web (una vez) |
 | 5 | — | empaquetado, `control-desktop`, harness | 4.2/4.3/5.2 |

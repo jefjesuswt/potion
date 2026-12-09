@@ -17,10 +17,11 @@ Revisar, aprobar o rechazar aprendizajes propuestos automáticamente al terminar
 - Fixture en `protocol/examples/memory-proposals.json` (`mp-1` pendiente y `mp-2` aprobada con `replaces` para `kai`).
 
 ## Estados esperados
+La bandeja vive en su propia pantalla `learnings_screen` (mapa `ajustes.md` estado 4), no dentro de Ajustes → Knowledge: allí solo queda la fila con el contador (`learnings_badge`). Páginas largas se paginan o pliegan por persona.
 | # | Estado | Cómo llegar | Qué debe verse (test tag / texto) |
 |---|---|---|---|
 | 1 | Reflect desactivado | Abrir editor de persona sin `reflect: true` | Toggle `persona_reflect_toggle` apagado (por defecto `false`) |
-| 2 | Sin propuestas pendientes | Abrir Ajustes → Knowledge (`settings_nav_Knowledge`) sin propuestas `pending` | `memory_proposals_empty` con «No learnings to review» (`empty_hint`); botón `memory_reflect_run` («Look for learnings») en la sección |
+| 2 | Sin propuestas pendientes | Abrir `learnings_screen` sin propuestas `pending` | `memory_proposals_empty` con «No learnings to review» (`empty_hint`); botón `memory_reflect_run` («Look for learnings») en la pantalla; sin contador en el índice de Ajustes |
 | 3 | Propuestas pendientes | Tras terminar sesión con `reflect: true` o disparar `memory_reflect_run` | `memory_proposals_list`, fila `memory_proposal_<id>` con `line`, `reason`, persona y acciones `memory_approve_<id>` / `memory_reject_<id>`. Si tiene `replaces`, muestra `memory_proposal_replaces_<id>` con «Replaces N lines» y las líneas que se van a quitar antes de aprobar |
 | 4 | Aprobada | Pulsar `memory_approve_<id>` | Sale de pendientes; si tiene `replaces`, primero elimina esas líneas de `MEMORY.md` y después añade `line` (comprobando `MEMORY_MAX` sobre el resultado) |
 | 5 | Rechazada | Pulsar `memory_reject_<id>` | Sale de pendientes y `MEMORY.md` no cambia |

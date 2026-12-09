@@ -1,6 +1,6 @@
 # Feature: Mensajes de Potion y de otros agentes en el chat
 
-> Lo usan los verificadores (skill `verify-feature`). Cumplen este contrato Android (Compose) y el escritorio (GPUI).
+> Lo usan los verificadores (skill `verify-feature`). Cumplen este contrato la web única (0054), Android (Compose) y el escritorio (GPUI).
 
 ## Propósito
 En el chat del coordinador (y en el de un worker) salían como burbujas tuyas los avisos automáticos de Potion («[potion] … finished a turn», un gate que falla, un FAIL del revisor) y los encargos que un agente le manda a otro. Y el revisor terminaba con un JSON crudo. Ahora cada mensaje dice quién lo escribió y se dibuja según eso: lo tuyo como siempre, lo de otro agente con su nombre, los avisos de Potion como una línea centrada y discreta, y el veredicto como una tarjeta.
@@ -30,6 +30,12 @@ En el chat del coordinador (y en el de un worker) salían como burbujas tuyas lo
 - **Veredicto** → un mensaje del agente (`text`) que **termina** en un objeto JSON con `"verdict"` `PASS`, `FAIL` o `BLOCKED` (puede ir dentro de un bloque ```` ```json ````; solo espacios después): se quita el JSON del texto y debajo sale una tarjeta `verdict_card` con el veredicto como insignia (PASS verde, FAIL rojo, BLOCKED ámbar) y su `reason`. Si no quedaba texto antes del JSON, solo la tarjeta. Un JSON que no es un veredicto, o que no está al final, se deja tal cual. Mientras el texto llega en streaming no se transforma: solo el `text` final.
 - Los avisos y los mensajes de agentes no cambian nada más: siguen contando para el orden, el scroll y el estado de la sesión.
 
+## Hilos de agentes (chat humano sin ruido)
+En el chat que abriste tú (sesión con `startedBy == you`), los mensajes con `from` (agente o Potion) **no** se dibujan en línea: cada uno sale como una sola fila de notificación `agent_notice_row`: mascota + nombre de la persona de `from.personaId` (o chip del tema si es Potion), la hora y una línea de resumen (primera línea del texto, cortada con «…»). Al tocarla se abre el hilo de esa conversación agente↔agente: el chat de la sesión `from.sessionId`, donde se lee todo, se anota y se manda un mensaje (steer, igual que en `chats-de-agentes.md` estado 5).
+- Varias filas seguidas del mismo `sessionId` se agrupan en una sola: `agent_notice_group` con «{n} avisos de agentes» («{n} agent updates»).
+- Ajuste «Mostrar mensajes de agentes en el chat» (`show_agent_messages`, **apagado por defecto**): encendido vuelve al dibujo en línea de arriba (burbujas `agent_message` + `potion_notice` plegables).
+- El resumen es la primera línea del texto del mensaje; si el hub manda `from.summary` (propuesto en `notes.md` de la tarjeta web), se usa ese en vez de truncar en el cliente.
+
 ## Datos de prueba
 - `protocol/examples/system-messages.json` con las sesiones de `protocol/examples/sessions.json`:
   - `s-ada-1` (Ada · plan fase 2): un mensaje tuyo y un aviso `child_turn`.
@@ -45,6 +51,11 @@ En el chat del coordinador (y en el de un worker) salían como burbujas tuyas lo
 | 4 | Gate y FAIL | Misma sesión | Dos `potion_notice`: «Gate» con «The gate "test" failed when card card-3…» y «Review verdict» con «Card card-3 «Pantalla de login» was rejected (FAIL)…» |
 | 5 | Veredicto | Abrir «Vera · verificar login» | `potion_notice` «Review request»; el texto de Vera «El diff hace lo pedido salvo un caso…» sin el JSON; `verdict_card` con «FAIL» y «El botón de entrar no se desactiva con el formulario vacío.» |
 | 6 | Hub antiguo | Mensajes sin `from` | Todo como burbujas tuyas, como antes |
+| 7 | Fila de aviso | Abrir tu chat con un turno de agente terminado | Una sola `agent_notice_row`: «Gum respondió →» (o «Largo terminó un turno →») con persona, hora y una línea de resumen; el texto completo no sale en línea |
+| 8 | Abrir hilo | Tocar `agent_notice_row` | Se abre el chat de `from.sessionId` (hilo coordinador↔agente): lectura, anotación y steer |
+| 9 | Agrupadas | Tres avisos seguidos del mismo `sessionId` | Una sola `agent_notice_group` con «3 avisos de agentes» |
+| 10 | En línea (opt-in) | Encender `show_agent_messages` | Los mensajes con `from` se dibujan en línea como en los estados 1–5 |
+| 11 | En hilo ajeno | Abrir el hilo de otro agente | Dentro del hilo, sus mensajes salen en línea (estados 1–5); las filas solo aplican a tu chat |
 
 ## Textos
 | en | es |
@@ -56,8 +67,11 @@ En el chat del coordinador (y en el de un worker) salían como burbujas tuyas lo
 | Review request | Petición de revisión |
 | Arena · Debate · Routine · Potion | Arena · Debate · Rutina · Potion |
 | PASS · FAIL · BLOCKED | PASS · FAIL · BLOCKED |
+| {name} replied → · {name} finished a turn → | {name} respondió → · {name} terminó un turno → |
+| {n} agent updates | {n} avisos de agentes |
+| Show agent messages in chat | Mostrar mensajes de agentes en el chat |
 
 ## Fuera de alcance
 - Que el revisor hable directamente con el worker: el único canal sigue siendo el veredicto de la tarjeta (verdict-feedback).
 - Agrupar llamadas a herramientas y tarjetas de las herramientas de Potion en el chat.
-- Filtrar u ocultar los avisos.
+- Filtrar u ocultar los avisos (el interruptor los dibuja en línea, no los quita).
