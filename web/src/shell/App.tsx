@@ -2,6 +2,7 @@
 // Las rutas existen para que el fallback SPA de la Fase 0.2 tenga a dónde caer.
 import { Link, Route, Routes, useParams } from "react-router-dom";
 import { ConnectionBanner } from "../kit/ConnectionBanner.tsx";
+import { KitPage } from "../kit/KitPage.tsx";
 import { useConnection } from "../state/connection.ts";
 
 function Placeholder({ title, testid }: { title: string; testid: string }) {
@@ -39,6 +40,7 @@ export function App({ onRetry }: { onRetry: () => void }) {
       <Routes>
         <Route path="/" element={<Placeholder title="Sessions" testid="session_list" />} />
         <Route path="/board" element={<Placeholder title="Board" testid="board" />} />
+        {import.meta.env.DEV && <Route path="/kit" element={<KitPage />} />}
         <Route path="/session/:id" element={<SessionRoute />} />
         <Route path="/card/:id" element={<CardRoute />} />
         <Route path="*" element={<Placeholder title="Not found" testid="not_found" />} />

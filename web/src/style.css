@@ -16,15 +16,9 @@ body {
   padding: 8px 0;
   border-bottom: 1px solid var(--potion-border);
 }
-[data-testid="connection_status"] {
-  margin: 12px 0;
-  padding: 10px 12px;
-  border: 1px solid var(--potion-warn);
-  background: var(--potion-warn-bg);
-  border-radius: 8px;
-}
-[data-testid="connection_status"] button {
-  margin-left: 8px;
+.kit-page .kit-section {
+  border-top: 1px solid var(--potion-border);
+  padding: 12px 0;
 }
 main {
   background: var(--potion-surface);
@@ -32,4 +26,284 @@ main {
   border-radius: 8px;
   padding: 16px;
   margin-top: 12px;
+}
+
+/* Kit (componentes.md): estilos SOLO por clase `.kit-*`.
+ * Regla: ningún selector usa data-testid. Los componentes aceptan su propio
+ * test tag (y className extra) sin perder el estilo. */
+.kit-button {
+  border: 1px solid var(--potion-border);
+  border-radius: 999px;
+  padding: 8px 16px;
+  font: inherit;
+  cursor: pointer;
+  background: var(--potion-surface2);
+  color: var(--potion-fg);
+}
+.kit-button--primary {
+  background: var(--potion-primary);
+  color: var(--potion-on-primary);
+  border-color: transparent;
+}
+.kit-button--ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--potion-fg);
+}
+.kit-button--danger {
+  background: var(--potion-err-bg);
+  color: var(--potion-err);
+  border-color: var(--potion-err);
+}
+.kit-button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.kit-icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--potion-fg);
+  cursor: pointer;
+}
+.kit-icon-button--surface {
+  background: var(--potion-surface2);
+  border-color: var(--potion-border);
+}
+.kit-icon-button--primary {
+  background: var(--potion-primary);
+  color: var(--potion-on-primary);
+}
+.kit-iconbutton--active {
+  outline: 2px solid var(--potion-focus);
+  outline-offset: 2px;
+}
+.kit-chip {
+  display: inline-block;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 12px;
+  border: 1px solid var(--potion-border);
+  background: var(--potion-surface2);
+  color: var(--potion-fg);
+}
+.kit-chip--small {
+  padding: 2px 8px;
+  font-size: 11px;
+}
+.kit-chip--ok {
+  background: var(--potion-ok-bg);
+  color: var(--potion-ok);
+}
+.kit-chip--info {
+  background: var(--potion-info-bg);
+  color: var(--potion-info);
+}
+.kit-chip--warn {
+  background: var(--potion-warn-bg);
+  color: var(--potion-warn);
+}
+.kit-chip--err {
+  background: var(--potion-err-bg);
+  color: var(--potion-err);
+}
+.kit-badge {
+  display: inline-block;
+  min-width: 20px;
+  text-align: center;
+  border-radius: 999px;
+  padding: 2px 6px;
+  font-size: 11px;
+  background: var(--potion-primary);
+  color: var(--potion-on-primary);
+}
+.kit-card {
+  border-radius: 12px;
+  padding: 12px;
+  margin: 8px 0;
+  background: var(--potion-surface2);
+  border: 1px solid var(--potion-border);
+}
+.kit-card--surface {
+  background: var(--potion-surface);
+}
+.kit-card--surface3 {
+  background: var(--potion-surface3);
+}
+.kit-card--flat {
+  border-color: transparent;
+}
+.kit-card--selected {
+  outline: 2px solid var(--potion-focus);
+}
+.kit-list-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--potion-border);
+}
+.kit-list-row--compact {
+  padding: 6px 12px;
+}
+.kit-list-row--media {
+  padding: 14px 12px;
+}
+.kit-list-row--selected {
+  background: var(--potion-surface2);
+}
+.kit-list-row__subtitle {
+  display: block;
+  color: var(--potion-muted);
+  font-size: 12px;
+}
+.kit-list-row__subtitle--ok {
+  color: var(--potion-ok);
+}
+.kit-list-row__subtitle--info {
+  color: var(--potion-info);
+}
+.kit-list-row__subtitle--warn {
+  color: var(--potion-warn);
+}
+.kit-list-row__subtitle--err {
+  color: var(--potion-err);
+}
+.kit-tabs {
+  display: flex;
+  gap: 8px;
+}
+.kit-tab {
+  border: 1px solid var(--potion-border);
+  border-radius: 999px;
+  padding: 6px 14px;
+  background: transparent;
+  color: var(--potion-fg);
+  cursor: pointer;
+}
+.kit-tab--selected {
+  background: var(--potion-primary);
+  color: var(--potion-on-primary);
+}
+/* Hoja inferior en móvil, diálogo centrado en escritorio. */
+.kit-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgb(0 0 0 / 0.4);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.kit-sheet {
+  width: 100%;
+  max-height: 85vh;
+  overflow: auto;
+  background: var(--potion-surface);
+  border: 1px solid var(--potion-border);
+  border-bottom: none;
+  border-radius: 16px 16px 0 0;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+}
+.kit-sheet__title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-weight: 600;
+  position: sticky;
+  top: 0;
+  background: var(--potion-surface);
+  padding: 4px 0 8px;
+}
+@media (min-width: 481px) {
+  .kit-sheet-backdrop {
+    align-items: center;
+    padding: 24px;
+  }
+  .kit-sheet {
+    width: min(480px, 100%);
+    border-bottom: 1px solid var(--potion-border);
+    border-radius: 16px;
+    padding-bottom: 16px;
+  }
+}
+.kit-toast {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  background: var(--potion-primary);
+  color: var(--potion-on-primary);
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-top: 8px;
+}
+.kit-spinner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.kit-spinner__dot {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  border-radius: 50%;
+  border: 2px solid var(--potion-border);
+  border-top-color: var(--potion-focus);
+  animation: kit-spin 0.8s linear infinite;
+}
+@keyframes kit-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.kit-empty {
+  text-align: center;
+  padding: 24px;
+}
+.kit-empty-hint {
+  color: var(--potion-muted);
+}
+.kit-skeleton__line {
+  display: block;
+  height: 12px;
+  border-radius: 6px;
+  background: var(--potion-surface3);
+  margin: 6px 0;
+}
+.kit-banner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  align-items: baseline;
+  margin: 8px 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--potion-border);
+  background: var(--potion-surface2);
+}
+.kit-banner--neutral {
+  border-color: var(--potion-border);
+  background: var(--potion-surface2);
+}
+.kit-banner--ok {
+  border-color: var(--potion-ok);
+  background: var(--potion-ok-bg);
+}
+.kit-banner--info {
+  border-color: var(--potion-info);
+  background: var(--potion-info-bg);
+}
+.kit-banner--warn {
+  border-color: var(--potion-warn);
+  background: var(--potion-warn-bg);
+}
+.kit-banner--err {
+  border-color: var(--potion-err);
+  background: var(--potion-err-bg);
+}
+.kit-banner__retry {
+  margin-left: 8px;
 }
