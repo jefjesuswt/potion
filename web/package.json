@@ -8,7 +8,8 @@
     "build": "bun scripts/gen-protocol.ts --check && vite build",
     "gen": "bun scripts/gen-protocol.ts",
     "typecheck": "tsc --noEmit -p .",
-    "test": "bun test"
+    "test": "bun test src scripts",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "react": "^19.0.0",
@@ -17,6 +18,7 @@
     "zustand": "^5.0.2"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.2",
     "@types/bun": "^1.4.5",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
