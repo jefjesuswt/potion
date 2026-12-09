@@ -6,6 +6,7 @@ import { Board } from "../board/Board.tsx";
 import { CardDetail } from "../board/CardDetail.tsx";
 import { ConnectionBanner } from "../kit/ConnectionBanner.tsx";
 import { KitPage } from "../kit/KitPage.tsx";
+import { RequestsPage } from "../requests/RequestsPage.tsx";
 import { useConnection } from "../state/connection.ts";
 import { SessionList } from "../sessions/SessionList.tsx";
 import { SessionDetail } from "../sessions/SessionDetail.tsx";
@@ -122,6 +123,7 @@ export function App({ onRetry }: { onRetry: () => void }) {
         <Route path="/loose/new" element={<LooseNewRoute />} />
         <Route path="/loose/:runtime/:id" element={<LooseDetailRoute />} />
         {import.meta.env.DEV && <Route path="/kit" element={<KitPage />} />}
+        {import.meta.env.DEV && <Route path="/requests" element={<RequestsPage />} />}
         <Route path="/session/:id" element={<SessionDetailRoute />} />
         <Route path="/board" element={<Board />} />
         <Route path="/card/:id" element={<CardDetail />} />
