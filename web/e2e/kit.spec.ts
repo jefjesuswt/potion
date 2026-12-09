@@ -1,67 +1,56 @@
-// E2E del kit (Web 1.0, componentes.md): /kit (solo dev) enseña todos los
-// componentes en claro y en oscuro, en escritorio y a 390 px. Reutiliza el
-// arranque de hub de prueba de smoke.spec.ts. Requiere `web/dist` construido.
+// E2E del kit (Web 1.0, componentes.md): /kit existe SOLO en dev
+// (import.meta.env.DEV), así que este spec levanta `vite dev` en el puerto
+// 5199 y no el build de prod. Cubre claro/oscuro × escritorio/390 px.
 import { expect, test, type Page } from "@playwright/test";
 import { spawn, type ChildProcess } from "node:child_process";
-import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync } from "node:fs";
 import { join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const WEB_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const HUB_DIR = resolve(WEB_DIR, "../hub");
 const RUN_DIR = resolve(WEB_DIR, "../.potion/runs/327ae404-d83f-4154-8149-397fa05b5313");
+const DEV_PORT = 5199;
+const BASE = `http://127.0.0.1:${DEV_PORT}`;
 const START_TIMEOUT_MS = 60_000;
 
-let home = "";
-let hubProc: ChildProcess | null = null;
-let httpUrl = "";
-let token = "";
+let viteProc: ChildProcess | null = null;
 let logs = "";
 
-async function startTestHub(): Promise<void> {
-  home = mkdtempSync(join(tmpdir(), "potion-web-kit-"));
-  writeFileSync(join(home, "config.yaml"), "host: 127.0.0.1\nport: 0\nclaudeExecutable: unused\nsearch:\n  autostart: false\n");
-  hubProc = spawn("bun", ["src/main.ts"], {
-    cwd: HUB_DIR,
-    env: { ...process.env, POTION_HOME: home, POTION_WEB_DIR: join(WEB_DIR, "dist") },
+async function startViteDev(): Promise<void> {
+  viteProc = spawn("bunx", ["vite", "--port", String(DEV_PORT), "--strictPort"], {
+    cwd: WEB_DIR,
+    env: { ...process.env },
     stdio: ["ignore", "pipe", "pipe"],
   });
-  hubProc.stdout?.on("data", (c: Buffer) => (logs += c.toString()));
-  hubProc.stderr?.on("data", (c: Buffer) => (logs += c.toString()));
-  const tokenPath = join(home, "token");
+  viteProc.stdout?.on("data", (c: Buffer) => (logs += c.toString()));
+  viteProc.stderr?.on("data", (c: Buffer) => (logs += c.toString()));
   const deadline = Date.now() + START_TIMEOUT_MS;
   for (;;) {
-    const match = /Potion hub escuchando en (ws:\/\/\S+)/.exec(logs);
-    if (match && existsSync(tokenPath)) {
-      const t = readFileSync(tokenPath, "utf8").trim();
-      if (t) {
-        httpUrl = match[1]!.replace(/\/ws$/, "").replace("ws://", "http://");
-        token = t;
-        return;
-      }
+    try {
+      const r = await fetch(BASE);
+      if (r.ok) return;
+    } catch {
+      // Aún arrancando.
     }
-    if (Date.now() > deadline) throw new Error(`Timeout esperando al hub de prueba.\n${logs}`);
-    if (hubProc.exitCode !== null) throw new Error(`El hub de prueba murió (exit ${hubProc.exitCode}).\n${logs}`);
-    await new Promise((r) => setTimeout(r, 100));
+    if (Date.now() > deadline) throw new Error(`Timeout esperando a vite dev.\n${logs}`);
+    if (viteProc.exitCode !== null) throw new Error(`vite dev murió (exit ${viteProc.exitCode}).\n${logs}`);
+    await new Promise((r) => setTimeout(r, 200));
   }
 }
 
-function stopTestHub(): void {
-  hubProc?.kill("SIGTERM");
-  hubProc = null;
-  if (home) rmSync(home, { recursive: true, force: true });
-  home = "";
+function stopViteDev(): void {
+  viteProc?.kill("SIGTERM");
+  viteProc = null;
 }
 
 test.use({ video: { mode: "on", size: { width: 1280, height: 900 } } });
 
-test.beforeAll(startTestHub);
-test.afterAll(stopTestHub);
+test.beforeAll(startViteDev);
+test.afterAll(stopViteDev);
 
 async function shot(page: Page, theme: "light" | "dark", width: number, name: string): Promise<void> {
   await page.setViewportSize({ width, height: 900 });
-  await page.goto(`${httpUrl}/kit?kit=1&theme=${theme}&token=${token}`);
+  await page.goto(`${BASE}/kit?theme=${theme}`);
   await expect(page.getByTestId("kit_page")).toBeVisible();
   for (const s of ["buttons", "chips", "cards", "rows", "tabs", "sheet", "toast", "empty", "loading", "banners"])
     await expect(page.getByTestId(`kit_section_${s}`)).toBeVisible();

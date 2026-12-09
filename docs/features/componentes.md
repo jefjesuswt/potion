@@ -3,7 +3,7 @@
 ## Propósito
 Las piezas que se repiten en varias pantallas son componentes con parámetros. Este es el contrato y lo cumplen los dos clientes: Android/Compose en `app/ui/.../components/` y GPUI en `gpui/src/ui/kit/`. Antes de dibujar a mano una fila, una tarjeta, una pastilla o un botón de icono, se usa uno de estos componentes. Si a un componente le falta algo, se le añade un parámetro.
 
-Cada cliente tiene un test que lee el código fuente y falla si reaparecen los patrones hechos a mano. En GPUI es `kit_rule_test.rs`; en Compose, `ComponentRuleTest`.
+Cada cliente tiene un test que lee el código fuente y falla si reaparecen los patrones hechos a mano. En GPUI es `kit_rule_test.rs`; en Compose, `ComponentRuleTest`. En la web la regla es de estilo: el CSS del kit solo usa clases `.kit-*`, nunca `data-testid` (lo hace cumplir `kit.test.tsx`: «el CSS del kit no se engancha a data-testid»).
 
 ## Grupo 1: filas, tarjetas, pastillas y botones de icono
 
@@ -64,6 +64,26 @@ Lo hace cumplir `checkEntryIcons` en `scripts/invariants.ts` (falla diciendo qu�
 - Lo hace cumplir `one_text_size_and_no_bold_outside_the_terminal` en `kit_rule_test.rs`.
 - Decidido por el usuario el 2026-11-29.
 
+## Cliente web (React, `web/src/kit/`)
+
+La UI única (decisión 0054) usa los mismos componentes en `web/src/kit/*.tsx`, con los tokens de `web/src/theme/`:
+
+| Componente | Web | Notas |
+|---|---|---|
+| Fila de lista | `ListRow` | mismos parámetros que Compose/GPUI |
+| Tarjeta interior | `Card` | `tone` surface/surface2/surface3; GroupCard = surface2 + borde |
+| Pastilla / contador | `Chip(tone, size)` + `Badge(count)` | `Tone` Neutral/Ok/Info/Warn/Err; `99+` a partir de 100 |
+| Botón píldora | `Button(variant)` | Primary/Secondary/Ghost/Danger |
+| Botón de icono | `IconButton` | tamaños 28/32/38/44, rellenos Ghost/Surface/Primary, `active` |
+| Hoja inferior | `Sheet` | overlay real: hoja desde abajo en móvil, diálogo centrado en escritorio; cierra con ✕, backdrop y Escape |
+| Pestañas | `Tabs` | navegación corta dentro de una pantalla |
+| Toast | `Toast` | texto + deshacer + ✕ |
+| Estado vacío | `EmptyState` + `EmptyHint` | pista en `muted` |
+| Cargando | `Spinner` + `Skeleton` | anillo animado `kit-spin` |
+| Aviso | `ErrorBanner` (base) + `ConnectionBanner` | `ConnectionBanner` reutiliza `ErrorBanner` para los estados de conexión |
+
+Reglas propias de la web: el estilo va solo por clases `.kit-*` (un test tag propio nunca pierde el estilo) y la página `/kit` existe solo en dev (`import.meta.env.DEV`): enseña todos los componentes en claro y en oscuro y la cubre `web/e2e/kit.spec.ts` contra `vite dev`.
+
 ## Estados esperados
 | # | Estado | Cómo llegar | Qué debe verse (test tag / texto) |
 |---|---|---|---|
@@ -71,9 +91,10 @@ Lo hace cumplir `checkEntryIcons` en `scripts/invariants.ts` (falla diciendo qu�
 | 2 | Componente a mano en Compose | Dibujar a mano un patrón cubierto (`DropdownMenu`, `OutlinedTextField`, `ModalBottomSheet`, `IconButton`, `bubbleMe`, fondo de tono, tarjeta interior, pastilla o ancho `760.dp`) fuera de `components/` y `theme/` | `ComponentRuleTest.screensUseTheSharedComponents` falla indicando archivo, línea y el componente compartido que debe usarse |
 | 3 | Componente a mano en GPUI | Dibujar a mano un patrón cubierto (`rounded(px(999.0))`, `fn pill(`, `fn chip(`, `fn icon_button(`, `fn empty_state(`, `max_w(px(860.0))`, `bg(c.bubble_me)`, `.label("✕")`) fuera de `ui/kit/` | `kit_rule_test::screens_use_the_kit_instead_of_hand_made_components` falla indicando archivo, línea y la función de `ui::kit` que debe usarse |
 | 4 | Regla descalibrada | Una regex de `ComponentRuleTest` deja de detectar su ejemplo manual o genera falso positivo con el componente compartido | `ComponentRuleTest.everyRuleCatchesItsPattern` falla señalando la regla rota |
+| 5 | Kit web incompleto o sin estilo | Una variante del kit web no tiene su clase CSS (p. ej. ghost igual que secondary) o una pieza animada no gira | `kit.test.tsx` («cada variante y pieza animada tiene su CSS») falla; se ve en `/kit` (solo dev) en claro y en oscuro |
 
 ## Textos
 Todo texto visible pasa por `tr()` en GPUI. Ninguna pantalla lleva el español escrito a mano.
 
 ## Evidencia
-Capturas en `docs/evidence/componentes/`. En GPUI: chat con permiso, tablero, permisos, rutinas, memoria, ajustes, editor de personas y debate. En Android: inicio, tablero, detalle de tarjeta, ajustes y chat con permiso.
+Capturas en `docs/evidence/componentes/`. En GPUI: chat con permiso, tablero, permisos, rutinas, memoria, ajustes, editor de personas y debate. En Android: inicio, tablero, detalle de tarjeta, ajustes y chat con permiso. En web: `/kit` en claro y en oscuro, en escritorio y a 390 px, en `.potion/runs/<tarjeta>/`.

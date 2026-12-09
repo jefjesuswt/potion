@@ -45,6 +45,11 @@ main {
   color: var(--potion-on-primary);
   border-color: transparent;
 }
+.kit-button--ghost {
+  background: transparent;
+  border-color: transparent;
+  color: var(--potion-fg);
+}
 .kit-button--danger {
   background: var(--potion-err-bg);
   color: var(--potion-err);
@@ -230,6 +235,25 @@ main {
   border-radius: 8px;
   padding: 10px 12px;
   margin-top: 8px;
+}
+.kit-spinner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.kit-spinner__dot {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  border-radius: 50%;
+  border: 2px solid var(--potion-border);
+  border-top-color: var(--potion-focus);
+  animation: kit-spin 0.8s linear infinite;
+}
+@keyframes kit-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 .kit-empty {
   text-align: center;

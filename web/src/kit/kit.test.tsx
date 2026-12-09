@@ -24,6 +24,7 @@ describe("kit", () => {
     for (const v of ["primary", "secondary", "ghost", "danger"] as const) {
       const html = renderToStaticMarkup(<Button variant={v}>{v}</Button>);
       expect(html).toContain(`data-testid="kit_button_${v}"`);
+      expect(html).toContain(`kit-button kit-button--${v}`);
       expect(html).toContain(v === "primary" ? "PrimaryPill" : v === "secondary" ? "SecondaryPill" : v);
     }
     expect(renderToStaticMarkup(<Button disabled>no</Button>)).toContain("disabled");
@@ -112,6 +113,15 @@ describe("kit", () => {
     const css = readFileSync(join(import.meta.dir, "..", "style.css"), "utf8");
     const kitSection = css.slice(css.indexOf("SOLO por clase"));
     expect(kitSection).not.toContain("[data-testid");
+  });
+
+  test("cada variante y pieza animada tiene su CSS (ghost, spinner)", () => {
+    const css = readFileSync(join(import.meta.dir, "..", "style.css"), "utf8");
+    // Ghost se distingue de secondary: fondo y borde transparentes.
+    expect(css).toContain(".kit-button--ghost");
+    // El punto del spinner gira de verdad: tamaño, anillo y animación.
+    expect(css).toContain(".kit-spinner__dot");
+    expect(css).toContain("@keyframes kit-spin");
   });
 
   test("kit page enseña todas las secciones", () => {

@@ -14,12 +14,6 @@ function Placeholder({ title, testid }: { title: string; testid: string }) {
   );
 }
 
-function showKit(): boolean {
-  // Solo en dev; en el build de prod se abre con ?kit=1 (capturas E2E).
-  if (import.meta.env.DEV) return true;
-  return new URLSearchParams(window.location.search).has("kit");
-}
-
 function SessionRoute() {
   const { id } = useParams();
   return <Placeholder title={`Session ${id}`} testid="session_detail" />;
@@ -46,7 +40,7 @@ export function App({ onRetry }: { onRetry: () => void }) {
       <Routes>
         <Route path="/" element={<Placeholder title="Sessions" testid="session_list" />} />
         <Route path="/board" element={<Placeholder title="Board" testid="board" />} />
-        {showKit() && <Route path="/kit" element={<KitPage />} />}
+        {import.meta.env.DEV && <Route path="/kit" element={<KitPage />} />}
         <Route path="/session/:id" element={<SessionRoute />} />
         <Route path="/card/:id" element={<CardRoute />} />
         <Route path="*" element={<Placeholder title="Not found" testid="not_found" />} />
