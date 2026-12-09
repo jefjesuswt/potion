@@ -34,10 +34,10 @@ Las sesiones que abre un agente (el coordinador con un worker, un revisor) o el 
 | 2 | Tareas | Tocar `agent_tasks` | Lista `agent_tasks_list` con las 3 de Ada, cada una con «from Ada» |
 | 3 | Por persona | Chip «Vera» (`agent_tasks_persona`) | Solo «Vera · verificar login» (con el chip «Ada», las 3 que lanzó) |
 | 4 | Del hub | Con la revisión del dato de prueba | Sale con «Review» y no en tu lista |
-| 5 | Abrir | Tocar una tarea | Se abre su chat; el compositor deja escribir (steer) |
+| 5 | Abrir | Tocar una tarea | Se abre su chat: se lee todo y el compositor deja mandar un mensaje como steer (interrumpe al agente) |
 | 6 | Sin tareas | Todas las sesiones son tuyas | No hay fila `agent_tasks` |
 | 7 | Hub antiguo | Sin `startedBy` | Las que tienen `parentSessionId` son tareas; el resto, tuyas |
-| 8 | Anotar | Pulsar «Anotar» en el hilo abierto | Composer de nota (`thread_note_hint` «Añade una nota…»); al guardar sale en `thread_notes` (`thread_note_<id>` con tu texto y la hora), visible solo para ti: no se manda al agente |
+| 8 | Anotar | Pulsar «Anotar» (`thread_note_btn`) en el hilo abierto | Composer de nota (`thread_note_hint` «Añade una nota…»); al guardar sale en el hilo (`thread_note_<id>` con tu texto y la hora): la ve el agente, no interrumpe y la lee en su próximo turno. «Mandar mensaje» es el steer del estado 5 (interrumpe) |
 
 ## Textos
 | en | es |
@@ -47,6 +47,7 @@ Las sesiones que abre un agente (el coordinador con un worker, un revisor) o el 
 | from {name} | de {name} |
 | Review · Arena · Debate · Routine | Revisión · Arena · Debate · Rutina |
 | Add a note… | Añade una nota… |
+| Annotate · Send | Anotar · Mandar |
 
 ## Fuera de alcance
 - Cómo se ven los mensajes automáticos de Potion dentro del chat (siguiente feature).

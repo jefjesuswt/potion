@@ -43,7 +43,7 @@ En el chat que abriste tú (sesión con `startedBy == you`), los mensajes con `f
   - `s-ada-1` (Ada · plan fase 2): un mensaje tuyo y un aviso `child_turn`.
   - `s-kai-1` (Kai · pantalla de login): el encargo de Ada (`agent`), un aviso `gate` y uno `verdict`.
   - `s-vera-1` (Vera · verificar login): el encargo de revisión (`review`) y la respuesta de Vera que termina en `{"verdict":"FAIL",…}`.
-- `protocol/examples/agent-threads.json` (estados 7–11): tu chat `s-kai-2` (Kai · bug del carrito, `startedBy: you` en `sessions.json`) con un mensaje tuyo, un mensaje de Vera (`agent`, `from.sessionId: s-vera-1`, `personaId: vera`), un aviso `child_turn` de Potion sin enlace, tres avisos seguidos más de `s-vera-1` (para el grupo) y un aviso `gate` sin enlace. El hilo `s-vera-1` (Vera · verificar login) trae el encargo y su respuesta. Reutiliza sesiones y personas de `sessions.json` / `personas.json` para no romper sus tests.
+- `protocol/examples/agent-threads.json` (estados 7–11): tu chat `s-you-1` (Ada · coordinar, `startedBy: you`) con un mensaje tuyo, un mensaje de Gum (`agent`, `from.sessionId: s-gum-1`, `personaId: gum`), un aviso `child_turn` de Potion sin enlace, tres avisos seguidos más de `s-gum-1` (para el grupo) y un aviso `gate` sin enlace. El hilo `s-gum-1` (Gum · encargo, `startedBy: agent`, lanzado por tu chat) trae el encargo y su respuesta. Sesiones y persona van en el propio fixture (no en `sessions.json`/`personas.json`: sus tests nativos afirman conteos exactos).
 
 ## Estados esperados
 | # | Estado | Cómo llegar | Qué debe verse (test tag / texto) |
@@ -54,8 +54,8 @@ En el chat que abriste tú (sesión con `startedBy == you`), los mensajes con `f
 | 4 | Gate y FAIL | Misma sesión | Dos `potion_notice`: «Gate» con «The gate "test" failed when card card-3…» y «Review verdict» con «Card card-3 «Pantalla de login» was rejected (FAIL)…» |
 | 5 | Veredicto | Abrir «Vera · verificar login» | `potion_notice` «Review request»; el texto de Vera «El diff hace lo pedido salvo un caso…» sin el JSON; `verdict_card` con «FAIL» y «El botón de entrar no se desactiva con el formulario vacío.» |
 | 6 | Hub antiguo | Mensajes sin `from` | Todo como burbujas tuyas, como antes |
-| 7 | Fila de aviso (agente) | Abrir tu chat «Kai · bug del carrito» (fixture `agent-threads.json`: mensaje de Vera con `from.sessionId` s-vera-1) | Una sola `agent_notice_row`: «Vera respondió →» (o «Vera terminó un turno →» en avisos de fin de turno) con mascota, hora y una línea de resumen; el texto completo no sale en línea |
-| 8 | Leer, anotar y mandar | Tocar `agent_notice_row` | Se abre el hilo de `from.sessionId`: se lee todo, se anota sin mandar (`chats-de-agentes.md` estado 8) y se manda un mensaje como steer (estado 5) |
+| 7 | Fila de aviso (agente) | Abrir tu chat «Ada · coordinar» (fixture `agent-threads.json`: mensaje de Gum con `from.sessionId` s-gum-1) | Una sola `agent_notice_row`: «Gum respondió →» (o «Gum terminó un turno →» en avisos de fin de turno) con mascota, hora y una línea de resumen; el texto completo no sale en línea |
+| 8 | Leer, anotar y mandar | Tocar `agent_notice_row` | Se abre el hilo de `from.sessionId`: se lee todo, se anota sin interrumpir (`chats-de-agentes.md` estado 8) y se manda un mensaje como steer, que interrumpe (estado 5) |
 | 9 | Agrupadas | Tres filas seguidas con el mismo `sessionId` (fixture) | Una sola `agent_notice_group` con «3 avisos de agentes»; al tocarla se abre ese hilo |
 | 10 | En línea (opt-in) | Encender `show_agent_messages` | Los mensajes con `from` se dibujan en línea como en los estados 1–5 |
 | 11 | Aviso de Potion sin enlace | Aviso `gate`/`verdict`/`child_turn` sin `from.sessionId` (hub actual) | Fila con el chip del tema y el resumen; al tocarla se despliega en línea (no abre hilo). Cuando el hub mande el enlace, se comporta como 7–8 |
