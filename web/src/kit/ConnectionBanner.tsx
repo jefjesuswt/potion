@@ -1,6 +1,8 @@
 // Aviso de estado de conexión (test tags de gpui-shell.md: connection_status,
 // retry_now). Con conexión no se muestra nada (estados 2 y 3 del mapa).
+// Reutiliza el banner genérico del kit: mismo marcado y mismo estilo.
 import type { ReactElement } from "react";
+import { ErrorBanner } from "./ErrorBanner.tsx";
 import type { ConnectionStatus } from "../client/hub.ts";
 
 export function bannerText(s: ConnectionStatus): string | null {
@@ -30,13 +32,17 @@ export function ConnectionBanner({
   if (text === null) return null;
   const showRetry = status.kind === "disconnected" || status.kind === "connecting";
   return (
-    <div data-testid="connection_status" role="alert">
-      <span>{text}</span>{" "}
-      {showRetry && (
-        <button data-testid="retry_now" type="button" onClick={onRetry}>
-          Retry now
-        </button>
-      )}
-    </div>
+    <ErrorBanner
+      tone="warn"
+      title={text}
+      testid="connection_status"
+      action={
+        showRetry && (
+          <button data-testid="retry_now" className="kit-banner__retry" type="button" onClick={onRetry}>
+            Retry now
+          </button>
+        )
+      }
+    />
   );
 }

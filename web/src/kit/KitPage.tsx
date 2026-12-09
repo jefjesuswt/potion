@@ -18,7 +18,7 @@ import { ConnectionBanner } from "./ConnectionBanner.tsx";
 
 function Section({ title, testid, children }: { title: string; testid: string; children: ReactElement | ReactElement[] }) {
   return (
-    <section data-testid={testid}>
+    <section data-testid={testid} className="kit-section">
       <h2>{title}</h2>
       {children}
     </section>
@@ -34,7 +34,7 @@ export function KitPage(): ReactElement {
   const [sheet, setSheet] = useState(false);
   const [toast, setToast] = useState(true);
   return (
-    <main data-testid="kit_page">
+    <main data-testid="kit_page" className="kit-page">
       <h1>Kit</h1>
       <Section title="Buttons" testid="kit_section_buttons">
         <>

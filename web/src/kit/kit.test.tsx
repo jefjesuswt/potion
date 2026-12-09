@@ -14,7 +14,10 @@ import { Skeleton, Spinner } from "./Spinner.tsx";
 import { ErrorBanner } from "./ErrorBanner.tsx";
 import { Button } from "./Button.tsx";
 import { IconButton } from "./IconButton.tsx";
+import { ConnectionBanner } from "./ConnectionBanner.tsx";
 import { KitPage } from "./KitPage.tsx";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
 describe("kit", () => {
   test("button: variantes con su test tag y componente", () => {
@@ -56,8 +59,28 @@ describe("kit", () => {
     expect(row).toContain('data-density="compact"');
   });
 
-  test("sheet con ✕, tabs con selección, toast con deshacer", () => {
-    expect(renderToStaticMarkup(<Sheet title="T" onDismiss={() => {}}><p>x</p></Sheet>)).toContain('data-testid="kit_sheet_close"');
+  test("el estilo no depende del test tag: tag propio conserva la clase", () => {
+    const html = renderToStaticMarkup(
+      <Button variant="secondary" testid="kit_sheet_open">
+        Open sheet
+      </Button>,
+    );
+    expect(html).toContain('data-testid="kit_sheet_open"');
+    expect(html).toContain("kit-button kit-button--secondary");
+    const chip = renderToStaticMarkup(<Chip text="P" tone="info" testid="persona_chip" />);
+    expect(chip).toContain("kit-chip kit-chip--info");
+  });
+
+  test("sheet: backdrop + diálogo modal con ✕; tabs con selección, toast con deshacer", () => {
+    const sheet = renderToStaticMarkup(
+      <Sheet title="T" onDismiss={() => {}}>
+        <p>x</p>
+      </Sheet>,
+    );
+    expect(sheet).toContain('data-testid="kit_sheet_close"');
+    expect(sheet).toContain("kit-sheet-backdrop");
+    expect(sheet).toContain('role="dialog"');
+    expect(sheet).toContain('aria-modal="true"');
     const tabs = renderToStaticMarkup(
       <Tabs tabs={[{ id: "a", label: "A" }]} selected="a" onSelect={() => {}} />,
     );
@@ -71,6 +94,24 @@ describe("kit", () => {
     expect(renderToStaticMarkup(<Spinner text="Cargando" />)).toContain("kit_spinner_text");
     expect(renderToStaticMarkup(<Skeleton lines={2} />).match(/kit_skeleton_line/g)!.length).toBe(2);
     expect(renderToStaticMarkup(<ErrorBanner tone="err" title="Fallo" text="x" />)).toContain('data-tone="err"');
+  });
+
+  test("connection banner reutiliza el banner del kit", () => {
+    const html = renderToStaticMarkup(
+      <ConnectionBanner status={{ kind: "disconnected", attempt: 1, reason: "ejemplo" }} onRetry={() => {}} />,
+    );
+    expect(html).toContain('data-testid="connection_status"');
+    expect(html).toContain("kit-banner kit-banner--warn");
+    expect(html).toContain('data-testid="retry_now"');
+    expect(
+      renderToStaticMarkup(<ConnectionBanner status={{ kind: "connected", attempt: 1 }} onRetry={() => {}} />),
+    ).toBe("");
+  });
+
+  test("el CSS del kit no se engancha a data-testid", () => {
+    const css = readFileSync(join(import.meta.dir, "..", "style.css"), "utf8");
+    const kitSection = css.slice(css.indexOf("SOLO por clase"));
+    expect(kitSection).not.toContain("[data-testid");
   });
 
   test("kit page enseña todas las secciones", () => {
