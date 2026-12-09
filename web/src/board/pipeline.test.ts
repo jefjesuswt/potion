@@ -3,6 +3,7 @@
 import { describe, expect, test } from "bun:test";
 import {
   archiveDoneCount,
+  assignable,
   canDirectDone,
   canMarkDone,
   gateSummary,
@@ -10,11 +11,12 @@ import {
   pipelineSteps,
   retries,
   retryLevel,
+  reviewers,
   steerTarget,
   stepTip,
   tabOf,
 } from "./pipeline.ts";
-import type { Card, SessionSummary } from "./types.ts";
+import type { Card, PersonaSummary, SessionSummary } from "./types.ts";
 
 function card(over: Partial<Card> = {}): Card {
   return {
@@ -199,8 +201,7 @@ describe("archiveDoneCount", () => {
   });
 });
 
-describe("gateSummary / stepTip", () => {
-  test("sin gateRun no hay resumen", () => {
+describe("gateSummary / stepTip", () => {  test("sin gateRun no hay resumen", () => {
     expect(gateSummary(card())).toBeNull();
   });
   test("fallo con racha: ✕ gate · n× in a row", () => {
@@ -223,5 +224,21 @@ describe("gateSummary / stepTip", () => {
       },
     });
     expect(gateSummary(c)).toBe("Gates 1/2…");
+  });
+});
+
+describe("reviewers / assignable", () => {
+  const personas: PersonaSummary[] = [
+    { id: "c", name: "Coord", role: "coordinador", model: "m", runtime: "claude" },
+    { id: "r", name: "Rex", role: "revisor", model: "m", runtime: "claude" },
+    { id: "w", name: "Worker", role: "worker", model: "m", runtime: "claude" },
+  ];
+  test("prefiere revisor/verificador; si no, cualquiera no coordinador", () => {
+    expect(reviewers(personas).map((p) => p.id)).toEqual(["r"]);
+    expect(reviewers(personas.filter((p) => p.id !== "r")).map((p) => p.id)).toEqual(["w"]);
+    expect(reviewers([])).toEqual([]);
+  });
+  test("asignables excluyen al coordinador", () => {
+    expect(assignable(personas).map((p) => p.id)).toEqual(["r", "w"]);
   });
 });

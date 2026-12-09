@@ -12,7 +12,7 @@ import { ArenaView } from "./ArenaView.tsx";
 import { EvidenceSection } from "./Evidence.tsx";
 import { GateRunCard, GateSummaryLine } from "./Gates.tsx";
 import { PipelineStrip } from "./PipelineStrip.tsx";
-import { canMarkDone, steerTarget } from "./pipeline.ts";
+import { canMarkDone, assignable, reviewers, steerTarget } from "./pipeline.ts";
 import { ALL_STATUSES, STATUS_LABEL, type Card } from "./types.ts";
 import { SteerCard } from "./SteerCard.tsx";
 import "./board.css";
@@ -21,10 +21,12 @@ export function CardDetail(): ReactElement {
   const { id } = useParams();
   const hub = useHub();
   const navigate = useNavigate();
-  const { cards, archived, sessions, loaded, load, applyEvent } = useBoard();
+  const { cards, archived, sessions, personas, loaded, load, applyEvent } = useBoard();
   const [moveTo, setMoveTo] = useState<string>("");
   const [reason, setReason] = useState("");
   const [archiveReason, setArchiveReason] = useState("");
+  const [assignOpen, setAssignOpen] = useState(false);
+  const [reviewOpen, setReviewOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
@@ -105,14 +107,57 @@ export function CardDetail(): ReactElement {
               Mark done
             </Button>
           )}
-          {card.status !== "review" && card.status !== "verified" && card.status !== "done" && (
-            <Button variant="secondary" data-testid="ask_review_btn" onClick={() => void act(hub.request<Card>("card.move", { cardId: card.id, to: "review" }), moved)}>
-              Ask for review…
-            </Button>
+          {card.status === "review" && reviewers(personas).length > 0 && (
+            <span>
+              <Button variant="secondary" data-testid="ask_review_btn" onClick={() => setReviewOpen(!reviewOpen)}>
+                Ask for review…
+              </Button>
+              {reviewOpen && (
+                <ul data-testid="review_picker">
+                  {reviewers(personas).map((p, ix) => (
+                    <li key={p.id}>
+                      <button
+                        type="button"
+                        data-testid={`review_opt_${ix}`}
+                        onClick={() => void act(hub.request("card.review", { cardId: card.id, personaId: p.id }).then(() => setReviewOpen(false)))}
+                      >
+                        {p.name} · {p.role}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </span>
           )}
-          <Button variant="ghost" data-testid="assign_btn" onClick={() => setNotice("Assign: pide la sesión al coordinador desde el chat")}>
-            Assign…
-          </Button>
+          {assignable(personas).length > 0 && (
+            <span>
+              <Button variant="secondary" data-testid="assign_btn" onClick={() => setAssignOpen(!assignOpen)}>
+                Assign…
+              </Button>
+              {assignOpen && (
+                <ul data-testid="assign_picker">
+                  {assignable(personas).map((p, ix) => {
+                    const has = card.assignees.includes(p.id);
+                    return (
+                      <li key={p.id}>
+                        <button
+                          type="button"
+                          data-testid={`assign_opt_${ix}`}
+                          data-assigned={has}
+                          onClick={() => {
+                            const next = has ? card.assignees.filter((a) => a !== p.id) : [...card.assignees, p.id];
+                            void act(hub.request<Card>("card.assign", { cardId: card.id, assignees: next }), moved);
+                          }}
+                        >
+                          {p.name} · {p.role}{has ? " ✓" : ""}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </span>
+          )}
           {card.ownerSessionId && (
             <Link data-testid={`arena_chat_${card.id.slice(0, 8)}`} to={`/session/${card.ownerSessionId}`}>
               Open chat

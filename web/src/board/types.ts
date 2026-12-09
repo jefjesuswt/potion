@@ -33,6 +33,14 @@ export interface SessionSummary {
   updatedAt: number;
 }
 
+export interface PersonaSummary {
+  id: string;
+  name: string;
+  role: string;
+  model: string;
+  runtime: string;
+}
+
 export type GateStepStatus = "pending" | "running" | "passed" | "failed";
 
 export interface GateStep {

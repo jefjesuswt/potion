@@ -2,7 +2,7 @@
 // pasos del pipeline, reintentos, actividad del paso, «te necesita»,
 // visibilidad de «Message the worker», pestañas y conteo de archivado.
 // Sin React: lo cubre pipeline.test.ts con `bun test`.
-import { isLive, type Card, type SessionSummary } from "./types.ts";
+import { isLive, type Card, type PersonaSummary, type SessionSummary } from "./types.ts";
 
 export type StepState = "done" | "current" | "failed" | "todo";
 export type PipeNode = "Build" | "Gates" | "Review" | "Done";
@@ -142,6 +142,18 @@ export function canDirectDone(card: Card): boolean {
 export function canMarkDone(card: Card): boolean {
   if (card.status === "verified") return true;
   return canDirectDone(card);
+}
+
+/** Revisores elegibles (gpui board_helpers.reviewers): revisor/verificador, si no cualquiera no coordinador. */
+export function reviewers(personas: PersonaSummary[]): PersonaSummary[] {
+  const spec = personas.filter((p) => p.role === "revisor" || p.role === "verificador");
+  if (spec.length > 0) return spec;
+  return personas.filter((p) => p.role !== "coordinador");
+}
+
+/** Asignables (detail_actions.rs): cualquiera no coordinador. */
+export function assignable(personas: PersonaSummary[]): PersonaSummary[] {
+  return personas.filter((p) => p.role !== "coordinador");
 }
 
 /** «Message the worker»: detalle en curso con owner y sesión viva (steer mapa). */

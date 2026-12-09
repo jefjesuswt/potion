@@ -3,12 +3,13 @@
 // `board.archived` / `session.status` vía HubClient.onEvent.
 import { create } from "zustand";
 import type { HubClient } from "../client/hub.ts";
-import type { Card, SessionSummary } from "../board/types.ts";
+import type { Card, PersonaSummary, SessionSummary } from "../board/types.ts";
 
 interface BoardState {
   cards: Card[];
   archived: Card[];
   sessions: SessionSummary[];
+  personas: PersonaSummary[];
   loaded: boolean;
   error: string | null;
   load: (client: HubClient, projectDir?: string) => Promise<void>;
@@ -20,6 +21,7 @@ export const useBoard = create<BoardState>((set, get) => ({
   cards: [],
   archived: [],
   sessions: [],
+  personas: [],
   loaded: false,
   error: null,
 
@@ -27,12 +29,13 @@ export const useBoard = create<BoardState>((set, get) => ({
     set({ error: null });
     try {
       const params = projectDir ? { projectDir } : {};
-      const [cards, archived, sessions] = await Promise.all([
+      const [cards, archived, sessions, personas] = await Promise.all([
         client.request<Card[]>("board.get", params),
         client.request<Card[]>("board.archived", params),
         client.request<SessionSummary[]>("sessions.list", {}),
+        client.request<PersonaSummary[]>("personas.list", {}),
       ]);
-      set({ cards, archived, sessions, loaded: true });
+      set({ cards, archived, sessions, personas, loaded: true });
     } catch (e) {
       set({ error: e instanceof Error ? e.message : String(e), loaded: true });
     }

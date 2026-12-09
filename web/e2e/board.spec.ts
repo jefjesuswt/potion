@@ -94,6 +94,12 @@ async function seed(page: Page): Promise<void> {
       };
       const hello = await req("hello", { token: tok, client: "desktop" });
       if (!hello.ok) throw new Error(`hello: ${hello.error}`);
+      // Persona revisora para los pickers de assign y ask-for-review.
+      const per = await req("persona.save", {
+        create: true,
+        profile: { id: "e2e-rex", name: "Rex", role: "revisor", model: "e2e", soul: "revisa", memory: "" },
+      });
+      if (!per.ok && !per.error?.includes("already a persona")) throw new Error(`persona: ${per.error}`);
       const ids: Record<string, string> = {};
       const mk = async (key: string, projectDir: string, title: string) => {
         const r = await req("card.create", { projectDir, title, body: `${title} body`, feature: "pipeline" });
@@ -103,6 +109,7 @@ async function seed(page: Page): Promise<void> {
       await mk("backlog", a, "Backlog issue");
       await mk("ready", a, "Ready task");
       await mk("work", a, "Working now");
+      await mk("done2", a, "More finished work");
       await mk("rev", a, "Needs review");
       await mk("ver", a, "Already verified");
       await mk("done", a, "Finished work");
@@ -114,7 +121,7 @@ async function seed(page: Page): Promise<void> {
         if (!r.ok) throw new Error(`move ${key}→${to}: ${r.error}`);
       };
       await move("ready", "ready");
-      for (const k of ["work", "rev", "ver", "done", "blocked", "red"]) await move(k, "ready");
+      for (const k of ["work", "rev", "ver", "done", "done2", "blocked", "red"]) await move(k, "ready");
       await move("work", "in_progress");
       await move("rev", "in_progress");
       await move("rev", "review");
@@ -133,6 +140,14 @@ async function seed(page: Page): Promise<void> {
       const vd2 = await req("verdict.submit", { cardId: ids["done"], verdict: "PASS", reason: "ok", evidenceIds: [ev2] });
       if (!vd2.ok) throw new Error(`verdict done: ${vd2.error}`);
       await move("done", "done");
+      await move("done2", "in_progress");
+      await move("done2", "review");
+      const att3 = await req("evidence.attach", { cardId: ids["done2"], path: "gates-passed-demo.log", kind: "log" });
+      if (!att3.ok) throw new Error(`attach done2: ${att3.error}`);
+      const ev3 = ((att3.result as { evidence: Array<{ id: string }> }).evidence.slice(-1)[0] as { id: string }).id;
+      const vd3 = await req("verdict.submit", { cardId: ids["done2"], verdict: "PASS", reason: "ok", evidenceIds: [ev3] });
+      if (!vd3.ok) throw new Error(`verdict done2: ${vd3.error}`);
+      await move("done2", "done");
       await move("blocked", "in_progress");
       await move("blocked", "blocked", "waiting on API");
       // Gates rojos de verdad: el harness de projB falla; la tarjeta se queda
@@ -167,58 +182,93 @@ test("tablero: viva, backlog, cerradas y detalle por /card/:id", async ({ page }
   await page.goto(`${httpUrl}/board?token=${token}`);
   await expect(page.getByTestId("board")).toBeVisible();
 
+  // Escritorio: chips, no pestañas (S2).
+  await expect(page.getByTestId("board_chip_live")).toBeVisible();
+  await expect(page.getByTestId("board_tab_live")).toBeHidden();
+
   // Vista viva: in_progress + review, nada de backlog/ready/done/blocked.
-  await expect(page.getByTestId("board_tab_live")).toBeVisible();
-  await expect(page.getByText("Working now")).toBeVisible();
-  await expect(page.getByText("Needs review")).toBeVisible();
-  await expect(page.getByText("Backlog issue")).toBeHidden();
-  await expect(page.getByText("Finished work")).toBeHidden();
+  await expect(page.getByText("Working now", { exact: true })).toBeVisible();
+  await expect(page.getByText("Needs review", { exact: true })).toBeVisible();
+  await expect(page.getByText("Backlog issue", { exact: true })).toBeHidden();
+  await expect(page.getByText("Finished work", { exact: true })).toBeHidden();
 
   // Tira del pipeline en la tarjeta con gates rojos + badge de reintentos.
   const redTile = page.getByTestId(`card_tile_${ids["red"]!.slice(0, 8)}`);
   await expect(page.getByTestId(`pipeline_${ids["red"]!.slice(0, 8)}`)).toBeVisible();
   await expect(redTile.getByText("✕ unit tests")).toBeVisible();
 
-  // Backlog aparte.
-  await page.getByTestId("board_tab_backlog").click();
-  await expect(page.getByText("Backlog issue")).toBeVisible();
-  await expect(page.getByText("Ready task")).toBeVisible();
-  await expect(page.getByText("Working now")).toBeHidden();
+  // Backlog aparte con chip de escritorio.
+  await page.getByTestId("board_chip_backlog").click();
+  await expect(page.getByText("Backlog issue", { exact: true })).toBeVisible();
+  await expect(page.getByText("Ready task", { exact: true })).toBeVisible();
+  await expect(page.getByText("Working now", { exact: true })).toBeHidden();
 
   // Cerradas: done + verified + blocked, con botones de limpieza.
-  await page.getByTestId("board_tab_closed").click();
-  await expect(page.getByText("Finished work")).toBeVisible();
-  await expect(page.getByText("Already verified")).toBeVisible();
-  await expect(page.getByText("Stuck item")).toBeVisible();
+  await page.getByTestId("board_chip_closed").click();
+  await expect(page.getByText("Finished work", { exact: true })).toBeVisible();
+  await expect(page.getByText("More finished work", { exact: true })).toBeVisible();
+  await expect(page.getByText("Already verified", { exact: true })).toBeVisible();
+  await expect(page.getByText("Stuck item", { exact: true })).toBeVisible();
   await expect(page.getByTestId("archive_done_btn")).toBeVisible();
   await page.getByTestId("archive_blocked_btn").click();
   await expect(page.getByTestId("archive_blocked_na")).toContainText("cambio de hub");
 
-  // Detalle por /card/:id: mover con motivo, Mark done en verified, gates y evidencia.
+  // Detalle por /card/:id: Mark done en verified, pickers, gates y evidencia.
   await page.goto(`${httpUrl}/card/${ids["ver"]}?token=${token}`);
   await expect(page.getByTestId("card_detail")).toContainText("Already verified");
   await expect(page.getByTestId("mark_done_btn")).toBeVisible();
+  await expect(page.getByTestId("ask_review_btn")).toBeHidden();
   await expect(page.getByTestId("steer_field")).toBeHidden();
   await expect(page.getByTestId("evidence_section")).toBeVisible();
+  // Assign real: abre el picker y asigna a Rex.
+  await page.getByTestId("assign_btn").click();
+  await expect(page.getByTestId("assign_picker")).toContainText("Rex");
+  await page.getByTestId("assign_opt_0").click();
+  await expect(page.getByTestId("assign_opt_0")).toContainText("✓");
+
+  // En review: ask_review_btn con picker de revisores (pipeline.md 8).
+  await page.goto(`${httpUrl}/card/${ids["rev"]}?token=${token}`);
+  await expect(page.getByTestId("ask_review_btn")).toBeVisible();
+  await expect(page.getByTestId("mark_done_btn")).toBeHidden();
+  await page.getByTestId("ask_review_btn").click();
+  await expect(page.getByTestId("review_picker")).toContainText("Rex");
 
   await page.goto(`${httpUrl}/card/${ids["red"]}?token=${token}`);
   await expect(page.getByTestId("gate_run")).toBeVisible();
   await expect(page.getByTestId("gate_output")).toContainText("boom");
 
-  // Archivar terminadas con confirm + deshacer.
+  // S5: selección múltiple (2 done + 1 verified) → un confirm las archiva;
+  // la verified se confirma (Mark done) dentro del lote (S3).
   await page.goto(`${httpUrl}/board?token=${token}`);
-  await page.getByTestId("board_tab_closed").click();
+  await page.getByTestId("board_chip_closed").click();
+  for (const key of ["done", "done2", "ver"]) {
+    await page.getByTestId(`card_tile_${ids[key]!.slice(0, 8)}`).getByTestId("board_multiselect").check();
+  }
   await page.getByTestId("archive_done_btn").click();
-  await expect(page.getByTestId("archive_confirm")).toContainText("¿Archivar");
+  await expect(page.getByTestId("archive_confirm")).toContainText("¿Archivar 3 terminadas?");
   await page.getByTestId("archive_go").click();
   await expect(page.getByTestId("archive_undo")).toBeVisible();
+  // Las 3 salieron del tablero (la verified confirmada y archivada).
+  await expect(page.getByText("Finished work", { exact: true })).toBeHidden();
+  await expect(page.getByText("More finished work", { exact: true })).toBeHidden();
+  await expect(page.getByText("Already verified", { exact: true })).toBeHidden();
   await page.getByTestId("archive_undo").getByRole("button", { name: "Deshacer" }).click();
-  await expect(page.getByText("Finished work")).toBeVisible();
+  await expect(page.getByText("Finished work", { exact: true })).toBeVisible();
+  await expect(page.getByText("More finished work", { exact: true })).toBeVisible();
+  await expect(page.getByText("Already verified", { exact: true })).toBeVisible();
 
   // Vista Archived con la descartada.
-  await page.getByTestId("board_tab_archived").click();
+  await page.getByTestId("board_chip_archived").click();
   await expect(page.getByTestId(`archived_card_${ids["discard"]!.slice(0, 8)}`)).toBeVisible();
   await expect(page.getByTestId(`archived_discarded_${ids["discard"]!.slice(0, 8)}`)).toContainText("Descartada");
+
+  // Móvil (390 px): pestañas, no chips (S2).
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(`${httpUrl}/board?token=${token}`);
+  await expect(page.getByTestId("board_tab_backlog")).toBeVisible();
+  await expect(page.getByTestId("board_chip_backlog")).toBeHidden();
+  await page.getByTestId("board_tab_backlog").click();
+  await expect(page.getByText("Backlog issue", { exact: true })).toBeVisible();
 
   mkdirSync(RUNS, { recursive: true });
   await page.setViewportSize({ width: 1280, height: 800 });

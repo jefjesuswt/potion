@@ -69,3 +69,12 @@
 @media (max-width: 700px) {
   .board-list { grid-template-columns: minmax(260px, 1fr); }
 }
+
+/* S2: móvil con pestañas, escritorio con chips (board_chip_*). */
+.board-chips { display: none; gap: 8px; margin: 8px 0; }
+.board-chip { background: none; border: 1px solid var(--border, #333); border-radius: 999px; padding: 4px 12px; cursor: pointer; color: inherit; }
+.board-chip--selected { background: var(--surface3, #333); }
+@media (min-width: 700px) {
+  .board-tabs { display: none; }
+  .board-chips { display: flex; }
+}
