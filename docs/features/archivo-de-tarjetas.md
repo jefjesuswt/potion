@@ -1,6 +1,6 @@
 # Feature: archivo-de-tarjetas
 
-> Contrato común Android + GPUI. Lo usan los verificadores (`verify-feature`).
+> Contrato común Android + GPUI para los estados 1–10. Los estados 11–13 (limpieza rápida), solo la web (nativos congelados por 0054). Lo usan los verificadores (`verify-feature`).
 
 ## Propósito
 
@@ -21,6 +21,10 @@ Las tarjetas en done se archivan solas pasado un plazo (configurable, 7 días po
 
 - Hub de demo. Tarjeta "Login validates the email" en done hace 8 días (se archiva en el barrido); tarjeta en done de hoy (no se archiva); tarjeta en review (nunca se archiva aunque sea vieja); tarjeta ya archivada (sale en Archived, no en el tablero).
 
+## Límites del hub (a fecha de este mapa)
+- `card.archive` exige `done` (`not_done` en otro caso); `unarchive` siempre vuelve a `done`; el barrido solo archiva `done`. El hub no conoce PRs: «con PR fusionado» es un filtro del cliente (la tarjeta enlaza rama o PR en su evidencia; si el PR enlazado no está fusionado, no entra en el conteo).
+- Por eso «Archivar bloqueadas» y volver cada tarjeta a su columna previa necesitan un cambio de hub (archivar desde `blocked`/`verified` + recordar la columna para `unarchive`): propuesto como tarjeta aparte en `notes.md` de la tarjeta web. Los estados 12–13 quedan pendientes de ese cambio.
+
 ## Estados esperados
 
 | # | Estado | Cómo llegar | Qué debe verse (test tag / texto) |
@@ -36,9 +40,9 @@ Las tarjetas en done se archivan solas pasado un plazo (configurable, 7 días po
 | 8 | Barrido a los 7 días | done con `updatedAt` de hace 8 días, plazo 7 | Aparece archivada tras el barrido |
 | 9 | Plazo configurable | Plazo 30 días, done de hace 8 días | No se archiva en el barrido |
 | 10 | No archiva fuera de done | review/in_progress de hace 30 días | No se archivan en el barrido |
-| 11 | Archivar terminadas | `archive_done_btn` en el tablero (done/verified con PR fusionado) | `archive_confirm` con el conteo; al confirmar salen del tablero; `archive_undo` (10 s) las devuelve |
-| 12 | Archivar bloqueadas | `archive_blocked_btn` en el tablero | Igual que 11, solo bloqueadas |
-| 13 | Selección múltiple | `board_multiselect` con N marcadas → Archivar | Un solo confirm y un solo deshacer para las N; cada una vuelve a done con «Unarchive» |
+| 11 | Archivar terminadas (web) | `archive_done_btn` en el tablero | `archive_confirm` con el conteo (solo `done`; una `verified` pasa antes por «Mark done». El cliente excluye del conteo las `done` con PR enlazado sin fusionar); al confirmar salen del tablero; `archive_undo` (10 s) las devuelve a `done` |
+| 12 | Archivar bloqueadas (web, pendiente hub) | `archive_blocked_btn` en el tablero | Mismo confirm + deshacer; requiere el cambio de hub de arriba (hoy el hub responde `not_done`). Sin ese cambio, el botón enseña qué falta, no archiva |
+| 13 | Selección múltiple (web) | `board_multiselect` con N `done` marcadas → Archivar | Un solo confirm y un solo deshacer para las N; cada una vuelve a `done` con «Unarchive» |
 
 ## Textos
 | en | es |

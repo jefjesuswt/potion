@@ -52,19 +52,19 @@ Reglas (decisión 0043):
 - El spinner y la espera siguen mientras dure el estado.
 - Cuando exista el modo lúdico, en «Off» solo quedan el spinner y el contorno de «te necesita» (sin brillo).
 
-## Tablero sin spam (vista principal + backlog aparte + limpieza rápida)
+## Tablero sin spam (vista principal + backlog aparte + limpieza rápida; solo web)
 - **Vista principal = lo vivo.** En móvil, el tablero enseña por defecto solo lo que está vivo: `in_progress`, `review` y lo que espera al usuario (`card_needs_you`: permiso, pregunta o «Confirm it's done»). El resto (backlog, done pendiente de barrido, archived) no sale en la vista principal. En escritorio, mismo filtro por defecto conmutables por chips.
 - **Backlog aparte.** Backlog vive en su propio apartado: pestaña o sección plegada (`board_backlog_tab`), fuera de la vista principal. Abrirla enseña las tarjetas en backlog con el mismo tile; mover una tarjeta a backlog la saca de la vista principal.
-- **Limpieza rápida.** Botones en el tablero: «Archivar terminadas» (`archive_done_btn`: done/verified con PR fusionado) y «Archivar bloqueadas…» (`archive_blocked_btn`): piden confirmación (`archive_confirm` con el conteo) y ofrecen deshacer (`archive_undo`, snackbar 10 s). Selección múltiple (`board_multiselect`): marcar varias tarjetas → «Archivar» las archiva de golpe (mismo confirm + deshacer).
-- Datos de prueba: tarjeta en done con PR fusionado, bloqueada vieja, tarjeta en backlog, tarjeta en `in_progress`.
+- **Limpieza rápida.** Botones en el tablero: «Archivar terminadas» (`archive_done_btn`: solo `done`; una `verified` pasa antes por «Mark done»; el cliente excluye del conteo las `done` con PR enlazado sin fusionar) y «Archivar bloqueadas…» (`archive_blocked_btn`: **pendiente de cambio en el hub** —ver `archivo-de-tarjetas.md` límites—; sin ese cambio no archiva). Ambos piden confirmación (`archive_confirm` con el conteo) y ofrecen deshacer (`archive_undo`, snackbar 10 s). Selección múltiple (`board_multiselect`): marcar varias `done` → «Archivar» las archiva de golpe (mismo confirm + deshacer).
+- Datos de prueba: tarjeta en done con PR fusionado, done con PR sin fusionar (excluida del conteo), tarjeta en backlog, tarjeta en `in_progress`.
 
 | # | Estado | Cómo llegar | Qué debe verse (test tag / texto) |
 |---|---|---|---|
 | S1 | Vista viva (móvil) | Abrir el tablero en el móvil | Solo `in_progress`, `review` y `card_needs_you`; nada de backlog ni done |
 | S2 | Backlog aparte | Tocar `board_backlog_tab` | Lista de backlog plegada aparte; la vista principal no la enseña |
-| S3 | Archivar terminadas | Pulsar `archive_done_btn` | `archive_confirm` («Archivar N terminadas?»); al confirmar, salen del tablero; `archive_undo` las devuelve |
-| S4 | Archivar bloqueadas | Pulsar `archive_blocked_btn` | Mismo confirm + deshacer, solo bloqueadas |
-| S5 | Selección múltiple | Marcar 3 tarjetas (`board_multiselect`) → Archivar | Las 3 salen del tablero con un solo confirm y un solo deshacer |
+| S3 | Archivar terminadas | Pulsar `archive_done_btn` | `archive_confirm` («Archivar N terminadas?»); al confirmar, salen del tablero; `archive_undo` las devuelve a `done` |
+| S4 | Archivar bloqueadas | Pulsar `archive_blocked_btn` | Pendiente del cambio de hub (`archivo-de-tarjetas.md` límites): sin él, el botón enseña qué falta en vez de archivar |
+| S5 | Selección múltiple | Marcar 3 `done` (`board_multiselect`) → Archivar | Las 3 salen del tablero con un solo confirm y un solo deshacer |
 
 Textos: Archive done / Archivar terminadas · Archive blocked… / Archivar bloqueadas… · Archive N done? / ¿Archivar N terminadas? · Undo / Deshacer.
 
