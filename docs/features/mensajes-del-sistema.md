@@ -32,7 +32,7 @@ En el chat del coordinador (y en el de un worker) salían como burbujas tuyas lo
 
 ## Hilos de agentes (chat humano sin ruido; solo web)
 En el chat que abriste tú (sesión con `startedBy == you`), los mensajes con `from` **no** se dibujan en línea: cada uno sale como una sola fila de notificación `agent_notice_row`: mascota + nombre de la persona de `from.personaId` (o chip del tema si es Potion), la hora y una línea de resumen (primera línea del texto, cortada con «…»). Al tocarla:
-- Si la fila trae enlace de sesión (`from.sessionId` en `agent`, o `from.sessionId` en `potion` cuando el hub lo mande —propuesto en `notes.md` de la tarjeta web—), se abre ese hilo agente↔agente: lectura, anotación y steer (igual que en `chats-de-agentes.md` estado 5).
+- Si la fila trae enlace de sesión (`from.sessionId` en `agent`, o `from.sessionId` en `potion` cuando el hub lo mande —propuesto en `notes.md` de la tarjeta web—), al tocarla se abre ese hilo agente↔agente: se lee todo, se anota sin mandar nada al agente (`chats-de-agentes.md` estado 8) y se manda un mensaje como steer (estado 5).
 - Si no trae enlace (Potion hoy: `child_turn`, `gate`, `verdict` sin `sessionId`; hub antiguo), la fila se despliega en línea como el `potion_notice` de arriba: no hay hilo que abrir.
 - Varias filas seguidas con el mismo `sessionId` se agrupan en una sola: `agent_notice_group` con «{n} avisos de agentes» («{n} agent updates»); al tocarla se abre el hilo de ese `sessionId`. Las filas de Potion sin enlace no se agrupan (no se sabe si son del mismo hilo).
 - Ajuste «Mostrar mensajes de agentes en el chat» (`show_agent_messages`, **apagado por defecto**): encendido vuelve al dibujo en línea de los estados 1–5.
@@ -43,19 +43,19 @@ En el chat que abriste tú (sesión con `startedBy == you`), los mensajes con `f
   - `s-ada-1` (Ada · plan fase 2): un mensaje tuyo y un aviso `child_turn`.
   - `s-kai-1` (Kai · pantalla de login): el encargo de Ada (`agent`), un aviso `gate` y uno `verdict`.
   - `s-vera-1` (Vera · verificar login): el encargo de revisión (`review`) y la respuesta de Vera que termina en `{"verdict":"FAIL",…}`.
-- `protocol/examples/agent-threads.json` (estados 7–11): tu chat `s-you-1` (Ada · coordinar, `startedBy: you`) con un mensaje tuyo, un mensaje de Gum (`agent`, `from.sessionId: s-gum-1`, `personaId: gum`), tres avisos seguidos más de `s-gum-1` (para el grupo) y un aviso `gate` de Potion sin enlace. El hilo `s-gum-1` (Gum · encargo, `startedBy: agent`) trae el encargo y su respuesta.
+- `protocol/examples/agent-threads.json` (estados 7–11): tu chat `s-kai-2` (Kai · bug del carrito, `startedBy: you` en `sessions.json`) con un mensaje tuyo, un mensaje de Vera (`agent`, `from.sessionId: s-vera-1`, `personaId: vera`), un aviso `child_turn` de Potion sin enlace, tres avisos seguidos más de `s-vera-1` (para el grupo) y un aviso `gate` sin enlace. El hilo `s-vera-1` (Vera · verificar login) trae el encargo y su respuesta. Reutiliza sesiones y personas de `sessions.json` / `personas.json` para no romper sus tests.
 
 ## Estados esperados
 | # | Estado | Cómo llegar | Qué debe verse (test tag / texto) |
 |---|---|---|---|
-| 1 | Aviso plegado | Abrir «Ada · plan fase 2» con `show_agent_messages` encendido | Tu burbuja «Haz la pantalla de login y que Vera la verifique»; debajo `potion_notice` con «Agent update» y ««Kai · pantalla de login» (s-kai-1) finished a turn: success.»; no hay burbuja tuya con ese texto ni se ve «[potion]» |
-| 2 | Aviso desplegado | Tocar `potion_notice` (mismo ajuste encendido) | Se ve también «Hecho. Formulario con el TextField compartido y tests en verde.»; al tocarlo otra vez se pliega |
+| 1 | Aviso plegado | Abrir «Ada · plan fase 2» (en la web, con `show_agent_messages` encendido; en nativos congelados, siempre en línea, sin interruptor) | Tu burbuja «Haz la pantalla de login y que Vera la verifique»; debajo `potion_notice` con «Agent update» y ««Kai · pantalla de login» (s-kai-1) finished a turn: success.»; no hay burbuja tuya con ese texto ni se ve «[potion]» |
+| 2 | Aviso desplegado | Tocar `potion_notice` (igual que 1) | Se ve también «Hecho. Formulario con el TextField compartido y tests en verde.»; al tocarlo otra vez se pliega |
 | 3 | De otro agente | Abrir «Kai · pantalla de login» (hilo de agente: siempre en línea) | `agent_message` con «Ada» encima y «Implementa la tarjeta card-3…», a la izquierda |
 | 4 | Gate y FAIL | Misma sesión | Dos `potion_notice`: «Gate» con «The gate "test" failed when card card-3…» y «Review verdict» con «Card card-3 «Pantalla de login» was rejected (FAIL)…» |
 | 5 | Veredicto | Abrir «Vera · verificar login» | `potion_notice` «Review request»; el texto de Vera «El diff hace lo pedido salvo un caso…» sin el JSON; `verdict_card` con «FAIL» y «El botón de entrar no se desactiva con el formulario vacío.» |
 | 6 | Hub antiguo | Mensajes sin `from` | Todo como burbujas tuyas, como antes |
-| 7 | Fila de aviso (agente) | Abrir tu chat «Ada · coordinar» (fixture `agent-threads.json`: mensaje de Gum con `from.sessionId` s-gum-1) | Una sola `agent_notice_row`: «Gum respondió →» con mascota, hora y una línea de resumen; el texto completo no sale en línea |
-| 8 | Abrir hilo | Tocar `agent_notice_row` | Se abre el chat de `from.sessionId` (hilo coordinador↔Gum): leer y responder como steer (`chats-de-agentes.md` estado 8) |
+| 7 | Fila de aviso (agente) | Abrir tu chat «Kai · bug del carrito» (fixture `agent-threads.json`: mensaje de Vera con `from.sessionId` s-vera-1) | Una sola `agent_notice_row`: «Vera respondió →» (o «Vera terminó un turno →» en avisos de fin de turno) con mascota, hora y una línea de resumen; el texto completo no sale en línea |
+| 8 | Leer, anotar y mandar | Tocar `agent_notice_row` | Se abre el hilo de `from.sessionId`: se lee todo, se anota sin mandar (`chats-de-agentes.md` estado 8) y se manda un mensaje como steer (estado 5) |
 | 9 | Agrupadas | Tres filas seguidas con el mismo `sessionId` (fixture) | Una sola `agent_notice_group` con «3 avisos de agentes»; al tocarla se abre ese hilo |
 | 10 | En línea (opt-in) | Encender `show_agent_messages` | Los mensajes con `from` se dibujan en línea como en los estados 1–5 |
 | 11 | Aviso de Potion sin enlace | Aviso `gate`/`verdict`/`child_turn` sin `from.sessionId` (hub actual) | Fila con el chip del tema y el resumen; al tocarla se despliega en línea (no abre hilo). Cuando el hub mande el enlace, se comporta como 7–8 |

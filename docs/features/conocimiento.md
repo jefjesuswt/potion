@@ -19,7 +19,7 @@ Rutinas sigue siendo una página del menú de navegación, como el Tablero. Memo
 ## Estados esperados
 | # | Estado | Cómo llegar | Qué debe verse |
 |---|---|---|---|
-| 1 | Sección | Ajustes → Knowledge (`settings_nav_Knowledge`) | Las dos partes; no existe la sección You ni el ítem Memory del menú |
+| 1 | Sección | Ajustes → Knowledge (`settings_nav_Knowledge`) | En la web, las dos partes; en nativos congelados, las tres de antes (con la bandeja dentro). No existe la sección You ni el ítem Memory del menú |
 | 2 | Memoria casi llena | Una persona con > 85 % | Barra en color de aviso |
 | 3 | Editar memoria | Tocar la fila (`knowledge_persona_<id>`) | Área de texto con su `MEMORY.md` y «Save» (`knowledge_save_<id>`) |
 | 4 | Sin learnings aquí | Buscar propuestas o contador en Knowledge | No hay ni lista ni `learnings_badge`: están en `learnings_screen` y en el índice de Ajustes |
