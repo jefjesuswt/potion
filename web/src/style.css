@@ -33,3 +33,201 @@ main {
   padding: 16px;
   margin-top: 12px;
 }
+
+/* Kit (componentes.md): pastillas, tarjetas, filas, hojas, tabs, toasts. */
+[data-testid^="kit_button_"] {
+  border: 1px solid var(--potion-border);
+  border-radius: 999px;
+  padding: 8px 16px;
+  font: inherit;
+  cursor: pointer;
+  background: var(--potion-surface2);
+  color: var(--potion-fg);
+}
+[data-testid="kit_button_primary"] {
+  background: var(--potion-primary);
+  color: var(--potion-on-primary);
+  border-color: transparent;
+}
+[data-testid="kit_button_danger"] {
+  background: var(--potion-err-bg);
+  color: var(--potion-err);
+  border-color: var(--potion-err);
+}
+[data-testid^="kit_button_"]:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+[data-testid="kit_icon_button"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--potion-fg);
+  cursor: pointer;
+}
+[data-testid="kit_icon_button"][data-fill="surface"] {
+  background: var(--potion-surface2);
+  border-color: var(--potion-border);
+}
+[data-testid="kit_icon_button"][data-fill="primary"] {
+  background: var(--potion-primary);
+  color: var(--potion-on-primary);
+}
+[data-testid="kit_chip"] {
+  display: inline-block;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 12px;
+  border: 1px solid var(--potion-border);
+  background: var(--potion-surface2);
+  color: var(--potion-fg);
+}
+[data-testid="kit_chip"][data-size="small"] {
+  padding: 2px 8px;
+  font-size: 11px;
+}
+[data-testid="kit_chip"][data-tone="ok"] {
+  background: var(--potion-ok-bg);
+  color: var(--potion-ok);
+}
+[data-testid="kit_chip"][data-tone="info"] {
+  background: var(--potion-info-bg);
+  color: var(--potion-info);
+}
+[data-testid="kit_chip"][data-tone="warn"] {
+  background: var(--potion-warn-bg);
+  color: var(--potion-warn);
+}
+[data-testid="kit_chip"][data-tone="err"] {
+  background: var(--potion-err-bg);
+  color: var(--potion-err);
+}
+[data-testid="kit_badge"] {
+  display: inline-block;
+  min-width: 20px;
+  text-align: center;
+  border-radius: 999px;
+  padding: 2px 6px;
+  font-size: 11px;
+  background: var(--potion-primary);
+  color: var(--potion-on-primary);
+}
+[data-testid="kit_card"] {
+  border-radius: 12px;
+  padding: 12px;
+  margin: 8px 0;
+  background: var(--potion-surface2);
+}
+[data-testid="kit_card"][data-tone="surface"] {
+  background: var(--potion-surface);
+}
+[data-testid="kit_card"][data-tone="surface3"] {
+  background: var(--potion-surface3);
+}
+[data-testid="kit_card"][data-bordered="true"] {
+  border: 1px solid var(--potion-border);
+}
+[data-testid="kit_card"][data-selected="true"] {
+  outline: 2px solid var(--potion-focus);
+}
+[data-testid="kit_list_row"] {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--potion-border);
+}
+[data-testid="kit_list_row"][data-density="compact"] {
+  padding: 6px 12px;
+}
+[data-testid="kit_list_row"][data-density="media"] {
+  padding: 14px 12px;
+}
+[data-testid="kit_list_row"][data-selected="true"] {
+  background: var(--potion-surface2);
+}
+[data-testid="kit_list_row_subtitle"] {
+  display: block;
+  color: var(--potion-muted);
+  font-size: 12px;
+}
+[data-testid="kit_tabs"] {
+  display: flex;
+  gap: 8px;
+}
+[data-testid^="kit_tab_"] {
+  border: 1px solid var(--potion-border);
+  border-radius: 999px;
+  padding: 6px 14px;
+  background: transparent;
+  color: var(--potion-fg);
+  cursor: pointer;
+}
+[data-testid^="kit_tab_"][data-selected="true"] {
+  background: var(--potion-primary);
+  color: var(--potion-on-primary);
+}
+[data-testid="kit_sheet"] {
+  border: 1px solid var(--potion-border);
+  border-radius: 12px;
+  padding: 12px;
+  background: var(--potion-surface);
+  margin-top: 8px;
+}
+[data-testid="kit_sheet_title"] {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-weight: 600;
+}
+[data-testid="kit_toast"] {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  background: var(--potion-primary);
+  color: var(--potion-on-primary);
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-top: 8px;
+}
+[data-testid="kit_empty_state"] {
+  text-align: center;
+  padding: 24px;
+}
+[data-testid="kit_empty_hint"] {
+  color: var(--potion-muted);
+}
+[data-testid="kit_skeleton_line"] {
+  display: block;
+  height: 12px;
+  border-radius: 6px;
+  background: var(--potion-surface3);
+  margin: 6px 0;
+}
+[data-testid="kit_banner"] {
+  margin: 8px 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--potion-border);
+  background: var(--potion-surface2);
+}
+[data-testid="kit_banner"][data-tone="warn"] {
+  border-color: var(--potion-warn);
+  background: var(--potion-warn-bg);
+}
+[data-testid="kit_banner"][data-tone="err"] {
+  border-color: var(--potion-err);
+  background: var(--potion-err-bg);
+}
+[data-testid="kit_page"] section {
+  border-top: 1px solid var(--potion-border);
+  padding: 12px 0;
+}
+@media (max-width: 480px) {
+  [data-testid="kit_sheet"] {
+    border-radius: 16px 16px 0 0;
+  }
+}
