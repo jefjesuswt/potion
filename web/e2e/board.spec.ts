@@ -257,6 +257,29 @@ test("tablero: viva, backlog, cerradas y detalle por /card/:id", async ({ page }
   await expect(page.getByText("More finished work", { exact: true })).toBeVisible();
   await expect(page.getByText("Already verified", { exact: true })).toBeVisible();
 
+  // Sin Archive en bloqueadas: espera el cambio de hub (solo done/backlog la ofrecen).
+  await page.goto(`${httpUrl}/card/${ids["blocked"]}?token=${token}`);
+  await expect(page.getByTestId("card_detail")).toContainText("Stuck item");
+  await expect(page.getByTestId("archive_btn")).toBeHidden();
+
+  // El deshacer no se corta si se archiva otro lote seguido: el segundo
+  // lote reinicia los 10 s en vez de que el temporizador del primero lo cierre.
+  await page.goto(`${httpUrl}/board?token=${token}`);
+  await page.getByTestId("board_chip_closed").click();
+  await page.getByTestId(`card_tile_${ids["done"]!.slice(0, 8)}`).getByTestId("board_multiselect").check();
+  await page.getByTestId("archive_done_btn").click();
+  await page.getByTestId("archive_go").click();
+  await expect(page.getByTestId("archive_undo")).toContainText("1 archivada");
+  await page.waitForTimeout(8000);
+  await page.getByTestId(`card_tile_${ids["done2"]!.slice(0, 8)}`).getByTestId("board_multiselect").check();
+  await page.getByTestId("archive_done_btn").click();
+  await page.getByTestId("archive_go").click();
+  await expect(page.getByTestId("archive_undo")).toContainText("1 archivada");
+  await page.waitForTimeout(4000);
+  await expect(page.getByTestId("archive_undo")).toBeVisible();
+  await page.getByTestId("archive_undo").getByRole("button", { name: "Deshacer" }).click();
+  await expect(page.getByText("More finished work", { exact: true })).toBeVisible();
+
   // Vista Archived con la descartada.
   await page.getByTestId("board_chip_archived").click();
   await expect(page.getByTestId(`archived_card_${ids["discard"]!.slice(0, 8)}`)).toBeVisible();

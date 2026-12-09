@@ -137,6 +137,27 @@ describe("HubClient", () => {
     client.close();
   });
 
+  test("request sin ack caduca aunque ya se haya enviado", async () => {
+    const { client, sockets } = setup("tok", { requestTimeoutMs: 20 });
+    client.connect();
+    sockets[0].onopen?.();
+    sockets[0].peer({ type: "welcome", ts: 1, payload: { lastSeq: 0 } });
+    await expect(client.request("sessions.list")).rejects.toThrow("timeout esperando ack de sessions.list");
+    client.close();
+  });
+
+  test("request encolado antes del welcome también caduca sin ack", async () => {
+    const { client, sockets } = setup("tok", { requestTimeoutMs: 30 });
+    client.connect();
+    const p = client.request("sessions.list");
+    expect(sockets[0].sent.length).toBe(0);
+    sockets[0].onopen?.();
+    sockets[0].peer({ type: "welcome", ts: 1, payload: { lastSeq: 0 } });
+    expect(sockets[0].sent.length).toBe(2); // hello + sessions.list
+    await expect(p).rejects.toThrow("timeout esperando ack de sessions.list");
+    client.close();
+  });
+
   test("presence solo conectado y con el sobre del protocolo", () => {
     const { client, sockets } = setup("tok");
     client.connect();

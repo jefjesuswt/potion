@@ -163,7 +163,7 @@ export function CardDetail(): ReactElement {
               Open chat
             </Link>
           )}
-          {(card.status === "done" || card.status === "blocked" || card.status === "backlog") && (
+          {(card.status === "done" || card.status === "backlog") && (
             <span>
               <input
                 data-testid="archive_reason_field"

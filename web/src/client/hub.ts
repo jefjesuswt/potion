@@ -114,7 +114,7 @@ export class HubClient {
       };
       const timer = setTimeout(() => (done(), fail(new Error(`timeout esperando ack de ${type}`))), this.opts.requestTimeoutMs ?? REQUEST_TIMEOUT_MS);
       const sendNow = () => {
-        done();
+        this.waiters.delete(waiter);
         this.pending.set(id, { ok: ok as (v: unknown) => void, fail, timer });
         try {
           this.send({ type, id, payload });

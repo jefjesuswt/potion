@@ -38,7 +38,6 @@ export async function archiveMany(
   setConfirm(null);
   setSelected([]);
   setUndo(done);
-  setTimeout(() => setUndo(null), 10000);
 }
 
 export async function unarchiveMany(

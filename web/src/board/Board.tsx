@@ -1,7 +1,7 @@
 // Tablero (pipeline.md 55 + archivo-de-tarjetas.md): pestañas en móvil,
 // chips en escritorio, tiles con tira, limpieza rápida con confirm +
 // deshacer, selección múltiple. El detalle vive en CardDetail.
-import { useEffect, useMemo, useState, type ReactElement } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactElement } from "react";
 import { useHub } from "../client/context.tsx";
 import { Button } from "../kit/Button.tsx";
 import { Sheet } from "../kit/Sheet.tsx";
@@ -28,8 +28,23 @@ export function Board(): ReactElement {
   const [selected, setSelected] = useState<string[]>([]);
   const [confirm, setConfirm] = useState<{ ids: string[]; skipped: string[] } | null>(null);
   const [undo, setUndo] = useState<string[] | null>(null);
+  const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [blockedNa, setBlockedNa] = useState(false);
+
+  // El deshacer dura 10 s por lote: un lote nuevo reinicia el aviso en vez
+  // de que el temporizador del anterior lo corte antes de tiempo.
+  const showUndo = (ids: string[] | null) => {
+    if (undoTimer.current) clearTimeout(undoTimer.current);
+    undoTimer.current = null;
+    setUndo(ids);
+    if (ids && ids.length > 0) {
+      undoTimer.current = setTimeout(() => {
+        undoTimer.current = null;
+        setUndo(null);
+      }, 10000);
+    }
+  };
 
   useEffect(() => {
     void load(hub);
@@ -106,7 +121,7 @@ export function Board(): ReactElement {
           <Button
             variant="primary"
             data-testid="archive_go"
-            onClick={() => void archiveMany(hub, confirm.ids, cards, applyEvent, setUndo, setNotice, setConfirm, setSelected)}
+            onClick={() => void archiveMany(hub, confirm.ids, cards, applyEvent, showUndo, setNotice, setConfirm, setSelected)}
           >
             Archivar
           </Button>
@@ -117,8 +132,8 @@ export function Board(): ReactElement {
           text={`${undo.length} archivadas`}
           testid="archive_undo"
           undoLabel="Deshacer"
-          onUndo={() => void unarchiveMany(hub, undo, applyEvent, setUndo)}
-          onDismiss={() => setUndo(null)}
+          onUndo={() => void unarchiveMany(hub, undo, applyEvent, showUndo)}
+          onDismiss={() => showUndo(null)}
         />
       )}
     </main>
