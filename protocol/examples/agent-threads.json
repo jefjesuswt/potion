@@ -6,6 +6,6 @@
   {"seq": 405, "sessionId": "s-you-1", "ts": 1796601240000, "event": {"kind": "user_message", "text": "Y actualicé el resumen del plan con los cambios.", "mode": "queue", "from": {"kind": "agent", "sessionId": "s-gum-1", "personaId": "gum"}}},
   {"seq": 406, "sessionId": "s-you-1", "ts": 1796601270000, "event": {"kind": "user_message", "text": "El diff ya está subido para que lo mires.", "mode": "queue", "from": {"kind": "agent", "sessionId": "s-gum-1", "personaId": "gum"}}},
   {"seq": 407, "sessionId": "s-you-1", "ts": 1796601300000, "event": {"kind": "user_message", "text": "The gate \"test\" failed when card card-9 «Ajustes» asked for review. The card stays in progress.", "mode": "queue", "from": {"kind": "potion", "topic": "gate"}}},
-  {"seq": 408, "sessionId": "s-gum-1", "ts": 1796601030000, "event": {"kind": "user_message", "text": "Revisa el plan de la fase 2 y dime si falta algo en el punto 3.", "mode": "steer", "from": {"kind": "agent", "sessionId": "s-you-1", "personaId": "ada"}}},
-  {"seq": 409, "sessionId": "s-gum-1", "ts": 1796601090000, "event": {"kind": "text", "messageId": "msg_g1:0", "text": "Ya miré el plan: faltan los criterios de corte en el punto 3."}}
+  {"seq": 408, "sessionId": "s-gum-1", "ts": 1796601010000, "event": {"kind": "user_message", "text": "Revisa el plan de la fase 2 y dime si falta algo en el punto 3.", "mode": "steer", "from": {"kind": "agent", "sessionId": "s-you-1", "personaId": "ada"}}},
+  {"seq": 409, "sessionId": "s-gum-1", "ts": 1796601040000, "event": {"kind": "text", "messageId": "msg_g1:0", "text": "Ya miré el plan: faltan los criterios de corte en el punto 3."}}
 ]

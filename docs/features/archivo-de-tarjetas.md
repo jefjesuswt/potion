@@ -22,7 +22,7 @@ Las tarjetas en done se archivan solas pasado un plazo (configurable, 7 días po
 - Hub de demo. Tarjeta "Login validates the email" en done hace 8 días (se archiva en el barrido); tarjeta en done de hoy (no se archiva); tarjeta en review (nunca se archiva aunque sea vieja); tarjeta ya archivada (sale en Archived, no en el tablero).
 
 ## Límites del hub (a fecha de este mapa)
-- `card.archive` exige `done` (`not_done` en otro caso); `unarchive` siempre vuelve a `done`; el barrido solo archiva `done`. El hub no conoce PRs: «con PR fusionado» es un filtro del cliente (la tarjeta enlaza rama o PR en su evidencia; si el PR enlazado no está fusionado, no entra en el conteo).
+- `card.archive` exige `done` (`not_done` en otro caso); `unarchive` siempre vuelve a `done`; el barrido solo archiva `done`. El hub tampoco dice si el PR está fusionado: «con PR fusionado» necesita que el hub exponga `pr_merged` en la tarjeta (propuesto como tarjeta aparte en `notes.md`). Sin ese campo, el cliente incluye todas las `done` en el conteo.
 - Por eso «Archivar bloqueadas» y volver cada tarjeta a su columna previa necesitan un cambio de hub (archivar desde `blocked`/`verified` + recordar la columna para `unarchive`): propuesto como tarjeta aparte en `notes.md` de la tarjeta web. Los estados 12–13 quedan pendientes de ese cambio.
 
 ## Estados esperados
@@ -40,9 +40,9 @@ Las tarjetas en done se archivan solas pasado un plazo (configurable, 7 días po
 | 8 | Barrido a los 7 días | done con `updatedAt` de hace 8 días, plazo 7 | Aparece archivada tras el barrido |
 | 9 | Plazo configurable | Plazo 30 días, done de hace 8 días | No se archiva en el barrido |
 | 10 | No archiva fuera de done | review/in_progress de hace 30 días | No se archivan en el barrido |
-| 11 | Archivar terminadas (web) | `archive_done_btn` en el tablero | `archive_confirm` con el conteo (solo `done`; una `verified` pasa antes por «Mark done». El cliente excluye del conteo las `done` con PR enlazado sin fusionar); al confirmar salen del tablero; `archive_undo` (10 s) las devuelve a `done` |
-| 12 | Archivar bloqueadas (web, pendiente hub) | `archive_blocked_btn` en el tablero | Mismo confirm + deshacer; requiere el cambio de hub de arriba (hoy el hub responde `not_done`). Sin ese cambio, el botón enseña qué falta, no archiva |
-| 13 | Selección múltiple (web) | `board_multiselect` con N `done` marcadas → Archivar | Un solo confirm y un solo deshacer para las N; cada una vuelve a `done` con «Unarchive» |
+| 11 | Archivar terminadas (web) | En `board_tab_closed`, `archive_done_btn` | `archive_confirm` con el conteo (`done` + `verified` con PASS ajeno, que se confirman dentro del lote; las que no se pueden confirmar salen en `archive_skipped` con su motivo. Con `pr_merged` del hub, las `done` con PR sin fusionar no entran en el conteo; sin ese campo, entran todas); al confirmar salen del tablero; `archive_undo` (10 s) las devuelve a `done` |
+| 12 | Archivar bloqueadas (web, pendiente hub) | En `board_tab_closed`, `archive_blocked_btn` | Mismo confirm + deshacer; requiere el cambio de hub de arriba (hoy el hub responde `not_done`). Sin ese cambio, `archive_blocked_na` («Archivar bloqueadas necesita el cambio de hub (ver notas)») en vez de archivar |
+| 13 | Selección múltiple (web) | En `board_tab_closed`, `board_multiselect` con N (`done`/`verified`) → Archivar | Un solo confirm y un solo deshacer para las N; cada una vuelve a `done` con «Unarchive» |
 
 ## Textos
 | en | es |
@@ -51,6 +51,8 @@ Las tarjetas en done se archivan solas pasado un plazo (configurable, 7 días po
 | Archive blocked… | Archivar bloqueadas… |
 | Archive N done? | ¿Archivar N terminadas? |
 | Undo | Deshacer |
+| Blocked archiving needs the hub change (see notes) | Archivar bloqueadas necesita el cambio de hub (ver notas) |
+| {n} could not be archived: {reason} | {n} no se pudieron archivar: {motivo} |
 
 ## Fuera de alcance
 

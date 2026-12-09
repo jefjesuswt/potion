@@ -1,6 +1,6 @@
 # Feature: Mensajes de Potion y de otros agentes en el chat
 
-> Lo usan los verificadores (skill `verify-feature`). Los estados 1–6 los cumplen la web única (0054), Android (Compose) y el escritorio (GPUI); los estados 7–11, solo la web (nativos congelados por 0054).
+> Lo usan los verificadores (skill `verify-feature`). Los estados 1–6 los cumplen la web única (0054), Android (Compose) y el escritorio (GPUI); los estados 7–12, solo la web (nativos congelados por 0054).
 
 ## Propósito
 En el chat del coordinador (y en el de un worker) salían como burbujas tuyas los avisos automáticos de Potion («[potion] … finished a turn», un gate que falla, un FAIL del revisor) y los encargos que un agente le manda a otro. Y el revisor terminaba con un JSON crudo. Ahora cada mensaje dice quién lo escribió y se dibuja según eso: lo tuyo como siempre, lo de otro agente con su nombre, los avisos de Potion como una línea centrada y discreta, y el veredicto como una tarjeta.
@@ -34,7 +34,7 @@ En el chat del coordinador (y en el de un worker) salían como burbujas tuyas lo
 En el chat que abriste tú (sesión con `startedBy == you`), los mensajes con `from` **no** se dibujan en línea: cada uno sale como una sola fila de notificación `agent_notice_row`: mascota + nombre de la persona de `from.personaId` (o chip del tema si es Potion), la hora y una línea de resumen (primera línea del texto, cortada con «…»). Al tocarla:
 - Si la fila trae enlace de sesión (`from.sessionId` en `agent`, o `from.sessionId` en `potion` cuando el hub lo mande —propuesto en `notes.md` de la tarjeta web—), se abre ese hilo agente↔agente: lectura, anotación y steer (igual que en `chats-de-agentes.md` estado 5).
 - Si no trae enlace (Potion hoy: `child_turn`, `gate`, `verdict` sin `sessionId`; hub antiguo), la fila se despliega en línea como el `potion_notice` de arriba: no hay hilo que abrir.
-- Varias filas seguidas con el mismo `sessionId` se agrupan en una sola: `agent_notice_group` con «{n} avisos de agentes» («{n} agent updates»). Las filas de Potion sin enlace no se agrupan (no se sabe si son del mismo hilo).
+- Varias filas seguidas con el mismo `sessionId` se agrupan en una sola: `agent_notice_group` con «{n} avisos de agentes» («{n} agent updates»); al tocarla se abre el hilo de ese `sessionId`. Las filas de Potion sin enlace no se agrupan (no se sabe si son del mismo hilo).
 - Ajuste «Mostrar mensajes de agentes en el chat» (`show_agent_messages`, **apagado por defecto**): encendido vuelve al dibujo en línea de los estados 1–5.
 - El resumen es la primera línea del texto; si el hub manda `from.summary` (propuesto), se usa ese en vez de truncar en el cliente.
 
@@ -55,8 +55,8 @@ En el chat que abriste tú (sesión con `startedBy == you`), los mensajes con `f
 | 5 | Veredicto | Abrir «Vera · verificar login» | `potion_notice` «Review request»; el texto de Vera «El diff hace lo pedido salvo un caso…» sin el JSON; `verdict_card` con «FAIL» y «El botón de entrar no se desactiva con el formulario vacío.» |
 | 6 | Hub antiguo | Mensajes sin `from` | Todo como burbujas tuyas, como antes |
 | 7 | Fila de aviso (agente) | Abrir tu chat «Ada · coordinar» (fixture `agent-threads.json`: mensaje de Gum con `from.sessionId` s-gum-1) | Una sola `agent_notice_row`: «Gum respondió →» con mascota, hora y una línea de resumen; el texto completo no sale en línea |
-| 8 | Abrir hilo | Tocar `agent_notice_row` | Se abre el chat de `from.sessionId` (hilo coordinador↔Gum): lectura, anotación y steer |
-| 9 | Agrupadas | Tres filas seguidas con el mismo `sessionId` (fixture) | Una sola `agent_notice_group` con «3 avisos de agentes» |
+| 8 | Abrir hilo | Tocar `agent_notice_row` | Se abre el chat de `from.sessionId` (hilo coordinador↔Gum): leer y responder como steer (`chats-de-agentes.md` estado 8) |
+| 9 | Agrupadas | Tres filas seguidas con el mismo `sessionId` (fixture) | Una sola `agent_notice_group` con «3 avisos de agentes»; al tocarla se abre ese hilo |
 | 10 | En línea (opt-in) | Encender `show_agent_messages` | Los mensajes con `from` se dibujan en línea como en los estados 1–5 |
 | 11 | Aviso de Potion sin enlace | Aviso `gate`/`verdict`/`child_turn` sin `from.sessionId` (hub actual) | Fila con el chip del tema y el resumen; al tocarla se despliega en línea (no abre hilo). Cuando el hub mande el enlace, se comporta como 7–8 |
 | 12 | En hilo ajeno | Abrir el hilo de otro agente | Dentro del hilo, sus mensajes salen en línea (estados 1–5); las filas solo aplican a tu chat |

@@ -37,6 +37,7 @@ Las sesiones que abre un agente (el coordinador con un worker, un revisor) o el 
 | 5 | Abrir | Tocar una tarea | Se abre su chat; el compositor deja escribir (steer) |
 | 6 | Sin tareas | Todas las sesiones son tuyas | No hay fila `agent_tasks` |
 | 7 | Hub antiguo | Sin `startedBy` | Las que tienen `parentSessionId` son tareas; el resto, tuyas |
+| 8 | Anotar (steer) | Escribir en el hilo abierto y enviar | El compositor del hilo enseña `thread_reply_hint` («Escribe a {nombre}…»); tu mensaje sale como `thread_reply_msg` y llega al agente como steer |
 
 ## Textos
 | en | es |
@@ -45,6 +46,7 @@ Las sesiones que abre un agente (el coordinador con un worker, un revisor) o el 
 | {n} running | {n} trabajando |
 | from {name} | de {name} |
 | Review · Arena · Debate · Routine | Revisión · Arena · Debate · Rutina |
+| Write to {name}… | Escribe a {nombre}… |
 
 ## Fuera de alcance
 - Cómo se ven los mensajes automáticos de Potion dentro del chat (siguiente feature).

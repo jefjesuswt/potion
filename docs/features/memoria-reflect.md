@@ -23,11 +23,11 @@ La bandeja vive en su propia pantalla `learnings_screen` (mapa `ajustes.md` esta
 | # | Estado | Cómo llegar | Qué debe verse (test tag / texto) |
 |---|---|---|---|
 | 1 | Reflect desactivado | Abrir editor de persona sin `reflect: true` | Toggle `persona_reflect_toggle` apagado (por defecto `false`) |
-| 2 | Sin propuestas pendientes | Abrir `learnings_screen` sin propuestas `pending` | `memory_proposals_empty` con «No learnings to review» (`empty_hint`); botón `memory_reflect_run` («Look for learnings») en la pantalla; sin contador en el índice de Ajustes |
-| 3 | Propuestas pendientes | Tras terminar sesión con `reflect: true` o disparar `memory_reflect_run` | `memory_proposals_list`, fila `memory_proposal_<id>` con `line`, `reason`, persona y acciones `memory_approve_<id>` / `memory_reject_<id>`. Si tiene `replaces`, muestra `memory_proposal_replaces_<id>` con «Replaces N lines» y las líneas que se van a quitar antes de aprobar |
+| 2 | Sin propuestas pendientes | Abrir `learnings_screen` sin propuestas `pending` | `memory_proposals_empty` con «No learnings to review» («No hay aprendizajes por revisar»); botón `memory_reflect_run` («Look for learnings») en la pantalla; sin contador en el índice de Ajustes |
+| 3 | Propuestas pendientes | Tras terminar sesión con `reflect: true` o disparar `memory_reflect_run` | Propuestas plegadas por persona (`memory_proposal_group_<persona>`; con más de 20, `memory_proposals_more` con páginas de 20), fila `memory_proposal_<id>` con `line`, `reason`, persona y acciones `memory_approve_<id>` / `memory_reject_<id>`. Si tiene `replaces`, muestra `memory_proposal_replaces_<id>` con «Replaces N lines» y las líneas que se van a quitar antes de aprobar |
 | 4 | Aprobada | Pulsar `memory_approve_<id>` | Sale de pendientes; si tiene `replaces`, primero elimina esas líneas de `MEMORY.md` y después añade `line` (comprobando `MEMORY_MAX` sobre el resultado) |
 | 5 | Rechazada | Pulsar `memory_reject_<id>` | Sale de pendientes y `MEMORY.md` no cambia |
-| 6 | Error | `memory.proposal.resolve` o `memory.reflect` falla (p. ej. código `memory_full` por el límite `MEMORY_MAX` o sin red) | `memory_proposals_error` con el detalle del hub; si falla por `MEMORY_MAX`, muestra «MEMORY.md of <persona> is full: trim it above first» con acceso al editor de esa persona para recortarla allí |
+| 6 | Error | `memory.proposal.resolve` o `memory.reflect` falla (p. ej. código `memory_full` por el límite `MEMORY_MAX` o sin red) | `memory_proposals_error` con el detalle del hub; si falla por `MEMORY_MAX`, muestra «MEMORY.md of <persona> is full: trim it in the persona editor first» («…: recórtalo primero en el editor de persona») con acceso al editor de esa persona para recortarla allí |
 
 ## Fuera de alcance
 - Auto-escritura directa en `MEMORY.md` sin aprobación humana (`humanOnly`).
