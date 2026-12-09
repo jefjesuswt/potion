@@ -7,6 +7,7 @@ import { useSearchParams } from "react-router-dom";
 import { applyTheme, Dark, Light } from "../theme/tokens.ts";
 import { PermissionCard } from "./PermissionCard.tsx";
 import { QuestionCard } from "./QuestionCard.tsx";
+import { interleaveFeed, splitQuestionSets } from "./questionPlacement.ts";
 import { PlanCard } from "./PlanCard.tsx";
 import { PlanDoc, PlanSummary, type PlanActions } from "./PlanDoc.tsx";
 import {
@@ -40,6 +41,40 @@ const planActions: PlanActions = {
   requestChanges: () => {},
 };
 
+/** Estados 11/13 en pequeño: la respondida con tool_use va en su sitio, la
+ * caducada sin tool_use por fecha y la pendiente al final. */
+function PlacementDemo(): ReactElement {
+  const answered = { ...answeredSet, toolUseId: "toolu_1", createdAt: 1500 };
+  const expired = { ...expiredSet, toolUseId: undefined, createdAt: 1200 };
+  const messages = [
+    { key: "m:1", ts: 1000, toolUseId: "toolu_1" },
+    { key: "m:2", ts: 2000 },
+  ];
+  const placed = splitQuestionSets("s-1", [answered, clarifySet, expired], new Set(["toolu_1"]));
+  const entries = interleaveFeed(messages, placed.history);
+  return (
+    <ol data-testid="requests_placement" className="kit-requestcard--muted">
+      {entries.map((e) =>
+        e.kind === "message" ? (
+          <li key={e.item.key}>
+            msg {e.item.key}
+            {e.item.toolUseId && placed.inline.get(e.item.toolUseId) && (
+              <> + inline {placed.inline.get(e.item.toolUseId)!.id} (en su tool_use)</>
+            )}
+          </li>
+        ) : (
+          <li key={`q:${e.set.id}`}>
+            {e.set.id} por fecha (resuelta sin tool_use)
+          </li>
+        ),
+      )}
+      {placed.trailing.map((s) => (
+        <li key={s.id}>{s.id} al final (pendiente)</li>
+      ))}
+    </ol>
+  );
+}
+
 export function RequestsPage(): ReactElement {
   const [q] = useSearchParams();
   const forced = q.get("theme");
@@ -69,6 +104,9 @@ export function RequestsPage(): ReactElement {
       </Section>
       <Section title="Clarify — expired" testid="requests_section_questions_expired">
         <QuestionCard set={expiredSet} onSubmit={answer("expired")} />
+      </Section>
+      <Section title="Clarify — placement (estados 11/13)" testid="requests_section_questions_placement">
+        <PlacementDemo />
       </Section>
       <Section title="Plan — card pending + approved" testid="requests_section_plan_cards">
         <>

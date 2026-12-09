@@ -55,6 +55,7 @@ const SECTIONS = [
   "questions_pending",
   "questions_answered",
   "questions_expired",
+  "questions_placement",
   "plan_cards",
   "plan_summary",
   "plan_doc",
