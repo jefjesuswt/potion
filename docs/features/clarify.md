@@ -38,6 +38,12 @@ Decisión: [0041](../decisions/0041-clarify-nativo.md).
 | 10 | Respondida | Set `answered` | En el sitio del tool_use que la abrió; sin tool_use en la conversación va entre los mensajes por `createdAt`, no al final (al final solo van pendientes): cada pregunta con su respuesta y nota, sin controles; «Answered» / «Respondidas» |
 | 11 | Caducada | Set `expired` (sesión detenida o turno cortado en `AskUserQuestion`) | «Expired» / «Caducadas», sin controles. Con `tool_use` en la conversación va en su sitio; sin él va entre los mensajes por `createdAt`, no al final (al final solo van pendientes) |
 | 12 | Encontrable | Hay sets pendientes | Insignia «n waiting» / «n esperando» del menú; fila de la sesión: «Waiting for your answer (n)»; página Permisos: sección «Questions waiting» con botón `open_questions_<setId>` |
+| 13 | Sesión larga | Sesión con más de 1000 eventos (compactada o reanudada) | Regla de plataforma (Android, escritorio y web 1.2): el cliente pagina `session.history` con `afterSeq` hasta agotar, no una sola página. El set respondido va en el sitio de su `tool_use`; si el tramo cargado no lo trae, entre los mensajes por fecha. El último elemento es el mensaje más reciente; al final solo van pendientes |
+
+## Comportamiento del hub
+- `session.history` devuelve los eventos más viejos primero (`ORDER BY seq LIMIT`): con `limit = 1000`
+  y sin `afterSeq` solo llegan los 1000 primeros. En sesiones largas eso deja fuera el `tool_use`
+  del clarify y su tarjeta huérfana cae al final (tarjeta b6920bec).
 
 ## Comportamiento del hub
 - `AskUserQuestion` (Claude): `canUseTool` lo intercepta y abre un set `ask`. Al responder, el SDK recibe

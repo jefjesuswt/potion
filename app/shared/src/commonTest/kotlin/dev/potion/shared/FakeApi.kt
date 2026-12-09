@@ -18,11 +18,14 @@ internal class FakeApi : HubApi {
     val answers = mutableMapOf<String, CompletableDeferred<JsonElement>>()
     val calls = mutableListOf<String>()
     val payloads = mutableListOf<Any?>()
+    /** Si está puesto, responde por llamada (p. ej. páginas distintas según `afterSeq`); si no, [answers]. */
+    var responder: ((type: String, payload: Any?) -> JsonElement)? = null
 
     override suspend fun <P, R> call(request: Request<P, R>, payload: P): R {
         calls += request.type
         payloads += payload
-        val json = answers.getOrPut(request.type) { CompletableDeferred(JsonNull) }.await()
+        val json = responder?.invoke(request.type, payload)
+            ?: answers.getOrPut(request.type) { CompletableDeferred(JsonNull) }.await()
         return ProtocolJson.decodeFromJsonElement(request.result, json)
     }
 }
