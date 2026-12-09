@@ -160,10 +160,10 @@ Regla: **una tarjeta por feature map o grupo pequeño**, cita su mapa, cubre tod
 
 | # | Tarjeta | Mapa(s) | Notas |
 |---|---|---|---|
-| 1.1 | Chat + compositor + pie + modelo | `chat.md`, `pie-del-compositor.md`, `menu-modelo-elegido.md`, `mensajes-del-sistema.md` (hilos de agentes: filas `agent_notice_row`, grupo, `show_agent_messages`), `contexto-del-agente.md` (solo envío `source`/`attachments`; dictado = stub + aviso) | streaming, stop, jump-to-latest, `session.start/send/interrupt` con `projectDir`/`draftId` |
+| 1.1 | Chat + compositor + pie + modelo | `chat.md` (enlaces `card:` → chip `card_link_<8>` + apertura por `/card/:id`), `pie-del-compositor.md`, `menu-modelo-elegido.md`, `mensajes-del-sistema.md` (hilos de agentes: filas `agent_notice_row`, grupo, `show_agent_messages`), `contexto-del-agente.md` (solo envío `source`/`attachments` + línea «menciona tarjetas como `card:<id>`»; dictado = stub + aviso) | streaming, stop, jump-to-latest, `session.start/send/interrupt` con `projectDir`/`draftId` |
 | 1.2 | Request cards + clarify + plan-review | `tarjeta-de-peticion.md`, `clarify.md`, `plan-review.md`, `blast-radius.md` | un solo componente `RequestCard`; versiones+diff+comentarios del plan |
 | 1.3 | Sesiones + environments + ciclo de vida | `sesiones.md`, `chats-de-agentes.md` (hilo agente↔agente abrible desde `agent_notice_row`), `selector-environment.md`, `ciclo-de-vida-y-cola.md` | archivadas, `session_list_archived`, dependencias visibles `card_blocked_by` |
-| 1.4 | Tablero + pipeline + gates + evidencia | `pipeline.md` (vista viva + `board_tab_backlog` + limpieza rápida), `gates.md`, `arena.md` (solo ver; lanzar/promover en Fase 3), `componentes.md` (kit tablero), `archivo-de-tarjetas.md` (archive/unarchive + barrido + archivado en lote con confirm + deshacer), `steer-desde-la-tarjeta.md` | drag&drop columnas, detalle, re-run gate, visor evidencia por URL firmada, vista Archived, «Message the worker» |
+| 1.4 | Tablero + pipeline + gates + evidencia | `pipeline.md` (vista viva + `board_tab_backlog` + limpieza rápida), `gates.md`, `arena.md` (solo ver; lanzar/promover en Fase 3), `componentes.md` (kit tablero), `archivo-de-tarjetas.md` (archive/unarchive + barrido + archivado en lote con confirm + deshacer), `steer-desde-la-tarjeta.md` | drag&drop columnas, detalle (también abierto desde un enlace `card:` con acciones humanas: Mark done, Archivar/descartar, «Message the worker»), re-run gate, visor evidencia por URL firmada, vista Archived, «Message the worker» |
 | 1.5 | Puente Android mínimo + notificaciones | `notificaciones.md`, `contexto-del-agente.md` (subida `POST /attachments`) | WebView + `pick_files` + `NotificationRelayService` intacto contra la web; deep links |
 | 1.6 | Puente Tauri mínimo + empaquetado dev | `gpui-shell.md` (estados de conexión → ventana Tauri), `servicios-locales.md` | ventana 1280×820, foco→presence, store token, `.desktop`; dictado real en Fase 4 |
 
@@ -200,7 +200,7 @@ Regla: **una tarjeta por feature map o grupo pequeño**, cita su mapa, cubre tod
 |---|---|---|---|
 | 0 | `gpui-shell.md` (ref) | GPUI resuelve hub local/flags, WS+presence | 0.1/1.6: Tauri lee flags/store, web hace hello+presence |
 | 0 | `actualizar.md` | Fila «Version» en Ajustes (ambos) | 0.2: misma fila en web; deploy actualiza hub+web |
-| 1 | `chat.md` | header/stop/new-chat/navegación (ambos) | 1.1 web |
+| 1 | `chat.md` | header/stop/new-chat/navegación (ambos) | 1.1 web (+ enlaces `card:` → `card_link_<8>`, `/card/:id`) |
 | 1 | `pie-del-compositor.md` | carpeta/rama/worktree bajo compositor | 1.1 web (`session.changes`) |
 | 1 | `menu-modelo-elegido.md` | scroll al modelo elegido | 1.1 web |
 | 1 | `mensajes-del-sistema.md` | burbujas/avisos/veredicto | 1.1 web (+3.1 resto) |

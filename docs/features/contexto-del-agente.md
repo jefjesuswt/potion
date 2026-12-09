@@ -56,6 +56,9 @@ El prompt de una sesión con herramientas del hub incluye una sección generada 
 - Sin herramientas del hub (opencode, agy, sesión suelta) no hay sección.
 - Si el catálogo gana una herramienta sin grupo o pista, el test falla: el mapa no se queda atrás.
 
+## Mencionar tarjetas
+El prompt de una sesión con herramientas del hub incluye además una línea fija: «Menciona las tarjetas como `card:<id>` (o su id corto de 8 hex) para que el usuario pueda abrirlas desde el chat.» Vale entre backticks de código en línea: la web pinta el chip igual (`chat.md` estados 5–10).
+
 ## Compositor compartido
 
 El «+» y el micrófono son el mismo diseño, no dos features pegadas:
