@@ -2,6 +2,8 @@
 // traen sus pantallas en sus tarjetas sin tocar las rutas de sesiones).
 import { useEffect } from "react";
 import { Link, Route, Routes, useParams } from "react-router-dom";
+import { Board } from "../board/Board.tsx";
+import { CardDetail } from "../board/CardDetail.tsx";
 import { ConnectionBanner } from "../kit/ConnectionBanner.tsx";
 import { KitPage } from "../kit/KitPage.tsx";
 import { useConnection } from "../state/connection.ts";
@@ -22,9 +24,6 @@ function Placeholder({ title, testid }: { title: string; testid: string }) {
   );
 }
 
-function CardRoute() {
-  const { id } = useParams();
-  return <Placeholder title={`Card ${id}`} testid="card_detail" />;
 }
 
 /** Las rutas de sesiones recargan el store al montar y cuando el WS conecta
@@ -124,10 +123,10 @@ export function App({ onRetry }: { onRetry: () => void }) {
         <Route path="/loose" element={<LooseListRoute />} />
         <Route path="/loose/new" element={<LooseNewRoute />} />
         <Route path="/loose/:runtime/:id" element={<LooseDetailRoute />} />
-        <Route path="/board" element={<Placeholder title="Board" testid="board" />} />
         {import.meta.env.DEV && <Route path="/kit" element={<KitPage />} />}
         <Route path="/session/:id" element={<SessionDetailRoute />} />
-        <Route path="/card/:id" element={<CardRoute />} />
+        <Route path="/board" element={<Board />} />
+        <Route path="/card/:id" element={<CardDetail />} />
         <Route path="*" element={<Placeholder title="Not found" testid="not_found" />} />
       </Routes>
     </div>

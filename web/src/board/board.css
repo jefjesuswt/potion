@@ -1,0 +1,71 @@
+/* Tablero web (1.4). Clases propias .board-*: el kit solo usa .kit-* */
+.board { max-width: 1100px; margin: 0 auto; padding: 12px; }
+.board-list { list-style: none; padding: 0; display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.board-detail { max-width: 760px; margin: 0 auto; padding: 12px; display: grid; gap: 12px; }
+.board-section { border: 1px solid var(--border, #333); border-radius: 8px; padding: 10px; }
+.board-section h3 { margin: 0 0 8px; }
+.board-muted { color: var(--muted, #888); font-size: 0.85em; }
+
+/* Tira del pipeline: 4 pasos a todo lo ancho, unidos por línea (estado 10) */
+.board-pipeline { display: flex; align-items: stretch; gap: 0; width: 100%; margin-top: 8px; }
+.board-pipeline__step { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; gap: 2px; background: none; border: none; cursor: pointer; padding: 4px 0; position: relative; color: inherit; }
+.board-pipeline__step::before { content: ""; position: absolute; top: 9px; left: -50%; width: 100%; height: 2px; background: currentColor; opacity: 0.25; }
+.board-pipeline__step:first-child::before { display: none; }
+.board-pipeline__dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid currentColor; background: transparent; z-index: 1; }
+.board-pipeline__step--done .board-pipeline__dot { background: currentColor; }
+.board-pipeline__step--current { color: var(--info, #4aa8ff); }
+.board-pipeline__step--failed { color: var(--err, #f05555); }
+.board-pipeline__step--done { color: var(--ok, #3fb950); }
+.board-pipeline__step--todo { color: var(--muted, #888); }
+.board-pipeline__label { font-size: 11px; }
+.board-pipeline__retries { align-self: center; margin-left: 6px; font-size: 12px; }
+.board-pipeline__retries--warn { color: var(--warn, #d29922); }
+.board-pipeline__retries--alert { color: var(--err, #f05555); }
+
+/* Actividad del paso (decisión 0043) */
+.board-pipeline__step[data-activity="Running"] .board-pipeline__dot { animation: board-spin 1s linear infinite; border-top-color: transparent; }
+.board-pipeline__step[data-activity="Ready"] .board-pipeline__dot { animation: board-pulse 1.6s ease-in-out infinite; }
+.board-pipeline__step[data-activity="Waiting"] .board-pipeline__dot { animation: board-pulse 1.5s ease-in-out infinite; opacity: 0.7; }
+.board-pipeline__step[data-activity="Passed"] .board-pipeline__dot { animation: board-pop 0.3s ease-out 1; }
+.board-pipeline__step[data-activity="Failed"] { animation: board-shake 0.4s ease-out 1; }
+@keyframes board-spin { to { transform: rotate(360deg); } }
+@keyframes board-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+@keyframes board-pop { 0% { transform: scale(1); } 50% { transform: scale(1.25); } 100% { transform: scale(1); } }
+@keyframes board-shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-2px); } 75% { transform: translateX(2px); } }
+
+/* La tarjeta te necesita: contorno que respira, sin halo (estado 13) */
+.board-tile--needs-you { outline: 1.5px solid var(--warn, #d29922); animation: board-pulse 2s ease-in-out infinite; }
+.board-needs-you { font-size: 11px; color: var(--warn, #d29922); }
+
+/* Gates */
+.board-gates { list-style: none; padding: 0; display: grid; gap: 6px; }
+.board-gate__row { display: flex; gap: 8px; align-items: center; background: none; border: none; cursor: pointer; color: inherit; padding: 0; }
+.board-gate__dot { width: 10px; height: 10px; border-radius: 50%; }
+.board-gate__dot--passed { background: var(--ok, #3fb950); }
+.board-gate__dot--failed { background: var(--err, #f05555); }
+.board-gate__dot--running { background: var(--info, #4aa8ff); animation: board-spin 1s linear infinite; }
+.board-gate__dot--pending { background: var(--muted, #888); }
+.board-gate__output { max-height: 240px; overflow: auto; white-space: pre-wrap; font-size: 12px; }
+
+/* Evidencia */
+.board-evidence-list { list-style: none; padding: 0; }
+.board-evidence-row { background: none; border: none; cursor: pointer; color: inherit; text-decoration: underline; }
+.board-evidence-viewer { margin-top: 8px; display: grid; gap: 8px; }
+.board-evidence-image { max-width: 100%; }
+.board-evidence-text { max-height: 300px; overflow: auto; white-space: pre-wrap; font-size: 12px; }
+
+/* Arena */
+.board-arena { list-style: none; padding: 0; display: grid; gap: 6px; }
+.board-arena__winner { outline: 2px solid var(--ok, #3fb950); border-radius: 6px; padding: 4px; }
+
+/* Steer */
+.board-steer { display: flex; gap: 8px; }
+.board-steer input { flex: 1; }
+
+/* Limpieza rápida */
+.board-archive-bar { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+
+/* Ventana pequeña: columnas con ancho mínimo y scroll horizontal (estado 14) */
+@media (max-width: 700px) {
+  .board-list { grid-template-columns: minmax(260px, 1fr); }
+}

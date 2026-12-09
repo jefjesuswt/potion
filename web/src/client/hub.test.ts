@@ -122,6 +122,21 @@ describe("HubClient", () => {
     client.close();
   });
 
+  test("request antes del welcome espera y sale al conectar", async () => {
+    const { client, sockets } = setup("tok");
+    client.connect();
+    const p = client.request("sessions.list");
+    expect(sockets[0].sent.length).toBe(0); // hello aún no, request encolado
+    sockets[0].onopen?.();
+    expect(sockets[0].sent.length).toBe(1); // solo el hello
+    sockets[0].peer({ type: "welcome", ts: 1, payload: { lastSeq: 0 } });
+    const req = JSON.parse(sockets[0].sent.at(-1)!);
+    expect(req.type).toBe("sessions.list");
+    sockets[0].peer({ type: "ack", ts: 2, payload: { replyTo: req.id, result: [] } });
+    expect(await p).toEqual([]);
+    client.close();
+  });
+
   test("presence solo conectado y con el sobre del protocolo", () => {
     const { client, sockets } = setup("tok");
     client.connect();
