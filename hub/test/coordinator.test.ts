@@ -95,6 +95,7 @@ describe("roles", () => {
     await t.client.request("session.start", { personaId: "ada", projectDir: t.projectDir });
     const ada = t.runtime.last.spec;
     expect(ada.hubTools!.map((h) => h.name)).toContain("session_start");
+    expect(ada.hubTools!.map((h) => h.name)).toContain("card_archive");
     expect(ada.extraDeniedTools).toEqual(["Edit", "Write", "NotebookEdit"]);
     expect(ada.systemPromptAppend).toContain("No escribes código");
 

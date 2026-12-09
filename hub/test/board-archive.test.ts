@@ -106,7 +106,7 @@ describe("archivo de tarjetas (servicio)", () => {
       { id: "r", status: "review", updatedAt: 1 },
       { id: "d", status: "done", updatedAt: 1 },
     ]);
-    expect(() => board.archive("r")).toThrow("Only done cards");
+    expect(() => board.archive("r")).toThrow("Only done, blocked or backlog cards");
     const archived = board.archive("d");
     expect(archived.archivedAt).toBeGreaterThan(0);
     expect(board.list().map((c) => c.id)).toEqual(["r"]);
@@ -149,5 +149,73 @@ describe("archivo de tarjetas (protocolo)", () => {
     expect(back.status).toBe("done");
     expect(back.archivedAt).toBeUndefined();
     expect(((await client.request("board.get", { projectDir })) as Card[]).map((c) => c.id)).toContain(created.id);
+  });
+
+  test("archive con motivo en blocked por WebSocket; unarchive devuelve a blocked", async () => {
+    current = await startTestHub();
+    const { client, projectDir } = current;
+    const created = (await client.request("card.create", { projectDir, title: "abandonada" })) as Card;
+    await client.request("card.move", { cardId: created.id, to: "blocked", reason: "abandonada" });
+    const archived = (await client.request("card.archive", { cardId: created.id, reason: "ya se hizo por otra vía" })) as Card;
+    expect(archived.archivedAt).toBeGreaterThan(0);
+    expect(archived.archiveReason).toBe("ya se hizo por otra vía");
+    expect(((await client.request("board.get", { projectDir })) as Card[]).map((c) => c.id)).not.toContain(created.id);
+    expect(((await client.request("board.archived", { projectDir })) as Card[]).map((c) => c.id)).toContain(created.id);
+    const back = (await client.request("card.unarchive", { cardId: created.id })) as Card;
+    expect(back.status).toBe("blocked");
+    expect(back.archivedAt).toBeUndefined();
+  });
+
+  test("archive rechaza in_progress por WebSocket", async () => {
+    current = await startTestHub();
+    const { client, projectDir } = current;
+    const created = (await client.request("card.create", { projectDir, title: "curso" })) as Card;
+    await client.request("card.move", { cardId: created.id, to: "ready" });
+    await client.request("card.move", { cardId: created.id, to: "in_progress" });
+    expect(await rejectionOf(client.request("card.archive", { cardId: created.id }))).toMatchObject({ code: "not_done" });
+  });
+});
+
+describe("archivar bloqueadas o en backlog (descartar, servicio)", () => {
+  test("archive acepta blocked y backlog, y guarda el motivo", () => {
+    const { board } = seed([
+      { id: "b", status: "blocked", updatedAt: 1 },
+      { id: "l", status: "backlog", updatedAt: 1 },
+    ]);
+    const ab = board.archive("b", "ya se hizo por otra vía");
+    expect(ab.archivedAt).toBeGreaterThan(0);
+    expect(ab.archiveReason).toBe("ya se hizo por otra vía");
+    const al = board.archive("l");
+    expect(al.archivedAt).toBeGreaterThan(0);
+    expect(al.archiveReason).toBeUndefined();
+    expect(board.list()).toEqual([]);
+    expect(board.archived().map((c) => c.id).sort()).toEqual(["b", "l"]);
+  });
+
+  test("archive rechaza in_progress, review, ready y verified", () => {
+    const { board } = seed([
+      { id: "p", status: "in_progress", updatedAt: 1 },
+      { id: "r", status: "review", updatedAt: 1 },
+      { id: "y", status: "ready", updatedAt: 1 },
+      { id: "v", status: "verified", updatedAt: 1 },
+    ]);
+    for (const id of ["p", "r", "y", "v"]) expect(() => board.archive(id)).toThrow("Only done, blocked or backlog");
+    expect(board.list()).toHaveLength(4);
+    expect(board.archived()).toEqual([]);
+  });
+
+  test("unarchive devuelve al estado anterior y limpia el archivo", () => {
+    const { board } = seed([
+      { id: "b", status: "blocked", updatedAt: 1 },
+      { id: "d", status: "done", updatedAt: 1 },
+    ]);
+    board.archive("b", "duplicada");
+    const back = board.unarchive("b");
+    expect(back.status).toBe("blocked");
+    expect(back.archivedAt).toBeUndefined();
+    expect(back.archiveReason).toBeUndefined();
+    board.archive("d");
+    expect(board.unarchive("d").status).toBe("done");
+    expect(board.list().map((c) => c.id).sort()).toEqual(["b", "d"]);
   });
 });

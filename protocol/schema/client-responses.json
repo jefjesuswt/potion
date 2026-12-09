@@ -1,5 +1,5 @@
 {
-  "protocolVersion": "0.43.0",
+  "protocolVersion": "0.44.0",
   "responses": {
     "hello": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -1666,8 +1666,14 @@
                     }
                   ]
                 },
+                "ownerSessionId": {
+                  "type": "string"
+                },
                 "createdAt": {
                   "type": "number"
+                },
+                "fingerprint": {
+                  "type": "string"
                 }
               },
               "required": [
@@ -1798,6 +1804,12 @@
               "fingerprint": {
                 "type": "string"
               },
+              "head": {
+                "type": "string"
+              },
+              "dirty": {
+                "type": "boolean"
+              },
               "startedAt": {
                 "type": "number"
               },
@@ -1873,6 +1885,12 @@
                 },
                 "fingerprint": {
                   "type": "string"
+                },
+                "head": {
+                  "type": "string"
+                },
+                "dirty": {
+                  "type": "boolean"
                 },
                 "startedAt": {
                   "type": "number"
@@ -1987,6 +2005,12 @@
                         "fingerprint": {
                           "type": "string"
                         },
+                        "head": {
+                          "type": "string"
+                        },
+                        "dirty": {
+                          "type": "boolean"
+                        },
                         "startedAt": {
                           "type": "number"
                         },
@@ -2050,6 +2074,21 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 9007199254740991
+          },
+          "archivedFrom": {
+            "type": "string",
+            "enum": [
+              "backlog",
+              "ready",
+              "in_progress",
+              "review",
+              "verified",
+              "done",
+              "blocked"
+            ]
+          },
+          "archiveReason": {
+            "type": "string"
           },
           "createdAt": {
             "type": "number"
@@ -2259,8 +2298,14 @@
                     }
                   ]
                 },
+                "ownerSessionId": {
+                  "type": "string"
+                },
                 "createdAt": {
                   "type": "number"
+                },
+                "fingerprint": {
+                  "type": "string"
                 }
               },
               "required": [
@@ -2391,6 +2436,12 @@
               "fingerprint": {
                 "type": "string"
               },
+              "head": {
+                "type": "string"
+              },
+              "dirty": {
+                "type": "boolean"
+              },
               "startedAt": {
                 "type": "number"
               },
@@ -2466,6 +2517,12 @@
                 },
                 "fingerprint": {
                   "type": "string"
+                },
+                "head": {
+                  "type": "string"
+                },
+                "dirty": {
+                  "type": "boolean"
                 },
                 "startedAt": {
                   "type": "number"
@@ -2580,6 +2637,12 @@
                         "fingerprint": {
                           "type": "string"
                         },
+                        "head": {
+                          "type": "string"
+                        },
+                        "dirty": {
+                          "type": "boolean"
+                        },
                         "startedAt": {
                           "type": "number"
                         },
@@ -2643,6 +2706,21 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 9007199254740991
+          },
+          "archivedFrom": {
+            "type": "string",
+            "enum": [
+              "backlog",
+              "ready",
+              "in_progress",
+              "review",
+              "verified",
+              "done",
+              "blocked"
+            ]
+          },
+          "archiveReason": {
+            "type": "string"
           },
           "createdAt": {
             "type": "number"
@@ -2850,8 +2928,14 @@
                   }
                 ]
               },
+              "ownerSessionId": {
+                "type": "string"
+              },
               "createdAt": {
                 "type": "number"
+              },
+              "fingerprint": {
+                "type": "string"
               }
             },
             "required": [
@@ -2982,6 +3066,12 @@
             "fingerprint": {
               "type": "string"
             },
+            "head": {
+              "type": "string"
+            },
+            "dirty": {
+              "type": "boolean"
+            },
             "startedAt": {
               "type": "number"
             },
@@ -3057,6 +3147,12 @@
               },
               "fingerprint": {
                 "type": "string"
+              },
+              "head": {
+                "type": "string"
+              },
+              "dirty": {
+                "type": "boolean"
               },
               "startedAt": {
                 "type": "number"
@@ -3171,6 +3267,12 @@
                       "fingerprint": {
                         "type": "string"
                       },
+                      "head": {
+                        "type": "string"
+                      },
+                      "dirty": {
+                        "type": "boolean"
+                      },
                       "startedAt": {
                         "type": "number"
                       },
@@ -3234,6 +3336,21 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 9007199254740991
+        },
+        "archivedFrom": {
+          "type": "string",
+          "enum": [
+            "backlog",
+            "ready",
+            "in_progress",
+            "review",
+            "verified",
+            "done",
+            "blocked"
+          ]
+        },
+        "archiveReason": {
+          "type": "string"
         },
         "createdAt": {
           "type": "number"
@@ -3440,8 +3557,14 @@
                   }
                 ]
               },
+              "ownerSessionId": {
+                "type": "string"
+              },
               "createdAt": {
                 "type": "number"
+              },
+              "fingerprint": {
+                "type": "string"
               }
             },
             "required": [
@@ -3572,6 +3695,12 @@
             "fingerprint": {
               "type": "string"
             },
+            "head": {
+              "type": "string"
+            },
+            "dirty": {
+              "type": "boolean"
+            },
             "startedAt": {
               "type": "number"
             },
@@ -3647,6 +3776,12 @@
               },
               "fingerprint": {
                 "type": "string"
+              },
+              "head": {
+                "type": "string"
+              },
+              "dirty": {
+                "type": "boolean"
               },
               "startedAt": {
                 "type": "number"
@@ -3761,6 +3896,12 @@
                       "fingerprint": {
                         "type": "string"
                       },
+                      "head": {
+                        "type": "string"
+                      },
+                      "dirty": {
+                        "type": "boolean"
+                      },
                       "startedAt": {
                         "type": "number"
                       },
@@ -3824,6 +3965,21 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 9007199254740991
+        },
+        "archivedFrom": {
+          "type": "string",
+          "enum": [
+            "backlog",
+            "ready",
+            "in_progress",
+            "review",
+            "verified",
+            "done",
+            "blocked"
+          ]
+        },
+        "archiveReason": {
+          "type": "string"
         },
         "createdAt": {
           "type": "number"
@@ -4030,8 +4186,14 @@
                   }
                 ]
               },
+              "ownerSessionId": {
+                "type": "string"
+              },
               "createdAt": {
                 "type": "number"
+              },
+              "fingerprint": {
+                "type": "string"
               }
             },
             "required": [
@@ -4162,6 +4324,12 @@
             "fingerprint": {
               "type": "string"
             },
+            "head": {
+              "type": "string"
+            },
+            "dirty": {
+              "type": "boolean"
+            },
             "startedAt": {
               "type": "number"
             },
@@ -4237,6 +4405,12 @@
               },
               "fingerprint": {
                 "type": "string"
+              },
+              "head": {
+                "type": "string"
+              },
+              "dirty": {
+                "type": "boolean"
               },
               "startedAt": {
                 "type": "number"
@@ -4351,6 +4525,12 @@
                       "fingerprint": {
                         "type": "string"
                       },
+                      "head": {
+                        "type": "string"
+                      },
+                      "dirty": {
+                        "type": "boolean"
+                      },
                       "startedAt": {
                         "type": "number"
                       },
@@ -4414,6 +4594,21 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 9007199254740991
+        },
+        "archivedFrom": {
+          "type": "string",
+          "enum": [
+            "backlog",
+            "ready",
+            "in_progress",
+            "review",
+            "verified",
+            "done",
+            "blocked"
+          ]
+        },
+        "archiveReason": {
+          "type": "string"
         },
         "createdAt": {
           "type": "number"
@@ -4620,8 +4815,14 @@
                   }
                 ]
               },
+              "ownerSessionId": {
+                "type": "string"
+              },
               "createdAt": {
                 "type": "number"
+              },
+              "fingerprint": {
+                "type": "string"
               }
             },
             "required": [
@@ -4752,6 +4953,12 @@
             "fingerprint": {
               "type": "string"
             },
+            "head": {
+              "type": "string"
+            },
+            "dirty": {
+              "type": "boolean"
+            },
             "startedAt": {
               "type": "number"
             },
@@ -4827,6 +5034,12 @@
               },
               "fingerprint": {
                 "type": "string"
+              },
+              "head": {
+                "type": "string"
+              },
+              "dirty": {
+                "type": "boolean"
               },
               "startedAt": {
                 "type": "number"
@@ -4941,6 +5154,12 @@
                       "fingerprint": {
                         "type": "string"
                       },
+                      "head": {
+                        "type": "string"
+                      },
+                      "dirty": {
+                        "type": "boolean"
+                      },
                       "startedAt": {
                         "type": "number"
                       },
@@ -5004,6 +5223,21 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 9007199254740991
+        },
+        "archivedFrom": {
+          "type": "string",
+          "enum": [
+            "backlog",
+            "ready",
+            "in_progress",
+            "review",
+            "verified",
+            "done",
+            "blocked"
+          ]
+        },
+        "archiveReason": {
+          "type": "string"
         },
         "createdAt": {
           "type": "number"
@@ -5210,8 +5444,14 @@
                   }
                 ]
               },
+              "ownerSessionId": {
+                "type": "string"
+              },
               "createdAt": {
                 "type": "number"
+              },
+              "fingerprint": {
+                "type": "string"
               }
             },
             "required": [
@@ -5342,6 +5582,12 @@
             "fingerprint": {
               "type": "string"
             },
+            "head": {
+              "type": "string"
+            },
+            "dirty": {
+              "type": "boolean"
+            },
             "startedAt": {
               "type": "number"
             },
@@ -5417,6 +5663,12 @@
               },
               "fingerprint": {
                 "type": "string"
+              },
+              "head": {
+                "type": "string"
+              },
+              "dirty": {
+                "type": "boolean"
               },
               "startedAt": {
                 "type": "number"
@@ -5531,6 +5783,12 @@
                       "fingerprint": {
                         "type": "string"
                       },
+                      "head": {
+                        "type": "string"
+                      },
+                      "dirty": {
+                        "type": "boolean"
+                      },
                       "startedAt": {
                         "type": "number"
                       },
@@ -5594,6 +5852,21 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 9007199254740991
+        },
+        "archivedFrom": {
+          "type": "string",
+          "enum": [
+            "backlog",
+            "ready",
+            "in_progress",
+            "review",
+            "verified",
+            "done",
+            "blocked"
+          ]
+        },
+        "archiveReason": {
+          "type": "string"
         },
         "createdAt": {
           "type": "number"
@@ -5800,8 +6073,14 @@
                   }
                 ]
               },
+              "ownerSessionId": {
+                "type": "string"
+              },
               "createdAt": {
                 "type": "number"
+              },
+              "fingerprint": {
+                "type": "string"
               }
             },
             "required": [
@@ -5932,6 +6211,12 @@
             "fingerprint": {
               "type": "string"
             },
+            "head": {
+              "type": "string"
+            },
+            "dirty": {
+              "type": "boolean"
+            },
             "startedAt": {
               "type": "number"
             },
@@ -6007,6 +6292,12 @@
               },
               "fingerprint": {
                 "type": "string"
+              },
+              "head": {
+                "type": "string"
+              },
+              "dirty": {
+                "type": "boolean"
               },
               "startedAt": {
                 "type": "number"
@@ -6121,6 +6412,12 @@
                       "fingerprint": {
                         "type": "string"
                       },
+                      "head": {
+                        "type": "string"
+                      },
+                      "dirty": {
+                        "type": "boolean"
+                      },
                       "startedAt": {
                         "type": "number"
                       },
@@ -6184,6 +6481,21 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 9007199254740991
+        },
+        "archivedFrom": {
+          "type": "string",
+          "enum": [
+            "backlog",
+            "ready",
+            "in_progress",
+            "review",
+            "verified",
+            "done",
+            "blocked"
+          ]
+        },
+        "archiveReason": {
+          "type": "string"
         },
         "createdAt": {
           "type": "number"
@@ -6390,8 +6702,14 @@
                   }
                 ]
               },
+              "ownerSessionId": {
+                "type": "string"
+              },
               "createdAt": {
                 "type": "number"
+              },
+              "fingerprint": {
+                "type": "string"
               }
             },
             "required": [
@@ -6522,6 +6840,12 @@
             "fingerprint": {
               "type": "string"
             },
+            "head": {
+              "type": "string"
+            },
+            "dirty": {
+              "type": "boolean"
+            },
             "startedAt": {
               "type": "number"
             },
@@ -6597,6 +6921,12 @@
               },
               "fingerprint": {
                 "type": "string"
+              },
+              "head": {
+                "type": "string"
+              },
+              "dirty": {
+                "type": "boolean"
               },
               "startedAt": {
                 "type": "number"
@@ -6711,6 +7041,12 @@
                       "fingerprint": {
                         "type": "string"
                       },
+                      "head": {
+                        "type": "string"
+                      },
+                      "dirty": {
+                        "type": "boolean"
+                      },
                       "startedAt": {
                         "type": "number"
                       },
@@ -6774,6 +7110,21 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 9007199254740991
+        },
+        "archivedFrom": {
+          "type": "string",
+          "enum": [
+            "backlog",
+            "ready",
+            "in_progress",
+            "review",
+            "verified",
+            "done",
+            "blocked"
+          ]
+        },
+        "archiveReason": {
+          "type": "string"
         },
         "createdAt": {
           "type": "number"
@@ -6980,8 +7331,14 @@
                   }
                 ]
               },
+              "ownerSessionId": {
+                "type": "string"
+              },
               "createdAt": {
                 "type": "number"
+              },
+              "fingerprint": {
+                "type": "string"
               }
             },
             "required": [
@@ -7112,6 +7469,12 @@
             "fingerprint": {
               "type": "string"
             },
+            "head": {
+              "type": "string"
+            },
+            "dirty": {
+              "type": "boolean"
+            },
             "startedAt": {
               "type": "number"
             },
@@ -7187,6 +7550,12 @@
               },
               "fingerprint": {
                 "type": "string"
+              },
+              "head": {
+                "type": "string"
+              },
+              "dirty": {
+                "type": "boolean"
               },
               "startedAt": {
                 "type": "number"
@@ -7301,6 +7670,12 @@
                       "fingerprint": {
                         "type": "string"
                       },
+                      "head": {
+                        "type": "string"
+                      },
+                      "dirty": {
+                        "type": "boolean"
+                      },
                       "startedAt": {
                         "type": "number"
                       },
@@ -7364,6 +7739,21 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 9007199254740991
+        },
+        "archivedFrom": {
+          "type": "string",
+          "enum": [
+            "backlog",
+            "ready",
+            "in_progress",
+            "review",
+            "verified",
+            "done",
+            "blocked"
+          ]
+        },
+        "archiveReason": {
+          "type": "string"
         },
         "createdAt": {
           "type": "number"
@@ -7587,8 +7977,14 @@
                   }
                 ]
               },
+              "ownerSessionId": {
+                "type": "string"
+              },
               "createdAt": {
                 "type": "number"
+              },
+              "fingerprint": {
+                "type": "string"
               }
             },
             "required": [
@@ -7719,6 +8115,12 @@
             "fingerprint": {
               "type": "string"
             },
+            "head": {
+              "type": "string"
+            },
+            "dirty": {
+              "type": "boolean"
+            },
             "startedAt": {
               "type": "number"
             },
@@ -7794,6 +8196,12 @@
               },
               "fingerprint": {
                 "type": "string"
+              },
+              "head": {
+                "type": "string"
+              },
+              "dirty": {
+                "type": "boolean"
               },
               "startedAt": {
                 "type": "number"
@@ -7908,6 +8316,12 @@
                       "fingerprint": {
                         "type": "string"
                       },
+                      "head": {
+                        "type": "string"
+                      },
+                      "dirty": {
+                        "type": "boolean"
+                      },
                       "startedAt": {
                         "type": "number"
                       },
@@ -7971,6 +8385,21 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 9007199254740991
+        },
+        "archivedFrom": {
+          "type": "string",
+          "enum": [
+            "backlog",
+            "ready",
+            "in_progress",
+            "review",
+            "verified",
+            "done",
+            "blocked"
+          ]
+        },
+        "archiveReason": {
+          "type": "string"
         },
         "createdAt": {
           "type": "number"
@@ -8299,8 +8728,14 @@
                   }
                 ]
               },
+              "ownerSessionId": {
+                "type": "string"
+              },
               "createdAt": {
                 "type": "number"
+              },
+              "fingerprint": {
+                "type": "string"
               }
             },
             "required": [
@@ -8431,6 +8866,12 @@
             "fingerprint": {
               "type": "string"
             },
+            "head": {
+              "type": "string"
+            },
+            "dirty": {
+              "type": "boolean"
+            },
             "startedAt": {
               "type": "number"
             },
@@ -8506,6 +8947,12 @@
               },
               "fingerprint": {
                 "type": "string"
+              },
+              "head": {
+                "type": "string"
+              },
+              "dirty": {
+                "type": "boolean"
               },
               "startedAt": {
                 "type": "number"
@@ -8620,6 +9067,12 @@
                       "fingerprint": {
                         "type": "string"
                       },
+                      "head": {
+                        "type": "string"
+                      },
+                      "dirty": {
+                        "type": "boolean"
+                      },
                       "startedAt": {
                         "type": "number"
                       },
@@ -8683,6 +9136,21 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 9007199254740991
+        },
+        "archivedFrom": {
+          "type": "string",
+          "enum": [
+            "backlog",
+            "ready",
+            "in_progress",
+            "review",
+            "verified",
+            "done",
+            "blocked"
+          ]
+        },
+        "archiveReason": {
+          "type": "string"
         },
         "createdAt": {
           "type": "number"
@@ -8889,8 +9357,14 @@
                   }
                 ]
               },
+              "ownerSessionId": {
+                "type": "string"
+              },
               "createdAt": {
                 "type": "number"
+              },
+              "fingerprint": {
+                "type": "string"
               }
             },
             "required": [
@@ -9021,6 +9495,12 @@
             "fingerprint": {
               "type": "string"
             },
+            "head": {
+              "type": "string"
+            },
+            "dirty": {
+              "type": "boolean"
+            },
             "startedAt": {
               "type": "number"
             },
@@ -9096,6 +9576,12 @@
               },
               "fingerprint": {
                 "type": "string"
+              },
+              "head": {
+                "type": "string"
+              },
+              "dirty": {
+                "type": "boolean"
               },
               "startedAt": {
                 "type": "number"
@@ -9210,6 +9696,12 @@
                       "fingerprint": {
                         "type": "string"
                       },
+                      "head": {
+                        "type": "string"
+                      },
+                      "dirty": {
+                        "type": "boolean"
+                      },
                       "startedAt": {
                         "type": "number"
                       },
@@ -9273,6 +9765,21 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 9007199254740991
+        },
+        "archivedFrom": {
+          "type": "string",
+          "enum": [
+            "backlog",
+            "ready",
+            "in_progress",
+            "review",
+            "verified",
+            "done",
+            "blocked"
+          ]
+        },
+        "archiveReason": {
+          "type": "string"
         },
         "createdAt": {
           "type": "number"
@@ -9479,8 +9986,14 @@
                   }
                 ]
               },
+              "ownerSessionId": {
+                "type": "string"
+              },
               "createdAt": {
                 "type": "number"
+              },
+              "fingerprint": {
+                "type": "string"
               }
             },
             "required": [
@@ -9611,6 +10124,12 @@
             "fingerprint": {
               "type": "string"
             },
+            "head": {
+              "type": "string"
+            },
+            "dirty": {
+              "type": "boolean"
+            },
             "startedAt": {
               "type": "number"
             },
@@ -9686,6 +10205,12 @@
               },
               "fingerprint": {
                 "type": "string"
+              },
+              "head": {
+                "type": "string"
+              },
+              "dirty": {
+                "type": "boolean"
               },
               "startedAt": {
                 "type": "number"
@@ -9800,6 +10325,12 @@
                       "fingerprint": {
                         "type": "string"
                       },
+                      "head": {
+                        "type": "string"
+                      },
+                      "dirty": {
+                        "type": "boolean"
+                      },
                       "startedAt": {
                         "type": "number"
                       },
@@ -9863,6 +10394,21 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 9007199254740991
+        },
+        "archivedFrom": {
+          "type": "string",
+          "enum": [
+            "backlog",
+            "ready",
+            "in_progress",
+            "review",
+            "verified",
+            "done",
+            "blocked"
+          ]
+        },
+        "archiveReason": {
+          "type": "string"
         },
         "createdAt": {
           "type": "number"
@@ -10069,8 +10615,14 @@
                   }
                 ]
               },
+              "ownerSessionId": {
+                "type": "string"
+              },
               "createdAt": {
                 "type": "number"
+              },
+              "fingerprint": {
+                "type": "string"
               }
             },
             "required": [
@@ -10201,6 +10753,12 @@
             "fingerprint": {
               "type": "string"
             },
+            "head": {
+              "type": "string"
+            },
+            "dirty": {
+              "type": "boolean"
+            },
             "startedAt": {
               "type": "number"
             },
@@ -10276,6 +10834,12 @@
               },
               "fingerprint": {
                 "type": "string"
+              },
+              "head": {
+                "type": "string"
+              },
+              "dirty": {
+                "type": "boolean"
               },
               "startedAt": {
                 "type": "number"
@@ -10390,6 +10954,12 @@
                       "fingerprint": {
                         "type": "string"
                       },
+                      "head": {
+                        "type": "string"
+                      },
+                      "dirty": {
+                        "type": "boolean"
+                      },
                       "startedAt": {
                         "type": "number"
                       },
@@ -10453,6 +11023,21 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 9007199254740991
+        },
+        "archivedFrom": {
+          "type": "string",
+          "enum": [
+            "backlog",
+            "ready",
+            "in_progress",
+            "review",
+            "verified",
+            "done",
+            "blocked"
+          ]
+        },
+        "archiveReason": {
+          "type": "string"
         },
         "createdAt": {
           "type": "number"

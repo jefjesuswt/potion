@@ -132,10 +132,15 @@ export const Card = z.object({
   gateHistory: z.array(GateRun).optional(),
   arena: Arena.optional(),
   /**
-   * Instante en que se archivó (ms). Ausente = en el tablero. Solo se archivan tarjetas en done;
-   * desarchivar la devuelve a done. El tablero (`board.get`) no lista archivadas.
+   * Instante en que se archivó (ms). Ausente = en el tablero. Se archivan tarjetas en done
+   * (terminadas), blocked o backlog (descartadas); desarchivar la devuelve a su estado anterior.
+   * El tablero (`board.get`) no lista archivadas.
    */
   archivedAt: z.number().int().nonnegative().optional(),
+  /** Estado en que estaba al archivarla (para devolverla con `unarchive`). Ausente = done (antiguas). */
+  archivedFrom: CardStatus.optional(),
+  /** Motivo del descarte (solo al archivar blocked o backlog a mano). */
+  archiveReason: z.string().optional(),
   createdAt: z.number(),
   updatedAt: z.number(),
 });
