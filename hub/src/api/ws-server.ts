@@ -35,6 +35,8 @@ export type WsServerDeps = {
   nodeChannel?: Pick<NodeChannel, "open" | "message" | "closeSocket">;
   /** Rutas HTTP extra (p. ej. los botones de las notificaciones push). */
   routes?: HttpRoute[];
+  /** La web única (docs/web-migration.md §1.2): fallback tras las rutas, sin tocar `/ws` ni las API. */
+  web?: (req: Request) => Response | Promise<Response | null> | null;
   /** Plazo para recibir hello antes de cerrar con 4001. */
   helloTimeoutMs?: number;
 };
@@ -47,13 +49,15 @@ export function startWsServer(deps: WsServerDeps, host: string, port: number): S
   const server = Bun.serve<ConnData>({
     hostname: host,
     port,
-    fetch(req, srv) {
+    async fetch(req, srv) {
       const { pathname } = new URL(req.url, "http://localhost");
       if (pathname === "/health") return new Response("ok");
       if (pathname === "/ws" && srv.upgrade(req, { data: { channel: "client", authed: false } })) return undefined;
       if (pathname === "/node" && deps.nodeChannel && srv.upgrade(req, { data: { channel: "node" } })) return undefined;
       const route = deps.routes?.find((r) => r.method === req.method && (r.path === pathname || (r.prefix && pathname.startsWith(`${r.path}/`))));
-      return route ? route.handle(req) : new Response("Not found", { status: 404 });
+      if (route) return route.handle(req);
+      if (deps.web) return (await deps.web(req)) ?? new Response("Not found", { status: 404 });
+      return new Response("Not found", { status: 404 });
     },
     websocket: {
       open(ws) {

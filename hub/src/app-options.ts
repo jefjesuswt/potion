@@ -111,6 +111,12 @@ export type HubOptions = {
   archiveAfterDays?: number;
   /** Lo mismo, anidado como en `config.yaml` (`board.archiveAfterDays`, vía `...config` en main.ts). */
   board?: { archiveAfterDays?: number };
+  /** Carpeta con el `dist` de la web única (por defecto `POTION_WEB_DIR` o `web/dist` del repo). Solo tests. */
+  webDir?: string;
+  /** `true`: proxy a Vite en vez de leer `dist` (`POTION_WEB_DEV=1`). Solo tests. */
+  webDev?: boolean;
+  /** Puerto del Vite dev (por defecto 5173). Solo tests. */
+  webDevPort?: number;
   /** Cierre limpio invocado por `hub.shutdown` (en producción, el mismo camino que SIGTERM). */
   onShutdown?: () => void | Promise<void>;
   /** `hub.restart` (0050): cierra y sale con 75 para que systemd lo levante. Sin esto, solo se cierra. */

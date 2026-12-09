@@ -458,7 +458,11 @@ describe("sad paths: push", () => {
     expect((await post("null")).status).toBe(400);
     expect((await post('{"requestId":"r"}')).status).toBe(400);
     expect((await fetch(httpUrl(t))).status).toBe(404);
-    expect((await fetch(httpUrl(t, "/otra-cosa"))).status).toBe(404);
+  });
+
+  test("un GET fuera de la API cae en la web (0054 0.2): 503 sin dist", async () => {
+    const t = await start({ webDir: join(tmpdir(), "potion-webdist-no-existe") });
+    expect((await fetch(httpUrl(t, "/otra-cosa"))).status).toBe(503);
   });
 });
 

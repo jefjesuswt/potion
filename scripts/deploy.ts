@@ -5,7 +5,7 @@
 //   bun scripts/deploy.ts --rollback   → vuelve a los binarios .prev y reinicia
 // Otras opciones: --skip-gates, --no-restart, --no-nodes, --ref <rama>, --bin <carpeta>.
 // El avance queda en $POTION_HOME/deploy/status.json (lo lee la app) y en la salida estándar.
-import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { buildHub, run } from "./run.ts";
@@ -92,6 +92,29 @@ function swap(next: string, target: string): void {
   renameSync(next, target);
 }
 
+/** La web única viaja con el hub (docs/web-migration.md §1.2): si el repo la trae, se compila y se instala junto al binario. */
+export function hasWeb(repo: string): boolean {
+  return existsSync(join(repo, "web", "package.json"));
+}
+
+/** Dónde queda el `dist` instalado (lo lee el hub tras `POTION_WEB_DIR` y el `web/dist` del repo). */
+export function webDistTarget(bin: string): string {
+  return join(bin, "potion-web-dist");
+}
+
+/** Copia `repo/web/dist` junto al binario, guardando el anterior en `.prev` (como los binarios). */
+export function installWebDist(repo: string, bin: string): boolean {
+  const from = join(repo, "web", "dist");
+  if (!existsSync(from)) return false;
+  mkdirSync(bin, { recursive: true });
+  const target = webDistTarget(bin);
+  if (existsSync(target)) {
+    rmSync(`${target}.prev`, { recursive: true, force: true });
+    renameSync(target, `${target}.prev`);
+  }
+  cpSync(from, target, { recursive: true });
+  return true;
+}
 /** Habla con el hub local como el usuario (su token), con el cliente del propio hub. */
 async function hubCall<T>(type: string, payload: unknown): Promise<T> {
   const { HubClient } = await import("../hub/src/client/hub-client.ts");
@@ -170,6 +193,11 @@ export async function deploy(o: DeployOptions, repo = resolve(import.meta.dir, "
       step("rollback");
       // No se ejecuta el binario viejo para saber su commit: uno anterior a 0050 no conoce --version y arrancaría un hub.
       for (const b of [hubBin, gpuiBin]) if (existsSync(`${b}.prev`)) copyFileSync(`${b}.prev`, b);
+      const webPrev = `${webDistTarget(o.bin)}.prev`;
+      if (existsSync(webPrev)) {
+        rmSync(webDistTarget(o.bin), { recursive: true, force: true });
+        cpSync(webPrev, webDistTarget(o.bin), { recursive: true });
+      }
     } else {
       step("update");
       if (run(["git", "status", "--porcelain"], repo)) throw new Error(`${repo} has uncommitted changes: deploy from a clean clone.`);
@@ -179,14 +207,20 @@ export async function deploy(o: DeployOptions, repo = resolve(import.meta.dir, "
       status.commit = run(["git", "rev-parse", "--short", "HEAD"], repo);
       step("deps");
       run(["bun", "install", "--frozen-lockfile"], join(repo, "hub"));
+      if (hasWeb(repo)) run(["bun", "install", "--frozen-lockfile"], join(repo, "web"));
       if (o.gates) {
         step("gates");
         run(["bun", "scripts/invariants.ts"], repo);
         run(["bun", "run", "typecheck"], join(repo, "hub"));
         run(["bun", "test"], join(repo, "hub"));
+        if (hasWeb(repo)) {
+          run(["bun", "run", "typecheck"], join(repo, "web"));
+          run(["bun", "test"], join(repo, "web"));
+        }
       }
       step("build");
       mkdirSync(o.bin, { recursive: true });
+      if (hasWeb(repo)) run(["bun", "run", "build"], join(repo, "web"));
       buildHub(repo, `${hubBin}.new`, status.commit);
       if (!run([`${hubBin}.new`, "--version"]).includes(status.commit)) throw new Error("The new hub binary doesn't report the expected commit.");
       if (o.desktop) {
@@ -195,6 +229,7 @@ export async function deploy(o: DeployOptions, repo = resolve(import.meta.dir, "
       }
       step("install");
       swap(`${hubBin}.new`, hubBin);
+      if (hasWeb(repo)) installWebDist(repo, o.bin);
       if (o.desktop) {
         copyFileSync(join(process.env.CARGO_TARGET_DIR ?? join(repo, "gpui", "target"), "release", "potion-gpui"), `${gpuiBin}.new`);
         swap(`${gpuiBin}.new`, gpuiBin);
