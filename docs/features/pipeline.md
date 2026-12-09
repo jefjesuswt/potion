@@ -60,11 +60,11 @@ Reglas (decisión 0043):
 
 | # | Estado | Cómo llegar | Qué debe verse (test tag / texto) |
 |---|---|---|---|
-| S1 | Vista viva (móvil) | Abrir el tablero en el móvil | Pestaña `board_tab_live`: `in_progress`, `review` y `card_needs_you`; nada de backlog, ready, done, verified ni blocked |
+| S1 | Vista viva (móvil) | Abrir el tablero en el móvil | Pestaña `board_tab_live`: `in_progress`, `review` y `card_needs_you` (una `verified` que espera tu «Confirm it's done» sale aquí y también en closed); nada de backlog, ready, done ni blocked |
 | S2 | Backlog aparte | Tocar `board_tab_backlog` (chip `board_chip_backlog` en escritorio) | Lista de backlog + ready plegada aparte; la vista principal no la enseña |
 | S3 | Archivar terminadas | En `board_tab_closed`, pulsar `archive_done_btn` | `archive_confirm` («¿Archivar N terminadas?»); al confirmar, las `done` salen del tablero y las `verified` se confirman (Mark done) y se archivan; las que no se pueden confirmar salen en `archive_skipped` («N no se pudieron archivar: <motivo>»); `archive_undo` devuelve las archivadas a `done` |
 | S4 | Archivar bloqueadas | En `board_tab_closed`, pulsar `archive_blocked_btn` | Pendiente del cambio de hub (`archivo-de-tarjetas.md` límites): sin él, `archive_blocked_na` («Archivar bloqueadas necesita el cambio de hub (ver notas)») en vez de archivar |
-| S5 | Selección múltiple | En `board_tab_closed`, marcar 3 `done` (`board_multiselect`) → Archivar | Las 3 salen del tablero con un solo confirm y un solo deshacer |
+| S5 | Selección múltiple | En `board_tab_closed`, marcar 2 `done` + 1 `verified` con PASS ajeno (`board_multiselect`) → Archivar | Un solo confirm las confirma (Mark done a la `verified`) y archiva las 3; `archive_undo` las devuelve |
 
 Textos: Archive done / Archivar terminadas · Archive blocked… / Archivar bloqueadas… · Archive N done? / ¿Archivar N terminadas? · Undo / Deshacer · Blocked archiving needs the hub change (see notes) / Archivar bloqueadas necesita el cambio de hub (ver notas) · {n} could not be archived: {reason} / {n} no se pudieron archivar: {motivo}.
 

@@ -34,10 +34,10 @@ Las sesiones que abre un agente (el coordinador con un worker, un revisor) o el 
 | 2 | Tareas | Tocar `agent_tasks` | Lista `agent_tasks_list` con las 3 de Ada, cada una con «from Ada» |
 | 3 | Por persona | Chip «Vera» (`agent_tasks_persona`) | Solo «Vera · verificar login» (con el chip «Ada», las 3 que lanzó) |
 | 4 | Del hub | Con la revisión del dato de prueba | Sale con «Review» y no en tu lista |
-| 5 | Abrir | Tocar una tarea | Se abre su chat: se lee todo y el compositor deja mandar un mensaje como steer (interrumpe al agente) |
+| 5 | Abrir | Tocar una tarea | Se abre su chat: se lee todo y el compositor (`thread_send_hint` «Escribe a {nombre}…») deja mandar un mensaje con `thread_send_btn` («Mandar») como steer (`thread_steer_msg`), que interrumpe al agente |
 | 6 | Sin tareas | Todas las sesiones son tuyas | No hay fila `agent_tasks` |
 | 7 | Hub antiguo | Sin `startedBy` | Las que tienen `parentSessionId` son tareas; el resto, tuyas |
-| 8 | Anotar | Pulsar «Anotar» (`thread_note_btn`) en el hilo abierto | Composer de nota (`thread_note_hint` «Añade una nota…»); al guardar sale en el hilo (`thread_note_<id>` con tu texto y la hora): la ve el agente, no interrumpe y la lee en su próximo turno. «Mandar mensaje» es el steer del estado 5 (interrumpe) |
+| 8 | Anotar (pendiente hub) | Pulsar «Anotar» (`thread_note_btn`) en el hilo abierto | Requiere el cambio de hub de `notes.md` (propuesta 3): sin él, `thread_note_na` («Anotar necesita el cambio de hub (ver notas)») en vez de guardar. Con él: composer de nota (`thread_note_hint` «Añade una nota…»); al guardar sale en el hilo (`thread_note_<id>` con tu texto y la hora): la ve el agente, no interrumpe y la lee en su próximo turno. «Mandar mensaje» es el steer del estado 5 (interrumpe) |
 
 ## Textos
 | en | es |
@@ -46,8 +46,11 @@ Las sesiones que abre un agente (el coordinador con un worker, un revisor) o el 
 | {n} running | {n} trabajando |
 | from {name} | de {name} |
 | Review · Arena · Debate · Routine | Revisión · Arena · Debate · Rutina |
+| Write to {name}… | Escribe a {nombre}… |
 | Add a note… | Añade una nota… |
-| Annotate · Send | Anotar · Mandar |
+| Annotate | Anotar |
+| Send | Mandar |
+| Annotating needs the hub change (see notes) | Anotar necesita el cambio de hub (ver notas) |
 
 ## Fuera de alcance
 - Cómo se ven los mensajes automáticos de Potion dentro del chat (siguiente feature).
