@@ -24,6 +24,10 @@ class TranscriptRepository(
     scope: CoroutineScope,
     private val onHistory: (String, List<SessionEventEnvelope>) -> Unit = { _, _ -> },
 ) {
+    private companion object {
+        /** Tope por página de `session.history` (el hub lo limita a 1000). */
+        const val HISTORY_PAGE = 1000
+    }
     private val flows = mutableMapOf<String, MutableStateFlow<Transcript>>()
     private val loading = mutableMapOf<String, MutableList<SessionEventEnvelope>>()
     private val lock = Mutex()
@@ -45,10 +49,25 @@ class TranscriptRepository(
         return flow.asStateFlow()
     }
 
+    /**
+     * Carga el historial completo por páginas (`afterSeq`): el hub devuelve los eventos más
+     * viejos primero, así que una sola página deja fuera el `tool_use` de un clarify en
+     * sesiones largas y su tarjeta huérfana cae al final (docs/features/clarify.md).
+     */
     private suspend fun load(sessionId: String) {
         lock.withLock { loading.getOrPut(sessionId) { mutableListOf() } }
         try {
-            val history = api.call(Requests.SessionHistory, SessionHistoryPayload(sessionId, limit = 1000))
+            val history = mutableListOf<SessionEventEnvelope>()
+            var afterSeq: Long? = null
+            while (true) {
+                val page = api.call(Requests.SessionHistory, SessionHistoryPayload(sessionId, afterSeq = afterSeq, limit = HISTORY_PAGE))
+                if (page.isEmpty()) break
+                history += page
+                val next = page.maxOf { it.seq ?: 0 }
+                // Sin avance no hay más que pedir (efímeros sin `seq`): evita el bucle infinito.
+                if (page.size < HISTORY_PAGE || next <= (afterSeq ?: 0)) break
+                afterSeq = next
+            }
             onHistory(sessionId, history)
             lock.withLock {
                 val buffered = loading.remove(sessionId).orEmpty()

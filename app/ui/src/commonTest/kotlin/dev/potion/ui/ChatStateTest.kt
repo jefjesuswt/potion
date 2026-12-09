@@ -142,4 +142,25 @@ class ChatStateTest {
         )
         assertEquals("exp", (feed[1] as ChatFeedEntry.History).set.id)
     }
+
+    @Test fun respondidaConToolVaEnSuSitioYSoloLaPendienteVaAlFinal() {
+        // b6920bec: con el historial completo el tool_use sí está en la conversación y el
+        // clarify respondido se pinta en su sitio, entre los mensajes, no al final.
+        val answered = set("clar", "s1", QuestionSetStatus.Answered, "tu-1", createdAt = 10)
+        val pending = set("pend", "s1", QuestionSetStatus.Pending, null, createdAt = 9)
+        val transcript = dev.potion.shared.transcript.Transcript(
+            listOf(
+                dev.potion.shared.transcript.TranscriptItem.User("s:1", "antes", SessionEvent.UserMessage.Mode.Steer, 5),
+                dev.potion.shared.transcript.TranscriptItem.Tool("tu-1", "mcp__potion__clarify", "clarify · título", result = "{\"Q1\":{\"opcion\":\"a\"}}", ts = 10),
+                dev.potion.shared.transcript.TranscriptItem.User("s:2", "después", SessionEvent.UserMessage.Mode.Steer, 20),
+            )
+        )
+        val ui = chatUiState("s1", transcript, emptyList(), listOf(answered, pending), emptyList(), null, emptyList(), null)
+        assertEquals(setOf("tu-1"), ui.inlineQuestions.keys)
+        assertEquals(listOf("pend"), ui.trailingQuestions.map { it.id })
+        assertEquals(emptyList(), ui.historyQuestions)
+
+        val feed = chatFeedEntries(transcript, ui.historyQuestions)
+        assertEquals(listOf("s:1", "t:tu-1", "s:2"), feed.map { it.key })
+    }
 }
