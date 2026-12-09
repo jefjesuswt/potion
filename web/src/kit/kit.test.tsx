@@ -7,6 +7,7 @@ import { Badge, Chip } from "./Chip.tsx";
 import { Card } from "./Card.tsx";
 import { ListRow } from "./ListRow.tsx";
 import { Sheet } from "./Sheet.tsx";
+import { clickOnKey } from "./a11y.ts";
 import { Tabs } from "./Tabs.tsx";
 import { Toast } from "./Toast.tsx";
 import { EmptyHint, EmptyState } from "./EmptyState.tsx";
@@ -115,13 +116,59 @@ describe("kit", () => {
     expect(kitSection).not.toContain("[data-testid");
   });
 
-  test("cada variante y pieza animada tiene su CSS (ghost, spinner)", () => {
+  test("icon button activo se distingue y avisa a AT", () => {
+    const html = renderToStaticMarkup(
+      <IconButton label="Star" active>
+        ★
+      </IconButton>,
+    );
+    expect(html).toContain("kit-icon-button--active");
+    expect(html).toContain('aria-pressed="true"');
+  });
+
+  test("fila pulsable: botón por teclado con aria-pressed, sin aria-selected", () => {
+    const clickable = renderToStaticMarkup(<ListRow title="T" selected onClick={() => {}} />);
+    expect(clickable).toContain('role="button"');
+    expect(clickable).toContain('aria-pressed="true"');
+    expect(clickable).not.toContain("aria-selected");
+    const plain = renderToStaticMarkup(<ListRow title="T" selected />);
+    expect(plain).toContain('role="listitem"');
+    expect(plain).not.toContain("aria-selected");
+    expect(plain).not.toContain("aria-pressed");
+  });
+
+  test("clickOnKey: Enter y Espacio activan, otras teclas no", () => {
+    let calls = 0;
+    let prevented = 0;
+    const key = (k: string) =>
+      ({
+        key: k,
+        preventDefault: () => {
+          prevented++;
+        },
+      }) as unknown as Parameters<typeof clickOnKey>[0];
+    clickOnKey(key("Enter"), () => {
+      calls++;
+    });
+    clickOnKey(key(" "), () => {
+      calls++;
+    });
+    clickOnKey(key("a"), () => {
+      calls++;
+    });
+    expect(calls).toBe(2);
+    expect(prevented).toBe(2);
+  });
+
+  test("cada variante y pieza animada tiene su CSS (ghost, spinner, active)", () => {
     const css = readFileSync(join(import.meta.dir, "..", "style.css"), "utf8");
     // Ghost se distingue de secondary: fondo y borde transparentes.
     expect(css).toContain(".kit-button--ghost");
     // El punto del spinner gira de verdad: tamaño, anillo y animación.
     expect(css).toContain(".kit-spinner__dot");
     expect(css).toContain("@keyframes kit-spin");
+    // El active del botón de icono se ve (no como el estado 5: prop sin estilo).
+    expect(css).toContain(".kit-icon-button--active");
   });
 
   test("kit page enseña todas las secciones", () => {

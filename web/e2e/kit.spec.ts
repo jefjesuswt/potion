@@ -54,12 +54,14 @@ async function shot(page: Page, theme: "light" | "dark", width: number, name: st
   await expect(page.getByTestId("kit_page")).toBeVisible();
   for (const s of ["buttons", "chips", "cards", "rows", "tabs", "sheet", "toast", "empty", "loading", "banners"])
     await expect(page.getByTestId(`kit_section_${s}`)).toBeVisible();
-  // La hoja es un overlay real: se abre encima del contenido y se cierra con ✕.
-  await page.getByTestId("kit_sheet_open").click();
+  await expect(page.getByTestId("kit_icon_button_active")).toBeVisible();
+  // La fila pulsable se activa por teclado: foco + Enter abre la hoja (overlay real), Escape la cierra.
+  await page.getByTestId("kit_list_row").nth(2).focus();
+  await page.keyboard.press("Enter");
   await expect(page.getByTestId("kit_sheet_panel")).toBeVisible();
   mkdirSync(RUN_DIR, { recursive: true });
   await page.screenshot({ path: join(RUN_DIR, name.replace(".png", "-sheet.png")) });
-  await page.getByTestId("kit_sheet_close").click();
+  await page.keyboard.press("Escape");
   await expect(page.getByTestId("kit_sheet_panel")).toBeHidden();
   await page.screenshot({ path: join(RUN_DIR, name), fullPage: true });
 }

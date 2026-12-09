@@ -1,8 +1,11 @@
 // Fila de lista web (componentes.md grupo 1: ListRow / kit::list_row).
 // inicio (mascota o icono), título, subtítulo opcional con su color, final,
 // selected, onClick, densidad compact/normal/media, sangría.
+// Pulsable: role button + teclado (Enter/Espacio) + aria-pressed; si no,
+// listitem sin atributos de selección (aria-selected no es válido aquí).
 // Estilo por clase; el test tag es libre.
 import type { HTMLAttributes, ReactElement, ReactNode } from "react";
+import { clickOnKey } from "./a11y.ts";
 
 export type Density = "compact" | "normal" | "media";
 
@@ -44,8 +47,9 @@ export function ListRow({
       className={cls}
       role={clickable ? "button" : "listitem"}
       tabIndex={clickable ? 0 : undefined}
-      aria-selected={selected}
+      aria-pressed={clickable ? selected : undefined}
       onClick={onClick}
+      onKeyDown={clickable ? (e) => clickOnKey(e, onClick ?? undefined) : undefined}
       style={{ paddingLeft: 12 + indent }}
       {...rest}
     >

@@ -45,6 +45,9 @@ export function KitPage(): ReactElement {
           </Button>{" "}
           <IconButton label="Star" size={32} fill="surface">
             ★
+          </IconButton>{" "}
+          <IconButton label="Muted" size={32} fill="surface" active testid="kit_icon_button_active">
+            ✓
           </IconButton>
         </>
       </Section>
@@ -65,7 +68,7 @@ export function KitPage(): ReactElement {
         <>
           <ListRow leading="◆" title="Row normal" subtitle="subtitle" trailing={<Chip text="Ok" tone="ok" />} />
           <ListRow title="Compact selected" density="compact" selected subtitle="muted sub" onClick={() => {}} />
-          <ListRow title="Indented media" density="media" indent={16} onClick={() => {}} />
+          <ListRow title="Indented media" density="media" indent={16} onClick={() => setSheet(true)} />
         </>
       </Section>
       <Section title="Tabs" testid="kit_section_tabs">

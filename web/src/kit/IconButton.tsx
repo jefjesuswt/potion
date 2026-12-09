@@ -23,7 +23,9 @@ export function IconButton({
   className?: string;
   children: ReactNode;
 } & ButtonHTMLAttributes<HTMLButtonElement>): ReactElement {
-  const cls = ["kit-icon-button", `kit-icon-button--${fill}`, className].filter(Boolean).join(" ");
+  const cls = ["kit-icon-button", `kit-icon-button--${fill}`, active ? "kit-icon-button--active" : "", className]
+    .filter(Boolean)
+    .join(" ");
   return (
     <button
       type="button"
@@ -31,6 +33,7 @@ export function IconButton({
       data-testid={testid}
       data-component="IconAction"
       aria-label={label}
+      aria-pressed={active}
       title={label}
       data-size={size}
       data-fill={fill}

@@ -3,6 +3,7 @@
 // selected. GroupCard es el caso por defecto (surface2 + borde).
 // Estilo por clase; el test tag es libre.
 import type { HTMLAttributes, ReactElement } from "react";
+import { clickOnKey } from "./a11y.ts";
 
 export type CardTone = "surface" | "surface2" | "surface3";
 
@@ -43,13 +44,7 @@ export function Card({
       tabIndex={clickable ? 0 : undefined}
       aria-pressed={clickable ? selected : undefined}
       onClick={onClick}
-      onKeyDown={
-        clickable
-          ? (e) => {
-              if (e.key === "Enter" || e.key === " ") onClick?.(e as unknown as React.MouseEvent<HTMLDivElement>);
-            }
-          : undefined
-      }
+      onKeyDown={clickable ? (e) => clickOnKey(e, onClick ?? undefined) : undefined}
       {...rest}
     />
   );
