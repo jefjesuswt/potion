@@ -6,6 +6,9 @@
     { "name": "app tests", "run": "./gradlew :shared:desktopTest :ui:desktopTest :desktopApp:test -q", "cwd": "app", "timeoutSec": 1800 },
     { "name": "gpui tests", "run": "cargo test", "cwd": "gpui", "timeoutSec": 600 },
     { "name": "e2e hub smoke", "run": "bun scripts/smoke-noclaude.ts", "cwd": "hub", "timeoutSec": 120, "on": ["review"] },
+    { "name": "web typecheck", "run": "bunx tsc --noEmit -p .", "cwd": "web", "timeoutSec": 300, "on": ["turn", "review"] },
+    { "name": "web tests", "run": "bun test src scripts", "cwd": "web", "timeoutSec": 600 },
+    { "name": "web e2e", "run": "bun run build && bunx playwright test", "cwd": "web", "timeoutSec": 1800, "on": ["review"] },
     { "name": "e2e board", "run": "bash app/scripts/e2e-board.sh", "timeoutSec": 1800, "on": ["review"] }
   ]
 }
