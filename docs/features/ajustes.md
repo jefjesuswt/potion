@@ -7,6 +7,7 @@ Que los Ajustes sean un índice corto de secciones y cada sección viva en su pr
 
 ## Archivos
 - Web: `web/src/settings/*.tsx` (índice + una subpágina por sección).
+- Emparejar (primera sección viva): `web/src/pairing/*`, `web/src/settings/Settings.tsx` (índice con `settings_nav_hub` + `settings_section_hub` con `unpair_button`); mapa propio en `emparejar.md`.
 - Nativos congelados (0054): sin pantallas nuevas en `app/ui` ni `gpui/`.
 
 ## Dónde vive cada ajuste

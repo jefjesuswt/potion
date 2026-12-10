@@ -9,6 +9,7 @@ import { useBoard } from "./state/board.ts";
 import { useConnection } from "./state/connection.ts";
 import { bridge } from "./bridge/stub.ts";
 import { setHubRequest } from "./client/hub-request.ts";
+import { extractQueryToken, withoutTokenParam } from "./pairing/query-token.ts";
 import { applyTheme, resolveTheme } from "./theme/tokens.ts";
 
 function wsDefault(): string {
@@ -21,8 +22,16 @@ function wsDefault(): string {
 async function boot(): Promise<void> {
   const q = new URLSearchParams(window.location.search);
   const b = bridge();
+  // ?token=: se guarda y se limpia de la URL (emparejar.md estado 5) para
+  // que no quede en el historial ni en las capturas.
+  const queryToken = extractQueryToken(window.location.search);
+  if (queryToken) {
+    await b.set_token(queryToken).catch(() => window.localStorage.setItem("potion_token", queryToken));
+    const clean = `${window.location.pathname}${withoutTokenParam(window.location.search)}${window.location.hash}`;
+    window.history.replaceState(null, "", clean);
+  }
   const token =
-    q.get("token") ?? (await b.get_token().catch(() => null)) ?? window.localStorage.getItem("potion_token");
+    queryToken ?? (await b.get_token().catch(() => null)) ?? window.localStorage.getItem("potion_token");
   const url = q.get("ws") ?? window.localStorage.getItem("potion_ws") ?? wsDefault();
   const { tokens } = resolveTheme(
     window.localStorage.getItem("potion_theme"),

@@ -75,6 +75,11 @@ export class HubClient {
     return this.status;
   }
 
+  /** Cambia el token (emparejar/desemparejar) sin tocar el protocolo. */
+  setToken(token: string | null): void {
+    this.opts.token = token;
+  }
+
   connect(): void {
     this.closed = false;
     if (!this.opts.token) {

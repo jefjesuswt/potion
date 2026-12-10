@@ -5,7 +5,10 @@ import { Link, Route, Routes, useParams } from "react-router-dom";
 import { Board } from "../board/Board.tsx";
 import { CardDetail } from "../board/CardDetail.tsx";
 import { ConnectionBanner } from "../kit/ConnectionBanner.tsx";
-import { KitPage } from "../kit/KitPage.tsx";
+import { PairScreen } from "../pairing/PairScreen.tsx";
+import { SettingsHub, SettingsIndex } from "../settings/Settings.tsx";
+import { useHub } from "../client/context.tsx";
+import { bridge } from "../bridge/stub.ts";import { KitPage } from "../kit/KitPage.tsx";
 import { RequestsPage } from "../requests/RequestsPage.tsx";
 import { useConnection } from "../state/connection.ts";
 import { SessionList } from "../sessions/SessionList.tsx";
@@ -102,6 +105,43 @@ function LooseDetailRoute() {
 
 export function App({ onRetry }: { onRetry: () => void }) {
   const status = useConnection();
+  const client = useHub();
+  // Emparejar (emparejar.md): sin token o con token malo no hay app, solo
+  // la pantalla de emparejar. Validar ES conectar: si sale bien, guarda y
+  // conecta; si el token es malo, el hub deja unauthorized y sale pair_error.
+  if (status.kind === "unpaired" || status.kind === "unauthorized") {
+    const pair = (token: string): void => {
+      const t = token.trim();
+      if (!t) return;
+      void bridge()
+        .set_token(t)
+        .catch(() => window.localStorage.setItem("potion_token", t))
+        .then(() => {
+          client.setToken(t);
+          client.connect();
+        });
+    };
+    return (
+      <div data-testid="app_shell">
+        <PairScreen
+          error={status.kind === "unauthorized" ? "Token rejected (unauthorized)" : null}
+          onPair={pair}
+        />
+      </div>
+    );
+  }
+  const unpair = (): void => {
+    const b = bridge();
+    const done = (): void => {
+      client.setToken(null);
+      client.connect();
+    };
+    if (b.clear_token) void b.clear_token().catch(() => window.localStorage.removeItem("potion_token")).then(done);
+    else {
+      window.localStorage.removeItem("potion_token");
+      done();
+    }
+  };
   return (
     <div data-testid="app_shell">
       <nav data-testid="sidebar">
@@ -113,10 +153,15 @@ export function App({ onRetry }: { onRetry: () => void }) {
         </Link>{" "}
         <Link data-testid="loose_sessions_nav" to="/loose">
           Sessions
+        </Link>{" "}
+        <Link data-testid="nav_settings" to="/settings">
+          Settings
         </Link>
       </nav>
       <ConnectionBanner status={status} onRetry={onRetry} />
       <Routes>
+        <Route path="/settings" element={<SettingsIndex />} />
+        <Route path="/settings/hub" element={<SettingsHub onUnpair={unpair} />} />
         <Route path="/" element={<SessionsRoute />} />
         <Route path="/tasks" element={<TasksRoute />} />
         <Route path="/loose" element={<LooseListRoute />} />
