@@ -177,22 +177,28 @@ async function restartHub(done: (p: Probe) => boolean): Promise<void> {
   throw new Error("The hub did not come back with the new version in 40 min.");
 }
 
-/** Comandos del paso «gates»: los mismos que .potion/harness.json (turn), sin repetirlos a mano. */
+/**
+ * Comandos del paso «gates»: se leen de `<repo>/.potion/harness.json` (los que el
+ * despliegue corre: todo menos app, GPUI y e2e con navegador). Si el harness cambia
+ * un comando, el deploy lo hereda; `bun test` a secas en web/ no vuelve a colarse
+ * porque la web trae `bun test src scripts` (los specs de Playwright viven en e2e/).
+ */
+const DEPLOY_GATES = ["invariants", "hub typecheck", "hub tests", "web typecheck", "web tests"];
+
 export function gateCommands(repo: string): { cmd: string[]; cwd: string }[] {
-  const gates = [
-    { cmd: ["bun", "scripts/invariants.ts"], cwd: repo },
-    { cmd: ["bun", "run", "typecheck"], cwd: join(repo, "hub") },
-    { cmd: ["bun", "test"], cwd: join(repo, "hub") },
-  ];
-  if (hasWeb(repo)) {
-    gates.push(
-      { cmd: ["bun", "run", "typecheck"], cwd: join(repo, "web") },
-      // Igual que el gate «web tests» del harness: `bun test` a secas descubriría
-      // web/e2e/*.spec.ts (Playwright) y fallaría («test.beforeAll() … called here»).
-      { cmd: ["bun", "test", "src", "scripts"], cwd: join(repo, "web") },
-    );
+  const harness = JSON.parse(readFileSync(join(repo, ".potion", "harness.json"), "utf8")) as {
+    gates: { name: string; run: string; cwd?: string }[];
+  };
+  const byName = new Map(harness.gates.map((g) => [g.name, g]));
+  const out: { cmd: string[]; cwd: string }[] = [];
+  for (const name of DEPLOY_GATES) {
+    const g = byName.get(name);
+    if (!g) throw new Error(`el harness no trae el gate "${name}": el deploy no sabe qué correr.`);
+    if (!hasWeb(repo) && (name === "web typecheck" || name === "web tests")) continue;
+    const cwd = g.cwd ? join(repo, g.cwd) : repo;
+    for (const part of g.run.split("&&").map((s) => s.trim()).filter(Boolean)) out.push({ cmd: part.split(/\s+/), cwd });
   }
-  return gates;
+  return out;
 }
 
 export async function deploy(o: DeployOptions, repo = resolve(import.meta.dir, "..")): Promise<DeployStatus> {

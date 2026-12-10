@@ -35,22 +35,47 @@ describe("deploy", () => {
     expect(readFileSync(join(`${webDistTarget(bin)}.prev`, "index.html"), "utf8")).toBe("v1");
   });
 
-  test("los gates son los del harness: la web excluye e2e/ (Playwright)", () => {
+  test("los gates se leen del harness: parte &&, respeta cwd y sin web salta sus gates", () => {
     const repo = mkdtempSync(join(tmpdir(), "potion-deploy-gates-"));
+    mkdirSync(join(repo, ".potion"), { recursive: true });
+    writeFileSync(
+      join(repo, ".potion", "harness.json"),
+      JSON.stringify({
+        gates: [
+          { name: "invariants", run: "bun scripts/invariants.ts && bun test scripts" },
+          { name: "hub typecheck", run: "bunx tsc --noEmit -p .", cwd: "hub" },
+          { name: "hub tests", run: "bun test", cwd: "hub" },
+          { name: "web typecheck", run: "bunx tsc --noEmit -p .", cwd: "web" },
+          { name: "web tests", run: "bun test src scripts", cwd: "web" },
+          { name: "web e2e", run: "bunx playwright test", cwd: "web" },
+        ],
+      }),
+    );
     expect(gateCommands(repo).map((g) => g.cmd)).toEqual([
       ["bun", "scripts/invariants.ts"],
-      ["bun", "run", "typecheck"],
+      ["bun", "test", "scripts"],
+      ["bunx", "tsc", "--noEmit", "-p", "."],
       ["bun", "test"],
     ]);
+    expect(gateCommands(repo).map((g) => g.cwd)).toEqual([repo, repo, join(repo, "hub"), join(repo, "hub")]);
     mkdirSync(join(repo, "web"), { recursive: true });
     writeFileSync(join(repo, "web", "package.json"), "{}");
     expect(gateCommands(repo).map((g) => g.cmd)).toEqual([
       ["bun", "scripts/invariants.ts"],
-      ["bun", "run", "typecheck"],
+      ["bun", "test", "scripts"],
+      ["bunx", "tsc", "--noEmit", "-p", "."],
       ["bun", "test"],
-      ["bun", "run", "typecheck"],
+      ["bunx", "tsc", "--noEmit", "-p", "."],
       ["bun", "test", "src", "scripts"],
     ]);
+  });
+
+  test("contra el harness real: la web no corre `bun test` a secas e invariants trae `bun test scripts`", () => {
+    const repo = join(import.meta.dir, "..");
+    const cmds = gateCommands(repo).map((g) => g.cmd);
+    expect(cmds).toContainEqual(["bun", "test", "src", "scripts"]);
+    expect(cmds).toContainEqual(["bun", "test", "scripts"]);
+    expect(cmds.filter((c) => c.length === 2 && c[0] === "bun" && c[1] === "test")).toEqual([["bun", "test"]]);
   });
 });
 
