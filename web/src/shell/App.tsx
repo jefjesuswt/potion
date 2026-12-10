@@ -24,8 +24,6 @@ function Placeholder({ title, testid }: { title: string; testid: string }) {
   );
 }
 
-}
-
 /** Las rutas de sesiones recargan el store al montar y cuando el WS conecta
  * (en navegación directa el primer reload puede correr sin socket: reintenta
  * al conectar si la lista sigue vacía). */
