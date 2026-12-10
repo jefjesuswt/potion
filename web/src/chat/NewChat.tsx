@@ -26,7 +26,7 @@ export function NewChat({
 
   const pick = dir ?? null;
   return (
-    <main data-testid="new_chat">
+    <main data-testid="new_chat" className="new-chat">
       <h2>What are we working on?</h2>
       {recents.map((r) => (
         <ListRow
@@ -75,7 +75,7 @@ export function NewChat({
           ))}
         </div>
       )}
-      <textarea data-testid="new_chat_text" value={text} onChange={(e) => setText(e.target.value)} aria-label="Primer mensaje" />
+      <textarea data-testid="new_chat_text" className="new-chat__text" value={text} onChange={(e) => setText(e.target.value)} aria-label="Primer mensaje" />
       <Button
         variant="primary"
         testid="new_chat_start"

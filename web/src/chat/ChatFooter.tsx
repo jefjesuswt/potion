@@ -14,7 +14,7 @@ const OPENCODE_MODES = ["default", "plan", "auto"];
 export function EnvChip({ changes, compact }: { changes: WorkspaceChanges | null; compact: boolean }): ReactElement {
   const l = environmentLabel(changes);
   return (
-    <span data-testid="env_chip" title={l.branch ? `${l.folder} · ${l.branch}` : l.folder}>
+    <span data-testid="env_chip" className="chat-env" title={l.branch ? `${l.folder} · ${l.branch}` : l.folder}>
       <span data-testid="env_folder">📁{compact ? "" : l.folder}</span>
       {l.branch && <span data-testid="env_branch">⑂{compact ? "" : l.branch}</span>}
       {l.worktree && (
@@ -73,7 +73,7 @@ export function ModelPicker({
 
   return (
     <span>
-      <button type="button" data-testid="model_menu" aria-label="Model and effort" onClick={() => { setOpen(!open); setEffortPage(false); }}>
+      <button type="button" data-testid="model_menu" className="chat-model" aria-label="Model and effort" onClick={() => { setOpen(!open); setEffortPage(false); }}>
         {modelLabel(settings.model, models)} {effortLabel(settings.effort)}
       </button>
       {open && !effortPage && (
@@ -119,7 +119,7 @@ export function ModelPicker({
 export function UsageRing({ quota, usage }: { quota: Quota | null; usage: RuntimeUsage | null }): ReactElement {
   const pct = quota?.fiveHour ? Math.round(quota.fiveHour.utilization * 100) : usage ? Math.round((usage.fiveHour.tokens / 200_000) * 100) : 0;
   return (
-    <span data-testid="usage_ring" title={`Plan usage: ${pct}% of the 5-hour limit`} role="img" aria-label={`Uso del plan: ${pct}%`}>
+    <span data-testid="usage_ring" className="chat-ring" title={`Plan usage: ${pct}% of the 5-hour limit`} role="img" aria-label={`Uso del plan: ${pct}%`}>
       ◯{pct}%
     </span>
   );
@@ -153,7 +153,7 @@ export function ComposerFooter({
         <span data-testid="mode_label" hidden>
           {modeLabel(settings.permissionMode)}
         </span>
-        <select data-testid="mode_select" value={settings.permissionMode} onChange={(e) => onChange({ permissionMode: e.target.value })}>
+        <select data-testid="mode_select" className="chat-mode" value={settings.permissionMode} onChange={(e) => onChange({ permissionMode: e.target.value })}>
           {modes.map((m) => (
             <option key={m} value={m}>
               {modeLabel(m)}

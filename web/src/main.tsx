@@ -9,6 +9,7 @@ import { useBoard } from "./state/board.ts";
 import { useConnection } from "./state/connection.ts";
 import { bridge } from "./bridge/stub.ts";
 import { setHubRequest } from "./client/hub-request.ts";
+import { setHubClient } from "./state/hub.ts";
 import { applyTheme, Dark, Light, resolveTheme } from "./theme/tokens.ts";
 
 function wsDefault(): string {
@@ -44,6 +45,7 @@ async function boot(): Promise<void> {
     onEvent: (type, payload) => useBoard.getState().applyEvent(type, payload),
   });
   client.connect();
+  setHubClient(client);
   setHubRequest(<T = unknown>(type: string, payload: unknown = {}) =>
     client.request<T>(type as never, payload),
   );

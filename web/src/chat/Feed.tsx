@@ -116,7 +116,7 @@ export function Feed({
           if (parseVerdict(it.text)) return <VerdictCard key={it.key} text={it.text} />;
           if (it.kind === "tool")
             return (
-              <details key={it.key} data-testid="tool_call">
+              <details key={it.key} data-testid="tool_call" className="chat-tool">
                 <summary>{it.text.split("\n")[0]}</summary>
                 <pre>{it.text}</pre>
               </details>
@@ -132,6 +132,7 @@ export function Feed({
         <IconButton
           label="Jump to latest"
           testid="jump_to_latest"
+          className="chat-jump"
           size={44}
           fill="primary"
           onClick={() => {

@@ -138,7 +138,7 @@ export function Composer({
         }}
       />
       {files.length > 0 && (
-        <div data-testid="composer_files">
+        <div data-testid="composer_files" className="chat-composer__files">
           {files.map((f, n) => (
             <span key={f.id} data-testid={`composer_attachment_${n}`}>
               <Chip text={`${f.name} · ${formatAttachmentSize(f.size)}`} size="small" testid={`composer_attachment_${n}_chip`} />

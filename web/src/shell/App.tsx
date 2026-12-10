@@ -1,8 +1,9 @@
 // Layout de 3 paneles + sidebar (Fase 1: sesiones 1.3; chat 1.1, tablero 1.4
 // traen sus pantallas en sus tarjetas sin tocar las rutas de sesiones).
 import { useEffect } from "react";
-import { Link, Route, Routes, useParams, useSearchParams } from "react-router-dom";
+import { Link, NavLink, Route, Routes, useParams, useSearchParams } from "react-router-dom";
 import { Board } from "../board/Board.tsx";
+import { ChatPage } from "../chat/ChatPage.tsx";
 import { CardDetail } from "../board/CardDetail.tsx";
 import { ConnectionBanner } from "../kit/ConnectionBanner.tsx";
 import { KitPage } from "../kit/KitPage.tsx";
@@ -68,8 +69,14 @@ function TasksRoute() {
 function SessionDetailRoute() {
   useLoadSessions();
   const { id } = useParams();
+  const [q] = useSearchParams();
   const { sessions, cards, nodes, personas } = useSessions();
   const session = sessions.find((s) => s.id === id) ?? null;
+  // Vista previa del chat 1.1 (?view=chat): monta el ChatPage sin tocar el
+  // detalle 1.3 ni el ThreadView; cuando 1.1 cablee su ruta de verdad, sobra el flag.
+  if (q.get("view") === "chat" && session) {
+    return <ChatPage />;
+  }
   // El hilo agente↔agente no es la sesión: las tareas con padre abren el
   // ThreadView (historial padre+hijo fusionados); el resto, el detalle.
   const parent =
@@ -116,21 +123,25 @@ function LooseDetailRoute() {
 export function App({ onRetry }: { onRetry: () => void }) {
   const status = useConnection();
   return (
-    <div data-testid="app_shell">
+    <div data-testid="app_shell" className="app-shell">
       <ForcedTheme />
-      <nav data-testid="sidebar">
-        <Link data-testid="nav_board" to="/board">
-          Board
-        </Link>{" "}
-        <Link data-testid="nav_sessions" to="/">
-          Chats
-        </Link>{" "}
-        <Link data-testid="loose_sessions_nav" to="/loose">
-          Sessions
+      <nav data-testid="sidebar" className="sidebar-nav">
+        <Link data-testid="nav_brand" to="/" className="sb-brand">
+          Potion
         </Link>
+        <NavLink data-testid="nav_sessions" to="/" end className="sb-link">
+          Chats
+        </NavLink>
+        <NavLink data-testid="nav_board" to="/board" className="sb-link">
+          Board
+        </NavLink>
+        <NavLink data-testid="loose_sessions_nav" to="/loose" className="sb-link">
+          Sessions
+        </NavLink>
       </nav>
-      <ConnectionBanner status={status} onRetry={onRetry} />
-      <Routes>
+      <div className="workspace">
+        <ConnectionBanner status={status} onRetry={onRetry} />
+        <Routes>
         <Route path="/" element={<SessionsRoute />} />
         <Route path="/tasks" element={<TasksRoute />} />
         <Route path="/loose" element={<LooseListRoute />} />
@@ -142,7 +153,8 @@ export function App({ onRetry }: { onRetry: () => void }) {
         <Route path="/board" element={<Board />} />
         <Route path="/card/:id" element={<CardDetail />} />
         <Route path="*" element={<Placeholder title="Not found" testid="not_found" />} />
-      </Routes>
+        </Routes>
+      </div>
     </div>
   );
 }

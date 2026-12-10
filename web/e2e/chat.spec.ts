@@ -144,7 +144,7 @@ test.afterAll(stopTestHub);
 
 test("chat: cabecera viva, feed, compositor y pie", async ({ page }) => {
   await ensureSeed(page);
-  await page.goto(`${httpUrl}/session/s-you-1?token=${token}`);
+  await page.goto(`${httpUrl}/session/s-you-1?view=chat&token=${token}`);
   await expect(page.getByTestId("session_detail")).toBeVisible({ timeout: 15000 });
   await expect(page.getByTestId("chat_header")).toContainText("Ada · coordinar");
   await expect(page.getByTestId("stop_session")).toBeVisible();
@@ -165,12 +165,12 @@ test("chat: cabecera viva, feed, compositor y pie", async ({ page }) => {
 
 test("chat: hilo con veredicto y móvil 390px", async ({ page }) => {
   await ensureSeed(page);
-  await page.goto(`${httpUrl}/session/s-gum-1?token=${token}`);
+  await page.goto(`${httpUrl}/session/s-gum-1?view=chat&token=${token}`);
   await expect(page.getByTestId("session_detail")).toBeVisible({ timeout: 15000 });
   await expect(page.getByTestId("verdict_card")).toBeVisible({ timeout: 15000 });
   // idle es viva: stop visible. En stopped/error no existe (chat.md estado 1).
   await expect(page.getByTestId("stop_session")).toBeVisible();
-  await page.goto(`${httpUrl}/session/s-kai-1?token=${token}`);
+  await page.goto(`${httpUrl}/session/s-kai-1?view=chat&token=${token}`);
   await expect(page.getByTestId("stop_session")).toHaveCount(0);
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.getByTestId("composer_footer")).toBeVisible();

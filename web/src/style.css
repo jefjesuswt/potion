@@ -100,26 +100,82 @@ code,
     transition: none !important;
   }
 }
-[data-testid="app_shell"] {
-  max-width: 960px;
+.app-shell {
   margin: 0 auto;
-  padding: 16px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-height: 100vh;
+  box-sizing: border-box;
 }
-[data-testid="sidebar"] {
+/* Barra superior en móvil y tableta (Compose no tiene sidebar ahí). */
+.sidebar-nav {
   display: flex;
   gap: 4px;
+  align-items: center;
   padding: 8px 0;
   border-bottom: 1px solid var(--potion-border);
 }
-[data-testid="sidebar"] a {
+.sidebar-nav a {
   padding: 7px 10px;
   border-radius: var(--potion-r-sm, 12px);
   text-decoration: none;
   font-weight: 500;
   font-size: 14px;
+  color: var(--potion-fg);
+  white-space: nowrap;
 }
-[data-testid="sidebar"] a:hover {
+.sidebar-nav a:hover {
   background: var(--potion-surface2);
+}
+.sidebar-nav a[aria-current="page"] {
+  background: var(--potion-surface3);
+}
+.sb-brand {
+  font-weight: 700 !important;
+  font-size: 15px !important;
+}
+.workspace {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.workspace > main {
+  width: 100%;
+  max-width: 720px;
+  margin-left: auto;
+  margin-right: auto;
+}
+.workspace > main.board {
+  max-width: 1100px;
+}
+/* Escritorio ancho: sidebar lateral como el prototipo (.sidebar 300px),
+ * contenido centrado (chat/sesiones 720, tablero 1100). */
+@media (min-width: 1024px) {
+  .app-shell {
+    flex-direction: row;
+    max-width: none;
+    padding: 0;
+  }
+  .sidebar-nav {
+    flex-direction: column;
+    align-items: stretch;
+    width: 280px;
+    flex: none;
+    min-height: 100vh;
+    position: sticky;
+    top: 0;
+    max-height: 100vh;
+    overflow-y: auto;
+    padding: 14px 8px;
+    border-bottom: none;
+    border-right: 1px solid var(--potion-border);
+  }
+  .workspace {
+    padding: 16px 24px 32px;
+  }
 }
 main h1 {
   font-size: 20px;
@@ -920,3 +976,341 @@ main {
 .chat-noticerow { border-top: 1px solid var(--potion-border); padding: 6px 0; }
 .chat-noticerow__time { margin-left: auto; color: var(--potion-muted); font-size: 12px; }
 @media (max-width: 560px) { .chat-feed { max-height: 55vh; } }
+
+/* Chat (Web 1.1, pasada visual c02c): mismos valores que la guía —
+ * burbuja propia oscura lg con esquina 6px, agente a todo lo ancho,
+ * herramientas plegables, aviso de Potion, filas de agentes, compositor
+ * estilo Claude Code y pie alineado a la derecha con anillo de uso. */
+/* Cabecera: persona y sesión con estado; stop a la derecha en viva. */
+.chat-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--potion-border);
+  margin-bottom: 4px;
+}
+.chat-persona {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 22px;
+}
+.chat-title {
+  font-size: 14px;
+  color: var(--potion-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.chat-stop {
+  margin-left: auto;
+}
+/* Transcripción: columna con hueco 14, como .col del prototipo. */
+.chat-feed-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+.chat-feed {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-height: 60vh;
+  overflow-y: auto;
+  padding: 12px 0;
+  max-width: none;
+}
+@media (max-width: 560px) {
+  .chat-feed {
+    max-height: 55vh;
+  }
+}
+/* Burbuja propia: oscura lg (20px con esquina 6px), 14×10, máx 78%. */
+.chat-bubble--me {
+  align-self: flex-end;
+  max-width: min(78%, 560px);
+  background: var(--potion-bubble-me);
+  color: var(--potion-on-bubble-me);
+  padding: 10px 14px;
+  border-radius: 20px 20px 6px 20px;
+  font-size: 15px;
+  line-height: 22px;
+  overflow-wrap: anywhere;
+}
+/* Burbuja del agente: surface a todo lo ancho, mismo padding. */
+.chat-bubble--agent {
+  max-width: 100%;
+  font-size: 14px;
+  line-height: 20px;
+}
+.chat-bubble--agent p {
+  margin: 0 0 8px;
+}
+.chat-bubble--agent p:last-child {
+  margin: 0;
+}
+.chat-agent {
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.chat-agent__name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+}
+/* Llamada a herramienta plegable (.tool del prototipo). */
+details.chat-tool {
+  border-radius: var(--potion-r-sm, 12px);
+}
+details.chat-tool > summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  margin: 0 -10px;
+  border-radius: var(--potion-r-sm, 12px);
+  font-size: 13px;
+  color: var(--potion-muted);
+  cursor: pointer;
+}
+details.chat-tool > summary:hover {
+  background: var(--potion-surface2);
+  color: var(--potion-fg);
+}
+details.chat-tool > summary::-webkit-details-marker {
+  display: none;
+}
+details.chat-tool pre {
+  margin: 4px 0;
+  padding: 10px 12px;
+  border-radius: var(--potion-r-sm, 12px);
+  background: var(--potion-surface2);
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 18px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--potion-fg);
+}
+/* Aviso de Potion (SystemMessages): surface2, radio md, 13px. */
+.chat-notice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: var(--potion-r-md, 16px);
+  font-size: 13px;
+  line-height: 18px;
+  background: var(--potion-surface2);
+  cursor: pointer;
+}
+.chat-notice:hover {
+  filter: brightness(0.98);
+}
+/* Fila de aviso en tu chat: botón a todo lo ancho, mascota + etiqueta en
+ * negrita + resumen apagado con elipsis + hora a la derecha. */
+.chat-noticerow {
+  border-top: none;
+  padding: 0;
+}
+.chat-noticerow__btn {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: var(--potion-r-sm, 12px);
+  background: transparent;
+  color: var(--potion-fg);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.chat-noticerow__btn:hover {
+  background: var(--potion-surface2);
+}
+.chat-noticerow__mascot {
+  font-size: 20px;
+  line-height: 1;
+  color: var(--potion-muted);
+  flex: none;
+}
+.chat-noticerow__label {
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.chat-noticerow__summary {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--potion-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.chat-noticerow__time {
+  margin-left: auto;
+  flex: none;
+}
+.chat-noticerow__detail {
+  padding: 4px 0 4px 28px;
+}
+.chat-verdict {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.chat-verdict .kit-chip {
+  align-self: flex-start;
+}
+.chat-verdict__reason {
+  margin: 0;
+  font-size: 13px;
+  color: var(--potion-muted);
+}
+.chat-showagent {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--potion-muted);
+  margin: 4px 0;
+}
+/* Compositor estilo Claude Code: caja surface con borde y radio lg,
+ * textarea sin borde, acciones abajo (+, micro, enviar). */
+.chat-composer {
+  border: 1px solid var(--potion-border);
+  border-radius: var(--potion-r-lg, 20px);
+  background: var(--potion-surface);
+  padding: 10px 10px 10px 16px;
+  margin-top: 8px;
+}
+.chat-composer__text {
+  width: 100%;
+  min-height: 48px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  resize: none;
+  font-size: 14px;
+  line-height: 22px;
+  padding: 2px 0;
+  box-sizing: border-box;
+}
+.chat-composer__text::placeholder {
+  color: var(--potion-muted);
+}
+.chat-composer__text:disabled {
+  opacity: 0.5;
+}
+.chat-composer__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+.chat-composer__actions .kit-button--primary {
+  margin-left: auto;
+  min-height: 32px;
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+.chat-composer__files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+/* Pie del compositor: alineado a la derecha, 12px apagado. */
+.chat-footer {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 0 0;
+  margin: 6px auto 0;
+  font-size: 12px;
+  color: var(--potion-muted);
+  flex-wrap: wrap;
+}
+.chat-footer .chat-env,
+.chat-footer .chat-model,
+.chat-footer .chat-mode,
+.chat-footer .chat-ring {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--potion-r-xs, 8px);
+  background: transparent;
+  font-size: 12px;
+  color: var(--potion-muted);
+  white-space: nowrap;
+}
+.chat-footer .chat-model {
+  cursor: pointer;
+  font-weight: 500;
+}
+.chat-footer .chat-env:hover,
+.chat-footer .chat-model:hover {
+  background: var(--potion-surface2);
+  color: var(--potion-fg);
+}
+.chat-footer .chat-mode {
+  max-width: 130px;
+}
+.chat-footer .chat-ring {
+  font-family: var(--mono);
+}
+/* Enlace card: en píldora, sin subrayado; archivada apagada. */
+.chat-cardlink {
+  text-decoration: none;
+}
+.chat-cardlink:hover {
+  filter: brightness(0.97);
+}
+.chat-cardlink--archived {
+  opacity: 0.65;
+}
+/* Sesión nueva: título grande, filas y área de texto. */
+.new-chat h2 {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 26px;
+  margin: 0 0 12px;
+}
+.new-chat__text {
+  width: 100%;
+  min-height: 64px;
+  box-sizing: border-box;
+  border: 1px solid var(--potion-border);
+  border-radius: var(--potion-r-sm, 12px);
+  background: var(--potion-surface);
+  padding: 10px 12px;
+  font: inherit;
+  margin-top: 12px;
+}
+.chat-empty,
+.chat-error {
+  text-align: center;
+  padding: 32px;
+  color: var(--potion-muted);
+}
+/* jump_to_latest: redondo primario flotante abajo a la derecha. */
+.chat-jump {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  box-shadow: 0 6px 20px -6px rgb(0 0 0 / 0.4);
+}

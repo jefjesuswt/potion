@@ -154,7 +154,7 @@ export function ChatPage(): ReactElement {
     <main data-testid="session_detail">
       {session && persona && <ChatHeader persona={persona.name} title={session.title} state={st} onStop={() => void client?.request("session.stop", { sessionId: session.id })} />}
       {loadError && (
-        <div data-testid="chat_error">
+        <div data-testid="chat_error" className="chat-error">
           No se pudo cargar el chat. <Button variant="secondary" testid="chat_retry" onClick={() => void reload()}>Reintentar</Button>
         </div>
       )}
