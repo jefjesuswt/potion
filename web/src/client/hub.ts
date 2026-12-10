@@ -1,7 +1,5 @@
-// HubClient web: hello/lastSeq, correlación id/replyTo con timeout de 30 s,
-// backoff exponencial con retryNow y presencia. Sin DOM: el socket se inyecta
-// para poder probarlo con `bun test`. Habla el mismo WS que los clientes
-// nativos (sobre { type, id, payload } → ack/error, eventos hub → app).
+// HubClient web: hello/lastSeq, id/replyTo con timeout de 30 s, backoff con
+// retryNow y presencia. Sin DOM: el socket se inyecta para `bun test`.
 import type { ClientMessageType } from "../protocol/gen.ts";
 
 export type OriginClient = "android" | "desktop";
@@ -30,6 +28,17 @@ export interface SocketLike {
   onerror: ((e?: unknown) => void) | null;
 }
 
+/** Evento hub → app tal cual llega por el WS (sobre `{ type, payload }`). */
+export interface HubEvent {
+  type: string;
+  payload?: unknown;
+}
+
+/** Lo último que trajo `welcome` (cuota del plan). */
+export interface WelcomeInfo {
+  quota?: { fiveHour?: { utilization: number }; sevenDay?: { utilization: number } } | null;
+}
+
 export interface HubClientOptions {
   url: string;
   token: string | null;
@@ -43,6 +52,8 @@ export interface HubClientOptions {
   onStatus?: (s: ConnectionStatus) => void;
   /** Eventos hub → app (board.changed, session.status…): el tablero 1.4 se suscribe para la vista viva. */
   onEvent?: (type: string, payload: unknown) => void;
+  /** `welcome.capabilities` (`voice`, `attachments`); ausente en hubs viejos. */
+  onCapabilities?: (caps: string[]) => void;
 }
 
 const REQUEST_TIMEOUT_MS = 30_000;
@@ -66,6 +77,10 @@ export class HubClient {
   private waiters = new Set<Waiter>();
   private status: ConnectionStatus = { kind: "connecting", attempt: 1 };
   private closed = false;
+  private subs = new Set<(e: HubEvent) => void>();
+  private caps: string[] = [];
+  private capsLocked = false;
+  private welcome: WelcomeInfo | null = null;
 
   constructor(opts: HubClientOptions) {
     this.opts = { lastSeq: 0, client: "desktop", ...opts };
@@ -73,6 +88,25 @@ export class HubClient {
 
   get current(): ConnectionStatus {
     return this.status;
+  }
+
+  /** `welcome.capabilities` (vacío en hubs viejos). */
+  get capabilities(): string[] {
+    return this.caps;
+  }
+  get lastWelcome(): WelcomeInfo | null {
+    return this.welcome;
+  }
+  /** Fija las capabilities a mano (`?caps=` en tests): el welcome ya no las pisa. */
+  setCapabilities(caps: string[]): void {
+    this.caps = caps;
+    this.capsLocked = true;
+  }
+
+  /** Escuchan varias pantallas; devuelve el desuscribir. */
+  subscribe(fn: (e: HubEvent) => void): () => void {
+    this.subs.add(fn);
+    return () => void this.subs.delete(fn);
   }
 
   connect(): void {
@@ -84,7 +118,7 @@ export class HubClient {
     this.dial();
   }
 
-  /** Reintento manual (botón retry_now): resetea el backoff y marca. */
+  /** Reintento manual (retry_now): resetea el backoff y marca. */
   retryNow(): void {
     if (!this.opts.token) {
       this.set({ kind: "unpaired", attempt: 0 });
@@ -92,9 +126,7 @@ export class HubClient {
     }
     this.clearTimer();
     this.attempt = 0;
-    // Cierra el socket en curso antes de marcar: sin esto su onclose huérfano
-    // tumba la conexión nueva o quedan dos hellos en vuelo.
-    this.dropSocket(1000, "retry");
+    this.dropSocket(1000, "retry"); // sin esto su onclose huérfano tumba la conexión nueva
     this.dial();
   }
 
@@ -214,6 +246,12 @@ export class HubClient {
       this.opts.lastSeq = lastSeq;
       this.attempt = 0;
       this.set({ kind: "connected", attempt: 0, lastSeq });
+      const caps = Array.isArray(msg.payload?.capabilities) ? (msg.payload.capabilities as string[]) : [];
+      if (!this.capsLocked) {
+        this.caps = caps;
+        this.opts.onCapabilities?.(caps);
+      }
+      this.welcome = { quota: (msg.payload?.quota as WelcomeInfo["quota"]) ?? null };
       return;
     }
     if (msg.type === "error" && msg.payload?.code === "unauthorized") {
@@ -237,8 +275,12 @@ export class HubClient {
       else p.fail(new Error(`${msg.payload.code}: ${msg.payload.message}`));
       return;
     }
-    // Eventos hub → app (session.event, board.changed…): al suscriptor.
+    // Eventos hub → app (session.event, session.status, board.changed…): al suscriptor único y a los varios del chat.
     this.opts.onEvent?.(msg.type, msg.payload);
+    if (this.subs.size > 0) {
+      const ev = { type: msg.type, payload: msg.payload };
+      for (const fn of this.subs) fn(ev);
+    }
   }
 
   private onDrop(reason: string): void {

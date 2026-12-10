@@ -47,6 +47,8 @@ async function boot(): Promise<void> {
   setHubRequest(<T = unknown>(type: string, payload: unknown = {}) =>
     client.request<T>(type as never, payload),
   );
+  // `?caps=` fija las capabilities a mano (tests del stub de voz/adjuntos).
+  if (q.get("caps") !== null) client.setCapabilities(q.get("caps") ? q.get("caps")!.split(",") : []);
   // Foco de la ventana → presence (plan §1.3; en dev el stub lo ignora).
   window.addEventListener("focus", () => client.presence(true));
   window.addEventListener("blur", () => client.presence(false));
