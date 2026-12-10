@@ -6,6 +6,7 @@ export { Badge, Chip } from "./Chip.tsx";
 export type { ChipSize, Tone } from "./Chip.tsx";
 export { Card } from "./Card.tsx";
 export type { CardTone } from "./Card.tsx";
+export { RequestCard } from "./RequestCard.tsx";
 export { ListRow } from "./ListRow.tsx";
 export type { Density } from "./ListRow.tsx";
 export { Sheet } from "./Sheet.tsx";

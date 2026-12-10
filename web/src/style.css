@@ -307,3 +307,270 @@ main {
 .kit-banner__retry {
   margin-left: 8px;
 }
+
+/* RequestCard (tarjeta-de-peticion.md): mismo esqueleto que el nativo. */
+.kit-requestcard {
+  background: var(--potion-surface2);
+  border: 1px solid var(--potion-border);
+  border-radius: 20px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 8px 0;
+}
+.kit-requestcard--waiting {
+  border-color: var(--potion-warn);
+}
+.kit-requestcard--header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.kit-requestcard--titles {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.kit-requestcard--title {
+  font-weight: 600;
+}
+.kit-requestcard--title-warn { color: var(--potion-warn); }
+.kit-requestcard--title-info { color: var(--potion-info); }
+.kit-requestcard--title-ok { color: var(--potion-ok); }
+.kit-requestcard--title-muted { color: var(--potion-muted); }
+.kit-requestcard--subtitle {
+  font-size: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kit-requestcard--body {
+  margin: 0;
+  font-size: 14px;
+}
+.kit-requestcard--muted { color: var(--potion-muted); }
+.kit-requestcard--warn {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--potion-warn);
+}
+.kit-requestcard--error {
+  margin: 0;
+  font-size: 13px;
+  color: var(--potion-err);
+}
+.kit-requestcard--mono {
+  margin: 0;
+  font-family: ui-monospace, monospace;
+  font-size: 13px;
+  background: var(--potion-bg);
+  border-radius: 8px;
+  padding: 10px 12px;
+  overflow-x: auto;
+}
+.kit-requestcard--pre {
+  margin: 0;
+  font-family: inherit;
+  font-size: 14px;
+  white-space: pre-wrap;
+}
+.kit-requestcard--actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  padding-top: 4px;
+  flex-wrap: wrap;
+}
+.kit-requestcard--icon { font-size: 24px; }
+.kit-requestcard--group {
+  margin: 8px 0 0;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--potion-muted);
+}
+.kit-requestcard--question {
+  background: var(--potion-surface);
+  border: 1px solid var(--potion-border);
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+}
+.kit-requestcard--question-head {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+.kit-requestcard--qid {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--potion-muted);
+}
+.kit-requestcard--qtitle {
+  flex: 1;
+  font-size: 14px;
+  font-weight: 600;
+}
+.kit-requestcard--qcontext {
+  margin: 0;
+  font-size: 12px;
+  color: var(--potion-muted);
+  display: block;
+}
+.kit-requestcard--option {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-size: 14px;
+  padding: 4px 0;
+}
+.kit-requestcard--option-text { font-size: 14px; }
+.kit-requestcard--note {
+  font: inherit;
+  font-size: 14px;
+  color: var(--potion-fg);
+  background: var(--potion-bg);
+  border: 1px solid var(--potion-border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  width: 100%;
+  box-sizing: border-box;
+}
+/* Documento del plan (plan-review.md). */
+.kit-requestcard--doc {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.kit-requestcard--doc-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.kit-requestcard--versions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 12px;
+}
+.kit-seg {
+  font: inherit;
+  font-size: 12px;
+  border: 1px solid var(--potion-border);
+  background: var(--potion-surface);
+  color: var(--potion-fg);
+  border-radius: 999px;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+.kit-seg--on {
+  background: var(--potion-primary);
+  color: var(--potion-on-primary);
+  border-color: transparent;
+}
+.kit-requestcard--block {
+  border-radius: 8px;
+  padding: 4px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.kit-requestcard--block-active { background: var(--potion-surface2); }
+.kit-requestcard--block [role="button"] { cursor: pointer; }
+/* En escritorio el «Comment» sale al pasar el ratón; en táctil el bloque se toca (M3). */
+@media (hover: hover) {
+  .kit-requestcard--hover-only { opacity: 0; }
+  .kit-requestcard--block:hover .kit-requestcard--hover-only,
+  .kit-requestcard--hover-only:focus-visible { opacity: 1; }
+}
+.kit-link {
+  font: inherit;
+  font-size: 13px;
+  color: var(--potion-muted);
+  background: none;
+  border: none;
+  padding: 4px 0;
+  cursor: pointer;
+  align-self: flex-start;
+}
+.kit-link:hover { text-decoration: underline; }
+.kit-requestcard--comment {
+  display: flex;
+  margin-left: 12px;
+  padding-left: 12px;
+  border-left: 2px solid var(--potion-warn);
+}
+.kit-requestcard--comment-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.kit-requestcard--comment-body p { margin: 0; font-size: 13px; }
+.kit-requestcard--comment-text { font-style: italic; }
+.kit-requestcard--from {
+  margin: 10px 0 0;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--potion-muted);
+}
+.kit-requestcard--commentbox {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-top: 1px solid var(--potion-border);
+  padding-top: 10px;
+}
+.kit-requestcard--commentbox p { margin: 0; font-size: 12px; }
+.kit-requestcard--diff {
+  border: 1px solid var(--potion-border);
+  border-radius: 8px;
+  padding: 6px 0;
+  font-family: ui-monospace, monospace;
+  font-size: 12px;
+}
+.kit-requestcard--diff-added { background: var(--potion-ok-bg); color: var(--potion-ok); padding: 1px 8px; }
+.kit-requestcard--diff-removed { background: var(--potion-err-bg); color: var(--potion-err); padding: 1px 8px; }
+.kit-requestcard--diff-same { padding: 1px 8px; }
+.kit-requestcard--editor {
+  font-family: ui-monospace, monospace;
+  font-size: 12px;
+  color: var(--potion-fg);
+  background: var(--potion-surface);
+  border: 1px solid var(--potion-border);
+  border-radius: 8px;
+  padding: 10px;
+  width: 100%;
+  box-sizing: border-box;
+}
+.kit-requestcard--decision {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-top: 1px solid var(--potion-border);
+  padding-top: 10px;
+}
+.kit-requestcard--decision p { margin: 0; font-size: 13px; }
+.kit-requestcard--summary {
+  font: inherit;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-start;
+  text-align: left;
+  width: 100%;
+  background: var(--potion-surface2);
+  border: 1px solid var(--potion-border);
+  border-radius: 12px;
+  padding: 10px 12px;
+  cursor: pointer;
+  color: var(--potion-fg);
+}
+.kit-requestcard--summary-title { font-size: 14px; font-weight: 600; }
