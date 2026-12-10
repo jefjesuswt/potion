@@ -24,10 +24,10 @@ Que abrir la web sin token emparejado no sea un callejón («No hub paired»): s
 | # | Estado | Cómo llegar | Qué debe verse (test tag / texto) |
 |---|---|---|---|
 | 1 | Sin token | Abrir la web sin token guardado ni `?token=` | `pair_screen` con `pair_input` (campo del token) y `pair_button` («Pair»); no se ve la app (`session_list` oculta) |
-| 2 | Token malo | Pegar `token-malo-e2e` y pulsar «Pair» | `pair_error` con «Token rejected» (o «Invalid token»); sigue `pair_screen` |
-| 3 | Emparejar | Pegar el token bueno y pulsar «Pair» | Sale `app_shell` + `session_list`; `connection_status` oculto; `pair_screen` oculto |
+| 2 | Token malo | Pegar `token-malo-e2e` y pulsar «Pair» | `pair_error` con «Token rejected» (o «Invalid token»); sigue `pair_screen`; el malo NO se guarda: al recargar sale `pair_screen` sin error (no pisa el bueno) |
+| 3 | Emparejar | Pegar el token bueno y pulsar «Pair» | Botón desactivado + «Connecting…» (`busy`) hasta conectar; luego `app_shell` + `session_list`; `connection_status` oculto; `pair_screen` oculto (sin flash de app vacía) |
 | 4 | Recarga | Recargar tras el estado 3 | Sigue conectado: `session_list` visible, sin `pair_screen` (token guardado en el cliente) |
-| 5 | `?token=` | Abrir `/​?token=<bueno>` | Conecta (estado 3) y la URL ya no contiene `token=` (ni el valor) |
+| 5 | `?token=` | Abrir `/​?token=<bueno>` | Conecta (estado 3) y la URL ya no contiene `token=` (ni el valor); con `?token=<malo>` no se guarda y sale `pair_screen` con error, URL limpia igual |
 | 6 | Unpair | Ajustes → Hub → «Unpair» | `settings_index` con `settings_nav_hub`; `settings_section_hub` con `unpair_button` («Unpair»); al pulsar vuelve `pair_screen` y el token desaparece del cliente |
 
 ## Textos
@@ -40,6 +40,7 @@ Que abrir la web sin token emparejado no sea un callejón («No hub paired»): s
 | Token rejected (unauthorized) | Token rechazado (no autorizado) |
 | Invalid token, try again | Token inválido, inténtalo de nuevo |
 | Paste a token first | Pega primero un token |
+| Connecting… | Conectando… |
 | Unpair | Desemparejar |
 | Settings | Ajustes |
 

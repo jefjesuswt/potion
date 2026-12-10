@@ -17,6 +17,12 @@ describe("pairing", () => {
     expect(err).toContain("Token rejected");
   });
 
+  test("pair screen: busy desactiva el botón y avisa", () => {
+    const html = renderToStaticMarkup(<PairScreen busy onPair={() => {}} />);
+    expect(html).toContain("disabled");
+    expect(html).toContain("Connecting…");
+  });
+
   test("ajustes hub: índice con fila hub y sección con unpair (estado 6)", () => {
     const index = renderToStaticMarkup(
       <MemoryRouter>

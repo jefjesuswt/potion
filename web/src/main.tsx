@@ -7,9 +7,9 @@ import { HubContext } from "./client/context.tsx";
 import "./style.css";
 import { useBoard } from "./state/board.ts";
 import { useConnection } from "./state/connection.ts";
-import { bridge } from "./bridge/stub.ts";
 import { setHubRequest } from "./client/hub-request.ts";
 import { extractQueryToken, withoutTokenParam } from "./pairing/query-token.ts";
+import { loadToken, saveToken, setBootPairError, validateToken } from "./pairing/token-store.ts";
 import { applyTheme, resolveTheme } from "./theme/tokens.ts";
 
 function wsDefault(): string {
@@ -21,18 +21,23 @@ function wsDefault(): string {
 
 async function boot(): Promise<void> {
   const q = new URLSearchParams(window.location.search);
-  const b = bridge();
-  // ?token=: se guarda y se limpia de la URL (emparejar.md estado 5) para
-  // que no quede en el historial ni en las capturas.
+  const url = q.get("ws") ?? window.localStorage.getItem("potion_ws") ?? wsDefault();
+  // ?token=: solo se guarda si el hub lo acepta; siempre se limpia de la URL
+  // para que no quede en el historial ni en las capturas.
   const queryToken = extractQueryToken(window.location.search);
+  let queryOk = false;
   if (queryToken) {
-    await b.set_token(queryToken).catch(() => window.localStorage.setItem("potion_token", queryToken));
+    try {
+      await validateToken(url, queryToken);
+      await saveToken(queryToken);
+      queryOk = true;
+    } catch (e) {
+      setBootPairError(e instanceof Error ? e.message : "Token rejected (unauthorized)");
+    }
     const clean = `${window.location.pathname}${withoutTokenParam(window.location.search)}${window.location.hash}`;
     window.history.replaceState(null, "", clean);
   }
-  const token =
-    queryToken ?? (await b.get_token().catch(() => null)) ?? window.localStorage.getItem("potion_token");
-  const url = q.get("ws") ?? window.localStorage.getItem("potion_ws") ?? wsDefault();
+  const token = queryOk && queryToken ? queryToken : await loadToken();
   const { tokens } = resolveTheme(
     window.localStorage.getItem("potion_theme"),
     window.matchMedia("(prefers-color-scheme: dark)").matches,

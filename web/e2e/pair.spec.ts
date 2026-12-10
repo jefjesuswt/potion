@@ -68,12 +68,16 @@ test("emparejar: pantalla, error, conexión, recarga y ?token= limpio", async ({
   await expect(page.getByTestId("session_list")).toBeHidden();
   await page.screenshot({ path: join(RUNS, "pair-screen.png") });
 
-  // 2. Token malo: error claro, sigue la pantalla.
+  // 2. Token malo: error claro, sigue la pantalla… y no se guarda: al
+  // recargar sigue pair_screen pero sin error (no pisa ningún bueno).
   await page.getByTestId("pair_input").fill("token-malo-e2e");
   await page.getByTestId("pair_button").click();
   await expect(page.getByTestId("pair_error")).toContainText("Token rejected");
   await expect(page.getByTestId("pair_screen")).toBeVisible();
   await page.screenshot({ path: join(RUNS, "pair-error.png") });
+  await page.reload();
+  await expect(page.getByTestId("pair_screen")).toBeVisible();
+  await expect(page.getByTestId("pair_error")).toBeHidden();
 
   // 3. Token bueno: conecta, sale la app y se esconde la pantalla.
   await page.getByTestId("pair_input").fill(token);
@@ -108,4 +112,12 @@ test("emparejar: pantalla, error, conexión, recarga y ?token= limpio", async ({
   await expect(page.getByTestId("session_list")).toBeVisible();
   expect(page.url()).not.toContain("token=");
   expect(page.url()).not.toContain(token.slice(0, 8));
+
+  // 5b. ?token= malo: no se guarda y la URL queda limpia igual (sin nada
+  // bueno guardado de antes: se limpia el almacenamiento primero).
+  await page.evaluate(() => window.localStorage.clear());
+  await page.goto(`${httpUrl}/?token=token-malo-e2e`);
+  await expect(page.getByTestId("pair_screen")).toBeVisible();
+  await expect(page.getByTestId("pair_error")).toContainText("Token rejected");
+  expect(page.url()).not.toContain("token=");
 });
