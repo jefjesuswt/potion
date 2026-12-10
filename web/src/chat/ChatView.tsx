@@ -14,15 +14,19 @@ import { eventsToItems, Feed } from "./Feed.tsx";
 import { Composer, type PendingFile } from "./Composer.tsx";
 import { ComposerFooter } from "./ChatFooter.tsx";
 import { ShowAgentToggle } from "./SystemMessages.tsx";
-import { LIVE_STATES, type CardRef } from "./chatModel.ts";
+import { LIVE_STATES } from "./chatModel.ts";
+import type { CardRef } from "../sessions/types.ts";
+import { envOfSession } from "../sessions/types.ts";
+import { ENV_ALL, ENV_NONE, useEnvironment } from "../sessions/environment.ts";
+import { sendErrorCode } from "./send-error.ts";
 import type {
-  BoardCard,
   ModelOption,
   Quota,
   RuntimeUsage,
   SessionEventPayload,
   WorkspaceChanges,
 } from "./chatTypes.ts";
+import type { CardRef as BoardCard } from "../sessions/types.ts";
 
 export interface ChatViewSession {
   id: string;
@@ -57,11 +61,15 @@ export function ChatView({
   personas,
   sendErrorText,
   onSendError,
+  offline = false,
+  offlineName = "",
 }: {
   session: ChatViewSession;
   personas: Array<{ id: string; name: string }>;
   sendErrorText?: { code: string; text: string } | null;
   onSendError?: (e: { code: string; text: string } | null) => void;
+  offline?: boolean;
+  offlineName?: string;
 }): ReactElement {
   const client = useHub();
   const [events, setEvents] = useState<SessionEventPayload[]>([]);
@@ -74,6 +82,7 @@ export function ChatView({
   const [showAgent, setShowAgent] = useState(false);
   const [compact, setCompact] = useState(() => typeof window !== "undefined" && window.innerWidth < 520);
   const [loadError, setLoadError] = useState(false);
+  const envChoice = useEnvironment((s) => s.choice);
   const id = session.id;
 
   const reload = useCallback(async () => {
@@ -86,9 +95,16 @@ export function ChatView({
       setEvents(ev);
       setChanges(ch);
       setModels(ms);
-      const projectDir = session.environment ?? session.projectDir;
-      const board = await hubRequest<BoardCard[]>("board.get", { projectDir }).catch(() => null);
-      setCards((Array.isArray(board) ? board : []).map((b) => ({ id: b.id, title: b.title, status: b.status, archived: !!b.archived })));
+      // Estado 9: sin proyecto se resuelve contra el filtro elegido; sin
+      // proyecto seleccionado no hay tarjetas y el `card:` queda en texto.
+      const own = envOfSession({ environment: session.environment, projectDir: session.projectDir });
+      const dir = own ?? (envChoice !== ENV_ALL && envChoice !== ENV_NONE ? envChoice : null);
+      if (dir) {
+        const board = await hubRequest<BoardCard[]>("board.get", { projectDir: dir }).catch(() => null);
+        setCards((Array.isArray(board) ? board : []).map((b) => ({ id: b.id, title: b.title, status: b.status, archived: !!b.archived })));
+      } else {
+        setCards([]);
+      }
       setCaps(client.capabilities);
       if ((session.runtime ?? "claude") !== "claude") {
         const u = await hubRequest<RuntimeUsage | null>("runtime.usage", { runtime: session.runtime ?? "" }).catch(() => null);
@@ -98,7 +114,7 @@ export function ChatView({
     } catch {
       setLoadError(true);
     }
-  }, [id, session.environment, session.projectDir, session.runtime, client]);
+  }, [id, session.environment, session.projectDir, session.runtime, client, envChoice]);
 
   useEffect(() => {
     setEvents([]);
@@ -131,13 +147,13 @@ export function ChatView({
     return () => window.removeEventListener("resize", onResize);
   }, []);
 
-  const send = (text: string, source: "typed" | "voice", attachments: string[]) => {
+  const send = (text: string, _source: "typed" | "voice", attachments: string[]) => {
     const mode = session.state === "queued" ? "queue" : "steer";
     onSendError?.(null);
-    void hubRequest("session.send", { sessionId: session.id, text: text || " ", mode, source, attachments }).catch((e: unknown) => {
+    // La web no dicta: el envío siempre sale como `typed` (el micro es stub).
+    void hubRequest("session.send", { sessionId: session.id, text: text || " ", mode, source: "typed", attachments }).catch((e: unknown) => {
       const msg = e instanceof Error ? e.message : String(e);
-      const code = /capacity/i.test(msg) ? "send_capacity_error" : /runtime/i.test(msg) ? "session_runtime_error" : /pending|queue/i.test(msg) ? "send_pending_error" : "send_error";
-      onSendError?.({ code, text: msg });
+      onSendError?.({ code: sendErrorCode(msg), text: msg });
     });
   };
 
@@ -161,7 +177,10 @@ export function ChatView({
       )}
       <ShowAgentToggle checked={showAgent} onChange={setShowAgent} />
       <Feed items={items} personas={personas} cards={cards} isLive={LIVE_STATES.has(st)} showAgent={showAgent} ownChat={(session.startedBy ?? "you") === "you"} />
-      <Composer
+      {offline ? (
+        <p data-testid="composer_offline_notice">{offlineName || "El nodo"} is offline. The conversation continues when it reconnects.</p>
+      ) : (
+        <Composer
         capabilities={caps}
         disabled={!LIVE_STATES.has(st)}
         nodeSession={!!session.nodeId}
@@ -176,6 +195,7 @@ export function ChatView({
           return { id: meta.id, name: meta.name, size: meta.size, kind: meta.kind as PendingFile["kind"] };
         }}
       />
+      )}
       <ComposerFooter
         changes={changes}
         compact={compact}

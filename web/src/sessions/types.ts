@@ -62,6 +62,7 @@ export interface CardRef {
   id: string;
   title: string;
   status: string;
+  archived?: boolean;
   environment?: string;
   projectDir?: string;
   ownerSessionId?: string;

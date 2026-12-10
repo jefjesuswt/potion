@@ -28,11 +28,6 @@ export interface HubEvent { type: string; payload?: unknown }
 /** Lo último que trajo `welcome` (cuota del plan). */
 export interface WelcomeInfo { quota?: { fiveHour?: { utilization: number }; sevenDay?: { utilization: number } } | null }
 
-/** Lo último que trajo `welcome` (cuota del plan). */
-export interface WelcomeInfo {
-  quota?: { fiveHour?: { utilization: number }; sevenDay?: { utilization: number } } | null;
-}
-
 export interface HubClientOptions {
   url: string;
   token: string | null;

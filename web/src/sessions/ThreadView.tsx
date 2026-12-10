@@ -12,6 +12,7 @@ import { BlockedBy, ownerCard, pendingDeps } from "./BlockedBy.tsx";
 import { RichText } from "../chat/CardChips.tsx";
 import { VerdictCard } from "../chat/SystemMessages.tsx";
 import { parseVerdict } from "../chat/chatModel.ts";
+import { sendErrorCode } from "../chat/send-error.ts";
 
 export interface ThreadMessage {
   seq: number;
@@ -110,8 +111,7 @@ export function ThreadView({
       setDraft("");
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
-      const code = /capacity/i.test(msg) ? "send_capacity_error" : /runtime/i.test(msg) ? "session_runtime_error" : /pending|queue/i.test(msg) ? "send_pending_error" : "send_error";
-      setSendError({ code, text: msg });
+      setSendError({ code: sendErrorCode(msg), text: msg });
     }
   }
 

@@ -1,11 +1,11 @@
-// Micrófono del compositor: en vivo con capacidad, stub con aviso sin ella
-// (contexto-del-agente.md estado 15; el dictado real es Fase 4).
+// Micrófono del compositor: la web no dicta (el dictado real es Fase 4), así
+// que siempre es stub con aviso, haya o no capacidad `voice` en el hub.
 import { describe, expect, test } from "bun:test";
 import { voiceMicMode, VOICE_UNAVAILABLE_ES } from "./Composer.tsx";
 
 describe("stub de voz", () => {
-  test("en vivo con capacidad voice, stub sin ella", () => {
-    expect(voiceMicMode(["voice", "attachments"])).toBe("live");
+  test("siempre stub, incluso con capacidad voice", () => {
+    expect(voiceMicMode(["voice", "attachments"])).toBe("stub");
     expect(voiceMicMode(["attachments"])).toBe("stub");
     expect(voiceMicMode([])).toBe("stub");
   });

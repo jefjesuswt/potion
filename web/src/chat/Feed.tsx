@@ -54,6 +54,16 @@ function toolSummary(t: { name: string; summary: string }): string {
   return s ? `${t.name} — ${s}` : t.name;
 }
 
+/** `input` como líneas `clave: valor` (nada de JSON crudo). */
+export function toolInputLines(input: unknown): string[] {
+  if (input === undefined || input === null) return [];
+  if (typeof input === "string") return [input];
+  if (typeof input !== "object" || Array.isArray(input)) return [String(input)];
+  return Object.entries(input as Record<string, unknown>).map(([k, v]) =>
+    typeof v === "string" ? `${k}: ${v}` : `${k}: ${JSON.stringify(v)}`,
+  );
+}
+
 /** Agrupa avisos seguidos del mismo hilo (mismo `sessionId`), como en nativos. */
 export function groupNotices(items: FeedItem[]): Array<FeedItem | { key: string; group: FeedItem[] }> {
   const out: Array<FeedItem | { key: string; group: FeedItem[] }> = [];
@@ -135,15 +145,26 @@ export function Feed({
           if (parseVerdict(it.text)) return <VerdictCard key={it.key} text={it.text} />;
           if (it.kind === "tool" && it.tool)
             return (
-              <details key={it.key} data-testid="tool_call" className="chat-tool">
+              <details
+                key={it.key}
+                data-testid="tool_call"
+                className={`chat-tool${it.tool.isError ? " chat-tool--error" : ""}`}
+                data-tone={it.tool.isError ? "err" : "neutral"}
+              >
                 <summary>
+                  <span data-testid="tool_call_icon" aria-hidden="true">
+                    ⚙
+                  </span>{" "}
                   <span data-testid="tool_call_name">{it.tool.name}</span>
                   {it.tool.summary && <span data-testid="tool_call_summary"> — {it.tool.summary.split("\n")[0]}</span>}
                   {it.tool.isError && <span data-testid="tool_call_error"> (error)</span>}
                 </summary>
-                {it.tool.input !== undefined && (
-                  <pre data-testid="tool_call_input">{typeof it.tool.input === "string" ? it.tool.input : JSON.stringify(it.tool.input, null, 2)}</pre>
-                )}
+                {it.tool.input !== undefined &&
+                  toolInputLines(it.tool.input).map((line, n) => (
+                    <div key={n} data-testid="tool_call_input">
+                      {line}
+                    </div>
+                  ))}
                 {it.tool.output && <pre data-testid="tool_call_output">{it.tool.output}</pre>}
               </details>
             );

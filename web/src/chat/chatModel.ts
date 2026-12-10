@@ -4,6 +4,10 @@
 /** Sesión viva: la cabecera enseña `stop_session` (chat.md estado 1). */
 export const LIVE_STATES = new Set(["queued", "starting", "idle", "running", "waiting_permission"]);
 
+/** La tarjeta que pinta el chat es la misma que la de sesiones (un solo tipo). */
+import type { CardRef } from "../sessions/types.ts";
+export type { CardRef };
+
 /** Chip de un aviso de Potion según su `topic`; desconocido (hub nuevo) → «Potion». */
 export function potionTopicLabel(topic: string | null | undefined): string {
   switch (topic) {
@@ -71,14 +75,6 @@ function toVerdict(before: string, obj: { verdict?: unknown; reason?: unknown })
   const verdict: VerdictValue | null = value === "PASS" || value === "FAIL" || value === "BLOCKED" ? value : null;
   if (!verdict) return null;
   return { text: before.trim(), verdict, reason: typeof obj.reason === "string" ? obj.reason : "" };
-}
-
-export interface CardRef {
-  id: string;
-  title: string;
-  /** Estado del tablero (verified, done, …); archived marca la insignia. */
-  status: string;
-  archived?: boolean;
 }
 
 export type CardLink =

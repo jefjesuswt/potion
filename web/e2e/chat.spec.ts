@@ -118,7 +118,8 @@ async function ensureSeed(page: Page): Promise<void> {
     `INSERT INTO sessions (id, persona_id, kind, runtime, node_id, project_dir, environment, started_by, title, state, runtime_session_id, parent_session_id, model, effort, permission_mode, created_at, updated_at, title_auto) VALUES ` +
       `('11111111-1111-4111-8111-111111111111','ada','persona','claude',NULL,${q(proj)},${q(proj)},'you','Ada · coordinar','running',NULL,NULL,'opus','medium','auto',${now - 9000},${now},0),` +
       `('22222222-2222-4222-8222-222222222222','gum','persona','claude',NULL,${q(proj)},${q(proj)},'agent','Gum · encargo','idle',NULL,'11111111-1111-4111-8111-111111111111','haiku',NULL,'default',${now - 8000},${now - 8000},0),` +
-      `('33333333-3333-4333-8333-333333333333','gum','persona','claude',NULL,${q(proj)},${q(proj)},'you','Gum · parada','stopped',NULL,NULL,'haiku',NULL,'default',${now - 8000},${now - 8000},0);`,
+      `('33333333-3333-4333-8333-333333333333','gum','persona','claude',NULL,${q(proj)},${q(proj)},'you','Gum · parada','stopped',NULL,NULL,'haiku',NULL,'default',${now - 8000},${now - 8000},0),` +
+      `('44444444-4444-4444-8444-444444444444','ada','persona','claude',NULL,'',NULL,'you','Ada sin carpeta','running',NULL,NULL,'opus','medium','auto',${now - 7000},${now - 7000},0);`,
   );
   const ev = (sid: string, ts: number, e: object) => `('${sid}',${ts},${q(JSON.stringify(e))})`;
   ins(
@@ -138,6 +139,7 @@ async function ensureSeed(page: Page): Promise<void> {
         ev("11111111-1111-4111-8111-111111111111", now - 2900, { kind: "tool_use", toolUseId: "t1", name: "bash", summary: "lista la carpeta", input: { cmd: "ls" } }),
         ev("11111111-1111-4111-8111-111111111111", now - 2800, { kind: "tool_result", toolUseId: "t1", isError: false, summary: "2 líneas", output: "a.txt\nb.txt\n" }),
         ev("22222222-2222-4222-8222-222222222222", now - 7500, { kind: "text", messageId: "m1", text: "Ya miré el plan: faltan los criterios." }),
+        ev("44444444-4444-4444-8444-444444444444", now - 6000, { kind: "user_message", text: `Mira card:${card.id} sin proyecto`, mode: "steer" }),
         ev("11111111-1111-4111-8111-111111111111", now - 7400, { kind: "text", messageId: "m2", text: "El diff vale.\n\n```json\n{\"verdict\":\"FAIL\",\"reason\":\"El botón sigue activo.\"}\n```" }),
         ...Array.from({ length: 30 }, (_, n) =>
           ev("11111111-1111-4111-8111-111111111111", now - 2000 + n, { kind: "text", messageId: `fill${n}`, text: `Relleno ${n}: línea para que el feed desborde y salga jump to latest.` }),
@@ -209,8 +211,10 @@ test("chat: tool calls agrupadas con nombre y resumen", async ({ page }) => {
   await expect(page.getByTestId("session_detail")).toBeVisible({ timeout: 15000 });
   const tool = page.getByTestId("tool_call").first();
   await expect(tool).toBeVisible();
+  await expect(tool.getByTestId("tool_call_icon")).toContainText("⚙");
   await expect(tool.getByTestId("tool_call_name")).toContainText("bash");
   await expect(tool.getByTestId("tool_call_summary")).toContainText("lista la carpeta");
+  await expect(tool.getByTestId("tool_call_input")).toContainText("cmd: ls");
   await expect(tool.getByTestId("tool_call_output")).toBeHidden();
   await tool.click();
   await expect(tool.getByTestId("tool_call_output")).toBeVisible();
@@ -234,10 +238,24 @@ test("chat: jump to latest al subir", async ({ page }) => {
 test("chat: nueva sesión con carpeta", async ({ page }) => {
   await ensureSeed(page);
   await page.goto(`${httpUrl}/session/no-existe?token=${token}`);
+  // La tienda carga sesiones y personas al montar: espera a una de las dos.
+  await expect(page.getByTestId("session_detail").or(page.getByTestId("new_chat"))).toBeVisible({ timeout: 15000 });
   await expect(page.getByTestId("new_chat")).toContainText("What are we working on?");
   await expect(page.getByTestId("new_chat_folder").first()).toBeVisible();
+  // La primera persona abre la sesión nueva (chat.md estado 4).
+  await expect(page.getByTestId("new_chat_start")).toContainText("Ada");
   await expect(page.getByTestId("new_chat_no_env")).toBeVisible();
   await expect(page.getByTestId("new_chat_browse_folder")).toBeVisible();
+});
+
+test("chat: sesión sin proyecto no enlaza sin filtro", async ({ page }) => {
+  await ensureSeed(page);
+  await page.goto(`${httpUrl}/session/44444444-4444-4444-8444-444444444444?token=${token}`);
+  await expect(page.getByTestId("session_detail")).toBeVisible({ timeout: 15000 });
+  await expect(page.getByTestId("session_detail")).toContainText("No environment");
+  // Estado 9: sin proyecto seleccionado en el filtro, el card: queda en texto.
+  await expect(page.getByTestId("chat_feed")).toContainText("sin proyecto");
+  await expect(page.getByTestId(`card_link_${cardShort}`)).toHaveCount(0);
 });
 
 test("chat: menú de modelos abre en el elegido y pie completo", async ({ page }) => {
@@ -267,8 +285,10 @@ test("chat: adjuntar archivo y aviso de tipo no admitido", async ({ page }) => {
 
 test("chat: sin voz el micro avisa y no captura", async ({ page }) => {
   await ensureSeed(page);
-  await page.goto(`${httpUrl}/session/11111111-1111-4111-8111-111111111111?token=${token}&caps=`);
+  // El hub anuncia `voice` y aun así la web no dicta: stub con aviso.
+  await page.goto(`${httpUrl}/session/11111111-1111-4111-8111-111111111111?token=${token}`);
   await expect(page.getByTestId("composer")).toBeVisible({ timeout: 15000 });
+  await expect(page.getByTestId("composer_mic")).toBeVisible();
   await expect(page.getByTestId("voice_unavailable")).toHaveCount(0);
   await page.getByTestId("composer_mic").click();
   await expect(page.getByTestId("voice_unavailable")).toContainText("Dictado no disponible");

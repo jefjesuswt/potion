@@ -12,6 +12,7 @@ import { BlockedBy, ownerCard, pendingDeps } from "./BlockedBy.tsx";
 import { ChatView } from "../chat/ChatView.tsx";
 import { NewChat } from "../chat/NewChat.tsx";
 import { LIVE_STATES } from "../chat/chatModel.ts";
+import { sendErrorCode } from "../chat/send-error.ts";
 
 export function SessionDetail({
   session,
@@ -35,7 +36,13 @@ export function SessionDetail({
   if (!session) {
     const personaId = names[0]?.id;
     if (!personaId) return <main data-testid="session_detail">Session not found. <Link to="/">Back</Link></main>;
-    const recents = [...new Set(sessions.map((s) => s.projectDir))].slice(0, 5);
+    // Recientes por actividad, sin duplicados ni la carpeta interna de chats.
+    const recents = [...new Map(
+      [...sessions].sort((a, b) => b.updatedAt - a.updatedAt)
+        .map((s) => s.projectDir)
+        .filter((p) => p && !p.includes(".potion/chats"))
+        .map((p) => [p, p] as const),
+    ).keys()].slice(0, 5);
     return (
       <NewChat
         persona={names[0].name}
@@ -89,7 +96,7 @@ export function SessionDetail({
           </Link>
         );
       })}
-      <ChatView session={session} personas={names} onSendError={setSendError} />
+      <ChatView session={session} personas={names} onSendError={setSendError} offline={!!offline} offlineName={node?.name ?? ""} />
       {/* Steer clásico en sesiones no vivas (contrato 1.3: thread_send_hint/btn). En vivas manda el compositor. */}
       {!LIVE_STATES.has(session.state) && (
         <>
@@ -114,8 +121,7 @@ export function SessionDetail({
                 })
                 .catch((e: unknown) => {
                   const msg = e instanceof Error ? e.message : String(e);
-                  const code = /capacity/i.test(msg) ? "send_capacity_error" : /runtime/i.test(msg) ? "session_runtime_error" : /pending|queue/i.test(msg) ? "send_pending_error" : "send_error";
-                  setSendError({ code, text: msg });
+                  setSendError({ code: sendErrorCode(msg), text: msg });
                 });
             }}
           >

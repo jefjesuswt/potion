@@ -18,9 +18,11 @@ export interface PendingFile {
   kind: AttachmentKind;
 }
 
-/** El micrófono dicta de verdad o es un stub con aviso (estado 15; el dictado real es Fase 4). */
-export function voiceMicMode(capabilities: string[]): "live" | "stub" {
-  return capabilities.includes("voice") ? "live" : "stub";
+/** El micrófono en la web es siempre stub: avisa `voice_unavailable` y no
+ * captura nada (el dictado real es Fase 4; la web no dicta aunque el hub
+ * anuncie `voice`). Por eso el envío siempre sale como `typed`. */
+export function voiceMicMode(_capabilities: string[]): "stub" {
+  return "stub";
 }
 
 /** Aviso del stub de voz (sin micrófono en la web ni modelo descargado). */
@@ -45,7 +47,6 @@ export function Composer({
   const [busy, setBusy] = useState(false);
   const pick = useRef<HTMLInputElement>(null);
   const canAttach = capabilities.includes("attachments");
-  const canVoice = voiceMicMode(capabilities) === "live";
   const off = disabled || busy;
   const ready = (text.trim() !== "" || files.length > 0) && !off;
 
@@ -80,9 +81,9 @@ export function Composer({
     })();
   };
 
-  const send = (source: "typed" | "voice") => {
+  const send = () => {
     if (!ready) return;
-    onSend(text.trim(), source, files.map((f) => f.id));
+    onSend(text.trim(), "typed", files.map((f) => f.id));
     setText("");
     setFiles([]);
     setNotice(null);
@@ -99,7 +100,7 @@ export function Composer({
         onKeyDown={(e) => {
           if (e.key === "Enter" && !e.shiftKey) {
             e.preventDefault();
-            send("typed");
+            send();
           }
         }}
         aria-label="Mensaje"
@@ -115,11 +116,11 @@ export function Composer({
         >
           +
         </IconButton>
-        {canVoice ? (
-          <IconButton label="Micrófono" testid="composer_mic" size={32} disabled={off} onClick={() => send("voice")}>
-            ●
-          </IconButton>
-        ) : (
+        {/*
+          * Stub: siempre avisa y nunca manda `source: voice` (la web no dicta).
+          * Se enseña si el hub anuncia `voice`; sin capacidad no aparece.
+          */}
+        {capabilities.includes("voice") && (
           <IconButton
             label="Micrófono"
             testid="composer_mic"
@@ -130,7 +131,7 @@ export function Composer({
             ●
           </IconButton>
         )}
-        <Button variant="primary" testid="composer_send" disabled={!ready} onClick={() => send("typed")}>
+        <Button variant="primary" testid="composer_send" disabled={!ready} onClick={() => send()}>
           Enviar
         </Button>
       </div>
