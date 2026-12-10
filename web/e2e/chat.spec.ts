@@ -62,8 +62,13 @@ async function startTestHub(): Promise<void> {
 function stopTestHub(): void {
   hubProc?.kill("SIGTERM");
   hubProc = null;
-  if (home) rmSync(home, { recursive: true, force: true });
-  if (proj) rmSync(proj, { recursive: true, force: true });
+  // El perfil del navegador puede seguir abierto: no tumba la suite.
+  try {
+    if (home) rmSync(home, { recursive: true, force: true });
+  } catch { /* reintento del SO al soltar el perfil */ }
+  try {
+    if (proj) rmSync(proj, { recursive: true, force: true });
+  } catch { /* igual que arriba */ }
   home = "";
   proj = "";
 }
@@ -119,8 +124,10 @@ async function ensureSeed(page: Page): Promise<void> {
       `('11111111-1111-4111-8111-111111111111','ada','persona','claude',NULL,${q(proj)},${q(proj)},'you','Ada · coordinar','running',NULL,NULL,'opus','medium','auto',${now - 9000},${now},0),` +
       `('22222222-2222-4222-8222-222222222222','gum','persona','claude',NULL,${q(proj)},${q(proj)},'agent','Gum · encargo','idle',NULL,'11111111-1111-4111-8111-111111111111','haiku',NULL,'default',${now - 8000},${now - 8000},0),` +
       `('33333333-3333-4333-8333-333333333333','gum','persona','claude',NULL,${q(proj)},${q(proj)},'you','Gum · parada','stopped',NULL,NULL,'haiku',NULL,'default',${now - 8000},${now - 8000},0),` +
-      `('44444444-4444-4444-8444-444444444444','ada','persona','claude',NULL,'',NULL,'you','Ada sin carpeta','running',NULL,NULL,'opus','medium','auto',${now - 7000},${now - 7000},0);`,
+      `('44444444-4444-4444-8444-444444444444','ada','persona','claude',NULL,'',NULL,'you','Ada sin carpeta','running',NULL,NULL,'opus','medium','auto',${now - 7000},${now - 7000},0),` +
+      `('55555555-5555-4555-8555-555555555555','ada','persona','claude','n-off',${q(proj)},${q(proj)},'you','Ada en nodo caído','running',NULL,NULL,'opus','medium','auto',${now - 6000},${now - 6000},0);`,
   );
+  ins(`INSERT INTO nodes (id, name, token_hash, created_at, last_seen_at, version, runtimes_json) VALUES ('n-off','laptop','x',${now - 5000},NULL,NULL,'[]');`);
   const ev = (sid: string, ts: number, e: object) => `('${sid}',${ts},${q(JSON.stringify(e))})`;
   ins(
     `INSERT INTO events (session_id, ts, event) VALUES ` +
@@ -138,6 +145,10 @@ async function ensureSeed(page: Page): Promise<void> {
         ev("11111111-1111-4111-8111-111111111111", now - 3000, { kind: "user_message", text: "Tercer aviso del hilo", mode: "queue", from: { kind: "agent", sessionId: "22222222-2222-4222-8222-222222222222", personaId: "gum" } }),
         ev("11111111-1111-4111-8111-111111111111", now - 2900, { kind: "tool_use", toolUseId: "t1", name: "bash", summary: "lista la carpeta", input: { cmd: "ls" } }),
         ev("11111111-1111-4111-8111-111111111111", now - 2800, { kind: "tool_result", toolUseId: "t1", isError: false, summary: "2 líneas", output: "a.txt\nb.txt\n" }),
+        // Llamadas en paralelo: el resultado de la primera llega con la segunda en medio.
+        ev("11111111-1111-4111-8111-111111111111", now - 2700, { kind: "tool_use", toolUseId: "tP1", name: "bash", summary: "primera", input: { cmd: "a" } }),
+        ev("11111111-1111-4111-8111-111111111111", now - 2600, { kind: "tool_use", toolUseId: "tP2", name: "read", summary: "segunda", input: { path: "b" } }),
+        ev("11111111-1111-4111-8111-111111111111", now - 2500, { kind: "tool_result", toolUseId: "tP1", isError: false, summary: "salida", output: "salida P1\n" }),
         ev("22222222-2222-4222-8222-222222222222", now - 7500, { kind: "text", messageId: "m1", text: "Ya miré el plan: faltan los criterios." }),
         ev("44444444-4444-4444-8444-444444444444", now - 6000, { kind: "user_message", text: `Mira card:${card.id} sin proyecto`, mode: "steer" }),
         ev("11111111-1111-4111-8111-111111111111", now - 7400, { kind: "text", messageId: "m2", text: "El diff vale.\n\n```json\n{\"verdict\":\"FAIL\",\"reason\":\"El botón sigue activo.\"}\n```" }),
@@ -220,6 +231,28 @@ test("chat: tool calls agrupadas con nombre y resumen", async ({ page }) => {
   await expect(tool.getByTestId("tool_call_output")).toBeVisible();
 });
 
+test("chat: tool calls en paralelo pliegan cada resultado con su llamada", async ({ page }) => {
+  await ensureSeed(page);
+  await page.goto(`${httpUrl}/session/11111111-1111-4111-8111-111111111111?token=${token}`);
+  await expect(page.getByTestId("session_detail")).toBeVisible({ timeout: 15000 });
+  const first = page.getByTestId("tool_call").filter({ hasText: "primera" });
+  await expect(first).toBeVisible();
+  await expect(first.getByTestId("tool_call_output")).toContainText("salida P1");
+  const second = page.getByTestId("tool_call").filter({ hasText: "segunda" });
+  await expect(second).toBeVisible();
+  await expect(second.getByTestId("tool_call_input")).toContainText("path: b");
+  await expect(second.getByTestId("tool_call_output")).toHaveCount(0);
+});
+
+test("chat: nodo caído enseña el aviso y apaga el compositor", async ({ page }) => {
+  await ensureSeed(page);
+  await page.goto(`${httpUrl}/session/55555555-5555-4555-8555-555555555555?token=${token}`);
+  await expect(page.getByTestId("session_detail")).toBeVisible({ timeout: 15000 });
+  await expect(page.getByTestId("session_detail")).toContainText("offline");
+  await expect(page.getByTestId("composer_offline_notice")).toContainText("laptop is offline");
+  await expect(page.getByTestId("composer_text")).toHaveCount(0);
+});
+
 test("chat: jump to latest al subir", async ({ page }) => {
   await ensureSeed(page);
   await page.goto(`${httpUrl}/session/11111111-1111-4111-8111-111111111111?token=${token}`);
@@ -248,6 +281,21 @@ test("chat: nueva sesión con carpeta", async ({ page }) => {
   await expect(page.getByTestId("new_chat_browse_folder")).toBeVisible();
 });
 
+test("chat: nueva sesión envía la carpeta elegida al arrancar", async ({ page }) => {
+  await ensureSeed(page);
+  await page.goto(`${httpUrl}/session/no-existe?token=${token}`);
+  await expect(page.getByTestId("session_detail").or(page.getByTestId("new_chat"))).toBeVisible({ timeout: 15000 });
+  await expect(page.getByTestId("new_chat")).toContainText("What are we working on?");
+  // La primera carpeta (recientes) va elegida: el start lleva su projectDir.
+  await page.getByTestId("new_chat_text").fill("hola proyecto");
+  await page.getByTestId("new_chat_start").click();
+  await expect(page).toHaveURL(/\/session\//);
+  // El detalle abre directo (la tienda se siembra con la creada) y enseña
+  // la carpeta elegida: prueba de que el start llevó el projectDir.
+  await expect(page.getByTestId("session_detail")).toBeVisible({ timeout: 15000 });
+  await expect(page.getByTestId("session_detail")).toContainText("potion-web-chat-proj-");
+});
+
 test("chat: sesión sin proyecto no enlaza sin filtro", async ({ page }) => {
   await ensureSeed(page);
   await page.goto(`${httpUrl}/session/44444444-4444-4444-8444-444444444444?token=${token}`);
@@ -256,6 +304,15 @@ test("chat: sesión sin proyecto no enlaza sin filtro", async ({ page }) => {
   // Estado 9: sin proyecto seleccionado en el filtro, el card: queda en texto.
   await expect(page.getByTestId("chat_feed")).toContainText("sin proyecto");
   await expect(page.getByTestId(`card_link_${cardShort}`)).toHaveCount(0);
+});
+
+test("chat: sesión sin proyecto enlaza con el filtro elegido", async ({ page }) => {
+  await ensureSeed(page);
+  // Estado 9: el filtro elegido resuelve el proyecto del card:.
+  await page.addInitScript((p) => window.localStorage.setItem("potion_env", p), proj);
+  await page.goto(`${httpUrl}/session/44444444-4444-4444-8444-444444444444?token=${token}`);
+  await expect(page.getByTestId("session_detail")).toBeVisible({ timeout: 15000 });
+  await expect(page.getByTestId(`card_link_${cardShort}`).first()).toBeVisible();
 });
 
 test("chat: menú de modelos abre en el elegido y pie completo", async ({ page }) => {

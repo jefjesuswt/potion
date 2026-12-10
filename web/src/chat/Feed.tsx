@@ -32,14 +32,25 @@ export function eventsToItems(events: SessionEventPayload[]): FeedItem[] {
     } else if (ev.kind === "text") {
       items.push({ key: `a${e.seq}`, kind: "text", text: ev.text ?? "", ts: e.ts });
     } else if (ev.kind === "tool_use" || ev.kind === "tool_result") {
-      const prev = items.length > 0 ? items[items.length - 1] : null;
-      const sameCall = ev.kind === "tool_result" && prev?.kind === "tool" && prev.toolUseId === ev.toolUseId;
-      if (sameCall && prev && prev.tool) {
-        // Resultado de la misma llamada: se agrupa con su tool_use (nada de JSON crudo).
-        prev.tool.output = ev.output;
-        prev.tool.isError = ev.isError;
-        prev.text = toolSummary(prev.tool);
-      } else {
+      // El resultado se pliega con su use por `toolUseId`, esté donde esté:
+      // en paralelo el anterior inmediato puede ser otra llamada.
+      if (ev.kind === "tool_result" && ev.toolUseId) {
+        let owner: FeedItem | null = null;
+        for (let n = items.length - 1; n >= 0; n--) {
+          const it = items[n];
+          if (it.kind === "tool" && it.toolUseId === ev.toolUseId) {
+            owner = it;
+            break;
+          }
+        }
+        if (owner?.tool) {
+          owner.tool.output = ev.output;
+          owner.tool.isError = ev.isError;
+          owner.text = toolSummary(owner.tool);
+          continue;
+        }
+      }
+      {
         const tool = { name: ev.name ?? "", summary: ev.summary ?? "", input: ev.input, output: ev.kind === "tool_result" ? ev.output : undefined, isError: ev.isError };
         items.push({ key: `a${e.seq}`, kind: "tool", text: toolSummary(tool), toolUseId: ev.toolUseId, tool, ts: e.ts });
       }

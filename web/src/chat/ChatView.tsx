@@ -97,7 +97,8 @@ export function ChatView({
       setModels(ms);
       // Estado 9: sin proyecto se resuelve contra el filtro elegido; sin
       // proyecto seleccionado no hay tarjetas y el `card:` queda en texto.
-      const own = envOfSession({ environment: session.environment, projectDir: session.projectDir });
+      // ('': hub viejo sin carpeta; se trata igual que null.)
+      const own = envOfSession({ environment: session.environment, projectDir: session.projectDir }) || null;
       const dir = own ?? (envChoice !== ENV_ALL && envChoice !== ENV_NONE ? envChoice : null);
       if (dir) {
         const board = await hubRequest<BoardCard[]>("board.get", { projectDir: dir }).catch(() => null);

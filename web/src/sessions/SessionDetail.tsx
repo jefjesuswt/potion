@@ -13,6 +13,7 @@ import { ChatView } from "../chat/ChatView.tsx";
 import { NewChat } from "../chat/NewChat.tsx";
 import { LIVE_STATES } from "../chat/chatModel.ts";
 import { sendErrorCode } from "../chat/send-error.ts";
+import { useSessions } from "./store.ts";
 
 export function SessionDetail({
   session,
@@ -58,7 +59,12 @@ export function SessionDetail({
             ...(projectDir ? { projectDir } : {}),
             title: text.split("\n")[0].slice(0, 60),
             text,
-          }).then((s) => nav(`/session/${s.id}`));
+          }).then((s) => {
+            // La tienda aún no trae la recién creada (misma ruta, sin remontar):
+            // se siembra para que el detalle abra directo, sin recarga.
+            useSessions.setState((st) => ({ sessions: [s, ...st.sessions] }));
+            nav(`/session/${s.id}`);
+          });
         }}
       />
     );

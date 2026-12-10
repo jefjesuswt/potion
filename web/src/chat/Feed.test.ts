@@ -42,4 +42,17 @@ describe("tool calls agrupadas", () => {
     expect(toolInputLines({ cmd: "ls", flags: ["-a"] })).toEqual(["cmd: ls", `flags: ${JSON.stringify(["-a"])}`]);
     expect(toolInputLines("ya es texto")).toEqual(["ya es texto"]);
   });
+
+  test("en paralelo el resultado encuentra su use aunque haya otra llamada en medio", () => {
+    const items = eventsToItems([
+      stored(1, { kind: "tool_use", toolUseId: "t1", name: "bash", summary: "primera", input: { cmd: "a" } }),
+      stored(2, { kind: "tool_use", toolUseId: "t2", name: "read", summary: "segunda", input: { path: "b" } }),
+      stored(3, { kind: "tool_result", toolUseId: "t1", isError: false, summary: "salida", output: "salida P1\n" }),
+    ]);
+    expect(items.length).toBe(2);
+    expect(items[0].tool?.output).toBe("salida P1\n");
+    expect(items[0].text).toContain("bash");
+    expect(items[1].tool?.output).toBeUndefined();
+    expect(items[1].text).toContain("read");
+  });
 });
