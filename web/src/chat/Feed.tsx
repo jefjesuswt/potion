@@ -9,7 +9,7 @@ import { Spinner } from "../kit/Spinner.tsx";
 import { RichText } from "./CardChips.tsx";
 import { AgentMessage, AgentNoticeGroup, AgentNoticeRow, PotionNotice, VerdictCard } from "./SystemMessages.tsx";
 import { parseVerdict, type CardRef } from "./chatModel.ts";
-import type { MessageFrom, PersonaSummary, SessionEventPayload } from "./chatTypes.ts";
+import type { MessageFrom, PersonaRef, SessionEventPayload } from "./chatTypes.ts";
 
 export interface FeedItem {
   key: string;
@@ -18,6 +18,8 @@ export interface FeedItem {
   mode?: string;
   from?: MessageFrom;
   ts: number;
+  toolUseId?: string;
+  tool?: { name: string; summary: string; input?: unknown; output?: string; isError?: boolean };
 }
 
 export function eventsToItems(events: SessionEventPayload[]): FeedItem[] {
@@ -27,12 +29,29 @@ export function eventsToItems(events: SessionEventPayload[]): FeedItem[] {
     if (ev.kind === "text_delta") continue;
     if (ev.kind === "user_message") {
       items.push({ key: `u${e.seq}`, kind: "user", text: ev.text ?? "", mode: ev.mode, from: ev.from, ts: e.ts });
-    } else if (ev.kind === "text" || ev.kind === "tool_result" || ev.kind === "tool_use") {
-      const text = ev.kind === "text" ? (ev.text ?? "") : "";
-      items.push({ key: `a${e.seq}`, kind: ev.kind === "text" ? "text" : "tool", text, ts: e.ts });
+    } else if (ev.kind === "text") {
+      items.push({ key: `a${e.seq}`, kind: "text", text: ev.text ?? "", ts: e.ts });
+    } else if (ev.kind === "tool_use" || ev.kind === "tool_result") {
+      const prev = items.length > 0 ? items[items.length - 1] : null;
+      const sameCall = ev.kind === "tool_result" && prev?.kind === "tool" && prev.toolUseId === ev.toolUseId;
+      if (sameCall && prev && prev.tool) {
+        // Resultado de la misma llamada: se agrupa con su tool_use (nada de JSON crudo).
+        prev.tool.output = ev.output;
+        prev.tool.isError = ev.isError;
+        prev.text = toolSummary(prev.tool);
+      } else {
+        const tool = { name: ev.name ?? "", summary: ev.summary ?? "", input: ev.input, output: ev.kind === "tool_result" ? ev.output : undefined, isError: ev.isError };
+        items.push({ key: `a${e.seq}`, kind: "tool", text: toolSummary(tool), toolUseId: ev.toolUseId, tool, ts: e.ts });
+      }
     }
   }
   return items;
+}
+
+/** Una línea por llamada: nombre + resumen (nunca el JSON crudo). */
+function toolSummary(t: { name: string; summary: string }): string {
+  const s = t.summary.trim().split("\n")[0];
+  return s ? `${t.name} — ${s}` : t.name;
 }
 
 /** Agrupa avisos seguidos del mismo hilo (mismo `sessionId`), como en nativos. */
@@ -67,7 +86,7 @@ export function Feed({
   ownChat,
 }: {
   items: FeedItem[];
-  personas: PersonaSummary[];
+  personas: PersonaRef[];
   cards: CardRef[];
   isLive: boolean;
   showAgent: boolean;
@@ -114,11 +133,25 @@ export function Feed({
               </div>
             );
           if (parseVerdict(it.text)) return <VerdictCard key={it.key} text={it.text} />;
+          if (it.kind === "tool" && it.tool)
+            return (
+              <details key={it.key} data-testid="tool_call" className="chat-tool">
+                <summary>
+                  <span data-testid="tool_call_name">{it.tool.name}</span>
+                  {it.tool.summary && <span data-testid="tool_call_summary"> — {it.tool.summary.split("\n")[0]}</span>}
+                  {it.tool.isError && <span data-testid="tool_call_error"> (error)</span>}
+                </summary>
+                {it.tool.input !== undefined && (
+                  <pre data-testid="tool_call_input">{typeof it.tool.input === "string" ? it.tool.input : JSON.stringify(it.tool.input, null, 2)}</pre>
+                )}
+                {it.tool.output && <pre data-testid="tool_call_output">{it.tool.output}</pre>}
+              </details>
+            );
           if (it.kind === "tool")
             return (
-              <details key={it.key} data-testid="tool_call">
-                <summary>{it.text.split("\n")[0]}</summary>
-                <pre>{it.text}</pre>
+              <details key={it.key} data-testid="tool_call" className="chat-tool">
+                <summary>{it.text.split("\n")[0] || "Llamada a herramienta"}</summary>
+                {it.text && <pre>{it.text}</pre>}
               </details>
             );
           return (

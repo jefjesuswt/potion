@@ -9,6 +9,9 @@ import { displayEnv, envOfSession, starterOf, taskOrigin } from "./types.ts";
 import { nodeOf } from "./store.ts";
 import { hubRequest } from "../client/hub-request.ts";
 import { BlockedBy, ownerCard, pendingDeps } from "./BlockedBy.tsx";
+import { RichText } from "../chat/CardChips.tsx";
+import { VerdictCard } from "../chat/SystemMessages.tsx";
+import { parseVerdict } from "../chat/chatModel.ts";
 
 export interface ThreadMessage {
   seq: number;
@@ -130,7 +133,20 @@ export function ThreadView({
       {deps && (deps.titles.length > 0 || deps.missing.length > 0) && (
         <BlockedBy waitingOn={deps.titles} unresolved={deps.missing} />
       )}
-      {messages === null ? <p>Loading…</p> : messages.map((m, i) => <p key={i}><strong>{m.author}:</strong> {m.text}</p>)}
+      {messages === null ? (
+        <p>Loading…</p>
+      ) : (
+        messages.map((m, i) => {
+          const cardList = cards.map((c) => ({ id: c.id, title: c.title, status: c.status }));
+          const v = parseVerdict(m.text);
+          return (
+            <div key={i} data-testid="thread_message">
+              <strong>{m.author}:</strong> <RichText text={v ? v.text : m.text} cards={cardList} />
+              {v && <VerdictCard text={m.text} />}
+            </div>
+          );
+        })
+      )}
       {steerEcho && <p data-testid="thread_steer_msg">{steerEcho}</p>}
       {offline ? (
         <p data-testid="composer_offline_notice">{node?.name} is offline. The conversation continues when it reconnects.</p>

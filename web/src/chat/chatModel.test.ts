@@ -4,6 +4,7 @@ import { describe, expect, test } from "bun:test";
 import {
   ATTACH_LIMITS,
   attachmentKindOf,
+  cardStatusTone,
   contextFraction,
   effortLabel,
   environmentLabel,
@@ -162,5 +163,16 @@ describe("adjuntos (contexto-del-agente.md estados 17–23)", () => {
   test("contexto: fracción 0–1", () => {
     expect(contextFraction(100_000)).toBe(0.5);
     expect(contextFraction(999_999_999)).toBe(1);
+  });
+});
+
+describe("chip de tarjeta con el color del estado (chat.md estado 5)", () => {
+  test("tonos como en nativos (BoardTile.tone)", () => {
+    expect(cardStatusTone("verified")).toBe("ok");
+    expect(cardStatusTone("done")).toBe("ok");
+    expect(cardStatusTone("review")).toBe("info");
+    expect(cardStatusTone("blocked")).toBe("warn");
+    expect(cardStatusTone("backlog")).toBe("neutral");
+    expect(cardStatusTone("ready")).toBe("neutral");
   });
 });

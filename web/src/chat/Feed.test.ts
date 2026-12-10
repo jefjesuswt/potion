@@ -1,0 +1,40 @@
+// Tool calls agrupadas: el use lleva nombre+resumen y el result de la misma
+// llamada se pliega dentro (nada de JSON crudo, nada de filas vacías).
+import { describe, expect, test } from "bun:test";
+import { eventsToItems } from "./Feed.tsx";
+import type { SessionEventPayload } from "./chatTypes.ts";
+
+function stored(seq: number, event: SessionEventPayload["event"]): SessionEventPayload {
+  return { seq, sessionId: "s-1", ts: 1_000 + seq, event };
+}
+
+describe("tool calls agrupadas", () => {
+  test("use + result con el mismo id salen en una sola fila con nombre, resumen y salida", () => {
+    const items = eventsToItems([
+      stored(1, { kind: "tool_use", toolUseId: "t1", name: "bash", summary: "lista la carpeta", input: { cmd: "ls" } }),
+      stored(2, { kind: "tool_result", toolUseId: "t1", isError: false, summary: "salida", output: "a.txt\n" }),
+    ]);
+    expect(items.length).toBe(1);
+    expect(items[0].kind).toBe("tool");
+    expect(items[0].text).toContain("bash");
+    expect(items[0].text).toContain("lista la carpeta");
+    expect(items[0].tool?.output).toBe("a.txt\n");
+    expect(items[0].tool?.isError).toBe(false);
+  });
+
+  test("result huérfano y use sin result salen cada uno con su resumen", () => {
+    const items = eventsToItems([
+      stored(1, { kind: "tool_result", toolUseId: "t9", isError: true, summary: "falló", output: "boom" }),
+      stored(2, { kind: "tool_use", toolUseId: "t2", name: "read", summary: "lee f", input: { path: "f" } }),
+    ]);
+    expect(items.length).toBe(2);
+    expect(items[0].text).toContain("falló");
+    expect(items[1].text).toContain("read");
+  });
+
+  test("el nombre nunca sale vacío aunque falte el resumen", () => {
+    const items = eventsToItems([stored(1, { kind: "tool_use", toolUseId: "t3", name: "bash" })]);
+    expect(items.length).toBe(1);
+    expect(items[0].text).toBe("bash");
+  });
+});

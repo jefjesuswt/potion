@@ -12,7 +12,7 @@ import {
   potionTopicLabel,
   type CardRef,
 } from "./chatModel.ts";
-import type { MessageFrom, PersonaSummary } from "./chatTypes.ts";
+import type { MessageFrom, PersonaRef } from "./chatTypes.ts";
 
 export function PotionNotice({ text, topic }: { text: string; topic?: string }): ReactElement {
   const [open, setOpen] = useState(false);
@@ -36,7 +36,7 @@ export function PotionNotice({ text, topic }: { text: string; topic?: string }):
   );
 }
 
-function personaName(personas: PersonaSummary[], id: string): string {
+function personaName(personas: PersonaRef[], id: string): string {
   return personas.find((p) => p.id === id)?.name ?? id;
 }
 
@@ -48,7 +48,7 @@ export function AgentMessage({
 }: {
   text: string;
   from: MessageFrom;
-  personas: PersonaSummary[];
+  personas: PersonaRef[];
   cards: CardRef[];
 }): ReactElement {
   return (
@@ -87,7 +87,7 @@ export function AgentNoticeRow({
 }: {
   text: string;
   from: MessageFrom;
-  personas: PersonaSummary[];
+  personas: PersonaRef[];
   cards: CardRef[];
   ts: number;
   onOpenThread: (sessionId: string) => void;

@@ -121,6 +121,9 @@ describe("sessions tags", () => {
 
   test("detalle: paradas, hilos hijos, steer y anotar pendiente", async () => {
     const { SessionDetail } = await import("./SessionDetail.tsx");
+    const { HubContext } = await import("../client/context.tsx");
+    const { HubClient } = await import("../client/hub.ts");
+    const hub = new HubClient({ url: "ws://127.0.0.1:0/ws", token: null });
     const session = {
       id: "s1", personaId: "kai", projectDir: "/p", environment: "/p", title: "Kai",
       state: "stopped" as const, parentSessionId: "p1", createdAt: 1, updatedAt: 2,
@@ -135,7 +138,9 @@ describe("sessions tags", () => {
     };
     const html = renderToStaticMarkup(
       <MemoryRouter>
-        <SessionDetail session={session} sessions={[session, parent, child]} cards={[]} nodes={null} personas={[{ id: "kai", name: "Kai" }, { id: "vera", name: "Vera" }]} />
+        <HubContext.Provider value={hub}>
+          <SessionDetail session={session} sessions={[session, parent, child]} cards={[]} nodes={null} personas={[{ id: "kai", name: "Kai" }, { id: "vera", name: "Vera" }]} />
+        </HubContext.Provider>
       </MemoryRouter>,
     );
     for (const tag of ["session_detail", "session_stopped_note", "agent_notice_row", "thread_send_hint", "thread_send_btn", "thread_note_btn"]) {

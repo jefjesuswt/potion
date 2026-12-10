@@ -1,6 +1,5 @@
-// Lógica pura del chat (Web 1.1): sin React ni red, para `bun test`.
-// Retrata los mapas chat.md, pie-del-compositor.md, menu-modelo-elegido.md,
-// mensajes-del-sistema.md y contexto-del-agente.md (envío + adjuntos).
+// Lógica pura del chat (Web 1.1): sin React ni red, para `bun test`. Retrata
+// chat.md, pie-del-compositor.md, menu-modelo-elegido.md, mensajes-del-sistema.md y contexto-del-agente.md.
 
 /** Sesión viva: la cabecera enseña `stop_session` (chat.md estado 1). */
 export const LIVE_STATES = new Set(["queued", "starting", "idle", "running", "waiting_permission"]);
@@ -20,7 +19,6 @@ export function potionTopicLabel(topic: string | null | undefined): string {
   }
 }
 
-/** El aviso sin el prefijo `[potion] ` que le pone el hub. */
 export function potionNoticeText(text: string): string {
   return text.startsWith("[potion] ") ? text.slice("[potion] ".length) : text;
 }
@@ -80,7 +78,7 @@ export interface CardRef {
   title: string;
   /** Estado del tablero (verified, done, …); archived marca la insignia. */
   status: string;
-  archived: boolean;
+  archived?: boolean;
 }
 
 export type CardLink =
@@ -95,18 +93,14 @@ function norm(id: string): string {
   return id.replace(/-/g, "").toLowerCase();
 }
 
-/** Candidatas que casan: `card:<uuid>` vale con prefijo, el hex suelto exige coincidencia exacta de los 8. */
 function matchCards(cards: CardRef[], raw: string): CardRef[] {
   const n = norm(raw);
   if (raw.includes("-")) return cards.filter((c) => norm(c.id).startsWith(n));
   return cards.filter((c) => norm(c.id).slice(0, 8) === n);
 }
 
-/**
- * Parte el texto en tramos con chips `card_link_<8>` (chat.md estados 5–9).
- * En bloque cercado sale literal; en línea (también entre comillas simples) pinta el chip.
- * El enlace corto tiene que ser inequívoco: cero o varias candidatas → texto normal.
- */
+/** Parte el texto en tramos con chips `card_link_<8>` (chat.md estados 5–9).
+ * Fuera de cercas; el corto tiene que ser inequívoco o sale texto normal. */
 export function scanCardLinks(text: string, cards: CardRef[]): CardLink[] {
   const out: CardLink[] = [];
   const push = (t: string) => {
@@ -232,12 +226,9 @@ export type AttachmentKind = "image" | "pdf" | "text";
 
 export const ATTACH_LIMITS = { maxFiles: 8, maxTotal: 40_000_000, maxImage: 10_000_000, maxPdf: 20_000_000, maxText: 2_000_000 } as const;
 
-const TEXT_EXTS = new Set([
-  "md", "markdown", "txt", "text", "csv", "tsv", "log", "kt", "kts", "java", "rs", "ts", "tsx",
-  "js", "jsx", "mjs", "cjs", "json", "jsonl", "yaml", "yml", "toml", "xml", "html", "htm",
-  "css", "scss", "sh", "bash", "zsh", "py", "rb", "go", "c", "h", "cpp", "hpp", "cs",
-  "swift", "sql", "graphql", "proto", "gradle", "properties", "env", "dockerfile", "gitignore",
-]);
+const TEXT_EXTS = new Set(
+  "md markdown txt text csv tsv log kt kts java rs ts tsx js jsx mjs cjs json jsonl yaml yml toml xml html htm css scss sh bash zsh py rb go c h cpp hpp cs swift sql graphql proto gradle properties env dockerfile gitignore".split(" "),
+);
 
 export function attachmentKindOf(mime: string, name: string): AttachmentKind | null {
   const m = mime.toLowerCase().split(";")[0].trim();
@@ -291,4 +282,17 @@ export const CONTEXT_WINDOW_TOKENS = 200_000;
 /** Fracción de la ventana de contexto usada (0–1). */
 export function contextFraction(tokens: number): number {
   return Math.min(1, Math.max(0, tokens / CONTEXT_WINDOW_TOKENS));
+}
+
+export type CardTone = "neutral" | "ok" | "info" | "warn" | "err";
+
+/** Color del chip según el estado (BoardTile.tone en nativos). */
+export function cardStatusTone(status: string): CardTone {
+  switch (status) {
+    case "verified":
+    case "done": return "ok";
+    case "review": return "info";
+    case "blocked": return "warn";
+    default: return "neutral";
+  }
 }

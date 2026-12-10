@@ -12,6 +12,12 @@ export interface PersonaSummary {
   permissionMode?: string;
 }
 
+/** Lo mínimo que necesita el chat para nombres (lo que pasa la 1.3). */
+export interface PersonaRef {
+  id: string;
+  name: string;
+}
+
 export interface SessionSummary {
   id: string;
   personaId: string;
@@ -57,6 +63,12 @@ export interface SessionEventPayload {
     delta?: string;
     verdict?: string;
     reason?: string;
+    toolUseId?: string;
+    name?: string;
+    summary?: string;
+    input?: unknown;
+    output?: string;
+    isError?: boolean;
   };
 }
 

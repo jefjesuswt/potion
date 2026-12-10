@@ -18,6 +18,14 @@ export interface PendingFile {
   kind: AttachmentKind;
 }
 
+/** El micrófono dicta de verdad o es un stub con aviso (estado 15; el dictado real es Fase 4). */
+export function voiceMicMode(capabilities: string[]): "live" | "stub" {
+  return capabilities.includes("voice") ? "live" : "stub";
+}
+
+/** Aviso del stub de voz (sin micrófono en la web ni modelo descargado). */
+export const VOICE_UNAVAILABLE_ES = "Dictado no disponible en este dispositivo";
+
 export function Composer({
   capabilities,
   disabled,
@@ -37,7 +45,7 @@ export function Composer({
   const [busy, setBusy] = useState(false);
   const pick = useRef<HTMLInputElement>(null);
   const canAttach = capabilities.includes("attachments");
-  const canVoice = capabilities.includes("voice");
+  const canVoice = voiceMicMode(capabilities) === "live";
   const off = disabled || busy;
   const ready = (text.trim() !== "" || files.length > 0) && !off;
 
@@ -117,7 +125,7 @@ export function Composer({
             testid="composer_mic"
             size={32}
             disabled={off}
-            onClick={() => setNotice({ testid: "voice_unavailable", text: "Dictado no disponible en este dispositivo" })}
+            onClick={() => setNotice({ testid: "voice_unavailable", text: VOICE_UNAVAILABLE_ES })}
           >
             ●
           </IconButton>
