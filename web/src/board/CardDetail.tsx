@@ -56,7 +56,9 @@ export function CardDetail(): ReactElement {
 
   return (
     <main data-testid="card_detail" className="board-detail">
-      <button type="button" onClick={() => navigate("/board")}>← Board</button>
+      <Button variant="ghost" testid="card_back" onClick={() => navigate("/board")}>
+        ← Board
+      </Button>
       <h1>{card.title}</h1>
       <Chip text={card.status} tone="neutral" size="small" testid="card_status" />
       {isArchived && <span data-testid="card_archived_mark">Archivada</span>}

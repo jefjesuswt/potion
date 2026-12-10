@@ -1,7 +1,7 @@
 // Layout de 3 paneles + sidebar (Fase 1: sesiones 1.3; chat 1.1, tablero 1.4
 // traen sus pantallas en sus tarjetas sin tocar las rutas de sesiones).
 import { useEffect } from "react";
-import { Link, Route, Routes, useParams } from "react-router-dom";
+import { Link, Route, Routes, useParams, useSearchParams } from "react-router-dom";
 import { Board } from "../board/Board.tsx";
 import { CardDetail } from "../board/CardDetail.tsx";
 import { ConnectionBanner } from "../kit/ConnectionBanner.tsx";
@@ -15,6 +15,19 @@ import { AgentTasksList } from "../sessions/AgentTasks.tsx";
 import { LooseDetail, LooseList, LooseNew } from "../sessions/LooseSessions.tsx";
 import { useSessions } from "../sessions/store.ts";
 import { isAgentTask } from "../sessions/types.ts";
+import { Dark, Light, applyTheme } from "../theme/tokens.ts";
+
+/** ?theme=light|dark manda sobre lo guardado en todas las pantallas
+ * (pasada visual: capturas Playwright con el mismo tema que Compose). */
+function ForcedTheme(): null {
+  const [q] = useSearchParams();
+  const forced = q.get("theme");
+  useEffect(() => {
+    if (forced === "light") applyTheme(document.documentElement, Light);
+    else if (forced === "dark") applyTheme(document.documentElement, Dark);
+  }, [forced]);
+  return null;
+}
 
 function Placeholder({ title, testid }: { title: string; testid: string }) {
   return (
@@ -104,6 +117,7 @@ export function App({ onRetry }: { onRetry: () => void }) {
   const status = useConnection();
   return (
     <div data-testid="app_shell">
+      <ForcedTheme />
       <nav data-testid="sidebar">
         <Link data-testid="nav_board" to="/board">
           Board

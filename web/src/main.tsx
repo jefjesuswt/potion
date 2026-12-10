@@ -9,7 +9,7 @@ import { useBoard } from "./state/board.ts";
 import { useConnection } from "./state/connection.ts";
 import { bridge } from "./bridge/stub.ts";
 import { setHubRequest } from "./client/hub-request.ts";
-import { applyTheme, resolveTheme } from "./theme/tokens.ts";
+import { applyTheme, Dark, Light, resolveTheme } from "./theme/tokens.ts";
 
 function wsDefault(): string {
   const proto = window.location.protocol === "https:" ? "wss" : "ws";
@@ -23,11 +23,17 @@ async function boot(): Promise<void> {
   const b = bridge();
   const token =
     q.get("token") ?? (await b.get_token().catch(() => null)) ?? window.localStorage.getItem("potion_token");
+  // ?theme=light|dark fuerza el tema (capturas Playwright de la pasada
+  // visual + /kit en dev); sin parámetro manda lo guardado y el SO.
+  const forced = q.get("theme");
   const url = q.get("ws") ?? window.localStorage.getItem("potion_ws") ?? wsDefault();
-  const { tokens } = resolveTheme(
-    window.localStorage.getItem("potion_theme"),
-    window.matchMedia("(prefers-color-scheme: dark)").matches,
-  );
+  const { tokens } =
+    forced === "light" || forced === "dark"
+      ? { tokens: forced === "dark" ? Dark : Light }
+      : resolveTheme(
+          window.localStorage.getItem("potion_theme"),
+          window.matchMedia("(prefers-color-scheme: dark)").matches,
+        );
   applyTheme(document.documentElement, tokens);
 
   const client = new HubClient({

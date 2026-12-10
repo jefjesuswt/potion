@@ -1,80 +1,394 @@
-/* Tablero web (1.4). Clases propias .board-*: el kit solo usa .kit-* */
-.board { max-width: 1100px; margin: 0 auto; padding: 12px; }
-.board-list { list-style: none; padding: 0; display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
-.board-detail { max-width: 760px; margin: 0 auto; padding: 12px; display: grid; gap: 12px; }
-.board-section { border: 1px solid var(--border, #333); border-radius: 8px; padding: 10px; }
-.board-section h3 { margin: 0 0 8px; }
-.board-muted { color: var(--muted, #888); font-size: 0.85em; }
-
-/* Tira del pipeline: 4 pasos a todo lo ancho, unidos por línea (estado 10) */
-.board-pipeline { display: flex; align-items: stretch; gap: 0; width: 100%; margin-top: 8px; }
-.board-pipeline__step { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; gap: 2px; background: none; border: none; cursor: pointer; padding: 4px 0; position: relative; color: inherit; }
-.board-pipeline__step::before { content: ""; position: absolute; top: 9px; left: -50%; width: 100%; height: 2px; background: currentColor; opacity: 0.25; }
-.board-pipeline__step:first-child::before { display: none; }
-.board-pipeline__dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid currentColor; background: transparent; z-index: 1; }
-.board-pipeline__step--done .board-pipeline__dot { background: currentColor; }
-.board-pipeline__step--current { color: var(--info, #4aa8ff); }
-.board-pipeline__step--failed { color: var(--err, #f05555); }
-.board-pipeline__step--done { color: var(--ok, #3fb950); }
-.board-pipeline__step--todo { color: var(--muted, #888); }
-.board-pipeline__label { font-size: 11px; }
-.board-pipeline__retries { align-self: center; margin-left: 6px; font-size: 12px; }
-.board-pipeline__retries--warn { color: var(--warn, #d29922); }
-.board-pipeline__retries--alert { color: var(--err, #f05555); }
-
-/* Actividad del paso (decisión 0043) */
-.board-pipeline__step[data-activity="Running"] .board-pipeline__dot { animation: board-spin 1s linear infinite; border-top-color: transparent; }
-.board-pipeline__step[data-activity="Ready"] .board-pipeline__dot { animation: board-pulse 1.6s ease-in-out infinite; }
-.board-pipeline__step[data-activity="Waiting"] .board-pipeline__dot { animation: board-pulse 1.5s ease-in-out infinite; opacity: 0.7; }
-.board-pipeline__step[data-activity="Passed"] .board-pipeline__dot { animation: board-pop 0.3s ease-out 1; }
-.board-pipeline__step[data-activity="Failed"] { animation: board-shake 0.4s ease-out 1; }
-@keyframes board-spin { to { transform: rotate(360deg); } }
-@keyframes board-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
-@keyframes board-pop { 0% { transform: scale(1); } 50% { transform: scale(1.25); } 100% { transform: scale(1); } }
-@keyframes board-shake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-2px); } 75% { transform: translateX(2px); } }
-
-/* La tarjeta te necesita: contorno que respira, sin halo (estado 13) */
-.board-tile--needs-you { outline: 1.5px solid var(--warn, #d29922); animation: board-pulse 2s ease-in-out infinite; }
-.board-needs-you { font-size: 11px; color: var(--warn, #d29922); }
-
-/* Gates */
-.board-gates { list-style: none; padding: 0; display: grid; gap: 6px; }
-.board-gate__row { display: flex; gap: 8px; align-items: center; background: none; border: none; cursor: pointer; color: inherit; padding: 0; }
-.board-gate__dot { width: 10px; height: 10px; border-radius: 50%; }
-.board-gate__dot--passed { background: var(--ok, #3fb950); }
-.board-gate__dot--failed { background: var(--err, #f05555); }
-.board-gate__dot--running { background: var(--info, #4aa8ff); animation: board-spin 1s linear infinite; }
-.board-gate__dot--pending { background: var(--muted, #888); }
-.board-gate__output { max-height: 240px; overflow: auto; white-space: pre-wrap; font-size: 12px; }
-
-/* Evidencia */
-.board-evidence-list { list-style: none; padding: 0; }
-.board-evidence-row { background: none; border: none; cursor: pointer; color: inherit; text-decoration: underline; }
-.board-evidence-viewer { margin-top: 8px; display: grid; gap: 8px; }
-.board-evidence-image { max-width: 100%; }
-.board-evidence-text { max-height: 300px; overflow: auto; white-space: pre-wrap; font-size: 12px; }
-
-/* Arena */
-.board-arena { list-style: none; padding: 0; display: grid; gap: 6px; }
-.board-arena__winner { outline: 2px solid var(--ok, #3fb950); border-radius: 6px; padding: 4px; }
-
-/* Steer */
-.board-steer { display: flex; gap: 8px; }
-.board-steer input { flex: 1; }
-
-/* Limpieza rápida */
-.board-archive-bar { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
-
-/* Ventana pequeña: columnas con ancho mínimo y scroll horizontal (estado 14) */
-@media (max-width: 700px) {
-  .board-list { grid-template-columns: minmax(260px, 1fr); }
+/* Tablero web (1.4). Clases propias .board-*: el kit solo usa .kit-*.
+ * Valores de la guía: GroupCard surface/lg(20)/16, StatusPill, SegmentChip
+ * Primary, Motion.kt (spin 1s, pulse 1.6/1.5s, breathe 2s, pop 300ms,
+ * shake 400ms), RequestCard (detalle), aviso warnFill. */
+.board {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 12px;
+}
+.board h1 {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 26px;
+  margin: 0 0 8px;
+}
+.board-list {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0 0;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+}
+.board-list > li {
+  min-width: 0;
+}
+/* La tarjeta es columna: el chip de estado, el enlace del título y el
+ * checkbox no deben estirarse a todo lo ancho. */
+.board-list .kit-chip,
+.board-list input[type="checkbox"] {
+  align-self: flex-start;
+}
+.board-list a {
+  color: inherit;
+  text-decoration: none;
+}
+.board-list a:hover {
+  text-decoration: underline;
+}
+.board-detail {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 12px;
+  display: grid;
+  gap: 12px;
+}
+/* El detalle es columna: el volver, el chip de estado y el mover no se
+ * estiran a todo lo ancho (el BottomAction principal sí). */
+.board-detail > .kit-button--ghost,
+.board-detail .kit-chip,
+.board-detail label,
+.board-detail input {
+  align-self: flex-start;
+}
+.board-detail h2 {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 22px;
+  margin: 0;
+}
+.board-section {
+  background: var(--potion-surface);
+  border: 1px solid transparent;
+  border-radius: var(--potion-r-lg, 20px);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.board-section h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+}
+.board-muted {
+  color: var(--potion-muted);
+  font-size: 12px;
+  line-height: 16px;
 }
 
-/* S2: móvil con pestañas, escritorio con chips (board_chip_*). */
-.board-chips { display: none; gap: 8px; margin: 8px 0; }
-.board-chip { background: none; border: 1px solid var(--border, #333); border-radius: 999px; padding: 4px 12px; cursor: pointer; color: inherit; }
-.board-chip--selected { background: var(--surface3, #333); }
+/* Tira del pipeline: 4 pasos a todo lo ancho, unidos por línea.
+ * Punto 8dp (StatusDot); estado por color+texto, no solo color. */
+.board-pipeline {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  width: 100%;
+  margin-top: 8px;
+}
+.board-pipeline__step {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 4px 0;
+  position: relative;
+  color: inherit;
+  font-size: 12px;
+}
+.board-pipeline__step::before {
+  content: "";
+  position: absolute;
+  top: 8px;
+  left: -50%;
+  width: 100%;
+  height: 2px;
+  background: currentColor;
+  opacity: 0.25;
+}
+.board-pipeline__step:first-child::before {
+  display: none;
+}
+.board-pipeline__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  z-index: 1;
+}
+.board-pipeline__step--current {
+  color: var(--potion-info);
+}
+.board-pipeline__step--failed {
+  color: var(--potion-err);
+}
+.board-pipeline__step--done {
+  color: var(--potion-ok);
+}
+.board-pipeline__step--todo {
+  color: var(--potion-muted);
+}
+.board-pipeline__label {
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 14px;
+}
+.board-pipeline__retries {
+  align-self: center;
+  margin-left: 6px;
+  font-size: 12px;
+}
+.board-pipeline__retries--warn {
+  color: var(--potion-warn);
+}
+.board-pipeline__retries--alert {
+  color: var(--potion-err);
+}
+
+/* Actividad del paso (Motion.kt: spin 1s Linear, pulse 1.6/1.5s,
+ * pop 150+150ms, shake 400ms). */
+.board-pipeline__step[data-activity="Running"] .board-pipeline__dot {
+  background: transparent;
+  border: 1.6px solid currentColor;
+  border-top-color: transparent;
+  width: 12px;
+  height: 12px;
+  animation: kit-spin 1s linear infinite;
+}
+.board-pipeline__step[data-activity="Ready"] .board-pipeline__dot {
+  animation: kit-pulse 1.6s ease-in-out infinite;
+}
+.board-pipeline__step[data-activity="Waiting"] .board-pipeline__dot {
+  animation: kit-pulse 1.5s ease-in-out infinite;
+  opacity: 0.7;
+}
+.board-pipeline__step[data-activity="Passed"] .board-pipeline__dot {
+  animation: kit-pop 0.3s ease-out 1;
+}
+.board-pipeline__step[data-activity="Failed"] {
+  animation: kit-shake 0.4s linear 1;
+}
+
+/* La tarjeta te necesita: contorno warnFill 1.5dp que respira (ciclo 2s,
+ * Motion.breathingBorder: solo el contorno, sin halo y sin tocar el
+ * contenido). */
+.board-tile--needs-you {
+  outline: 1.5px solid var(--potion-warn-fill);
+  outline-offset: -1.5px;
+  animation: board-breathe 2s ease-in-out infinite;
+}
+@keyframes board-breathe {
+  0%,
+  100% {
+    outline-color: color-mix(in srgb, var(--potion-warn-fill) 45%, transparent);
+  }
+  50% {
+    outline-color: var(--potion-warn-fill);
+  }
+}
+.board-needs-you {
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 14px;
+  color: var(--potion-warn);
+}
+
+/* Gates: fila con punto StatusDot 8dp + texto; el log en mono 12px. */
+.board-gates {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 6px;
+}
+.board-gate__row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: inherit;
+  padding: 6px 0;
+  font-size: 13px;
+}
+.board-gate__dot {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  border-radius: 50%;
+}
+.board-gate__dot--passed {
+  background: var(--potion-ok);
+}
+.board-gate__dot--failed {
+  background: var(--potion-err);
+}
+.board-gate__dot--running {
+  background: transparent;
+  border: 1.6px solid var(--potion-info);
+  border-top-color: transparent;
+  width: 10px;
+  height: 10px;
+  animation: kit-spin 1s linear infinite;
+}
+.board-gate__dot--pending {
+  background: var(--potion-muted);
+}
+.board-gate__output {
+  max-height: 240px;
+  overflow: auto;
+  white-space: pre-wrap;
+  font-size: 12px;
+  line-height: 18px;
+  font-family: var(--mono);
+  background: var(--potion-surface2);
+  border-radius: var(--potion-r-sm, 12px);
+  padding: 10px 12px;
+  margin: 0;
+}
+
+/* Evidencia: lista + visor; imagen a todo lo ancho, texto en mono. */
+.board-evidence-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 6px;
+}
+.board-evidence-row {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: inherit;
+  text-decoration: underline;
+  font-size: 13px;
+  padding: 4px 0;
+  text-align: left;
+}
+.board-evidence-viewer {
+  margin-top: 8px;
+  display: grid;
+  gap: 8px;
+}
+.board-evidence-image {
+  max-width: 100%;
+  border-radius: var(--potion-r-sm, 12px);
+}
+.board-evidence-text {
+  max-height: 300px;
+  overflow: auto;
+  white-space: pre-wrap;
+  font-size: 12px;
+  font-family: var(--mono);
+  background: var(--potion-surface2);
+  border-radius: var(--potion-r-sm, 12px);
+  padding: 10px 12px;
+  margin: 0;
+}
+
+/* Arena: la ganadora se marca con contorno ok (más texto, no solo color). */
+.board-arena {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 6px;
+}
+.board-arena__winner {
+  outline: 2px solid var(--potion-ok);
+  border-radius: 6px;
+  padding: 4px;
+}
+
+/* Steer: campo + botón en una fila. */
+.board-steer {
+  display: flex;
+  gap: 8px;
+}
+.board-steer input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0 14px;
+  border-radius: var(--potion-r-sm, 12px);
+  border: 1px solid var(--potion-border);
+  background: var(--potion-surface);
+  outline: 0;
+}
+.board-steer input:focus {
+  border-color: var(--potion-fg);
+}
+
+/* Limpieza rápida. */
+.board-archive-bar {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+
+/* Sesiones/sueltas comparten fila de lista del kit; la fila de tareas
+ * (AgentTasksRow) es un aviso warn con su icono, no una fila normal
+ * (home-*.png: fila `agent_tasks` = aviso de tareas). */
+[data-testid="agent_tasks"] {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: var(--potion-r-md, 16px);
+  font-size: 13px;
+  background: var(--potion-warn-bg);
+  color: var(--potion-fg);
+  text-decoration: none;
+  margin: 8px 0;
+  width: 100%;
+  box-sizing: border-box;
+}
+[data-testid="agent_tasks"]:hover {
+  filter: brightness(0.98);
+}
+
+/* Ventana pequeña: columnas con ancho mínimo y scroll horizontal. */
+@media (max-width: 700px) {
+  .board-list {
+    grid-template-columns: minmax(260px, 1fr);
+  }
+}
+
+/* S2: móvil con pestañas (SegmentChip), escritorio con chips. */
+.board-chips {
+  display: none;
+  gap: 8px;
+  margin: 8px 0;
+  flex-wrap: wrap;
+}
+.board-chip {
+  background: var(--potion-surface2);
+  border: 1px solid transparent;
+  border-radius: var(--potion-r-pill, 999px);
+  padding: 7px 14px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  color: var(--potion-fg);
+  transition: background var(--potion-dur, 180ms);
+}
+.board-chip--selected {
+  background: var(--potion-primary);
+  color: var(--potion-on-primary);
+}
 @media (min-width: 700px) {
-  .board-tabs { display: none; }
-  .board-chips { display: flex; }
+  .board-tabs {
+    display: none;
+  }
+  .board-chips {
+    display: flex;
+  }
 }
