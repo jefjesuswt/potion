@@ -3,7 +3,9 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import { App } from "./shell/App.tsx";
 import { HubClient } from "./client/hub.ts";
+import { HubContext } from "./client/context.tsx";
 import "./style.css";
+import { useBoard } from "./state/board.ts";
 import { useConnection } from "./state/connection.ts";
 import { bridge } from "./bridge/stub.ts";
 import { setHubRequest } from "./client/hub-request.ts";
@@ -33,6 +35,7 @@ async function boot(): Promise<void> {
     token,
     client: "desktop",
     onStatus: (s) => useConnection.getState().set(s),
+    onEvent: (type, payload) => useBoard.getState().applyEvent(type, payload),
   });
   client.connect();
   setHubRequest(<T = unknown>(type: string, payload: unknown = {}) =>
@@ -44,9 +47,11 @@ async function boot(): Promise<void> {
 
   createRoot(document.getElementById("root")!).render(
     <React.StrictMode>
-      <BrowserRouter>
-        <App onRetry={() => client.retryNow()} />
-      </BrowserRouter>
+      <HubContext.Provider value={client}>
+        <BrowserRouter>
+          <App onRetry={() => client.retryNow()} />
+        </BrowserRouter>
+      </HubContext.Provider>
     </React.StrictMode>,
   );
 }

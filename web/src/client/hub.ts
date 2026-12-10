@@ -41,9 +41,14 @@ export interface HubClientOptions {
   helloTimeoutMs?: number;
   requestTimeoutMs?: number;
   onStatus?: (s: ConnectionStatus) => void;
+  /** Eventos hub → app (board.changed, session.status…): el tablero 1.4 se suscribe para la vista viva. */
+  onEvent?: (type: string, payload: unknown) => void;
 }
 
 const REQUEST_TIMEOUT_MS = 30_000;
+
+// Envío diferido al `welcome` (carrera load-vs-hello en la primera carga).
+type Waiter = { send: () => void; abort: (e: Error) => void };
 
 let nextId = 1;
 export function newId(): string {
@@ -56,10 +61,9 @@ export class HubClient {
   private attempt = 0;
   private timer: ReturnType<typeof setTimeout> | null = null;
   private helloTimer: ReturnType<typeof setTimeout> | null = null;
-  private pending = new Map<
-    string,
-    { ok: (v: unknown) => void; fail: (e: Error) => void; timer: ReturnType<typeof setTimeout> }
-  >();
+  private pending = new Map<string, { ok: (v: unknown) => void; fail: (e: Error) => void; timer: ReturnType<typeof setTimeout> }>();
+  /** Peticiones encoladas esperando al `welcome` (carrera load-vs-hello). */
+  private waiters = new Set<Waiter>();
   private status: ConnectionStatus = { kind: "connecting", attempt: 1 };
   private closed = false;
 
@@ -103,18 +107,28 @@ export class HubClient {
   request<T = unknown>(type: ClientMessageType, payload: unknown = {}): Promise<T> {
     const id = newId();
     return new Promise<T>((ok, fail) => {
-      const timer = setTimeout(() => {
+      const done = () => {
         this.pending.delete(id);
-        fail(new Error(`timeout esperando ack de ${type}`));
-      }, this.opts.requestTimeoutMs ?? REQUEST_TIMEOUT_MS);
-      this.pending.set(id, { ok: ok as (v: unknown) => void, fail, timer });
-      try {
-        this.send({ type, id, payload });
-      } catch (e) {
-        this.pending.delete(id);
+        this.waiters.delete(waiter);
         clearTimeout(timer);
-        fail(e instanceof Error ? e : new Error(String(e)));
-      }
+      };
+      const timer = setTimeout(() => (done(), fail(new Error(`timeout esperando ack de ${type}`))), this.opts.requestTimeoutMs ?? REQUEST_TIMEOUT_MS);
+      const sendNow = () => {
+        this.waiters.delete(waiter);
+        this.pending.set(id, { ok: ok as (v: unknown) => void, fail, timer });
+        try {
+          this.send({ type, id, payload });
+        } catch (e) {
+          done();
+          fail(e instanceof Error ? e : new Error(String(e)));
+        }
+      };
+      const waiter: Waiter = { send: sendNow, abort: (e) => (done(), fail(e)) };
+      // Espera al `welcome`: sin esto la primera carga pierde contra el `hello`
+      // y el hub rechaza la petición (1.4: /card/:id directa).
+      if (this.status.kind === "connected") waiter.send();
+      else if (this.status.kind === "unauthorized" || this.status.kind === "unpaired") waiter.abort(new Error(`sin conexión (${this.status.kind})`));
+      else this.waiters.add(waiter);
     });
   }
 
@@ -123,6 +137,7 @@ export class HubClient {
     this.clearTimer();
     this.clearHelloTimer();
     this.dropSocket(1000, "bye");
+    this.drain((w) => w.abort(new Error("conexión cerrada")));
   }
 
   /** Suelta el socket sin tocar el estado: los handlers huérfanos se ignoran por identidad. */
@@ -222,7 +237,8 @@ export class HubClient {
       else p.fail(new Error(`${msg.payload.code}: ${msg.payload.message}`));
       return;
     }
-    // Eventos hub → app (session.event, board.changed…): Fase 1 los consumirá.
+    // Eventos hub → app (session.event, board.changed…): al suscriptor.
+    this.opts.onEvent?.(msg.type, msg.payload);
   }
 
   private onDrop(reason: string): void {
@@ -252,8 +268,18 @@ export class HubClient {
   private set(s: ConnectionStatus): void {
     this.status = s;
     this.opts.onStatus?.(s);
+    // El `welcome` suelta los requests encolados; sin red se abortan.
+    if (s.kind === "connected" || s.kind === "unauthorized" || s.kind === "unpaired") {
+      this.drain(s.kind === "connected" ? (w) => w.send() : (w) => w.abort(new Error(`sin conexión (${s.kind})`)));
+    }
   }
 
+  /** Vacía la espera del `welcome`: al conectar salen, sin red se abortan. */
+  private drain(each: (w: Waiter) => void): void {
+    const waiters = [...this.waiters];
+    this.waiters.clear();
+    for (const w of waiters) each(w);
+  }
   private clearTimer(): void {
     if (this.timer) clearTimeout(this.timer);
     this.timer = null;
