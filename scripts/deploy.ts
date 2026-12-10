@@ -101,7 +101,6 @@ export function hasWeb(repo: string): boolean {
 export function webDistTarget(bin: string): string {
   return join(bin, "potion-web-dist");
 }
-
 /** Copia `repo/web/dist` junto al binario, guardando el anterior en `.prev` (como los binarios). */
 export function installWebDist(repo: string, bin: string): boolean {
   const from = join(repo, "web", "dist");
@@ -178,6 +177,24 @@ async function restartHub(done: (p: Probe) => boolean): Promise<void> {
   throw new Error("The hub did not come back with the new version in 40 min.");
 }
 
+/** Comandos del paso «gates»: los mismos que .potion/harness.json (turn), sin repetirlos a mano. */
+export function gateCommands(repo: string): { cmd: string[]; cwd: string }[] {
+  const gates = [
+    { cmd: ["bun", "scripts/invariants.ts"], cwd: repo },
+    { cmd: ["bun", "run", "typecheck"], cwd: join(repo, "hub") },
+    { cmd: ["bun", "test"], cwd: join(repo, "hub") },
+  ];
+  if (hasWeb(repo)) {
+    gates.push(
+      { cmd: ["bun", "run", "typecheck"], cwd: join(repo, "web") },
+      // Igual que el gate «web tests» del harness: `bun test` a secas descubriría
+      // web/e2e/*.spec.ts (Playwright) y fallaría («test.beforeAll() … called here»).
+      { cmd: ["bun", "test", "src", "scripts"], cwd: join(repo, "web") },
+    );
+  }
+  return gates;
+}
+
 export async function deploy(o: DeployOptions, repo = resolve(import.meta.dir, "..")): Promise<DeployStatus> {
   const status: DeployStatus = { state: "running", startedAt: Date.now(), from: await runningCommit() };
   const step = (s: DeployStep) => {
@@ -210,13 +227,7 @@ export async function deploy(o: DeployOptions, repo = resolve(import.meta.dir, "
       if (hasWeb(repo)) run(["bun", "install", "--frozen-lockfile"], join(repo, "web"));
       if (o.gates) {
         step("gates");
-        run(["bun", "scripts/invariants.ts"], repo);
-        run(["bun", "run", "typecheck"], join(repo, "hub"));
-        run(["bun", "test"], join(repo, "hub"));
-        if (hasWeb(repo)) {
-          run(["bun", "run", "typecheck"], join(repo, "web"));
-          run(["bun", "test"], join(repo, "web"));
-        }
+        for (const g of gateCommands(repo)) run(g.cmd, g.cwd);
       }
       step("build");
       mkdirSync(o.bin, { recursive: true });

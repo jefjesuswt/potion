@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { backCheck, hasWeb, hubPort, installWebDist, parseArgs, waitForNodes, webDistTarget } from "./deploy.ts";
+import { backCheck, gateCommands, hasWeb, hubPort, installWebDist, parseArgs, waitForNodes, webDistTarget } from "./deploy.ts";
 
 describe("deploy", () => {
   test("opciones: por defecto main, gates, reinicio y nodos; los flags apagan o añaden", () => {
@@ -33,6 +33,24 @@ describe("deploy", () => {
     expect(installWebDist(repo, bin)).toBe(true);
     expect(readFileSync(join(webDistTarget(bin), "index.html"), "utf8")).toBe("v2");
     expect(readFileSync(join(`${webDistTarget(bin)}.prev`, "index.html"), "utf8")).toBe("v1");
+  });
+
+  test("los gates son los del harness: la web excluye e2e/ (Playwright)", () => {
+    const repo = mkdtempSync(join(tmpdir(), "potion-deploy-gates-"));
+    expect(gateCommands(repo).map((g) => g.cmd)).toEqual([
+      ["bun", "scripts/invariants.ts"],
+      ["bun", "run", "typecheck"],
+      ["bun", "test"],
+    ]);
+    mkdirSync(join(repo, "web"), { recursive: true });
+    writeFileSync(join(repo, "web", "package.json"), "{}");
+    expect(gateCommands(repo).map((g) => g.cmd)).toEqual([
+      ["bun", "scripts/invariants.ts"],
+      ["bun", "run", "typecheck"],
+      ["bun", "test"],
+      ["bun", "run", "typecheck"],
+      ["bun", "test", "src", "scripts"],
+    ]);
   });
 });
 
