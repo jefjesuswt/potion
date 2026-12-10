@@ -178,7 +178,7 @@ export function ChatView({
       <ShowAgentToggle checked={showAgent} onChange={setShowAgent} />
       <Feed items={items} personas={personas} cards={cards} isLive={LIVE_STATES.has(st)} showAgent={showAgent} ownChat={(session.startedBy ?? "you") === "you"} />
       {offline ? (
-        <p data-testid="composer_offline_notice">{offlineName || "El nodo"} is offline. The conversation continues when it reconnects.</p>
+        <p data-testid="composer_offline_notice">{offlineName || "Node"} is offline. The conversation continues when it reconnects.</p>
       ) : (
         <Composer
         capabilities={caps}
