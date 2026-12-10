@@ -1,10 +1,14 @@
 // Layout de 3 paneles + sidebar (Fase 1: sesiones 1.3; chat 1.1, tablero 1.4
 // traen sus pantallas en sus tarjetas sin tocar las rutas de sesiones).
-import { useEffect } from "react";
-import { Link, Route, Routes, useParams } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, Route, Routes, useLocation, useParams } from "react-router-dom";
 import { Board } from "../board/Board.tsx";
 import { CardDetail } from "../board/CardDetail.tsx";
 import { ConnectionBanner } from "../kit/ConnectionBanner.tsx";
+import { PairScreen } from "../pairing/PairScreen.tsx";
+import { SettingsHub, SettingsIndex } from "../settings/Settings.tsx";
+import { useHub } from "../client/context.tsx";
+import { clearToken, saveToken, takeBootPairError, validateToken } from "../pairing/token-store.ts";
 import { KitPage } from "../kit/KitPage.tsx";
 import { RequestsPage } from "../requests/RequestsPage.tsx";
 import { useConnection } from "../state/connection.ts";
@@ -102,6 +106,61 @@ function LooseDetailRoute() {
 
 export function App({ onRetry }: { onRetry: () => void }) {
   const status = useConnection();
+  const client = useHub();
+  const location = useLocation();
+  const [phase, setPhase] = useState<"idle" | "validating" | "connecting">("idle");
+  const [pairError, setPairError] = useState<string | null>(() => takeBootPairError());
+  // Las galerías de dev (/kit, /requests) no usan el hub: se ven también sin
+  // emparejar, como antes de la pantalla de emparejar (sus e2e levantan vite
+  // dev sin token).
+  const devTool =
+    import.meta.env.DEV && (location.pathname === "/kit" || location.pathname.startsWith("/requests"));
+  // Un token guardado que el hub rechaza no pinta nada guardado: se limpia
+  // para que no pise al bueno; al conectar se muestra busy, no la app vacía.
+  useEffect(() => {
+    if (status.kind === "unauthorized") {
+      setPhase("idle");
+      setPairError("Token rejected (unauthorized)");
+      void clearToken();
+    } else if (status.kind === "connected") {
+      setPhase("idle");
+      setPairError(null);
+    } else if (status.kind !== "connecting" && phase === "connecting") {
+      setPhase("idle"); // se cayó al conectar: toca banner, no pair
+    }
+  }, [status, phase]);
+  // Emparejar (emparejar.md): el token solo se guarda si el hub lo acepta
+  // (hello efímero); si es malo, error claro y lo guardado no se toca.
+  const pair = (token: string): void => {
+    const t = token.trim();
+    if (!t || phase !== "idle") return;
+    setPairError(null);
+    setPhase("validating");
+    void validateToken(client.url, t)
+      .then(() => saveToken(t))
+      .then(() => {
+        client.setToken(t);
+        setPhase("connecting");
+        client.connect();
+      })
+      .catch((e) => {
+        setPairError(e instanceof Error ? e.message : "Token rejected (unauthorized)");
+        setPhase("idle");
+      });
+  };
+  const unpair = (): void => {
+    void clearToken().then(() => {
+      client.setToken(null);
+      client.connect();
+    });
+  };
+  if ((status.kind === "unpaired" || status.kind === "unauthorized" || phase !== "idle") && !devTool) {
+    return (
+      <div data-testid="app_shell">
+        <PairScreen error={pairError} busy={phase !== "idle"} onPair={pair} />
+      </div>
+    );
+  }
   return (
     <div data-testid="app_shell">
       <nav data-testid="sidebar">
@@ -113,10 +172,15 @@ export function App({ onRetry }: { onRetry: () => void }) {
         </Link>{" "}
         <Link data-testid="loose_sessions_nav" to="/loose">
           Sessions
+        </Link>{" "}
+        <Link data-testid="nav_settings" to="/settings">
+          Settings
         </Link>
       </nav>
       <ConnectionBanner status={status} onRetry={onRetry} />
       <Routes>
+        <Route path="/settings" element={<SettingsIndex />} />
+        <Route path="/settings/hub" element={<SettingsHub onUnpair={unpair} />} />
         <Route path="/" element={<SessionsRoute />} />
         <Route path="/tasks" element={<TasksRoute />} />
         <Route path="/loose" element={<LooseListRoute />} />
