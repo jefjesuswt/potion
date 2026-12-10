@@ -46,4 +46,5 @@ Que abrir la web sin token emparejado no sea un callejón («No hub paired»): s
 ## Fuera de alcance
 
 - QR y puente de Android (1.5).
+- Las galerías de dev `/kit` y `/requests`: no usan el hub y se ven también sin emparejar (sus e2e levantan `vite dev` sin token).
 - El contenido de cada sección de Ajustes (lo cubren sus mapas: `conocimiento.md`, `memoria-reflect.md`, `notificaciones.md`, `actualizar.md`).

@@ -1,14 +1,15 @@
 // Layout de 3 paneles + sidebar (Fase 1: sesiones 1.3; chat 1.1, tablero 1.4
 // traen sus pantallas en sus tarjetas sin tocar las rutas de sesiones).
 import { useEffect } from "react";
-import { Link, Route, Routes, useParams } from "react-router-dom";
+import { Link, Route, Routes, useLocation, useParams } from "react-router-dom";
 import { Board } from "../board/Board.tsx";
 import { CardDetail } from "../board/CardDetail.tsx";
 import { ConnectionBanner } from "../kit/ConnectionBanner.tsx";
 import { PairScreen } from "../pairing/PairScreen.tsx";
 import { SettingsHub, SettingsIndex } from "../settings/Settings.tsx";
 import { useHub } from "../client/context.tsx";
-import { bridge } from "../bridge/stub.ts";import { KitPage } from "../kit/KitPage.tsx";
+import { bridge } from "../bridge/stub.ts";
+import { KitPage } from "../kit/KitPage.tsx";
 import { RequestsPage } from "../requests/RequestsPage.tsx";
 import { useConnection } from "../state/connection.ts";
 import { SessionList } from "../sessions/SessionList.tsx";
@@ -106,10 +107,16 @@ function LooseDetailRoute() {
 export function App({ onRetry }: { onRetry: () => void }) {
   const status = useConnection();
   const client = useHub();
+  const location = useLocation();
+  // Las galerías de dev (/kit, /requests) no usan el hub: se ven también sin
+  // emparejar, como antes de la pantalla de emparejar (sus e2e levantan vite
+  // dev sin token).
+  const devTool =
+    import.meta.env.DEV && (location.pathname === "/kit" || location.pathname.startsWith("/requests"));
   // Emparejar (emparejar.md): sin token o con token malo no hay app, solo
   // la pantalla de emparejar. Validar ES conectar: si sale bien, guarda y
   // conecta; si el token es malo, el hub deja unauthorized y sale pair_error.
-  if (status.kind === "unpaired" || status.kind === "unauthorized") {
+  if ((status.kind === "unpaired" || status.kind === "unauthorized") && !devTool) {
     const pair = (token: string): void => {
       const t = token.trim();
       if (!t) return;
