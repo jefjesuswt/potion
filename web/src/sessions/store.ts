@@ -47,24 +47,29 @@ export const useSessions = create<SessionsState>((set) => ({
       set({ loaded: true, error: e instanceof Error ? e.message : String(e) });
       return;
     }
-    // Lo secundario no tumba la lista. Va en paralelo y se publica de una
-    // vez: en serie, nodes.list (4.º) llegaba tarde bajo carga y el e2e 1.3
-    // flakeaba en `loose_pick_machine` con nodes aún vacío (tarjeta 99c287e0).
-    const [looseRes, runtimesRes, nodesRes, cardsRes] = await Promise.allSettled([
-      hubRequest<LooseSession[]>("loose.list", {}),
-      hubRequest<{ searched?: string }[]>("loose.runtimes", {}),
-      hubRequest<NodeInfo[]>("nodes.list", {}),
-      hubRequest<CardRef[]>("board.get", {}),
+    // Lo secundario no tumba la lista. Las cuatro van en paralelo y cada una
+    // se publica al llegar: esperar a la más lenta (allSettled + un solo set)
+    // dejaba nodes vacío bajo carga y el e2e 1.3 flakeaba en
+    // `loose_pick_machine` (tarjeta 99c287e0, FAIL de sherlock).
+    const publishing = Promise.allSettled([
+      hubRequest<LooseSession[]>("loose.list", {}).then(
+        (v) => set({ loose: asArray<LooseSession>(v) }),
+        () => set({ loose: null }),
+      ),
+      hubRequest<{ searched?: string }[]>("loose.runtimes", {}).then(
+        (v) => set({ looseSearched: asArray<{ searched?: string }>(v).flatMap((r) => r.searched ?? []) }),
+        () => set({ looseSearched: [] }),
+      ),
+      hubRequest<NodeInfo[]>("nodes.list", {}).then(
+        (v) => set({ nodes: asArray<NodeInfo>(v) }),
+        () => set({ nodes: null }),
+      ),
+      hubRequest<CardRef[]>("board.get", {}).then(
+        (v) => set({ cards: asArray<CardRef>(v) }),
+        () => set({ cards: [] }),
+      ),
     ]);
-    set({
-      loose: looseRes.status === "fulfilled" ? asArray<LooseSession>(looseRes.value) : null,
-      looseSearched:
-        runtimesRes.status === "fulfilled"
-          ? asArray<{ searched?: string }>(runtimesRes.value).flatMap((r) => r.searched ?? [])
-          : [],
-      nodes: nodesRes.status === "fulfilled" ? asArray<NodeInfo>(nodesRes.value) : null,
-      cards: cardsRes.status === "fulfilled" ? asArray<CardRef>(cardsRes.value) : [],
-    });
+    await publishing;
   },
 }));
 

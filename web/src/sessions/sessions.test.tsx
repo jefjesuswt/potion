@@ -94,35 +94,31 @@ describe("sessions store", () => {
     }
   });
 
-  test("reload pide lo secundario en paralelo: nodes no espera a loose", async () => {
+  test("reload publica nodes al llegar, sin esperar a loose", async () => {
     const { useSessions } = await import("./store.ts");
     const { setHubRequest } = await import("../client/hub-request.ts");
-    let nodesRequested = false;
-    let nodesRequestedBeforeLooseResolved = false;
+    let resolveLoose!: (v: unknown) => void;
+    const laptop = { id: "laptop", name: "laptop", online: false };
     setHubRequest(((type: string) => {
-      if (type === "loose.list") {
-        // En serie, nodes.list no se pide hasta que loose.list resuelve;
-        // en paralelo ya se pidió cuando loose.list resuelve.
-        return (async () => {
-          const deadline = Date.now() + 1000;
-          while (!nodesRequested && Date.now() < deadline) {
-            await new Promise((r) => setTimeout(r, 10));
-          }
-          nodesRequestedBeforeLooseResolved = nodesRequested;
-          return [];
-        })();
-      }
-      if (type === "nodes.list") {
-        nodesRequested = true;
-        return Promise.resolve([{ id: "laptop", name: "laptop", online: false }]);
-      }
+      // loose.list queda colgada a propósito; nodes.list resuelve enseguida.
+      // El código viejo publicaba nodes solo cuando resolvía la secundaria
+      // más lenta: con loose colgada, nodes seguía vacío (flake
+      // loose_pick_machine). El nuevo lo publica al llegar.
+      if (type === "loose.list") return new Promise((res) => (resolveLoose = res));
+      if (type === "nodes.list") return Promise.resolve([laptop]);
       return Promise.resolve([]);
     }) as never);
     try {
-      useSessions.setState({ nodes: null, loaded: false, error: null });
-      await useSessions.getState().reload();
-      expect(nodesRequestedBeforeLooseResolved).toBe(true);
-      expect(useSessions.getState().nodes).toEqual([{ id: "laptop", name: "laptop", online: false }]);
+      useSessions.setState({ nodes: null, loose: null, loaded: false, error: null });
+      const done = useSessions.getState().reload();
+      const deadline = Date.now() + 1000;
+      while (useSessions.getState().nodes === null && Date.now() < deadline) {
+        await new Promise((r) => setTimeout(r, 10));
+      }
+      expect(useSessions.getState().nodes).toEqual([laptop]);
+      resolveLoose([]);
+      await done;
+      expect(useSessions.getState().loose).toEqual([]);
     } finally {
       setHubRequest(null);
     }
