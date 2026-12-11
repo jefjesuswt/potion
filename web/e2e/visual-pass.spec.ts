@@ -191,8 +191,9 @@ async function seedBoard(page: Page): Promise<Record<string, string>> {
 }
 
 /** Seed del chat 1.1 para la pasada visual (ids c-* para no chocar con 1.3):
- * un chat propio con 3 avisos del mismo hilo (grupo), chip card: y aviso de
- * Potion, más un hilo con veredicto FAIL. Espejo del seed de chat.spec.ts. */
+ * un chat propio con 3 avisos del mismo hilo (grupo), tool calls plegadas,
+ * chip card: y aviso de Potion, más un hilo con veredicto FAIL. Espejo del
+ * seed de chat.spec.ts. */
 function seedChat(): string {
   const now = Date.now();
   const q = (s: string) => `'${s.replace(/'/g, "''")}'`;
@@ -225,6 +226,8 @@ function seedChat(): string {
         ev("c-you-1", now - 6000, { kind: "user_message", text: "Ya miré el plan.", mode: "queue", from: { kind: "agent", sessionId: "c-gum-1", personaId: "gum" } }),
         ev("c-you-1", now - 5000, { kind: "user_message", text: "Mira el login", mode: "queue", from: { kind: "agent", sessionId: "c-gum-1", personaId: "gum" } }),
         ev("c-you-1", now - 4000, { kind: "user_message", text: "Sigo con ello", mode: "queue", from: { kind: "agent", sessionId: "c-gum-1", personaId: "gum" } }),
+        ev("c-you-1", now - 3500, { kind: "tool_use", toolUseId: "t1", name: "bash", summary: "lista la carpeta", input: { cmd: "ls" } }),
+        ev("c-you-1", now - 3400, { kind: "tool_result", toolUseId: "t1", isError: false, summary: "2 líneas", output: "a.txt\nb.txt\n" }),
         ev("c-gum-1", now - 7500, { kind: "text", messageId: "m1", text: "El diff vale.\n\n```json\n{\"verdict\":\"FAIL\",\"reason\":\"El botón sigue activo.\"}\n```" }),
       ].join(",") +
       `;`,
@@ -291,6 +294,9 @@ test("visual: tablero, detalle, sesiones, hilo, chat y kit en claro/oscuro × te
     await page.setViewportSize({ width: c.width, height: c.height });
     mkdirSync(RUN_DIR, { recursive: true });
     await page.screenshot({ path: join(RUN_DIR, `web-chat-${c.theme}-${c.tag}.png`) });
+    // Herramientas plegables: página entera para que la tool call salga sí o sí.
+    await expect(page.getByTestId("tool_call").first()).toBeVisible({ timeout: 15_000 });
+    await page.screenshot({ path: join(RUN_DIR, `web-chat-tools-${c.theme}-${c.tag}.png`), fullPage: true });
     await shot(
       page,
       `${httpUrl}/session/c-gum-1?view=chat&${q}`,
