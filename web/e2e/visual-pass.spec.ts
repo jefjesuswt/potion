@@ -217,6 +217,8 @@ function seedChat(): string {
     `INSERT INTO events (session_id, ts, event) VALUES ` +
       [
         ev("c-you-1", now - 8000, { kind: "user_message", text: "Haz la pantalla de login", mode: "steer" }),
+        ev("c-you-1", now - 7900, { kind: "tool_use", toolUseId: "t1", name: "bash", summary: "lista la carpeta", input: { cmd: "ls" } }),
+        ev("c-you-1", now - 7800, { kind: "tool_result", toolUseId: "t1", isError: false, summary: "2 líneas", output: "a.txt\nb.txt\n" }),
         ev("c-you-1", now - 7000, {
           kind: "user_message",
           text: "«Gum · encargo» (c-gum-1) finished a turn: success.",
@@ -226,8 +228,9 @@ function seedChat(): string {
         ev("c-you-1", now - 6000, { kind: "user_message", text: "Ya miré el plan.", mode: "queue", from: { kind: "agent", sessionId: "c-gum-1", personaId: "gum" } }),
         ev("c-you-1", now - 5000, { kind: "user_message", text: "Mira el login", mode: "queue", from: { kind: "agent", sessionId: "c-gum-1", personaId: "gum" } }),
         ev("c-you-1", now - 4000, { kind: "user_message", text: "Sigo con ello", mode: "queue", from: { kind: "agent", sessionId: "c-gum-1", personaId: "gum" } }),
-        ev("c-you-1", now - 3500, { kind: "tool_use", toolUseId: "t1", name: "bash", summary: "lista la carpeta", input: { cmd: "ls" } }),
-        ev("c-you-1", now - 3400, { kind: "tool_result", toolUseId: "t1", isError: false, summary: "2 líneas", output: "a.txt\nb.txt\n" }),
+        ...Array.from({ length: 20 }, (_, n) =>
+          ev("c-you-1", now - 3000 + n * 10, { kind: "text", messageId: `f${n}`, text: `Línea ${n}: sigo mirando el login para que el feed desborde.` }),
+        ),
         ev("c-gum-1", now - 7500, { kind: "text", messageId: "m1", text: "El diff vale.\n\n```json\n{\"verdict\":\"FAIL\",\"reason\":\"El botón sigue activo.\"}\n```" }),
       ].join(",") +
       `;`,
@@ -276,7 +279,9 @@ test("visual: tablero, detalle, sesiones, hilo, chat y kit en claro/oscuro × te
   for (const c of comb) {
     const q = `token=${token}&theme=${c.theme}`;
     await shot(page, `${httpUrl}/?${q}`, `web-sessions-${c.theme}-${c.tag}.png`, c.width, c.height, "session_list");
+    await shot(page, `${httpUrl}/tasks?${q}`, `web-agent-tasks-${c.theme}-${c.tag}.png`, c.width, c.height, "agent_tasks_list");
     await shot(page, `${httpUrl}/session/s-you-1?${q}`, `web-thread-${c.theme}-${c.tag}.png`, c.width, c.height, "session_detail");
+    await shot(page, `${httpUrl}/session/s-agent-1?${q}`, `web-threadview-${c.theme}-${c.tag}.png`, c.width, c.height, "thread_view");
   }
   seedChat();
   const ids = await seedBoard(page);
@@ -294,9 +299,11 @@ test("visual: tablero, detalle, sesiones, hilo, chat y kit en claro/oscuro × te
     await page.setViewportSize({ width: c.width, height: c.height });
     mkdirSync(RUN_DIR, { recursive: true });
     await page.screenshot({ path: join(RUN_DIR, `web-chat-${c.theme}-${c.tag}.png`) });
-    // Herramientas plegables: página entera para que la tool call salga sí o sí.
+    // Herramientas plegables: la tool call al centro antes de la foto (el
+    // feed baja solo al final, donde está el streaming).
     await expect(page.getByTestId("tool_call").first()).toBeVisible({ timeout: 15_000 });
-    await page.screenshot({ path: join(RUN_DIR, `web-chat-tools-${c.theme}-${c.tag}.png`), fullPage: true });
+    await page.getByTestId("tool_call").first().scrollIntoViewIfNeeded();
+    await page.screenshot({ path: join(RUN_DIR, `web-chat-tools-${c.theme}-${c.tag}.png`) });
     await shot(
       page,
       `${httpUrl}/session/c-gum-1?view=chat&${q}`,

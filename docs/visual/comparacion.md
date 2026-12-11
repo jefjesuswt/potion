@@ -80,37 +80,37 @@ Tableta (`home-*`):
 | claro | <img src="compose/home-light-tablet.png" width="260"> | <img src="web-c02c/web-sessions-light-tablet.png" width="260"> |
 | oscuro | <img src="compose/home-dark-tablet.png" width="260"> | <img src="web-c02c/web-sessions-dark-tablet.png" width="260"> |
 
-La fila `agent_tasks` (aviso de tareas) sale en las capturas web:
+La fila `agent_tasks` (aviso de tareas) sale en la vista `/tasks`:
 
 Teléfono (`agent-tasks-*`):
 
 | | Compose | Web |
 |---|---|---|
-| claro | <img src="compose/agent-tasks-light-phone.png" width="260"> | <img src="web-c02c/web-sessions-light-phone.png" width="260"> |
-| oscuro | <img src="compose/agent-tasks-dark-phone.png" width="260"> | <img src="web-c02c/web-sessions-dark-phone.png" width="260"> |
+| claro | <img src="compose/agent-tasks-light-phone.png" width="260"> | <img src="web-c02c/web-agent-tasks-light-phone.png" width="260"> |
+| oscuro | <img src="compose/agent-tasks-dark-phone.png" width="260"> | <img src="web-c02c/web-agent-tasks-dark-phone.png" width="260"> |
 
 Tableta (`agent-tasks-*`):
 
 | | Compose | Web |
 |---|---|---|
-| claro | <img src="compose/agent-tasks-light-tablet.png" width="260"> | <img src="web-c02c/web-sessions-light-tablet.png" width="260"> |
-| oscuro | <img src="compose/agent-tasks-dark-tablet.png" width="260"> | <img src="web-c02c/web-sessions-dark-tablet.png" width="260"> |
+| claro | <img src="compose/agent-tasks-light-tablet.png" width="260"> | <img src="web-c02c/web-agent-tasks-light-tablet.png" width="260"> |
+| oscuro | <img src="compose/agent-tasks-dark-tablet.png" width="260"> | <img src="web-c02c/web-agent-tasks-dark-tablet.png" width="260"> |
 
-## Sesiones (hilo agente↔agente, `sessions-*`)
+## Hilo agente↔agente (`sessions-*`, vista `thread_view`)
 
 Teléfono:
 
 | | Compose | Web |
 |---|---|---|
-| claro | <img src="compose/sessions-light-phone.png" width="260"> | <img src="web-c02c/web-thread-light-phone.png" width="260"> |
-| oscuro | <img src="compose/sessions-dark-phone.png" width="260"> | <img src="web-c02c/web-thread-dark-phone.png" width="260"> |
+| claro | <img src="compose/sessions-light-phone.png" width="260"> | <img src="web-c02c/web-threadview-light-phone.png" width="260"> |
+| oscuro | <img src="compose/sessions-dark-phone.png" width="260"> | <img src="web-c02c/web-threadview-dark-phone.png" width="260"> |
 
 Tableta:
 
 | | Compose | Web |
 |---|---|---|
-| claro | <img src="compose/sessions-light-tablet.png" width="260"> | <img src="web-c02c/web-thread-light-tablet.png" width="260"> |
-| oscuro | <img src="compose/sessions-dark-tablet.png" width="260"> | <img src="web-c02c/web-thread-dark-tablet.png" width="260"> |
+| claro | <img src="compose/sessions-light-tablet.png" width="260"> | <img src="web-c02c/web-threadview-light-tablet.png" width="260"> |
+| oscuro | <img src="compose/sessions-dark-tablet.png" width="260"> | <img src="web-c02c/web-threadview-dark-tablet.png" width="260"> |
 
 ## Chat: streaming (burbuja propia, avisos, compositor y pie)
 
