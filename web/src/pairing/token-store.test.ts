@@ -3,6 +3,8 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import {
   clearToken,
+  exchangePin,
+  isPinLike,
   loadToken,
   saveToken,
   setBootPairError,
@@ -91,5 +93,43 @@ describe("token-store", () => {
     setBootPairError("Token rejected (unauthorized)");
     expect(takeBootPairError()).toBe("Token rejected (unauthorized)");
     expect(takeBootPairError()).toBe(null);
+  });
+
+  test("isPinLike: 6 dígitos con o sin espacios", () => {
+    expect(isPinLike("482915")).toBe(true);
+    expect(isPinLike(" 482 915 ")).toBe(true);
+    expect(isPinLike("token-malo-e2e")).toBe(false);
+    expect(isPinLike("12345")).toBe(false);
+    expect(isPinLike("1234567")).toBe(false);
+    expect(isPinLike("12345a")).toBe(false);
+    expect(isPinLike("")).toBe(false);
+  });
+
+  test("exchangePin: cambia el PIN por el token (POST /pair)", async () => {
+    const calls: Array<{ url: string; body: unknown }> = [];
+    const fetchFn = (async (url: string, init: { body: string }) => {
+      calls.push({ url, body: JSON.parse(init.body) });
+      return new Response(JSON.stringify({ token: "tok-largo" }), { status: 200 });
+    }) as unknown as typeof fetch;
+    const r = await exchangePin("482915", { fetchFn });
+    expect(r.token).toBe("tok-largo");
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.url).toBe("/pair");
+    expect(calls[0]!.body).toEqual({ pin: "482915" });
+  });
+
+  test("exchangePin: errores del hub tal cual (401, 429) y sin red", async () => {
+    const bad = (async () =>
+      new Response(JSON.stringify({ error: "Invalid or expired PIN." }), { status: 401 })) as unknown as typeof fetch;
+    await expect(exchangePin("000000", { fetchFn: bad })).rejects.toThrow("Invalid or expired PIN.");
+    const locked = (async () =>
+      new Response(JSON.stringify({ error: "Too many attempts. Generate a new PIN." }), {
+        status: 429,
+      })) as unknown as typeof fetch;
+    await expect(exchangePin("000000", { fetchFn: locked })).rejects.toThrow("Too many attempts");
+    const down = ((_url: string, _init: unknown) => {
+      throw new Error("fetch failed");
+    }) as unknown as typeof fetch;
+    await expect(exchangePin("482915", { fetchFn: down })).rejects.toThrow("Can't reach the hub");
   });
 });

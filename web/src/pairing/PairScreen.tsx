@@ -1,6 +1,8 @@
-// Pantalla de emparejar (emparejar.md estados 1-2): sin token no hay app,
-// solo este formulario. Valida conectando con el hub: si el token es malo
-// el estado pasa a unauthorized y aquí sale `pair_error`.
+// Pantalla de emparejar (emparejar.md estados 1-3): sin token no hay app,
+// solo este formulario. Acepta el token largo o un PIN de 6 dígitos (ese se
+// cambia por el token con POST /pair antes de validar). Valida conectando con
+// el hub: si el secreto es malo el estado pasa a unauthorized y aquí sale
+// `pair_error` con el mensaje del hub tal cual.
 import { useState, type FormEvent, type ReactElement } from "react";
 
 export function PairScreen({
@@ -8,7 +10,7 @@ export function PairScreen({
   busy,
   onPair,
 }: {
-  /** Error claro (token malo): unauthorized o validación local. */
+  /** Error claro (token malo, PIN malo o bloqueo): unauthorized o validación local. */
   error?: string | null;
   /** Conectando: desactiva el botón. */
   busy?: boolean;
@@ -18,19 +20,19 @@ export function PairScreen({
   const [localError, setLocalError] = useState<string | null>(null);
   const submit = (e: FormEvent): void => {
     e.preventDefault();
-    const token = value.trim();
-    if (!token) {
+    const secret = value.trim();
+    if (!secret) {
       setLocalError("Paste a token first");
       return;
     }
     setLocalError(null);
-    onPair(token);
+    onPair(secret);
   };
   const shown = localError ?? error;
   return (
     <main data-testid="pair_screen">
       <h1>Pair with hub</h1>
-      <p>Paste the hub token</p>
+      <p>Enter the 6-digit PIN or paste the hub token</p>
       <form onSubmit={submit}>
         <input
           data-testid="pair_input"
@@ -38,7 +40,7 @@ export function PairScreen({
           autoComplete="off"
           value={value}
           onChange={(e) => setValue(e.target.value)}
-          placeholder="Paste the hub token"
+          placeholder="6-digit PIN or token"
         />
         <button data-testid="pair_button" type="submit" disabled={!!busy}>
           Pair

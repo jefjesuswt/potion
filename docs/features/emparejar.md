@@ -8,16 +8,18 @@ Que abrir la web sin token emparejado no sea un callejón («No hub paired»): s
 
 ## Archivos
 
-- Web: `web/src/pairing/PairScreen.tsx` (pantalla), `web/src/pairing/query-token.ts` (extraer/limpiar `?token=`), `web/src/settings/Settings.tsx` (índice + Hub con Unpair).
+- Web: `web/src/pairing/PairScreen.tsx` (pantalla), `web/src/pairing/PairDevice.tsx` (diálogo «Pair another device»: URL + PIN + cuenta atrás, sin QR), `web/src/pairing/query-token.ts` (extraer/limpiar `?token=`), `web/src/settings/Settings.tsx` (índice + Hub con Unpair y «Pair another device»).
 - Arranque: `web/src/main.tsx` (guarda `?token=` con `bridge().set_token` y lo quita con `history.replaceState`).
 - Cliente: `web/src/client/hub.ts` (`setToken`, sin tocar el protocolo).
 - Puente: `web/src/bridge/types.ts` + `web/src/bridge/stub.ts` (`clear_token`, opcional para no romper puentes viejos).
+- PIN: `web/src/pairing/token-store.ts` (`isPinLike`, `exchangePin`: POST `/pair` al mismo origen, hub `hub/src/pairing/pairing-pin.ts`; el token resultante pasa por validar-antes-de-guardar).
 - Tests: `web/src/pairing/*.test.ts(x)`, `web/e2e/pair.spec.ts`.
 
 ## Datos de prueba
 
 - Hub de prueba de Playwright (POTION_HOME temporal, como `e2e/smoke.spec.ts`): token real del `token` generado.
 - Token malo: `token-malo-e2e` (cualquiera no emitido por el hub).
+- PIN bueno: el que devuelve `pairing.info` por WS con el token (un solo uso, caduca en 5 min); PIN malo: `000000` (sin PINs activos es inválido seguro).
 
 ## Estados esperados
 
@@ -29,16 +31,31 @@ Que abrir la web sin token emparejado no sea un callejón («No hub paired»): s
 | 4 | Recarga | Recargar tras el estado 3 | Sigue conectado: `session_list` visible, sin `pair_screen` (token guardado en el cliente) |
 | 5 | `?token=` | Abrir `/​?token=<bueno>` | Conecta (estado 3) y la URL ya no contiene `token=` (ni el valor); con `?token=<malo>` no se guarda y sale `pair_screen` con error, URL limpia igual |
 | 6 | Unpair | Ajustes → Hub → «Unpair» | `settings_index` con `settings_nav_hub`; `settings_section_hub` con `unpair_button` («Unpair»); al pulsar vuelve `pair_screen` y el token desaparece del cliente |
+| 7 | PIN malo | Pegar 6 dígitos no emitidos y pulsar «Pair» | `pair_error` con el mensaje del hub («Invalid or expired PIN.»); sigue `pair_screen`; no se guarda nada |
+| 8 | PIN bueno | Pegar el PIN de `pairing.info` y pulsar «Pair» | Se cambia por el token (POST `/pair`) y conecta (estado 3): `session_list` visible, `pair_screen` oculta |
+| 9 | Pair another device | Ajustes → Hub → «Pair another device» | `pair_device_dialog` con `pair_device_url` (WebSocket), `pair_device_pin` (6 dígitos), `pair_device_countdown` («Expires in m:ss») y `pair_device_new_pin` («New PIN», genera otro); «Done» (`pair_device_close`) cierra; sin QR |
 
 ## Textos
 
 | en | es |
 |---|---|
 | Pair with hub | Emparejar con el hub |
-| Paste the hub token | Pega el token del hub |
+| Enter the 6-digit PIN or paste the hub token | Introduce el PIN de 6 dígitos o pega el token del hub |
+| 6-digit PIN or token | PIN de 6 dígitos o token |
 | Pair | Emparejar |
+| Pair another device | Emparejar otro dispositivo |
+| On the new device, open this hub page and enter the WebSocket URL and 6-digit PIN. | En el dispositivo nuevo, abre esta página del hub e introduce la URL WebSocket y el PIN de 6 dígitos. |
+| WebSocket | WebSocket |
+| PIN (5 min) | PIN (5 min) |
+| Expires in m:ss | Caduca en m:ss |
+| Expired — generate a new PIN. | Caducado — genera un PIN nuevo. |
+| New PIN | PIN nuevo |
+| Done | Listo |
+| Generating pairing code… | Generando código de emparejado… |
 | Token rejected (unauthorized) | Token rechazado (no autorizado) |
 | Invalid token, try again | Token inválido, inténtalo de nuevo |
+| Invalid or expired PIN. | PIN inválido o caducado. |
+| Too many attempts. Generate a new PIN. | Demasiados intentos. Genera un PIN nuevo. |
 | Paste a token first | Pega primero un token |
 | Connecting… | Conectando… |
 | Unpair | Desemparejar |
@@ -46,6 +63,6 @@ Que abrir la web sin token emparejado no sea un callejón («No hub paired»): s
 
 ## Fuera de alcance
 
-- QR y puente de Android (1.5).
+- QR y puente de Android (1.5); la web no enseña QR (sin cámara): solo URL + PIN.
 - Las galerías de dev `/kit` y `/requests`: no usan el hub y se ven también sin emparejar (sus e2e levantan `vite dev` sin token).
 - El contenido de cada sección de Ajustes (lo cubren sus mapas: `conocimiento.md`, `memoria-reflect.md`, `notificaciones.md`, `actualizar.md`).
