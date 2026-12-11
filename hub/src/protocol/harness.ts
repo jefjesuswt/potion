@@ -16,7 +16,15 @@ export const Gate = z.object({
 export type Gate = z.infer<typeof Gate>;
 
 /** `.potion/harness.json` (docs/decisions/0024): lo que tiene que pasar antes de que una tarjeta llegue a review. */
-export const Harness = z.object({ gates: z.array(Gate).min(1) });
+export const Harness = z.object({
+  gates: z.array(Gate).min(1),
+  /**
+   * Revisores por defecto (ids de persona, en orden) para la revisión automática al entrar en
+   * review con gates en verde: el hub lanza card_review con el primero que no sea el autor.
+   * Sin esto, se usan las personas con rol revisor/verificador.
+   */
+  reviewers: z.array(z.string().min(1)).optional(),
+});
 export type Harness = z.infer<typeof Harness>;
 
 /** Resultado de probar un harness sin tarjeta (`harness.run`). */

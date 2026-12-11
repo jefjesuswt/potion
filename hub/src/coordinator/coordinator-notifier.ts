@@ -20,8 +20,8 @@ export type ParentChannel = {
  * Avisos al coordinador (decisión 0008, enmienda de esta tarjeta).
  * - El fin de turno de un worker (startedBy agent/you) avisa igual que siempre.
  * - Las sesiones de revisión/arena/debate/routine nunca avisan al coordinador.
- * - La tarjeta avisa cuando cambia de estado de verdad a verified o blocked. El anterior
- *   lo trae el evento del servicio: un reinicio no pierde transiciones.
+ * - La tarjeta avisa cuando entra en review con gates en verde, y cuando cambia de verdad a verified o blocked.
+ *   El anterior lo trae el evento del servicio: un reinicio no pierde transiciones.
  * - 3 FAIL seguidos del mismo owner en la misma tarjeta escalan 1 vez. La racha se calcula
  *   de los veredictos (cada uno guarda su owner): un reinicio tampoco la pierde.
  * El revisor no habla con el worker: el único canal con él es el veredicto (verdict-feedback).
@@ -55,11 +55,25 @@ export class CoordinatorNotifier {
 
   /** Transición a verified/blocked: el coordinador se entera una vez. Lo demás no llega aquí. */
   private notifyBoard(card: Card): void {
+    if (card.status === "review" && this.isGreenReview(card)) return this.notifyReview(card);
     if (card.status !== "verified" && card.status !== "blocked") return;
     const coordinator = this.coordinatorOf(card);
     if (!coordinator) return;
     const detail = card.status === "blocked" && card.blockedReason ? `: ${card.blockedReason}` : "";
     this.parents.notify(coordinator, `[potion] «${card.title}» (${card.id}) is now ${card.status}${detail}.`, "verdict");
+  }
+
+  /** Entrada en review con gates en verde: el coordinador se entera una vez (punto 1 de ac203f2d). */
+  private notifyReview(card: Card): void {
+    const coordinator = this.coordinatorOf(card);
+    if (!coordinator) return;
+    this.parents.notify(coordinator, `[potion] «${card.title}» (${card.id}) is now in review (gates passed).`, "verdict");
+  }
+
+  /** Verde de verdad: pasada completa de review, no un re-run parcial ni un verde de fin de turno. */
+  private isGreenReview(card: Card): boolean {
+    const run = card.gateRun;
+    return !!run && run.status === "passed" && run.stage === "review" && !run.only;
   }
 
   /** 3 FAIL seguidos del mismo owner en la misma tarjeta: 1 aviso de escalado. */
