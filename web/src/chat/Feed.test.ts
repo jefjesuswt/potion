@@ -22,23 +22,23 @@ describe("tool calls agrupadas", () => {
     expect(items[0].tool?.isError).toBe(false);
   });
 
-  test("result huérfano y use sin result salen cada uno con su resumen", () => {
+  test("orphan result and use without result each show their own summary", () => {
     const items = eventsToItems([
-      stored(1, { kind: "tool_result", toolUseId: "t9", isError: true, summary: "falló", output: "boom" }),
+      stored(1, { kind: "tool_result", toolUseId: "t9", isError: true, summary: "failed", output: "boom" }),
       stored(2, { kind: "tool_use", toolUseId: "t2", name: "read", summary: "lee f", input: { path: "f" } }),
     ]);
     expect(items.length).toBe(2);
-    expect(items[0].text).toContain("falló");
+    expect(items[0].text).toContain("failed");
     expect(items[1].text).toContain("read");
   });
 
-  test("el nombre nunca sale vacío aunque falte el resumen", () => {
+  test("name never renders empty even without a summary", () => {
     const items = eventsToItems([stored(1, { kind: "tool_use", toolUseId: "t3", name: "bash" })]);
     expect(items.length).toBe(1);
     expect(items[0].text).toBe("bash");
   });
 
-  test("el input sale como líneas clave: valor, sin JSON crudo", () => {
+  test("input renders as key: value lines, no raw JSON", () => {
     expect(toolInputLines({ cmd: "ls", flags: ["-a"] })).toEqual(["cmd: ls", `flags: ${JSON.stringify(["-a"])}`]);
     expect(toolInputLines("ya es texto")).toEqual(["ya es texto"]);
   });

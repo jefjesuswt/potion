@@ -83,7 +83,7 @@ describe("pipelineSteps", () => {
 });
 
 describe("retries", () => {
-  test("gateFailures más FAILs desde el último PASS", () => {
+  test("gateFailures plus FAILs since the last PASS", () => {
     const c = card({
       gateFailures: 3,
       verdicts: [
@@ -94,7 +94,7 @@ describe("retries", () => {
     });
     expect(retries(c)).toBe(4);
   });
-  test("nivel: ámbar 1-2, rojo desde 3", () => {
+  test("level: amber 1-2, red from 3", () => {
     expect(retryLevel(0)).toBe("none");
     expect(retryLevel(1)).toBe("warn");
     expect(retryLevel(2)).toBe("warn");
@@ -149,7 +149,7 @@ describe("steerTarget", () => {
     const c = card({ status: "in_progress", ownerSessionId: "s1" });
     expect(steerTarget(c, [session()])?.id).toBe("s1");
   });
-  test("oculto sin owner, con sesión parada o fuera de curso", () => {
+  test("hidden without owner, with stopped session or off course", () => {
     expect(steerTarget(card({ status: "in_progress" }), [session()])).toBeNull();
     expect(
       steerTarget(card({ status: "in_progress", ownerSessionId: "s1" }), [

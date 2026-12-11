@@ -59,17 +59,17 @@ function PlacementDemo(): ReactElement {
           <li key={e.item.key}>
             msg {e.item.key}
             {e.item.toolUseId && placed.inline.get(e.item.toolUseId) && (
-              <> + inline {placed.inline.get(e.item.toolUseId)!.id} (en su tool_use)</>
+              <> + inline {placed.inline.get(e.item.toolUseId)!.id} (at its tool_use)</>
             )}
           </li>
         ) : (
           <li key={`q:${e.set.id}`}>
-            {e.set.id} por fecha (resuelta sin tool_use)
+            {e.set.id} by date (resolved without tool_use)
           </li>
         ),
       )}
       {placed.trailing.map((s) => (
-        <li key={s.id}>{s.id} al final (pendiente)</li>
+        <li key={s.id}>{s.id} at the end (pending)</li>
       ))}
     </ol>
   );
@@ -105,7 +105,7 @@ export function RequestsPage(): ReactElement {
       <Section title="Clarify — expired" testid="requests_section_questions_expired">
         <QuestionCard set={expiredSet} onSubmit={answer("expired")} />
       </Section>
-      <Section title="Clarify — placement (estados 11/13)" testid="requests_section_questions_placement">
+      <Section title="Clarify — placement (states 11/13)" testid="requests_section_questions_placement">
         <PlacementDemo />
       </Section>
       <Section title="Plan — card pending + approved" testid="requests_section_plan_cards">

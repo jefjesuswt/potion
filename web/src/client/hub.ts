@@ -142,7 +142,7 @@ export class HubClient {
         this.waiters.delete(waiter);
         clearTimeout(timer);
       };
-      const timer = setTimeout(() => (done(), fail(new Error(`timeout esperando ack de ${type}`))), this.opts.requestTimeoutMs ?? REQUEST_TIMEOUT_MS);
+      const timer = setTimeout(() => (done(), fail(new Error(`timeout waiting for ack of ${type}`))), this.opts.requestTimeoutMs ?? REQUEST_TIMEOUT_MS);
       const sendNow = () => {
         this.waiters.delete(waiter);
         this.pending.set(id, { ok: ok as (v: unknown) => void, fail, timer });
@@ -157,7 +157,7 @@ export class HubClient {
       // Espera al `welcome`: sin esto la primera carga pierde contra el `hello`
       // y el hub rechaza la petición (1.4: /card/:id directa).
       if (this.status.kind === "connected") waiter.send();
-      else if (this.status.kind === "unauthorized" || this.status.kind === "unpaired") waiter.abort(new Error(`sin conexión (${this.status.kind})`));
+      else if (this.status.kind === "unauthorized" || this.status.kind === "unpaired") waiter.abort(new Error(`not connected (${this.status.kind})`));
       else this.waiters.add(waiter);
     });
   }
@@ -167,7 +167,7 @@ export class HubClient {
     this.clearTimer();
     this.clearHelloTimer();
     this.dropSocket(1000, "bye");
-    this.drain((w) => w.abort(new Error("conexión cerrada")));
+    this.drain((w) => w.abort(new Error("connection closed")));
   }
 
   /** Suelta el socket sin tocar el estado: los handlers huérfanos se ignoran por identidad. */
@@ -310,7 +310,7 @@ export class HubClient {
     this.opts.onStatus?.(s);
     // El `welcome` suelta los requests encolados; sin red se abortan.
     if (s.kind === "connected" || s.kind === "unauthorized" || s.kind === "unpaired") {
-      this.drain(s.kind === "connected" ? (w) => w.send() : (w) => w.abort(new Error(`sin conexión (${s.kind})`)));
+      this.drain(s.kind === "connected" ? (w) => w.send() : (w) => w.abort(new Error(`not connected (${s.kind})`)));
     }
   }
 

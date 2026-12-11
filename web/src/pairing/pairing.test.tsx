@@ -20,7 +20,7 @@ describe("pairing", () => {
     expect(err).toContain("Token rejected");
   });
 
-  test("pair screen: busy desactiva el botón y avisa", () => {
+  test("pair screen: busy disables the button and warns", () => {
     const html = renderToStaticMarkup(<PairScreen busy onPair={() => {}} />);
     expect(html).toContain("disabled");
     expect(html).toContain("Connecting…");
@@ -32,7 +32,7 @@ describe("pairing", () => {
     expect(html).toContain("Enter the 6-digit PIN or paste the hub token");
   });
 
-  test("pair device: vista con URL, PIN agrupado y cuenta atrás", () => {
+  test("pair device: view with URL, grouped PIN and countdown", () => {
     const now = 1_000_000;
     const html = renderToStaticMarkup(
       <PairDeviceView
@@ -54,7 +54,7 @@ describe("pairing", () => {
     expect(html).toContain("Done");
   });
 
-  test("pair device: cargando y caducado", () => {
+  test("pair device: loading and expired", () => {
     const loading = renderToStaticMarkup(
       <PairDeviceView info={null} now={0} busy error={null} onNewPin={() => {}} onClose={() => {}} />,
     );
@@ -79,7 +79,7 @@ describe("pairing", () => {
     expect(groupPin("482915")).toBe("482 915");
   });
 
-  test("ajustes hub: índice con fila hub y sección con unpair (estado 6)", () => {
+  test("hub settings: index with hub row and unpair section (state 6)", () => {
     const index = renderToStaticMarkup(
       <MemoryRouter>
         <SettingsIndex />

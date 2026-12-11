@@ -27,7 +27,7 @@ describe("splitQuestionSets", () => {
     expect(history.map((s) => s.id)).toEqual(["qs-exp-1"]);
   });
 
-  test("solo cuenta la sesión y ordena por createdAt", () => {
+  test("only the session counts, ordered by createdAt", () => {
     const other = { ...clarifySet, id: "qs-other", sessionId: "s-2" };
     const { trailing } = splitQuestionSets("s-1", [clarifySet, other], new Set());
     expect(trailing.map((s) => s.id)).toEqual(["qs-clarify-1"]);
@@ -35,7 +35,7 @@ describe("splitQuestionSets", () => {
 });
 
 describe("interleaveFeed", () => {
-  test("la resuelta sin tool_use va por fecha, nunca al final con pendientes", () => {
+  test("resolved without tool_use goes by date, never at the end with pending", () => {
     const expired = { ...expiredSet, createdAt: 1500 };
     const entries = interleaveFeed([M("a", 1000), M("b", 2000)], [expired]);
     expect(entries.map((e) => (e.kind === "message" ? e.item.key : `q:${e.set.id}`))).toEqual([
@@ -65,7 +65,7 @@ describe("fetchFullHistory", () => {
     });
   });
 
-  test("sin avance no hay más que pedir (efímeros sin seq)", () => {
+  test("no progress means nothing more to ask (ephemerals without seq)", () => {
     return fetchFullHistory(async () => [ev(null, 1), ev(null, 2)], "s-1", 2).then((all) => {
       expect(all.length).toBe(2);
     });

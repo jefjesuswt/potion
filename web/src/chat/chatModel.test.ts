@@ -40,7 +40,7 @@ describe("enlaces a tarjetas (chat.md estados 5–9)", () => {
     const parts = scanCardLinks("mira card:0a7e525d-9bc9-4fa1-adf2-dfb856381338 ya", one);
     expect(parts.some((p) => p.kind === "card" && p.kind === "card" && p.short === "0a7e525d")).toBe(true);
   });
-  test("vale entre comillas simples de código en línea (estado 5)", () => {
+  test("inline code in single quotes counts (state 5)", () => {
     const parts = scanCardLinks("el agente escribe `card:0a7e525d` y listo", one);
     expect(parts.filter((p) => p.kind === "card").length).toBe(1);
   });
@@ -48,7 +48,7 @@ describe("enlaces a tarjetas (chat.md estados 5–9)", () => {
     const parts = scanCardLinks("```\ncard:0a7e525d\n```", one);
     expect(parts.some((p) => p.kind === "card")).toBe(false);
   });
-  test("archivada también da chip; la marca la pone el detalle (estado 6)", () => {
+  test("archived also yields a chip; the detail adds the mark (state 6)", () => {
     const parts = scanCardLinks("card:deadbeef ya se hizo", [archived]);
     const hit = parts.find((p) => p.kind === "card");
     expect(hit?.kind === "card" && hit.card.archived).toBe(true);
@@ -61,7 +61,7 @@ describe("enlaces a tarjetas (chat.md estados 5–9)", () => {
     expect(scanCardLinks("mira 0a7e525d dime", [cardA, cardB]).some((p) => p.kind === "card")).toBe(false);
     expect(scanCardLinks("mira 0a7e525d dime", one).filter((p) => p.kind === "card").length).toBe(1);
   });
-  test("sin proyecto no se resuelve: el llamador pasa lista vacía (estado 9)", () => {
+  test("no project, no resolve: caller passes an empty list (state 9)", () => {
     expect(scanCardLinks("mira card:0a7e525d", []).some((p) => p.kind === "card")).toBe(false);
   });
 });
@@ -77,22 +77,22 @@ describe("avisos y veredictos (mensajes-del-sistema.md estados 1–6)", () => {
   });
   test("el aviso pierde el prefijo [potion]", () => {
     expect(potionNoticeText("[potion] hola")).toBe("hola");
-    expect(potionNoticeText("hola")).toBe("hola");
+    expect(potionNoticeText("hi")).toBe("hi");
   });
   test("veredicto al final se separa (estado 5)", () => {
-    const v = parseVerdict('El diff hace lo pedido salvo un caso.\n\n{"verdict":"FAIL","reason":"El botón sigue activo."}');
+    const v = parseVerdict('The diff does what is asked except for one case.\n\n{"verdict":"FAIL","reason":"The button is still active."}');
     expect(v?.verdict).toBe("FAIL");
-    expect(v?.text).toBe("El diff hace lo pedido salvo un caso.");
-    expect(v?.reason).toBe("El botón sigue activo.");
+    expect(v?.text).toBe("The diff does what is asked except for one case.");
+    expect(v?.reason).toBe("The button is still active.");
   });
-  test("veredicto en bloque json también vale", () => {
+  test("verdict in a json block also counts", () => {
     const v = parseVerdict('texto\n\n```json\n{"verdict":"PASS","reason":"ok"}\n```');
     expect(v?.verdict).toBe("PASS");
     expect(v?.text).toBe("texto");
   });
-  test("json que no es veredicto o no está al final se deja tal cual", () => {
+  test("json that is not a verdict or not at the end is left as is", () => {
     expect(parseVerdict('{"a":1}')).toBe(null);
-    expect(parseVerdict('{"verdict":"FAIL"} y luego más texto')).toBe(null);
+    expect(parseVerdict('{"verdict":"FAIL"} and then more text')).toBe(null);
     expect(parseVerdict('{"verdict":"MAYBE"}')).toBe(null);
   });
 });
@@ -128,7 +128,7 @@ describe("modelo y esfuerzo (menu-modelo-elegido.md)", () => {
     expect(modeLabel("default")).toBe("Manual");
     expect(modeLabel("plan")).toBe("Plan");
   });
-  test("agrupación por proveedor", () => {
+  test("grouping by provider", () => {
     expect(modelGroupKey("opencode-go/a", "opencode")).toBe("opencode-go");
     expect(modelGroupKey("haiku", "claude")).toBe("claude");
     expect(modelGroupKey("Gemini-3-pro", "agy")).toBe("gemini");
@@ -137,7 +137,7 @@ describe("modelo y esfuerzo (menu-modelo-elegido.md)", () => {
 });
 
 describe("adjuntos (contexto-del-agente.md estados 17–23)", () => {
-  test("clases por mime y extensión", () => {
+  test("classes by mime and extension", () => {
     expect(attachmentKindOf("image/png", "c.png")).toBe("image");
     expect(attachmentKindOf("application/pdf", "i.pdf")).toBe("pdf");
     expect(attachmentKindOf("text/markdown", "n.md")).toBe("text");
@@ -156,11 +156,11 @@ describe("adjuntos (contexto-del-agente.md estados 17–23)", () => {
   test("svg/zip no se suben (estado 23)", () => {
     expect(validateAttachments(0, 0, [{ name: "i.svg", mime: "image/svg+xml", size: 10 }])?.kind).toBe("unsupported");
   });
-  test("tamaños en decimal como el feature map", () => {
+  test("decimal sizes as in the feature map", () => {
     expect(formatAttachmentSize(1_200_000)).toBe("1.2 MB");
     expect(formatAttachmentSize(4_000)).toBe("4 KB");
   });
-  test("contexto: fracción 0–1", () => {
+  test("context: fraction 0–1", () => {
     expect(contextFraction(100_000)).toBe(0.5);
     expect(contextFraction(999_999_999)).toBe(1);
   });

@@ -42,7 +42,7 @@ export function Badge({
   const text = count > 99 ? "99+" : String(Math.max(0, count));
   const cls = ["kit-badge", className].filter(Boolean).join(" ");
   return (
-    <span data-testid={testid} data-component="Badge" className={cls} aria-label={label ?? `${text} pendientes`}>
+    <span data-testid={testid} data-component="Badge" className={cls} aria-label={label ?? `${text} pending`}>
       {text}
     </span>
   );

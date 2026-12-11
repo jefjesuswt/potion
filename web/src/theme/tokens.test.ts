@@ -11,7 +11,7 @@ describe("theme tokens", () => {
     expect(Light.warnFill).toBe(Dark.warnFill);
   });
 
-  test("alias de la guía: hover de primario, scrim y burbuja propia", () => {
+  test("guide aliases: primary hover, scrim and own bubble", () => {
     expect(Light.primaryHover).not.toBe(Light.primary);
     expect(Dark.primaryHover).not.toBe(Dark.primary);
     expect(Light.bubbleMe).toBe("#17181B");
@@ -20,7 +20,7 @@ describe("theme tokens", () => {
     expect(Dark.scrim).toContain("0.55");
   });
 
-  test("applyTheme publica --potion-* y alias de la guía", () => {
+  test("applyTheme publishes --potion-* and guide aliases", () => {
     const store = new Map<string, string>();
     const el = {
       dataset: {} as Record<string, string>,

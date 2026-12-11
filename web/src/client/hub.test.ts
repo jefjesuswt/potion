@@ -71,7 +71,7 @@ describe("HubClient", () => {
     client.close();
   });
 
-  test("caída → disconnected con motivo; retryNow remarca", () => {
+  test("drop → disconnected with reason; retryNow re-sends hello", () => {
     const { client, sockets, seen } = setup("tok", { baseDelayMs: 60_000, maxDelayMs: 60_000 });
     client.connect();
     const first = sockets[0].onopen;
@@ -85,7 +85,7 @@ describe("HubClient", () => {
     client.close();
   });
 
-  test("retry en connecting: el socket huérfano no tumba al nuevo ni duplica hello", () => {
+  test("retry while connecting: orphan socket neither drops the new one nor duplicates hello", () => {
     const { client, sockets, seen } = setup("tok", { baseDelayMs: 60_000, maxDelayMs: 60_000 });
     client.connect();
     sockets[0].onopen?.(); // hello en vuelo, sin welcome
@@ -137,16 +137,16 @@ describe("HubClient", () => {
     client.close();
   });
 
-  test("request sin ack caduca aunque ya se haya enviado", async () => {
+  test("request without ack expires even after being sent", async () => {
     const { client, sockets } = setup("tok", { requestTimeoutMs: 20 });
     client.connect();
     sockets[0].onopen?.();
     sockets[0].peer({ type: "welcome", ts: 1, payload: { lastSeq: 0 } });
-    await expect(client.request("sessions.list")).rejects.toThrow("timeout esperando ack de sessions.list");
+    await expect(client.request("sessions.list")).rejects.toThrow("timeout waiting for ack of sessions.list");
     client.close();
   });
 
-  test("request encolado antes del welcome también caduca sin ack", async () => {
+  test("request queued before welcome also expires without ack", async () => {
     const { client, sockets } = setup("tok", { requestTimeoutMs: 30 });
     client.connect();
     const p = client.request("sessions.list");
@@ -154,7 +154,7 @@ describe("HubClient", () => {
     sockets[0].onopen?.();
     sockets[0].peer({ type: "welcome", ts: 1, payload: { lastSeq: 0 } });
     expect(sockets[0].sent.length).toBe(2); // hello + sessions.list
-    await expect(p).rejects.toThrow("timeout esperando ack de sessions.list");
+    await expect(p).rejects.toThrow("timeout waiting for ack of sessions.list");
     client.close();
   });
 

@@ -56,7 +56,7 @@ function scripted(next: Array<"welcome" | "unauthorized" | "close">): (url: stri
 }
 
 describe("token-store", () => {
-  test("guardar, cargar y borrar con el respaldo único", async () => {
+  test("save, load and delete with the single backup", async () => {
     fakeWindow();
     expect(await loadToken()).toBe(null);
     await saveToken("abc");
@@ -65,7 +65,7 @@ describe("token-store", () => {
     expect(await loadToken()).toBe(null);
   });
 
-  test("un token malo no pisa el bueno: validar antes de guardar", async () => {
+  test("a bad token does not overwrite the good one: validate before saving", async () => {
     fakeWindow();
     // Flujo de App.pair: validar (hello efímero) y solo luego guardar.
     const pairFlow = (t: string, factory: (url: string) => ValidateSocket) =>
@@ -95,7 +95,7 @@ describe("token-store", () => {
     expect(takeBootPairError()).toBe(null);
   });
 
-  test("isPinLike: 6 dígitos con o sin espacios", () => {
+  test("isPinLike: 6 digits with or without spaces", () => {
     expect(isPinLike("482915")).toBe(true);
     expect(isPinLike(" 482 915 ")).toBe(true);
     expect(isPinLike("token-malo-e2e")).toBe(false);
