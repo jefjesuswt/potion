@@ -47,32 +47,24 @@ export const useSessions = create<SessionsState>((set) => ({
       set({ loaded: true, error: e instanceof Error ? e.message : String(e) });
       return;
     }
-    // Lo secundario no tumba la lista.
-    try {
-      const loose = await hubRequest<LooseSession[]>("loose.list", {});
-      set({ loose: asArray<LooseSession>(loose) });
-    } catch {
-      set({ loose: null });
-    }
-    try {
-      const runtimes = await hubRequest<{ searched?: string }[]>("loose.runtimes", {});
-      const searched = asArray<{ searched?: string }>(runtimes).flatMap((r) => r.searched ?? []);
-      set({ looseSearched: searched });
-    } catch {
-      set({ looseSearched: [] });
-    }
-    try {
-      const nodes = await hubRequest<NodeInfo[]>("nodes.list", {});
-      set({ nodes: asArray<NodeInfo>(nodes) });
-    } catch {
-      set({ nodes: null });
-    }
-    try {
-      const cards = await hubRequest<CardRef[]>("board.get", {});
-      set({ cards: asArray<CardRef>(cards) });
-    } catch {
-      set({ cards: [] });
-    }
+    // Lo secundario no tumba la lista. Va en paralelo y se publica de una
+    // vez: en serie, nodes.list (4.º) llegaba tarde bajo carga y el e2e 1.3
+    // flakeaba en `loose_pick_machine` con nodes aún vacío (tarjeta 99c287e0).
+    const [looseRes, runtimesRes, nodesRes, cardsRes] = await Promise.allSettled([
+      hubRequest<LooseSession[]>("loose.list", {}),
+      hubRequest<{ searched?: string }[]>("loose.runtimes", {}),
+      hubRequest<NodeInfo[]>("nodes.list", {}),
+      hubRequest<CardRef[]>("board.get", {}),
+    ]);
+    set({
+      loose: looseRes.status === "fulfilled" ? asArray<LooseSession>(looseRes.value) : null,
+      looseSearched:
+        runtimesRes.status === "fulfilled"
+          ? asArray<{ searched?: string }>(runtimesRes.value).flatMap((r) => r.searched ?? [])
+          : [],
+      nodes: nodesRes.status === "fulfilled" ? asArray<NodeInfo>(nodesRes.value) : null,
+      cards: cardsRes.status === "fulfilled" ? asArray<CardRef>(cardsRes.value) : [],
+    });
   },
 }));
 

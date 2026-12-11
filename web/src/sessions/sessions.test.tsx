@@ -93,6 +93,40 @@ describe("sessions store", () => {
       setHubRequest(null);
     }
   });
+
+  test("reload pide lo secundario en paralelo: nodes no espera a loose", async () => {
+    const { useSessions } = await import("./store.ts");
+    const { setHubRequest } = await import("../client/hub-request.ts");
+    let nodesRequested = false;
+    let nodesRequestedBeforeLooseResolved = false;
+    setHubRequest(((type: string) => {
+      if (type === "loose.list") {
+        // En serie, nodes.list no se pide hasta que loose.list resuelve;
+        // en paralelo ya se pidió cuando loose.list resuelve.
+        return (async () => {
+          const deadline = Date.now() + 1000;
+          while (!nodesRequested && Date.now() < deadline) {
+            await new Promise((r) => setTimeout(r, 10));
+          }
+          nodesRequestedBeforeLooseResolved = nodesRequested;
+          return [];
+        })();
+      }
+      if (type === "nodes.list") {
+        nodesRequested = true;
+        return Promise.resolve([{ id: "laptop", name: "laptop", online: false }]);
+      }
+      return Promise.resolve([]);
+    }) as never);
+    try {
+      useSessions.setState({ nodes: null, loaded: false, error: null });
+      await useSessions.getState().reload();
+      expect(nodesRequestedBeforeLooseResolved).toBe(true);
+      expect(useSessions.getState().nodes).toEqual([{ id: "laptop", name: "laptop", online: false }]);
+    } finally {
+      setHubRequest(null);
+    }
+  });
 });
 
 describe("sessions tags", () => {
