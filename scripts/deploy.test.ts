@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { backCheck, hasWeb, hubPort, installWebDist, parseArgs, waitForNodes, webDistTarget } from "./deploy.ts";
+import { backCheck, gateCommands, hasWeb, hubPort, installWebDist, parseArgs, waitForNodes, webDistTarget } from "./deploy.ts";
 
 describe("deploy", () => {
   test("opciones: por defecto main, gates, reinicio y nodos; los flags apagan o añaden", () => {
@@ -33,6 +33,49 @@ describe("deploy", () => {
     expect(installWebDist(repo, bin)).toBe(true);
     expect(readFileSync(join(webDistTarget(bin), "index.html"), "utf8")).toBe("v2");
     expect(readFileSync(join(`${webDistTarget(bin)}.prev`, "index.html"), "utf8")).toBe("v1");
+  });
+
+  test("los gates se leen del harness: parte &&, respeta cwd y sin web salta sus gates", () => {
+    const repo = mkdtempSync(join(tmpdir(), "potion-deploy-gates-"));
+    mkdirSync(join(repo, ".potion"), { recursive: true });
+    writeFileSync(
+      join(repo, ".potion", "harness.json"),
+      JSON.stringify({
+        gates: [
+          { name: "invariants", run: "bun scripts/invariants.ts && bun test scripts" },
+          { name: "hub typecheck", run: "bunx tsc --noEmit -p .", cwd: "hub" },
+          { name: "hub tests", run: "bun test", cwd: "hub" },
+          { name: "web typecheck", run: "bunx tsc --noEmit -p .", cwd: "web" },
+          { name: "web tests", run: "bun test src scripts", cwd: "web" },
+          { name: "web e2e", run: "bunx playwright test", cwd: "web" },
+        ],
+      }),
+    );
+    expect(gateCommands(repo).map((g) => g.cmd)).toEqual([
+      ["bun", "scripts/invariants.ts"],
+      ["bun", "test", "scripts"],
+      ["bunx", "tsc", "--noEmit", "-p", "."],
+      ["bun", "test"],
+    ]);
+    expect(gateCommands(repo).map((g) => g.cwd)).toEqual([repo, repo, join(repo, "hub"), join(repo, "hub")]);
+    mkdirSync(join(repo, "web"), { recursive: true });
+    writeFileSync(join(repo, "web", "package.json"), "{}");
+    expect(gateCommands(repo).map((g) => g.cmd)).toEqual([
+      ["bun", "scripts/invariants.ts"],
+      ["bun", "test", "scripts"],
+      ["bunx", "tsc", "--noEmit", "-p", "."],
+      ["bun", "test"],
+      ["bunx", "tsc", "--noEmit", "-p", "."],
+      ["bun", "test", "src", "scripts"],
+    ]);
+  });
+
+  test("contra el harness real: la web no corre `bun test` a secas e invariants trae `bun test scripts`", () => {
+    const repo = join(import.meta.dir, "..");
+    const cmds = gateCommands(repo).map((g) => g.cmd);
+    expect(cmds).toContainEqual(["bun", "test", "src", "scripts"]);
+    expect(cmds).toContainEqual(["bun", "test", "scripts"]);
+    expect(cmds.filter((c) => c.length === 2 && c[0] === "bun" && c[1] === "test")).toEqual([["bun", "test"]]);
   });
 });
 

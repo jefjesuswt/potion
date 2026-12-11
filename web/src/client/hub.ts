@@ -92,6 +92,15 @@ export class HubClient {
     this.capsLocked = true;
   }
 
+  get url(): string {
+    return this.opts.url;
+  }
+
+  /** Cambia el token (emparejar/desemparejar) sin tocar el protocolo. */
+  setToken(token: string | null): void {
+    this.opts.token = token;
+  }
+
   /** Escuchan varias pantallas; devuelve el desuscribir. */
   subscribe(fn: (e: HubEvent) => void): () => void {
     this.subs.add(fn);

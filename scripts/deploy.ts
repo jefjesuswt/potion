@@ -101,7 +101,6 @@ export function hasWeb(repo: string): boolean {
 export function webDistTarget(bin: string): string {
   return join(bin, "potion-web-dist");
 }
-
 /** Copia `repo/web/dist` junto al binario, guardando el anterior en `.prev` (como los binarios). */
 export function installWebDist(repo: string, bin: string): boolean {
   const from = join(repo, "web", "dist");
@@ -178,6 +177,30 @@ async function restartHub(done: (p: Probe) => boolean): Promise<void> {
   throw new Error("The hub did not come back with the new version in 40 min.");
 }
 
+/**
+ * Comandos del paso «gates»: se leen de `<repo>/.potion/harness.json` (los que el
+ * despliegue corre: todo menos app, GPUI y e2e con navegador). Si el harness cambia
+ * un comando, el deploy lo hereda; `bun test` a secas en web/ no vuelve a colarse
+ * porque la web trae `bun test src scripts` (los specs de Playwright viven en e2e/).
+ */
+const DEPLOY_GATES = ["invariants", "hub typecheck", "hub tests", "web typecheck", "web tests"];
+
+export function gateCommands(repo: string): { cmd: string[]; cwd: string }[] {
+  const harness = JSON.parse(readFileSync(join(repo, ".potion", "harness.json"), "utf8")) as {
+    gates: { name: string; run: string; cwd?: string }[];
+  };
+  const byName = new Map(harness.gates.map((g) => [g.name, g]));
+  const out: { cmd: string[]; cwd: string }[] = [];
+  for (const name of DEPLOY_GATES) {
+    const g = byName.get(name);
+    if (!g) throw new Error(`el harness no trae el gate "${name}": el deploy no sabe qué correr.`);
+    if (!hasWeb(repo) && (name === "web typecheck" || name === "web tests")) continue;
+    const cwd = g.cwd ? join(repo, g.cwd) : repo;
+    for (const part of g.run.split("&&").map((s) => s.trim()).filter(Boolean)) out.push({ cmd: part.split(/\s+/), cwd });
+  }
+  return out;
+}
+
 export async function deploy(o: DeployOptions, repo = resolve(import.meta.dir, "..")): Promise<DeployStatus> {
   const status: DeployStatus = { state: "running", startedAt: Date.now(), from: await runningCommit() };
   const step = (s: DeployStep) => {
@@ -210,13 +233,7 @@ export async function deploy(o: DeployOptions, repo = resolve(import.meta.dir, "
       if (hasWeb(repo)) run(["bun", "install", "--frozen-lockfile"], join(repo, "web"));
       if (o.gates) {
         step("gates");
-        run(["bun", "scripts/invariants.ts"], repo);
-        run(["bun", "run", "typecheck"], join(repo, "hub"));
-        run(["bun", "test"], join(repo, "hub"));
-        if (hasWeb(repo)) {
-          run(["bun", "run", "typecheck"], join(repo, "web"));
-          run(["bun", "test"], join(repo, "web"));
-        }
+        for (const g of gateCommands(repo)) run(g.cmd, g.cwd);
       }
       step("build");
       mkdirSync(o.bin, { recursive: true });
