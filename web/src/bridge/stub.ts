@@ -28,6 +28,9 @@ export const webStub: PotionBridge = {
   async set_token(token: string): Promise<void> {
     window.localStorage.setItem(KEY, token);
   },
+  async clear_token(): Promise<void> {
+    window.localStorage.removeItem(KEY);
+  },
 };
 
 export function bridge(): PotionBridge {

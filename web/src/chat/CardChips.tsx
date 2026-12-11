@@ -3,7 +3,7 @@
 // Sin proyecto o sin coincidencia inequívoca sale texto normal.
 import type { ReactElement, ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { scanCardLinks, type CardRef } from "./chatModel.ts";
+import { scanCardLinks, cardStatusTone, type CardRef } from "./chatModel.ts";
 
 function shortTitle(title: string): string {
   return title.length > 40 ? `${title.slice(0, 37)}…` : title;
@@ -22,14 +22,15 @@ export function RichText({ text, cards }: { text: string; cards: CardRef[] }): R
         key={i}
         data-testid={`card_link_${p.short}`}
         data-component="CardChip"
-        aria-label={`Abrir tarjeta: ${p.card.title}`}
-        className={`kit-chip kit-chip--info chat-cardlink${p.card.archived ? " chat-cardlink--archived" : ""}`}
+        data-tone={cardStatusTone(p.card.status)}
+        aria-label={`Open card: ${p.card.title}`}
+        className={`kit-chip kit-chip--${cardStatusTone(p.card.status)} chat-cardlink${p.card.archived ? " chat-cardlink--archived" : ""}`}
         to={`/card/${p.card.id}`}
       >
         {shortTitle(p.card.title)}
         {p.card.archived && (
           <span data-testid="card_link_archived" className="chat-cardlink__archived">
-            Archivada
+            Archived
           </span>
         )}
       </Link>,

@@ -65,7 +65,7 @@ export function Board(): ReactElement {
     return { live, backlog, closed };
   }, [cards, sessions]);
 
-  if (!loaded) return <main data-testid="board"><p>Cargando tablero…</p></main>;
+  if (!loaded) return <main data-testid="board"><p>Loading…</p></main>;
 
   return (
     <main data-testid="board" className="board">
@@ -74,7 +74,7 @@ export function Board(): ReactElement {
       <div className="board-tabs">
         <Tabs tabs={TABS} selected={tab} onSelect={(id) => setTab(id as BoardTab)} />
       </div>
-      <div className="board-chips" role="navigation" aria-label="Vistas del tablero">
+      <div className="board-chips" role="navigation" aria-label="Board views">
         {(["live", "backlog", "closed", "archived"] as const).map((t) => (
           <button
             key={t}
@@ -105,17 +105,17 @@ export function Board(): ReactElement {
           )}
           {blockedNa && (
             <p data-testid="archive_blocked_na" role="note">
-              Archivar bloqueadas necesita el cambio de hub (ver notas)
+              Archiving blocked cards needs the hub change (see notes)
             </p>
           )}
         </>
       )}
       {confirm && (
-        <Sheet title="Archivar" onDismiss={() => setConfirm(null)} testid="archive_confirm">
-          <p>¿Archivar {confirm.ids.length} terminadas?</p>
+        <Sheet title="Archive" onDismiss={() => setConfirm(null)} testid="archive_confirm">
+          <p>Archive {confirm.ids.length} finished cards?</p>
           {confirm.skipped.length > 0 && (
             <p data-testid="archive_skipped">
-              {confirm.skipped.length} no se pudieron archivar: necesitan revisión PASS
+              {confirm.skipped.length} couldn't be archived: they need a PASS review
             </p>
           )}
           <Button
@@ -123,15 +123,15 @@ export function Board(): ReactElement {
             data-testid="archive_go"
             onClick={() => void archiveMany(hub, confirm.ids, cards, applyEvent, showUndo, setNotice, setConfirm, setSelected)}
           >
-            Archivar
+            Archive
           </Button>
         </Sheet>
       )}
       {undo && undo.length > 0 && (
         <Toast
-          text={`${undo.length} archivadas`}
+          text={`${undo.length} archived`}
           testid="archive_undo"
-          undoLabel="Deshacer"
+          undoLabel="Undo"
           onUndo={() => void unarchiveMany(hub, undo, applyEvent, showUndo)}
           onDismiss={() => showUndo(null)}
         />

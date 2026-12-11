@@ -1,14 +1,8 @@
-// HubClient web: hello/lastSeq, id/replyTo con timeout de 30 s, backoff con
-// retryNow y presencia. Sin DOM: el socket se inyecta para `bun test`.
+// HubClient web: hello/lastSeq, id/replyTo con timeout, backoff+retryNow, presencia y eventos. Sin DOM: el socket se inyecta para `bun test`.
 import type { ClientMessageType } from "../protocol/gen.ts";
 
 export type OriginClient = "android" | "desktop";
-export type ConnectionKind =
-  | "unpaired"
-  | "connecting"
-  | "connected"
-  | "disconnected"
-  | "unauthorized";
+export type ConnectionKind = "unpaired" | "connecting" | "connected" | "disconnected" | "unauthorized";
 
 export interface ConnectionStatus {
   kind: ConnectionKind;
@@ -28,16 +22,11 @@ export interface SocketLike {
   onerror: ((e?: unknown) => void) | null;
 }
 
-/** Evento hub → app tal cual llega por el WS (sobre `{ type, payload }`). */
-export interface HubEvent {
-  type: string;
-  payload?: unknown;
-}
+/** Evento hub → app tal cual llega por el WS. */
+export interface HubEvent { type: string; payload?: unknown }
 
 /** Lo último que trajo `welcome` (cuota del plan). */
-export interface WelcomeInfo {
-  quota?: { fiveHour?: { utilization: number }; sevenDay?: { utilization: number } } | null;
-}
+export interface WelcomeInfo { quota?: { fiveHour?: { utilization: number }; sevenDay?: { utilization: number } } | null }
 
 export interface HubClientOptions {
   url: string;
@@ -90,7 +79,7 @@ export class HubClient {
     return this.status;
   }
 
-  /** `welcome.capabilities` (vacío en hubs viejos). */
+  /** `welcome.capabilities`, último `welcome` y fijado manual (`?caps=` en tests). */
   get capabilities(): string[] {
     return this.caps;
   }
@@ -101,6 +90,15 @@ export class HubClient {
   setCapabilities(caps: string[]): void {
     this.caps = caps;
     this.capsLocked = true;
+  }
+
+  get url(): string {
+    return this.opts.url;
+  }
+
+  /** Cambia el token (emparejar/desemparejar) sin tocar el protocolo. */
+  setToken(token: string | null): void {
+    this.opts.token = token;
   }
 
   /** Escuchan varias pantallas; devuelve el desuscribir. */

@@ -1,30 +1,10 @@
 // Formas del WS que usa el chat (client-responses.ts / hub-messages.ts del hub).
-// Solo lo que pinta la tarjeta 1.1; el resto de dominios lo trae su tarjeta.
+// Solo lo que pinta la tarjeta 1.1; sesiones y tablero aportan sus tipos.
 
-export interface PersonaSummary {
+/** Lo mínimo que necesita el chat para nombres (lo pasa la 1.3). */
+export interface PersonaRef {
   id: string;
   name: string;
-  role: string;
-  model: string;
-  runtime: string;
-  color?: string;
-  effort?: string | null;
-  permissionMode?: string;
-}
-
-export interface SessionSummary {
-  id: string;
-  personaId: string;
-  projectDir: string;
-  environment?: string | null;
-  title: string;
-  state: string;
-  model: string;
-  effort?: string | null;
-  permissionMode: string;
-  runtime?: string;
-  startedBy?: string;
-  updatedAt: number;
 }
 
 export interface AttachmentInfo {
@@ -57,6 +37,12 @@ export interface SessionEventPayload {
     delta?: string;
     verdict?: string;
     reason?: string;
+    toolUseId?: string;
+    name?: string;
+    summary?: string;
+    input?: unknown;
+    output?: string;
+    isError?: boolean;
   };
 }
 
@@ -73,13 +59,6 @@ export interface WorkspaceChanges {
   branch: string | null;
   worktree?: boolean;
   chat?: boolean;
-}
-
-export interface BoardCard {
-  id: string;
-  title: string;
-  status: string;
-  archived?: boolean;
 }
 
 export interface QuotaWindow {

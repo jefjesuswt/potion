@@ -18,6 +18,16 @@ export interface PendingFile {
   kind: AttachmentKind;
 }
 
+/** El micrófono en la web es siempre stub: avisa `voice_unavailable` y no
+ * captura nada (el dictado real es Fase 4; la web no dicta aunque el hub
+ * anuncie `voice`). Por eso el envío siempre sale como `typed`. */
+export function voiceMicMode(_capabilities: string[]): "stub" {
+  return "stub";
+}
+
+/** Aviso del stub de voz (sin micrófono en la web ni modelo descargado). */
+export const VOICE_UNAVAILABLE = "Voice input isn't available on this device";
+
 export function Composer({
   capabilities,
   disabled,
@@ -37,7 +47,6 @@ export function Composer({
   const [busy, setBusy] = useState(false);
   const pick = useRef<HTMLInputElement>(null);
   const canAttach = capabilities.includes("attachments");
-  const canVoice = capabilities.includes("voice");
   const off = disabled || busy;
   const ready = (text.trim() !== "" || files.length > 0) && !off;
 
@@ -52,7 +61,7 @@ export function Composer({
     if (rej) {
       setNotice({
         testid: rej.kind === "limit" ? "attach_limit" : "attach_unsupported",
-        text: rej.kind === "limit" ? rej.message : "Tipo de archivo no admitido",
+        text: rej.kind === "limit" ? rej.message : "File type not supported",
       });
       return;
     }
@@ -65,16 +74,16 @@ export function Composer({
           setFiles((cur) => [...cur, up]);
         }
       } catch {
-        setNotice({ testid: "attach_error_0", text: "Reintentar" });
+        setNotice({ testid: "attach_error_0", text: "Retry" });
       } finally {
         setBusy(false);
       }
     })();
   };
 
-  const send = (source: "typed" | "voice") => {
+  const send = () => {
     if (!ready) return;
-    onSend(text.trim(), source, files.map((f) => f.id));
+    onSend(text.trim(), "typed", files.map((f) => f.id));
     setText("");
     setFiles([]);
     setNotice(null);
@@ -91,39 +100,39 @@ export function Composer({
         onKeyDown={(e) => {
           if (e.key === "Enter" && !e.shiftKey) {
             e.preventDefault();
-            send("typed");
+            send();
           }
         }}
-        aria-label="Mensaje"
+        aria-label="Message"
       />
       <div data-testid="composer_actions" className="chat-composer__actions">
         <IconButton
-          label="Adjuntar"
+          label="Attach"
           testid="composer_attach"
           size={32}
           disabled={off || !canAttach || nodeSession}
-          title={nodeSession ? "Los adjuntos no están disponibles en nodos remotos" : undefined}
+          title={nodeSession ? "Attachments aren't available on remote nodes" : undefined}
           onClick={() => pick.current?.click()}
         >
           +
         </IconButton>
-        {canVoice ? (
-          <IconButton label="Micrófono" testid="composer_mic" size={32} disabled={off} onClick={() => send("voice")}>
-            ●
-          </IconButton>
-        ) : (
+        {/*
+          * Stub: siempre avisa y nunca manda `source: voice` (la web no dicta).
+          * Se enseña si el hub anuncia `voice`; sin capacidad no aparece.
+          */}
+        {capabilities.includes("voice") && (
           <IconButton
-            label="Micrófono"
+            label="Microphone"
             testid="composer_mic"
             size={32}
             disabled={off}
-            onClick={() => setNotice({ testid: "voice_unavailable", text: "Dictado no disponible en este dispositivo" })}
+            onClick={() => setNotice({ testid: "voice_unavailable", text: VOICE_UNAVAILABLE })}
           >
             ●
           </IconButton>
         )}
-        <Button variant="primary" testid="composer_send" disabled={!ready} onClick={() => send("typed")}>
-          Enviar
+        <Button variant="primary" testid="composer_send" disabled={!ready} onClick={() => send()}>
+          Send
         </Button>
       </div>
       <input
@@ -145,7 +154,7 @@ export function Composer({
               <button
                 type="button"
                 data-testid={`composer_attachment_${n}_remove`}
-                aria-label="Quitar"
+                aria-label="Remove"
                 onClick={() => setFiles(files.filter((x) => x.id !== f.id))}
               >
                 ✕
@@ -155,7 +164,7 @@ export function Composer({
         </div>
       )}
       {notice && <span data-testid={notice.testid}>{notice.text}</span>}
-      {nodeSession && <span data-testid="attach_node_unsupported">Los adjuntos no están disponibles en nodos remotos</span>}
+      {nodeSession && <span data-testid="attach_node_unsupported">Attachments aren't available on remote nodes</span>}
     </div>
   );
 }

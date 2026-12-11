@@ -12,9 +12,9 @@ chat con avisos y veredicto). Capturas Playwright en
 `web/e2e/visual-pass.spec.ts`, `?theme=` forzado). Las referencias viven en
 `compose/`.
 
-El chat 1.1 se repasa aquí con vista previa `?view=chat` (su cableado final
-es de la tarjeta 0a7e525d, aún en curso): el CSS es el definitivo y sus
-capturas salen del `ChatPage` real.
+El chat 1.1 se repasa aquí sobre el main (vista de sesión con el `ChatView`
+real cableado por la 1.1): el CSS es el definitivo y sus capturas salen de
+la ruta `/session/:id`.
 
 ## Tablero (vista viva, pipeline, veredictos)
 
@@ -103,20 +103,20 @@ Referencias tableta extra: `compose/chat-clarify-light-tablet.png`,
 - **Detalle**: volver Ghost, `Mark done` a todo lo ancho (`BottomAction`).
 - **Sesiones**: `agent_tasks` como aviso `warnBg`.
 - **Chat**: burbuja propia oscura lg con esquina 6px, agente a todo lo ancho,
-  herramientas plegables, aviso Potion, filas de agentes, compositor estilo
-  Claude Code, pie a la derecha, veredicto FAIL. Cableado real pendiente de
-  1.1 (vista `?view=chat` provisional); además se arregló que `setHubClient`
-  nunca se llamaba (el `ChatPage` cargaba vacío).
+  herramientas plegables, aviso Potion, una fila «Name replied →» por hilo
+  (grupos con nombre y cuenta), compositor estilo Claude Code, pie a la
+  derecha, veredicto FAIL. Todo en inglés.
+- **Enlaces y controles**: sin azul/morado subrayado (títulos y nav con
+  estilo kit), chips con etiqueta humana («In progress», no `in_progress`),
+  `select`/`input` con estilo kit, móvil a pantalla completa sin caja.
 - **Shell**: navegación superior en teléfono/tableta (como Compose) y sidebar
   lateral desde 1024px (como el prototipo desktop).
 
 ## Diferencias que quedan (no bloquean)
 
-1. **Selector de environment**: `<select>` nativo en la lista de chats;
-   el prototipo usa `.sel` en píldora. Cosmético, pendiente de 2.2.
-2. **Grupo surface sobre fondo surface** (sección Cards del kit): invisible,
+1. **Grupo surface sobre fondo surface** (sección Cards del kit): invisible,
    igual que en Compose (`GroupCard` sin borde). Fiel al original.
-3. **Anillo de uso**: texto mono con % (1.1) en vez del SVG del prototipo.
+2. **Anillo de uso**: texto mono con % (1.1) en vez del SVG del prototipo.
    Pendiente de 5.1 (mascotas/SVG) o de 1.1.
-4. **Ajustes** (`settings-*.png`): la pantalla es de la fase 4.3, no existe
+3. **Ajustes** (`settings-*.png`): la pantalla es de la fase 4.3, no existe
    en la web todavía. Fuera de alcance.

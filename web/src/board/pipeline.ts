@@ -2,7 +2,7 @@
 // pasos del pipeline, reintentos, actividad del paso, «te necesita»,
 // visibilidad de «Message the worker», pestañas y conteo de archivado.
 // Sin React: lo cubre pipeline.test.ts con `bun test`.
-import { isLive, type Card, type PersonaSummary, type SessionSummary } from "./types.ts";
+import { isLive, STATUS_LABEL, type Card, type PersonaSummary, type SessionSummary } from "./types.ts";
 
 export type StepState = "done" | "current" | "failed" | "todo";
 export type PipeNode = "Build" | "Gates" | "Review" | "Done";
@@ -209,7 +209,7 @@ export function stepTip(node: PipeNode, card: Card): string {
   const failed = card.gateFailures ?? 0;
   switch (node) {
     case "Build":
-      return card.status === "in_progress" ? "Build · in progress" : `Build · ${card.status}`;
+      return card.status === "in_progress" ? "Build · in progress" : `Build · ${STATUS_LABEL[card.status]}`;
     case "Gates":
       if (card.gateRun == null) return "Gates · pending";
       if (card.gateRun.status === "failed") {
@@ -219,7 +219,7 @@ export function stepTip(node: PipeNode, card: Card): string {
       if (card.gateRun.status === "running") return "Gates · running";
       return "Gates · passed";
     case "Review":
-      return card.status === "review" ? "Review · waiting for a reviewer" : `Review · ${card.status}`;
+      return card.status === "review" ? "Review · waiting for a reviewer" : `Review · ${STATUS_LABEL[card.status]}`;
     case "Done":
       return card.status === "done" ? "Done · done" : "Done · pending";
   }

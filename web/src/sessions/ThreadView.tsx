@@ -9,6 +9,10 @@ import { displayEnv, envOfSession, starterOf, taskOrigin } from "./types.ts";
 import { nodeOf } from "./store.ts";
 import { hubRequest } from "../client/hub-request.ts";
 import { BlockedBy, ownerCard, pendingDeps } from "./BlockedBy.tsx";
+import { RichText } from "../chat/CardChips.tsx";
+import { VerdictCard } from "../chat/SystemMessages.tsx";
+import { parseVerdict } from "../chat/chatModel.ts";
+import { sendErrorCode } from "../chat/send-error.ts";
 
 export interface ThreadMessage {
   seq: number;
@@ -107,8 +111,7 @@ export function ThreadView({
       setDraft("");
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
-      const code = /capacity/i.test(msg) ? "send_capacity_error" : /runtime/i.test(msg) ? "session_runtime_error" : /pending|queue/i.test(msg) ? "send_pending_error" : "send_error";
-      setSendError({ code, text: msg });
+      setSendError({ code: sendErrorCode(msg), text: msg });
     }
   }
 
@@ -122,7 +125,7 @@ export function ThreadView({
       </p>
       {parent && (
         <p>
-          Thread with <Link to={`/session/${parent.id}`}>{parent.title}</Link>
+          Thread with <Link to={`/session/${parent.id}`} className="board-tile__title">{parent.title}</Link>
         </p>
       )}
       {offline && <p data-testid="loose_offline_note">{node?.name} is offline. The conversation continues when it reconnects.</p>}
@@ -130,7 +133,20 @@ export function ThreadView({
       {deps && (deps.titles.length > 0 || deps.missing.length > 0) && (
         <BlockedBy waitingOn={deps.titles} unresolved={deps.missing} />
       )}
-      {messages === null ? <p>Loading…</p> : messages.map((m, i) => <p key={i}><strong>{m.author}:</strong> {m.text}</p>)}
+      {messages === null ? (
+        <p>Loading…</p>
+      ) : (
+        messages.map((m, i) => {
+          const cardList = cards.map((c) => ({ id: c.id, title: c.title, status: c.status }));
+          const v = parseVerdict(m.text);
+          return (
+            <div key={i} data-testid="thread_message">
+              <strong>{m.author}:</strong> <RichText text={v ? v.text : m.text} cards={cardList} />
+              {v && <VerdictCard text={m.text} />}
+            </div>
+          );
+        })
+      )}
       {steerEcho && <p data-testid="thread_steer_msg">{steerEcho}</p>}
       {offline ? (
         <p data-testid="composer_offline_notice">{node?.name} is offline. The conversation continues when it reconnects.</p>
@@ -138,6 +154,7 @@ export function ThreadView({
         <>
           <input
             data-testid="thread_send_hint"
+            className="kit-input"
             aria-label={`Write to ${childName}`}
             placeholder={`Write to ${childName}…`}
             value={draft}

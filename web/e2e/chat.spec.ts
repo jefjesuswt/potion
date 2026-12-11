@@ -24,6 +24,8 @@ let cardShort = "";
 async function startTestHub(): Promise<void> {
   home = mkdtempSync(join(tmpdir(), "potion-web-chat-e2e-"));
   proj = mkdtempSync(join(tmpdir(), "potion-web-chat-proj-"));
+  spawnSync("git", ["init", "-q", "-b", "main", proj]);
+  spawnSync("git", ["-C", proj, "-c", "user.name=T", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "init"]);
   writeFileSync(join(home, "config.yaml"), "host: 127.0.0.1\nport: 0\nclaudeExecutable: unused\nsearch:\n  autostart: false\n");
   for (const [id, name, role, model] of [["ada", "Ada", "coordinador", "opus"], ["gum", "Gum", "worker", "haiku"]]) {
     const dir = join(home, "personas", id);
@@ -60,8 +62,13 @@ async function startTestHub(): Promise<void> {
 function stopTestHub(): void {
   hubProc?.kill("SIGTERM");
   hubProc = null;
-  if (home) rmSync(home, { recursive: true, force: true });
-  if (proj) rmSync(proj, { recursive: true, force: true });
+  // El perfil del navegador puede seguir abierto: no tumba la suite.
+  try {
+    if (home) rmSync(home, { recursive: true, force: true });
+  } catch { /* reintento del SO al soltar el perfil */ }
+  try {
+    if (proj) rmSync(proj, { recursive: true, force: true });
+  } catch { /* igual que arriba */ }
   home = "";
   proj = "";
 }
@@ -114,26 +121,40 @@ async function ensureSeed(page: Page): Promise<void> {
   };
   ins(
     `INSERT INTO sessions (id, persona_id, kind, runtime, node_id, project_dir, environment, started_by, title, state, runtime_session_id, parent_session_id, model, effort, permission_mode, created_at, updated_at, title_auto) VALUES ` +
-      `('s-you-1','ada','persona','claude',NULL,${q(proj)},${q(proj)},'you','Ada · coordinar','running',NULL,NULL,'opus','medium','auto',${now - 9000},${now},0),` +
-      `('s-gum-1','gum','persona','claude',NULL,${q(proj)},${q(proj)},'agent','Gum · encargo','idle',NULL,'s-you-1','haiku',NULL,'default',${now - 8000},${now - 8000},0),` +
-      `('s-kai-1','gum','persona','claude',NULL,${q(proj)},${q(proj)},'agent','Gum · parada','stopped',NULL,'s-you-1','haiku',NULL,'default',${now - 8000},${now - 8000},0);`,
+      `('11111111-1111-4111-8111-111111111111','ada','persona','claude',NULL,${q(proj)},${q(proj)},'you','Ada · coordinar','running',NULL,NULL,'opus','medium','auto',${now - 9000},${now},0),` +
+      `('22222222-2222-4222-8222-222222222222','gum','persona','claude',NULL,${q(proj)},${q(proj)},'agent','Gum · encargo','idle',NULL,'11111111-1111-4111-8111-111111111111','haiku',NULL,'default',${now - 8000},${now - 8000},0),` +
+      `('33333333-3333-4333-8333-333333333333','gum','persona','claude',NULL,${q(proj)},${q(proj)},'you','Gum · parada','stopped',NULL,NULL,'haiku',NULL,'default',${now - 8000},${now - 8000},0),` +
+      `('44444444-4444-4444-8444-444444444444','ada','persona','claude',NULL,'',NULL,'you','Ada sin carpeta','running',NULL,NULL,'opus','medium','auto',${now - 7000},${now - 7000},0),` +
+      `('55555555-5555-4555-8555-555555555555','ada','persona','claude','n-off',${q(proj)},${q(proj)},'you','Ada en nodo caído','running',NULL,NULL,'opus','medium','auto',${now - 6000},${now - 6000},0);`,
   );
+  ins(`INSERT INTO nodes (id, name, token_hash, created_at, last_seen_at, version, runtimes_json) VALUES ('n-off','laptop','x',${now - 5000},NULL,NULL,'[]');`);
   const ev = (sid: string, ts: number, e: object) => `('${sid}',${ts},${q(JSON.stringify(e))})`;
   ins(
     `INSERT INTO events (session_id, ts, event) VALUES ` +
       [
-        ev("s-you-1", now - 8000, { kind: "user_message", text: "Haz la pantalla de login", mode: "steer" }),
-        ev("s-you-1", now - 7000, {
+        ev("11111111-1111-4111-8111-111111111111", now - 8000, { kind: "user_message", text: "Haz la pantalla de login", mode: "steer" }),
+        ev("11111111-1111-4111-8111-111111111111", now - 7000, {
           kind: "user_message",
-          text: "«Gum · encargo» (s-gum-1) finished a turn: success.",
+          text: "«Gum · encargo» (22222222-2222-4222-8222-222222222222) finished a turn: success.",
           mode: "queue",
           from: { kind: "potion", topic: "child_turn" },
         }),
-        ev("s-you-1", now - 6000, { kind: "user_message", text: "Ya miré el plan.", mode: "queue", from: { kind: "agent", sessionId: "s-gum-1", personaId: "gum" } }),
-        ev("s-you-1", now - 5000, { kind: "user_message", text: `Mira card:${card.id} y dime`, mode: "queue", from: { kind: "agent", sessionId: "s-gum-1", personaId: "gum" } }),
-        ev("s-you-1", now - 4000, { kind: "user_message", text: `Sigo con card:${card.id}`, mode: "queue", from: { kind: "agent", sessionId: "s-gum-1", personaId: "gum" } }),
-        ev("s-you-1", now - 3000, { kind: "user_message", text: "Tercer aviso del hilo", mode: "queue", from: { kind: "agent", sessionId: "s-gum-1", personaId: "gum" } }),
-        ev("s-gum-1", now - 7500, { kind: "text", messageId: "m1", text: "El diff vale.\n\n```json\n{\"verdict\":\"FAIL\",\"reason\":\"El botón sigue activo.\"}\n```" }),
+        ev("11111111-1111-4111-8111-111111111111", now - 6000, { kind: "user_message", text: "Ya miré el plan.", mode: "queue", from: { kind: "agent", sessionId: "22222222-2222-4222-8222-222222222222", personaId: "gum" } }),
+        ev("11111111-1111-4111-8111-111111111111", now - 5000, { kind: "user_message", text: `Mira card:${card.id} y dime`, mode: "queue", from: { kind: "agent", sessionId: "22222222-2222-4222-8222-222222222222", personaId: "gum" } }),
+        ev("11111111-1111-4111-8111-111111111111", now - 4000, { kind: "user_message", text: `Sigo con card:${card.id}`, mode: "queue", from: { kind: "agent", sessionId: "22222222-2222-4222-8222-222222222222", personaId: "gum" } }),
+        ev("11111111-1111-4111-8111-111111111111", now - 3000, { kind: "user_message", text: "Tercer aviso del hilo", mode: "queue", from: { kind: "agent", sessionId: "22222222-2222-4222-8222-222222222222", personaId: "gum" } }),
+        ev("11111111-1111-4111-8111-111111111111", now - 2900, { kind: "tool_use", toolUseId: "t1", name: "bash", summary: "lista la carpeta", input: { cmd: "ls" } }),
+        ev("11111111-1111-4111-8111-111111111111", now - 2800, { kind: "tool_result", toolUseId: "t1", isError: false, summary: "2 líneas", output: "a.txt\nb.txt\n" }),
+        // Llamadas en paralelo: el resultado de la primera llega con la segunda en medio.
+        ev("11111111-1111-4111-8111-111111111111", now - 2700, { kind: "tool_use", toolUseId: "tP1", name: "bash", summary: "primera", input: { cmd: "a" } }),
+        ev("11111111-1111-4111-8111-111111111111", now - 2600, { kind: "tool_use", toolUseId: "tP2", name: "read", summary: "segunda", input: { path: "b" } }),
+        ev("11111111-1111-4111-8111-111111111111", now - 2500, { kind: "tool_result", toolUseId: "tP1", isError: false, summary: "salida", output: "salida P1\n" }),
+        ev("22222222-2222-4222-8222-222222222222", now - 7500, { kind: "text", messageId: "m1", text: "Ya miré el plan: faltan los criterios." }),
+        ev("44444444-4444-4444-8444-444444444444", now - 6000, { kind: "user_message", text: `Mira card:${card.id} sin proyecto`, mode: "steer" }),
+        ev("11111111-1111-4111-8111-111111111111", now - 7400, { kind: "text", messageId: "m2", text: "El diff vale.\n\n```json\n{\"verdict\":\"FAIL\",\"reason\":\"El botón sigue activo.\"}\n```" }),
+        ...Array.from({ length: 30 }, (_, n) =>
+          ev("11111111-1111-4111-8111-111111111111", now - 2000 + n, { kind: "text", messageId: `fill${n}`, text: `Relleno ${n}: línea para que el feed desborde y salga jump to latest.` }),
+        ),
       ].join(",") +
       `;`,
   );
@@ -144,15 +165,18 @@ test.afterAll(stopTestHub);
 
 test("chat: cabecera viva, feed, compositor y pie", async ({ page }) => {
   await ensureSeed(page);
-  await page.goto(`${httpUrl}/session/s-you-1?view=chat&token=${token}`);
+  await page.goto(`${httpUrl}/session/11111111-1111-4111-8111-111111111111?token=${token}`);
   await expect(page.getByTestId("session_detail")).toBeVisible({ timeout: 15000 });
-  await expect(page.getByTestId("chat_header")).toContainText("Ada · coordinar");
+  await expect(page.getByTestId("chat_header")).toContainText("working");
   await expect(page.getByTestId("stop_session")).toBeVisible();
-  await expect(page.getByTestId("agent_notice_group")).toContainText("4 avisos de agentes");
+  await expect(page.getByTestId("agent_notice_group")).toContainText("Gum replied");
+  await expect(page.getByTestId("agent_notice_group")).toContainText("4 updates");
   // En línea (opt-in) el enlace card: pinta el chip que abre /card/:id.
   await expect(page.getByTestId(`card_link_${cardShort}`)).toHaveCount(0);
   await page.getByTestId("show_agent_messages").check();
   await expect(page.getByTestId(`card_link_${cardShort}`).first()).toBeVisible();
+  // El chip lleva el color del estado (backlog → neutral; el mapeo completo está unit-testeado).
+  await expect(page.getByTestId(`card_link_${cardShort}`).first()).toHaveAttribute("data-tone", "neutral");
   await expect(page.getByTestId("composer")).toBeVisible();
   await expect(page.getByTestId("composer_attach")).toBeVisible();
   await expect(page.getByTestId("composer_mic")).toBeVisible();
@@ -163,16 +187,167 @@ test("chat: cabecera viva, feed, compositor y pie", async ({ page }) => {
   await page.screenshot({ path: join(WEB_DIR, "test-results", "chat-desktop.png") });
 });
 
-test("chat: hilo con veredicto y móvil 390px", async ({ page }) => {
+test("chat: hilo de agente abre el thread y el veredicto sale en el chat propio", async ({ page }) => {
   await ensureSeed(page);
-  await page.goto(`${httpUrl}/session/s-gum-1?view=chat&token=${token}`);
+  await page.goto(`${httpUrl}/session/11111111-1111-4111-8111-111111111111?token=${token}`);
   await expect(page.getByTestId("session_detail")).toBeVisible({ timeout: 15000 });
+  // El veredicto del propio chat sale como tarjeta (estado 5).
   await expect(page.getByTestId("verdict_card")).toBeVisible({ timeout: 15000 });
-  // idle es viva: stop visible. En stopped/error no existe (chat.md estado 1).
-  await expect(page.getByTestId("stop_session")).toBeVisible();
-  await page.goto(`${httpUrl}/session/s-kai-1?view=chat&token=${token}`);
+  await expect(page.getByTestId("verdict_chip")).toContainText("FAIL");
+  // El aviso abre el hilo agente↔agente (ThreadView de la 1.3 intacto).
+  // Clic nativo: el de PW hace scroll-into-view y pelea con el auto-scroll
+  // del feed; el handler de React es lo que se prueba aquí.
+  await page.evaluate(() => {
+    (document.querySelector('[data-testid="agent_notice_group"] button') as HTMLElement | null)?.click();
+  });
+  await expect(page).toHaveURL(/\/session\/22222222-2222-4222-8222-222222222222/);
+  await expect(page.getByTestId("thread_view")).toBeVisible({ timeout: 15000 });
+  await expect(page.getByTestId("thread_view")).toContainText("Ya miré el plan");
+  await expect(page.getByTestId("stop_session")).toHaveCount(0);
+});
+
+test("chat: parada sin stop y móvil 390px", async ({ page }) => {
+  await ensureSeed(page);
+  await page.goto(`${httpUrl}/session/33333333-3333-4333-8333-333333333333?token=${token}`);
+  await expect(page.getByTestId("session_detail")).toBeVisible({ timeout: 15000 });
+  // Stopped: sin stop_session (chat.md estado 1), pie visible aunque deshabilitado.
   await expect(page.getByTestId("stop_session")).toHaveCount(0);
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.getByTestId("composer_footer")).toBeVisible();
   await page.screenshot({ path: join(WEB_DIR, "test-results", "chat-mobile.png"), fullPage: true });
+});
+
+test("chat: tool calls agrupadas con nombre y resumen", async ({ page }) => {
+  await ensureSeed(page);
+  await page.goto(`${httpUrl}/session/11111111-1111-4111-8111-111111111111?token=${token}`);
+  await expect(page.getByTestId("session_detail")).toBeVisible({ timeout: 15000 });
+  const tool = page.getByTestId("tool_call").first();
+  await expect(tool).toBeVisible();
+  await expect(tool.getByTestId("tool_call_icon")).toContainText("⚙");
+  await expect(tool.getByTestId("tool_call_name")).toContainText("bash");
+  await expect(tool.getByTestId("tool_call_summary")).toContainText("lista la carpeta");
+  await expect(tool.getByTestId("tool_call_input")).toContainText("cmd: ls");
+  await expect(tool.getByTestId("tool_call_output")).toBeHidden();
+  await tool.click();
+  await expect(tool.getByTestId("tool_call_output")).toBeVisible();
+});
+
+test("chat: tool calls en paralelo pliegan cada resultado con su llamada", async ({ page }) => {
+  await ensureSeed(page);
+  await page.goto(`${httpUrl}/session/11111111-1111-4111-8111-111111111111?token=${token}`);
+  await expect(page.getByTestId("session_detail")).toBeVisible({ timeout: 15000 });
+  const first = page.getByTestId("tool_call").filter({ hasText: "primera" });
+  await expect(first).toBeVisible();
+  await expect(first.getByTestId("tool_call_output")).toContainText("salida P1");
+  const second = page.getByTestId("tool_call").filter({ hasText: "segunda" });
+  await expect(second).toBeVisible();
+  await expect(second.getByTestId("tool_call_input")).toContainText("path: b");
+  await expect(second.getByTestId("tool_call_output")).toHaveCount(0);
+});
+
+test("chat: nodo caído enseña el aviso y apaga el compositor", async ({ page }) => {
+  await ensureSeed(page);
+  await page.goto(`${httpUrl}/session/55555555-5555-4555-8555-555555555555?token=${token}`);
+  await expect(page.getByTestId("session_detail")).toBeVisible({ timeout: 15000 });
+  await expect(page.getByTestId("session_detail")).toContainText("offline");
+  await expect(page.getByTestId("composer_offline_notice")).toContainText("laptop is offline");
+  await expect(page.getByTestId("composer_text")).toHaveCount(0);
+});
+
+test("chat: jump to latest al subir", async ({ page }) => {
+  await ensureSeed(page);
+  await page.goto(`${httpUrl}/session/11111111-1111-4111-8111-111111111111?token=${token}`);
+  await expect(page.getByTestId("chat_feed")).toBeVisible({ timeout: 15000 });
+  // Espera al historial completo (los 30 de relleno): sin desborde no hay botón.
+  await expect(page.getByTestId("chat_feed")).toContainText("Relleno 29");
+  await expect(page.getByTestId("jump_to_latest")).toHaveCount(0);
+  await page.evaluate(() => {
+    document.querySelector('[data-testid="chat_feed"]')?.scrollTo({ top: 0 });
+  });
+  await expect(page.getByTestId("jump_to_latest")).toBeVisible();
+  await page.getByTestId("jump_to_latest").click();
+  await expect(page.getByTestId("jump_to_latest")).toHaveCount(0);
+});
+
+test("chat: nueva sesión con carpeta", async ({ page }) => {
+  await ensureSeed(page);
+  await page.goto(`${httpUrl}/session/no-existe?token=${token}`);
+  // La tienda carga sesiones y personas al montar: espera a una de las dos.
+  await expect(page.getByTestId("session_detail").or(page.getByTestId("new_chat"))).toBeVisible({ timeout: 15000 });
+  await expect(page.getByTestId("new_chat")).toContainText("What are we working on?");
+  await expect(page.getByTestId("new_chat_folder").first()).toBeVisible();
+  // La primera persona abre la sesión nueva (chat.md estado 4).
+  await expect(page.getByTestId("new_chat_start")).toContainText("Ada");
+  await expect(page.getByTestId("new_chat_no_env")).toBeVisible();
+  await expect(page.getByTestId("new_chat_browse_folder")).toBeVisible();
+});
+
+test("chat: nueva sesión envía la carpeta elegida al arrancar", async ({ page }) => {
+  await ensureSeed(page);
+  await page.goto(`${httpUrl}/session/no-existe?token=${token}`);
+  await expect(page.getByTestId("session_detail").or(page.getByTestId("new_chat"))).toBeVisible({ timeout: 15000 });
+  await expect(page.getByTestId("new_chat")).toContainText("What are we working on?");
+  // La primera carpeta (recientes) va elegida: el start lleva su projectDir.
+  await page.getByTestId("new_chat_text").fill("hola proyecto");
+  await page.getByTestId("new_chat_start").click();
+  await expect(page).toHaveURL(/\/session\//);
+  // El detalle abre directo (la tienda se siembra con la creada) y enseña
+  // la carpeta elegida: prueba de que el start llevó el projectDir.
+  await expect(page.getByTestId("session_detail")).toBeVisible({ timeout: 15000 });
+  await expect(page.getByTestId("session_detail")).toContainText("potion-web-chat-proj-");
+});
+
+test("chat: sesión sin proyecto no enlaza sin filtro", async ({ page }) => {
+  await ensureSeed(page);
+  await page.goto(`${httpUrl}/session/44444444-4444-4444-8444-444444444444?token=${token}`);
+  await expect(page.getByTestId("session_detail")).toBeVisible({ timeout: 15000 });
+  await expect(page.getByTestId("session_detail")).toContainText("No environment");
+  // Estado 9: sin proyecto seleccionado en el filtro, el card: queda en texto.
+  await expect(page.getByTestId("chat_feed")).toContainText("sin proyecto");
+  await expect(page.getByTestId(`card_link_${cardShort}`)).toHaveCount(0);
+});
+
+test("chat: sesión sin proyecto enlaza con el filtro elegido", async ({ page }) => {
+  await ensureSeed(page);
+  // Estado 9: el filtro elegido resuelve el proyecto del card:.
+  await page.addInitScript((p) => window.localStorage.setItem("potion_env", p), proj);
+  await page.goto(`${httpUrl}/session/44444444-4444-4444-8444-444444444444?token=${token}`);
+  await expect(page.getByTestId("session_detail")).toBeVisible({ timeout: 15000 });
+  await expect(page.getByTestId(`card_link_${cardShort}`).first()).toBeVisible();
+});
+
+test("chat: menú de modelos abre en el elegido y pie completo", async ({ page }) => {
+  await ensureSeed(page);
+  await page.goto(`${httpUrl}/session/11111111-1111-4111-8111-111111111111?token=${token}`);
+  await expect(page.getByTestId("model_menu")).toBeVisible({ timeout: 15000 });
+  await expect(page.getByTestId("model_menu_popup")).toHaveCount(0);
+  await page.getByTestId("model_menu").click();
+  await expect(page.getByTestId("model_menu_popup")).toBeVisible();
+  await expect(page.getByTestId("effort_row")).toContainText("Medium");
+  await expect(page.getByTestId("model_option_chosen")).toBeVisible();
+  // Pie: entorno, modo y uso a la derecha sin recorte.
+  await expect(page.getByTestId("env_branch")).toContainText("main");
+  await expect(page.getByTestId("mode_select")).toBeVisible();
+  await expect(page.getByTestId("usage_ring")).toContainText("%");
+});
+
+test("chat: adjuntar archivo y aviso de tipo no admitido", async ({ page }) => {
+  await ensureSeed(page);
+  await page.goto(`${httpUrl}/session/11111111-1111-4111-8111-111111111111?token=${token}`);
+  await expect(page.getByTestId("composer")).toBeVisible({ timeout: 15000 });
+  await page.setInputFiles("input[type=file]", { name: "nota.md", mimeType: "text/markdown", buffer: Buffer.from("# hola\n") });
+  await expect(page.getByTestId("composer_attachment_0")).toContainText("nota.md");
+  await page.setInputFiles("input[type=file]", { name: "p.zip", mimeType: "application/zip", buffer: Buffer.from("PK") });
+  await expect(page.getByTestId("attach_unsupported")).toBeVisible();
+});
+
+test("chat: sin voz el micro avisa y no captura", async ({ page }) => {
+  await ensureSeed(page);
+  // El hub anuncia `voice` y aun así la web no dicta: stub con aviso.
+  await page.goto(`${httpUrl}/session/11111111-1111-4111-8111-111111111111?token=${token}`);
+  await expect(page.getByTestId("composer")).toBeVisible({ timeout: 15000 });
+  await expect(page.getByTestId("composer_mic")).toBeVisible();
+  await expect(page.getByTestId("voice_unavailable")).toHaveCount(0);
+  await page.getByTestId("composer_mic").click();
+  await expect(page.getByTestId("voice_unavailable")).toContainText("isn't available");
 });

@@ -334,27 +334,6 @@
   flex-wrap: wrap;
 }
 
-/* Sesiones/sueltas comparten fila de lista del kit; la fila de tareas
- * (AgentTasksRow) es un aviso warn con su icono, no una fila normal
- * (home-*.png: fila `agent_tasks` = aviso de tareas). */
-.agent-tasks-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 14px;
-  border-radius: var(--potion-r-md, 16px);
-  font-size: 13px;
-  background: var(--potion-warn-bg);
-  color: var(--potion-fg);
-  text-decoration: none;
-  margin: 8px 0;
-  width: 100%;
-  box-sizing: border-box;
-}
-.agent-tasks-row:hover {
-  filter: brightness(0.98);
-}
-
 /* Ventana pequeña y tableta: una columna como Compose (las referencias
  * phone/tablet son portrait de 1 columna); 2+ columnas solo en escritorio. */
 @media (max-width: 1023px) {

@@ -32,7 +32,7 @@ function EffortMenu({ efforts, current, onPick }: { efforts: string[]; current: 
       {[null, ...efforts].map((e) => (
         <ListRow
           key={e ?? "default"}
-          title={e === null ? "Persona default" : effortLabel(e)}
+          title={e === null ? "Agent default" : effortLabel(e)}
           selected={current === e}
           testid={current === e ? "effort_option_chosen" : "effort_option"}
           onClick={() => onPick(e)}
@@ -79,7 +79,7 @@ export function ModelPicker({
       {open && !effortPage && (
         <div data-testid="model_menu_popup">
           <button type="button" data-testid="effort_row" onClick={() => setEffortPage(true)}>
-            Esfuerzo › {effortLabel(settings.effort)}
+            Effort › {effortLabel(settings.effort)}
           </button>
           {[...groups].map(([g, list]) => (
             <div key={g} data-testid={`model_group_${g}`}>
@@ -119,7 +119,7 @@ export function ModelPicker({
 export function UsageRing({ quota, usage }: { quota: Quota | null; usage: RuntimeUsage | null }): ReactElement {
   const pct = quota?.fiveHour ? Math.round(quota.fiveHour.utilization * 100) : usage ? Math.round((usage.fiveHour.tokens / 200_000) * 100) : 0;
   return (
-    <span data-testid="usage_ring" className="chat-ring" title={`Plan usage: ${pct}% of the 5-hour limit`} role="img" aria-label={`Uso del plan: ${pct}%`}>
+    <span data-testid="usage_ring" className="chat-ring" title={`Plan usage: ${pct}% of the 5-hour limit`} role="img" aria-label={`Plan usage: ${pct}%`}>
       ◯{pct}%
     </span>
   );

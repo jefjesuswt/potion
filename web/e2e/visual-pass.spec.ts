@@ -284,14 +284,13 @@ test("visual: tablero, detalle, sesiones, hilo, chat y kit en claro/oscuro × te
     await shot(page, `${httpUrl}/card/${ids["red"]}?${q}`, `web-card-gates-${c.theme}-${c.tag}.png`, c.width, c.height, "gate_run");
     // Chat 1.1 (vista ?view=chat): feed con grupo de avisos + compositor +
     // pie; hilo con veredicto FAIL.
-    await shot(
-      page,
-      `${httpUrl}/session/c-you-1?view=chat&${q}`,
-      `web-chat-${c.theme}-${c.tag}.png`,
-      c.width,
-      c.height,
-      "chat_feed",
-    );
+    await page.goto(`${httpUrl}/session/c-you-1?view=chat&${q}`);
+    // El grupo nombra la persona (personas del hub cargadas, no el id crudo).
+    await expect(page.getByTestId("agent_notice_group")).toContainText("Gum replied", { timeout: 15_000 });
+    // Foto directa (sin recargar: la anterior ya esperó el nombre resuelto).
+    await page.setViewportSize({ width: c.width, height: c.height });
+    mkdirSync(RUN_DIR, { recursive: true });
+    await page.screenshot({ path: join(RUN_DIR, `web-chat-${c.theme}-${c.tag}.png`) });
     await shot(
       page,
       `${httpUrl}/session/c-gum-1?view=chat&${q}`,

@@ -9,7 +9,7 @@ import { Spinner } from "../kit/Spinner.tsx";
 import { RichText } from "./CardChips.tsx";
 import { AgentMessage, AgentNoticeGroup, AgentNoticeRow, PotionNotice, VerdictCard } from "./SystemMessages.tsx";
 import { parseVerdict, type CardRef } from "./chatModel.ts";
-import type { MessageFrom, PersonaSummary, SessionEventPayload } from "./chatTypes.ts";
+import type { MessageFrom, PersonaRef, SessionEventPayload } from "./chatTypes.ts";
 
 export interface FeedItem {
   key: string;
@@ -18,6 +18,8 @@ export interface FeedItem {
   mode?: string;
   from?: MessageFrom;
   ts: number;
+  toolUseId?: string;
+  tool?: { name: string; summary: string; input?: unknown; output?: string; isError?: boolean };
 }
 
 export function eventsToItems(events: SessionEventPayload[]): FeedItem[] {
@@ -27,20 +29,59 @@ export function eventsToItems(events: SessionEventPayload[]): FeedItem[] {
     if (ev.kind === "text_delta") continue;
     if (ev.kind === "user_message") {
       items.push({ key: `u${e.seq}`, kind: "user", text: ev.text ?? "", mode: ev.mode, from: ev.from, ts: e.ts });
-    } else if (ev.kind === "text" || ev.kind === "tool_result" || ev.kind === "tool_use") {
-      const text = ev.kind === "text" ? (ev.text ?? "") : "";
-      items.push({ key: `a${e.seq}`, kind: ev.kind === "text" ? "text" : "tool", text, ts: e.ts });
+    } else if (ev.kind === "text") {
+      items.push({ key: `a${e.seq}`, kind: "text", text: ev.text ?? "", ts: e.ts });
+    } else if (ev.kind === "tool_use" || ev.kind === "tool_result") {
+      // El resultado se pliega con su use por `toolUseId`, esté donde esté:
+      // en paralelo el anterior inmediato puede ser otra llamada.
+      if (ev.kind === "tool_result" && ev.toolUseId) {
+        let owner: FeedItem | null = null;
+        for (let n = items.length - 1; n >= 0; n--) {
+          const it = items[n];
+          if (it.kind === "tool" && it.toolUseId === ev.toolUseId) {
+            owner = it;
+            break;
+          }
+        }
+        if (owner?.tool) {
+          owner.tool.output = ev.output;
+          owner.tool.isError = ev.isError;
+          owner.text = toolSummary(owner.tool);
+          continue;
+        }
+      }
+      {
+        const tool = { name: ev.name ?? "", summary: ev.summary ?? "", input: ev.input, output: ev.kind === "tool_result" ? ev.output : undefined, isError: ev.isError };
+        items.push({ key: `a${e.seq}`, kind: "tool", text: toolSummary(tool), toolUseId: ev.toolUseId, tool, ts: e.ts });
+      }
     }
   }
   return items;
 }
 
-/** Agrupa avisos seguidos del mismo hilo (mismo `sessionId`), como en nativos. */
+/** Una línea por llamada: nombre + resumen (nunca el JSON crudo). */
+function toolSummary(t: { name: string; summary: string }): string {
+  const s = t.summary.trim().split("\n")[0];
+  return s ? `${t.name} — ${s}` : t.name;
+}
+
+/** `input` como líneas `clave: valor` (nada de JSON crudo). */
+export function toolInputLines(input: unknown): string[] {
+  if (input === undefined || input === null) return [];
+  if (typeof input === "string") return [input];
+  if (typeof input !== "object" || Array.isArray(input)) return [String(input)];
+  return Object.entries(input as Record<string, unknown>).map(([k, v]) =>
+    typeof v === "string" ? `${k}: ${v}` : `${k}: ${JSON.stringify(v)}`,
+  );
+}
+
+/** Agrupa avisos seguidos del mismo hilo (mismo `sessionId`), como en nativos:
+ * cada hilo sale como una sola fila «Name replied →», abra o no el hilo. */
 export function groupNotices(items: FeedItem[]): Array<FeedItem | { key: string; group: FeedItem[] }> {
   const out: Array<FeedItem | { key: string; group: FeedItem[] }> = [];
   let run: FeedItem[] = [];
   const flush = () => {
-    if (run.length >= 3) out.push({ key: `g${run[0].key}`, group: run });
+    if (run.length >= 2) out.push({ key: `g${run[0].key}`, group: run });
     else out.push(...run);
     run = [];
   };
@@ -67,7 +108,7 @@ export function Feed({
   ownChat,
 }: {
   items: FeedItem[];
-  personas: PersonaSummary[];
+  personas: PersonaRef[];
   cards: CardRef[];
   isLive: boolean;
   showAgent: boolean;
@@ -99,7 +140,7 @@ export function Feed({
         {rows.map((r) => {
           if ("group" in r) {
             const first = r.group[0];
-            return <AgentNoticeGroup key={r.key} count={r.group.length} sessionId={first.from?.sessionId ?? ""} onOpenThread={openThread} />;
+            return <AgentNoticeGroup key={r.key} count={r.group.length} sessionId={first.from?.sessionId ?? ""} personas={personas} personaId={first.from?.kind === "agent" ? first.from.personaId ?? undefined : undefined} onOpenThread={openThread} />;
           }
           const it = r;
           if (it.from && ownChat && !showAgent) {
@@ -114,11 +155,36 @@ export function Feed({
               </div>
             );
           if (parseVerdict(it.text)) return <VerdictCard key={it.key} text={it.text} />;
+          if (it.kind === "tool" && it.tool)
+            return (
+              <details
+                key={it.key}
+                data-testid="tool_call"
+                className={`chat-tool${it.tool.isError ? " chat-tool--error" : ""}`}
+                data-tone={it.tool.isError ? "err" : "neutral"}
+              >
+                <summary>
+                  <span data-testid="tool_call_icon" aria-hidden="true">
+                    ⚙
+                  </span>{" "}
+                  <span data-testid="tool_call_name">{it.tool.name}</span>
+                  {it.tool.summary && <span data-testid="tool_call_summary"> — {it.tool.summary.split("\n")[0]}</span>}
+                  {it.tool.isError && <span data-testid="tool_call_error"> (error)</span>}
+                </summary>
+                {it.tool.input !== undefined &&
+                  toolInputLines(it.tool.input).map((line, n) => (
+                    <div key={n} data-testid="tool_call_input">
+                      {line}
+                    </div>
+                  ))}
+                {it.tool.output && <pre data-testid="tool_call_output">{it.tool.output}</pre>}
+              </details>
+            );
           if (it.kind === "tool")
             return (
               <details key={it.key} data-testid="tool_call" className="chat-tool">
-                <summary>{it.text.split("\n")[0]}</summary>
-                <pre>{it.text}</pre>
+                <summary>{it.text.split("\n")[0] || "Tool call"}</summary>
+                {it.text && <pre>{it.text}</pre>}
               </details>
             );
           return (
@@ -132,7 +198,6 @@ export function Feed({
         <IconButton
           label="Jump to latest"
           testid="jump_to_latest"
-          className="chat-jump"
           size={44}
           fill="primary"
           onClick={() => {

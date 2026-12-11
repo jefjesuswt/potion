@@ -60,7 +60,7 @@ export function NewChat({
       </Button>
       {entries && (
         <div data-testid="new_chat_browse_list">
-          <input data-testid="new_chat_browse_path" value={browse} onChange={(e) => setBrowse(e.target.value)} aria-label="Carpeta" />
+          <input data-testid="new_chat_browse_path" value={browse} onChange={(e) => setBrowse(e.target.value)} aria-label="Folder" />
           {entries.map((e) => (
             <ListRow
               key={e.path}
@@ -75,14 +75,14 @@ export function NewChat({
           ))}
         </div>
       )}
-      <textarea data-testid="new_chat_text" className="new-chat__text" value={text} onChange={(e) => setText(e.target.value)} aria-label="Primer mensaje" />
+      <textarea data-testid="new_chat_text" className="new-chat__text" value={text} onChange={(e) => setText(e.target.value)} aria-label="First message" />
       <Button
         variant="primary"
         testid="new_chat_start"
         disabled={text.trim() === ""}
         onClick={() => onStart(noEnv ? null : pick, text.trim())}
       >
-        Empezar con {persona}
+        Start with {persona}
       </Button>
     </main>
   );

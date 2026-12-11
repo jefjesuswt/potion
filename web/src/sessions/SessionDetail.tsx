@@ -1,28 +1,20 @@
-// Detalle de sesión 1.3: cabecera (runtime/máquina/carpeta), historial en
-// lectura, steer (interrumpe), anotar (pendiente del hub) y notas del ciclo
-// de vida. El chat completo (feed rico, 1.1) reutiliza esta ruta.
-import { useEffect, useState, type ReactElement } from "react";
-import { Link } from "react-router-dom";
+// Detalle de sesión 1.3: cabecera (runtime/máquina/carpeta), chat completo
+// (feed rico, compositor y pie de 1.1), steer, anotar (pendiente del hub) y
+// notas del ciclo de vida.
+import { useState, type ReactElement } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { Button } from "../kit/Button.tsx";
 import type { CardRef, NodeInfo, SessionSummary } from "./types.ts";
 import { displayEnv, envOfSession, isAgentTask } from "./types.ts";
 import { nodeOf } from "./store.ts";
 import { hubRequest } from "../client/hub-request.ts";
 import { BlockedBy, ownerCard, pendingDeps } from "./BlockedBy.tsx";
-
-interface HistoryEvent {
-  kind?: string;
-  text?: string;
-  message?: string;
-  verdict?: string;
-  reason?: string;
-}
-
-function eventText(e: HistoryEvent): string {
-  if (typeof e.text === "string") return e.text;
-  if (typeof e.message === "string") return e.message;
-  return e.kind ?? "";
-}
+import { ChatView } from "../chat/ChatView.tsx";
+import { AgentNoticeRow } from "../chat/SystemMessages.tsx";
+import { NewChat } from "../chat/NewChat.tsx";
+import { LIVE_STATES } from "../chat/chatModel.ts";
+import { sendErrorCode } from "../chat/send-error.ts";
+import { useSessions } from "./store.ts";
 
 export function SessionDetail({
   session,
@@ -37,20 +29,47 @@ export function SessionDetail({
   nodes: NodeInfo[] | null;
   personas?: { id: string; name: string }[];
 }): ReactElement {
-  const [history, setHistory] = useState<HistoryEvent[] | null>(null);
+  const [sendError, setSendError] = useState<{ code: string; text: string } | null>(null);
   const [draft, setDraft] = useState("");
   const [steerEcho, setSteerEcho] = useState<string | null>(null);
-  const [sendError, setSendError] = useState<{ code: string; text: string } | null>(null);
   const names = personas ?? [];
+  const nav = useNavigate();
 
-  useEffect(() => {
-    if (!session) return;
-    hubRequest<HistoryEvent[]>("session.history", { sessionId: session.id, limit: 200 })
-      .then((h) => setHistory(Array.isArray(h) ? h : []))
-      .catch(() => setHistory([]));
-  }, [session]);
-
-  if (!session) return <main data-testid="session_detail">Session not found. <Link to="/">Back</Link></main>;
+  if (!session) {
+    const personaId = names[0]?.id;
+    if (!personaId) return <main data-testid="session_detail">Session not found. <Link to="/" className="board-tile__title">Back</Link></main>;
+    // Recientes por actividad, sin duplicados ni la carpeta interna de chats.
+    const recents = [...new Map(
+      [...sessions].sort((a, b) => b.updatedAt - a.updatedAt)
+        .map((s) => s.projectDir)
+        .filter((p) => p && !p.includes(".potion/chats"))
+        .map((p) => [p, p] as const),
+    ).keys()].slice(0, 5);
+    return (
+      <NewChat
+        persona={names[0].name}
+        recents={recents}
+        home={recents[0] ?? ""}
+        onList={async (path: string) => {
+          const r = await hubRequest<{ entries: Array<{ name: string; path: string; isGit: boolean }> }>("fs.list", { path });
+          return r.entries;
+        }}
+        onStart={(projectDir: string | null, text: string) => {
+          void hubRequest<SessionSummary>("session.start", {
+            personaId,
+            ...(projectDir ? { projectDir } : {}),
+            title: text.split("\n")[0].slice(0, 60),
+            text,
+          }).then((s) => {
+            // La tienda aún no trae la recién creada (misma ruta, sin remontar):
+            // se siembra para que el detalle abra directo, sin recarga.
+            useSessions.setState((st) => ({ sessions: [s, ...st.sessions] }));
+            nav(`/session/${s.id}`);
+          });
+        }}
+      />
+    );
+  }
 
   const name = names.find((p) => p.id === session.personaId)?.name ?? session.personaId;
   const node = nodeOf(nodes, session.nodeId);
@@ -62,21 +81,6 @@ export function SessionDetail({
   // Hilos de agentes lanzados desde aquí (chats-de-agentes.md): la fila de
   // aviso del chat humano abre el hilo del agente, no al revés.
   const threads = sessions.filter((s) => s.parentSessionId === session.id && isAgentTask(s));
-
-  async function send(): Promise<void> {
-    const text = draft.trim();
-    if (!text) return;
-    setSendError(null);
-    try {
-      await hubRequest("session.send", { sessionId: session!.id, text, mode: "steer" });
-      setSteerEcho(text);
-      setDraft("");
-    } catch (e) {
-      const msg = e instanceof Error ? e.message : String(e);
-      const code = /capacity/i.test(msg) ? "send_capacity_error" : /runtime/i.test(msg) ? "session_runtime_error" : /pending|queue/i.test(msg) ? "send_pending_error" : "send_error";
-      setSendError({ code, text: msg });
-    }
-  }
 
   return (
     <main data-testid="session_detail">
@@ -91,30 +95,50 @@ export function SessionDetail({
       {deps && (deps.titles.length > 0 || deps.missing.length > 0) && (
         <BlockedBy waitingOn={deps.titles} unresolved={deps.missing} />
       )}
-      {threads.map((t) => {
-        const tname = names.find((p) => p.id === t.personaId)?.name ?? t.personaId;
-        return (
-          <Link key={t.id} data-testid="agent_notice_row" to={`/session/${t.id}`}>
-            Agent thread from {tname}: {t.title}
-          </Link>
-        );
-      })}
-      {history === null ? <p>Loading…</p> : history.map((e, i) => <p key={i}>{eventText(e)}</p>)}
-      {steerEcho && <p data-testid="thread_steer_msg">{steerEcho}</p>}
-      {offline ? (
-        <p data-testid="composer_offline_notice">{node?.name} is offline. The conversation continues when it reconnects.</p>
-      ) : (
+      {threads.map((t) => (
+        <AgentNoticeRow
+          key={t.id}
+          text={t.title}
+          from={{ kind: "agent", personaId: t.personaId, sessionId: t.id }}
+          personas={names}
+          cards={cards}
+          ts={t.updatedAt}
+          onOpenThread={(id) => nav(`/session/${id}`)}
+        />
+      ))}
+      <ChatView session={session} personas={names} onSendError={setSendError} offline={!!offline} offlineName={node?.name ?? ""} />
+      {/* Steer clásico en sesiones no vivas (contrato 1.3: thread_send_hint/btn). En vivas manda el compositor. */}
+      {!LIVE_STATES.has(session.state) && (
         <>
           <input
             data-testid="thread_send_hint"
+            className="kit-input"
             aria-label={`Write to ${name}`}
             placeholder={`Write to ${name}…`}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
           />
-          <Button variant="primary" testid="thread_send_btn" onClick={() => void send()}>
+          <Button
+            variant="primary"
+            testid="thread_send_btn"
+            onClick={() => {
+              const text = draft.trim();
+              if (!text) return;
+              setSendError(null);
+              void hubRequest("session.send", { sessionId: session.id, text, mode: "steer" })
+                .then(() => {
+                  setSteerEcho(text);
+                  setDraft("");
+                })
+                .catch((e: unknown) => {
+                  const msg = e instanceof Error ? e.message : String(e);
+                  setSendError({ code: sendErrorCode(msg), text: msg });
+                });
+            }}
+          >
             Send
           </Button>
+          {steerEcho && <p data-testid="thread_steer_msg">{steerEcho}</p>}
         </>
       )}
       <Button variant="ghost" testid="thread_note_btn" onClick={() => setSendError({ code: "thread_note_na", text: "Annotating needs the hub change (see notes)" })}>

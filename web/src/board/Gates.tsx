@@ -30,7 +30,7 @@ export function GateRunCard({ card, onChanged }: { card: Card; onChanged: (c: Ca
       {run.head && (
         <p data-testid="gate_head" className="board-muted">
           commit {run.head.slice(0, 8)}
-          {run.dirty ? " + cambios sin confirmar" : ""}
+          {run.dirty ? " + uncommitted changes" : ""}
         </p>
       )}
       {card.gateHistory && card.gateHistory.length > 0 && <GateHistory history={card.gateHistory} />}

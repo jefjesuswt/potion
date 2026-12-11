@@ -12,6 +12,8 @@ export interface PotionBridge {
   open_link(url: `potion://${string}`): Promise<void>;
   get_token(): Promise<string | null>;
   set_token(token: string): Promise<void>;
+  /** Opcional: los puentes viejos no lo tienen (el stub sí). Con fallback a localStorage. */
+  clear_token?(): Promise<void>;
 }
 
 declare global {
