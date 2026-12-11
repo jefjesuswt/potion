@@ -1,6 +1,6 @@
 // Estado de sesiones 1.3 (un store por dominio): sesiones, sueltas, nodos y
-// tarjetas (solo para resolver títulos de dependencias). Todo best-effort
-// salvo sessions.list: lo que falle queda en null y la lista sigue.
+// tarjetas (solo para resolver títulos de dependencias). sessions.list y
+// personas.list van en el primer lote; lo demás best-effort.
 import { create } from "zustand";
 import type { CardRef, LooseSession, NodeInfo, SessionSummary } from "./types.ts";
 import { hubRequest } from "../client/hub-request.ts";
@@ -32,8 +32,17 @@ export const useSessions = create<SessionsState>((set) => ({
   error: null,
   reload: async () => {
     try {
-      const sessions = await hubRequest<SessionSummary[]>("sessions.list", {});
-      set({ sessions, loaded: true, error: null });
+      // personas.list va con sessions.list en el primer lote: el origen
+      // ("from {nombre}") y los chips por persona necesitan los nombres en
+      // el primer pintado; si llega después, la fila enseña "from ada"
+      // (el id) hasta el re-render y el e2e 1.3 flakea (tarjeta 99c287e0).
+      const sessionsP = hubRequest<SessionSummary[]>("sessions.list", {});
+      const personasP: Promise<{ id: string; name: string }[]> = hubRequest<
+        { id: string; name: string }[]
+      >("personas.list", {}).catch(() => []);
+      const sessions = await sessionsP;
+      const personas = await personasP;
+      set({ sessions, personas: asArray<{ id: string; name: string }>(personas), loaded: true, error: null });
     } catch (e) {
       set({ loaded: true, error: e instanceof Error ? e.message : String(e) });
       return;
@@ -63,12 +72,6 @@ export const useSessions = create<SessionsState>((set) => ({
       set({ cards: asArray<CardRef>(cards) });
     } catch {
       set({ cards: [] });
-    }
-    try {
-      const personas = await hubRequest<{ id: string; name: string }[]>("personas.list", {});
-      set({ personas: asArray<{ id: string; name: string }>(personas) });
-    } catch {
-      set({ personas: [] });
     }
   },
 }));

@@ -58,6 +58,43 @@ describe("sessions helpers", () => {
   });
 });
 
+describe("sessions store", () => {
+  test("reload pide personas con sesiones: sin ventana con id en vez de nombre", async () => {
+    const { useSessions } = await import("./store.ts");
+    const { setHubRequest } = await import("../client/hub-request.ts");
+    let personasRequested = false;
+    setHubRequest(((type: string) => {
+      if (type === "sessions.list") {
+        // Si personas.list aún no se pidió, espera a que se pida (el código
+        // viejo la pedía después: esto se quedaría colgado y el test falla).
+        if (!personasRequested) {
+          return (async () => {
+            const deadline = Date.now() + 1000;
+            while (!personasRequested && Date.now() < deadline) {
+              await new Promise((r) => setTimeout(r, 10));
+            }
+            if (!personasRequested) throw new Error("personas.list llegó después de sessions.list (carrera from ada)");
+            return [];
+          })();
+        }
+        return Promise.resolve([]);
+      }
+      if (type === "personas.list") {
+        personasRequested = true;
+        return Promise.resolve([{ id: "ada", name: "Ada" }]);
+      }
+      return Promise.resolve([]);
+    }) as never);
+    try {
+      useSessions.setState({ sessions: [], personas: [], loaded: false, error: null });
+      await useSessions.getState().reload();
+      expect(useSessions.getState().personas).toEqual([{ id: "ada", name: "Ada" }]);
+    } finally {
+      setHubRequest(null);
+    }
+  });
+});
+
 describe("sessions tags", () => {
   test("lista: trae session_list, filtros y fila de tareas", async () => {
     const { SessionList } = await import("./SessionList.tsx");
