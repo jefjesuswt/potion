@@ -52,6 +52,43 @@ export function takeBootPairError(): string | null {
   return e;
 }
 
+/** Un PIN son 6 dígitos (se ignoran espacios, como el servidor). */
+export function isPinLike(secret: string): boolean {
+  const digits = secret.replace(/\s+/g, "");
+  return digits.length === 6 && /^\d{6}$/.test(digits);
+}
+
+/**
+ * Cambia un PIN de 6 dígitos por el token del hub (POST /pair al mismo origen,
+ * hub/src/pairing/pairing-pin.ts). El token resultante pasa por el mismo flujo
+ * de validar-antes-de-guardar; los errores del hub se muestran tal cual.
+ */
+export async function exchangePin(
+  pin: string,
+  opts: { fetchFn?: typeof fetch; base?: string } = {},
+): Promise<{ token: string }> {
+  const run = opts.fetchFn ?? fetch;
+  let res: Response;
+  try {
+    res = await run(`${opts.base ?? ""}/pair`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ pin: pin.trim() }),
+    });
+  } catch {
+    throw new Error("Can't reach the hub: connection refused");
+  }
+  let body: { token?: unknown; error?: unknown } = {};
+  try {
+    body = (await res.json()) as typeof body;
+  } catch {
+    /* cuerpo no JSON: cae al error genérico */
+  }
+  if (res.ok && typeof body?.token === "string" && body.token) return { token: body.token };
+  if (typeof body?.error === "string" && body.error) throw new Error(body.error);
+  throw new Error(`Pairing failed (HTTP ${res.status})`);
+}
+
 export interface ValidateSocket {
   send(data: string): void;
   close(): void;

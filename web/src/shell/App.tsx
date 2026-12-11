@@ -8,7 +8,7 @@ import { ConnectionBanner } from "../kit/ConnectionBanner.tsx";
 import { PairScreen } from "../pairing/PairScreen.tsx";
 import { SettingsHub, SettingsIndex } from "../settings/Settings.tsx";
 import { useHub } from "../client/context.tsx";
-import { clearToken, saveToken, takeBootPairError, validateToken } from "../pairing/token-store.ts";
+import { clearToken, exchangePin, isPinLike, saveToken, takeBootPairError, validateToken } from "../pairing/token-store.ts";
 import { KitPage } from "../kit/KitPage.tsx";
 import { RequestsPage } from "../requests/RequestsPage.tsx";
 import { useConnection } from "../state/connection.ts";
@@ -129,17 +129,21 @@ export function App({ onRetry }: { onRetry: () => void }) {
       setPhase("idle"); // se cayó al conectar: toca banner, no pair
     }
   }, [status, phase]);
-  // Emparejar (emparejar.md): el token solo se guarda si el hub lo acepta
-  // (hello efímero); si es malo, error claro y lo guardado no se toca.
-  const pair = (token: string): void => {
-    const t = token.trim();
+  // Emparejar (emparejar.md): el secreto solo se guarda si el hub lo acepta
+  // (hello efímero); si es malo, error claro y lo guardado no se toca. Con 6
+  // dígitos primero se cambia el PIN por el token (POST /pair) y ese token
+  // pasa por el mismo flujo; los errores del hub salen tal cual.
+  const pair = (secret: string): void => {
+    const t = secret.trim();
     if (!t || phase !== "idle") return;
     setPairError(null);
     setPhase("validating");
-    void validateToken(client.url, t)
-      .then(() => saveToken(t))
-      .then(() => {
-        client.setToken(t);
+    const tokenOf = isPinLike(t) ? exchangePin(t).then((r) => r.token) : Promise.resolve(t);
+    void tokenOf
+      .then((tok) => validateToken(client.url, tok).then(() => tok))
+      .then((tok) => saveToken(tok).then(() => tok))
+      .then((tok) => {
+        client.setToken(tok);
         setPhase("connecting");
         client.connect();
       })
