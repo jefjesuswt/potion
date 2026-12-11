@@ -34,8 +34,8 @@ export function CardDetail(): ReactElement {
   }, [hub, loaded, load]);
 
   const card = cards.find((c) => c.id === id) ?? archived.find((c) => c.id === id);
-  if (!loaded) return <main data-testid="card_detail"><p>Cargando…</p></main>;
-  if (!card) return <main data-testid="card_detail"><p>Tarjeta no encontrada</p></main>;
+  if (!loaded) return <main data-testid="card_detail"><p>Loading…</p></main>;
+  if (!card) return <main data-testid="card_detail"><p>Card not found</p></main>;
 
   const target = steerTarget(card, sessions);
   const isArchived = card.archivedAt != null;
@@ -56,10 +56,12 @@ export function CardDetail(): ReactElement {
 
   return (
     <main data-testid="card_detail" className="board-detail">
-      <button type="button" onClick={() => navigate("/board")}>← Board</button>
+      <Button variant="ghost" testid="card_back" onClick={() => navigate("/board")}>
+        ← Board
+      </Button>
       <h1>{card.title}</h1>
-      <Chip text={card.status} tone="neutral" size="small" testid="card_status" />
-      {isArchived && <span data-testid="card_archived_mark">Archivada</span>}
+      <Chip text={STATUS_LABEL[card.status] ?? card.status} tone="neutral" size="small" testid="card_status" />
+      {isArchived && <span data-testid="card_archived_mark">Archived</span>}
       {card.blockedReason && <p data-testid="blocked_reason">{card.blockedReason}</p>}
       <p>{card.body}</p>
       <PipelineStrip
@@ -72,10 +74,10 @@ export function CardDetail(): ReactElement {
       {notice && <p role="alert">{notice}</p>}
 
       {!isArchived && (
-        <section className="board-section" aria-label="Acciones">
+        <section className="board-section" aria-label="Actions">
           <label>
-            Mover a{" "}
-            <select data-testid="card_move" value={moveTo} onChange={(e) => setMoveTo(e.target.value)}>
+            Move to{" "}
+            <select data-testid="card_move" className="kit-select" value={moveTo} onChange={(e) => setMoveTo(e.target.value)}>
               <option value="">…</option>
               {ALL_STATUSES.filter((s) => s !== card.status).map((s) => (
                 <option key={s} value={s}>{STATUS_LABEL[s]}</option>
@@ -85,7 +87,8 @@ export function CardDetail(): ReactElement {
           {moveTo === "blocked" && (
             <input
               data-testid="blocked_reason_field"
-              placeholder="Motivo del bloqueo"
+              className="kit-input"
+              placeholder="Block reason"
               value={reason}
               onChange={(e) => setReason(e.target.value)}
             />
@@ -99,7 +102,7 @@ export function CardDetail(): ReactElement {
                 cardId: card.id, to: moveTo, ...(moveTo === "blocked" ? { reason } : {}),
               }), moved)}
             >
-              Mover
+              Move
             </Button>
           )}
           {canMarkDone(card) && (
@@ -159,7 +162,7 @@ export function CardDetail(): ReactElement {
             </span>
           )}
           {card.ownerSessionId && (
-            <Link data-testid={`arena_chat_${card.id.slice(0, 8)}`} to={`/session/${card.ownerSessionId}`}>
+            <Link data-testid={`arena_chat_${card.id.slice(0, 8)}`} className="board-tile__title" to={`/session/${card.ownerSessionId}`}>
               Open chat
             </Link>
           )}
@@ -167,7 +170,8 @@ export function CardDetail(): ReactElement {
             <span>
               <input
                 data-testid="archive_reason_field"
-                placeholder="Motivo (opcional)"
+                className="kit-input"
+                placeholder="Reason (optional)"
                 value={archiveReason}
                 onChange={(e) => setArchiveReason(e.target.value)}
               />

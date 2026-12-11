@@ -13,7 +13,7 @@ export function AgentTasksRow({ tasks, personaName }: { tasks: SessionSummary[];
   if (tasks.length === 0) return null;
   const running = runningCount(tasks);
   return (
-    <Link data-testid="agent_tasks" to="/tasks" aria-label={`Agent tasks, ${running} running`}>
+    <Link data-testid="agent_tasks" to="/tasks" aria-label={`Agent tasks, ${running} running`} className="agent-tasks-row">
       Agent tasks <Badge count={running} label={`${running} running`} /> {running} running
     </Link>
   );

@@ -10,6 +10,7 @@ import { nodeOf } from "./store.ts";
 import { hubRequest } from "../client/hub-request.ts";
 import { BlockedBy, ownerCard, pendingDeps } from "./BlockedBy.tsx";
 import { ChatView } from "../chat/ChatView.tsx";
+import { AgentNoticeRow } from "../chat/SystemMessages.tsx";
 import { NewChat } from "../chat/NewChat.tsx";
 import { LIVE_STATES } from "../chat/chatModel.ts";
 import { sendErrorCode } from "../chat/send-error.ts";
@@ -36,7 +37,7 @@ export function SessionDetail({
 
   if (!session) {
     const personaId = names[0]?.id;
-    if (!personaId) return <main data-testid="session_detail">Session not found. <Link to="/">Back</Link></main>;
+    if (!personaId) return <main data-testid="session_detail">Session not found. <Link to="/" className="board-tile__title">Back</Link></main>;
     // Recientes por actividad, sin duplicados ni la carpeta interna de chats.
     const recents = [...new Map(
       [...sessions].sort((a, b) => b.updatedAt - a.updatedAt)
@@ -94,20 +95,24 @@ export function SessionDetail({
       {deps && (deps.titles.length > 0 || deps.missing.length > 0) && (
         <BlockedBy waitingOn={deps.titles} unresolved={deps.missing} />
       )}
-      {threads.map((t) => {
-        const tname = names.find((p) => p.id === t.personaId)?.name ?? t.personaId;
-        return (
-          <Link key={t.id} data-testid="agent_notice_row" to={`/session/${t.id}`}>
-            Agent thread from {tname}: {t.title}
-          </Link>
-        );
-      })}
+      {threads.map((t) => (
+        <AgentNoticeRow
+          key={t.id}
+          text={t.title}
+          from={{ kind: "agent", personaId: t.personaId, sessionId: t.id }}
+          personas={names}
+          cards={cards}
+          ts={t.updatedAt}
+          onOpenThread={(id) => nav(`/session/${id}`)}
+        />
+      ))}
       <ChatView session={session} personas={names} onSendError={setSendError} offline={!!offline} offlineName={node?.name ?? ""} />
       {/* Steer clásico en sesiones no vivas (contrato 1.3: thread_send_hint/btn). En vivas manda el compositor. */}
       {!LIVE_STATES.has(session.state) && (
         <>
           <input
             data-testid="thread_send_hint"
+            className="kit-input"
             aria-label={`Write to ${name}`}
             placeholder={`Write to ${name}…`}
             value={draft}

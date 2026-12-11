@@ -211,7 +211,7 @@ test("tablero: viva, backlog, cerradas y detalle por /card/:id", async ({ page }
   await expect(page.getByText("Stuck item", { exact: true })).toBeVisible();
   await expect(page.getByTestId("archive_done_btn")).toBeVisible();
   await page.getByTestId("archive_blocked_btn").click();
-  await expect(page.getByTestId("archive_blocked_na")).toContainText("cambio de hub");
+  await expect(page.getByTestId("archive_blocked_na")).toContainText("hub change");
 
   // Detalle por /card/:id: Mark done en verified, pickers, gates y evidencia.
   await page.goto(`${httpUrl}/card/${ids["ver"]}?token=${token}`);
@@ -245,14 +245,14 @@ test("tablero: viva, backlog, cerradas y detalle por /card/:id", async ({ page }
     await page.getByTestId(`card_tile_${ids[key]!.slice(0, 8)}`).getByTestId("board_multiselect").check();
   }
   await page.getByTestId("archive_done_btn").click();
-  await expect(page.getByTestId("archive_confirm")).toContainText("¿Archivar 3 terminadas?");
+  await expect(page.getByTestId("archive_confirm")).toContainText("Archive 3 finished cards?");
   await page.getByTestId("archive_go").click();
   await expect(page.getByTestId("archive_undo")).toBeVisible();
   // Las 3 salieron del tablero (la verified confirmada y archivada).
   await expect(page.getByText("Finished work", { exact: true })).toBeHidden();
   await expect(page.getByText("More finished work", { exact: true })).toBeHidden();
   await expect(page.getByText("Already verified", { exact: true })).toBeHidden();
-  await page.getByTestId("archive_undo").getByRole("button", { name: "Deshacer" }).click();
+  await page.getByTestId("archive_undo").getByRole("button", { name: "Undo" }).click();
   await expect(page.getByText("Finished work", { exact: true })).toBeVisible();
   await expect(page.getByText("More finished work", { exact: true })).toBeVisible();
   await expect(page.getByText("Already verified", { exact: true })).toBeVisible();
@@ -269,21 +269,21 @@ test("tablero: viva, backlog, cerradas y detalle por /card/:id", async ({ page }
   await page.getByTestId(`card_tile_${ids["done"]!.slice(0, 8)}`).getByTestId("board_multiselect").check();
   await page.getByTestId("archive_done_btn").click();
   await page.getByTestId("archive_go").click();
-  await expect(page.getByTestId("archive_undo")).toContainText("1 archivada");
+  await expect(page.getByTestId("archive_undo")).toContainText("1 archived");
   await page.waitForTimeout(8000);
   await page.getByTestId(`card_tile_${ids["done2"]!.slice(0, 8)}`).getByTestId("board_multiselect").check();
   await page.getByTestId("archive_done_btn").click();
   await page.getByTestId("archive_go").click();
-  await expect(page.getByTestId("archive_undo")).toContainText("1 archivada");
+  await expect(page.getByTestId("archive_undo")).toContainText("1 archived");
   await page.waitForTimeout(4000);
   await expect(page.getByTestId("archive_undo")).toBeVisible();
-  await page.getByTestId("archive_undo").getByRole("button", { name: "Deshacer" }).click();
+  await page.getByTestId("archive_undo").getByRole("button", { name: "Undo" }).click();
   await expect(page.getByText("More finished work", { exact: true })).toBeVisible();
 
   // Vista Archived con la descartada.
   await page.getByTestId("board_chip_archived").click();
   await expect(page.getByTestId(`archived_card_${ids["discard"]!.slice(0, 8)}`)).toBeVisible();
-  await expect(page.getByTestId(`archived_discarded_${ids["discard"]!.slice(0, 8)}`)).toContainText("Descartada");
+  await expect(page.getByTestId(`archived_discarded_${ids["discard"]!.slice(0, 8)}`)).toContainText("Discarded");
 
   // Móvil (390 px): pestañas, no chips (S2).
   await page.setViewportSize({ width: 390, height: 844 });

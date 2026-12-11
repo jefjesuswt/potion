@@ -75,12 +75,13 @@ export function toolInputLines(input: unknown): string[] {
   );
 }
 
-/** Agrupa avisos seguidos del mismo hilo (mismo `sessionId`), como en nativos. */
+/** Agrupa avisos seguidos del mismo hilo (mismo `sessionId`), como en nativos:
+ * cada hilo sale como una sola fila «Name replied →», abra o no el hilo. */
 export function groupNotices(items: FeedItem[]): Array<FeedItem | { key: string; group: FeedItem[] }> {
   const out: Array<FeedItem | { key: string; group: FeedItem[] }> = [];
   let run: FeedItem[] = [];
   const flush = () => {
-    if (run.length >= 3) out.push({ key: `g${run[0].key}`, group: run });
+    if (run.length >= 2) out.push({ key: `g${run[0].key}`, group: run });
     else out.push(...run);
     run = [];
   };
@@ -139,7 +140,7 @@ export function Feed({
         {rows.map((r) => {
           if ("group" in r) {
             const first = r.group[0];
-            return <AgentNoticeGroup key={r.key} count={r.group.length} sessionId={first.from?.sessionId ?? ""} onOpenThread={openThread} />;
+            return <AgentNoticeGroup key={r.key} count={r.group.length} sessionId={first.from?.sessionId ?? ""} personas={personas} personaId={first.from?.kind === "agent" ? first.from.personaId ?? undefined : undefined} onOpenThread={openThread} />;
           }
           const it = r;
           if (it.from && ownChat && !showAgent) {
@@ -182,7 +183,7 @@ export function Feed({
           if (it.kind === "tool")
             return (
               <details key={it.key} data-testid="tool_call" className="chat-tool">
-                <summary>{it.text.split("\n")[0] || "Llamada a herramienta"}</summary>
+                <summary>{it.text.split("\n")[0] || "Tool call"}</summary>
                 {it.text && <pre>{it.text}</pre>}
               </details>
             );

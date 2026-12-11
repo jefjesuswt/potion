@@ -38,8 +38,10 @@ async function boot(): Promise<void> {
     window.history.replaceState(null, "", clean);
   }
   const token = queryOk && queryToken ? queryToken : await loadToken();
+  // ?theme=light|dark fuerza el tema (capturas de la pasada visual).
+  const forced = q.get("theme");
   const { tokens } = resolveTheme(
-    window.localStorage.getItem("potion_theme"),
+    forced === "light" || forced === "dark" ? forced : window.localStorage.getItem("potion_theme"),
     window.matchMedia("(prefers-color-scheme: dark)").matches,
   );
   applyTheme(document.documentElement, tokens);

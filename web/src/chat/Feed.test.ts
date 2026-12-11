@@ -1,7 +1,7 @@
 // Tool calls agrupadas: el use lleva nombre+resumen y el result de la misma
 // llamada se pliega dentro (nada de JSON crudo, nada de filas vacías).
 import { describe, expect, test } from "bun:test";
-import { eventsToItems, toolInputLines } from "./Feed.tsx";
+import { eventsToItems, groupNotices, toolInputLines, type FeedItem } from "./Feed.tsx";
 import type { SessionEventPayload } from "./chatTypes.ts";
 
 function stored(seq: number, event: SessionEventPayload["event"]): SessionEventPayload {
@@ -54,5 +54,33 @@ describe("tool calls agrupadas", () => {
     expect(items[0].text).toContain("bash");
     expect(items[1].tool?.output).toBeUndefined();
     expect(items[1].text).toContain("read");
+  });
+});
+
+describe("avisos seguidos del mismo hilo", () => {
+  const notice = (key: string, sid: string): FeedItem => ({
+    key,
+    kind: "text",
+    text: `aviso ${key}`,
+    from: { kind: "agent", sessionId: sid, personaId: "gum" },
+    ts: 1,
+  });
+
+  test("dos avisos seguidos del mismo hilo salen como un solo grupo", () => {
+    const rows = groupNotices([notice("a1", "s-1"), notice("a2", "s-1")]);
+    expect(rows.length).toBe(1);
+    expect("group" in rows[0]!).toBe(true);
+  });
+
+  test("un aviso solo no se agrupa", () => {
+    const rows = groupNotices([notice("a1", "s-1")]);
+    expect(rows.length).toBe(1);
+    expect("group" in rows[0]!).toBe(false);
+  });
+
+  test("hilos distintos salen en grupos separados", () => {
+    const rows = groupNotices([notice("a1", "s-1"), notice("a2", "s-2")]);
+    expect(rows.length).toBe(2);
+    expect(rows.every((r) => !("group" in r))).toBe(true);
   });
 });

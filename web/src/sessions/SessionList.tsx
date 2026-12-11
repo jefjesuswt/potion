@@ -3,6 +3,7 @@
 // sus rutas; aquí solo se enlaza a ellos.
 import { useState, type ReactElement } from "react";
 import { useNavigate } from "react-router-dom";
+import { Button } from "../kit/Button.tsx";
 import { Chip } from "../kit/Chip.tsx";
 import { ListRow } from "../kit/ListRow.tsx";
 import { EmptyState } from "../kit/EmptyState.tsx";
@@ -70,9 +71,9 @@ export function SessionList({
         onSelect={(id) => setFilter(id as "active" | "archived")}
       />
       {filter === "active" && archived.length > 0 && (
-        <button type="button" data-testid="session_list_archived" onClick={() => setFilter("archived")}>
+        <Button variant="secondary" testid="session_list_archived" onClick={() => setFilter("archived")}>
           Stopped · {archived.length} — Show archived
-        </button>
+        </Button>
       )}
       {visible.length === 0 && choice !== ENV_ALL ? (
         <p data-testid="env_empty">No sessions in {choiceLabel}</p>

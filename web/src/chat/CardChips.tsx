@@ -23,14 +23,14 @@ export function RichText({ text, cards }: { text: string; cards: CardRef[] }): R
         data-testid={`card_link_${p.short}`}
         data-component="CardChip"
         data-tone={cardStatusTone(p.card.status)}
-        aria-label={`Abrir tarjeta: ${p.card.title}`}
+        aria-label={`Open card: ${p.card.title}`}
         className={`kit-chip kit-chip--${cardStatusTone(p.card.status)} chat-cardlink${p.card.archived ? " chat-cardlink--archived" : ""}`}
         to={`/card/${p.card.id}`}
       >
         {shortTitle(p.card.title)}
         {p.card.archived && (
           <span data-testid="card_link_archived" className="chat-cardlink__archived">
-            Archivada
+            Archived
           </span>
         )}
       </Link>,

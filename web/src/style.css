@@ -1,20 +1,187 @@
-/* Esqueleto 0.1: solo layout + aviso de conexión con los tokens del tema. */
+/* Base Potion web: tokens de docs/visual/guia.md (los pone applyTheme en
+ * <html>: --potion-* + alias --bg/--surface/…; aquí solo los valores de
+ * primera pintura y la tipografía). Fuente: PotionTheme.kt + potion.css. */
+@font-face {
+  font-family: "Inter";
+  src: url("/fonts/InterVariable.ttf") format("truetype");
+  font-weight: 100 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("/fonts/JetBrainsMono-Regular.ttf") format("truetype");
+  font-weight: 400;
+  font-display: swap;
+}
+:root,
+[data-theme="light"] {
+  --font: "Inter", "Inter Variable", system-ui, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, monospace;
+  color-scheme: light;
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+}
+* {
+  box-sizing: border-box;
+}
+html,
 body {
   margin: 0;
-  background: var(--potion-bg);
-  color: var(--potion-fg);
-  font-family: system-ui, sans-serif;
 }
-[data-testid="app_shell"] {
-  max-width: 960px;
+[hidden] {
+  display: none !important;
+}
+body {
+  margin: 0;
+  background: var(--potion-bg, #f3f4f6);
+  color: var(--potion-fg, #17181b);
+  font-family: var(--font);
+  font-size: 14px;
+  line-height: 20px;
+  -webkit-font-smoothing: antialiased;
+}
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: pointer;
+}
+a {
+  color: inherit;
+}
+code,
+.mono {
+  font-family: var(--mono);
+  font-size: 0.92em;
+}
+:focus-visible {
+  outline: 2px solid var(--potion-focus, #276ed2);
+  outline-offset: 2px;
+}
+.i {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.i-sm {
+  width: 14px;
+  height: 14px;
+}
+.i-lg {
+  width: 22px;
+  height: 22px;
+}
+.muted {
+  color: var(--potion-muted);
+}
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+.app-shell {
   margin: 0 auto;
-  padding: 16px;
-}
-[data-testid="sidebar"] {
+  padding: 12px;
   display: flex;
-  gap: 12px;
+  flex-direction: column;
+  gap: 0;
+  min-height: 100vh;
+  box-sizing: border-box;
+}
+/* Barra superior en móvil y tableta (Compose no tiene sidebar ahí). */
+.sidebar-nav {
+  display: flex;
+  gap: 4px;
+  align-items: center;
   padding: 8px 0;
   border-bottom: 1px solid var(--potion-border);
+}
+.sidebar-nav a {
+  padding: 7px 10px;
+  border-radius: var(--potion-r-sm, 12px);
+  text-decoration: none;
+  font-weight: 500;
+  font-size: 14px;
+  color: var(--potion-fg);
+  white-space: nowrap;
+}
+.sidebar-nav a:hover {
+  background: var(--potion-surface2);
+}
+.sidebar-nav a[aria-current="page"] {
+  background: var(--potion-surface3);
+}
+.sb-brand {
+  font-weight: 700 !important;
+  font-size: 15px !important;
+}
+.workspace {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.workspace > main {
+  width: 100%;
+  max-width: 720px;
+  margin-left: auto;
+  margin-right: auto;
+}
+.workspace > main.board {
+  max-width: 1100px;
+}
+/* Escritorio ancho: sidebar lateral como el prototipo (.sidebar 300px),
+ * contenido centrado (chat/sesiones 720, tablero 1100). */
+@media (min-width: 1024px) {
+  .app-shell {
+    flex-direction: row;
+    max-width: none;
+    padding: 0;
+  }
+  .sidebar-nav {
+    flex-direction: column;
+    align-items: stretch;
+    width: 280px;
+    flex: none;
+    min-height: 100vh;
+    position: sticky;
+    top: 0;
+    max-height: 100vh;
+    overflow-y: auto;
+    padding: 14px 8px;
+    border-bottom: none;
+    border-right: 1px solid var(--potion-border);
+  }
+  .workspace {
+    padding: 16px 24px 32px;
+  }
+}
+main h1 {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 26px;
+  margin: 0 0 8px;
 }
 .kit-page .kit-section {
   border-top: 1px solid var(--potion-border);
@@ -27,72 +194,204 @@ main {
   padding: 16px;
   margin-top: 12px;
 }
+/* Compose va a pantalla completa: bajo 1024px el contenido no lleva caja
+ * con borde ni margen (la pared con borde del móvil era esta regla). */
+@media (max-width: 1023px) {
+  .workspace > main {
+    background: none;
+    border: none;
+    border-radius: 0;
+    padding: 12px 0;
+    margin-top: 0;
+  }
+}
 
 /* Kit (componentes.md): estilos SOLO por clase `.kit-*`.
  * Regla: ningún selector usa data-testid. Los componentes aceptan su propio
- * test tag (y className extra) sin perder el estilo. */
+ * test tag (y className extra) sin perder el estilo. Valores de la guía:
+ * PotionTheme.kt (tipografía), PotionShapes (radios), Motion.kt (animaciones),
+ * Buttons/SegmentChip/Surfaces/RequestCard (componentes). */
+/* Píldora: Primary negro↔blanco, Secondary surface3, Ghost transparente,
+ * Danger errBg/err. Altura 36, píldora, labelLarge 14/500, transición base. */
 .kit-button {
-  border: 1px solid var(--potion-border);
-  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 36px;
+  border: 1px solid transparent;
+  border-radius: var(--potion-r-pill, 999px);
   padding: 8px 16px;
-  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
   cursor: pointer;
-  background: var(--potion-surface2);
+  background: var(--potion-surface3);
   color: var(--potion-fg);
+  transition: background var(--potion-dur, 180ms);
+  white-space: nowrap;
+}
+.kit-button:hover {
+  filter: brightness(0.97);
 }
 .kit-button--primary {
   background: var(--potion-primary);
   color: var(--potion-on-primary);
   border-color: transparent;
 }
+.kit-button--primary:hover {
+  background: var(--potion-primary-hover, var(--potion-primary));
+  filter: none;
+}
+.kit-button--secondary {
+  background: var(--potion-surface3);
+  color: var(--potion-fg);
+}
+.kit-button--secondary:hover {
+  filter: brightness(0.97);
+}
 .kit-button--ghost {
   background: transparent;
   border-color: transparent;
   color: var(--potion-fg);
 }
+.kit-button--ghost:hover {
+  background: var(--potion-surface2);
+  filter: none;
+}
 .kit-button--danger {
   background: var(--potion-err-bg);
   color: var(--potion-err);
-  border-color: var(--potion-err);
+  border-color: transparent;
+}
+.kit-button--danger:hover {
+  filter: brightness(0.97);
 }
 .kit-button:disabled {
-  opacity: 0.5;
-  cursor: default;
+  opacity: 0.45;
+  cursor: not-allowed;
 }
+/* Campo de texto y desplegable del kit: misma superficie, radio y altura
+ * que el resto de componentes (nada de controles nativos sin estilo). */
+.kit-input,
+.kit-select {
+  font: inherit;
+  color: var(--potion-fg);
+  background: var(--potion-surface2);
+  border: 1px solid var(--potion-border);
+  border-radius: var(--potion-r-sm, 12px);
+  padding: 7px 10px;
+  min-height: 36px;
+  box-sizing: border-box;
+  max-width: 100%;
+}
+.kit-input::placeholder {
+  color: var(--potion-muted);
+}
+.kit-input:disabled,
+.kit-select:disabled {
+  opacity: 0.45;
+}
+/* Títulos que abren otra ruta (tarjeta, nueva sesión): texto del kit, sin
+ * subrayado ni azul de enlace sin visitar. */
+.board-tile__title {
+  color: var(--potion-fg);
+  text-decoration: none;
+  font-weight: 600;
+}
+.board-tile__title:visited {
+  color: var(--potion-fg);
+}
+.board-tile__title:hover {
+  text-decoration: underline;
+}
+/* Fila de aviso de tareas (AgentTasksRow): aviso warn con icono, no una
+ * fila normal (home-*.png: fila `agent_tasks` = aviso de tareas). */
+.agent-tasks-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: var(--potion-r-md, 16px);
+  font-size: 13px;
+  background: var(--potion-warn-bg);
+  color: var(--potion-fg);
+  text-decoration: none;
+  margin: 8px 0;
+  width: 100%;
+  box-sizing: border-box;
+}
+.agent-tasks-row:hover {
+  filter: brightness(0.98);
+}
+/* IconAction: círculo (Ghost muted, Surface surface2/fg, Primary
+ * primary/on-primary); active = surface3 + fg. Tamaños 28/32/38/44 por
+ * estilo en línea; el glifo va a 14/16/18/20. */
 .kit-icon-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 8px;
+  border-radius: 50%;
   border: 1px solid transparent;
   background: transparent;
-  color: var(--potion-fg);
+  color: var(--potion-muted);
   cursor: pointer;
+  padding: 0;
+  transition: background var(--potion-dur, 180ms);
 }
 .kit-icon-button--surface {
   background: var(--potion-surface2);
-  border-color: var(--potion-border);
+  border-color: transparent;
+  color: var(--potion-fg);
+}
+.kit-icon-button--surface:hover {
+  background: var(--potion-surface3);
 }
 .kit-icon-button--primary {
   background: var(--potion-primary);
   color: var(--potion-on-primary);
 }
-.kit-iconbutton--active {
-  outline: 2px solid var(--potion-focus);
-  outline-offset: 2px;
+.kit-icon-button--primary:hover {
+  background: var(--potion-primary-hover, var(--potion-primary));
 }
+.kit-iconbutton--active {
+  outline: none;
+  background: var(--potion-surface3);
+  color: var(--potion-fg);
+}
+.kit-icon-button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+/* StatusPill: Normal 10×4 (labelMedium 12/600), Small 8×2 (labelSmall
+ * 11/600); Tonos Neutral/Ok/Info/Warn/Err = fondo+texto del rol. */
 .kit-chip {
-  display: inline-block;
-  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: var(--potion-r-pill, 999px);
   padding: 4px 10px;
   font-size: 12px;
-  border: 1px solid var(--potion-border);
+  font-weight: 600;
+  line-height: 16px;
+  border: 1px solid transparent;
   background: var(--potion-surface2);
   color: var(--potion-fg);
+  white-space: nowrap;
+}
+.kit-chip .i {
+  width: 12px;
+  height: 12px;
+  stroke-width: 2.4;
 }
 .kit-chip--small {
   padding: 2px 8px;
   font-size: 11px;
+  line-height: 14px;
+}
+.kit-chip--neutral {
+  background: var(--potion-surface2);
+  color: var(--potion-fg);
 }
 .kit-chip--ok {
   background: var(--potion-ok-bg);
@@ -114,21 +413,30 @@ main {
   display: inline-block;
   min-width: 20px;
   text-align: center;
-  border-radius: 999px;
+  border-radius: var(--potion-r-pill, 999px);
   padding: 2px 6px;
   font-size: 11px;
+  font-weight: 700;
+  line-height: 14px;
   background: var(--potion-primary);
   color: var(--potion-on-primary);
 }
+/* InsetCard/GroupCard: surface2/md/12 por defecto; GroupCard (tone
+ * surface) = surface/lg(20)/16. Sin borde propio; selected = surface3. */
 .kit-card {
-  border-radius: 12px;
+  border-radius: var(--potion-r-md, 16px);
   padding: 12px;
   margin: 8px 0;
   background: var(--potion-surface2);
-  border: 1px solid var(--potion-border);
+  border: 1px solid transparent;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 .kit-card--surface {
   background: var(--potion-surface);
+  border-radius: var(--potion-r-lg, 20px);
+  padding: 16px;
 }
 .kit-card--surface3 {
   background: var(--potion-surface3);
@@ -137,14 +445,23 @@ main {
   border-color: transparent;
 }
 .kit-card--selected {
-  outline: 2px solid var(--potion-focus);
+  background: var(--potion-surface3);
 }
+/* ListRow: título 14/600, subtítulo 12 en su tono; compacta 6px,
+ * normal 10px, media 14px; hover surface2, selected surface3. */
 .kit-list-row {
   display: flex;
   gap: 10px;
   align-items: center;
   padding: 10px 12px;
-  border-bottom: 1px solid var(--potion-border);
+  border-radius: var(--potion-r-sm, 12px);
+  border-bottom: none;
+}
+.kit-list-row[role="button"] {
+  cursor: pointer;
+}
+.kit-list-row[role="button"]:hover {
+  background: var(--potion-surface2);
 }
 .kit-list-row--compact {
   padding: 6px 12px;
@@ -153,12 +470,25 @@ main {
   padding: 14px 12px;
 }
 .kit-list-row--selected {
-  background: var(--potion-surface2);
+  background: var(--potion-surface3);
+}
+.kit-list-row__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.kit-list-row__title {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
 }
 .kit-list-row__subtitle {
   display: block;
   color: var(--potion-muted);
   font-size: 12px;
+  line-height: 16px;
 }
 .kit-list-row__subtitle--ok {
   color: var(--potion-ok);
@@ -172,28 +502,43 @@ main {
 .kit-list-row__subtitle--err {
   color: var(--potion-err);
 }
+.kit-list-row__trailing {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+/* SegmentChip Primary (filtros/pestañas): elegida = primary, resto =
+ * surface2; píldora, 14 horizontal / 7 vertical, labelMedium 12/500. */
 .kit-tabs {
   display: flex;
   gap: 8px;
 }
 .kit-tab {
-  border: 1px solid var(--potion-border);
-  border-radius: 999px;
-  padding: 6px 14px;
-  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--potion-r-pill, 999px);
+  padding: 7px 14px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  background: var(--potion-surface2);
   color: var(--potion-fg);
   cursor: pointer;
+  transition: background var(--potion-dur, 180ms);
+}
+.kit-tab:hover {
+  filter: brightness(0.97);
 }
 .kit-tab--selected {
   background: var(--potion-primary);
   color: var(--potion-on-primary);
 }
-/* Hoja inferior en móvil, diálogo centrado en escritorio. */
+/* Hoja inferior en móvil, diálogo centrado en escritorio (xl 28). */
 .kit-sheet-backdrop {
   position: fixed;
   inset: 0;
   z-index: 50;
-  background: rgb(0 0 0 / 0.4);
+  background: var(--potion-scrim, rgb(0 0 0 / 0.4));
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -213,10 +558,27 @@ main {
   justify-content: space-between;
   align-items: center;
   font-weight: 600;
+  font-size: 14px;
+  line-height: 20px;
   position: sticky;
   top: 0;
   background: var(--potion-surface);
   padding: 4px 0 8px;
+}
+.kit-sheet__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  color: var(--potion-muted);
+}
+.kit-sheet__close:hover {
+  background: var(--potion-surface2);
+  color: var(--potion-fg);
 }
 @media (min-width: 481px) {
   .kit-sheet-backdrop {
@@ -226,10 +588,12 @@ main {
   .kit-sheet {
     width: min(480px, 100%);
     border-bottom: 1px solid var(--potion-border);
-    border-radius: 16px;
+    border-radius: var(--potion-r-xl, 28px);
+    box-shadow: 0 30px 80px -30px rgb(0 0 0 / 0.5);
     padding-bottom: 16px;
   }
 }
+/* Toast: aviso con deshacer encima del contenido. */
 .kit-toast {
   display: flex;
   gap: 12px;
@@ -239,32 +603,112 @@ main {
   border-radius: 8px;
   padding: 10px 12px;
   margin-top: 8px;
+  font-size: 14px;
 }
+.kit-toast__undo {
+  margin-left: auto;
+  background: transparent;
+  border: 1px solid currentColor;
+  border-radius: var(--potion-r-pill, 999px);
+  padding: 4px 12px;
+  font-weight: 600;
+  color: inherit;
+}
+.kit-toast__dismiss {
+  background: transparent;
+  border: none;
+  color: inherit;
+  opacity: 0.8;
+}
+/* Cargando (Motion.kt): MiniSpinner = anillo + arco de 110° + punto,
+ * 1 vuelta/s Linear; WaitingDots = 3 puntos a 1,5 s; el texto va en muted. */
 .kit-spinner {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
+  color: var(--potion-muted);
+  font-size: 13px;
 }
 .kit-spinner__dot {
-  width: 16px;
-  height: 16px;
+  position: relative;
+  width: 14px;
+  height: 14px;
   flex: none;
   border-radius: 50%;
-  border: 2px solid var(--potion-border);
-  border-top-color: var(--potion-focus);
-  animation: kit-spin 0.8s linear infinite;
+  border: 1.6px solid color-mix(in srgb, currentColor 20%, transparent);
+  border-top-color: currentColor;
+  animation: kit-spin 1s linear infinite;
+}
+.kit-spinner__dot::after {
+  content: "";
+  position: absolute;
+  inset: calc(50% - 3px);
+  border-radius: 50%;
+  background: currentColor;
 }
 @keyframes kit-spin {
   to {
     transform: rotate(360deg);
   }
 }
+@keyframes kit-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.4;
+  }
+}
+@keyframes kit-breathe {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes kit-pop {
+  0% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.25);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes kit-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-2px);
+  }
+  75% {
+    transform: translateX(2px);
+  }
+}
 .kit-empty {
   text-align: center;
-  padding: 24px;
+  padding: 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
 }
 .kit-empty-hint {
   color: var(--potion-muted);
+  font-size: 12px;
+  line-height: 16px;
+}
+.kit-empty__title {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
 }
 .kit-skeleton__line {
   display: block;
@@ -273,54 +717,59 @@ main {
   background: var(--potion-surface3);
   margin: 6px 0;
 }
+/* Banner/nota (prototipo .notice): fondo del tono, texto fg, icono del tono. */
 .kit-banner {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 8px;
   align-items: baseline;
   margin: 8px 0;
-  padding: 10px 12px;
-  border-radius: 8px;
-  border: 1px solid var(--potion-border);
+  padding: 10px 14px;
+  border-radius: var(--potion-r-md, 16px);
+  border: 1px solid transparent;
   background: var(--potion-surface2);
+  font-size: 13px;
+  line-height: 18px;
 }
 .kit-banner--neutral {
   border-color: var(--potion-border);
   background: var(--potion-surface2);
 }
 .kit-banner--ok {
-  border-color: var(--potion-ok);
+  border-color: transparent;
   background: var(--potion-ok-bg);
 }
 .kit-banner--info {
-  border-color: var(--potion-info);
+  border-color: transparent;
   background: var(--potion-info-bg);
 }
 .kit-banner--warn {
-  border-color: var(--potion-warn);
+  border-color: transparent;
   background: var(--potion-warn-bg);
 }
 .kit-banner--err {
-  border-color: var(--potion-err);
+  border-color: transparent;
   background: var(--potion-err-bg);
 }
 .kit-banner__retry {
   margin-left: 8px;
 }
 
-/* RequestCard (tarjeta-de-peticion.md): mismo esqueleto que el nativo. */
+/* RequestCard (tarjeta-de-peticion.md): mismo esqueleto que el nativo
+ * (RequestCard.kt): GroupCard + borde de aviso warnFill al 50% y radio lg
+ * mientras espera; región live para lector de pantalla. */
 .kit-requestcard {
-  background: var(--potion-surface2);
-  border: 1px solid var(--potion-border);
-  border-radius: 20px;
+  background: var(--potion-surface);
+  border: 1px solid transparent;
+  border-radius: var(--potion-r-lg, 20px);
   padding: 16px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
   margin: 8px 0;
 }
 .kit-requestcard--waiting {
-  border-color: var(--potion-warn);
+  border: 1px solid color-mix(in srgb, var(--potion-warn-fill) 50%, transparent);
 }
 .kit-requestcard--header {
   display: flex;
@@ -335,7 +784,9 @@ main {
   gap: 2px;
 }
 .kit-requestcard--title {
+  font-size: 14px;
   font-weight: 600;
+  line-height: 20px;
 }
 .kit-requestcard--title-warn { color: var(--potion-warn); }
 .kit-requestcard--title-info { color: var(--potion-info); }
@@ -343,12 +794,14 @@ main {
 .kit-requestcard--title-muted { color: var(--potion-muted); }
 .kit-requestcard--subtitle {
   font-size: 14px;
+  line-height: 20px;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .kit-requestcard--body {
   margin: 0;
   font-size: 14px;
+  line-height: 20px;
 }
 .kit-requestcard--muted { color: var(--potion-muted); }
 .kit-requestcard--warn {
@@ -364,10 +817,10 @@ main {
 }
 .kit-requestcard--mono {
   margin: 0;
-  font-family: ui-monospace, monospace;
+  font-family: var(--mono);
   font-size: 13px;
-  background: var(--potion-bg);
-  border-radius: 8px;
+  background: var(--potion-surface2);
+  border-radius: var(--potion-r-sm, 12px);
   padding: 10px 12px;
   overflow-x: auto;
 }
@@ -389,14 +842,15 @@ main {
 .kit-requestcard--group {
   margin: 8px 0 0;
   font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
   color: var(--potion-muted);
 }
 .kit-requestcard--question {
-  background: var(--potion-surface);
-  border: 1px solid var(--potion-border);
-  border-radius: 12px;
+  background: var(--potion-surface2);
+  border: 1px solid transparent;
+  border-radius: var(--potion-r-sm, 12px);
   padding: 12px;
   display: flex;
   flex-direction: column;
@@ -436,7 +890,7 @@ main {
   font: inherit;
   font-size: 14px;
   color: var(--potion-fg);
-  background: var(--potion-bg);
+  background: var(--potion-surface2);
   border: 1px solid var(--potion-border);
   border-radius: 8px;
   padding: 8px 10px;
@@ -464,12 +918,14 @@ main {
 .kit-seg {
   font: inherit;
   font-size: 12px;
-  border: 1px solid var(--potion-border);
-  background: var(--potion-surface);
+  font-weight: 500;
+  border: 1px solid transparent;
+  background: var(--potion-surface2);
   color: var(--potion-fg);
-  border-radius: 999px;
-  padding: 4px 10px;
+  border-radius: var(--potion-r-pill, 999px);
+  padding: 7px 14px;
   cursor: pointer;
+  transition: background var(--potion-dur, 180ms);
 }
 .kit-seg--on {
   background: var(--potion-primary);
@@ -506,7 +962,7 @@ main {
   display: flex;
   margin-left: 12px;
   padding-left: 12px;
-  border-left: 2px solid var(--potion-warn);
+  border-left: 2px solid var(--potion-warn-fill);
 }
 .kit-requestcard--comment-body {
   display: flex;
@@ -533,14 +989,14 @@ main {
   border: 1px solid var(--potion-border);
   border-radius: 8px;
   padding: 6px 0;
-  font-family: ui-monospace, monospace;
+  font-family: var(--mono);
   font-size: 12px;
 }
 .kit-requestcard--diff-added { background: var(--potion-ok-bg); color: var(--potion-ok); padding: 1px 8px; }
 .kit-requestcard--diff-removed { background: var(--potion-err-bg); color: var(--potion-err); padding: 1px 8px; }
 .kit-requestcard--diff-same { padding: 1px 8px; }
 .kit-requestcard--editor {
-  font-family: ui-monospace, monospace;
+  font-family: var(--mono);
   font-size: 12px;
   color: var(--potion-fg);
   background: var(--potion-surface);
@@ -567,7 +1023,7 @@ main {
   text-align: left;
   width: 100%;
   background: var(--potion-surface2);
-  border: 1px solid var(--potion-border);
+  border: 1px solid transparent;
   border-radius: 12px;
   padding: 10px 12px;
   cursor: pointer;
@@ -594,3 +1050,341 @@ main {
 .chat-footer { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; flex-wrap: wrap; }
 .chat-showagent { font-size: 13px; color: var(--potion-muted); }
 @media (max-width: 560px) { .chat-feed { max-height: 55vh; } }
+
+/* Chat (Web 1.1, pasada visual c02c): mismos valores que la guía —
+ * burbuja propia oscura lg con esquina 6px, agente a todo lo ancho,
+ * herramientas plegables, aviso de Potion, filas de agentes, compositor
+ * estilo Claude Code y pie alineado a la derecha con anillo de uso. */
+/* Cabecera: persona y sesión con estado; stop a la derecha en viva. */
+.chat-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--potion-border);
+  margin-bottom: 4px;
+}
+.chat-persona {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 22px;
+}
+.chat-title {
+  font-size: 14px;
+  color: var(--potion-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.chat-stop {
+  margin-left: auto;
+}
+/* Transcripción: columna con hueco 14, como .col del prototipo. */
+.chat-feed-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+.chat-feed {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-height: 60vh;
+  overflow-y: auto;
+  padding: 12px 0;
+  max-width: none;
+}
+@media (max-width: 560px) {
+  .chat-feed {
+    max-height: 55vh;
+  }
+}
+/* Burbuja propia: oscura lg (20px con esquina 6px), 14×10, máx 78%. */
+.chat-bubble--me {
+  align-self: flex-end;
+  max-width: min(78%, 560px);
+  background: var(--potion-bubble-me);
+  color: var(--potion-on-bubble-me);
+  padding: 10px 14px;
+  border-radius: 20px 20px 6px 20px;
+  font-size: 15px;
+  line-height: 22px;
+  overflow-wrap: anywhere;
+}
+/* Burbuja del agente: surface a todo lo ancho, mismo padding. */
+.chat-bubble--agent {
+  max-width: 100%;
+  font-size: 14px;
+  line-height: 20px;
+}
+.chat-bubble--agent p {
+  margin: 0 0 8px;
+}
+.chat-bubble--agent p:last-child {
+  margin: 0;
+}
+.chat-agent {
+  max-width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.chat-agent__name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+}
+/* Llamada a herramienta plegable (.tool del prototipo). */
+details.chat-tool {
+  border-radius: var(--potion-r-sm, 12px);
+}
+details.chat-tool > summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  margin: 0 -10px;
+  border-radius: var(--potion-r-sm, 12px);
+  font-size: 13px;
+  color: var(--potion-muted);
+  cursor: pointer;
+}
+details.chat-tool > summary:hover {
+  background: var(--potion-surface2);
+  color: var(--potion-fg);
+}
+details.chat-tool > summary::-webkit-details-marker {
+  display: none;
+}
+details.chat-tool pre {
+  margin: 4px 0;
+  padding: 10px 12px;
+  border-radius: var(--potion-r-sm, 12px);
+  background: var(--potion-surface2);
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 18px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--potion-fg);
+}
+/* Aviso de Potion (SystemMessages): surface2, radio md, 13px. */
+.chat-notice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: var(--potion-r-md, 16px);
+  font-size: 13px;
+  line-height: 18px;
+  background: var(--potion-surface2);
+  cursor: pointer;
+}
+.chat-notice:hover {
+  filter: brightness(0.98);
+}
+/* Fila de aviso en tu chat: botón a todo lo ancho, mascota + etiqueta en
+ * negrita + resumen apagado con elipsis + hora a la derecha. */
+.chat-noticerow {
+  border-top: none;
+  padding: 0;
+}
+.chat-noticerow__btn {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: var(--potion-r-sm, 12px);
+  background: transparent;
+  color: var(--potion-fg);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.chat-noticerow__btn:hover {
+  background: var(--potion-surface2);
+}
+.chat-noticerow__mascot {
+  font-size: 20px;
+  line-height: 1;
+  color: var(--potion-muted);
+  flex: none;
+}
+.chat-noticerow__label {
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.chat-noticerow__summary {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--potion-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.chat-noticerow__time {
+  margin-left: auto;
+  flex: none;
+}
+.chat-noticerow__detail {
+  padding: 4px 0 4px 28px;
+}
+.chat-verdict {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.chat-verdict .kit-chip {
+  align-self: flex-start;
+}
+.chat-verdict__reason {
+  margin: 0;
+  font-size: 13px;
+  color: var(--potion-muted);
+}
+.chat-showagent {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--potion-muted);
+  margin: 4px 0;
+}
+/* Compositor estilo Claude Code: caja surface con borde y radio lg,
+ * textarea sin borde, acciones abajo (+, micro, enviar). */
+.chat-composer {
+  border: 1px solid var(--potion-border);
+  border-radius: var(--potion-r-lg, 20px);
+  background: var(--potion-surface);
+  padding: 10px 10px 10px 16px;
+  margin-top: 8px;
+}
+.chat-composer__text {
+  width: 100%;
+  min-height: 48px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  resize: none;
+  font-size: 14px;
+  line-height: 22px;
+  padding: 2px 0;
+  box-sizing: border-box;
+}
+.chat-composer__text::placeholder {
+  color: var(--potion-muted);
+}
+.chat-composer__text:disabled {
+  opacity: 0.5;
+}
+.chat-composer__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+.chat-composer__actions .kit-button--primary {
+  margin-left: auto;
+  min-height: 32px;
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+.chat-composer__files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+/* Pie del compositor: alineado a la derecha, 12px apagado. */
+.chat-footer {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 0 0;
+  margin: 6px auto 0;
+  font-size: 12px;
+  color: var(--potion-muted);
+  flex-wrap: wrap;
+}
+.chat-footer .chat-env,
+.chat-footer .chat-model,
+.chat-footer .chat-mode,
+.chat-footer .chat-ring {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--potion-r-xs, 8px);
+  background: transparent;
+  font-size: 12px;
+  color: var(--potion-muted);
+  white-space: nowrap;
+}
+.chat-footer .chat-model {
+  cursor: pointer;
+  font-weight: 500;
+}
+.chat-footer .chat-env:hover,
+.chat-footer .chat-model:hover {
+  background: var(--potion-surface2);
+  color: var(--potion-fg);
+}
+.chat-footer .chat-mode {
+  max-width: 130px;
+}
+.chat-footer .chat-ring {
+  font-family: var(--mono);
+}
+/* Enlace card: en píldora, sin subrayado; archivada apagada. */
+.chat-cardlink {
+  text-decoration: none;
+}
+.chat-cardlink:hover {
+  filter: brightness(0.97);
+}
+.chat-cardlink--archived {
+  opacity: 0.65;
+}
+/* Sesión nueva: título grande, filas y área de texto. */
+.new-chat h2 {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 26px;
+  margin: 0 0 12px;
+}
+.new-chat__text {
+  width: 100%;
+  min-height: 64px;
+  box-sizing: border-box;
+  border: 1px solid var(--potion-border);
+  border-radius: var(--potion-r-sm, 12px);
+  background: var(--potion-surface);
+  padding: 10px 12px;
+  font: inherit;
+  margin-top: 12px;
+}
+.chat-empty,
+.chat-error {
+  text-align: center;
+  padding: 32px;
+  color: var(--potion-muted);
+}
+/* jump_to_latest: redondo primario flotante abajo a la derecha. */
+.chat-jump {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  box-shadow: 0 6px 20px -6px rgb(0 0 0 / 0.4);
+}

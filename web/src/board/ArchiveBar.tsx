@@ -81,10 +81,10 @@ export function ArchiveBar({
           onConfirm(all.archivable.map((c) => c.id), all.skipped.map((s) => s.card.id));
         }}
       >
-        Archivar terminadas
+        Archive finished cards
       </Button>
       <Button variant="ghost" data-testid="archive_blocked_btn" onClick={onBlocked}>
-        Archivar bloqueadas…
+        Archive blocked…
       </Button>
     </div>
   );
@@ -92,14 +92,14 @@ export function ArchiveBar({
 
 export function ArchivedList({ cards }: { cards: Card[] }): ReactElement {
   if (cards.length === 0)
-    return <EmptyState title="No archived cards" text="Nada archivado." testid="archived_empty" />;
+    return <EmptyState title="No archived cards" text="Nothing archived." testid="archived_empty" />;
   return (
     <ul className="board-list">
       {cards.map((c) => (
         <li key={c.id} data-testid={`archived_card_${c.id.slice(0, 8)}`}>
-          <Link to={`/card/${c.id}`}>{c.title}</Link>{" "}
+          <Link to={`/card/${c.id}`} className="board-tile__title">{c.title}</Link>{" "}
           {c.archivedFrom && c.archivedFrom !== "done" && (
-            <span data-testid={`archived_discarded_${c.id.slice(0, 8)}`}>Descartada</span>
+            <span data-testid={`archived_discarded_${c.id.slice(0, 8)}`}>Discarded</span>
           )}
         </li>
       ))}

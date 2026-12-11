@@ -26,7 +26,7 @@ export function voiceMicMode(_capabilities: string[]): "stub" {
 }
 
 /** Aviso del stub de voz (sin micrófono en la web ni modelo descargado). */
-export const VOICE_UNAVAILABLE_ES = "Dictado no disponible en este dispositivo";
+export const VOICE_UNAVAILABLE = "Voice input isn't available on this device";
 
 export function Composer({
   capabilities,
@@ -61,7 +61,7 @@ export function Composer({
     if (rej) {
       setNotice({
         testid: rej.kind === "limit" ? "attach_limit" : "attach_unsupported",
-        text: rej.kind === "limit" ? rej.message : "Tipo de archivo no admitido",
+        text: rej.kind === "limit" ? rej.message : "File type not supported",
       });
       return;
     }
@@ -74,7 +74,7 @@ export function Composer({
           setFiles((cur) => [...cur, up]);
         }
       } catch {
-        setNotice({ testid: "attach_error_0", text: "Reintentar" });
+        setNotice({ testid: "attach_error_0", text: "Retry" });
       } finally {
         setBusy(false);
       }
@@ -103,15 +103,15 @@ export function Composer({
             send();
           }
         }}
-        aria-label="Mensaje"
+        aria-label="Message"
       />
       <div data-testid="composer_actions" className="chat-composer__actions">
         <IconButton
-          label="Adjuntar"
+          label="Attach"
           testid="composer_attach"
           size={32}
           disabled={off || !canAttach || nodeSession}
-          title={nodeSession ? "Los adjuntos no están disponibles en nodos remotos" : undefined}
+          title={nodeSession ? "Attachments aren't available on remote nodes" : undefined}
           onClick={() => pick.current?.click()}
         >
           +
@@ -122,17 +122,17 @@ export function Composer({
           */}
         {capabilities.includes("voice") && (
           <IconButton
-            label="Micrófono"
+            label="Microphone"
             testid="composer_mic"
             size={32}
             disabled={off}
-            onClick={() => setNotice({ testid: "voice_unavailable", text: VOICE_UNAVAILABLE_ES })}
+            onClick={() => setNotice({ testid: "voice_unavailable", text: VOICE_UNAVAILABLE })}
           >
             ●
           </IconButton>
         )}
         <Button variant="primary" testid="composer_send" disabled={!ready} onClick={() => send()}>
-          Enviar
+          Send
         </Button>
       </div>
       <input
@@ -147,14 +147,14 @@ export function Composer({
         }}
       />
       {files.length > 0 && (
-        <div data-testid="composer_files">
+        <div data-testid="composer_files" className="chat-composer__files">
           {files.map((f, n) => (
             <span key={f.id} data-testid={`composer_attachment_${n}`}>
               <Chip text={`${f.name} · ${formatAttachmentSize(f.size)}`} size="small" testid={`composer_attachment_${n}_chip`} />
               <button
                 type="button"
                 data-testid={`composer_attachment_${n}_remove`}
-                aria-label="Quitar"
+                aria-label="Remove"
                 onClick={() => setFiles(files.filter((x) => x.id !== f.id))}
               >
                 ✕
@@ -164,7 +164,7 @@ export function Composer({
         </div>
       )}
       {notice && <span data-testid={notice.testid}>{notice.text}</span>}
-      {nodeSession && <span data-testid="attach_node_unsupported">Los adjuntos no están disponibles en nodos remotos</span>}
+      {nodeSession && <span data-testid="attach_node_unsupported">Attachments aren't available on remote nodes</span>}
     </div>
   );
 }

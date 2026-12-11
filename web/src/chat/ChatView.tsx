@@ -16,7 +16,7 @@ import { ComposerFooter } from "./ChatFooter.tsx";
 import { ShowAgentToggle } from "./SystemMessages.tsx";
 import { LIVE_STATES } from "./chatModel.ts";
 import type { CardRef } from "../sessions/types.ts";
-import { envOfSession } from "../sessions/types.ts";
+import { envOfSession, stateLabel } from "../sessions/types.ts";
 import { ENV_ALL, ENV_NONE, useEnvironment } from "../sessions/environment.ts";
 import { sendErrorCode } from "./send-error.ts";
 import type {
@@ -164,7 +164,7 @@ export function ChatView({
   return (
     <div data-testid="chat_view">
       <header data-testid="chat_header">
-        <Chip text={st} tone={STATE_TONE[st] ?? "neutral"} size="small" testid="chat_state" />
+        <Chip text={stateLabel(st as Parameters<typeof stateLabel>[0])} tone={STATE_TONE[st] ?? "neutral"} size="small" testid="chat_state" />
         {LIVE_STATES.has(st) && (
           <IconButton label="Stop session" testid="stop_session" size={32} onClick={() => void hubRequest("session.stop", { sessionId: session.id }).catch(() => undefined)}>
             ■
@@ -173,7 +173,7 @@ export function ChatView({
       </header>
       {loadError && (
         <div data-testid="chat_error">
-          No se pudo cargar el chat. <Button variant="secondary" testid="chat_retry" onClick={() => void reload()}>Reintentar</Button>
+          Couldn't load the chat. <Button variant="secondary" testid="chat_retry" onClick={() => void reload()}>Retry</Button>
         </div>
       )}
       <ShowAgentToggle checked={showAgent} onChange={setShowAgent} />

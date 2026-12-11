@@ -8,6 +8,7 @@ import { GateSummaryLine } from "./Gates.tsx";
 import { PipelineStrip } from "./PipelineStrip.tsx";
 import { needsYou } from "./pipeline.ts";
 import type { Card } from "./types.ts";
+import { STATUS_LABEL } from "./types.ts";
 import "./board.css";
 
 export function CardList({
@@ -21,7 +22,7 @@ export function CardList({
   selected: string[];
   onSelect: (s: string[]) => void;
 }): ReactElement {
-  if (cards.length === 0) return <EmptyState title="Nada aquí" text="No hay tarjetas en esta vista." testid="board_empty" />;
+  if (cards.length === 0) return <EmptyState title="Nothing here" text="No cards in this view." testid="board_empty" />;
   return (
     <ul className="board-list">
       {cards.map((c) => (
@@ -56,15 +57,15 @@ function CardTile({
           <input
             type="checkbox"
             data-testid="board_multiselect"
-            aria-label={`Seleccionar ${card.title}`}
+            aria-label={`Select ${card.title}`}
             checked={checked}
             onChange={() => onSelect(checked ? selected.filter((s) => s !== card.id) : [...selected, card.id])}
           />
         )}
-        <Link data-testid={`card_open_${card.id.slice(0, 8)}`} to={`/card/${card.id}`}>
+        <Link data-testid={`card_open_${card.id.slice(0, 8)}`} className="board-tile__title" to={`/card/${card.id}`}>
           {card.title}
         </Link>{" "}
-        <Chip text={card.status} tone={toneOf(card.status)} size="small" testid="card_status" />
+        <Chip text={STATUS_LABEL[card.status] ?? card.status} tone={toneOf(card.status)} size="small" testid="card_status" />
         {need && (
           <span data-testid="card_needs_you" className="board-needs-you">
             {need === "confirm" ? "Confirm it's done" : need === "permission" ? "Permission pending" : "Question for you"}

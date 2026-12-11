@@ -51,7 +51,7 @@ export function PipelineStrip({
       {level !== "none" && (
         <span
           data-testid="retries"
-          title={`${n} reintentos`}
+          title={`${n} retries`}
           className={`board-pipeline__retries board-pipeline__retries--${level}`}
         >
           ↻{n}

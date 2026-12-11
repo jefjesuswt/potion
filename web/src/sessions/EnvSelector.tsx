@@ -11,6 +11,7 @@ export function EnvSelector({ envs }: { envs: { env: string | null; updatedAt: n
       <span>Environment</span>{" "}
       <select
         aria-label="Environment"
+        className="kit-select"
         value={choice}
         onChange={(e) => choose(e.target.value)}
       >

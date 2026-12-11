@@ -146,7 +146,7 @@ describe("sessions tags", () => {
     for (const tag of ["session_detail", "session_stopped_note", "agent_notice_row", "thread_send_hint", "thread_send_btn", "thread_note_btn"]) {
       expect(html).toContain(`data-testid="${tag}"`);
     }
-    expect(html).toContain("/session/c1");
+    expect(html).toContain("Vera replied →");
     expect(html).not.toContain("/session/p1");
   });
 

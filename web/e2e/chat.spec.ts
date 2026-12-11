@@ -167,9 +167,10 @@ test("chat: cabecera viva, feed, compositor y pie", async ({ page }) => {
   await ensureSeed(page);
   await page.goto(`${httpUrl}/session/11111111-1111-4111-8111-111111111111?token=${token}`);
   await expect(page.getByTestId("session_detail")).toBeVisible({ timeout: 15000 });
-  await expect(page.getByTestId("chat_header")).toContainText("running");
+  await expect(page.getByTestId("chat_header")).toContainText("working");
   await expect(page.getByTestId("stop_session")).toBeVisible();
-  await expect(page.getByTestId("agent_notice_group")).toContainText("4 avisos de agentes");
+  await expect(page.getByTestId("agent_notice_group")).toContainText("Gum replied");
+  await expect(page.getByTestId("agent_notice_group")).toContainText("4 updates");
   // En línea (opt-in) el enlace card: pinta el chip que abre /card/:id.
   await expect(page.getByTestId(`card_link_${cardShort}`)).toHaveCount(0);
   await page.getByTestId("show_agent_messages").check();
@@ -348,5 +349,5 @@ test("chat: sin voz el micro avisa y no captura", async ({ page }) => {
   await expect(page.getByTestId("composer_mic")).toBeVisible();
   await expect(page.getByTestId("voice_unavailable")).toHaveCount(0);
   await page.getByTestId("composer_mic").click();
-  await expect(page.getByTestId("voice_unavailable")).toContainText("Dictado no disponible");
+  await expect(page.getByTestId("voice_unavailable")).toContainText("isn't available");
 });

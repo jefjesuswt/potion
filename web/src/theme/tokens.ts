@@ -11,8 +11,10 @@ export interface ThemeTokens {
   border: string;
   primary: string;
   onPrimary: string;
+  primaryHover: string;
   bubbleMe: string;
   onBubbleMe: string;
+  scrim: string;
   ok: string;
   okBg: string;
   info: string;
@@ -37,8 +39,10 @@ export const Light: ThemeTokens = {
   border: "#DEE0E3",
   primary: "#0E0F12",
   onPrimary: "#FCFCFC",
+  primaryHover: "#484C52",
   bubbleMe: "#17181B",
   onBubbleMe: "#F8F8F8",
+  scrim: "rgba(33, 36, 42, 0.38)",
   ok: "#137738",
   okBg: "#DCF7E1",
   info: "#145EC1",
@@ -63,8 +67,10 @@ export const Dark: ThemeTokens = {
   border: "#26282B",
   primary: "#F1F2F4",
   onPrimary: "#0E0F12",
+  primaryHover: "#D8DBDE",
   bubbleMe: "#313337",
   onBubbleMe: "#F5F5F5",
+  scrim: "rgba(0, 0, 0, 0.55)",
   ok: "#6FD087",
   okBg: "#1A3520",
   info: "#7FB7FF",
@@ -79,7 +85,16 @@ export const Dark: ThemeTokens = {
   isDark: true,
 };
 
-/** Aplica el tema al <html>: data-theme + variables --potion-*. */
+/** Espacios, radios y duraciones de la guía (potion.css :root): mismos nombres. */
+export const Spacing = { s1: 4, s2: 8, s3: 12, s4: 16, s5: 20, s6: 24, s8: 32, s10: 40 } as const;
+export const Radii = { xs: 8, sm: 12, md: 16, lg: 20, xl: 28, pill: 999 } as const;
+/** Transición base de la guía (hover, caret, pestañas). */
+export const DurMs = 180;
+
+/** Aplica el tema al <html>: data-theme + variables --potion-*.
+ * También publica los alias sin prefijo (--bg, --surface, …) que usa la
+ * guía (potion.css) y el espaciado/radio/duración, para que el CSS nuevo y
+ * el heredado lean los mismos valores. */
 export function applyTheme(root: HTMLElement, t: ThemeTokens): void {
   root.dataset.theme = t.isDark ? "dark" : "light";
   const vars: Array<[string, string]> = [
@@ -87,11 +102,17 @@ export function applyTheme(root: HTMLElement, t: ThemeTokens): void {
     ["surface", t.surface],
     ["surface2", t.surface2],
     ["surface3", t.surface3],
+    ["surface-2", t.surface2],
+    ["surface-3", t.surface3],
     ["fg", t.fg],
     ["muted", t.muted],
     ["border", t.border],
     ["primary", t.primary],
     ["on-primary", t.onPrimary],
+    ["primary-hover", t.primaryHover],
+    ["bubble-me", t.bubbleMe],
+    ["on-bubble-me", t.onBubbleMe],
+    ["scrim", t.scrim],
     ["ok", t.ok],
     ["ok-bg", t.okBg],
     ["info", t.info],
@@ -104,7 +125,26 @@ export function applyTheme(root: HTMLElement, t: ThemeTokens): void {
     ["orange", t.orange],
     ["focus", t.focus],
   ];
-  for (const [k, v] of vars) root.style.setProperty(`--potion-${k}`, v);
+  for (const [k, v] of vars) {
+    root.style.setProperty(`--potion-${k}`, v);
+    root.style.setProperty(`--${k}`, v);
+  }
+  root.style.setProperty("--potion-s1", "4px");
+  root.style.setProperty("--potion-s2", "8px");
+  root.style.setProperty("--potion-s3", "12px");
+  root.style.setProperty("--potion-s4", "16px");
+  root.style.setProperty("--potion-s5", "20px");
+  root.style.setProperty("--potion-s6", "24px");
+  root.style.setProperty("--potion-s8", "32px");
+  root.style.setProperty("--potion-s10", "40px");
+  root.style.setProperty("--potion-r-xs", "8px");
+  root.style.setProperty("--potion-r-sm", "12px");
+  root.style.setProperty("--potion-r-md", "16px");
+  root.style.setProperty("--potion-r-lg", "20px");
+  root.style.setProperty("--potion-r-xl", "28px");
+  root.style.setProperty("--potion-r-pill", "999px");
+  root.style.setProperty("--potion-dur", `${DurMs}ms`);
+  root.style.setProperty("--dur", `${DurMs}ms`);
 }
 
 /** Resuelve system/light/dark con el valor guardado en localStorage. */

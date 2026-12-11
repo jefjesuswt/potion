@@ -70,7 +70,7 @@ function EvidenceViewer({
   return (
     <div data-testid="evidence_viewer" className="board-evidence-viewer">
       <button type="button" data-testid="evidence_open" onClick={open}>
-        Abrir {evidence.path.split("/").pop()}
+        Open {evidence.path.split("/").pop()}
       </button>
       {error && (
         <p data-testid="evidence_error" role="alert">
@@ -89,7 +89,7 @@ function EvidenceViewer({
       {url && text == null && evidence.kind !== "screenshot" && evidence.kind !== "video" && (
         <p className="board-muted">
           <a href={url} target="_blank" rel="noreferrer">
-            Descargar
+            Download
           </a>
         </p>
       )}

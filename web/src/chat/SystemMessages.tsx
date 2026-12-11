@@ -95,7 +95,7 @@ export function AgentNoticeRow({
   const [open, setOpen] = useState(false);
   const label =
     from.kind === "agent"
-      ? `${personaName(personas, from.personaId ?? "")} respondió →`
+      ? `${personaName(personas, from.personaId ?? "")} replied →`
       : potionTopicLabel(from.topic);
   const first = potionNoticeText(text).split("\n")[0];
   const target = from.kind === "agent" ? from.sessionId : undefined;
@@ -131,19 +131,26 @@ export function AgentNoticeRow({
 export function AgentNoticeGroup({
   count,
   sessionId,
+  personas,
+  personaId,
   onOpenThread,
 }: {
   count: number;
   sessionId: string;
+  personas: PersonaRef[];
+  personaId?: string;
   onOpenThread: (sessionId: string) => void;
 }): ReactElement {
+  const name = personaId ? personaName(personas, personaId) : "";
+  const label = name ? `${name} replied →` : "Agent updates";
   return (
     <div data-testid="agent_notice_group" className="chat-noticerow" role="listitem">
       <button type="button" className="chat-noticerow__btn" onClick={() => onOpenThread(sessionId)}>
         <span className="chat-noticerow__mascot" aria-hidden="true">
           ●
         </span>
-        <span className="chat-noticerow__label">{`${count} avisos de agentes`}</span>
+        <span className="chat-noticerow__label">{label}</span>
+        <span className="chat-noticerow__summary">{`${count} updates`}</span>
       </button>
     </div>
   );
@@ -176,7 +183,7 @@ export function ShowAgentToggle({
         checked={checked}
         onChange={(e) => onChange(e.target.checked)}
       />
-      Mostrar mensajes de agentes en el chat
+      Show agent messages in chat
     </label>
   );
 }

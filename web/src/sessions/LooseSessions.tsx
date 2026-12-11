@@ -55,7 +55,7 @@ export function LooseList({
     <main data-testid="loose_list">
       <h1>Sessions</h1>
       {subtitle && <p>{subtitle}</p>}
-      <Link data-testid="loose_new" to="/loose/new">
+      <Link data-testid="loose_new" className="board-tile__title" to="/loose/new">
         New session
       </Link>
       <Tabs
@@ -187,7 +187,7 @@ export function LooseNew({ nodes, loose }: { nodes: NodeInfo[] | null; loose: Lo
       {error && <p role="alert">{error}</p>}
       <label>
         Runtime{" "}
-        <select aria-label="Runtime" value={runtime} onChange={(e) => setRuntime(e.target.value)}>
+        <select aria-label="Runtime" className="kit-select" value={runtime} onChange={(e) => setRuntime(e.target.value)}>
           {options.map((r) => (
             <option key={`${r.nodeId ?? "main"}:${r.runtime}`} value={r.runtime}>{r.name}</option>
           ))}
@@ -196,7 +196,7 @@ export function LooseNew({ nodes, loose }: { nodes: NodeInfo[] | null; loose: Lo
       {(nodes ?? []).length > 0 && (
         <label>
           Machine{" "}
-          <select aria-label="Machine" value={machine} onChange={(e) => setMachine(e.target.value)} data-testid="loose_pick_machine">
+          <select aria-label="Machine" className="kit-select" value={machine} onChange={(e) => setMachine(e.target.value)} data-testid="loose_pick_machine">
             <option value="main" data-testid="loose_pick_machine_main">This machine</option>
             {(nodes ?? []).map((n) => (
               <option key={n.id} value={n.id} data-testid={`loose_pick_machine_${n.id}`}>{n.name}</option>
@@ -205,7 +205,7 @@ export function LooseNew({ nodes, loose }: { nodes: NodeInfo[] | null; loose: Lo
         </label>
       )}
       <label>
-        Folder <input aria-label="Folder" value={folder} onChange={(e) => setFolder(e.target.value)} placeholder="No environment" />
+        Folder <input aria-label="Folder" className="kit-input" value={folder} onChange={(e) => setFolder(e.target.value)} placeholder="No environment" />
       </label>
       {recents.length > 0 && (
         <div role="group" aria-label="Recent folders">
@@ -245,7 +245,7 @@ export function LooseNew({ nodes, loose }: { nodes: NodeInfo[] | null; loose: Lo
         </div>
       )}
       <label>
-        First message <input aria-label="First message" value={text} onChange={(e) => setText(e.target.value)} />
+        First message <input aria-label="First message" className="kit-input" value={text} onChange={(e) => setText(e.target.value)} />
       </label>
       <Button variant="primary" onClick={() => void start()} disabled={!runtime || !text.trim()}>
         Start

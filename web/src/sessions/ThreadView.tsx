@@ -125,7 +125,7 @@ export function ThreadView({
       </p>
       {parent && (
         <p>
-          Thread with <Link to={`/session/${parent.id}`}>{parent.title}</Link>
+          Thread with <Link to={`/session/${parent.id}`} className="board-tile__title">{parent.title}</Link>
         </p>
       )}
       {offline && <p data-testid="loose_offline_note">{node?.name} is offline. The conversation continues when it reconnects.</p>}
@@ -154,6 +154,7 @@ export function ThreadView({
         <>
           <input
             data-testid="thread_send_hint"
+            className="kit-input"
             aria-label={`Write to ${childName}`}
             placeholder={`Write to ${childName}…`}
             value={draft}

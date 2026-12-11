@@ -1,7 +1,7 @@
 // Layout de 3 paneles + sidebar (Fase 1: sesiones 1.3; chat 1.1, tablero 1.4
 // traen sus pantallas en sus tarjetas sin tocar las rutas de sesiones).
 import { useEffect, useState } from "react";
-import { Link, Route, Routes, useLocation, useParams } from "react-router-dom";
+import { Link, NavLink, Route, Routes, useLocation, useParams } from "react-router-dom";
 import { Board } from "../board/Board.tsx";
 import { CardDetail } from "../board/CardDetail.tsx";
 import { ConnectionBanner } from "../kit/ConnectionBanner.tsx";
@@ -160,27 +160,31 @@ export function App({ onRetry }: { onRetry: () => void }) {
   };
   if ((status.kind === "unpaired" || status.kind === "unauthorized" || phase !== "idle") && !devTool) {
     return (
-      <div data-testid="app_shell">
+      <div data-testid="app_shell" className="app-shell">
         <PairScreen error={pairError} busy={phase !== "idle"} onPair={pair} />
       </div>
     );
   }
   return (
-    <div data-testid="app_shell">
-      <nav data-testid="sidebar">
-        <Link data-testid="nav_board" to="/board">
-          Board
-        </Link>{" "}
-        <Link data-testid="nav_sessions" to="/">
-          Chats
-        </Link>{" "}
-        <Link data-testid="loose_sessions_nav" to="/loose">
-          Sessions
-        </Link>{" "}
-        <Link data-testid="nav_settings" to="/settings">
-          Settings
+    <div data-testid="app_shell" className="app-shell">
+      <nav data-testid="sidebar" className="sidebar-nav">
+        <Link data-testid="nav_brand" to="/" className="sb-brand">
+          Potion
         </Link>
+        <NavLink data-testid="nav_sessions" to="/" end className="sb-link">
+          Chats
+        </NavLink>
+        <NavLink data-testid="nav_board" to="/board" className="sb-link">
+          Board
+        </NavLink>
+        <NavLink data-testid="loose_sessions_nav" to="/loose" className="sb-link">
+          Sessions
+        </NavLink>
+        <NavLink data-testid="nav_settings" to="/settings" className="sb-link">
+          Settings
+        </NavLink>
       </nav>
+      <div className="workspace">
       <ConnectionBanner status={status} onRetry={onRetry} />
       <Routes>
         <Route path="/settings" element={<SettingsIndex />} />
@@ -197,6 +201,7 @@ export function App({ onRetry }: { onRetry: () => void }) {
         <Route path="/card/:id" element={<CardDetail />} />
         <Route path="*" element={<Placeholder title="Not found" testid="not_found" />} />
       </Routes>
+      </div>
     </div>
   );
 }
