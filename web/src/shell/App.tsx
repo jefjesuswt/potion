@@ -152,8 +152,11 @@ export function App({ onRetry }: { onRetry: () => void }) {
   };
   if ((status.kind === "unpaired" || status.kind === "unauthorized" || phase !== "idle") && !devTool) {
     return (
-      <div data-testid="app_shell" className="app-shell">
-        <PairScreen error={pairError} busy={phase !== "idle"} onPair={pair} />
+      <div data-testid="app_shell" className="app-shell app-shell--pair">
+        <ConnectionBanner status={status} onRetry={onRetry} />
+        <div className="workspace">
+          <PairScreen error={pairError} busy={phase !== "idle"} onPair={pair} />
+        </div>
       </div>
     );
   }

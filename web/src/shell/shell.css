@@ -13,6 +13,10 @@
   display: flex;
   flex-direction: column;
 }
+/* Sin token o con token rechazado: el aviso va arriba y la pantalla de emparejar debajo. */
+.app-shell--pair {
+  flex-direction: column;
+}
 .workspace > main {
   width: 100%;
   max-width: 760px;
