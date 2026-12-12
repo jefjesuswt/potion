@@ -27,7 +27,7 @@ async function startTestHub(): Promise<void> {
   );
   hubProc = spawn("bun", ["src/main.ts"], {
     cwd: HUB_DIR,
-    env: { ...process.env, POTION_HOME: home, POTION_WEB_DIR: join(WEB_DIR, "dist") },
+    env: { ...process.env, POTION_HOME: home, POTION_WEB_DIR: join(WEB_DIR, "dist"), POTION_LOOSE: "off" },
     stdio: ["ignore", "pipe", "pipe"],
   });
   hubProc.stdout?.on("data", (c: Buffer) => (logs += c.toString()));

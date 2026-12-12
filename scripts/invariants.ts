@@ -207,6 +207,16 @@ export function checkEntryIcons(files: SourceFile[]): Problem[] {
     }];
 }
 
+/** El hub de prueba del web e2e no lee el HOME real: todo spec que levanta un hub (POTION_HOME temporal) tiene que aislar las sesiones sueltas con POTION_LOOSE=off. Sin esto el hub escanea ~/.claude y ~/.gemini reales y dispara hasta 30 CLIs de opencode (OOM del hub, tarjeta 513ae43a). */
+export function checkE2eHubIsolation(specs: SourceFile[]): Problem[] {
+  return specs
+    .filter(({ path, content }) => path.startsWith("web/e2e/") && path.endsWith(".spec.ts") && content.includes("POTION_HOME") && !content.includes("POTION_LOOSE"))
+    .map(({ path }) => ({
+      rule: "e2e-hub-isolation",
+      message: `${path} levanta un hub de prueba (POTION_HOME) sin POTION_LOOSE=off: escanearía el HOME real (OOM, tarjeta 513ae43a). Añade POTION_LOOSE: "off" al env del spawn.`,
+    }));
+}
+
 function stripComments(content: string, includeSingleQuotes: boolean): string {
   const re = includeSingleQuotes
     ? /("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`)|\/\*[\s\S]*?\*\/|\/\/.*/g
@@ -289,7 +299,12 @@ function main(): number {
   const android = "app/androidApp/src/main";
   const netConfig = join(android, "res/xml/network_security_config.xml");
   const changes = changesSinceMain();
+  const e2eSpecs = git(["ls-files", "--cached", "--others", "--exclude-standard", "--", "web/e2e"])
+    .split("\n")
+    .filter((p) => p.endsWith(".spec.ts") && existsSync(p))
+    .map((path) => ({ path, content: readFileSync(path, "utf8") }));
   const problems = [
+    ...checkE2eHubIsolation(e2eSpecs),
     ...checkFileSizes(sizes),
     ...IMPORT_RULES.flatMap((rule) => checkImports(sources, rule)),
     ...checkAndroidManifest(readFileSync(join(android, "AndroidManifest.xml"), "utf8"), existsSync(netConfig) ? readFileSync(netConfig, "utf8") : null),

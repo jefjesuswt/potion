@@ -44,7 +44,7 @@ async function startTestHub(): Promise<void> {
   writeFileSync(home + "/config.yaml", "host: 127.0.0.1\nport: 0\nclaudeExecutable: unused\nsearch:\n  autostart: false\n");
   hubProc = spawn("bun", ["src/main.ts"], {
     cwd: HUB_DIR,
-    env: { ...process.env, POTION_HOME: home, POTION_WEB_DIR: join(WEB_DIR, "dist") },
+    env: { ...process.env, POTION_HOME: home, POTION_WEB_DIR: join(WEB_DIR, "dist"), POTION_LOOSE: "off" },
     stdio: ["ignore", "pipe", "pipe"],
   });
   hubProc.stdout?.on("data", (c: Buffer) => (hubLogs += c.toString()));
