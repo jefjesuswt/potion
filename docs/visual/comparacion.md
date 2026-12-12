@@ -54,14 +54,19 @@ Qué cambió en la base (para J2–J5):
 Datos (`compose-board.ts`), los del hub de demo de Compose: «Drawer de
 personas» (en curso, feature `drawer`, Kai y Vera, 3 evidencias y un FAIL tuyo
 de hace 8 min), «Pantalla de login» (en curso), «Pantalla de ajustes» (ready) y
-«Notificaciones push con acciones» (backlog), cada una dos veces.
+«Notificaciones push con acciones» (backlog), cada una dos veces. Además, la
+tarjeta de los datos de prueba de `pipeline.md`, «Login validates the email»
+(en curso, gate de turno `unit tests` rojo tres veces seguidas), la más antigua
+de lo vivo: sale la última, así que en teléfono queda por debajo del pliegue y en
+tableta asoma al final. Compose no tiene capturas con gates, así que sus
+capturas van como evidencia sin pareja (abajo).
 
 Diferencia buscada en todas las parejas `board-*`: la web abre en la vista
 **Live** (pipeline.md S1, «tablero sin spam»: backlog y ready van aparte), así
 que la primera fila de píldoras es Live · Backlog · Closed · Archived en vez de
 All · With verdict · Blocked · Archived, la segunda cuenta solo lo vivo
-(«All 4 · In progress 4» en vez de «All 8 · Backlog 2 · Ready 2 · In progress 4»)
-y salen las cuatro en curso. Tile, tira, pastillas, mascotas y línea del loop
+(«All 5 · In progress 5» en vez de «All 8 · Backlog 2 · Ready 2 · In progress 4»)
+y salen las cinco en curso. Tile, tira, pastillas, mascotas y línea del loop
 son los de Compose.
 
 | Pareja | Compose | Web | Diferencias que quedan |
@@ -74,6 +79,13 @@ son los de Compose.
 | card-detail · dark · phone | <img src="compose/card-detail-dark-phone.png" width="240"> | <img src="web/card-detail-dark-phone.png" width="240"> | «Assign…» de más. Ninguna otra visible. |
 | card-detail · light · tablet | <img src="compose/card-detail-light-tablet.png" width="240"> | <img src="web/card-detail-light-tablet.png" width="240"> | «Assign…» de más. Ninguna otra visible (esta referencia sí es clara). |
 | card-detail · dark · tablet | <img src="compose/card-detail-dark-tablet.png" width="240"> | <img src="web/card-detail-dark-tablet.png" width="240"> | «Assign…» de más. Ninguna otra visible. |
+
+Gates sin pareja Compose (evidencia de la tarjeta, `visual-j2.spec.ts` «gates»):
+`board-gates-tile-{dark,light}-phone.png` (tira con Gates en rojo, `↻3` en rojo y
+«Turn · ✕ unit tests · 3× in a row») y `card-gates-{dark,light}-phone.png` /
+`card-gates-dark-tablet.png` (tarjeta «Gates · deterministic» con ✓/✕/pendiente,
+duraciones, re-run, la salida del gate rojo desplegada, el commit probado y las
+dos pasadas previas desplegadas).
 
 Estados sin pareja Compose (evidencia de la tarjeta, en
 `.potion/runs/cc3fc67a…/`): backlog aparte, cerradas vacía, «New card», menú

@@ -14,7 +14,7 @@ Ver de un vistazo, en cada tarjeta del tablero, dónde está su pipeline (Build 
 
 ## Datos de prueba
 - Hub de demo con `gates-proj`. La tarjeta "Login validates the email" tiene su gate `unit tests` (de turno) siempre rojo y `gateFailures = 3`, y su owner es Nova.
-- Web, capturas contra Compose: `web/e2e/visual/compose-board.ts` («Drawer de personas» en curso con feature `drawer`, Kai y Vera, 3 evidencias y un FAIL tuyo; «Pantalla de login» en curso; «Pantalla de ajustes» en ready; «Notificaciones push con acciones» en backlog; cada una dos veces).
+- Web, capturas contra Compose: `web/e2e/visual/compose-board.ts` («Drawer de personas» en curso con feature `drawer`, Kai y Vera, 3 evidencias y un FAIL tuyo; «Pantalla de login» en curso; «Pantalla de ajustes» en ready; «Notificaciones push con acciones» en backlog; cada una dos veces), más «Login validates the email» en curso con el gate de turno `unit tests` rojo, `gateFailures = 3`, salida del fallo, commit probado y dos pasadas previas (estados 2, 3 y W6 de gates).
 
 ## Estados esperados
 | # | Estado | Cómo llegar | Qué debe verse (test tag / texto) |

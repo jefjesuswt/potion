@@ -4,7 +4,7 @@
 // repo solo se reescriben con POTION_VISUAL_UPDATE=1 (ver compose-hub.ts).
 import { expect, test } from "@playwright/test";
 import { COMBOS, DEVICES, shoot, startComposeHub, type ComposeHub } from "./visual/compose-hub.ts";
-import { DRAWER_ID, seedBoard } from "./visual/compose-board.ts";
+import { DRAWER_ID, GATES_ID, seedBoard } from "./visual/compose-board.ts";
 
 let hub: ComposeHub;
 test.beforeAll(async () => {
@@ -22,8 +22,8 @@ for (const { device, theme } of COMBOS) {
       await shoot(page, hub, "/board", "board", theme, device, `card_tile_${short}`);
       // Vista viva: las cuatro en curso, con tira, feature, mascotas y línea del loop.
       await expect(page.getByTestId("board_tab_live")).toHaveAttribute("aria-selected", "true");
-      await expect(page.getByTestId("board_status_all")).toHaveText("All 4");
-      await expect(page.getByTestId("board_status_in_progress")).toHaveText("In progress 4");
+      await expect(page.getByTestId("board_status_all")).toHaveText("All 5");
+      await expect(page.getByTestId("board_status_in_progress")).toHaveText("In progress 5");
       const tile = page.getByTestId(`card_tile_${short}`);
       await expect(tile.getByTestId("card_status")).toHaveText("In progress");
       await expect(tile.getByTestId("card_feature")).toHaveText("drawer");
@@ -47,6 +47,48 @@ for (const { device, theme } of COMBOS) {
     });
   });
 }
+
+// Gates en el tile y en el detalle (pipeline.md 2-3, gates.md): sin pareja
+// Compose (sus capturas no tienen gates), evidencia de la tarjeta.
+test.describe("gates", () => {
+  test.use({ deviceScaleFactor: 2, reducedMotion: "reduce" });
+  test("turn gates red: tile summary, retries, detail rows, output and history", async ({ page }) => {
+    const q = (theme: string) => `token=${hub.token}&theme=${theme}`;
+    const g = GATES_ID.slice(0, 8);
+    for (const theme of ["dark", "light"] as const) {
+      await page.setViewportSize({ width: 412, height: 915 });
+      await page.goto(`${hub.httpUrl}/board?${q(theme)}`);
+      const tile = page.getByTestId(`card_tile_${g}`);
+      await tile.scrollIntoViewIfNeeded();
+      await expect(tile.getByTestId("gate_summary")).toHaveText("Turn · ✕ unit tests · 3× in a row");
+      await expect(tile.getByTestId("pipeline_step_gates")).toHaveAttribute("data-state", "failed");
+      await expect(tile.getByTestId("pipeline_step_build")).toHaveAttribute("data-state", "current");
+      await expect(tile.getByTestId("retries")).toHaveText("↻3");
+      await expect(tile.getByTestId("retries")).toHaveAttribute("data-tone", "err");
+      await tile.screenshot({ path: `${RUN}board-gates-tile-${theme}-phone.png` });
+
+      await page.goto(`${hub.httpUrl}/card/${GATES_ID}?${q(theme)}`);
+      const run = page.getByTestId("gate_run");
+      await expect(run).toContainText("Gates · deterministic");
+      await expect(run).toContainText("Turn · ✕ unit tests · 3× in a row");
+      await expect(page.getByTestId("gate_step_lint")).toHaveAttribute("data-status", "passed");
+      await expect(page.getByTestId("gate_step_unit tests")).toHaveAttribute("data-status", "failed");
+      await expect(page.getByTestId("gate_step_e2e")).toHaveAttribute("data-status", "pending");
+      await expect(page.getByTestId("gate_step_unit tests")).toContainText("8.4s");
+      await expect(page.getByTestId("gate_output")).toContainText("rejects «ana@»");
+      await expect(page.getByTestId("gate_rerun_unit tests")).toBeVisible();
+      await expect(page.getByTestId("gate_head")).toHaveText("commit c0ffee42 + uncommitted changes");
+      await page.getByTestId("gate_history").getByRole("button").click();
+      await expect(page.getByTestId("gate_history").locator("li")).toHaveCount(2);
+      await expect(page.getByTestId("gate_history")).toContainText("Previous runs (2)");
+      await page.screenshot({ path: `${RUN}card-gates-${theme}-phone.png`, fullPage: true });
+    }
+    await page.setViewportSize({ width: 800, height: 1280 });
+    await page.goto(`${hub.httpUrl}/card/${GATES_ID}?${q("dark")}`);
+    await page.getByTestId("gate_history").getByRole("button").click();
+    await page.screenshot({ path: `${RUN}card-gates-dark-tablet.png`, fullPage: true });
+  });
+});
 
 // Estados extra sin pareja Compose (evidencia de la tarjeta): backlog aparte,
 // menú «Move to…», visor de evidencia, cerradas vacías y escritorio.
