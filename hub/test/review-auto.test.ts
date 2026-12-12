@@ -29,9 +29,9 @@ function gitRepo(): string {
 }
 
 /** Revisora con runtime claude (rex es opencode y el FakeRuntime solo habla claude). */
-function mkReviewer(t: TestHub): void {
+function mkReviewer(t: TestHub, role = "revisor"): void {
   mkdirSync(join(t.personasDir, "rev"), { recursive: true });
-  writeFileSync(join(t.personasDir, "rev", "persona.yaml"), "id: rev\nname: Ada\nrole: revisor\nmodel: haiku\n");
+  writeFileSync(join(t.personasDir, "rev", "persona.yaml"), `id: rev\nname: Ada\nrole: ${role}\nmodel: haiku\n`);
 }
 
 async function workerCard(t: TestHub, projectDir: string, workerId: string, title = "Hace X"): Promise<string> {
@@ -129,6 +129,28 @@ describe("tarjeta a review con gates en verde (ac203f2d)", () => {
     // No es el autor: la sesión revisora no es de kai-autor ni la owner de la tarjeta.
     expect(review.personaId).toBe("rev");
     expect(t.hub.board.get(cardId).ownerSessionId).toBe(workerId);
+    // Firmada por el coordinador (como un card_review suyo), no por el hub como humano.
+    expect(review.parentSessionId).toBe(coord.id);
+  });
+
+  test("punto 2c: el rol vale también como nombre propio («Verificador»)", async () => {
+    current = await startTestHub({ maxConcurrentSessions: 6 });
+    const t = current;
+    mkReviewer(t, "Verificador");
+    const projectDir = gitRepo();
+    harnessFile.save(projectDir, harness("build"));
+    const coord = (await t.client.request("session.start", { personaId: "kai", projectDir: t.projectDir })) as { id: string };
+    const workerId = t.hub.sessions.start(
+      { personaId: "kai", projectDir, title: "Worker tarea" },
+      { kind: "session", sessionId: coord.id, personaId: "kai" },
+    ).id;
+    const cardId = await workerCard(t, projectDir, workerId);
+    await t.client.request("card.move", { cardId, to: "review" });
+    await t.client.waitFor("board.changed", (x) => x.id === cardId && x.status === "review");
+    await Bun.sleep(50);
+    const reviews = t.hub.queries.list().filter((s) => s.startedBy === "review");
+    expect(reviews.length).toBeGreaterThanOrEqual(1);
+    expect(reviews.at(-1)!.personaId).toBe("rev");
   });
 
   test("punto 2b: `reviewers` del harness manda, saltando al autor; sin hueco, encola", async () => {

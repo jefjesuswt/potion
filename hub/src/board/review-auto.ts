@@ -42,21 +42,30 @@ export class ReviewAutoStarter {
     if (card.status !== "review" || prevStatus === "review") return;
     if (!isGreenReview(card)) return;
     if (this.d.review.hasPending(card.id)) return;
+    const coordinator = coordinatorOf(card, this.sessionsLookup(), this.d.parents);
+    const actor = this.actorFor(coordinator);
     const personaId = this.pickReviewer(card);
-    if (!personaId) return this.notify(card, "No default reviewer: ask a review with card_review.");
+    if (!personaId) return this.notify(card, coordinator, "No default reviewer: ask a review with card_review.");
     try {
-      const session = this.d.review.request(card.id, personaId, HUB);
+      const session = this.d.review.request(card.id, personaId, actor);
       const queued = session.state === "queued" ? " (queued: no free slot)" : "";
-      this.notify(card, `Auto-review started with ${personaId}${queued}.`);
+      this.notify(card, coordinator, `Auto-review started with ${personaId}${queued}.`);
     } catch (err) {
       this.d.board.comment(card.id, `Auto-review couldn't start (${(err as Error).message}): ask a review with card_review.`, HUB);
-      this.notify(card, `Auto-review couldn't start: ask a review with card_review.`);
+      this.notify(card, coordinator, `Auto-review couldn't start: ask a review with card_review.`);
     }
   }
 
+  /** La revisión la pide el coordinador (como un card_review suyo), no el hub como humano. */
+  private actorFor(coordinator: string | null): Actor {
+    if (!coordinator) return HUB;
+    const record = this.d.sessions.get(coordinator);
+    const personaId = record?.personaId;
+    return personaId ? { kind: "session", sessionId: coordinator, personaId } : HUB;
+  }
+
   /** Aviso al coordinador (punto 1): la entrada en review con el resultado de la automática. */
-  private notify(card: Card, detail: string): void {
-    const coordinator = coordinatorOf(card, this.sessionsLookup(), this.d.parents);
+  private notify(card: Card, coordinator: string | null, detail: string): void {
     if (!coordinator) return;
     this.d.parents.notify(coordinator, `[potion] «${card.title}» (${card.id}) is now in review (gates passed). ${detail}`, "verdict");
   }
@@ -67,14 +76,21 @@ export class ReviewAutoStarter {
     return { get: (id) => sessions.get(id) };
   }
 
-  /** Primer candidato que existe y no es el autor; undefined si no hay. */
+    /** Primer candidato que existe y no es el autor; undefined si no hay. */
   private pickReviewer(card: Card): string | undefined {
     const configured = harnessFile.load(card.projectDir)?.reviewers;
     const candidates =
       configured?.length
         ? configured
-        : this.d.personas.list().filter((p) => p.role === "revisor" || p.role === "verificador").map((p) => p.id);
+        : this.d.personas.list().filter((p) => isReviewerRole(p.role)).map((p) => p.id);
     const author = card.ownerSessionId ? this.d.sessions.get(card.ownerSessionId)?.personaId : undefined;
     return candidates.find((id) => id !== author && this.d.personas.get(id));
   }
+}
+
+/** Rol de persona revisora: como se guarda ("revisor", "verificador") o como nombre propio
+ * ("Revisor", "Verificador"): se compara en minúsculas (FAIL sherlock). */
+export function isReviewerRole(role: string | undefined): boolean {
+  const r = (role ?? "").trim().toLowerCase();
+  return r === "revisor" || r === "verificador";
 }
