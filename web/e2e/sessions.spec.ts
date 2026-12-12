@@ -23,7 +23,7 @@ async function startTestHub(): Promise<void> {
   home = mkdtempSync(join(tmpdir(), "potion-web-13-"));
   writeFileSync(
     join(home, "config.yaml"),
-    "host: 127.0.0.1\nport: 0\nclaudeExecutable: unused\nsearch:\n  autostart: false\n",
+    "host: 127.0.0.1\nport: 0\nclaudeExecutable: unused\nminFreeMemoryMb: 0\nsearch:\n  autostart: false\n",
   );
   hubProc = spawn("bun", ["src/main.ts"], {
     cwd: HUB_DIR,

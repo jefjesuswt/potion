@@ -207,14 +207,19 @@ export function checkEntryIcons(files: SourceFile[]): Problem[] {
     }];
 }
 
-/** El hub de prueba del web e2e no lee el HOME real: todo spec que levanta un hub (POTION_HOME temporal) tiene que aislar las sesiones sueltas con POTION_LOOSE=off. Sin esto el hub escanea ~/.claude y ~/.gemini reales y dispara hasta 30 CLIs de opencode (OOM del hub, tarjeta 513ae43a). */
+/** El hub de prueba del web e2e es hermético: no lee el HOME real ni depende de la RAM de la máquina. Todo spec que levanta un hub (POTION_HOME temporal) tiene que aislar las sesiones sueltas con POTION_LOOSE=off (sin esto escanea ~/.claude y ~/.gemini reales y dispara hasta 30 CLIs de opencode: OOM, tarjeta 513ae43a) y desactivar el guarda de RAM con minFreeMemoryMb: 0 (si no, session.start falla con "capacity" cuando la máquina compartida va cargada y el e2e flakea). */
 export function checkE2eHubIsolation(specs: SourceFile[]): Problem[] {
   return specs
-    .filter(({ path, content }) => path.startsWith("web/e2e/") && path.endsWith(".spec.ts") && content.includes("POTION_HOME") && !content.includes("POTION_LOOSE"))
-    .map(({ path }) => ({
-      rule: "e2e-hub-isolation",
-      message: `${path} levanta un hub de prueba (POTION_HOME) sin POTION_LOOSE=off: escanearía el HOME real (OOM, tarjeta 513ae43a). Añade POTION_LOOSE: "off" al env del spawn.`,
-    }));
+    .filter(({ path, content }) => path.startsWith("web/e2e/") && path.endsWith(".spec.ts") && content.includes("POTION_HOME"))
+    .flatMap(({ path, content }) => {
+      const missing = [
+        !content.includes("POTION_LOOSE") ? 'POTION_LOOSE: "off" en el env del spawn' : null,
+        !content.includes("minFreeMemoryMb") ? "minFreeMemoryMb: 0 en el config.yaml del hub" : null,
+      ].filter((m): m is string => m !== null);
+      return missing.length
+        ? [{ rule: "e2e-hub-isolation", message: `${path} levanta un hub de prueba (POTION_HOME) sin ${missing.join(" ni ")} (tarjeta 513ae43a).` }]
+        : [];
+    });
 }
 
 function stripComments(content: string, includeSingleQuotes: boolean): string {

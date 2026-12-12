@@ -214,14 +214,23 @@ describe("invariantes del repo (capa 3)", () => {
     expect(checkEntryIcons([kt])).toEqual([]);
   });
 
-  test("todo hub de prueba del web e2e aísla loose (POTION_LOOSE=off)", () => {
+  test("todo hub de prueba del web e2e es hermético (loose off, sin guarda de RAM)", () => {
     const hub = "env: { ...process.env, POTION_HOME: home, POTION_WEB_DIR: join(WEB_DIR, 'dist') },";
-    const isolated = { path: "web/e2e/smoke.spec.ts", content: hub.replace("}", ', POTION_LOOSE: "off" },') };
+    const isolated = {
+      path: "web/e2e/smoke.spec.ts",
+      content: hub.replace("}", ', POTION_LOOSE: "off" },') + "\nminFreeMemoryMb: 0\n",
+    };
     expect(checkE2eHubIsolation([isolated])).toEqual([]);
     const bare = { path: "web/e2e/smoke.spec.ts", content: hub };
     const [p] = checkE2eHubIsolation([bare]);
     expect(p!.rule).toBe("e2e-hub-isolation");
     expect(p!.message).toContain("smoke.spec.ts");
+    expect(p!.message).toContain("POTION_LOOSE");
+    expect(p!.message).toContain("minFreeMemoryMb");
+    const onlyLoose = { path: "web/e2e/smoke.spec.ts", content: hub.replace("}", ', POTION_LOOSE: "off" },') };
+    const [q] = checkE2eHubIsolation([onlyLoose]);
+    expect(q!.message).not.toContain("POTION_LOOSE");
+    expect(q!.message).toContain("minFreeMemoryMb");
     // Sin hub no hay nada que aislar (p. ej. kit.spec.ts con vite dev).
     expect(checkE2eHubIsolation([{ path: "web/e2e/kit.spec.ts", content: "spawn('bunx', ['vite'])" }])).toEqual([]);
   });

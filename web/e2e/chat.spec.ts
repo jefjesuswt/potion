@@ -26,7 +26,7 @@ async function startTestHub(): Promise<void> {
   proj = mkdtempSync(join(tmpdir(), "potion-web-chat-proj-"));
   spawnSync("git", ["init", "-q", "-b", "main", proj]);
   spawnSync("git", ["-C", proj, "-c", "user.name=T", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "init"]);
-  writeFileSync(join(home, "config.yaml"), "host: 127.0.0.1\nport: 0\nclaudeExecutable: unused\nsearch:\n  autostart: false\n");
+  writeFileSync(join(home, "config.yaml"), "host: 127.0.0.1\nport: 0\nclaudeExecutable: unused\nminFreeMemoryMb: 0\nsearch:\n  autostart: false\n");
   for (const [id, name, role, model] of [["ada", "Ada", "coordinador", "opus"], ["gum", "Gum", "worker", "haiku"]]) {
     const dir = join(home, "personas", id);
     mkdirSync(dir, { recursive: true });
