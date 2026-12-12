@@ -45,7 +45,7 @@ function TasksRoute() {
   useLoadSessions();
   const { sessions, personas } = useSessions();
   const names = (id: string): string => personas.find((p) => p.id === id)?.name ?? id;
-  return <AgentTasksList sessions={sessions} personaName={names} />;
+  return <AgentTasksList sessions={sessions} personaName={names} personas={personas} />;
 }
 
 function SessionDetailRoute() {
@@ -73,8 +73,8 @@ function SessionDetailRoute() {
 
 function LooseListRoute() {
   useLoadSessions();
-  const { loose, looseSearched, nodes, loaded } = useSessions();
-  return <LooseList loose={loose} looseSearched={looseSearched} nodes={nodes} loaded={loaded} />;
+  const { loose, looseSearched, looseError, nodes, loaded } = useSessions();
+  return <LooseList loose={loose} looseSearched={looseSearched} nodes={nodes} loaded={loaded} error={looseError} />;
 }
 
 function LooseNewRoute() {
