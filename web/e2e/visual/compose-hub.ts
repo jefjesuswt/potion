@@ -3,6 +3,8 @@
 // (verificadora) y Rex (revisor); tres chats tuyos (uno esperando permiso) y
 // una tarea de agente parada. Las tarjetas J1–J5 lo usan para sacar
 // docs/visual/web/<pantalla>-<light|dark>-<phone|tablet>.png con shoot().
+// El gate no debe ensuciar el worktree: por defecto escribe en `.potion/runs/`;
+// para actualizar la evidencia versionada: POTION_VISUAL_UPDATE=1 bunx playwright test.
 import { expect, type Page } from "@playwright/test";
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -12,7 +14,10 @@ import { fileURLToPath } from "node:url";
 
 const WEB_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const HUB_DIR = resolve(WEB_DIR, "../hub");
-export const OUT_DIR = resolve(WEB_DIR, "../docs/visual/web");
+export const OUT_DIR =
+  process.env.POTION_VISUAL_UPDATE === "1"
+    ? resolve(WEB_DIR, "../docs/visual/web")
+    : resolve(WEB_DIR, "../.potion/runs/j1-visual");
 
 /** Teléfono 412×915 @2.625 (1080×2400) y tableta 800×1280 @2 (1600×2560), como Compose. */
 export const DEVICES = {
