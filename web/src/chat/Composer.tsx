@@ -75,6 +75,8 @@ export function Composer({
   const [voiceState, setVoiceState] = useState<"idle" | "recording" | "transcribing">("idle");
   const [voiceSecs, setVoiceSecs] = useState(0);
   const [usedVoice, setUsedVoice] = useState(false);
+  const holdActive = useRef(false);
+  const captureStarted = useRef(false);
   const pick = useRef<HTMLInputElement>(null);
   const bridgeCaps = bridge().caps;
   const canAttach = capabilities.includes("attachments");
@@ -173,6 +175,18 @@ export function Composer({
     setNotice({ testid: n.testid, text: n.text });
   };
 
+  const doStop = async (): Promise<void> => {
+    setVoiceState("transcribing");
+    try {
+      const r = await bridge().dictate_stop?.();
+      if (r) appendVoice(r.text);
+    } catch (e) {
+      voiceError(e);
+    } finally {
+      setVoiceState("idle");
+    }
+  };
+
   const startVoice = async (): Promise<void> => {
     if (off || voiceBusy) return;
     if (voiceBridgeMode(bridgeCaps) === "stub") {
@@ -182,11 +196,21 @@ export function Composer({
     const b = bridge();
     setNotice(null);
     if (b.dictate_start) {
+      holdActive.current = true;
+      captureStarted.current = false;
       setVoiceSecs(0);
       setVoiceState("recording");
       try {
         await b.dictate_start({});
+        captureStarted.current = true;
+        // Si soltó mientras se pedía el permiso, se para en cuanto arranca.
+        if (!holdActive.current) {
+          captureStarted.current = false;
+          await doStop();
+        }
       } catch (e) {
+        holdActive.current = false;
+        captureStarted.current = false;
         setVoiceState("idle");
         voiceError(e);
       }
@@ -205,16 +229,10 @@ export function Composer({
   };
 
   const stopVoice = async (): Promise<void> => {
-    if (voiceState !== "recording") return;
-    setVoiceState("transcribing");
-    try {
-      const r = await bridge().dictate_stop?.();
-      if (r) appendVoice(r.text);
-    } catch (e) {
-      voiceError(e);
-    } finally {
-      setVoiceState("idle");
-    }
+    holdActive.current = false;
+    if (!captureStarted.current) return; // el start lo parará al resolver
+    captureStarted.current = false;
+    await doStop();
   };
 
   return (
@@ -273,6 +291,10 @@ export function Composer({
                 e.preventDefault();
                 void stopVoice();
               }
+            }}
+            onClick={() => {
+              // Sin puente (navegador) el clic sigue avisando; con push-to-talk manda el pointer.
+              if (voiceBridgeMode(bridgeCaps) === "stub") void startVoice();
             }}
           >
             ●

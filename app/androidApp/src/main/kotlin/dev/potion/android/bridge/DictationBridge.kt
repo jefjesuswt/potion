@@ -9,8 +9,9 @@ import androidx.core.app.ActivityCompat
 import org.json.JSONObject
 
 /**
- * Dictado del puente (0051 §3, estados 12–14): `dictate_start` al pulsar y
- * `dictate_stop` al soltar. El audio se queda en el dispositivo.
+ * Dictado del puente (0051 §3, estados 11–14): permiso primero, luego
+ * `dictate_start` al pulsar y `dictate_stop` al soltar. Si el reconocedor
+ * termina antes de soltar, el resultado se guarda y se entrega en el stop.
  */
 internal class DictationBridge(
     private val activity: Activity,
@@ -19,23 +20,32 @@ internal class DictationBridge(
     private var recognizer: SpeechRecognizer? = null
     private var stopId: String? = null
     private var pendingStart: Pair<String, String?>? = null
+    /** Resultado llegado antes del stop: (ok, payload). */
+    private var early: Pair<Boolean, String>? = null
+    private var active = false
 
     fun start(requestId: String, paramsJson: String) = activity.runOnUiThread {
         val lang = runCatching { JSONObject(paramsJson).optString("lang").takeIf { it.isNotBlank() } }.getOrNull()
-        if (Build.VERSION.SDK_INT < 31 || !SpeechRecognizer.isOnDeviceRecognitionAvailable(activity)) {
-            done(requestId, false, "voice_unavailable")
-            return@runOnUiThread
-        }
+        early = null
+        active = false
+        stopId = null
         if (activity.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             pendingStart = requestId to lang
             ActivityCompat.requestPermissions(activity, arrayOf(Manifest.permission.RECORD_AUDIO), REQUEST_MIC)
             return@runOnUiThread
         }
+        if (!available()) return@runOnUiThread done(requestId, false, "voice_unavailable")
         begin(requestId, lang)
     }
 
     fun stop(requestId: String) = activity.runOnUiThread {
-        if (recognizer == null) return@runOnUiThread done(requestId, false, "voice_unavailable")
+        val pending = early
+        if (pending != null) {
+            early = null
+            return@runOnUiThread done(requestId, pending.first, pending.second)
+        }
+        if (stopId != null) return@runOnUiThread done(requestId, false, "voice_unavailable")
+        if (!active || recognizer == null) return@runOnUiThread done(requestId, false, "voice_unavailable")
         stopId = requestId
         recognizer?.stopListening()
     }
@@ -43,35 +53,48 @@ internal class DictationBridge(
     fun onPermission(granted: Boolean) {
         val pending = pendingStart ?: return
         pendingStart = null
-        if (granted) begin(pending.first, pending.second) else done(pending.first, false, "voice_permission_denied")
+        if (!granted) return done(pending.first, false, "voice_permission_denied")
+        if (!available()) return done(pending.first, false, "voice_unavailable")
+        begin(pending.first, pending.second)
     }
+
+    private fun available(): Boolean =
+        Build.VERSION.SDK_INT >= 31 && SpeechRecognizer.isOnDeviceRecognitionAvailable(activity)
 
     private fun begin(startId: String, lang: String?) {
         recognizer?.destroy()
         stopId = null
+        active = true
         recognizer = startDictation(
             activity = activity,
             lang = lang,
             onText = { text ->
-                val stop = stopId
-                stopId = null
-                if (stop != null) {
-                    done(stop, true, JSONObject().put("text", text).put("source", "voice").toString())
-                }
+                finish(true, JSONObject().put("text", text).put("source", "voice").toString())
             },
-            onError = {
-                val stop = stopId
-                stopId = null
-                if (stop != null) done(stop, false, "voice_unavailable")
-            },
+            onError = { finish(false, "voice_unavailable") },
         )
-        // El estado 12 empieza aquí; la web pinta «Recording…» hasta soltar.
         done(startId, true, "{}")
+    }
+
+    private fun finish(ok: Boolean, payload: String) {
+        recognizer?.destroy()
+        recognizer = null
+        active = false
+        val stop = stopId
+        if (stop != null) {
+            stopId = null
+            done(stop, ok, payload)
+        } else {
+            early = ok to payload
+        }
     }
 
     fun destroy() {
         recognizer?.destroy()
         recognizer = null
+        active = false
+        early = null
+        stopId = null
     }
 
     companion object {

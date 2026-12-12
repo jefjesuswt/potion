@@ -352,3 +352,55 @@ test("chat: sin voz el micro avisa y no captura", async ({ page }) => {
   await page.getByTestId("composer_mic").click();
   await expect(page.getByTestId("voice_unavailable")).toContainText("isn't available");
 });
+
+test("chat: dictado push-to-talk muestra grabando, transcribiendo y el texto", async ({ page }) => {
+  await ensureSeed(page);
+  await page.addInitScript(() => {
+    (window as any).potionBridge = {
+      caps: ["dictate"],
+      dictate_start: () => new Promise((r) => setTimeout(r, 50)),
+      dictate_stop: () => new Promise((r) => setTimeout(() => r({ text: "hola dictado", source: "voice" }), 400)),
+      get_token: async () => null,
+      set_token: async () => {},
+      clear_token: async () => {},
+      set_presence: async () => {},
+      open_link: async () => {},
+      notify: async () => {},
+      cancel_notification: async () => {},
+      pick_files: async () => ({ ids: [] }),
+    };
+  });
+  await page.goto(`${httpUrl}/session/11111111-1111-4111-8111-111111111111?token=${token}`);
+  const mic = page.getByTestId("composer_mic");
+  await expect(mic).toBeVisible();
+  await mic.dispatchEvent("pointerdown");
+  await expect(page.getByTestId("voice_recording")).toContainText("Recording");
+  await mic.dispatchEvent("pointerup");
+  await expect(page.getByTestId("voice_transcribing")).toContainText("Transcribing");
+  await expect(page.getByTestId("composer_text")).toHaveValue(/hola dictado/);
+});
+
+test("chat: permiso de micro denegado muestra el aviso y Ajustes", async ({ page }) => {
+  await ensureSeed(page);
+  await page.addInitScript(() => {
+    (window as any).potionBridge = {
+      caps: ["dictate"],
+      dictate_start: async () => { throw new Error("voice_permission_denied"); },
+      dictate_stop: async () => ({ text: "", source: "voice" }),
+      get_token: async () => null,
+      set_token: async () => {},
+      clear_token: async () => {},
+      set_presence: async () => {},
+      open_link: async () => {},
+      notify: async () => {},
+      cancel_notification: async () => {},
+      pick_files: async () => ({ ids: [] }),
+    };
+  });
+  await page.goto(`${httpUrl}/session/11111111-1111-4111-8111-111111111111?token=${token}`);
+  const mic = page.getByTestId("composer_mic");
+  await expect(mic).toBeVisible();
+  await mic.dispatchEvent("pointerdown");
+  await expect(page.getByTestId("voice_permission_denied")).toContainText("Microphone permission is needed");
+  await expect(page.getByTestId("voice_open_settings")).toBeVisible();
+});
