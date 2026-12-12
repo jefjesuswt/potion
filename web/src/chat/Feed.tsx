@@ -95,7 +95,9 @@ export function Feed({
   );
   const byKey = new Map(rows.map((r) => [r.key, r] as const));
   const last = items[items.length - 1];
-  const thinking = working && !(last?.kind === "text" && last.streaming);
+  // Esperando tu respuesta o un permiso no «piensa»: la tarjeta ya lo dice.
+  const waitingOnYou = placed.trailing.length > 0 || (requests?.permissions.length ?? 0) > 0;
+  const thinking = working && !waitingOnYou && !(last?.kind === "text" && last.streaming);
 
   useEffect(() => {
     if (stuck) ref.current?.scrollTo({ top: ref.current.scrollHeight });

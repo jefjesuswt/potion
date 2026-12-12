@@ -200,7 +200,7 @@ export function ChatView({
         personas={personas}
         cards={cards}
         isLive={live}
-        working={busy}
+        working={st === "running" || st === "starting"}
         showAgent={showAgent}
         ownChat={(session.startedBy ?? "you") === "you"}
         sessionId={session.id}

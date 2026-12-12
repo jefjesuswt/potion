@@ -48,3 +48,27 @@ for (const p of PAIRS) {
     });
   }
 }
+
+// Interacción (sin pareja): la herramienta se despliega con su salida, el modo
+// es un menú propio y el ajuste de avisos de agentes vive en «⋯» y persiste.
+test.describe("interaction", () => {
+  test.use({ deviceScaleFactor: 1, reducedMotion: "reduce" });
+  test("tool output, mode menu and agent messages toggle", async ({ page }) => {
+    await page.setViewportSize({ width: 412, height: 915 });
+    await page.goto(`${hub.httpUrl}/session/s-commits?token=${hub.token}&theme=light`);
+    const tool = page.getByTestId("tool_call").first();
+    await expect(tool.getByTestId("tool_call_output")).toBeHidden({ timeout: 15_000 });
+    await tool.locator("summary").click();
+    await expect(tool.getByTestId("tool_call_output")).toContainText("cd9e21c");
+    await page.getByTestId("mode_label").click();
+    await expect(page.getByTestId("mode_option_plan")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await page.goto(`${hub.httpUrl}/session/s-demo?token=${hub.token}&theme=light`);
+    await expect(page.getByTestId("agent_notice_row").first()).toContainText("Ada replied →", { timeout: 15_000 });
+    await page.getByTestId("chat_more").click();
+    await page.getByTestId("show_agent_messages").click();
+    await expect(page.getByTestId("agent_message")).toContainText("Implementa la tarjeta card-3");
+    await page.reload();
+    await expect(page.getByTestId("agent_message")).toBeVisible({ timeout: 15_000 });
+  });
+});
