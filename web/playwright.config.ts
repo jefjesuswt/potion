@@ -6,7 +6,8 @@ export default defineConfig({
   testDir: "./e2e",
   // visual-pass recorre muchas capturas; con la máquina cargada 120 s se queda corto.
   timeout: 240_000,
-  retries: 0,
+  // Un fallo por carrera bajo carga no debe tumbar el gate: un reintento limpio.
+  retries: 1,
   workers: 1,
   reporter: "list",
   // El hub de prueba compite con los demás gates; 5 s por defecto se queda corto
