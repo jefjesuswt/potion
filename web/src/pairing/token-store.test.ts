@@ -71,7 +71,7 @@ describe("token-store", () => {
     const pairFlow = (t: string, factory: (url: string) => ValidateSocket) =>
       validateToken("ws://x/ws", t, { createSocket: factory }).then(() => saveToken(t));
     await pairFlow("bueno", scripted(["welcome"]));
-    await expect(pairFlow("malo", scripted(["unauthorized"]))).rejects.toThrow("Token rejected (unauthorized)");
+    await expect(pairFlow("malo", scripted(["unauthorized"]))).rejects.toThrow("Token rejected");
     expect(await loadToken()).toBe("bueno");
   });
 
@@ -90,8 +90,8 @@ describe("token-store", () => {
   });
 
   test("el error de arranque se consume una vez", () => {
-    setBootPairError("Token rejected (unauthorized)");
-    expect(takeBootPairError()).toBe("Token rejected (unauthorized)");
+    setBootPairError("Token rejected");
+    expect(takeBootPairError()).toBe("Token rejected");
     expect(takeBootPairError()).toBe(null);
   });
 
@@ -118,7 +118,7 @@ describe("token-store", () => {
     expect(calls[0]!.body).toEqual({ pin: "482915" });
   });
 
-  test("exchangePin: errores del hub tal cual (401, 429) y sin red", async () => {
+  test("exchangePin: hub errors as-is (401, 429) and offline", async () => {
     const bad = (async () =>
       new Response(JSON.stringify({ error: "Invalid or expired PIN." }), { status: 401 })) as unknown as typeof fetch;
     await expect(exchangePin("000000", { fetchFn: bad })).rejects.toThrow("Invalid or expired PIN.");

@@ -62,7 +62,7 @@ describe("HubClient", () => {
     client.close();
   });
 
-  test("error unauthorized → estado + texto del mapa", () => {
+  test("unauthorized error → state + map text", () => {
     const { client, sockets, seen } = setup("mal");
     client.connect();
     sockets[0].onopen?.();
@@ -122,7 +122,7 @@ describe("HubClient", () => {
     client.close();
   });
 
-  test("request antes del welcome espera y sale al conectar", async () => {
+  test("request before welcome waits and goes out on connect", async () => {
     const { client, sockets } = setup("tok");
     client.connect();
     const p = client.request("sessions.list");
@@ -142,7 +142,7 @@ describe("HubClient", () => {
     client.connect();
     sockets[0].onopen?.();
     sockets[0].peer({ type: "welcome", ts: 1, payload: { lastSeq: 0 } });
-    await expect(client.request("sessions.list")).rejects.toThrow("timeout waiting for ack of sessions.list");
+    await expect(client.request("sessions.list")).rejects.toThrow("Request to hub timed out");
     client.close();
   });
 
@@ -154,11 +154,11 @@ describe("HubClient", () => {
     sockets[0].onopen?.();
     sockets[0].peer({ type: "welcome", ts: 1, payload: { lastSeq: 0 } });
     expect(sockets[0].sent.length).toBe(2); // hello + sessions.list
-    await expect(p).rejects.toThrow("timeout waiting for ack of sessions.list");
+    await expect(p).rejects.toThrow("Request to hub timed out");
     client.close();
   });
 
-  test("presence solo conectado y con el sobre del protocolo", () => {
+  test("presence only when connected and with the protocol envelope", () => {
     const { client, sockets } = setup("tok");
     client.connect();
     client.presence(true); // desconectado: no manda nada

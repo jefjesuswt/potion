@@ -11,11 +11,11 @@ import { SettingsHub, SettingsIndex } from "../settings/Settings.tsx";
 import { HubClient } from "../client/hub.ts";
 
 describe("pairing", () => {
-  test("pair screen: tags de estado 1 y error de estado 2", () => {
+  test("pair screen: state 1 tags and state 2 error", () => {
     const bare = renderToStaticMarkup(<PairScreen onPair={() => {}} />);
     for (const id of ["pair_screen", "pair_input", "pair_button"]) expect(bare).toContain(id);
     expect(bare).not.toContain("pair_error");
-    const err = renderToStaticMarkup(<PairScreen error="Token rejected (unauthorized)" onPair={() => {}} />);
+    const err = renderToStaticMarkup(<PairScreen error="Token rejected" onPair={() => {}} />);
     expect(err).toContain('data-testid="pair_error"');
     expect(err).toContain("Token rejected");
   });
@@ -26,7 +26,7 @@ describe("pairing", () => {
     expect(html).toContain("Connecting…");
   });
 
-  test("pair screen: acepta PIN o token (texto de Compose)", () => {
+  test("pair screen: accepts PIN or token (Compose text)", () => {
     const html = renderToStaticMarkup(<PairScreen onPair={() => {}} />);
     expect(html).toContain("6-digit PIN or token");
     expect(html).toContain("Enter the 6-digit PIN or paste the hub token");

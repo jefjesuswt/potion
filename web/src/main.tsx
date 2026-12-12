@@ -32,7 +32,7 @@ async function boot(): Promise<void> {
       await saveToken(queryToken);
       queryOk = true;
     } catch (e) {
-      setBootPairError(e instanceof Error ? e.message : "Token rejected (unauthorized)");
+      setBootPairError(e instanceof Error ? e.message : "Token rejected");
     }
     const clean = `${window.location.pathname}${withoutTokenParam(window.location.search)}${window.location.hash}`;
     window.history.replaceState(null, "", clean);

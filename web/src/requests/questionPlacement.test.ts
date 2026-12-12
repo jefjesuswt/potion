@@ -45,7 +45,7 @@ describe("interleaveFeed", () => {
     ]);
   });
 
-  test("sin history devuelve los mensajes tal cual", () => {
+  test("without history returns messages as-is", () => {
     expect(interleaveFeed([M("a", 1)], []).length).toBe(1);
   });
 });
@@ -53,7 +53,7 @@ describe("interleaveFeed", () => {
 describe("fetchFullHistory", () => {
   const ev = (seq: number | null, ts: number): StoredEvent => ({ seq, ts, event: { kind: "text" } });
 
-  test("pagina con afterSeq hasta agotar (estado 13)", () => {
+  test("paginates with afterSeq until exhausted (state 13)", () => {
     const pages = [[ev(1, 1), ev(2, 2)], [ev(3, 3)], []];
     const seen: Array<number | undefined> = [];
     return fetchFullHistory(async (_t, p) => {

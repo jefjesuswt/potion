@@ -12,7 +12,7 @@ export function bannerText(s: ConnectionStatus): string | null {
     case "unpaired":
       return "No hub paired";
     case "unauthorized":
-      return "Token rejected (unauthorized)";
+      return "Token rejected";
     case "disconnected":
       return `Can't reach the hub: ${s.reason ?? "unknown"}`;
     case "connecting":

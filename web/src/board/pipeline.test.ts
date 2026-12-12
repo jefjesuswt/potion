@@ -49,15 +49,15 @@ function session(over: Partial<SessionSummary> = {}): SessionSummary {
 }
 
 describe("pipelineSteps", () => {
-  test("backlog sin fallos: sin tira (todo Build)", () => {
+  test("backlog without failures: no strip (all Build)", () => {
     const steps = pipelineSteps(card({ status: "backlog" }));
     expect(steps.map((s) => s.state)).toEqual(["todo", "todo", "todo", "todo"]);
   });
-  test("ready: Build en Ready (todo, el siguiente)", () => {
+  test("ready: Build at Ready (todo, the next one)", () => {
     const steps = pipelineSteps(card({ status: "ready" }));
     expect(steps[0]).toEqual({ node: "Build", state: "todo" });
   });
-  test("en curso con gates rojos: Build azul, Gates rojo", () => {
+  test("in progress with red gates: blue Build, red Gates", () => {
     const c = card({
       gateRun: {
         status: "failed",
@@ -103,10 +103,10 @@ describe("retries", () => {
 });
 
 describe("canMarkDone / canDirectDone", () => {
-  test("verified siempre", () => {
+  test("verified always", () => {
     expect(canMarkDone(card({ status: "verified" }))).toBe(true);
   });
-  test("review con PASS ajeno con evidencia", () => {
+  test("review with outside PASS with evidence", () => {
     const c = card({
       status: "review",
       ownerSessionId: "s1",
@@ -124,7 +124,7 @@ describe("canMarkDone / canDirectDone", () => {
     expect(canDirectDone(c)).toBe(true);
     expect(canMarkDone(c)).toBe(true);
   });
-  test("review con PASS del owner: no hay done directo", () => {
+  test("review with owner PASS: no direct done", () => {
     const c = card({
       status: "review",
       ownerSessionId: "s1",
@@ -145,7 +145,7 @@ describe("canMarkDone / canDirectDone", () => {
 });
 
 describe("steerTarget", () => {
-  test("visible en curso con owner vivo", () => {
+  test("visible in progress with live owner", () => {
     const c = card({ status: "in_progress", ownerSessionId: "s1" });
     expect(steerTarget(c, [session()])?.id).toBe("s1");
   });
@@ -161,7 +161,7 @@ describe("steerTarget", () => {
 });
 
 describe("tabs", () => {
-  test("vista viva: in_progress y review; verified con confirm va en closed (+live en el Board)", () => {
+  test("live view: in_progress and review; verified with confirm goes to closed (+live in the Board)", () => {
     expect(tabOf(card({ status: "in_progress" }), null)).toBe("live");
     expect(tabOf(card({ status: "review" }), null)).toBe("live");
     expect(tabOf(card({ status: "verified" }), null)).toBe("closed");
@@ -170,14 +170,14 @@ describe("tabs", () => {
     expect(tabOf(card({ status: "done" }), null)).toBe("closed");
     expect(tabOf(card({ status: "blocked" }), null)).toBe("closed");
   });
-  test("needsYou: verified pide confirm", () => {
+  test("needsYou: verified asks for confirm", () => {
     expect(needsYou(card({ status: "verified" }), [])).toBe("confirm");
     expect(needsYou(card({ status: "backlog" }), [])).toBeNull();
   });
 });
 
 describe("archiveDoneCount", () => {
-  test("done entra; verified con PASS ajeno entra; verified sin PASS sale en skipped", () => {
+  test("done enters; verified with outside PASS enters; verified without PASS lands in skipped", () => {
     const done = card({ id: "d", status: "done" });
     const vok = card({
       id: "v",
@@ -201,10 +201,10 @@ describe("archiveDoneCount", () => {
   });
 });
 
-describe("gateSummary / stepTip", () => {  test("sin gateRun no hay resumen", () => {
+describe("gateSummary / stepTip", () => {  test("without gateRun there is no summary", () => {
     expect(gateSummary(card())).toBeNull();
   });
-  test("fallo con racha: ✕ gate · n× in a row", () => {
+  test("failure with streak: ✕ gate · n× in a row", () => {
     const c = card({
       gateRun: { status: "failed", steps: [{ name: "unit tests", status: "failed" }], startedAt: 1 },
       gateFailures: 3,
@@ -212,7 +212,7 @@ describe("gateSummary / stepTip", () => {  test("sin gateRun no hay resumen", ()
     expect(gateSummary(c)).toBe("✕ unit tests · 3× in a row");
     expect(stepTip("Gates", c)).toContain("✕ unit tests");
   });
-  test("corriendo: Gates n/total…", () => {
+  test("running: Gates n/total…", () => {
     const c = card({
       gateRun: {
         status: "running",
@@ -233,12 +233,12 @@ describe("reviewers / assignable", () => {
     { id: "r", name: "Rex", role: "revisor", model: "m", runtime: "claude" },
     { id: "w", name: "Worker", role: "worker", model: "m", runtime: "claude" },
   ];
-  test("prefiere revisor/verificador; si no, cualquiera no coordinador", () => {
+  test("prefers revisor/verificador; otherwise anyone but coordinador", () => {
     expect(reviewers(personas).map((p) => p.id)).toEqual(["r"]);
     expect(reviewers(personas.filter((p) => p.id !== "r")).map((p) => p.id)).toEqual(["w"]);
     expect(reviewers([])).toEqual([]);
   });
-  test("asignables excluyen al coordinador", () => {
+  test("assignables exclude coordinador", () => {
     expect(assignable(personas).map((p) => p.id)).toEqual(["r", "w"]);
   });
 });

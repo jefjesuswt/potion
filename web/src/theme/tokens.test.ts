@@ -34,7 +34,7 @@ describe("theme tokens", () => {
     expect(el.style.getPropertyValue("--potion-dur")).toBe("180ms");
   });
 
-  test("system sigue al SO y lo guardado manda", () => {
+  test("system follows the OS and the saved value wins", () => {
     expect(resolveTheme(null, true).tokens.isDark).toBe(true);
     expect(resolveTheme(null, false).tokens.isDark).toBe(false);
     expect(resolveTheme("light", true).tokens.isDark).toBe(false);

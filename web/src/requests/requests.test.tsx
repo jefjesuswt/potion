@@ -54,7 +54,7 @@ describe("RequestCard", () => {
 });
 
 describe("PermissionCard", () => {
-  test("permiso normal: Allow/Always/Deny sin impacto", () => {
+  test("plain permission: Allow/Always/Deny without impact", () => {
     const html = renderToStaticMarkup(<PermissionCard request={plainPermission} onRespond={() => {}} />);
     expect(html).toContain("Kai wants to use Read");
     expect(html).toContain("Allow");
@@ -114,14 +114,14 @@ describe("QuestionCard", () => {
 });
 
 describe("PlanCard", () => {
-  test("textos por estado y meta vN · N comments", () => {
+  test("texts per state and vN · N comments meta", () => {
     expect(planCardTitle(pendingPlan)).toBe("Plan ready for review");
     expect(planStatusText(pendingPlan)).toBe("Waiting for your review");
     expect(planMeta(pendingPlan)).toBe("v2 · 2 comments");
     expect(planCardTitle(approvedPlan)).toBe("Plan approved");
   });
 
-  test("tarjeta en el chat con Review plan", () => {
+  test("card in chat with Review plan", () => {
     const html = renderToStaticMarkup(<PlanCard plan={pendingPlan} onOpen={() => {}} />);
     expect(html).toContain('data-testid="plan_card"');
     expect(html).toContain("Plan ready for review");

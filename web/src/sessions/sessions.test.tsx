@@ -14,13 +14,13 @@ import { pendingDeps as pendingDepsForTest } from "./BlockedBy.tsx";
 void isArchivedSession;
 
 describe("sessions helpers", () => {
-  test("starter: parent sin startedBy es agent; sin nada es you", () => {
+  test("starter: parent without startedBy is agent; without anything is you", () => {
     expect(starterOf({ parentSessionId: "p" })).toBe("agent");
     expect(starterOf({ parentSessionId: null })).toBe("you");
     expect(starterOf({ startedBy: "review", parentSessionId: null })).toBe("review");
   });
 
-  test("tasks: ordena espera > trabajo > resto", () => {
+  test("tasks: sorts waiting > working > rest", () => {
     const list = sortAgentTasks([
       { state: "idle", updatedAt: 3 },
       { state: "running", updatedAt: 1 },
@@ -36,7 +36,7 @@ describe("sessions helpers", () => {
     expect(isArchivedSession({ state: "idle", updatedAt: now - 30 * 86_400_000 }, now)).toBe(false);
   });
 
-  test("env: null es sin carpeta; sin campo cae a projectDir", () => {
+  test("env: null means no folder; missing field falls back to projectDir", () => {
     expect(envOfSession({ environment: null, projectDir: "/a" })).toBe(null);
     expect(envOfSession({ projectDir: "/a" })).toBe("/a");
     expect(matchesEnvForTest("/potion", "all")).toBe(true);
@@ -59,7 +59,7 @@ describe("sessions helpers", () => {
 });
 
 describe("sessions tags", () => {
-  test("lista: trae session_list, filtros y fila de tareas", async () => {
+  test("list: brings session_list, filters and task row", async () => {
     const { SessionList } = await import("./SessionList.tsx");
     const html = renderToStaticMarkup(
       <MemoryRouter>
@@ -193,7 +193,7 @@ describe("sessions tags", () => {
     expect(html).toContain("from Ada");
   });
 
-  test("hilo: fusiona padre+hijo por fecha y el aviso abre el hilo", async () => {
+  test("thread: merges parent+child by date and the notice opens the thread", async () => {
     const { mergeHistories, toThreadMessages, ThreadView } = await import("./ThreadView.tsx");
     const merged = mergeHistories(
       toThreadMessages("c", "Kai", [{ seq: 2, ts: 20, sessionId: "c", event: { kind: "text", messageId: "m", text: "voy" } }]),
@@ -252,8 +252,8 @@ describe("sessions tags", () => {
 
   test("blocked: chip with the title it waits for", async () => {
     const { BlockedBy } = await import("./BlockedBy.tsx");
-    const html = renderToStaticMarkup(<BlockedBy waitingOn={["Pantalla de login"]} />);
+    const html = renderToStaticMarkup(<BlockedBy waitingOn={["Login screen"]} />);
     expect(html).toContain('data-testid="card_blocked_by"');
-    expect(html).toContain("Waiting for Pantalla de login");
+    expect(html).toContain("Waiting for Login screen");
   });
 });

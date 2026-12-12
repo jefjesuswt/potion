@@ -11,6 +11,6 @@ export function setHubRequest(fn: HubRequest | null): void {
 }
 
 export function hubRequest<T = unknown>(type: ClientMessageType, payload: unknown = {}): Promise<T> {
-  if (!request) return Promise.reject(new Error(`not connected to hub (${type})`));
+  if (!request) return Promise.reject(new Error("Not connected to hub"));
   return request<T>(type, payload);
 }

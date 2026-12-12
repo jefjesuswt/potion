@@ -152,7 +152,7 @@ export function validateToken(
       else if (m.type === "error") {
         const msg =
           m.payload?.code === "unauthorized"
-            ? "Token rejected (unauthorized)"
+            ? "Token rejected"
             : String(m.payload?.message ?? m.payload?.code ?? "rejected");
         finish(() => (shut(), fail(new Error(msg))));
       }

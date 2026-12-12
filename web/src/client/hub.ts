@@ -142,7 +142,7 @@ export class HubClient {
         this.waiters.delete(waiter);
         clearTimeout(timer);
       };
-      const timer = setTimeout(() => (done(), fail(new Error(`timeout waiting for ack of ${type}`))), this.opts.requestTimeoutMs ?? REQUEST_TIMEOUT_MS);
+      const timer = setTimeout(() => (done(), fail(new Error("Request to hub timed out"))), this.opts.requestTimeoutMs ?? REQUEST_TIMEOUT_MS);
       const sendNow = () => {
         this.waiters.delete(waiter);
         this.pending.set(id, { ok: ok as (v: unknown) => void, fail, timer });
@@ -157,7 +157,7 @@ export class HubClient {
       // Espera al `welcome`: sin esto la primera carga pierde contra el `hello`
       // y el hub rechaza la petición (1.4: /card/:id directa).
       if (this.status.kind === "connected") waiter.send();
-      else if (this.status.kind === "unauthorized" || this.status.kind === "unpaired") waiter.abort(new Error(`not connected (${this.status.kind})`));
+      else if (this.status.kind === "unauthorized" || this.status.kind === "unpaired") waiter.abort(new Error("Not connected"));
       else this.waiters.add(waiter);
     });
   }
@@ -224,7 +224,7 @@ export class HubClient {
       if (this.ws !== ws) return; // huérfano: no tumba la conexión nueva
       // El cierre limpio tras unauthorized lo marca hello(); no reconectar ahí.
       if (this.status.kind === "unauthorized") return;
-      this.onDrop(e?.reason || `connection closed (${e?.code ?? "?"})`);
+      this.onDrop(e?.reason || "connection closed");
     };
     ws.onerror = () => {
       /* el onclose que sigue trae el motivo */
@@ -261,7 +261,7 @@ export class HubClient {
         /* da igual */
       }
       this.ws = null;
-      this.rejectAll(new Error("Token rejected (unauthorized)"));
+      this.rejectAll(new Error("Token rejected"));
       return;
     }
     if (msg.type === "ack" || msg.type === "error") {
@@ -270,7 +270,7 @@ export class HubClient {
       this.pending.delete(msg.payload.replyTo);
       clearTimeout(p.timer);
       if (msg.type === "ack") p.ok(msg.payload.result);
-      else p.fail(new Error(`${msg.payload.code}: ${msg.payload.message}`));
+      else p.fail(new Error(String(msg.payload.message ?? msg.payload.code)));
       return;
     }
     // Eventos hub → app (session.event, session.status, board.changed…): al suscriptor único y a los varios del chat.
@@ -310,7 +310,7 @@ export class HubClient {
     this.opts.onStatus?.(s);
     // El `welcome` suelta los requests encolados; sin red se abortan.
     if (s.kind === "connected" || s.kind === "unauthorized" || s.kind === "unpaired") {
-      this.drain(s.kind === "connected" ? (w) => w.send() : (w) => w.abort(new Error(`not connected (${s.kind})`)));
+      this.drain(s.kind === "connected" ? (w) => w.send() : (w) => w.abort(new Error("Not connected")));
     }
   }
 

@@ -61,7 +61,7 @@ describe("kit", () => {
     expect(row).toContain('data-density="compact"');
   });
 
-  test("el estilo no depende del test tag: tag propio conserva la clase", () => {
+  test("style does not depend on the test tag: own tag keeps the class", () => {
     const html = renderToStaticMarkup(
       <Button variant="secondary" testid="kit_sheet_open">
         Open sheet
@@ -91,7 +91,7 @@ describe("kit", () => {
   });
 
   test("empty, loading y banners con sus test tags", () => {
-    expect(renderToStaticMarkup(<EmptyState title="Nada" text="t" />)).toContain("kit_empty_title");
+    expect(renderToStaticMarkup(<EmptyState title="Nothing" text="t" />)).toContain("kit_empty_title");
     expect(renderToStaticMarkup(<EmptyHint text="h" />)).toContain("kit_empty_hint");
     expect(renderToStaticMarkup(<Spinner text="Loading" />)).toContain("kit_spinner_text");
     expect(renderToStaticMarkup(<Skeleton lines={2} />).match(/kit_skeleton_line/g)!.length).toBe(2);
@@ -160,7 +160,7 @@ describe("kit", () => {
     expect(prevented).toBe(2);
   });
 
-  test("cada variante y pieza animada tiene su CSS (ghost, spinner, active)", () => {
+  test("every variant and animated piece has its CSS (ghost, spinner, active)", () => {
     const css = readFileSync(join(import.meta.dir, "..", "style.css"), "utf8");
     // Ghost se distingue de secondary: fondo y borde transparentes.
     expect(css).toContain(".kit-button--ghost");
