@@ -78,7 +78,7 @@ export function parseBlocks(src: string): Block[] {
   return out;
 }
 
-/** Negrita `**x**`, cursiva `*x*`/`_x_`, código `` `x` `` y `[texto](url)`. */
+/** Negrita (doble asterisco), cursiva (asterisco o guion bajo), codigo entre comillas invertidas y enlaces [texto](url). */
 export function parseInline(src: string): Inline[] {
   const out: Inline[] = [];
   let buf = "";

@@ -73,7 +73,7 @@ export function eventsToItems(events: SessionEventPayload[]): FeedItem[] {
       const result = ev.kind === "tool_result";
       const tool: ToolInfo = {
         name: ev.name ?? "",
-        summary: result ? "" : ev.summary ?? "",
+        summary: ev.summary ?? "",
         input: ev.input,
         output: result ? ev.output ?? ev.summary : undefined,
         isError: ev.isError,
