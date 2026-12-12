@@ -54,7 +54,7 @@ describe("RequestCard", () => {
 });
 
 describe("PermissionCard", () => {
-  test("permiso normal: Allow/Always/Deny sin impacto", () => {
+  test("plain permission: Allow/Always/Deny without impact", () => {
     const html = renderToStaticMarkup(<PermissionCard request={plainPermission} onRespond={() => {}} />);
     expect(html).toContain("Kai wants to use Read");
     expect(html).toContain("Allow");
@@ -62,7 +62,7 @@ describe("PermissionCard", () => {
     expect(html).not.toContain("perm_impact");
   });
 
-  test("destructivo: impacto y Deny destacado con doble toque para Allow", () => {
+  test("destructive: impact and Deny prominent with double-tap for Allow", () => {
     const html = renderToStaticMarkup(<PermissionCard request={destructivePermission} onRespond={() => {}} />);
     expect(html).toContain('data-testid="perm_impact"');
     expect(html).toContain("rm deletes 2 files (8 KB): build");
@@ -73,7 +73,7 @@ describe("PermissionCard", () => {
 });
 
 describe("QuestionCard", () => {
-  test("pendiente: tarjeta, radios/casillas, Otra, Recomendada, ★ y enviar", () => {
+  test("pending: card, radios/checkboxes, Other, Recommended, ★ and submit", () => {
     const html = renderToStaticMarkup(<QuestionCard set={clarifySet} onSubmit={() => {}} />);
     expect(html).toContain(`data-testid="questions_card_${clarifySet.id}"`);
     expect(html).toContain("Waiting for your answer");
@@ -86,10 +86,10 @@ describe("QuestionCard", () => {
     expect(html).toContain("Your answer");
     expect(html).toContain("Decided");
     expect(html).toContain(`data-testid="questions_submit_${clarifySet.id}"`);
-    expect(html).toContain("A. ALCANCE");
+    expect(html).toContain("A. SCOPE");
   });
 
-  test("formulario: recomendada marcada, toggle y Otra sin nota se quita", () => {
+  test("form: recommended checked, toggle and Other without note is dropped", () => {
     expect(chosen(emptyForm(), clarifySet.questions[0]!)).toEqual(["a"]);
     const f1 = toggleChoice(emptyForm(), clarifySet.questions[1]!, "b");
     expect(chosen(f1, clarifySet.questions[1]!).sort()).toEqual(["a", "b"]);
@@ -97,15 +97,15 @@ describe("QuestionCard", () => {
     expect(chosen(radio, clarifySet.questions[0]!)).toEqual(["b"]);
     const other = withNote(toggleChoice(emptyForm(), clarifySet.questions[0]!, "other"), clarifySet.questions[0]!, "");
     expect(formAnswers(clarifySet, other).Q1).toBeUndefined();
-    const noted = withNote(emptyForm(), clarifySet.questions[2]!, "hola");
-    expect(formAnswers(clarifySet, noted).Q3).toEqual({ options: [], note: "hola" });
+    const noted = withNote(emptyForm(), clarifySet.questions[2]!, "hi");
+    expect(formAnswers(clarifySet, noted).Q3).toEqual({ options: [], note: "hi" });
   });
 
-  test("respondida: respuestas sin controles; caducada: sin controles", () => {
+  test("answered: answers without controls; expired: no controls", () => {
     const answered = renderToStaticMarkup(<QuestionCard set={answeredSet} onSubmit={() => {}} />);
     expect(answered).toContain("Answered");
-    expect(answered).toContain("→ Todo lo que espera al usuario");
-    expect(answered).toContain("Escritorio primero");
+    expect(answered).toContain("→ Everything waiting on you");
+    expect(answered).toContain("Desktop first");
     expect(answered).not.toContain("questions_submit_");
     const expired = renderToStaticMarkup(<QuestionCard set={expiredSet} onSubmit={() => {}} />);
     expect(expired).toContain("Expired");
@@ -114,14 +114,14 @@ describe("QuestionCard", () => {
 });
 
 describe("PlanCard", () => {
-  test("textos por estado y meta vN · N comments", () => {
+  test("texts per state and vN · N comments meta", () => {
     expect(planCardTitle(pendingPlan)).toBe("Plan ready for review");
     expect(planStatusText(pendingPlan)).toBe("Waiting for your review");
     expect(planMeta(pendingPlan)).toBe("v2 · 2 comments");
     expect(planCardTitle(approvedPlan)).toBe("Plan approved");
   });
 
-  test("tarjeta en el chat con Review plan", () => {
+  test("card in chat with Review plan", () => {
     const html = renderToStaticMarkup(<PlanCard plan={pendingPlan} onOpen={() => {}} />);
     expect(html).toContain('data-testid="plan_card"');
     expect(html).toContain("Plan ready for review");
@@ -132,7 +132,7 @@ describe("PlanCard", () => {
 });
 
 describe("planText", () => {
-  test("bloques: encabezado, párrafo y cada paso con subpuntos", () => {
+  test("blocks: heading, paragraph and each step with subpoints", () => {
     expect(splitPlanBlocks(planV1)).toEqual([
       "# Add a README",
       "This project needs documentation.",
@@ -143,7 +143,7 @@ describe("planText", () => {
     expect(startsWithHeading(planV1)).toBe(true);
   });
 
-  test("código cercado va entero", () => {
+  test("fenced code goes whole", () => {
     const blocks = splitPlanBlocks("Intro\n\n```sh\nrm -rf x\n```\n\nOutro");
     expect(blocks).toEqual(["Intro", "```sh\nrm -rf x\n```", "Outro"]);
   });
@@ -157,7 +157,7 @@ describe("planText", () => {
 });
 
 describe("PlanDoc", () => {
-  test("documento: volver, versiones, bloques, comentarios y decisión", () => {
+  test("document: back, versions, blocks, comments and decision", () => {
     const html = renderToStaticMarkup(<PlanDoc plan={pendingPlan} texts={planTexts} actions={noopPlanActions} onBack={() => {}} />);
     expect(html).toContain('data-testid="plan_doc"');
     expect(html).toContain('data-testid="plan_back"');
@@ -175,14 +175,14 @@ describe("PlanDoc", () => {
     expect(html).toContain('data-testid="plan_approve"');
   });
 
-  test("aprobado: sin Edit y decisión desactivada", () => {
+  test("approved: no Edit and decision disabled", () => {
     const html = renderToStaticMarkup(<PlanDoc plan={approvedPlan} texts={{ 2: planV2 }} actions={noopPlanActions} onBack={() => {}} />);
     expect(html).toContain("Approved");
     expect(html).not.toContain('data-testid="plan_edit"');
     expect(html).toContain("The agent is not waiting for an answer on this plan.");
   });
 
-  test("error del hub en rojo en la decisión", () => {
+  test("hub error in red on the decision", () => {
     const html = renderToStaticMarkup(
       <PlanDoc plan={pendingPlan} texts={planTexts} actions={noopPlanActions} onBack={() => {}} error="not_pending" />,
     );

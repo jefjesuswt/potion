@@ -120,7 +120,7 @@ export function App({ onRetry }: { onRetry: () => void }) {
   useEffect(() => {
     if (status.kind === "unauthorized") {
       setPhase("idle");
-      setPairError("Token rejected (unauthorized)");
+      setPairError("Token rejected");
       void clearToken();
     } else if (status.kind === "connected") {
       setPhase("idle");
@@ -148,7 +148,7 @@ export function App({ onRetry }: { onRetry: () => void }) {
         client.connect();
       })
       .catch((e) => {
-        setPairError(e instanceof Error ? e.message : "Token rejected (unauthorized)");
+        setPairError(e instanceof Error ? e.message : "Token rejected");
         setPhase("idle");
       });
   };

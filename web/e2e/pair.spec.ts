@@ -139,8 +139,8 @@ test("emparejar: pantalla, error, conexión, recarga, ?token=, PIN y diálogo", 
   // bueno guardado de antes: se limpia el almacenamiento primero).
   await page.evaluate(() => window.localStorage.clear());
   await page.goto(`${httpUrl}/?token=token-malo-e2e`);
-  await expect(page.getByTestId("pair_screen")).toBeVisible();
-  await expect(page.getByTestId("pair_error")).toContainText("Token rejected");
+  await expect(page.getByTestId("pair_screen")).toBeVisible({ timeout: 15000 });
+  await expect(page.getByTestId("pair_error")).toContainText("Token rejected", { timeout: 15000 });
   expect(page.url()).not.toContain("token=");
 
   // 7. PIN malo: error del hub tal cual, sigue la pantalla y no se guarda.

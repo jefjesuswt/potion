@@ -52,7 +52,7 @@ Que abrir la web sin token emparejado no sea un callejón («No hub paired»): s
 | New PIN | PIN nuevo |
 | Done | Listo |
 | Generating pairing code… | Generando código de emparejado… |
-| Token rejected (unauthorized) | Token rechazado (no autorizado) |
+| Token rejected | Token rechazado (no autorizado) |
 | Invalid token, try again | Token inválido, inténtalo de nuevo |
 | Invalid or expired PIN. | PIN inválido o caducado. |
 | Too many attempts. Generate a new PIN. | Demasiados intentos. Genera un PIN nuevo. |

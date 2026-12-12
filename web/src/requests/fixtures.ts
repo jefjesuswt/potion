@@ -10,8 +10,8 @@ export const clarifySet: QuestionSet = {
   personaName: "Kai",
   source: "clarify",
   toolUseId: "toolu_clarify_1",
-  title: "Clarify: notificaciones push",
-  subtitle: "Marca una opción por pregunta. La recomendada viene marcada; deja una nota si quieres otra cosa.",
+  title: "Clarify: push notifications",
+  subtitle: "Pick one option per question. The recommended one is marked; leave a note if you want something else.",
   status: "pending",
   createdAt: 1764000000000,
   resolvedAt: null,
@@ -19,38 +19,38 @@ export const clarifySet: QuestionSet = {
   questions: [
     {
       id: "Q1",
-      group: "A. Alcance",
-      title: "¿Las notificaciones son solo de permisos o de todo lo que espera al usuario?",
+      group: "A. Scope",
+      title: "Are notifications only for permissions, or for everything waiting on you?",
       key: true,
-      context: "Hoy solo `push-dispatcher.ts` avisa de permisos (`permission.requested`).",
+      context: "Today only `push-dispatcher.ts` notifies for permissions (`permission.requested`).",
       options: [
-        { id: "a", text: "Todo lo que espera al usuario", detail: "Permisos, preguntas y tarjetas en review.", recommended: true },
-        { id: "b", text: "Solo permisos" },
+        { id: "a", text: "Everything waiting on you", detail: "Permissions, questions and cards in review.", recommended: true },
+        { id: "b", text: "Permissions only" },
       ],
     },
     {
       id: "Q2",
-      group: "A. Alcance",
-      title: "¿Qué plataformas entran en la primera versión?",
+      group: "A. Scope",
+      title: "Which platforms are in the first version?",
       multiple: true,
       options: [
         { id: "a", text: "Android", recommended: true },
-        { id: "b", text: "Escritorio (GPUI)" },
+        { id: "b", text: "Desktop (GPUI)" },
         { id: "c", text: "Web" },
       ],
     },
     {
       id: "Q3",
-      group: "A. Alcance",
-      title: "¿Dónde está la cuenta de ntfy que usa el hub?",
+      group: "A. Scope",
+      title: "Where is the ntfy account used by the hub?",
       options: [],
     },
     {
       id: "Q7",
-      group: "C. Ya decidido",
-      title: "¿Usamos ntfy o FCM?",
+      group: "C. Already decided",
+      title: "Do we use ntfy or FCM?",
       options: [],
-      decided: "Decidido el 2026-11-20: ntfy (docs/decisions/0005).",
+      decided: "Decided on 2026-11-20: ntfy (docs/decisions/0005).",
     },
   ],
 };
@@ -64,7 +64,7 @@ export const answeredSet: QuestionSet = {
   resolvedAt: 1764000100000,
   answers: {
     Q1: { options: ["a"], note: "" },
-    Q2: { options: ["a", "b"], note: "Escritorio primero" },
+    Q2: { options: ["a", "b"], note: "Desktop first" },
   },
 };
 

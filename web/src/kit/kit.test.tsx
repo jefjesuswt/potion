@@ -31,7 +31,7 @@ describe("kit", () => {
     expect(renderToStaticMarkup(<Button disabled>no</Button>)).toContain("disabled");
   });
 
-  test("icon button: tamaño 32 y rellenos, con aria-label", () => {
+  test("icon button: size 32 and fills, with aria-label", () => {
     const html = renderToStaticMarkup(
       <IconButton label="Star" size={32} fill="surface">
         ★
@@ -42,7 +42,7 @@ describe("kit", () => {
     expect(html).toContain('data-component="IconAction"');
   });
 
-  test("chip: los 5 tonos y 2 tamaños; badge topa en 99+", () => {
+  test("chip: all 5 tones and 2 sizes; badge caps at 99+", () => {
     for (const t of ["neutral", "ok", "info", "warn", "err"] as const)
       expect(renderToStaticMarkup(<Chip text={t} tone={t} />)).toContain(`data-tone="${t}"`);
     expect(renderToStaticMarkup(<Chip text="S" size="small" />)).toContain('data-size="small"');
@@ -61,7 +61,7 @@ describe("kit", () => {
     expect(row).toContain('data-density="compact"');
   });
 
-  test("el estilo no depende del test tag: tag propio conserva la clase", () => {
+  test("style does not depend on the test tag: own tag keeps the class", () => {
     const html = renderToStaticMarkup(
       <Button variant="secondary" testid="kit_sheet_open">
         Open sheet
@@ -73,7 +73,7 @@ describe("kit", () => {
     expect(chip).toContain("kit-chip kit-chip--info");
   });
 
-  test("sheet: backdrop + diálogo modal con ✕; tabs con selección, toast con deshacer", () => {
+  test("sheet: backdrop + modal dialog with ✕; tabs with selection, toast with undo", () => {
     const sheet = renderToStaticMarkup(
       <Sheet title="T" onDismiss={() => {}}>
         <p>x</p>
@@ -91,9 +91,9 @@ describe("kit", () => {
   });
 
   test("empty, loading y banners con sus test tags", () => {
-    expect(renderToStaticMarkup(<EmptyState title="Nada" text="t" />)).toContain("kit_empty_title");
+    expect(renderToStaticMarkup(<EmptyState title="Nothing" text="t" />)).toContain("kit_empty_title");
     expect(renderToStaticMarkup(<EmptyHint text="h" />)).toContain("kit_empty_hint");
-    expect(renderToStaticMarkup(<Spinner text="Cargando" />)).toContain("kit_spinner_text");
+    expect(renderToStaticMarkup(<Spinner text="Loading" />)).toContain("kit_spinner_text");
     expect(renderToStaticMarkup(<Skeleton lines={2} />).match(/kit_skeleton_line/g)!.length).toBe(2);
     expect(renderToStaticMarkup(<ErrorBanner tone="err" title="Fallo" text="x" />)).toContain('data-tone="err"');
   });
@@ -126,7 +126,7 @@ describe("kit", () => {
     expect(html).toContain('aria-pressed="true"');
   });
 
-  test("fila pulsable: botón por teclado con aria-pressed, sin aria-selected", () => {
+  test("pressable row: keyboard button with aria-pressed, no aria-selected", () => {
     const clickable = renderToStaticMarkup(<ListRow title="T" selected onClick={() => {}} />);
     expect(clickable).toContain('role="button"');
     expect(clickable).toContain('aria-pressed="true"');
@@ -160,7 +160,7 @@ describe("kit", () => {
     expect(prevented).toBe(2);
   });
 
-  test("cada variante y pieza animada tiene su CSS (ghost, spinner, active)", () => {
+  test("every variant and animated piece has its CSS (ghost, spinner, active)", () => {
     const css = readFileSync(join(import.meta.dir, "..", "style.css"), "utf8");
     // Ghost se distingue de secondary: fondo y borde transparentes.
     expect(css).toContain(".kit-button--ghost");
@@ -171,7 +171,7 @@ describe("kit", () => {
     expect(css).toContain(".kit-iconbutton--active");
   });
 
-  test("kit page enseña todas las secciones", () => {
+  test("kit page shows every section", () => {
     const html = renderToStaticMarkup(
       <MemoryRouter>
         <KitPage />

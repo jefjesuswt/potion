@@ -27,7 +27,7 @@ describe("splitQuestionSets", () => {
     expect(history.map((s) => s.id)).toEqual(["qs-exp-1"]);
   });
 
-  test("solo cuenta la sesión y ordena por createdAt", () => {
+  test("only the session counts, ordered by createdAt", () => {
     const other = { ...clarifySet, id: "qs-other", sessionId: "s-2" };
     const { trailing } = splitQuestionSets("s-1", [clarifySet, other], new Set());
     expect(trailing.map((s) => s.id)).toEqual(["qs-clarify-1"]);
@@ -35,7 +35,7 @@ describe("splitQuestionSets", () => {
 });
 
 describe("interleaveFeed", () => {
-  test("la resuelta sin tool_use va por fecha, nunca al final con pendientes", () => {
+  test("resolved without tool_use goes by date, never at the end with pending", () => {
     const expired = { ...expiredSet, createdAt: 1500 };
     const entries = interleaveFeed([M("a", 1000), M("b", 2000)], [expired]);
     expect(entries.map((e) => (e.kind === "message" ? e.item.key : `q:${e.set.id}`))).toEqual([
@@ -45,7 +45,7 @@ describe("interleaveFeed", () => {
     ]);
   });
 
-  test("sin history devuelve los mensajes tal cual", () => {
+  test("without history returns messages as-is", () => {
     expect(interleaveFeed([M("a", 1)], []).length).toBe(1);
   });
 });
@@ -53,7 +53,7 @@ describe("interleaveFeed", () => {
 describe("fetchFullHistory", () => {
   const ev = (seq: number | null, ts: number): StoredEvent => ({ seq, ts, event: { kind: "text" } });
 
-  test("pagina con afterSeq hasta agotar (estado 13)", () => {
+  test("paginates with afterSeq until exhausted (state 13)", () => {
     const pages = [[ev(1, 1), ev(2, 2)], [ev(3, 3)], []];
     const seen: Array<number | undefined> = [];
     return fetchFullHistory(async (_t, p) => {
@@ -65,7 +65,7 @@ describe("fetchFullHistory", () => {
     });
   });
 
-  test("sin avance no hay más que pedir (efímeros sin seq)", () => {
+  test("no progress means nothing more to ask (ephemerals without seq)", () => {
     return fetchFullHistory(async () => [ev(null, 1), ev(null, 2)], "s-1", 2).then((all) => {
       expect(all.length).toBe(2);
     });

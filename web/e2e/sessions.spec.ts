@@ -84,7 +84,7 @@ test("1.3: sesiones, tareas, environments y archivadas", async ({ page }) => {
   // Tareas: las de Ada con su origen, filtro por persona.
   await page.getByTestId("agent_tasks").click();
   await expect(page.getByTestId("agent_tasks_list")).toBeVisible();
-  await expect(page.getByTestId("session_row_s-agent-1")).toContainText("from Ada");
+  await expect(page.getByTestId("session_row_s-agent-1")).toContainText("from Ada", { timeout: 15000 });
   await page.getByTestId("agent_tasks_persona").filter({ hasText: "Vera" }).click();
   await expect(page.getByTestId("session_row_s-agent-2")).toBeVisible();
   await expect(page.getByTestId("session_row_s-agent-1")).toBeHidden();

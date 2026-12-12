@@ -3,14 +3,14 @@
 import { describe, expect, test } from "bun:test";
 import { voiceMicMode, VOICE_UNAVAILABLE } from "./Composer.tsx";
 
-describe("stub de voz", () => {
-  test("siempre stub, incluso con capacidad voice", () => {
+describe("voice stub", () => {
+  test("always stub, even with voice capability", () => {
     expect(voiceMicMode(["voice", "attachments"])).toBe("stub");
     expect(voiceMicMode(["attachments"])).toBe("stub");
     expect(voiceMicMode([])).toBe("stub");
   });
 
-  test("el aviso dice que no hay dictado en el dispositivo", () => {
+  test("the notice says dictation is unavailable on this device", () => {
     expect(VOICE_UNAVAILABLE).toBe("Voice input isn't available on this device");
   });
 });
