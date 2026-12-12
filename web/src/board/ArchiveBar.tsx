@@ -7,7 +7,8 @@ import { useHub } from "../client/context.tsx";
 import { Button } from "../kit/Button.tsx";
 import { EmptyState } from "../kit/EmptyState.tsx";
 import { archiveDoneCount } from "./pipeline.ts";
-import type { Card } from "./types.ts";
+import { Chip } from "../kit/Chip.tsx";
+import { STATUS_LABEL, type Card } from "./types.ts";
 import "./board.css";
 
 export async function archiveMany(
@@ -71,7 +72,7 @@ export function ArchiveBar({
   const { archivable } = archiveDoneCount(cards);
   const ids = selected.length > 0 ? selected : archivable.map((c) => c.id);
   return (
-    <div className="board-archive-bar">
+    <div className="board-archive-bar board-pad">
       <Button
         variant="secondary"
         data-testid="archive_done_btn"
@@ -92,17 +93,25 @@ export function ArchiveBar({
 
 export function ArchivedList({ cards }: { cards: Card[] }): ReactElement {
   if (cards.length === 0)
-    return <EmptyState title="No archived cards" text="Nothing archived." testid="archived_empty" />;
+    return <EmptyState title="No archived cards" text="Finished cards leave the board after 7 days, or when you archive them." testid="archived_empty" />;
   return (
-    <ul className="board-list">
-      {cards.map((c) => (
-        <li key={c.id} data-testid={`archived_card_${c.id.slice(0, 8)}`}>
-          <Link to={`/card/${c.id}`} className="board-tile__title">{c.title}</Link>{" "}
-          {c.archivedFrom && c.archivedFrom !== "done" && (
-            <span data-testid={`archived_discarded_${c.id.slice(0, 8)}`}>Discarded</span>
-          )}
-        </li>
-      ))}
+    <ul className="board-archived">
+      {[...cards].sort((a, b) => b.updatedAt - a.updatedAt).map((c) => {
+        const short = c.id.slice(0, 8);
+        const discarded = c.archivedFrom != null && c.archivedFrom !== "done";
+        return (
+          <li key={c.id} data-testid={`archived_card_${short}`}>
+            <Link to={`/card/${c.id}`} className="board-archived__row">
+              <span className="board-archived__title">{c.title}</span>
+              {discarded ? (
+                <Chip text="Discarded" tone="neutral" size="small" testid={`archived_discarded_${short}`} />
+              ) : (
+                <span className="board-muted">{STATUS_LABEL[c.archivedFrom ?? "done"]}</span>
+              )}
+            </Link>
+          </li>
+        );
+      })}
     </ul>
   );
 }
