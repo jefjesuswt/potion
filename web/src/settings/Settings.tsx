@@ -5,11 +5,12 @@
 import { useState, type ReactElement } from "react";
 import { Link } from "react-router-dom";
 import { PairDeviceDialog } from "../pairing/PairDevice.tsx";
+import { ScreenHeader } from "../kit/ScreenHeader.tsx";
 
 export function SettingsIndex(): ReactElement {
   return (
     <main data-testid="settings_index">
-      <h1>Settings</h1>
+      <ScreenHeader title="Settings" back="/" backPhoneOnly />
       <Link data-testid="settings_nav_hub" to="/settings/hub">
         Hub
       </Link>
@@ -21,7 +22,7 @@ export function SettingsHub({ onUnpair }: { onUnpair: () => void }): ReactElemen
   const [pairing, setPairing] = useState(false);
   return (
     <main data-testid="settings_section_hub">
-      <h1>Hub</h1>
+      <ScreenHeader title="Hub" back="/settings" />
       <button data-testid="unpair_button" type="button" onClick={onUnpair}>
         Unpair
       </button>{" "}

@@ -16,6 +16,7 @@ import { canMarkDone, assignable, reviewers, steerTarget } from "./pipeline.ts";
 import { ALL_STATUSES, STATUS_LABEL, type Card } from "./types.ts";
 import { SteerCard } from "./SteerCard.tsx";
 import "./board.css";
+import { ScreenHeader } from "../kit/ScreenHeader.tsx";
 
 export function CardDetail(): ReactElement {
   const { id } = useParams();
@@ -56,10 +57,7 @@ export function CardDetail(): ReactElement {
 
   return (
     <main data-testid="card_detail" className="board-detail">
-      <Button variant="ghost" testid="card_back" onClick={() => navigate("/board")}>
-        ← Board
-      </Button>
-      <h1>{card.title}</h1>
+      <ScreenHeader title={card.title} back="/board" testid="card_header" />
       <Chip text={STATUS_LABEL[card.status] ?? card.status} tone="neutral" size="small" testid="card_status" />
       {isArchived && <span data-testid="card_archived_mark">Archived</span>}
       {card.blockedReason && <p data-testid="blocked_reason">{card.blockedReason}</p>}

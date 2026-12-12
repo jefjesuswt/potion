@@ -92,10 +92,13 @@ test("1.3: sesiones, tareas, environments y archivadas", async ({ page }) => {
 
   // Environments: potion esconde la de kitto.
   await expect(page.getByTestId("env_selector")).toBeVisible();
-  await page.getByTestId("env_selector").selectOption({ label: "potion" });
+  // Menú propio del kit (sin <select> nativo).
+  await page.getByTestId("env_selector").getByRole("button").click();
+  await page.getByRole("option", { name: "potion", exact: true }).click();
   await expect(page.getByTestId("session_row_s-you-2")).toBeHidden();
   await expect(page.getByTestId("session_row_s-you-1")).toBeVisible();
-  await page.getByTestId("env_selector").selectOption({ label: "All environments" });
+  await page.getByTestId("env_selector").getByRole("button").click();
+  await page.getByRole("option", { name: "All environments" }).click();
 
   // Archivadas: la de hace 10 días plegada, la de ayer a la vista.
   await expect(page.getByTestId("session_list_archived")).toContainText("Stopped · 1");

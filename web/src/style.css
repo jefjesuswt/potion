@@ -40,6 +40,9 @@ body {
   font-size: 14px;
   line-height: 20px;
   -webkit-font-smoothing: antialiased;
+  /* Avances de Inter sin redondeo de hinting (Chromium de Linux los ensanchaba
+   * ~6 %): mismo ancho de texto que Compose. */
+  text-rendering: geometricPrecision;
 }
 button,
 input,
@@ -47,6 +50,9 @@ textarea,
 select {
   font: inherit;
   color: inherit;
+  /* El UA de Chrome pone text-rendering:auto en controles: mismo ancho que el texto. */
+  text-rendering: inherit;
+  letter-spacing: inherit;
 }
 button {
   cursor: pointer;
@@ -100,112 +106,8 @@ code,
     transition: none !important;
   }
 }
-.app-shell {
-  margin: 0 auto;
-  padding: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-  min-height: 100vh;
-  box-sizing: border-box;
-}
-/* Barra superior en móvil y tableta (Compose no tiene sidebar ahí). */
-.sidebar-nav {
-  display: flex;
-  gap: 4px;
-  align-items: center;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--potion-border);
-}
-.sidebar-nav a {
-  padding: 7px 10px;
-  border-radius: var(--potion-r-sm, 12px);
-  text-decoration: none;
-  font-weight: 500;
-  font-size: 14px;
-  color: var(--potion-fg);
-  white-space: nowrap;
-}
-.sidebar-nav a:hover {
-  background: var(--potion-surface2);
-}
-.sidebar-nav a[aria-current="page"] {
-  background: var(--potion-surface3);
-}
-.sb-brand {
-  font-weight: 700 !important;
-  font-size: 15px !important;
-}
-.workspace {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-.workspace > main {
-  width: 100%;
-  max-width: 720px;
-  margin-left: auto;
-  margin-right: auto;
-}
-.workspace > main.board {
-  max-width: 1100px;
-}
-/* Escritorio ancho: sidebar lateral como el prototipo (.sidebar 300px),
- * contenido centrado (chat/sesiones 720, tablero 1100). */
-@media (min-width: 1024px) {
-  .app-shell {
-    flex-direction: row;
-    max-width: none;
-    padding: 0;
-  }
-  .sidebar-nav {
-    flex-direction: column;
-    align-items: stretch;
-    width: 280px;
-    flex: none;
-    min-height: 100vh;
-    position: sticky;
-    top: 0;
-    max-height: 100vh;
-    overflow-y: auto;
-    padding: 14px 8px;
-    border-bottom: none;
-    border-right: 1px solid var(--potion-border);
-  }
-  .workspace {
-    padding: 16px 24px 32px;
-  }
-}
-main h1 {
-  font-size: 20px;
-  font-weight: 600;
-  line-height: 26px;
-  margin: 0 0 8px;
-}
-.kit-page .kit-section {
-  border-top: 1px solid var(--potion-border);
-  padding: 12px 0;
-}
-main {
-  background: var(--potion-surface);
-  border: 1px solid var(--potion-border);
-  border-radius: 8px;
-  padding: 16px;
-  margin-top: 12px;
-}
-/* Compose va a pantalla completa: bajo 1024px el contenido no lleva caja
- * con borde ni margen (la pared con borde del móvil era esta regla). */
-@media (max-width: 1023px) {
-  .workspace > main {
-    background: none;
-    border: none;
-    border-radius: 0;
-    padding: 12px 0;
-    margin-top: 0;
-  }
-}
-
+/* Shell: ver src/shell/shell.css (bajo 840 px portada y pantallas a pantalla
+ * completa; desde 840 px barra lateral + área principal, como PotionApp.kt). */
 /* Kit (componentes.md): estilos SOLO por clase `.kit-*`.
  * Regla: ningún selector usa data-testid. Los componentes aceptan su propio
  * test tag (y className extra) sin perder el estilo. Valores de la guía:
@@ -304,25 +206,6 @@ main {
 }
 .board-tile__title:hover {
   text-decoration: underline;
-}
-/* Fila de aviso de tareas (AgentTasksRow): aviso warn con icono, no una
- * fila normal (home-*.png: fila `agent_tasks` = aviso de tareas). */
-.agent-tasks-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 14px;
-  border-radius: var(--potion-r-md, 16px);
-  font-size: 13px;
-  background: var(--potion-warn-bg);
-  color: var(--potion-fg);
-  text-decoration: none;
-  margin: 8px 0;
-  width: 100%;
-  box-sizing: border-box;
-}
-.agent-tasks-row:hover {
-  filter: brightness(0.98);
 }
 /* IconAction: círculo (Ghost muted, Surface surface2/fg, Primary
  * primary/on-primary); active = surface3 + fg. Tamaños 28/32/38/44 por
@@ -1387,4 +1270,341 @@ details.chat-tool pre {
   right: 12px;
   bottom: 12px;
   box-shadow: 0 6px 20px -6px rgb(0 0 0 / 0.4);
+}
+
+/* ── Kit J1: iconos, cabecera, menú/select, SegmentChip y mascota ── */
+.kit-icon {
+  display: inline-block;
+  flex: none;
+  vertical-align: middle;
+}
+.kit-icon-button > span {
+  display: inline-flex;
+}
+/* ScreenHeader (Header.kt): atrás redondo 44, título headlineSmall en negrita. */
+.kit-screen-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 12px 8px;
+}
+.kit-screen-header--back {
+  padding-left: 0;
+}
+.kit-screen-header__titles {
+  flex: 1;
+  min-width: 0;
+}
+.kit-screen-header__title {
+  margin: 0;
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kit-screen-header__subtitle {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--potion-muted);
+}
+.kit-screen-header__actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+/* Menú (Menus.kt ComposerMenu): surface2, radio md, borde 1, sombra 8dp. */
+.kit-select-menu,
+[data-menu-host] {
+  position: relative;
+}
+.kit-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  z-index: 30;
+  min-width: 220px;
+  max-width: min(320px, calc(100vw - 16px));
+  max-height: 60vh;
+  overflow-y: auto;
+  padding: 8px 6px;
+  background: var(--potion-surface2);
+  border: 1px solid var(--potion-border);
+  border-radius: var(--potion-r-md);
+  box-shadow: 0 18px 40px -16px rgba(0, 0, 0, 0.35);
+  display: flex;
+  flex-direction: column;
+}
+.kit-menu--start {
+  left: 0;
+}
+.kit-menu--end {
+  right: 0;
+}
+.kit-menu__option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  border-radius: var(--potion-r-xs);
+  background: transparent;
+  color: var(--potion-fg);
+  text-align: left;
+  transition: background var(--potion-dur);
+}
+.kit-menu__option:hover,
+.kit-menu__option:focus-visible {
+  background: var(--potion-surface3);
+  outline: none;
+}
+.kit-menu__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.kit-menu__label {
+  font-size: 14px;
+  line-height: 20px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kit-menu__option--selected .kit-menu__label {
+  font-weight: 500;
+}
+.kit-menu__desc {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--potion-muted);
+}
+/* Select = TextButton de Compose: el valor en labelLarge con su flecha. */
+.kit-select-menu {
+  display: inline-block;
+}
+.kit-select-menu__button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+  padding: 10px 12px;
+  border: none;
+  border-radius: var(--potion-r-pill);
+  background: transparent;
+  color: var(--potion-fg);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  transition: background var(--potion-dur);
+}
+.kit-select-menu__button:hover {
+  background: var(--potion-surface2);
+}
+.kit-select-menu__value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 60vw;
+}
+/* SegmentChip.kt: píldora 14×7 (con icono 6×5, labelLarge). */
+.kit-seg-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px;
+  border: 1px solid transparent;
+  border-radius: var(--potion-r-pill);
+  background: var(--potion-surface2);
+  color: var(--potion-fg);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background var(--potion-dur);
+}
+.kit-seg-chip--leading {
+  padding: 3px 14px 3px 8px;
+  font-size: 14px;
+  line-height: 20px;
+}
+.kit-seg-chip--trailing {
+  padding-right: 6px;
+}
+.kit-seg-chip:hover {
+  background: var(--potion-surface3);
+}
+.kit-seg-chip--primary.kit-seg-chip--selected {
+  background: var(--potion-primary);
+  color: var(--potion-on-primary);
+}
+.kit-seg-chip--soft {
+  color: var(--potion-muted);
+}
+.kit-seg-chip--soft.kit-seg-chip--selected {
+  background: var(--potion-surface3);
+  color: var(--potion-fg);
+}
+.kit-seg-chip--outline {
+  background: var(--potion-surface);
+  border-color: var(--potion-border);
+  color: var(--potion-muted);
+}
+.kit-seg-chip--outline.kit-seg-chip--selected {
+  background: var(--potion-surface3);
+  color: var(--potion-fg);
+}
+/* Mascota (PersonaMascot): color por tema, badges con anillo del fondo. */
+.kit-mascot {
+  display: inline-block;
+  flex: none;
+  overflow: visible;
+  --mf: var(--m-fill);
+  --me: var(--m-eye);
+}
+[data-theme="dark"] .kit-mascot {
+  --mf: var(--m-fill-d);
+  --me: var(--m-eye-d);
+}
+.kit-mascot__shape {
+  fill: var(--mf);
+}
+.kit-mascot__shine {
+  fill: none;
+  stroke: var(--me);
+  stroke-linecap: round;
+  opacity: 0.3;
+}
+.kit-mascot__shine--fill {
+  fill: var(--me);
+  stroke: none;
+}
+.kit-mascot__eyes-open {
+  fill: var(--me);
+}
+.kit-mascot__eyes-line {
+  fill: none;
+  stroke: var(--me);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.kit-mascot__halo {
+  fill: none;
+  stroke: var(--mf);
+  opacity: 0.35;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.kit-mascot__alert {
+  fill: #ffc21a;
+  stroke: var(--potion-bg);
+}
+.kit-mascot__bang {
+  fill: none;
+  stroke: #2b1d00;
+}
+.kit-mascot__bang-dot {
+  fill: #2b1d00;
+}
+.kit-mascot__badge {
+  fill: #1c1d1f;
+  stroke: var(--potion-bg);
+}
+[data-theme="dark"] .kit-mascot__badge {
+  fill: #ecebe7;
+}
+.kit-mascot__star {
+  fill: #ffc21a;
+}
+.kit-mascot__body {
+  transform-box: view-box;
+  transform-origin: 50px var(--m-oy);
+}
+.kit-mascot__body--stopped {
+  filter: saturate(0.2);
+}
+.kit-mascot__body--idle,
+.kit-mascot__body--reading {
+  animation: kit-mascot-breathe 4.2s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+.kit-mascot__body--sleeping {
+  animation: kit-mascot-doze 5.6s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+.kit-mascot__body--running {
+  animation: kit-mascot-busy 0.82s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+.kit-mascot__body--waiting_permission {
+  animation: kit-mascot-hop 1.8s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+.kit-mascot__halo {
+  animation: kit-mascot-halo 1.8s cubic-bezier(0.22, 0.8, 0.3, 1) infinite;
+}
+@keyframes kit-mascot-breathe {
+  50% {
+    transform: scale(0.985, 1.03);
+  }
+}
+@keyframes kit-mascot-doze {
+  50% {
+    transform: scale(1.02, 0.97);
+  }
+}
+@keyframes kit-mascot-busy {
+  50% {
+    transform: translateY(-2px) scale(0.985, 1.025);
+  }
+}
+@keyframes kit-mascot-hop {
+  10% {
+    transform: translateY(-9px);
+  }
+  20%,
+  36%,
+  100% {
+    transform: translateY(0);
+  }
+  28% {
+    transform: translateY(-4.5px);
+  }
+}
+@keyframes kit-mascot-halo {
+  0% {
+    transform: scale(0.82);
+    opacity: 0.55;
+  }
+  70%,
+  100% {
+    transform: scale(1.16);
+    opacity: 0;
+  }
+}
+/* Fila «Agent tasks» (AgentTasksRow de Compose): icono de capas, título y cuántas corren. */
+.agent-tasks-row {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 10px 16px;
+  color: var(--potion-fg);
+  text-decoration: none;
+  transition: background var(--potion-dur);
+}
+.agent-tasks-row:hover {
+  background: var(--potion-surface2);
+}
+.agent-tasks-row__body {
+  display: flex;
+  flex-direction: column;
+}
+.agent-tasks-row__title {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+}
+.agent-tasks-row__sub {
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--potion-muted);
 }

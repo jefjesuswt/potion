@@ -10,6 +10,7 @@ Con varios proyectos a la vez (Potion, gInm.Net…), las conversaciones y el tab
 - Protocolo: `SessionSummary.environment` (string | null), `Card.environment` (string, opcional). Fixtures: `protocol/examples/sessions.json`, `board.json`.
 - Android: selector en la portada (`MobileHome.kt`) y en el tablero (`BoardScreen.kt`); estado compartido `EnvironmentFilterStore` (shared).
 - GPUI: lógica en `state/environments.rs`, elección guardada en `state/environment_pref.rs`, componente `ui/env_selector.rs` en el sidebar y en la cabecera del tablero.
+- Web: `web/src/sessions/EnvSelector.tsx` sobre el `Select` del kit (`web/src/kit/Menu.tsx`): botón de texto con flecha y menú propio, sin `<select>` nativo (`portada-y-shell.md` estado 5).
 - Android: lógica en `ui/environment/EnvironmentOptions.kt`, componente `EnvironmentSelector.kt`, elección en `shared/EnvironmentFilter.kt`.
 
 ## Modelo

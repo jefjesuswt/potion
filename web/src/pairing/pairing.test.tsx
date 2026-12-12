@@ -87,7 +87,11 @@ describe("pairing", () => {
     );
     expect(index).toContain('data-testid="settings_index"');
     expect(index).toContain('data-testid="settings_nav_hub"');
-    const hub = renderToStaticMarkup(<SettingsHub onUnpair={() => {}} />);
+    const hub = renderToStaticMarkup(
+      <MemoryRouter>
+        <SettingsHub onUnpair={() => {}} />
+      </MemoryRouter>,
+    );
     expect(hub).toContain('data-testid="settings_section_hub"');
     expect(hub).toContain('data-testid="unpair_button"');
     expect(hub).toContain('data-testid="pair_device_button"');

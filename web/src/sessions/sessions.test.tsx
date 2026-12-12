@@ -141,7 +141,8 @@ describe("sessions tags", () => {
         />
       </MemoryRouter>,
     );
-    for (const tag of ["session_list", "env_selector", "agent_tasks", "session_filter_active", "session_filter_archived", "session_row_s1"]) {
+    // Portada como MobileHome: sin pestañas; las archivadas salen al final solo si hay.
+    for (const tag of ["session_list", "env_selector", "agent_tasks", "session_row_s1", "board_fab", "persona_row-0"]) {
       expect(html).toContain(`data-testid="${tag}"`);
     }
   });

@@ -2,7 +2,7 @@
 // tarjetas (solo para resolver títulos de dependencias). sessions.list y
 // personas.list van en el primer lote; lo demás best-effort.
 import { create } from "zustand";
-import type { CardRef, LooseSession, NodeInfo, SessionSummary } from "./types.ts";
+import type { CardRef, LooseSession, NodeInfo, PersonaInfo, SessionSummary } from "./types.ts";
 import { hubRequest } from "../client/hub-request.ts";
 
 interface SessionsState {
@@ -11,7 +11,7 @@ interface SessionsState {
   looseSearched: string[];
   nodes: NodeInfo[] | null;
   cards: CardRef[];
-  personas: { id: string; name: string }[];
+  personas: PersonaInfo[];
   loaded: boolean;
   error: string | null;
   reload: () => Promise<void>;
@@ -37,12 +37,10 @@ export const useSessions = create<SessionsState>((set) => ({
       // el primer pintado; si llega después, la fila enseña "from ada"
       // (el id) hasta el re-render y el e2e 1.3 flakea (tarjeta 99c287e0).
       const sessionsP = hubRequest<SessionSummary[]>("sessions.list", {});
-      const personasP: Promise<{ id: string; name: string }[]> = hubRequest<
-        { id: string; name: string }[]
-      >("personas.list", {}).catch(() => []);
+      const personasP: Promise<PersonaInfo[]> = hubRequest<PersonaInfo[]>("personas.list", {}).catch(() => []);
       const sessions = await sessionsP;
       const personas = await personasP;
-      set({ sessions, personas: asArray<{ id: string; name: string }>(personas), loaded: true, error: null });
+      set({ sessions, personas: asArray<PersonaInfo>(personas), loaded: true, error: null });
     } catch (e) {
       set({ loaded: true, error: e instanceof Error ? e.message : String(e) });
       return;
