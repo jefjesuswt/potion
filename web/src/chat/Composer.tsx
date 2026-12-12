@@ -119,7 +119,11 @@ export function Composer({
     setBusy(true);
     setNotice(null);
     try {
-      const r = await bridge().pick_files!({ sessionId });
+      const r = await bridge().pick_files!({
+        sessionId,
+        existingCount: files.length,
+        existingBytes: files.reduce((n, f) => n + f.size, 0),
+      });
       const picked = (r.files ?? []).map((f) => ({
         id: f.id,
         name: f.name,
@@ -127,8 +131,14 @@ export function Composer({
         kind: f.kind as AttachmentKind,
       }));
       if (picked.length) setFiles((cur) => [...cur, ...picked]);
-    } catch {
-      setNotice({ testid: "attach_error_0", text: "Retry" });
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      const [code, ...rest] = msg.split("|");
+      if (code === "attach_limit" || code === "attach_unsupported") {
+        setNotice({ testid: code, text: rest.join("|") });
+      } else {
+        setNotice({ testid: "attach_error_0", text: "Retry" });
+      }
     } finally {
       setBusy(false);
     }
@@ -230,7 +240,16 @@ export function Composer({
           ))}
         </div>
       )}
-      {notice && <span data-testid={notice.testid}>{notice.text}</span>}
+      {notice && (
+        <span data-testid={notice.testid}>
+          {notice.text}
+          {notice.testid === "voice_permission_denied" && (
+            <button type="button" data-testid="voice_open_settings" onClick={() => void bridge().open_app_settings?.()}>
+              Open settings
+            </button>
+          )}
+        </span>
+      )}
       {nodeSession && <span data-testid="attach_node_unsupported">Attachments aren't available on remote nodes</span>}
     </div>
   );

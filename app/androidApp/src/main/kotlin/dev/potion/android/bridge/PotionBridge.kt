@@ -29,6 +29,9 @@ internal class PotionBridge(
     fun openLink(url: String) = activity.bridgeOpenLink(url)
 
     @JavascriptInterface
+    fun openAppSettings() = activity.bridgeOpenAppSettings()
+
+    @JavascriptInterface
     fun notify(payloadJson: String) = activity.bridgeNotify(payloadJson)
 
     @JavascriptInterface

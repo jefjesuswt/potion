@@ -7,6 +7,7 @@ import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.speech.SpeechRecognizer
 import android.webkit.ValueCallback
 import androidx.activity.ComponentActivity
@@ -26,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.core.view.WindowCompat
+import dev.potion.android.bridge.AttachmentRejectionException
 import dev.potion.android.bridge.PotionBridge
 import dev.potion.android.bridge.attachmentsJson
 import dev.potion.android.bridge.startDictation
@@ -58,7 +60,7 @@ import org.json.JSONObject
 class MainActivity : ComponentActivity() {
     internal val graph: PotionGraph get() = (application as PotionApplication).graph
     private var shell: WebShell? = null
-    private val web get() = shell?.view
+    internal val web get() = shell?.view
     private var pendingRoute: String? = null
     private var endpointJob: Job? = null
     private var fileChooser: ValueCallback<Array<Uri>>? = null
@@ -66,7 +68,7 @@ class MainActivity : ComponentActivity() {
     private var pendingDictation: Pair<String, String?>? = null
     private var recognizer: SpeechRecognizer? = null
     internal var notifications: AndroidNotificationsAccess? = null
-    private val localNetworkPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+    internal val localNetworkPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) graph.hub.retryNow()
     }
     private val micPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -155,7 +157,8 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         web?.onResume()
         // La conexión que el usuario ve es la de la web: que corte su backoff al volver.
-        web?.evaluateJavascript("window.__potionReconnect && window.__potionReconnect()", null)
+        // El evento también refresca Ajustes → Notifications al volver de los ajustes.
+        refreshWebOnResume()
         notifications?.refresh()
     }
 
@@ -163,6 +166,7 @@ class MainActivity : ComponentActivity() {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == PushBridge.REQUEST_NOTIFICATIONS && grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
             NotificationRelayService.start(this)
+            refreshWebOnResume()
         }
     }
 
@@ -181,20 +185,6 @@ class MainActivity : ComponentActivity() {
         recognizer?.destroy()
         shell?.destroy()
         super.onDestroy()
-    }
-
-    private fun reconnectOnReturn() {
-        graph.hub.setForeground(true)
-        when (graph.hub.connection.value) {
-            is ConnectionState.Disconnected, is ConnectionState.Connecting -> graph.hub.retryNow()
-            else -> Unit
-        }
-    }
-
-    private fun requestLocalNetworkIfNeeded() {
-        if (Build.VERSION.SDK_INT < 37) return
-        val perm = "android.permission.ACCESS_LOCAL_NETWORK"
-        if (checkSelfPermission(perm) != PackageManager.PERMISSION_GRANTED) localNetworkPermission.launch(perm)
     }
 
     // --- Puente (docs/web-migration.md §1.4) ---
@@ -220,6 +210,12 @@ class MainActivity : ComponentActivity() {
         DeepLinks.route(url)?.let { loadRoute(it) }
     }
 
+    fun bridgeOpenAppSettings() = runOnUiThread {
+        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        startActivity(intent)
+    }
+
     fun bridgeNotify(payloadJson: String) {
         val payload = runCatching { ProtocolJson.decodeFromString(PushPayload.serializer(), payloadJson) }.getOrNull() ?: return
         PushNotifications.show(this, payload)
@@ -234,9 +230,11 @@ class MainActivity : ComponentActivity() {
         val sessionId = params.optString("sessionId").takeIf { it.isNotBlank() }
         val draftId = params.optString("draftId").takeIf { it.isNotBlank() }
         if ((sessionId == null) == (draftId == null)) return@runOnUiThread fail(requestId, "Provide exactly one of sessionId or draftId.")
+        val existingCount = params.optInt("existingCount", 0)
+        val existingBytes = params.optLong("existingBytes", 0)
         pendingPick = { uris ->
             if (uris.isNullOrEmpty()) complete(requestId, true, JSONObject().put("ids", JSONArray()).toString())
-            else upload(requestId, uris, sessionId, draftId)
+            else upload(requestId, uris, sessionId, draftId, existingCount, existingBytes)
         }
         pickFiles.launch("*/*")
     }
@@ -267,11 +265,13 @@ class MainActivity : ComponentActivity() {
         )
     }
 
-    private fun upload(requestId: String, uris: List<Uri>, sessionId: String?, draftId: String?) {
-        uploadAttachments(this, graph, uris, sessionId, draftId) { result ->
+    private fun upload(requestId: String, uris: List<Uri>, sessionId: String?, draftId: String?, existingCount: Int, existingBytes: Long) {
+        uploadAttachments(this, graph, uris, sessionId, draftId, existingCount, existingBytes) { result ->
             runOnUiThread {
                 result.onSuccess { complete(requestId, true, attachmentsJson(it)) }
-                    .onFailure { fail(requestId, it.message ?: "Upload failed") }
+                    .onFailure { e ->
+                        fail(requestId, if (e is AttachmentRejectionException) "${e.testid}|${e.text}" else e.message ?: "Upload failed")
+                    }
             }
         }
     }

@@ -33,6 +33,7 @@ internal const val BRIDGE_JS = """
     cancel_notification: function (tag) { PotionAndroid.cancelNotification(String(tag)); return Promise.resolve(); },
     set_presence: function (foreground) { PotionAndroid.setPresence(!!foreground); return Promise.resolve(); },
     open_link: function (url) { PotionAndroid.openLink(String(url)); return Promise.resolve(); },
+    open_app_settings: function () { PotionAndroid.openAppSettings(); return Promise.resolve(); },
     get_token: function () {
       var token = PotionAndroid.getToken();
       return Promise.resolve(token && token.length ? token : null);

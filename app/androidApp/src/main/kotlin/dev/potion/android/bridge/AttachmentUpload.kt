@@ -6,6 +6,8 @@ import android.provider.OpenableColumns
 import dev.potion.shared.PotionGraph
 import dev.potion.shared.data.AttachmentTarget
 import dev.potion.shared.protocol.AttachmentInfo
+import dev.potion.shared.protocol.AttachmentRejection
+import dev.potion.shared.protocol.validateAttachments
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import org.json.JSONArray
@@ -15,24 +17,37 @@ import org.json.JSONObject
  * `pick_files` (docs/web-migration.md §1.4): lee los `content://` elegidos y
  * sube cada uno por `POST /attachments` con el token del emparejamiento.
  */
+/** Error de preflight con el testid y el texto del feature map. */
+internal class AttachmentRejectionException(val testid: String, val text: String) : Exception("$testid|$text")
+
+private data class PickedFile(val name: String, val mime: String, val bytes: ByteArray)
+
 internal fun uploadAttachments(
     activity: Activity,
     graph: PotionGraph,
     uris: List<Uri>,
     sessionId: String?,
     draftId: String?,
+    existingCount: Int,
+    existingBytes: Long,
     onDone: (Result<List<AttachmentInfo>>) -> Unit,
 ) {
     val target = if (sessionId != null) AttachmentTarget.Session(sessionId) else AttachmentTarget.Draft(draftId!!, null)
     graph.scope.launch(Dispatchers.IO) {
         val result = runCatching {
-            uris.map { uri ->
+            val picked = uris.map { uri ->
                 val bytes = activity.contentResolver.openInputStream(uri)?.use { it.readBytes() }
                     ?: error("Can't read ${uri.lastPathSegment ?: "file"}")
-                val name = displayName(activity, uri)
-                val mime = activity.contentResolver.getType(uri) ?: "application/octet-stream"
-                graph.attachments.upload(target, name, mime, bytes)
+                PickedFile(displayName(activity, uri), activity.contentResolver.getType(uri) ?: "application/octet-stream", bytes)
             }
+            // Mismos límites y avisos que el input file de la web (contexto-del-agente.md).
+            when (val rejection = validateAttachments(existingBytes, existingCount, picked.map { Triple(it.name, it.mime, it.bytes.size.toLong()) })) {
+                is AttachmentRejection.TooLarge -> throw AttachmentRejectionException("attach_limit", rejection.message)
+                is AttachmentRejection.MessageLimit -> throw AttachmentRejectionException("attach_limit", rejection.message)
+                is AttachmentRejection.UnsupportedType -> throw AttachmentRejectionException("attach_unsupported", "File type not supported")
+                null -> Unit
+            }
+            picked.map { graph.attachments.upload(target, it.name, it.mime, it.bytes) }
         }
         onDone(result)
     }

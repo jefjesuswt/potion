@@ -13,12 +13,19 @@ export interface PotionBridge {
   caps: BridgeCap[];
   dictate(params: { lang?: string }): Promise<{ text: string; source: "voice" }>;
   notify(payload: unknown): Promise<void>;
-  pick_files(params: { sessionId?: string; draftId?: string }): Promise<{
+  pick_files(params: {
+    sessionId?: string;
+    draftId?: string;
+    existingCount?: number;
+    existingBytes?: number;
+  }): Promise<{
     ids: string[];
     files?: Array<{ id: string; name: string; size: number; mime: string; kind: string }>;
   }>;
   set_presence(foreground: boolean): Promise<void>;
   open_link(url: `potion://${string}`): Promise<void>;
+  /** Abre los ajustes de la app (permiso de micrófono, etc.); opcional en navegador. */
+  open_app_settings?(): Promise<void>;
   get_token(): Promise<string | null>;
   set_token(token: string): Promise<void>;
   /** Opcional: los puentes viejos no lo tienen (el stub sí). Con fallback a localStorage. */

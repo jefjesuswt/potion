@@ -83,7 +83,7 @@ El «+» y el micrófono son el mismo diseño, no dos features pegadas:
 | 8 | Origen en cola | Sesión encolada por capacidad y mensaje con `client` | Al arrancar, el primer turno lleva la línea de origen que tenía el mensaje. `—; test de hub` |
 | 9 | Origen en nodo | Sesión en un nodo y mensaje desde Android | El principal calcula `origin` y lo manda en `node.call`; el nodo lo usa tal cual y añade la línea una sola vez; el principal no la duplica. `—; test de hub` |
 | 10 | Compositor con «+» y micrófono | `welcome.capabilities` incluye `voice` y `attachments` | `composer_attach` y `composer_mic` en la misma fila, con el mismo tamaño y espaciado; chips y estado de voz en la misma banda. |
-| 11 | Permiso denegado (Android 31+) | Pulsar `composer_mic` y negar `RECORD_AUDIO` | `voice_permission_denied`: «Microphone permission is needed» y acceso a Ajustes; no se graba ni se envía audio. |
+| 11 | Permiso denegado (Android 31+) | Pulsar `composer_mic` y negar `RECORD_AUDIO` | `voice_permission_denied`: «Microphone permission is needed» y `voice_open_settings` («Open settings»); no se graba ni se envía audio. |
 | 12 | Grabando | Mantener pulsado `composer_mic` | `voice_recording` con el tiempo o la onda; al soltar se detiene la captura. |
 | 13 | Transcribiendo | Soltar tras hablar | `voice_transcribing`; al terminar, el texto aparece en el compositor en la posición del cursor. |
 | 14 | Dictado enviado | Enviar el texto dictado | `session.send` con `source: "voice"`; el runtime recibe la línea con `· dictado`; el mensaje del usuario muestra `message_dictated` (icono de micrófono). `—; UI + test de hub` |

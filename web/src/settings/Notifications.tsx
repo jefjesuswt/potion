@@ -5,6 +5,9 @@ import { useCallback, useEffect, useState, type ReactElement } from "react";
 import { useNavigate } from "react-router-dom";
 import { bridge } from "../bridge/stub.ts";
 import type { NotificationRow } from "../bridge/types.ts";
+import { Button } from "../kit/Button.tsx";
+import { Card } from "../kit/Card.tsx";
+import { ListRow } from "../kit/ListRow.tsx";
 import { ScreenHeader } from "../kit/ScreenHeader.tsx";
 
 export type NotificationAction =
@@ -16,11 +19,11 @@ export type NotificationAction =
   | "allow_background"
   | "pair";
 
-function Button({ testid, onClick, children }: { testid: string; onClick: () => void; children: string }): ReactElement {
+function Action({ testid, label, onClick }: { testid: string; label: string; onClick: () => void }): ReactElement {
   return (
-    <button type="button" data-testid={testid} onClick={onClick}>
-      {children}
-    </button>
+    <Button variant="secondary" testid={testid} onClick={onClick}>
+      {label}
+    </Button>
   );
 }
 
@@ -31,55 +34,75 @@ export function NotificationsView({
   row: NotificationRow;
   onAction: (action: NotificationAction) => void;
 }): ReactElement {
+  const status = (testid: string, text: string, action?: { id: string; label: NotificationAction; text: string }): ReactElement => (
+    <Card testid={testid} className="settings-section">
+      <ListRow
+        title="Status"
+        subtitle={text}
+        trailing={action && <Action testid={action.id} label={action.text} onClick={() => onAction(action.label)} />}
+      />
+    </Card>
+  );
   return (
     <main data-testid="settings_section_notifications">
       <ScreenHeader title="Notifications" back="/settings" />
-      {row === "desktop" && <p>Desktop notifications are not available yet.</p>}
-      {row === "blocked" && (
-        <section data-testid="notifications_status_blocked">
-          <p>Android is blocking Potion notifications.</p>
-          <Button testid="notifications_open_settings" onClick={() => onAction("open_settings")}>
-            Open Android settings
-          </Button>
-        </section>
+      {row === "desktop" && (
+        <Card className="settings-section">
+          <ListRow title="Desktop" subtitle="Desktop notifications are not available yet." />
+        </Card>
       )}
-      {row === "unpaired" && (
-        <section data-testid="notifications_status_unpaired">
-          <p>Pair this phone with your hub first.</p>
-          <Button testid="notifications_pair" onClick={() => onAction("pair")}>Pair</Button>
-        </section>
-      )}
-      {row === "outdated" && (
-        <section data-testid="notifications_status_outdated">
-          <p>Update the hub to send notifications here.</p>
-          <Button testid="notifications_retry" onClick={() => onAction("retry")}>Check again</Button>
-        </section>
-      )}
-      {row === "off" && (
-        <section data-testid="notifications_status_off">
-          <p>Potion isn't listening for notifications.</p>
-          <Button testid="notifications_enable" onClick={() => onAction("enable")}>Turn on notifications</Button>
-        </section>
-      )}
-      {row === "hub_down" && (
-        <section data-testid="notifications_status_hub_down">
-          <p>Can't reach the hub.</p>
-          <Button testid="notifications_retry" onClick={() => onAction("retry")}>Check again</Button>
-        </section>
-      )}
-      {row === "battery" && (
-        <section data-testid="notifications_status_battery">
-          <p>Android may stop Potion in the background.</p>
-          <Button testid="notifications_battery" onClick={() => onAction("allow_background")}>Allow background</Button>
-        </section>
-      )}
+      {row === "blocked" &&
+        status("notifications_status_blocked", "Android is blocking Potion notifications.", {
+          id: "notifications_open_settings",
+          label: "open_settings",
+          text: "Open Android settings",
+        })}
+      {row === "unpaired" &&
+        status("notifications_status_unpaired", "Pair this phone with your hub first.", {
+          id: "notifications_pair",
+          label: "pair",
+          text: "Pair",
+        })}
+      {row === "outdated" &&
+        status("notifications_status_outdated", "Update the hub to send notifications here.", {
+          id: "notifications_retry",
+          label: "retry",
+          text: "Check again",
+        })}
+      {row === "off" &&
+        status("notifications_status_off", "Potion isn't listening for notifications.", {
+          id: "notifications_enable",
+          label: "enable",
+          text: "Turn on notifications",
+        })}
+      {row === "hub_down" &&
+        status("notifications_status_hub_down", "Can't reach the hub.", {
+          id: "notifications_retry",
+          label: "retry",
+          text: "Check again",
+        })}
+      {row === "battery" &&
+        status("notifications_status_battery", "Android may stop Potion in the background.", {
+          id: "notifications_battery",
+          label: "allow_background",
+          text: "Allow background",
+        })}
       {row === "on" && (
-        <section data-testid="notifications_status_on">
-          <p>Notifications are on · connected</p>
-          <Button testid="notifications_test" onClick={() => onAction("test")}>Send test notification</Button>
-          <p>This phone receives notifications from your hub.</p>
-          <Button testid="notifications_off" onClick={() => onAction("disable")}>Turn off</Button>
-        </section>
+        <>
+          <Card testid="notifications_status_on" className="settings-section">
+            <ListRow
+              title="Status"
+              subtitle="Notifications are on · connected"
+              trailing={
+                <Action testid="notifications_test" label="Send test notification" onClick={() => onAction("test")} />
+              }
+            />
+            <ListRow
+              title="This phone receives notifications from your hub."
+              trailing={<Action testid="notifications_off" label="Turn off" onClick={() => onAction("disable")} />}
+            />
+          </Card>
+        </>
       )}
     </main>
   );
@@ -99,6 +122,16 @@ export function NotificationsSection(): ReactElement {
   }, [b]);
   useEffect(() => {
     void refresh();
+    const onResume = (): void => void refresh();
+    window.addEventListener("potion:resume", onResume);
+    const onVisible = (): void => {
+      if (!document.hidden) onResume();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.removeEventListener("potion:resume", onResume);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
   }, [refresh]);
 
   const action = async (a: NotificationAction): Promise<void> => {
