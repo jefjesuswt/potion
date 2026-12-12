@@ -39,7 +39,7 @@ export function collectRecentDirs(
   return out;
 }
 
-/** Con `POTION_LOOSE=off` no se crea ninguna fuente: el hub de prueba del web e2e no lee el HOME real (`~/.claude`, `~/.gemini`, CLIs de opencode), que lo llevó a ~1 GB de RSS y al OOM del hub (tarjeta 513ae43a). */
+/** Con `POTION_LOOSE=off` no se crea ninguna fuente: el hub de prueba del web e2e no lee el HOME real (`~/.claude`, `~/.gemini`, CLIs de opencode). Sin aislar, el visual-pass e2e llevó el hub a 2,6 GB de RSS en <1 s (4,2 GB en otra corrida) y tumbó el hub real por OOM con varios e2e a la vez (tarjeta 513ae43a). */
 export function looseSourcesDisabled(env: NodeJS.ProcessEnv = process.env): boolean {
   return env.POTION_LOOSE === "off";
 }

@@ -121,5 +121,10 @@ describe("memoria del hub de prueba (tarjeta 513ae43a)", () => {
     const afterLoose = rssKb(hubProc!.pid!);
     console.log(`RSS tras loose.list (${loose.length} sesiones): ${(afterLoose / 1024).toFixed(0)} MB (tope 400 MB)`);
     expect(afterLoose).toBeLessThan(MAX_RSS_KB);
+    // La web lo pide en cada página (el visual-pass hace ~40): repetir no debe acumular.
+    for (let i = 0; i < 5; i++) await wsCall("loose.list", {});
+    const afterRepeat = rssKb(hubProc!.pid!);
+    console.log(`RSS tras 5× loose.list: ${(afterRepeat / 1024).toFixed(0)} MB (tope 400 MB)`);
+    expect(afterRepeat).toBeLessThan(MAX_RSS_KB);
   }, 90_000);
 });
