@@ -23,13 +23,11 @@ import { claimStartAttachments, peekStartAttachments, resolveSendAttachments } f
 import { fromActor, fromStarter, metas, userMessage } from "./session-user-message.ts";
 import type { AttachmentStore, StoredAttachment } from "../attachments/attachment-store.ts";
 import { withContextLine } from "../protocol/turn-origin.ts";
-
-export { SessionError } from "./session-error.ts";
+import { SessionExit, type PendingDelivery, type StopOptions } from "./session-exit.ts";
+import { HUB_STOP_REASON } from "./stop-reason.ts";
 export { settingsFor, titleFrom } from "./launch-spec.ts";
-
 const DEFAULT_INTERRUPT_TURN_END_TIMEOUT_MS = 5_000;
 const HUMAN: Actor = { kind: "human" };
-
 export type SessionServiceDeps = {
   sessions: SessionRepository;
   personas: PersonaRepository;
@@ -49,21 +47,21 @@ export type SessionServiceDeps = {
   /** Cuánto espera interrupt() al turn_end del turno cortado antes de seguir. */
   interruptTurnEndTimeoutMs?: number;
 };
-
 /**
  * Casos de uso que cambian sesiones: arrancar, enviar, interrumpir y detener.
  * Las lecturas viven en SessionQueries; el estado, en SessionStatus; la admisión, en SessionScheduler;
- * la capacidad (cola y pausas), en QueueDrainer; y la traducción de eventos del runtime, en RuntimeEventBridge.
+ * la capacidad (cola y pausas), en QueueDrainer; y el final, en SessionExit.
  */
 export class SessionService {
   private readonly live: LiveSessions;
   private readonly drainer: QueueDrainer;
   /** Fork pendiente cuando una sesión suelta se pausa antes de emitir su id de copia. */
   private readonly pendingFork = new Map<string, ResumeOptions>();
+  /** Fin de sesión: motivo, mensaje que la caída pudo llevarse y limpieza (ver session-exit.ts). */
+  private readonly exit: SessionExit;
   private readonly access: SessionAccess;
   private readonly newId: () => string;
   private readonly now: () => number;
-
   constructor(private readonly d: SessionServiceDeps) {
     this.access = new SessionAccess(d.personas, d.sessions);
     this.newId = d.newId ?? (() => crypto.randomUUID());
@@ -73,8 +71,20 @@ export class SessionService {
       live: this.live,
       scheduler: d.scheduler,
       sessions: d.sessions,
-      pause: (id) => this.stop(id, { drain: false }),
+      pause: (id) => this.stop(id, { drain: false, pause: true }),
       startQueued: (record, item) => this.startQueued(record, item),
+    });
+    this.exit = new SessionExit({
+      sessions: d.sessions,
+      personas: d.personas,
+      access: this.access,
+      recorder: d.recorder,
+      permissions: d.permissions,
+      status: d.status,
+      scheduler: d.scheduler,
+      live: this.live,
+      drainer: this.drainer,
+      resume: (record, persona) => this.relaunch(record, persona, "restarted"),
     });
   }
 
@@ -155,7 +165,7 @@ export class SessionService {
     this.deliver(sessionId, text, "queue", HUMAN, { kind: "potion", topic });
   }
 
-  private deliver(sessionId: string, text: string, mode: "steer" | "queue", actor: Actor, from: MessageFrom | undefined, origin?: TurnOrigin, source?: TurnSource, attachmentIds?: string[]): void {
+  private deliver(sessionId: string, text: string, mode: "steer" | "queue", actor: Actor, from: MessageFrom | undefined, origin?: TurnOrigin, source?: TurnSource, attachmentIds?: string[], trackPending = true): void {
     const record = this.access.controllable(sessionId, actor);
     if (record.state === "queued") {
       throw new SessionError("not_live", "The session is queued; it starts when there's a free slot.");
@@ -164,6 +174,10 @@ export class SessionService {
     const session = this.liveOrResume(sessionId);
     this.d.recorder.record(sessionId, userMessage(text, mode, origin, source, metas(files), from));
     session.agent.send(withContextLine(text, origin, source), mode, files);
+    if (trackPending) {
+      const busy = record.state === "running" || record.state === "waiting_permission";
+      this.exit.trackDelivery(sessionId, { text, mode, origin, source, files: files ?? [] }, busy);
+    }
     this.d.status.signal(sessionId, "message_sent");
   }
 
@@ -187,21 +201,14 @@ export class SessionService {
     }
   }
 
-  stop(sessionId: string, opts: { drain?: boolean; actor?: Actor } = {}): void {
-    this.access.controllable(sessionId, opts.actor ?? HUMAN);
-    this.d.scheduler.remove(sessionId);
-    const session = this.live.get(sessionId);
-    this.live.delete(sessionId);
-    this.d.permissions.expireForSession(sessionId);
-    session?.stop();
-    this.d.status.signal(sessionId, "stopped");
-    if (session && opts.drain !== false) this.drainer.drain();
+  stop(sessionId: string, opts: { drain?: boolean; actor?: Actor; pause?: boolean; reason?: string } = {}): void {
+    this.exit.stop(sessionId, opts);
   }
 
   /** Apagado del hub: primero se vacía la cola (sin arrancar nada) y luego se detienen las vivas. */
   stopAll(): void {
-    for (const queued of this.d.scheduler.close()) this.d.status.signal(queued.sessionId, "stopped");
-    for (const id of this.live.ids()) this.stop(id, { drain: false });
+    for (const queued of this.d.scheduler.close()) this.d.status.signal(queued.sessionId, "stopped", HUB_STOP_REASON);
+    for (const id of this.live.ids()) this.stop(id, { drain: false, reason: HUB_STOP_REASON });
   }
 
   get liveCount(): number {
@@ -217,7 +224,7 @@ export class SessionService {
   private begin(record: SessionRecord, persona: Persona, text?: string, resume?: ResumeOptions, alreadyRecorded = false, origin?: TurnOrigin, source?: TurnSource, attachments?: StoredAttachment[], from?: MessageFrom): void {
     const session = this.launch(record, persona, resume);
     if (!text) return this.d.status.signal(record.id, "ready");
-    if (!alreadyRecorded) return this.deliver(record.id, text, "steer", HUMAN, from, origin, source, attachments?.map((a) => a.id));
+    if (!alreadyRecorded) return this.deliver(record.id, text, "steer", HUMAN, from, origin, source, attachments?.map((a) => a.id), false);
     if (attachments?.length) session.agent.send(withContextLine(text, origin, source), "steer", attachments);
     else session.agent.send(withContextLine(text, origin, source), "steer");
     this.d.status.signal(record.id, "message_sent");
@@ -230,24 +237,29 @@ export class SessionService {
       const resume = next.resumeId ? { resumeId: next.resumeId, fork: next.fork } : undefined;
       this.begin({ ...record, state: "starting" }, persona, next.text, resume, true, next.origin, next.source, next.attachments);
     } catch (err) {
-      this.failToStart(record.id, "No pude arrancar la sesión encolada", err);
+      this.exit.failToStart(record.id, "No pude arrancar la sesión encolada", err);
     }
   }
 
   private launch(record: SessionRecord, persona: Persona, resume?: ResumeOptions): LiveSession {
-    const runtime = this.d.runtimes.get(persona.runtime);
+    // Al reanudar manda el runtime guardado en la sesión, no el actual de la persona (b4de3052).
+    const runtimeName = record.runtime ?? persona.runtime;
+    const effectivePersona = runtimeName === persona.runtime ? persona : { ...persona, runtime: runtimeName };
+    const runtime = this.d.runtimes.get(runtimeName);
     const agent = runtime.start(
-      this.d.specs.build(record, persona, runtime.capabilities, resume),
+      this.d.specs.build(record, effectivePersona, runtime.capabilities, resume),
       this.d.bridge.callbacks(record.id, persona.id, {
-        onTurnEnd: () => {
+        onTurnEnd: (turn) => {
+          this.exit.trackTurn(record.id, { outcome: turn.outcome, numTurns: turn.numTurns });
+          this.exit.turnEnded(record.id);
           this.live.get(record.id)?.turnEnded();
           // La sesión acaba de quedar en reposo: si alguien de su runtime espera en cola, puede ser su hueco.
           this.drainer.drain();
         },
-        onExit: (error) => this.onProcessExit(record.id, error),
+        onExit: (error) => this.exit.onProcessExit(record.id, error),
       }),
     );
-    const session = new LiveSession(agent, persona.runtime);
+    const session = new LiveSession(agent, runtimeName);
     this.live.set(record.id, session);
     return session;
   }
@@ -257,35 +269,22 @@ export class SessionService {
     if (existing) return existing;
     const record = this.access.record(sessionId);
     const persona = this.access.persona(record.personaId);
-    this.drainer.requireSlot(persona.runtime);
-    this.d.status.signal(sessionId, "resumed");
-    const pending = record.runtimeSessionId ? (this.pendingFork.delete(sessionId), undefined) : this.pendingFork.get(sessionId);
+    this.exit.forget(sessionId);
     try {
-      return this.launch(record, persona, pending);
+      return this.relaunch(record, persona, "resumed");
     } catch (err) {
-      this.failToStart(sessionId, "No pude reanudar la sesión", err);
+      if (err instanceof SessionError && err.code === "capacity") throw err;
+      this.exit.failToStart(sessionId, "No pude reanudar la sesión", err);
       throw new SessionError("not_live", `Couldn't resume the session: ${(err as Error).message}`);
     }
   }
 
-  /** El proceso terminó solo (o se cayó). Si la detuvimos nosotros, ya no está en `live` y no se hace nada. */
-  private onProcessExit(sessionId: string, error?: string): void {
-    if (!this.live.delete(sessionId)) return;
-    this.markEnded(sessionId, error);
-    this.drainer.drain();
-  }
-
-  /** Una sesión no pudo arrancar (desde la cola o al reanudar): termina en error con su motivo. */
-  private failToStart(sessionId: string, what: string, err: unknown): void {
-    this.live.get(sessionId)?.stop();
-    this.live.delete(sessionId);
-    this.markEnded(sessionId, `${what}: ${(err as Error).message}`);
-  }
-
-  /** Limpieza común al terminar una sesión: permisos caducados, error registrado y estado final. */
-  private markEnded(sessionId: string, error?: string): void {
-    this.d.permissions.expireForSession(sessionId);
-    if (error) this.d.recorder.record(sessionId, { kind: "runtime_error", message: error });
-    this.d.status.signal(sessionId, error ? "failed" : "stopped");
+  /** Punto único para relanzar: admisión con el runtime guardado, estado y fork pendiente. */
+  private relaunch(record: SessionRecord, persona: Persona, signal: "resumed" | "restarted"): LiveSession {
+    const runtimeName = record.runtime ?? persona.runtime;
+    this.drainer.requireSlot(runtimeName);
+    this.d.status.signal(record.id, signal);
+    const pending = record.runtimeSessionId ? (this.pendingFork.delete(record.id), undefined) : this.pendingFork.get(record.id);
+    return this.launch(record, persona, pending);
   }
 }

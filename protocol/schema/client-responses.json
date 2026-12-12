@@ -1,5 +1,5 @@
 {
-  "protocolVersion": "0.44.0",
+  "protocolVersion": "0.45.0",
   "responses": {
     "hello": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -183,6 +183,12 @@
           "preview": {
             "type": "string"
           },
+          "stopReason": {
+            "type": "string"
+          },
+          "stoppedAt": {
+            "type": "number"
+          },
           "createdAt": {
             "type": "number"
           },
@@ -306,6 +312,12 @@
         "preview": {
           "type": "string"
         },
+        "stopReason": {
+          "type": "string"
+        },
+        "stoppedAt": {
+          "type": "number"
+        },
         "createdAt": {
           "type": "number"
         },
@@ -427,6 +439,12 @@
         },
         "preview": {
           "type": "string"
+        },
+        "stopReason": {
+          "type": "string"
+        },
+        "stoppedAt": {
+          "type": "number"
         },
         "createdAt": {
           "type": "number"
@@ -8523,6 +8541,12 @@
         "preview": {
           "type": "string"
         },
+        "stopReason": {
+          "type": "string"
+        },
+        "stoppedAt": {
+          "type": "number"
+        },
         "createdAt": {
           "type": "number"
         },
@@ -11167,6 +11191,13 @@
               "on"
             ],
             "additionalProperties": false
+          }
+        },
+        "reviewers": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
           }
         }
       },
@@ -17552,6 +17583,12 @@
         },
         "preview": {
           "type": "string"
+        },
+        "stopReason": {
+          "type": "string"
+        },
+        "stoppedAt": {
+          "type": "number"
         },
         "createdAt": {
           "type": "number"
