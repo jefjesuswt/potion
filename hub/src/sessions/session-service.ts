@@ -12,7 +12,7 @@ import { QueueDrainer } from "./queue-drainer.ts";
 import type { QueuedStart } from "./session-queue.ts";
 import type { RuntimeEventBridge } from "./runtime-event-bridge.ts";
 import { SessionAccess } from "./session-access.ts";
-import { commandsOf, markedCommand, outboundText } from "./session-commands.ts";
+import { commandsOf, outboundText } from "./session-commands.ts";
 import { SessionError } from "./session-error.ts";
 import { checkStartInput } from "./session-start-input.ts";
 import type { SessionEventRecorder } from "./session-event-recorder.ts";
@@ -111,14 +111,14 @@ export class SessionService {
     if (resume?.fork) this.pendingFork.set(record.id, resume);
     // Valida el draft antes de insertar (ids, límites); el traslado va después de insertar.
     peekStartAttachments(this.d, input.draftId, input.attachments);
+    const first = input.text ? outboundText(record, this.d.runtimes.get(record.runtime!), input.text, origin, input.source, [], false) : undefined;
     this.d.sessions.insert(record, !input.title?.trim());
-    // Los adjuntos se mueven al cwd real antes de lanzar el runtime (o de encolar).
     const claimed = claimStartAttachments(this.d, record.id, projectDir, input.draftId, input.attachments);
     const from = fromStarter(record.startedBy, actor);
     if (admission.ok) this.begin(record, persona, input.text, resume, false, origin, input.source, claimed, from);
     else {
       // Tu mensaje se ve ya en el chat aunque la sesión espere hueco; al arrancar se entrega sin volver a registrarlo.
-      if (input.text) this.d.recorder.record(record.id, userMessage(input.text, "queue", origin, input.source, metas(claimed), from, markedCommand(record, this.d.runtimes.get(record.runtime!), input.text)));
+      if (input.text) this.d.recorder.record(record.id, userMessage(input.text, "queue", origin, input.source, metas(claimed), from, first?.command));
       this.d.scheduler.enqueue({ sessionId: record.id, runtime: persona.runtime, text: input.text, ...resume, origin, source: input.source, ...(claimed?.length ? { attachments: claimed } : {}) }, record.title, admission.reason);
     }
     return toSummary(this.access.record(record.id));

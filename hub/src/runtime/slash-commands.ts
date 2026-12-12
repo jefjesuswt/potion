@@ -85,6 +85,7 @@ export const CLAUDE_BUILTINS: SlashCommand[] = [
   { name: "status", description: "Show the session status", source: "builtin" },
   { name: "init", description: "Create a CLAUDE.md for this project", source: "builtin" },
   { name: "review", description: "Review a pull request", source: "builtin" },
+  { name: "code-review", description: "Review the current changes", source: "builtin" },
 ];
 
 /** Los integrados de opencode que `run` acepta (los equivalentes de /compact, /clear…). */
@@ -100,7 +101,6 @@ export const OPENCODE_BUILTINS: SlashCommand[] = [
   { name: "undo", description: "Undo the last change", source: "builtin" },
   { name: "redo", description: "Redo the last undone change", source: "builtin" },
   { name: "export", description: "Export the conversation", source: "builtin" },
-  { name: "share", description: "Share the conversation", source: "builtin" },
 ];
 
 /**

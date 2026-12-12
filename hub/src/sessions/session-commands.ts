@@ -36,13 +36,6 @@ export function outboundText(
   throw new SessionError("invalid", `The ${record.runtime} runtime doesn't support /${command.name} here. Type / to see the commands it has.`);
 }
 
-/** El nombre de comando que se guardará en el historial (solo si el runtime lo conoce). */
-export function markedCommand(record: Pick<SessionRecord, "runtime" | "projectDir">, runtime: AgentRuntime | undefined, text: string): string | undefined {
-  const command = parseSlash(text);
-  if (!command) return undefined;
-  return runtime?.commands?.(record.projectDir)?.some((c) => c.name === command.name) ? command.name : undefined;
-}
-
 /** Los comandos vivos del SDK si los hay, o los del disco de su runtime. */
 export async function commandsOf(
   record: Pick<SessionRecord, "runtime" | "projectDir">,

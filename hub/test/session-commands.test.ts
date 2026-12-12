@@ -96,20 +96,20 @@ describe("comandos de barra desde la app", () => {
     expect(opencode.sessions.length).toBe(before);
   });
 
-  test("un comando desconocido en una sesión parada no la reanuda antes de dar el error", async () => {
+  test("un comando desconocido como primer mensaje no crea la sesión ni lanza el runtime", async () => {
     const opencode = new FakeRuntime({ commands: COMMANDS });
     const hub = await startTestHub({ extraRuntimes: { opencode }, authenticate: false });
     current = hub;
     await hub.client.request("hello", { token: TOKEN, client: "android" });
-    const session = (await hub.client.request("session.start", { personaId: "rex", projectDir: hub.projectDir })) as SessionSummary;
-    await hub.client.request("session.stop", { sessionId: session.id });
-    const before = opencode.sessions.length;
-    expect(await rejectionOf(hub.client.request("session.send", { sessionId: session.id, text: "/nope", mode: "steer" }))).toMatchObject({ code: "invalid" });
-    expect(opencode.sessions.length).toBe(before);
+    expect(await rejectionOf(hub.client.request("session.start", { personaId: "rex", projectDir: hub.projectDir, text: "/nope" }))).toMatchObject({ code: "invalid" });
+    expect(opencode.sessions.length).toBe(0);
+    expect(await hub.client.request("sessions.list", {})).toEqual([]);
   });
 
-  test("session.commands devuelve la lista de esa sesión, con su origen", async () => {
-    const { client, session } = await startAndroid();
-    expect(await client.request("session.commands", { sessionId: session.id })).toEqual(COMMANDS);
+  test("session.commands devuelve la lista viva de la sesión, no la del disco", async () => {
+    const { client, runtime, session } = await startAndroid();
+    const live: SlashCommand[] = [{ name: "live-only", description: "solo viva", source: "command" }];
+    runtime.last.cb.onCommands?.(live);
+    expect(await client.request("session.commands", { sessionId: session.id })).toEqual(live);
   });
 });
