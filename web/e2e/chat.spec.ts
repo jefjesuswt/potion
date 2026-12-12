@@ -352,4 +352,3 @@ test("chat: sin voz el micro avisa y no captura", async ({ page }) => {
   await page.getByTestId("composer_mic").click();
   await expect(page.getByTestId("voice_unavailable")).toContainText("isn't available");
 });
-
