@@ -73,7 +73,7 @@ describe("sessions store", () => {
             while (!personasRequested && Date.now() < deadline) {
               await new Promise((r) => setTimeout(r, 10));
             }
-            if (!personasRequested) throw new Error("personas.list arrived after sessions.list (from-ada race)");
+            if (!personasRequested) throw new Error("personas.list arrived after sessions.list (race from ada)");
             return [];
           })();
         }
