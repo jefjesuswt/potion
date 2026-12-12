@@ -2,7 +2,7 @@
 // pendiente (se envía de una vez con un solo `questions.answer`) y solo
 // lectura una vez respondido o caducado. Sin tocar, cada pregunta trae
 // marcada su opción recomendada; «Otra» sin nota se quita al enviar.
-import { useState, type ReactElement } from "react";
+import { useState, type ReactElement, type ReactNode } from "react";
 import { RequestCard } from "../kit/RequestCard.tsx";
 import { Button } from "../kit/Button.tsx";
 import { Chip } from "../kit/Chip.tsx";
@@ -148,10 +148,13 @@ function ReadOnlyQuestion({ q, answer }: { q: Question; answer?: QuestionAnswer 
 export function QuestionCard({
   set,
   personaName,
+  leading,
   onSubmit,
 }: {
   set: QuestionSet;
   personaName?: string;
+  /** Mascota de quien pregunta (en el chat). */
+  leading?: ReactNode;
   onSubmit: (answers: Record<string, QuestionAnswer>) => void;
 }): ReactElement {
   const pending = set.status === "pending";
@@ -162,6 +165,7 @@ export function QuestionCard({
     <RequestCard
       title={set.title ?? `${personaName ?? set.personaName ?? "The agent"} has questions for you`}
       waiting={pending}
+      leading={leading}
       testid={`questions_card_${set.id}`}
       status={statusPill(set.status)}
     >

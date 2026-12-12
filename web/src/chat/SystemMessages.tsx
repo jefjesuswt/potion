@@ -2,7 +2,8 @@
 // (mensajes-del-sistema.md): `potion_notice`, `agent_message`, `verdict_card`,
 // `agent_notice_row` / `agent_notice_group` y el opt-in `show_agent_messages`.
 import { useState, type ReactElement } from "react";
-import { Link } from "react-router-dom";
+import { Mascot } from "../kit/mascot/Mascot.tsx";
+import { personaLook } from "../kit/mascot/look.ts";
 import { Chip } from "../kit/Chip.tsx";
 import { Card } from "../kit/Card.tsx";
 import { RichText } from "./CardChips.tsx";
@@ -40,6 +41,11 @@ function personaName(personas: PersonaRef[], id: string): string {
   return personas.find((p) => p.id === id)?.name ?? id;
 }
 
+function PersonaMascot({ personas, id, size }: { personas: PersonaRef[]; id: string; size: 20 | 24 }): ReactElement {
+  const p = personas.find((x) => x.id === id) ?? { id };
+  return <Mascot {...personaLook(p)} primary={false} state="idle" size={size} />;
+}
+
 export function AgentMessage({
   text,
   from,
@@ -53,7 +59,10 @@ export function AgentMessage({
 }): ReactElement {
   return (
     <div data-testid="agent_message" className="chat-agent">
-      <div className="chat-agent__name">{personaName(personas, from.personaId ?? "")}</div>
+      <div className="chat-agent__name">
+        <PersonaMascot personas={personas} id={from.personaId ?? ""} size={20} />
+        {personaName(personas, from.personaId ?? "")}
+      </div>
       <div className="chat-bubble chat-bubble--agent">
         <RichText text={text} cards={cards} />
       </div>
@@ -108,11 +117,13 @@ export function AgentNoticeRow({
         onClick={() => (target ? onOpenThread(target) : setOpen(!open))}
         aria-expanded={target ? undefined : open}
       >
-        <span className="chat-noticerow__mascot" aria-hidden="true">
-          ●
-        </span>
-        <span className="chat-noticerow__label">{label}</span>
-        <span className="chat-noticerow__summary">{`${first}…`}</span>
+        {from.kind === "agent" ? (
+          <span className="chat-noticerow__mascot" aria-hidden="true">
+            <PersonaMascot personas={personas} id={from.personaId ?? ""} size={24} />
+          </span>
+        ) : null}
+        <span className={from.kind === "agent" ? "chat-noticerow__label" : "chat-noticerow__label chat-noticerow__label--chip"}>{label}</span>
+        <span className="chat-noticerow__summary">{first}</span>
         <time className="chat-noticerow__time">{time}</time>
       </button>
       {!target && open && (
@@ -146,9 +157,11 @@ export function AgentNoticeGroup({
   return (
     <div data-testid="agent_notice_group" className="chat-noticerow" role="listitem">
       <button type="button" className="chat-noticerow__btn" onClick={() => onOpenThread(sessionId)}>
-        <span className="chat-noticerow__mascot" aria-hidden="true">
-          ●
-        </span>
+        {personaId && (
+          <span className="chat-noticerow__mascot" aria-hidden="true">
+            <PersonaMascot personas={personas} id={personaId} size={24} />
+          </span>
+        )}
         <span className="chat-noticerow__label">{label}</span>
         <span className="chat-noticerow__summary">{`${count} updates`}</span>
       </button>
@@ -165,25 +178,5 @@ export function TextWithVerdict({ text }: { text: string }): ReactElement {
       {v.text && <span>{v.text}</span>}
       <VerdictCard text={text} />
     </>
-  );
-}
-
-export function ShowAgentToggle({
-  checked,
-  onChange,
-}: {
-  checked: boolean;
-  onChange: (v: boolean) => void;
-}): ReactElement {
-  return (
-    <label className="chat-showagent">
-      <input
-        data-testid="show_agent_messages"
-        type="checkbox"
-        checked={checked}
-        onChange={(e) => onChange(e.target.checked)}
-      />
-      Show agent messages in chat
-    </label>
   );
 }
