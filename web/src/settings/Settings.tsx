@@ -14,6 +14,9 @@ export function SettingsIndex(): ReactElement {
       <Link data-testid="settings_nav_hub" to="/settings/hub">
         Hub
       </Link>
+      <Link data-testid="settings_nav_notifications" to="/settings/notifications">
+        Notifications
+      </Link>
     </main>
   );
 }

@@ -1,5 +1,6 @@
 package dev.potion.android
 
+import android.content.pm.ApplicationInfo
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.net.Uri
@@ -32,6 +33,9 @@ internal class WebShell(
         settings.domStorageEnabled = true
         settings.allowContentAccess = true
         settings.allowFileAccess = false
+        if (activity.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0) {
+            WebView.setWebContentsDebuggingEnabled(true)
+        }
         addJavascriptInterface(bridge, "PotionAndroid")
         webViewClient = object : WebViewClient() {
             override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
@@ -52,16 +56,18 @@ internal class WebShell(
                 if (url.endsWith(BRIDGE_PATH)) return script(BRIDGE_JS)
                 if (!request.isForMainFrame || request.method != "GET") return null
                 if (!url.startsWith("http://") && !url.startsWith("https://")) return null
+                var csp: String? = null
                 val html = runCatching {
                     URL(url).openConnection().apply {
                         connectTimeout = 3_000
                         readTimeout = 3_000
-                    }.getInputStream().bufferedReader().use { it.readText() }
+                    }.also { csp = (it as java.net.HttpURLConnection).getHeaderField("Content-Security-Policy") }
+                        .getInputStream().bufferedReader().use { it.readText() }
                 }.getOrNull() ?: return null
                 val tag = "<script src=\"$BRIDGE_PATH\"></script>"
                 val injected = if (html.contains("</head>")) html.replaceFirst("</head>", "$tag</head>") else tag + html
                 return WebResourceResponse("text/html", "utf-8", injected.byteInputStream()).apply {
-                    responseHeaders = mapOf("Content-Security-Policy" to CSP)
+                    csp?.let { responseHeaders = mapOf("Content-Security-Policy" to it) }
                 }
             }
         }
@@ -85,6 +91,5 @@ internal class WebShell(
 
     private companion object {
         const val BRIDGE_PATH = "/potion-bridge.js"
-        const val CSP = "default-src 'self'; connect-src 'self' ws: wss:; img-src 'self' blob: data:"
     }
 }

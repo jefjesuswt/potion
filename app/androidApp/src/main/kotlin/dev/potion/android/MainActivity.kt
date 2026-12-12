@@ -10,6 +10,7 @@ import android.os.Bundle
 import android.speech.SpeechRecognizer
 import android.webkit.ValueCallback
 import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -28,6 +29,8 @@ import dev.potion.android.bridge.PotionBridge
 import dev.potion.android.bridge.startDictation
 import dev.potion.android.bridge.uploadAttachments
 import dev.potion.android.push.AndroidNotificationsAccess
+import dev.potion.android.push.NotificationRelayService
+import dev.potion.android.push.PushBridge
 import dev.potion.android.push.PushNotifications
 import dev.potion.android.push.rememberAndroidNotificationsAccess
 import dev.potion.shared.DeepLinks
@@ -51,7 +54,7 @@ import org.json.JSONObject
  */
 @OptIn(ExperimentalComposeUiApi::class)
 class MainActivity : ComponentActivity() {
-    private val graph: PotionGraph get() = (application as PotionApplication).graph
+    internal val graph: PotionGraph get() = (application as PotionApplication).graph
     private var shell: WebShell? = null
     private val web get() = shell?.view
     private var pendingRoute: String? = null
@@ -60,7 +63,7 @@ class MainActivity : ComponentActivity() {
     private var pendingPick: ((List<Uri>?) -> Unit)? = null
     private var pendingDictation: Pair<String, String?>? = null
     private var recognizer: SpeechRecognizer? = null
-    private var notifications: AndroidNotificationsAccess? = null
+    internal var notifications: AndroidNotificationsAccess? = null
     private val localNetworkPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) graph.hub.retryNow()
     }
@@ -83,6 +86,12 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         pendingRoute = routeOf(intent)
         requestLocalNetworkIfNeeded()
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                val view = web
+                if (view != null && view.canGoBack()) view.goBack() else finish()
+            }
+        })
         val endpoint = graph.endpoint.value
         if (endpoint != null) {
             showWeb(endpoint)
@@ -95,27 +104,9 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun showNativePairing() {
-        enableEdgeToEdge()
-        setContent {
-            val theme by graph.theme.collectAsState()
-            val dark = theme.isDark(isSystemInDarkTheme())
-            SideEffect {
-                val style = if (dark) SystemBarStyle.dark(Color.TRANSPARENT) else SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
-                enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
-            }
-            Box(Modifier.semantics { testTagsAsResourceId = true }) {
-                val access = rememberAndroidNotificationsAccess(graph, onAccess = { notifications = it })
-                CompositionLocalProvider(LocalNotificationsAccess provides access) {
-                    PotionApp(graph, defaultHubUrl = "ws://100.")
-                }
-            }
-        }
-    }
-
     private fun showWeb(endpoint: HubEndpoint) {
         shell?.destroy()
-        val created = WebShell(this, PotionBridge(this), ::handleUrl) { callback ->
+        val created = WebShell(this, PotionBridge(this, graph) { id, ok, payload -> complete(id, ok, payload) }, ::handleUrl) { callback ->
             fileChooser?.onReceiveValue(null)
             fileChooser = callback
             chooseForWeb.launch("*/*")
@@ -159,7 +150,16 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         web?.onResume()
+        // La conexión que el usuario ve es la de la web: que corte su backoff al volver.
+        web?.evaluateJavascript("window.__potionReconnect && window.__potionReconnect()", null)
         notifications?.refresh()
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == PushBridge.REQUEST_NOTIFICATIONS && grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
+            NotificationRelayService.start(this)
+        }
     }
 
     override fun onPause() {
@@ -197,12 +197,12 @@ class MainActivity : ComponentActivity() {
 
     fun bridgeToken(): String? = graph.endpoint.value?.token
 
-    fun bridgeSetToken(token: String) {
-        val endpoint = graph.endpoint.value?.copy(token = token) ?: endpointFromPage(token) ?: return
+    fun bridgeSetToken(token: String) = runOnUiThread {
+        val endpoint = graph.endpoint.value?.copy(token = token) ?: endpointFromPage(token) ?: return@runOnUiThread
         graph.pair(endpoint)
     }
 
-    fun bridgeClearToken() {
+    fun bridgeClearToken() = runOnUiThread {
         graph.unpair()
         web?.reload()
     }
@@ -212,7 +212,7 @@ class MainActivity : ComponentActivity() {
         if (foreground) reconnectOnReturn()
     }
 
-    fun bridgeOpenLink(url: String) {
+    fun bridgeOpenLink(url: String) = runOnUiThread {
         DeepLinks.route(url)?.let { loadRoute(it) }
     }
 
@@ -225,11 +225,11 @@ class MainActivity : ComponentActivity() {
         PushNotifications.cancel(this, tag)
     }
 
-    fun bridgePickFiles(requestId: String, paramsJson: String) {
-        val params = runCatching { JSONObject(paramsJson) }.getOrNull() ?: return fail(requestId, "Invalid attachment target.")
+    fun bridgePickFiles(requestId: String, paramsJson: String) = runOnUiThread {
+        val params = runCatching { JSONObject(paramsJson) }.getOrNull() ?: return@runOnUiThread fail(requestId, "Invalid attachment target.")
         val sessionId = params.optString("sessionId").takeIf { it.isNotBlank() }
         val draftId = params.optString("draftId").takeIf { it.isNotBlank() }
-        if ((sessionId == null) == (draftId == null)) return fail(requestId, "Provide exactly one of sessionId or draftId.")
+        if ((sessionId == null) == (draftId == null)) return@runOnUiThread fail(requestId, "Provide exactly one of sessionId or draftId.")
         pendingPick = { uris ->
             if (uris.isNullOrEmpty()) complete(requestId, true, JSONObject().put("ids", JSONArray()).toString())
             else upload(requestId, uris, sessionId, draftId)

@@ -114,9 +114,10 @@ export function Composer({
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
       const unavailable = msg === UNAVAILABLE.dictate || msg === "voice_unavailable";
+      const permission = msg.includes("permission");
       setNotice({
-        testid: unavailable ? "voice_unavailable" : msg.includes("permission") ? "voice_permission_denied" : "voice_unavailable",
-        text: unavailable ? VOICE_UNAVAILABLE : msg,
+        testid: unavailable ? "voice_unavailable" : permission ? "voice_permission_denied" : "voice_unavailable",
+        text: unavailable ? VOICE_UNAVAILABLE : permission ? "Microphone permission is needed" : msg,
       });
     } finally {
       setVoiceBusy(false);
@@ -153,7 +154,7 @@ export function Composer({
         {/* Se enseña si el hub anuncia `voice`; con puente dicta, sin él avisa. */}
         {capabilities.includes("voice") && (
           <IconButton
-            label={voiceBusy ? "Transcribing" : "Microphone"}
+            label="Microphone"
             testid="composer_mic"
             size={32}
             disabled={off || voiceBusy}

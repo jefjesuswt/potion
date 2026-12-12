@@ -64,9 +64,15 @@ async function boot(): Promise<void> {
   // Foco de la ventana → presence (plan §1.3; en dev el stub lo ignora).
   // En la WebView el `blur` puede no llegar al mandar la app a segundo plano:
   // `visibilitychange` cubre ese caso y evita que el hub calle los push.
-  window.addEventListener("focus", () => client.presence(true));
+  // Al volver, la conexión que ve el usuario (la de la web) corta el backoff.
+  const resume = (): void => {
+    if (client.current.kind === "disconnected" || client.current.kind === "connecting") client.retryNow();
+    client.presence(true);
+  };
+  window.__potionReconnect = resume;
+  window.addEventListener("focus", resume);
   window.addEventListener("blur", () => client.presence(false));
-  document.addEventListener("visibilitychange", () => client.presence(!document.hidden));
+  document.addEventListener("visibilitychange", () => (document.hidden ? client.presence(false) : resume()));
 
   createRoot(document.getElementById("root")!).render(
     <React.StrictMode>

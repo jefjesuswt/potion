@@ -38,7 +38,14 @@ internal const val BRIDGE_JS = """
       return Promise.resolve(token && token.length ? token : null);
     },
     set_token: function (token) { PotionAndroid.setToken(String(token)); return Promise.resolve(); },
-    clear_token: function () { PotionAndroid.clearToken(); return Promise.resolve(); }
+    clear_token: function () { PotionAndroid.clearToken(); return Promise.resolve(); },
+    notifications_status: function () { return call("notificationsStatus", []); },
+    notifications_enable: function () { PotionAndroid.notificationsEnable(); return Promise.resolve(); },
+    notifications_disable: function () { PotionAndroid.notificationsDisable(); return Promise.resolve(); },
+    notifications_test: function () { PotionAndroid.notificationsTest(); return Promise.resolve(); },
+    notifications_retry: function () { PotionAndroid.notificationsRetry(); return Promise.resolve(); },
+    notifications_open_settings: function () { PotionAndroid.notificationsOpenSettings(); return Promise.resolve(); },
+    notifications_allow_background: function () { PotionAndroid.notificationsAllowBackground(); return Promise.resolve(); }
   };
 })();
 """

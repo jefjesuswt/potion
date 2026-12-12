@@ -2,9 +2,17 @@ package dev.potion.android.bridge
 
 import android.webkit.JavascriptInterface
 import dev.potion.android.MainActivity
+import dev.potion.android.push.PushBridge
+import dev.potion.shared.PotionGraph
 
 /** `@JavascriptInterface` que la web ve como `PotionAndroid` (contrato §1.4). */
-internal class PotionBridge(private val activity: MainActivity) {
+internal class PotionBridge(
+    private val activity: MainActivity,
+    graph: PotionGraph,
+    done: (String, Boolean, String) -> Unit,
+) {
+    private val push = PushBridge(activity, graph, done)
+
     @JavascriptInterface
     fun getToken(): String? = activity.bridgeToken()
 
@@ -31,4 +39,25 @@ internal class PotionBridge(private val activity: MainActivity) {
 
     @JavascriptInterface
     fun dictate(requestId: String, paramsJson: String) = activity.bridgeDictate(requestId, paramsJson)
+
+    @JavascriptInterface
+    fun notificationsStatus(requestId: String) = push.status(requestId)
+
+    @JavascriptInterface
+    fun notificationsEnable() = push.enable()
+
+    @JavascriptInterface
+    fun notificationsDisable() = push.disable()
+
+    @JavascriptInterface
+    fun notificationsTest() = push.test()
+
+    @JavascriptInterface
+    fun notificationsRetry() = push.retry()
+
+    @JavascriptInterface
+    fun notificationsOpenSettings() = push.openSettings()
+
+    @JavascriptInterface
+    fun notificationsAllowBackground() = push.allowBackground()
 }
