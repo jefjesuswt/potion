@@ -231,6 +231,15 @@ describe("invariantes del repo (capa 3)", () => {
     const [q] = checkE2eHubIsolation([onlyLoose]);
     expect(q!.message).not.toContain("POTION_LOOSE");
     expect(q!.message).toContain("minFreeMemoryMb");
+    // El valor importa, no solo la clave: "on" y 2048 no aíslan.
+    const wrongValues = {
+      path: "web/e2e/smoke.spec.ts",
+      content: hub.replace("}", ', POTION_LOOSE: "on" },') + "\nminFreeMemoryMb: 2048\n",
+    };
+    const [w] = checkE2eHubIsolation([wrongValues]);
+    expect(w!.rule).toBe("e2e-hub-isolation");
+    expect(w!.message).toContain("POTION_LOOSE");
+    expect(w!.message).toContain("minFreeMemoryMb");
     // Sin hub no hay nada que aislar (p. ej. kit.spec.ts con vite dev).
     expect(checkE2eHubIsolation([{ path: "web/e2e/kit.spec.ts", content: "spawn('bunx', ['vite'])" }])).toEqual([]);
   });
