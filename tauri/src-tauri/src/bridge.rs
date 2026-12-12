@@ -35,7 +35,8 @@ fn json(value: &str) -> String {
     serde_json::to_string(value).unwrap_or_else(|_| "\"\"".into())
 }
 
-/// The token is injected, not read over IPC: another local page cannot ask for it.
+/// The script gets the current token from the origin-checked `get_token` command on a
+/// local hub; a remote one uses the boot token (no local IPC).
 pub fn script(hub_base: &str, token: Option<&str>, caps: &[&str]) -> String {
     let caps = serde_json::to_string(caps).unwrap_or_else(|_| "[]".into());
     SCRIPT_TEMPLATE

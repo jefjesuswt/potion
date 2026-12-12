@@ -1,6 +1,6 @@
 // Injected into the hub page before it parses (docs/web-migration.md §1.4).
-// Same shape as web/src/bridge/types.ts; the token is injected here, never read over IPC,
-// so another local page cannot ask this shell for it.
+// Same shape as web/src/bridge/types.ts. In a local hub get_token asks the origin-checked
+// IPC command (current token after pairing); a remote hub has no local IPC and uses the boot token.
 (function () {
   "use strict";
   if (window.potionBridge) return;
