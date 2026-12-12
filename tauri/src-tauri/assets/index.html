@@ -2,9 +2,84 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Potion</title>
+    <style>
+      :root { color-scheme: dark; }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0; min-height: 100vh; display: grid; place-items: center;
+        background: #141416; color: #f2f2f4;
+        font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+      }
+      main { display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; padding: 32px; }
+      h1 { margin: 0; font-size: 24px; font-weight: 600; }
+      p { margin: 0; color: #b9b9c0; }
+      button {
+        border: 1px solid #3c3c44; background: #24242a; color: #f2f2f4;
+        border-radius: 8px; padding: 7px 14px; font: inherit; cursor: pointer;
+      }
+      button:hover { background: #303038; }
+    </style>
   </head>
   <body>
-    <!-- Placeholder: the window loads the hub web UI (http://127.0.0.1:<port>). -->
+    <main>
+      <h1>Potion</h1>
+      <p data-testid="connection_status" id="status">Connecting…</p>
+      <button data-testid="retry_now" id="retry" type="button" hidden>Retry now</button>
+    </main>
+    <script>
+      // The hub can be down or still starting: show the same wording as the web's
+      // ConnectionBanner and load the web as soon as the WebSocket answers.
+      (function () {
+        var base = new URLSearchParams(window.location.search).get("hub") || window.__POTION_HUB_BASE__;
+        var bootToken = null;
+        var status = document.getElementById("status");
+        var retry = document.getElementById("retry");
+        var probing = false;        function fail() {
+          status.textContent = "Can't reach the hub: connection refused";
+          retry.hidden = false;
+        }
+        function probe() {
+          if (!base || probing) return;
+          probing = true;
+          retry.hidden = true;
+          status.textContent = "Connecting…";
+          var ws;
+          var done = false;
+          var finish = function (ok) {
+            if (done) return;
+            done = true;
+            probing = false;
+            try { if (ws) ws.close(); } catch (e) {}
+            if (ok) {
+              status.textContent = "Connected";
+              var target = base + "/";
+              if (bootToken) target += "?token=" + encodeURIComponent(bootToken);
+              window.location.replace(target);
+            } else {
+              fail();
+            }
+          };
+          try {
+            ws = new WebSocket(base.replace(/^http/, "ws") + "/ws");
+            ws.onopen = function () { finish(true); };
+            ws.onerror = function () { finish(false); };
+          } catch (e) {
+            finish(false);
+            return;
+          }
+          setTimeout(function () { finish(false); }, 2500);
+        }
+        retry.addEventListener("click", probe);
+        window.__potionBoot = function (hub, token) {
+          base = hub;
+          if (token) bootToken = token;
+          probe();
+        };
+        if (base) window.__potionBoot(base);
+        setInterval(function () { if (!probing) probe(); }, 3000);
+      })();
+    </script>
   </body>
 </html>

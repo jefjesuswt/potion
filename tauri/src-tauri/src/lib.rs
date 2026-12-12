@@ -1,10 +1,14 @@
 //! Tauri shell for the single web UI (docs/web-migration.md §1.6).
-//! One 1280×820 window on the hub's web origin, the native bridge from §1.4 and a dev
-//! `.desktop` entry. The web does the protocol, the UI and the connection states.
+//! One 1280×820 window. A local bootstrap page waits for the hub (starting it first when
+//! `hubCommand` is configured), then navigates to the hub's web origin; the native bridge
+//! from §1.4 is injected into both pages. The web does the protocol, the UI and the states.
 pub mod bridge;
 pub mod desktop;
+pub mod hub_launcher;
 pub mod launch;
 pub mod token_store;
+
+use std::time::Duration;
 
 use clap::Parser;
 use tauri::{WebviewUrl, WebviewWindowBuilder, WindowEvent};
@@ -31,41 +35,90 @@ pub fn run() {
         return;
     }
 
-    let target = launch::resolve_target(&cli);
+    let target = match launch::resolve_target(&cli) {
+        Ok(target) => target,
+        Err(e) => {
+            eprintln!("potion-tauri: {e}");
+            std::process::exit(2);
+        }
+    };
+    let origin = origin_of(&target.web_url);
+    let local = launch::is_local(&target.web_url);
+    let config = target.home.join("config.yaml");
+    let port = hub_launcher::hub_port_from_url(&target.web_url)
+        .unwrap_or_else(|| launch::read_port(&config));
     let store = TokenStore::default();
-    let token = target
-        .explicit_token
-        .clone()
-        .or_else(|| store.get())
-        .or_else(|| launch::is_local(&target.web_url).then(|| launch::read_token(&target.home)).flatten());
+
+    if local && !hub_launcher::is_hub_up(port) {
+        let exe = std::env::current_exe().unwrap_or_default();
+        if let Some(cmd) = hub_launcher::resolve_hub_command(&config, &exe) {
+            if let Err(e) = hub_launcher::spawn_hub(&cmd, &target.home) {
+                eprintln!("potion-tauri: could not start the hub: {e}");
+            }
+        }
+    }
+    let mut token = target.explicit_token.clone().or_else(|| store.get(&origin));
+    if token.is_none() {
+        token = store.legacy_get();
+    }
+    if token.is_none() && local {
+        if !hub_launcher::is_hub_up(port) {
+            hub_launcher::wait_hub_up(port, Duration::from_secs(20));
+        }
+        token = launch::read_token(&target.home);
+    }
+    // First run: keep the hub's own token under this origin so the next launch finds it too.
+    // An explicit `--token` is session-only (like GPUI's ad-hoc endpoint).
+    if target.explicit_token.is_none() {
+        if let Some(t) = &token {
+            if store.get(&origin).is_none() {
+                let _ = store.set(&origin, t);
+            }
+        }
+    }
     eprintln!(
         "potion-tauri: {} (token: {})",
         target.web_url,
         if token.is_some() { "yes" } else { "no" }
     );
 
-    let state = TokenState::new(store, token);
+    let state = TokenState::new(store, origin.clone(), token);
+    let boot_token = state.get();
+    let script = bridge::script(&target.web_url, boot_token.as_deref());
     let web_url = target.web_url.clone();
+    let boot_base = target.web_url.clone();
+    let app_url = tauri::Url::parse("tauri://localhost/index.html").expect("static app url");
+    let allowed = tauri::Url::parse(&web_url)
+        .expect("web url was validated")
+        .origin();
 
     tauri::Builder::default()
         .manage(state)
+        .manage(bridge::HubOrigin(origin))
         .manage(bridge::PresenceState::default())
         .invoke_handler(tauri::generate_handler![
-            bridge::get_token,
             bridge::set_token,
             bridge::clear_token,
             bridge::set_presence
         ])
         .setup(move |app| {
-            let url: tauri::Url = web_url
-                .parse()
-                .map_err(|e| format!("invalid web url {web_url}: {e}"))?;
-            let window = WebviewWindowBuilder::new(app, "main", WebviewUrl::External(url))
+            let window = WebviewWindowBuilder::new(app, "main", WebviewUrl::CustomProtocol(app_url))
                 .title("Potion")
                 .inner_size(launch::WINDOW_WIDTH, launch::WINDOW_HEIGHT)
-                .initialization_script(bridge::SCRIPT)
-                .on_page_load(|window, payload| {
+                .initialization_script(script.clone())
+                .on_navigation(move |url| {
+                    url.origin() == allowed
+                        || url.scheme() == "tauri"
+                        || url.host_str() == Some("tauri.localhost")
+                })
+                .on_page_load(move |window, payload| {
                     if matches!(payload.event(), tauri::webview::PageLoadEvent::Finished) {
+                        let base = serde_json::to_string(&boot_base).unwrap_or_else(|_| "\"\"".into());
+                        let tok = serde_json::to_string(boot_token.as_deref().unwrap_or(""))
+                            .unwrap_or_else(|_| "\"\"".into());
+                        let _ = window.eval(format!(
+                            "if (window.__potionBoot) window.__potionBoot({base}, {tok});"
+                        ));
                         let _ = window.eval(
                             "if (document.hasFocus()) window.dispatchEvent(new Event('focus'));",
                         );
@@ -87,6 +140,12 @@ pub fn run() {
         })
         .run(tauri::generate_context!())
         .expect("error while running the Potion window");
+}
+
+fn origin_of(web_url: &str) -> String {
+    tauri::Url::parse(web_url)
+        .map(|u| u.origin().ascii_serialization())
+        .unwrap_or_else(|_| web_url.trim_end_matches('/').to_string())
 }
 
 fn focused(event: &WindowEvent) -> Option<bool> {

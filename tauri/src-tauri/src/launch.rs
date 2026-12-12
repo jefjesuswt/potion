@@ -1,5 +1,9 @@
 //! Where the window points and which token it starts with (docs/web-migration.md §1.3).
 //! Same CLI spelling as `potion-gpui` so the dev scripts and the user's habits carry over.
+//!
+//! This mirrors `gpui/src/launch.rs` on purpose: `gpui/` is frozen and depending on its crate
+//! (GPUI, terminal, canvas…) from the Tauri shell would defeat the point of a minimal bridge.
+//! The pure helpers are covered by the tests at the bottom.
 use std::path::{Path, PathBuf};
 
 use clap::Parser;
@@ -53,7 +57,8 @@ pub fn read_port(config_path: &Path) -> u16 {
         return DEFAULT_PORT;
     };
     for line in text.lines() {
-        let Some(rest) = line.trim().strip_prefix("port:") else {
+        // Solo la clave de nivel superior: `server:\n  port: 9999` no puede ganar.
+        let Some(rest) = line.trim_end().strip_prefix("port:") else {
             continue;
         };
         let value = rest.split('#').next().unwrap_or("").trim();
@@ -102,6 +107,16 @@ pub fn web_url(raw: &str) -> Option<String> {
     ))
 }
 
+/// Local bootstrap URL: the hub origin and (when present) the initial token travel in the
+/// query of the `tauri://` page, so the web gets them even if user scripts run late.
+pub fn bootstrap_url(hub: &str, token: &str) -> Result<String, String> {
+    let mut url = Url::parse("tauri://localhost/index.html").map_err(|e| e.to_string())?;
+    url.query_pairs_mut()
+        .append_pair("hub", hub)
+        .append_pair("token", token);
+    Ok(url.to_string())
+}
+
 pub fn is_local(web_url: &str) -> bool {
     matches!(
         Url::parse(web_url).ok().and_then(|u| u.host_str().map(str::to_string)).as_deref(),
@@ -110,29 +125,31 @@ pub fn is_local(web_url: &str) -> bool {
 }
 
 /// Resolves the flags the same way for the window and for `--install-desktop`.
-pub fn resolve_target(cli: &Cli) -> LaunchTarget {
+pub fn resolve_target(cli: &Cli) -> Result<LaunchTarget, String> {
     let home = cli
         .potion_home
         .clone()
         .unwrap_or_else(default_potion_home);
-    let raw = cli.url.clone().unwrap_or_else(|| {
-        format!(
+    let raw = match &cli.url {
+        Some(url) => {
+            let clean = url.trim();
+            if clean.is_empty() {
+                return Err("--url is empty".into());
+            }
+            clean.to_string()
+        }
+        None => format!(
             "http://127.0.0.1:{}",
             read_port(&home.join("config.yaml"))
-        )
-    });
-    let web_url = web_url(&raw).unwrap_or_else(|| {
-        format!(
-            "http://127.0.0.1:{}",
-            read_port(&home.join("config.yaml"))
-        )
-    });
+        ),
+    };
+    let web_url = web_url(&raw).ok_or_else(|| format!("invalid --url: {raw}"))?;
     let explicit_token = cli.token.clone().filter(|t| !t.trim().is_empty());
-    LaunchTarget {
+    Ok(LaunchTarget {
         home,
         web_url,
         explicit_token,
-    }
+    })
 }
 
 #[cfg(test)]
@@ -171,7 +188,7 @@ mod tests {
             "ws://192.168.1.2:7000/ws",
             "--token",
             "abc",
-        ]));
+        ])).expect("valid target");
         assert_eq!(target.web_url, "http://192.168.1.2:7000");
         assert_eq!(target.explicit_token.as_deref(), Some("abc"));
         assert_eq!(target.home, PathBuf::from("/tmp/potion-home"));
@@ -185,7 +202,7 @@ mod tests {
             "potion-tauri",
             "--potion-home",
             dir.path().to_str().unwrap(),
-        ]));
+        ])).expect("valid target");
         assert_eq!(target.web_url, "http://127.0.0.1:7419");
         assert_eq!(target.explicit_token, None);
         assert!(is_local(&target.web_url));
@@ -198,6 +215,31 @@ mod tests {
         assert_eq!(read_token(dir.path()).as_deref(), Some("secret"));
         std::fs::write(dir.path().join("token"), "  \n").unwrap();
         assert_eq!(read_token(dir.path()), None);
+    }
+
+    #[test]
+    fn bootstrap_url_carries_hub_and_token() {
+        let raw = bootstrap_url("http://192.168.0.2:7450", "abc").unwrap();
+        let parsed = Url::parse(&raw).unwrap();
+        let q: std::collections::HashMap<_, _> = parsed.query_pairs().into_owned().collect();
+        assert_eq!(parsed.scheme(), "tauri");
+        assert_eq!(q.get("hub").map(String::as_str), Some("http://192.168.0.2:7450"));
+        assert_eq!(q.get("token").map(String::as_str), Some("abc"));
+    }
+
+    #[test]
+    fn invalid_explicit_url_is_an_error() {
+        let err = resolve_target(&args(&["potion-tauri", "--url", "ftp://nope"]))
+            .expect_err("invalid url must not fall back to localhost");
+        assert!(err.contains("invalid --url"));
+    }
+
+    #[test]
+    fn nested_port_key_does_not_win() {
+        let dir = tempfile::tempdir().unwrap();
+        let config = dir.path().join("config.yaml");
+        std::fs::write(&config, "server:\n  port: 9999\nport: 7420\n").unwrap();
+        assert_eq!(read_port(&config), 7420);
     }
 
     #[test]

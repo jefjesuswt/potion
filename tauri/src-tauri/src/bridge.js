@@ -1,8 +1,13 @@
 // Injected into the hub page before it parses (docs/web-migration.md §1.4).
-// Same shape as web/src/bridge/types.ts; the stub web keeps the messages for browsers.
+// Same shape as web/src/bridge/types.ts; the token is injected here, never read over IPC,
+// so another local page cannot ask this shell for it.
 (function () {
   "use strict";
   if (window.potionBridge) return;
+
+  var hubBase = __POTION_HUB_BASE__;
+  var bootToken = __POTION_TOKEN__ || null;
+  window.__POTION_HUB_BASE__ = hubBase;
 
   var invoke = function (cmd, args) {
     return window.__TAURI__.core.invoke(cmd, args);
@@ -35,13 +40,17 @@
       return Promise.resolve();
     },
     get_token: function () {
-      return invoke("get_token");
+      return Promise.resolve(bootToken);
     },
     set_token: function (token) {
-      return invoke("set_token", { token: token });
+      return invoke("set_token", { token: token }).then(function () {
+        bootToken = token;
+      });
     },
     clear_token: function () {
-      return invoke("clear_token");
+      return invoke("clear_token").then(function () {
+        bootToken = null;
+      });
     },
   };
 

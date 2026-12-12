@@ -26,19 +26,19 @@ async function boot(): Promise<void> {
   // ?token=: solo se guarda si el hub lo acepta; siempre se limpia de la URL
   // para que no quede en el historial ni en las capturas.
   const queryToken = extractQueryToken(window.location.search);
-  let queryOk = false;
   if (queryToken) {
     try {
       await validateToken(url, queryToken);
       await saveToken(queryToken);
-      queryOk = true;
     } catch (e) {
+      // No se guarda, pero se usa para esta sesión: así un token malo de la URL
+      // llega a `unauthorized` (y no a `unpaired`) y el banner lo dice.
       setBootPairError(e instanceof Error ? e.message : "Token rejected");
     }
     const clean = `${window.location.pathname}${withoutTokenParam(window.location.search)}${window.location.hash}`;
     window.history.replaceState(null, "", clean);
   }
-  const token = queryOk && queryToken ? queryToken : await loadToken();
+  const token = queryToken ?? (await loadToken());
   // ?theme=light|dark fuerza el tema (capturas de la pasada visual).
   const forced = q.get("theme");
   const { tokens } = resolveTheme(

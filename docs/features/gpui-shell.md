@@ -8,7 +8,7 @@ Ventana inicial de escritorio en GPUI (`Potion`, 1280×820) que resuelve el hub 
 - `gpui/src/ui/shell.rs` — `ShellView` con estado de conexión y botón de reintento
 - `gpui/src/client/ws.rs` — `HubClient` (reconexion exponencial, correlación `id`/`replyTo`, presencia)
 - tests: `gpui/src/launch_test.rs`, `gpui/src/protocol/fixtures_test.rs`, `gpui/src/client/ws_test.rs`
-- `tauri/src-tauri/` — shell de escritorio Tauri (Web 1.6, `docs/web-migration.md` §1.6): ventana 1280×820 sobre la web del hub, token en `~/.config/potion/web-token` (`0600`), foco → `client.presence` y entrada `.desktop` con `tauri/scripts/install-desktop.sh`. Los estados 1–5 son los mismos de `ConnectionBanner` en la web; no añade tags nuevos.
+- `tauri/src-tauri/` — shell de escritorio Tauri (Web 1.6, `docs/web-migration.md` §1.6): ventana 1280×820 con bootstrap que espera/levanta el hub, token por origen en `~/.config/potion/web-tokens.json` (`0600`), foco → `client.presence` y entrada `.desktop` con `tauri/scripts/install-desktop.sh`. Los estados 1–5 son los de `ConnectionBanner` en la web (el 4 también lo pinta el bootstrap si el hub no está al arrancar); no añade tags nuevos.
 
 ## Datos de prueba
 - Hub local descubierto desde `$POTION_HOME` (puerto en `config.yaml` o `7317`, token en `token`) o endpoint explícito vía `--url` / `--token`.

@@ -8,31 +8,73 @@ use tauri::State;
 use crate::token_store::TokenState;
 
 /// Inject before the page parses. Must stay in sync with `web/src/bridge/types.ts`.
-pub const SCRIPT: &str = include_str!("bridge.js");
+pub const SCRIPT_TEMPLATE: &str = include_str!("bridge.js");
 pub const CAPS: [&str; 3] = ["presence", "links", "store"];
 
 /// Last focus state reported by the web. Phase 4.2 will use it for desktop notifications.
 #[derive(Debug, Default)]
 pub struct PresenceState(pub AtomicBool);
 
-#[tauri::command]
-pub fn get_token(state: State<'_, TokenState>) -> Option<String> {
-    state.get()
+/// Origin of the hub window; commands reject invokes coming from another page.
+#[derive(Debug, Clone)]
+pub struct HubOrigin(pub String);
+
+fn json(value: &str) -> String {
+    serde_json::to_string(value).unwrap_or_else(|_| "\"\"".into())
+}
+
+/// The token is injected, not read over IPC: another local page cannot ask for it.
+pub fn script(hub_base: &str, token: Option<&str>) -> String {
+    SCRIPT_TEMPLATE
+        .replace("__POTION_HUB_BASE__", &json(hub_base))
+        .replace("__POTION_TOKEN__", &json(token.unwrap_or("")))
+}
+
+fn from_hub(webview: &tauri::Webview, origin: &HubOrigin) -> bool {
+    webview
+        .url()
+        .ok()
+        .map(|u| u.origin().ascii_serialization() == origin.0)
+        .unwrap_or(false)
 }
 
 #[tauri::command]
-pub fn set_token(state: State<'_, TokenState>, token: String) -> Result<(), String> {
+pub fn set_token(
+    webview: tauri::Webview,
+    origin: State<'_, HubOrigin>,
+    state: State<'_, TokenState>,
+    token: String,
+) -> Result<(), String> {
+    if !from_hub(&webview, &origin) {
+        return Err("not the hub page".into());
+    }
     state.set(&token).map_err(|e| e.to_string())
 }
 
 #[tauri::command]
-pub fn clear_token(state: State<'_, TokenState>) -> Result<(), String> {
+pub fn clear_token(
+    webview: tauri::Webview,
+    origin: State<'_, HubOrigin>,
+    state: State<'_, TokenState>,
+) -> Result<(), String> {
+    if !from_hub(&webview, &origin) {
+        return Err("not the hub page".into());
+    }
     state.clear().map_err(|e| e.to_string())
 }
 
 #[tauri::command]
-pub fn set_presence(state: State<'_, PresenceState>, foreground: bool) {
+pub fn set_presence(
+    webview: tauri::Webview,
+    origin: State<'_, HubOrigin>,
+    state: State<'_, PresenceState>,
+    foreground: bool,
+) -> Result<(), String> {
+    if !from_hub(&webview, &origin) {
+        return Err("not the hub page".into());
+    }
     state.0.store(foreground, Ordering::Relaxed);
+    Ok(())
 }
 
 #[cfg(test)]
@@ -41,19 +83,28 @@ mod tests {
 
     #[test]
     fn script_exposes_only_the_minimal_caps() {
+        let js = script("http://127.0.0.1:7317", Some("tok"));
         for cap in CAPS {
-            assert!(SCRIPT.contains(&format!("\"{cap}\"")), "missing cap {cap}");
+            assert!(js.contains(&format!("\"{cap}\"")), "missing cap {cap}");
         }
         for command in ["get_token", "set_token", "clear_token", "set_presence", "open_link"] {
-            assert!(SCRIPT.contains(command), "missing {command}");
+            assert!(js.contains(command), "missing {command}");
         }
     }
 
     #[test]
+    fn script_injects_the_token_without_ipc() {
+        let js = script("http://127.0.0.1:7317", Some("a\"b"));
+        assert!(js.contains(r#""a\"b""#));
+        assert!(!js.contains("invoke(\"get_token\""));
+    }
+
+    #[test]
     fn script_keeps_the_unavailable_messages_of_the_stub() {
-        assert!(SCRIPT.contains("voice_unavailable"));
-        assert!(SCRIPT.contains("Desktop notifications are not available yet"));
-        assert!(SCRIPT.contains("attach_unsupported"));
+        let js = script("http://hub", None);
+        assert!(js.contains("voice_unavailable"));
+        assert!(js.contains("Desktop notifications are not available yet"));
+        assert!(js.contains("attach_unsupported"));
     }
 
     #[test]
