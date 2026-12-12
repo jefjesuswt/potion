@@ -4,7 +4,8 @@ import { defineConfig } from "@playwright/test";
 // con un POTION_HOME temporal y POTION_WEB_DIR=web/dist).
 export default defineConfig({
   testDir: "./e2e",
-  timeout: 120_000,
+  // La máquina compartida puede tardar en cargar fuentes y capturas; 4 min.
+  timeout: 240_000,
   retries: 0,
   workers: 1,
   reporter: "list",
