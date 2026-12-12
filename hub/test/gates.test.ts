@@ -90,6 +90,19 @@ describe("harness.json", () => {
       expect(parsed.gates.some((g) => g.name === name)).toBe(false);
     }
 
+    // La tarjeta aprobó que "app tests" pasa a "app shared tests" (:shared).
+    const shared = parsed.gates.find((g) => g.name === "app shared tests");
+    expect(shared).toBeDefined();
+    expect(shared!.on).toEqual(["review"]);
+    expect(shared!.cwd).toBe("app");
+    expect(typeof shared!.run === "string" && shared!.run.includes(":shared:desktopTest")).toBe(true);
+
+    const webe2e = parsed.gates.find((g) => g.name === "web e2e");
+    expect(webe2e).toBeDefined();
+    expect(webe2e!.on).toEqual(["review"]);
+    expect(webe2e!.cwd).toBe("web");
+    expect(typeof webe2e!.run === "string" && webe2e!.run.includes("playwright test")).toBe(true);
+
     // e2e-desktop.sh gasta cuota (Claude Haiku) y no debe estar en el harness.
     expect(parsed.gates.some((g) => String(g.run).includes("e2e-desktop.sh"))).toBe(false);
   });

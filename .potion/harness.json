@@ -29,6 +29,15 @@
       ]
     },
     {
+      "name": "app shared tests",
+      "run": "./gradlew :shared:desktopTest -q",
+      "cwd": "app",
+      "timeoutSec": 1800,
+      "on": [
+        "review"
+      ]
+    },
+    {
       "name": "e2e hub smoke",
       "run": "bun scripts/smoke-noclaude.ts",
       "cwd": "hub",
