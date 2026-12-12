@@ -8,7 +8,9 @@ web real servida por un hub de prueba con los mismos datos (Ada, Kai, Vera y Rex
 «Contar commits», «Qué verificamos» esperando permiso y «De qué va demo-app»;
 una tarea de agente parada). Teléfono 412×915 @2.625 y tableta 800×1280 @2, con
 movimiento reducido. Se regeneran con
-`cd web && bun run build && bunx playwright test e2e/visual-j1.spec.ts`
+`cd web && bun run build && VISUAL_UPDATE=1 bunx playwright test e2e/visual-j1.spec.ts`
+(sin `VISUAL_UPDATE=1`, como en el gate, van a `web/test-results/visual/` y el
+árbol de trabajo queda limpio)
 (datos en `web/e2e/visual/compose-hub.ts`, reutilizable por J2–J5).
 
 Lo que no puede coincidir nunca y no se cuenta como diferencia: la barra de

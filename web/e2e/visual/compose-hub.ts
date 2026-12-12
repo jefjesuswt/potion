@@ -12,7 +12,9 @@ import { fileURLToPath } from "node:url";
 
 const WEB_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const HUB_DIR = resolve(WEB_DIR, "../hub");
-export const OUT_DIR = resolve(WEB_DIR, "../docs/visual/web");
+/** Las capturas del repo solo se reescriben con VISUAL_UPDATE=1; el gate
+ * (web e2e) las deja en test-results/ para no ensuciar el árbol de trabajo. */
+export const OUT_DIR = process.env.VISUAL_UPDATE === "1" ? resolve(WEB_DIR, "../docs/visual/web") : resolve(WEB_DIR, "test-results/visual");
 
 /** Teléfono 412×915 @2.625 (1080×2400) y tableta 800×1280 @2 (1600×2560), como Compose. */
 export const DEVICES = {

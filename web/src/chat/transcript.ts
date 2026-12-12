@@ -1,0 +1,143 @@
+// Transcripción del chat como datos (TranscriptItems.kt de Compose): tus
+// mensajes, el texto del agente (en streaming por `text_delta` hasta que llega
+// el `text` final), las herramientas con su resultado plegado, el fin de turno
+// con su coste y los errores. Lógica pura, sin React.
+import type { MessageFrom, SessionEventPayload } from "./chatTypes.ts";
+
+export interface ToolInfo {
+  name: string;
+  summary: string;
+  input?: unknown;
+  output?: string;
+  isError?: boolean;
+  /** Ya llegó su `tool_result`. */
+  done?: boolean;
+}
+
+export interface FeedItem {
+  key: string;
+  kind: "user" | "text" | "tool" | "turn_end" | "error";
+  text: string;
+  mode?: string;
+  from?: MessageFrom;
+  ts: number;
+  toolUseId?: string;
+  tool?: ToolInfo;
+  /** Texto del agente que aún llega por `text_delta`. */
+  streaming?: boolean;
+  messageId?: string;
+  outcome?: string;
+  costUsd?: number;
+}
+
+export function eventsToItems(events: SessionEventPayload[]): FeedItem[] {
+  const items: FeedItem[] = [];
+  const byMessage = new Map<string, FeedItem>();
+  for (const e of events) {
+    const ev = e.event;
+    if (ev.kind === "text_delta") {
+      const id = ev.messageId ?? "";
+      const cur = byMessage.get(id);
+      if (cur) cur.text += ev.delta ?? "";
+      else {
+        const it: FeedItem = { key: `d${id}`, kind: "text", text: ev.delta ?? "", ts: e.ts, streaming: true, messageId: id };
+        byMessage.set(id, it);
+        items.push(it);
+      }
+    } else if (ev.kind === "user_message") {
+      items.push({ key: `u${e.seq ?? e.ts}`, kind: "user", text: ev.text ?? "", mode: ev.mode, from: ev.from, ts: e.ts });
+    } else if (ev.kind === "text") {
+      const id = ev.messageId ?? "";
+      const cur = id ? byMessage.get(id) : undefined;
+      if (cur) {
+        cur.text = ev.text ?? "";
+        cur.streaming = false;
+      } else {
+        const it: FeedItem = { key: `a${e.seq ?? e.ts}`, kind: "text", text: ev.text ?? "", ts: e.ts, messageId: id };
+        if (id) byMessage.set(id, it);
+        items.push(it);
+      }
+    } else if (ev.kind === "tool_use" || ev.kind === "tool_result") {
+      // El resultado se pliega con su use por `toolUseId`, esté donde esté:
+      // en paralelo el anterior inmediato puede ser otra llamada.
+      if (ev.kind === "tool_result" && ev.toolUseId) {
+        const owner = [...items].reverse().find((it) => it.kind === "tool" && it.toolUseId === ev.toolUseId);
+        if (owner?.tool) {
+          owner.tool.output = ev.output ?? ev.summary;
+          owner.tool.isError = ev.isError;
+          owner.tool.done = true;
+          owner.text = toolSummary(owner.tool);
+          continue;
+        }
+      }
+      const result = ev.kind === "tool_result";
+      const tool: ToolInfo = {
+        name: ev.name ?? "",
+        summary: result ? "" : ev.summary ?? "",
+        input: ev.input,
+        output: result ? ev.output ?? ev.summary : undefined,
+        isError: ev.isError,
+        done: result,
+      };
+      items.push({ key: `a${e.seq ?? e.ts}`, kind: "tool", text: toolSummary(tool), toolUseId: ev.toolUseId, tool, ts: e.ts });
+    } else if (ev.kind === "turn_end") {
+      items.push({ key: `t${e.seq ?? e.ts}`, kind: "turn_end", text: "", outcome: ev.outcome, costUsd: ev.costUsd, ts: e.ts });
+    } else if (ev.kind === "runtime_error") {
+      items.push({ key: `e${e.seq ?? e.ts}`, kind: "error", text: ev.message ?? "", ts: e.ts });
+    }
+  }
+  return items;
+}
+
+/** Una línea por llamada: «Bash · git log» (el hub ya antepone el nombre). */
+export function toolSummary(t: { name: string; summary: string }): string {
+  const s = t.summary.trim().split("\n")[0] ?? "";
+  if (!s) return t.name;
+  return s.startsWith(`${t.name} · `) || s === t.name ? s : `${t.name} · ${s}`;
+}
+
+/** «Turn finished · $0.01» (TurnEndRow de Compose). */
+export function turnEndText(outcome: string | undefined, costUsd: number | undefined): string {
+  const head = outcome === "interrupted" ? "Interrupted" : outcome === "error" ? "Turn ended with an error" : "Turn finished";
+  return costUsd && costUsd > 0 ? `${head} · ${formatUsd(costUsd)}` : head;
+}
+
+export function formatUsd(usd: number): string {
+  const cents = Math.round(usd * 100);
+  if (cents < 1) return "<$0.01";
+  return `$${Math.floor(cents / 100)}.${String(cents % 100).padStart(2, "0")}`;
+}
+
+/** `input` como líneas `clave: valor` (nada de JSON crudo). */
+export function toolInputLines(input: unknown): string[] {
+  if (input === undefined || input === null) return [];
+  if (typeof input === "string") return [input];
+  if (typeof input !== "object" || Array.isArray(input)) return [String(input)];
+  return Object.entries(input as Record<string, unknown>).map(([k, v]) =>
+    typeof v === "string" ? `${k}: ${v}` : `${k}: ${JSON.stringify(v)}`,
+  );
+}
+
+/** Agrupa avisos seguidos del mismo hilo (mismo `sessionId`): cada hilo sale
+ * como una sola fila «Name replied →», abra o no el hilo. */
+export function groupNotices(items: FeedItem[]): Array<FeedItem | { key: string; group: FeedItem[] }> {
+  const out: Array<FeedItem | { key: string; group: FeedItem[] }> = [];
+  let run: FeedItem[] = [];
+  const flush = () => {
+    if (run.length >= 2) out.push({ key: `g${run[0]!.key}`, group: run });
+    else out.push(...run);
+    run = [];
+  };
+  for (const it of items) {
+    const sid = it.from?.kind === "agent" ? it.from.sessionId : null;
+    if (sid && run.length > 0 && run[0]!.from?.kind === "agent" && run[0]!.from.sessionId === sid) {
+      run.push(it);
+    } else {
+      if (run.length) flush();
+      if (sid) run = [it];
+      else out.push(it);
+    }
+  }
+  if (run.length) flush();
+  return out;
+}
