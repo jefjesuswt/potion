@@ -11,6 +11,7 @@ import { setHubRequest } from "./client/hub-request.ts";
 import { extractQueryToken, withoutTokenParam } from "./pairing/query-token.ts";
 import { loadToken, saveToken, setBootPairError, validateToken } from "./pairing/token-store.ts";
 import { applyTheme, resolveTheme } from "./theme/tokens.ts";
+import { bridge } from "./bridge/stub.ts";
 
 function wsDefault(): string {
   const proto = window.location.protocol === "https:" ? "wss" : "ws";
@@ -50,18 +51,27 @@ async function boot(): Promise<void> {
     url,
     token,
     client: "desktop",
-    onStatus: (s) => useConnection.getState().set(s),
+    onStatus: (s) => {
+      useConnection.getState().set(s);
+      // Al conectar, el hub necesita saber si la ventana está delante (0052 §9).
+      if (s.kind === "connected") reportPresence(document.hasFocus());
+    },
     onEvent: (type, payload) => useBoard.getState().applyEvent(type, payload),
   });
+  // Foco de la ventana → presence (plan §1.3). El puente nativo lo recibe también:
+  // Tauri refleja el foco de su ventana aunque el webview no reciba un evento DOM.
+  const reportPresence = (foreground: boolean): void => {
+    client.presence(foreground);
+    void bridge().set_presence(foreground).catch(() => undefined);
+  };
   client.connect();
   setHubRequest(<T = unknown>(type: string, payload: unknown = {}) =>
     client.request<T>(type as never, payload),
   );
   // `?caps=` fija las capabilities a mano (tests del stub de voz/adjuntos).
   if (q.get("caps") !== null) client.setCapabilities(q.get("caps") ? q.get("caps")!.split(",") : []);
-  // Foco de la ventana → presence (plan §1.3; en dev el stub lo ignora).
-  window.addEventListener("focus", () => client.presence(true));
-  window.addEventListener("blur", () => client.presence(false));
+  window.addEventListener("focus", () => reportPresence(true));
+  window.addEventListener("blur", () => reportPresence(false));
 
   createRoot(document.getElementById("root")!).render(
     <React.StrictMode>

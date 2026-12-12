@@ -1,0 +1,16 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "potion-bridge",
+  "description": "Bridge commands for the hub web UI loaded from localhost (docs/web-migration.md §1.4).",
+  "windows": ["main"],
+  "remote": {
+    "urls": ["http://127.0.0.1:*/*", "http://localhost:*/*"]
+  },
+  "permissions": [
+    "core:default",
+    "allow-get-token",
+    "allow-set-token",
+    "allow-clear-token",
+    "allow-set-presence"
+  ]
+}
