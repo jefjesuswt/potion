@@ -24,8 +24,11 @@ Ver si una tarjeta pasó la verificación determinista del harness (`.potion/har
 - Revisor por defecto: `reviewers` en el harness (ids de persona en orden). Sin eso, la primera persona con rol revisor/verificador. El auto-review salta al autor; sin revisor, solo avisa.
 
 ## Gates funcionales (E2E) en Potion
-Además de los gates estáticos (`invariants`, `hub typecheck`, `hub tests`), `.potion/harness.json` incluye un gate funcional con `on: ["review"]` que levanta el hub real **sin Claude** (sin consumo de cuota):
-- `e2e hub smoke` (`hub/scripts/smoke-noclaude.ts`): arranca `hub/src/main.ts` con un `POTION_HOME` temporal y comprueba por WebSocket `hello`, `personas.list`, `card.create`, `card.move` y `search.status`.
+Además de los gates estáticos (`invariants`, `hub typecheck`, `hub tests`, `web typecheck`, `web tests`), `.potion/harness.json` incluye dos gates funcionales con `on: ["review"]`:
+- `e2e hub smoke` (`hub/scripts/smoke-noclaude.ts`): levanta el hub real **sin Claude** (sin consumo de cuota) con un `POTION_HOME` temporal y comprueba por WebSocket `hello`, `personas.list`, `card.create`, `card.move` y `search.status`.
+- `web e2e` (`bun run build && bunx playwright test`, `cwd: web`): compila la web y corre los specs de Playwright con navegador.
+
+Los tests de GPUI y Compose siguen en el repo, pero ya no corren en cada tarjeta.
 
 `app/scripts/e2e-desktop.sh` usa Claude Haiku y consume cuota, por lo que **no** forma parte de `.potion/harness.json` y se lanza a mano cuando hace falta verificar una sesión real contra Claude.
 
