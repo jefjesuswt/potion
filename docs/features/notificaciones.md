@@ -15,7 +15,8 @@ Comunes al contrato:
 - Hub, protocolo: `hub/src/protocol/client-messages.ts` y `client-responses.ts` (`push.notify`, `push.cancel`, `push.test`, `push.status`, y `push.register` si el transporte lo pide), `hub/src/protocol/push.ts` (sobre y tipos).
 - Hub, envío: `hub/src/push/push-dispatcher.ts` (eventos y cancelaciones), `hub/src/push/websocket-notifier.ts` (opción a), `hub/src/api/bus-broadcaster.ts` y `hub/src/api/presence.ts` (conexiones y primer plano).
 - Android, recepción: `app/androidApp/.../push/PushNotifications.kt` (canales y notificación local), `PushActionReceiver.kt` (botones).
-- Android, enlaces: `app/androidApp/.../MainActivity.kt` (`intent-filter` y `onNewIntent`) y `DeepLinks.kt`.
+- Android, enlaces: `app/androidApp/.../MainActivity.kt` (`intent-filter` y `onNewIntent`), `app/androidApp/.../WebShell.kt` (WebView de la web) y `app/shared/.../DeepLinks.kt` (rutas `potion://session/<id>` y `potion://card/<id>`).
+- Android, puente de la web: `app/androidApp/.../bridge/PotionBridge.kt` + `BridgeJs.kt` (`window.potionBridge`), `Dictation.kt` (voz on-device) y `AttachmentUpload.kt` (`POST /attachments`).
 - Compose: `app/shared/.../protocol/Push.kt` (sobre, estado y canal por aviso), `app/shared/.../push/PushSettings.kt` (prioridad de la fila), `app/shared/.../data/PushRepository.kt` (eventos del hub, la prueba salta el filtro de primer plano), `app/ui/.../settings/NotificationsSection.kt` (fila por estado con sus test tags), `app/ui/.../settings/NotificationsAccess.kt` (estado y acciones por plataforma), `app/ui/.../app/WorkspaceNavigator.kt` y `app/ui/.../board/BoardRoute.kt` (tarjeta inicial).
 - Tests: `hub/test/push.test.ts`, `app/.../PushPayloadTest.kt` (sobre y canales), `app/.../PushSettingsTest.kt` (prioridad de la fila), `app/.../DeepLinkTest.kt`.
 

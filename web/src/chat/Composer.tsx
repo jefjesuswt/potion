@@ -1,7 +1,10 @@
 // Compositor (contexto-del-agente.md estados 10–29): «+» y micrófono en la
-// misma fila, con el mismo tamaño y espaciado. El micrófono es stub: avisa
-// `voice_unavailable` y no captura nada. El «+» sube por POST /attachments.
+// misma fila, con el mismo tamaño y espaciado. En la WebView Android el
+// micrófono usa `bridge().dictate` (on-device); sin puente avisa
+// `voice_unavailable`. El «+» sube por POST /attachments.
 import { useRef, useState, type ReactElement } from "react";
+import { bridge } from "../bridge/stub.ts";
+import { UNAVAILABLE } from "../bridge/types.ts";
 import { Button } from "../kit/Button.tsx";
 import { Chip } from "../kit/Chip.tsx";
 import { IconButton } from "../kit/IconButton.tsx";
@@ -18,11 +21,14 @@ export interface PendingFile {
   kind: AttachmentKind;
 }
 
-/** El micrófono en la web es siempre stub: avisa `voice_unavailable` y no
- * captura nada (el dictado real es Fase 4; la web no dicta aunque el hub
- * anuncie `voice`). Por eso el envío siempre sale como `typed`. */
+/** Sin puente de dictado, el micrófono avisa y no captura nada. */
 export function voiceMicMode(_capabilities: string[]): "stub" {
   return "stub";
+}
+
+/** El puente Android/Tauri sí dicta: usa `dictate` y manda `source: "voice"`. */
+export function voiceBridgeMode(caps: readonly string[]): "bridge" | "stub" {
+  return caps.includes("dictate") ? "bridge" : "stub";
 }
 
 /** Aviso del stub de voz (sin micrófono en la web ni modelo descargado). */
@@ -45,7 +51,10 @@ export function Composer({
   const [files, setFiles] = useState<PendingFile[]>([]);
   const [notice, setNotice] = useState<{ testid: string; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [voiceBusy, setVoiceBusy] = useState(false);
+  const [usedVoice, setUsedVoice] = useState(false);
   const pick = useRef<HTMLInputElement>(null);
+  const bridgeCaps = bridge().caps;
   const canAttach = capabilities.includes("attachments");
   const off = disabled || busy;
   const ready = (text.trim() !== "" || files.length > 0) && !off;
@@ -83,10 +92,35 @@ export function Composer({
 
   const send = () => {
     if (!ready) return;
-    onSend(text.trim(), "typed", files.map((f) => f.id));
+    onSend(text.trim(), usedVoice ? "voice" : "typed", files.map((f) => f.id));
     setText("");
     setFiles([]);
     setNotice(null);
+    setUsedVoice(false);
+  };
+
+  const dictate = async () => {
+    if (off || voiceBusy) return;
+    if (voiceBridgeMode(bridgeCaps) === "stub") {
+      setNotice({ testid: "voice_unavailable", text: VOICE_UNAVAILABLE });
+      return;
+    }
+    setVoiceBusy(true);
+    setNotice(null);
+    try {
+      const r = await bridge().dictate({});
+      setText((cur) => (cur.trim() ? `${cur.trimEnd()} ${r.text}` : r.text));
+      setUsedVoice(true);
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      const unavailable = msg === UNAVAILABLE.dictate || msg === "voice_unavailable";
+      setNotice({
+        testid: unavailable ? "voice_unavailable" : msg.includes("permission") ? "voice_permission_denied" : "voice_unavailable",
+        text: unavailable ? VOICE_UNAVAILABLE : msg,
+      });
+    } finally {
+      setVoiceBusy(false);
+    }
   };
 
   return (
@@ -116,17 +150,14 @@ export function Composer({
         >
           +
         </IconButton>
-        {/*
-          * Stub: siempre avisa y nunca manda `source: voice` (la web no dicta).
-          * Se enseña si el hub anuncia `voice`; sin capacidad no aparece.
-          */}
+        {/* Se enseña si el hub anuncia `voice`; con puente dicta, sin él avisa. */}
         {capabilities.includes("voice") && (
           <IconButton
-            label="Microphone"
+            label={voiceBusy ? "Transcribing" : "Microphone"}
             testid="composer_mic"
             size={32}
-            disabled={off}
-            onClick={() => setNotice({ testid: "voice_unavailable", text: VOICE_UNAVAILABLE })}
+            disabled={off || voiceBusy}
+            onClick={() => void dictate()}
           >
             ●
           </IconButton>

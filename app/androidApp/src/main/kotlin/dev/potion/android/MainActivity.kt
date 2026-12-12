@@ -1,42 +1,102 @@
 package dev.potion.android
 
-import android.graphics.Color
+import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Color
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.speech.SpeechRecognizer
+import android.webkit.ValueCallback
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
+import dev.potion.android.bridge.PotionBridge
+import dev.potion.android.bridge.startDictation
+import dev.potion.android.bridge.uploadAttachments
 import dev.potion.android.push.AndroidNotificationsAccess
+import dev.potion.android.push.PushNotifications
 import dev.potion.android.push.rememberAndroidNotificationsAccess
+import dev.potion.shared.DeepLinks
+import dev.potion.shared.PotionGraph
+import dev.potion.shared.client.ConnectionState
+import dev.potion.shared.client.HubEndpoint
+import dev.potion.shared.protocol.ProtocolJson
+import dev.potion.shared.protocol.PushPayload
+import dev.potion.shared.transport.httpBaseOf
 import dev.potion.ui.app.PotionApp
 import dev.potion.ui.settings.LocalNotificationsAccess
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import org.json.JSONArray
+import org.json.JSONObject
 
+/**
+ * MainActivity: la app nativa solo empareja y presta el puente; las pantallas
+ * son la web servida por el hub en una WebView (docs/web-migration.md §1.4, 1.5).
+ */
 @OptIn(ExperimentalComposeUiApi::class)
 class MainActivity : ComponentActivity() {
-    private val graph get() = (application as PotionApplication).graph
-    /** Acceso vigente a notificaciones, para releer el estado al volver de los ajustes del sistema. */
+    private val graph: PotionGraph get() = (application as PotionApplication).graph
+    private var shell: WebShell? = null
+    private val web get() = shell?.view
+    private var pendingRoute: String? = null
+    private var endpointJob: Job? = null
+    private var fileChooser: ValueCallback<Array<Uri>>? = null
+    private var pendingPick: ((List<Uri>?) -> Unit)? = null
+    private var pendingDictation: Pair<String, String?>? = null
+    private var recognizer: SpeechRecognizer? = null
     private var notifications: AndroidNotificationsAccess? = null
     private val localNetworkPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) graph.hub.retryNow()
     }
+    private val micPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        val pending = pendingDictation ?: return@registerForActivityResult
+        pendingDictation = null
+        if (granted) beginDictation(pending.first, pending.second) else fail(pending.first, "voice_permission_denied")
+    }
+    private val pickFiles = registerForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris ->
+        val callback = pendingPick ?: return@registerForActivityResult
+        pendingPick = null
+        callback(uris)
+    }
+    private val chooseForWeb = registerForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris ->
+        fileChooser?.onReceiveValue(uris?.toTypedArray())
+        fileChooser = null
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        pendingRoute = routeOf(intent)
         requestLocalNetworkIfNeeded()
+        val endpoint = graph.endpoint.value
+        if (endpoint != null) {
+            showWeb(endpoint)
+        } else {
+            showNativePairing()
+            // Al terminar el emparejamiento nativo, la web toma el relevo sin recrear la app.
+            endpointJob = graph.scope.launch(Dispatchers.Main) {
+                graph.endpoint.collect { ep -> if (ep != null && web == null) showWeb(ep) }
+            }
+        }
+    }
+
+    private fun showNativePairing() {
+        enableEdgeToEdge()
         setContent {
             val theme by graph.theme.collectAsState()
             val dark = theme.isDark(isSystemInDarkTheme())
@@ -44,8 +104,6 @@ class MainActivity : ComponentActivity() {
                 val style = if (dark) SystemBarStyle.dark(Color.TRANSPARENT) else SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
                 enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
             }
-            // Los test tags de Compose salen como resource-id para uiautomator: así verify-potion-android
-            // pulsa por tag y no por texto ni coordenadas (docs/decisions/0045).
             Box(Modifier.semantics { testTagsAsResourceId = true }) {
                 val access = rememberAndroidNotificationsAccess(graph, onAccess = { notifications = it })
                 CompositionLocalProvider(LocalNotificationsAccess provides access) {
@@ -55,28 +113,183 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun requestLocalNetworkIfNeeded() {
-        if (Build.VERSION.SDK_INT < 37) return
-        val perm = "android.permission.ACCESS_LOCAL_NETWORK"
-        if (checkSelfPermission(perm) != PackageManager.PERMISSION_GRANTED) {
-            localNetworkPermission.launch(perm)
+    private fun showWeb(endpoint: HubEndpoint) {
+        shell?.destroy()
+        val created = WebShell(this, PotionBridge(this), ::handleUrl) { callback ->
+            fileChooser?.onReceiveValue(null)
+            fileChooser = callback
+            chooseForWeb.launch("*/*")
         }
+        shell = created
+        setContentView(created.view)
+        loadRoute(pendingRoute)
+        pendingRoute = null
     }
 
-    // En segundo plano, el hub manda push (ntfy) en lugar de esperar a que mires la app.
+    private fun loadRoute(route: String?) {
+        val endpoint = graph.endpoint.value ?: return
+        val path = route?.takeIf { it.startsWith("/") } ?: "/"
+        web?.loadUrl(httpBaseOf(endpoint.url) + path)
+    }
+
+    private fun handleUrl(url: String): Boolean {
+        DeepLinks.route(url)?.let { loadRoute(it); return true }
+        val uri = Uri.parse(url)
+        val hubHost = graph.endpoint.value?.let { Uri.parse(httpBaseOf(it.url)).authority }
+        if ((uri.scheme == "http" || uri.scheme == "https") && uri.authority == hubHost) return false
+        runCatching { startActivity(Intent(Intent.ACTION_VIEW, uri)) }
+        return true
+    }
+
+    private fun routeOf(intent: Intent?): String? =
+        DeepLinks.route(intent?.dataString) ?: intent?.getStringExtra(EXTRA_ROUTE)?.let { DeepLinks.route(it) }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val route = routeOf(intent) ?: return
+        if (web == null) pendingRoute = route else loadRoute(route)
+    }
+
     override fun onStart() {
         super.onStart()
-        graph.hub.setForeground(true)
+        reconnectOnReturn()
     }
 
     override fun onResume() {
         super.onResume()
-        // Al volver de los ajustes del sistema, el permiso o la batería pueden haber cambiado.
+        web?.onResume()
         notifications?.refresh()
+    }
+
+    override fun onPause() {
+        web?.onPause()
+        super.onPause()
     }
 
     override fun onStop() {
         graph.hub.setForeground(false)
         super.onStop()
+    }
+
+    override fun onDestroy() {
+        endpointJob?.cancel()
+        recognizer?.destroy()
+        shell?.destroy()
+        super.onDestroy()
+    }
+
+    private fun reconnectOnReturn() {
+        graph.hub.setForeground(true)
+        when (graph.hub.connection.value) {
+            is ConnectionState.Disconnected, is ConnectionState.Connecting -> graph.hub.retryNow()
+            else -> Unit
+        }
+    }
+
+    private fun requestLocalNetworkIfNeeded() {
+        if (Build.VERSION.SDK_INT < 37) return
+        val perm = "android.permission.ACCESS_LOCAL_NETWORK"
+        if (checkSelfPermission(perm) != PackageManager.PERMISSION_GRANTED) localNetworkPermission.launch(perm)
+    }
+
+    // --- Puente (docs/web-migration.md §1.4) ---
+
+    fun bridgeToken(): String? = graph.endpoint.value?.token
+
+    fun bridgeSetToken(token: String) {
+        val endpoint = graph.endpoint.value?.copy(token = token) ?: endpointFromPage(token) ?: return
+        graph.pair(endpoint)
+    }
+
+    fun bridgeClearToken() {
+        graph.unpair()
+        web?.reload()
+    }
+
+    fun bridgeSetPresence(foreground: Boolean) {
+        graph.hub.setForeground(foreground)
+        if (foreground) reconnectOnReturn()
+    }
+
+    fun bridgeOpenLink(url: String) {
+        DeepLinks.route(url)?.let { loadRoute(it) }
+    }
+
+    fun bridgeNotify(payloadJson: String) {
+        val payload = runCatching { ProtocolJson.decodeFromString(PushPayload.serializer(), payloadJson) }.getOrNull() ?: return
+        PushNotifications.show(this, payload)
+    }
+
+    fun bridgeCancelNotification(tag: String) {
+        PushNotifications.cancel(this, tag)
+    }
+
+    fun bridgePickFiles(requestId: String, paramsJson: String) {
+        val params = runCatching { JSONObject(paramsJson) }.getOrNull() ?: return fail(requestId, "Invalid attachment target.")
+        val sessionId = params.optString("sessionId").takeIf { it.isNotBlank() }
+        val draftId = params.optString("draftId").takeIf { it.isNotBlank() }
+        if ((sessionId == null) == (draftId == null)) return fail(requestId, "Provide exactly one of sessionId or draftId.")
+        pendingPick = { uris ->
+            if (uris.isNullOrEmpty()) complete(requestId, true, JSONObject().put("ids", JSONArray()).toString())
+            else upload(requestId, uris, sessionId, draftId)
+        }
+        pickFiles.launch("*/*")
+    }
+
+    fun bridgeDictate(requestId: String, paramsJson: String) {
+        runOnUiThread {
+            val lang = runCatching { JSONObject(paramsJson).optString("lang").takeIf { it.isNotBlank() } }.getOrNull()
+            if (Build.VERSION.SDK_INT < 31 || !SpeechRecognizer.isOnDeviceRecognitionAvailable(this)) {
+                fail(requestId, "voice_unavailable")
+                return@runOnUiThread
+            }
+            if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                pendingDictation = requestId to lang
+                micPermission.launch(Manifest.permission.RECORD_AUDIO)
+                return@runOnUiThread
+            }
+            beginDictation(requestId, lang)
+        }
+    }
+
+    private fun beginDictation(requestId: String, lang: String?) {
+        recognizer?.destroy()
+        recognizer = startDictation(
+            activity = this,
+            lang = lang,
+            onText = { text -> complete(requestId, true, JSONObject().put("text", text).put("source", "voice").toString()) },
+            onError = { fail(requestId, "voice_unavailable") },
+        )
+    }
+
+    private fun upload(requestId: String, uris: List<Uri>, sessionId: String?, draftId: String?) {
+        uploadAttachments(this, graph, uris, sessionId, draftId) { result ->
+            runOnUiThread {
+                result.onSuccess { ids -> complete(requestId, true, JSONObject().put("ids", JSONArray(ids)).toString()) }
+                    .onFailure { fail(requestId, it.message ?: "Upload failed") }
+            }
+        }
+    }
+
+    private fun endpointFromPage(token: String): HubEndpoint? {
+        val uri = web?.url?.let { Uri.parse(it) } ?: return null
+        val authority = uri.authority ?: return null
+        val scheme = if (uri.scheme == "https") "wss" else "ws"
+        return HubEndpoint("$scheme://$authority/ws", token)
+    }
+
+    private fun complete(requestId: String, ok: Boolean, payload: String) {
+        web?.post {
+            val js = "window.__potionBridgeDone(${JSONObject.quote(requestId)}, $ok, ${JSONObject.quote(payload)});"
+            web?.evaluateJavascript(js, null)
+        }
+    }
+
+    private fun fail(requestId: String, message: String) = complete(requestId, false, message)
+
+    companion object {
+        const val EXTRA_ROUTE = "dev.potion.android.ROUTE"
+        const val ACTIVITY = "dev.potion/.android.MainActivity"
     }
 }
