@@ -116,4 +116,27 @@ describe("J4 screens", () => {
     expect(html).toContain('data-testid="thread_parent"');
     expect(html).not.toContain("board-tile__title");
   });
+
+  test("Thread verdict: keeps the reviewer findings as rich text and adds the verdict card", async () => {
+    const { ThreadBody } = await import("./ThreadView.tsx");
+    const text = 'Found two issues: the login button has no label.\n\n```json\n{"verdict": "FAIL", "reason": "missing label"}\n```';
+    const html = wrap(<ThreadBody text={text} cards={[]} />);
+    expect(html).toContain("Found two issues: the login button has no label.");
+    expect(html).toContain('data-testid="verdict_card"');
+    expect(html).toContain("missing label");
+    expect(html.split("Found two issues").length - 1).toBe(1);
+  });
+
+  test("Thread without parent (hub review): the brief goes right, signed by its origin", async () => {
+    const { toThreadMessages, threadSide } = await import("./ThreadView.tsx");
+    const msgs = toThreadMessages("r", "Rex", [
+      { seq: 1, ts: 1, event: { kind: "user_message", text: "Review the card." } },
+      { seq: 2, ts: 2, event: { kind: "text", text: "Looking." } },
+    ], "Review");
+    expect(msgs.map((m) => [m.author, threadSide(m, "r")])).toEqual([["Review", "user"], ["Rex", "assistant"]]);
+    // Mismo agente a los dos lados (Kai lanza a Kai): el lado no depende del nombre.
+    const same = toThreadMessages("c", "Kai", [{ seq: 1, ts: 1, event: { kind: "user_message", text: "go" } }], "Kai");
+    expect(threadSide(same[0]!, "c")).toBe("user");
+    expect(threadSide({ sessionId: "p", asked: false }, "c")).toBe("user");
+  });
 });

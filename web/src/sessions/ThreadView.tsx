@@ -29,6 +29,8 @@ export interface ThreadMessage {
   sessionId: string;
   author: string;
   text: string;
+  /** Lo que se le pidió a esa sesión (su `user_message`): va a la derecha. */
+  asked?: boolean;
 }
 
 /** Fusiona historiales por (ts, seq): el hilo se lee como una conversación. */
@@ -68,8 +70,27 @@ export function toThreadMessages(
     ts: e.ts ?? 0,
     sessionId: e.sessionId ?? sessionId,
     author: asker && (e.event ?? e).kind === "user_message" ? asker : author,
+    asked: (e.event ?? e).kind === "user_message",
     text: eventText(e),
   })).filter((m) => m.text !== "");
+}
+
+/** Lo de la sesión padre y lo pedido al agente van a la derecha; lo que él responde, a la izquierda. */
+export function threadSide(m: Pick<ThreadMessage, "sessionId" | "asked">, childId: string): "user" | "assistant" {
+  return m.sessionId !== childId || m.asked ? "user" : "assistant";
+}
+
+/** Cuerpo de un mensaje del hilo: con veredicto, la prosa (los hallazgos del
+ * revisor) con su texto rico y, debajo, la tarjeta PASS/FAIL/BLOCKED. */
+export function ThreadBody({ text, cards }: { text: string; cards: Parameters<typeof RichText>[0]["cards"] }): ReactElement {
+  const v = parseVerdict(text);
+  if (!v) return <RichText text={text} cards={cards} />;
+  return (
+    <>
+      {v.text && <RichText text={v.text} cards={cards} />}
+      <VerdictCard text={JSON.stringify({ verdict: v.verdict, reason: v.reason })} />
+    </>
+  );
 }
 
 export function ThreadView({
@@ -98,6 +119,9 @@ export function ThreadView({
   const stopped = child.state === "stopped";
   const starter = starterOf(child);
   const origin = starter === "agent" && parentName ? `from ${parentName}` : taskOrigin(starter);
+  // Quién firma el encargo: el agente padre; sin padre, quien la lanzó
+  // (Review, Arena, Debate, Routine) o tú.
+  const asker = parentName ?? (starter === "you" ? "You" : starter === "agent" ? "Agent" : taskOrigin(starter));
   const byId = new Map(cards.map((c) => [c.id, c]));
   const card = ownerCard(cards, child.id);
   const deps = card ? pendingDeps(card, byId) : null;
@@ -109,7 +133,7 @@ export function ThreadView({
         .then((h) => toThreadMessages(id, author, Array.isArray(h) ? h : [], asker))
         .catch(() => [] as ThreadMessage[]);
     void Promise.all([
-      one(child.id, childName, parentName ?? undefined),
+      one(child.id, childName, asker),
       ...(parent ? [one(parent.id, nameOf(parent.personaId), "You")] : []),
     ]).then(([mine, theirs]) => setMessages(mergeHistories(mine, theirs ?? [])));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -158,13 +182,12 @@ export function ThreadView({
           <Transcript
             items={[
               ...messages.map((m, i) => {
-                const v = parseVerdict(m.text);
                 return {
                   key: `${m.sessionId}:${m.seq}:${i}`,
-                  role: m.author === childName ? ("assistant" as const) : ("user" as const),
+                  role: threadSide(m, child.id),
                   author: m.author,
                   text: m.text,
-                  body: v ? <VerdictCard text={m.text} /> : <RichText text={m.text} cards={cardList} />,
+                  body: <ThreadBody text={m.text} cards={cardList} />,
                   testid: "thread_message",
                 };
               }),

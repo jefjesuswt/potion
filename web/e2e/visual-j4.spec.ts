@@ -76,6 +76,22 @@ for (const { device, theme } of COMBOS) {
 const RUN = new URL("../../.potion/runs/4fa2b48c-b662-431c-b601-d4081955f362/", import.meta.url).pathname;
 test.describe("extra", () => {
   test.use({ deviceScaleFactor: 2.625, reducedMotion: "reduce" });
+  // Después de las parejas (no cambia agent-tasks-*): una revisión que lanza el hub,
+  // cuya sesión padre ya no está (s-gone), que acaba con veredicto.
+  test.beforeAll(() => {
+    const now = Date.now();
+    const min = 60_000;
+    const ev = (id: string, ts: number, e: Record<string, unknown>) =>
+      `INSERT INTO events (session_id, ts, event) VALUES ('${id}', ${ts}, '${JSON.stringify(e).replace(/'/g, "''")}');`;
+    const sql = [
+    // Revisión que lanza el hub (sin sesión padre) y acaba con veredicto.
+    `INSERT INTO sessions (id, persona_id, kind, runtime, node_id, project_dir, environment, started_by, title, state, runtime_session_id, parent_session_id, model, effort, permission_mode, created_at, updated_at, title_auto) VALUES ('s-review', 'rex', 'persona', 'claude', NULL, '/home/user/coding/demo-app', '/home/user/coding/demo-app', 'review', 'Review: Pantalla de login', 'stopped', NULL, 's-gone', 'haiku', NULL, 'default', ${now - 12 * min}, ${now - 8 * min}, 0);`,
+    ev("s-review", now - 12 * min, { kind: "user_message", text: "Revisa la tarjeta «Pantalla de login».", mode: "steer", from: { kind: "potion", topic: "review" } }),
+    ev("s-review", now - 8 * min, { kind: "text", messageId: "m-r1", text: 'El botón de entrar no tiene etiqueta y el error no se lee en oscuro.\n\n```json\n{"verdict": "FAIL", "reason": "Falta la etiqueta del botón."}\n```' }),
+    ];
+    const res = spawnSync("sqlite3", [join(hub.home, "hub.sqlite"), sql.join("\n")], { encoding: "utf8" });
+    if (res.status !== 0) throw new Error(`sqlite: ${res.stderr}`);
+  });
   for (const theme of ["light", "dark"] as const) {
     test(`thread, loose read/new, archived chats (${theme})`, async ({ page }) => {
       mkdirSync(RUN, { recursive: true });
@@ -96,6 +112,15 @@ test.describe("extra", () => {
       await page.getByTestId("thread_note_btn").click();
       await expect(page.getByTestId("thread_note_na")).toContainText("Annotating needs the hub change");
       await page.screenshot({ path: `${RUN}thread-annotate-${theme}-phone.png` });
+      // Revisión del hub sin su padre: el encargo a la derecha firmado «Review»; los hallazgos y el veredicto, a la izquierda.
+      await go("/session/s-review", "thread_view");
+      const brief = page.getByTestId("thread_message").filter({ hasText: "Revisa la tarjeta" });
+      await expect(brief).toHaveAttribute("data-role", "user");
+      await expect(brief).toContainText("Review");
+      const finding = page.getByTestId("thread_message").filter({ hasText: "no tiene etiqueta" });
+      await expect(finding).toHaveAttribute("data-role", "assistant");
+      await expect(finding.getByTestId("verdict_card")).toContainText("FAIL");
+      await page.screenshot({ path: `${RUN}thread-review-${theme}-phone.png` });
       // Lectura de una suelta de Claude Code.
       await go("/loose", "loose_list");
       await page.locator('[data-testid^="loose_session_row_0c1a"]').first().click();
