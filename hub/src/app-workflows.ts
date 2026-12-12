@@ -7,6 +7,7 @@ import { ArenaService } from "./board/arena-service.ts";
 import { startArchiveSweep } from "./board/archive-sweep.ts";
 import { BoardService } from "./board/board-service.ts";
 import { CardReview } from "./board/card-review.ts";
+import { ReviewAutoStarter } from "./board/review-auto.ts";
 import { EvidenceLinks } from "./board/evidence-links.ts";
 import { verdictFeedback } from "./board/verdict-feedback.ts";
 import { DebateService } from "./debates/debate-service.ts";
@@ -108,6 +109,14 @@ export function createBoardStack(d: BoardStackDeps) {
     bus: d.bus,
   });
   review.start();
+  new ReviewAutoStarter({
+    bus: d.bus,
+    board,
+    review,
+    personas: d.personas,
+    sessions: d.sessionsRepo,
+    parents: d.sessions,
+  }).start();
   const arena = new ArenaService({
     board,
     sessions: { start: (i, a) => d.sessions.start(i, a), stop: (id) => d.sessions.stop(id) },

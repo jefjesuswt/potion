@@ -57,6 +57,12 @@ export class CardReview {
     return session;
   }
 
+  /** Ya hay una revisión en marcha para esta tarjeta (evita duplicados del auto-review). */
+  hasPending(cardId: string): boolean {
+    for (const review of this.pending.values()) if (review.cardId === cardId) return true;
+    return false;
+  }
+
   private settle(sessionId: string, review: Review, text: string): void {
     const { cardId, personaId } = review;
     const card = this.d.board.list().find((c) => c.id === cardId); // pudo borrarse mientras revisaba
