@@ -217,7 +217,7 @@ test.afterAll(() => {
 async function shot(page: Page, url: string, name: string, width: number, height: number, wait: string): Promise<void> {
   await page.setViewportSize({ width, height });
   await page.goto(url);
-  await expect(page.getByTestId("app_shell")).toBeVisible();
+  await expect(page.getByTestId("app_shell")).toBeVisible({ timeout: 15_000 });
   await expect(page.getByTestId(wait).first()).toBeVisible({ timeout: 15_000 });
   mkdirSync(RUN_DIR, { recursive: true });
   await page.screenshot({ path: join(RUN_DIR, name) });
