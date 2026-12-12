@@ -207,6 +207,21 @@ export function checkEntryIcons(files: SourceFile[]): Problem[] {
     }];
 }
 
+/** El hub de prueba del web e2e es hermético: no lee el HOME real ni depende de la RAM de la máquina. Todo spec que levanta un hub (POTION_HOME temporal) tiene que aislar las sesiones sueltas con POTION_LOOSE exactamente "off" (sin esto escanea ~/.claude y ~/.gemini reales y dispara hasta 30 CLIs de opencode: OOM, tarjeta 513ae43a) y desactivar el guarda de RAM con minFreeMemoryMb exactamente 0 (si no, session.start falla con "capacity" cuando la máquina compartida va cargada y el e2e flakea). Se exige el valor, no solo la clave: "on" o 2048 no aíslan. El tope de RSS (< 400 MB tras el seed) lo comprueba hub/test/e2e-hub-memory.test.ts, que sí mide de verdad. */
+export function checkE2eHubIsolation(specs: SourceFile[]): Problem[] {
+  return specs
+    .filter(({ path, content }) => path.startsWith("web/e2e/") && path.endsWith(".spec.ts") && content.includes("POTION_HOME"))
+    .flatMap(({ path, content }) => {
+      const missing = [
+        /POTION_LOOSE["']?\s*:\s*"off"/.test(content) ? null : 'POTION_LOOSE: "off" en el env del spawn',
+        /minFreeMemoryMb:\s*0\b/.test(content) ? null : "minFreeMemoryMb: 0 en el config.yaml del hub",
+      ].filter((m): m is string => m !== null);
+      return missing.length
+        ? [{ rule: "e2e-hub-isolation", message: `${path} levanta un hub de prueba (POTION_HOME) sin ${missing.join(" ni ")} (tarjeta 513ae43a).` }]
+        : [];
+    });
+}
+
 function stripComments(content: string, includeSingleQuotes: boolean): string {
   const re = includeSingleQuotes
     ? /("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`)|\/\*[\s\S]*?\*\/|\/\/.*/g
@@ -289,7 +304,12 @@ function main(): number {
   const android = "app/androidApp/src/main";
   const netConfig = join(android, "res/xml/network_security_config.xml");
   const changes = changesSinceMain();
+  const e2eSpecs = git(["ls-files", "--cached", "--others", "--exclude-standard", "--", "web/e2e"])
+    .split("\n")
+    .filter((p) => p.endsWith(".spec.ts") && existsSync(p))
+    .map((path) => ({ path, content: readFileSync(path, "utf8") }));
   const problems = [
+    ...checkE2eHubIsolation(e2eSpecs),
     ...checkFileSizes(sizes),
     ...IMPORT_RULES.flatMap((rule) => checkImports(sources, rule)),
     ...checkAndroidManifest(readFileSync(join(android, "AndroidManifest.xml"), "utf8"), existsSync(netConfig) ? readFileSync(netConfig, "utf8") : null),

@@ -1,7 +1,7 @@
 // J3 (tarjeta f22557cd): el chat contra docs/visual/compose/chat-*.png, en las
 // mismas parejas que tiene Compose (pantalla, tema y dispositivo), con los
-// mismos datos (chat-seed.ts). Sin VISUAL_UPDATE=1 las capturas van a
-// test-results/ (el gate no ensucia el árbol de trabajo).
+// mismos datos (chat-seed.ts). Sin POTION_VISUAL_UPDATE=1 las capturas van a
+// .potion/runs/ (el gate no ensucia el árbol de trabajo).
 import { expect, test } from "@playwright/test";
 import { DEVICES, shoot, startComposeHub, type ComposeHub, type Device, type Theme } from "./visual/compose-hub.ts";
 import { seedChat } from "./visual/chat-seed.ts";

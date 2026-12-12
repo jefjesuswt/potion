@@ -8,8 +8,8 @@ web real servida por un hub de prueba con los mismos datos (Ada, Kai, Vera y Rex
 «Contar commits», «Qué verificamos» esperando permiso y «De qué va demo-app»;
 una tarea de agente parada). Teléfono 412×915 @2.625 y tableta 800×1280 @2, con
 movimiento reducido. Se regeneran con
-`cd web && bun run build && VISUAL_UPDATE=1 bunx playwright test e2e/visual-j1.spec.ts`
-(sin `VISUAL_UPDATE=1`, como en el gate, van a `web/test-results/visual/` y el
+`cd web && bun run build && POTION_VISUAL_UPDATE=1 bunx playwright test e2e/visual-j1.spec.ts`
+(sin `POTION_VISUAL_UPDATE=1`, como en el gate, van a `.potion/runs/j1-visual/` y el
 árbol de trabajo queda limpio)
 (datos en `web/e2e/visual/compose-hub.ts`, reutilizable por J2–J5).
 
@@ -52,7 +52,7 @@ Qué cambió en la base (para J2–J5):
 ## J3 · Chat (`chat-*`)
 
 Datos en `web/e2e/visual/chat-seed.ts` (las mismas conversaciones que Compose);
-se regeneran con `cd web && bun run build && VISUAL_UPDATE=1 bunx playwright test e2e/visual-j3.spec.ts`.
+se regeneran con `cd web && bun run build && POTION_VISUAL_UPDATE=1 bunx playwright test e2e/visual-j3.spec.ts`.
 Mismas parejas que existen en Compose (13).
 
 Diferencias de datos que valen para todas las filas: el hub de prueba anuncia
