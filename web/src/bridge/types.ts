@@ -11,7 +11,10 @@ export interface NotificationStatus {
 
 export interface PotionBridge {
   caps: BridgeCap[];
-  dictate(params: { lang?: string }): Promise<{ text: string; source: "voice" }>;
+  /** Legacy de un tiro (Tauri); Android usa dictate_start/dictate_stop. */
+  dictate?(params: { lang?: string }): Promise<{ text: string; source: "voice" }>;
+  dictate_start?(params: { lang?: string }): Promise<void>;
+  dictate_stop?(): Promise<{ text: string; source: "voice" }>;
   notify(payload: unknown): Promise<void>;
   pick_files(params: {
     sessionId?: string;

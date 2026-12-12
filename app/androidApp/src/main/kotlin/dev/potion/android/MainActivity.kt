@@ -1,45 +1,26 @@
 package dev.potion.android
 
-import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.graphics.Color
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
-import android.speech.SpeechRecognizer
 import android.webkit.ValueCallback
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
-import androidx.activity.SystemBarStyle
-import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.Box
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.ui.ExperimentalComposeUiApi
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.core.view.WindowCompat
 import dev.potion.android.bridge.AttachmentRejectionException
+import dev.potion.android.bridge.DictationBridge
 import dev.potion.android.bridge.PotionBridge
 import dev.potion.android.bridge.attachmentsJson
-import dev.potion.android.bridge.startDictation
 import dev.potion.android.bridge.uploadAttachments
 import dev.potion.android.push.AndroidNotificationsAccess
 import dev.potion.android.push.NotificationRelayService
 import dev.potion.android.push.PushBridge
 import dev.potion.android.push.PushNotifications
-import dev.potion.android.push.rememberAndroidNotificationsAccess
 import dev.potion.shared.DeepLinks
 import dev.potion.shared.PotionGraph
-import dev.potion.shared.client.ConnectionState
 import dev.potion.shared.client.HubEndpoint
 import dev.potion.shared.protocol.ProtocolJson
 import dev.potion.shared.protocol.PushPayload
@@ -56,7 +37,6 @@ import org.json.JSONObject
  * MainActivity: la app nativa solo empareja y presta el puente; las pantallas
  * son la web servida por el hub en una WebView (docs/web-migration.md §1.4, 1.5).
  */
-@OptIn(ExperimentalComposeUiApi::class)
 class MainActivity : ComponentActivity() {
     internal val graph: PotionGraph get() = (application as PotionApplication).graph
     private var shell: WebShell? = null
@@ -65,16 +45,10 @@ class MainActivity : ComponentActivity() {
     private var endpointJob: Job? = null
     private var fileChooser: ValueCallback<Array<Uri>>? = null
     private var pendingPick: ((List<Uri>?) -> Unit)? = null
-    private var pendingDictation: Pair<String, String?>? = null
-    private var recognizer: SpeechRecognizer? = null
+    internal val dictation by lazy { DictationBridge(this, ::complete) }
     internal var notifications: AndroidNotificationsAccess? = null
     internal val localNetworkPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) graph.hub.retryNow()
-    }
-    private val micPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        val pending = pendingDictation ?: return@registerForActivityResult
-        pendingDictation = null
-        if (granted) beginDictation(pending.first, pending.second) else fail(pending.first, "voice_permission_denied")
     }
     private val pickFiles = registerForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris ->
         val callback = pendingPick ?: return@registerForActivityResult
@@ -110,7 +84,7 @@ class MainActivity : ComponentActivity() {
 
     private fun showWeb(endpoint: HubEndpoint) {
         shell?.destroy()
-        val created = WebShell(this, PotionBridge(this, graph) { id, ok, payload -> complete(id, ok, payload) }, ::handleUrl) { callback ->
+        val created = WebShell(this, PotionBridge(this, graph, dictation) { id, ok, payload -> complete(id, ok, payload) }, ::handleUrl) { callback ->
             fileChooser?.onReceiveValue(null)
             fileChooser = callback
             chooseForWeb.launch("*/*")
@@ -168,6 +142,9 @@ class MainActivity : ComponentActivity() {
             NotificationRelayService.start(this)
             refreshWebOnResume()
         }
+        if (requestCode == DictationBridge.REQUEST_MIC) {
+            dictation.onPermission(grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED)
+        }
     }
 
     override fun onPause() {
@@ -182,7 +159,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         endpointJob?.cancel()
-        recognizer?.destroy()
+        dictation.destroy()
         shell?.destroy()
         super.onDestroy()
     }
@@ -237,32 +214,6 @@ class MainActivity : ComponentActivity() {
             else upload(requestId, uris, sessionId, draftId, existingCount, existingBytes)
         }
         pickFiles.launch("*/*")
-    }
-
-    fun bridgeDictate(requestId: String, paramsJson: String) {
-        runOnUiThread {
-            val lang = runCatching { JSONObject(paramsJson).optString("lang").takeIf { it.isNotBlank() } }.getOrNull()
-            if (Build.VERSION.SDK_INT < 31 || !SpeechRecognizer.isOnDeviceRecognitionAvailable(this)) {
-                fail(requestId, "voice_unavailable")
-                return@runOnUiThread
-            }
-            if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-                pendingDictation = requestId to lang
-                micPermission.launch(Manifest.permission.RECORD_AUDIO)
-                return@runOnUiThread
-            }
-            beginDictation(requestId, lang)
-        }
-    }
-
-    private fun beginDictation(requestId: String, lang: String?) {
-        recognizer?.destroy()
-        recognizer = startDictation(
-            activity = this,
-            lang = lang,
-            onText = { text -> complete(requestId, true, JSONObject().put("text", text).put("source", "voice").toString()) },
-            onError = { fail(requestId, "voice_unavailable") },
-        )
     }
 
     private fun upload(requestId: String, uris: List<Uri>, sessionId: String?, draftId: String?, existingCount: Int, existingBytes: Long) {

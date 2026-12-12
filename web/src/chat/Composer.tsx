@@ -2,7 +2,7 @@
 // misma fila, con el mismo tamaño y espaciado. En la WebView Android el
 // micrófono usa `bridge().dictate` (on-device); sin puente avisa
 // `voice_unavailable`. El «+» sube por POST /attachments.
-import { useRef, useState, type ReactElement } from "react";
+import { useEffect, useRef, useState, type ReactElement } from "react";
 import { bridge } from "../bridge/stub.ts";
 import { UNAVAILABLE } from "../bridge/types.ts";
 import { Button } from "../kit/Button.tsx";
@@ -42,6 +42,17 @@ export function composerSend(
 /** Aviso del stub de voz (sin micrófono en la web ni modelo descargado). */
 export const VOICE_UNAVAILABLE = "Voice input isn't available on this device";
 
+/** Estado 11: permiso denegado con acceso a Ajustes; 15: voz no disponible. */
+export function voiceErrorNotice(msg: string): { testid: string; text: string; settings: boolean } {
+  const unavailable = msg === UNAVAILABLE.dictate || msg === "voice_unavailable";
+  const permission = msg.includes("permission");
+  return {
+    testid: unavailable ? "voice_unavailable" : permission ? "voice_permission_denied" : "voice_unavailable",
+    text: unavailable ? VOICE_UNAVAILABLE : permission ? "Microphone permission is needed" : msg,
+    settings: permission,
+  };
+}
+
 export function Composer({
   capabilities,
   disabled,
@@ -61,13 +72,26 @@ export function Composer({
   const [files, setFiles] = useState<PendingFile[]>([]);
   const [notice, setNotice] = useState<{ testid: string; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
-  const [voiceBusy, setVoiceBusy] = useState(false);
+  const [voiceState, setVoiceState] = useState<"idle" | "recording" | "transcribing">("idle");
+  const [voiceSecs, setVoiceSecs] = useState(0);
   const [usedVoice, setUsedVoice] = useState(false);
   const pick = useRef<HTMLInputElement>(null);
   const bridgeCaps = bridge().caps;
   const canAttach = capabilities.includes("attachments");
   const off = disabled || busy;
   const ready = (text.trim() !== "" || files.length > 0) && !off;
+  const voiceBusy = voiceState !== "idle";
+
+  useEffect(() => {
+    if (voiceState !== "recording") return;
+    const timer = setInterval(() => setVoiceSecs((s) => s + 1), 1000);
+    return () => clearInterval(timer);
+  }, [voiceState]);
+
+  const appendVoice = (spoken: string): void => {
+    setText((cur) => (cur.trim() ? `${cur.trimEnd()} ${spoken}` : spoken));
+    setUsedVoice(true);
+  };
 
   const choose = (list: FileList | null) => {
     if (!list || off) return;
@@ -144,28 +168,52 @@ export function Composer({
     }
   };
 
-  const dictate = async () => {
+  const voiceError = (e: unknown): void => {
+    const n = voiceErrorNotice(e instanceof Error ? e.message : String(e));
+    setNotice({ testid: n.testid, text: n.text });
+  };
+
+  const startVoice = async (): Promise<void> => {
     if (off || voiceBusy) return;
     if (voiceBridgeMode(bridgeCaps) === "stub") {
       setNotice({ testid: "voice_unavailable", text: VOICE_UNAVAILABLE });
       return;
     }
-    setVoiceBusy(true);
+    const b = bridge();
     setNotice(null);
+    if (b.dictate_start) {
+      setVoiceSecs(0);
+      setVoiceState("recording");
+      try {
+        await b.dictate_start({});
+      } catch (e) {
+        setVoiceState("idle");
+        voiceError(e);
+      }
+      return;
+    }
+    // Puentes viejos/Tauri: dictado de un tiro.
+    if (!b.dictate) return;
+    setVoiceState("transcribing");
     try {
-      const r = await bridge().dictate({});
-      setText((cur) => (cur.trim() ? `${cur.trimEnd()} ${r.text}` : r.text));
-      setUsedVoice(true);
+      appendVoice((await b.dictate({})).text);
     } catch (e) {
-      const msg = e instanceof Error ? e.message : String(e);
-      const unavailable = msg === UNAVAILABLE.dictate || msg === "voice_unavailable";
-      const permission = msg.includes("permission");
-      setNotice({
-        testid: unavailable ? "voice_unavailable" : permission ? "voice_permission_denied" : "voice_unavailable",
-        text: unavailable ? VOICE_UNAVAILABLE : permission ? "Microphone permission is needed" : msg,
-      });
+      voiceError(e);
     } finally {
-      setVoiceBusy(false);
+      setVoiceState("idle");
+    }
+  };
+
+  const stopVoice = async (): Promise<void> => {
+    if (voiceState !== "recording") return;
+    setVoiceState("transcribing");
+    try {
+      const r = await bridge().dictate_stop?.();
+      if (r) appendVoice(r.text);
+    } catch (e) {
+      voiceError(e);
+    } finally {
+      setVoiceState("idle");
     }
   };
 
@@ -202,8 +250,30 @@ export function Composer({
             label="Microphone"
             testid="composer_mic"
             size={32}
-            disabled={off || voiceBusy}
-            onClick={() => void dictate()}
+            disabled={off || voiceState === "transcribing"}
+            onPointerDown={(e) => {
+              e.preventDefault();
+              void startVoice();
+            }}
+            onPointerUp={(e) => {
+              e.preventDefault();
+              void stopVoice();
+            }}
+            onPointerLeave={() => {
+              if (voiceState === "recording") void stopVoice();
+            }}
+            onKeyDown={(e) => {
+              if ((e.key === " " || e.key === "Enter") && voiceState === "idle") {
+                e.preventDefault();
+                void startVoice();
+              }
+            }}
+            onKeyUp={(e) => {
+              if (e.key === " " || e.key === "Enter") {
+                e.preventDefault();
+                void stopVoice();
+              }
+            }}
           >
             ●
           </IconButton>
@@ -240,6 +310,10 @@ export function Composer({
           ))}
         </div>
       )}
+      {voiceState === "recording" && (
+        <span data-testid="voice_recording">Recording… {voiceSecs}s</span>
+      )}
+      {voiceState === "transcribing" && <span data-testid="voice_transcribing">Transcribing…</span>}
       {notice && (
         <span data-testid={notice.testid}>
           {notice.text}

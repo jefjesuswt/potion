@@ -47,8 +47,11 @@ La web detecta `window.potionBridge?.caps: BridgeCap[]`. Sin puente (navegador d
 type BridgeCap = "dictate" | "notify" | "pick_files" | "presence" | "links" | "store";
 interface PotionBridge {
   caps: BridgeCap[];
-  /** Tauri: comando nativo whisper.cpp · Android: SpeechRecognizer on-device · devuelve texto final */
-  dictate(params: { lang?: string }): Promise<{ text: string; source: "voice" }>;
+  /** Tauri: comando nativo whisper.cpp · devuelve texto final (legacy de un tiro) */
+  dictate?(params: { lang?: string }): Promise<{ text: string; source: "voice" }>;
+  /** Android: push-to-talk (estados 12–13); start resuelve al empezar a grabar */
+  dictate_start?(params: { lang?: string }): Promise<void>;
+  dictate_stop?(): Promise<{ text: string; source: "voice" }>;
   /** Tauri: notificación del sistema con botones; Android: delega al servicio (él la construye) */
   notify(payload: PushPayload): Promise<void>;
   /** Retira el aviso con ese tag (`push.cancel`: permiso resuelto, plan respondido, turno nuevo) */

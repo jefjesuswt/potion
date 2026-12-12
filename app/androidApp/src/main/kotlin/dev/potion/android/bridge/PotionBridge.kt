@@ -9,6 +9,7 @@ import dev.potion.shared.PotionGraph
 internal class PotionBridge(
     private val activity: MainActivity,
     graph: PotionGraph,
+    private val dictation: DictationBridge,
     done: (String, Boolean, String) -> Unit,
 ) {
     private val push = PushBridge(activity, graph, done)
@@ -41,7 +42,10 @@ internal class PotionBridge(
     fun pickFiles(requestId: String, paramsJson: String) = activity.bridgePickFiles(requestId, paramsJson)
 
     @JavascriptInterface
-    fun dictate(requestId: String, paramsJson: String) = activity.bridgeDictate(requestId, paramsJson)
+    fun dictateStart(requestId: String, paramsJson: String) = dictation.start(requestId, paramsJson)
+
+    @JavascriptInterface
+    fun dictateStop(requestId: String) = dictation.stop(requestId)
 
     @JavascriptInterface
     fun notificationsStatus(requestId: String) = push.status(requestId)

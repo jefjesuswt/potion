@@ -27,7 +27,8 @@ internal const val BRIDGE_JS = """
   }
   window.potionBridge = {
     caps: ["dictate", "notify", "pick_files", "presence", "links", "store"],
-    dictate: function (params) { return call("dictate", [JSON.stringify(params || {})]); },
+    dictate_start: function (params) { return call("dictateStart", [JSON.stringify(params || {})]); },
+    dictate_stop: function () { return call("dictateStop", []); },
     pick_files: function (params) { return call("pickFiles", [JSON.stringify(params || {})]); },
     notify: function (payload) { PotionAndroid.notify(JSON.stringify(payload)); return Promise.resolve(); },
     cancel_notification: function (tag) { PotionAndroid.cancelNotification(String(tag)); return Promise.resolve(); },

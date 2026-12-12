@@ -59,8 +59,10 @@ internal class WebShell(
                 var csp: String? = null
                 val html = runCatching {
                     URL(url).openConnection().apply {
-                        connectTimeout = 3_000
-                        readTimeout = 3_000
+                        // Red lenta: el puente debe existir antes de los scripts, así que
+                        // esperamos la página en vez de devolverla sin inyectar a los 3 s.
+                        connectTimeout = 30_000
+                        readTimeout = 30_000
                     }.also { csp = (it as java.net.HttpURLConnection).getHeaderField("Content-Security-Policy") }
                         .getInputStream().bufferedReader().use { it.readText() }
                 }.getOrNull() ?: return null
