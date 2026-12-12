@@ -1,166 +1,314 @@
-/* Tablero web (1.4). Clases propias .board-*: el kit solo usa .kit-*.
- * Valores de la guía: GroupCard surface/lg(20)/16, StatusPill, SegmentChip
- * Primary, Motion.kt (spin 1s, pulse 1.6/1.5s, breathe 2s, pop 300ms,
- * shake 400ms), RequestCard (detalle), aviso warnFill. */
-.board {
-  max-width: 1100px;
-  margin: 0 auto;
-  padding: 12px;
+/* Tablero y detalle como Compose (BoardScreen.kt, BoardTile.kt,
+ * PipelineStrip.kt, CardDetail.kt, CardSections.kt). Medidas en dp = px:
+ * tile GroupCard surface/lg(20)/16 con hueco 12, lista con 16 de margen y 10
+ * entre tarjetas, filtros 8 entre chips, detalle 16 de margen y 14 entre
+ * bloques. Animaciones de Motion.kt (spin 1s, pulse 1.6/1.5s, breathe 2s,
+ * pop 300ms, shake 400ms). Clases propias .board-*: el kit solo usa .kit-*. */
+.workspace > main.board,
+.workspace > main.board-detail {
+  padding: 0 16px;
 }
-.board-list {
-  list-style: none;
-  padding: 0;
-  margin: 12px 0 0;
-  display: grid;
-  gap: 12px;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-}
-.board-list > li {
-  min-width: 0;
-}
-/* La tarjeta es columna: el chip de estado, el enlace del título y el
- * checkbox no deben estirarse a todo lo ancho. */
-.board-list .kit-chip,
-.board-list input[type="checkbox"] {
-  align-self: flex-start;
-}
-.board-list a {
-  color: inherit;
-  text-decoration: none;
-}
-.board-list a:hover {
-  text-decoration: underline;
-}
-.board-detail {
-  max-width: 760px;
-  margin: 0 auto;
-  padding: 12px;
-  display: grid;
-  gap: 12px;
-}
-/* El detalle es columna: el volver, el chip de estado y el mover no se
- * estiran a todo lo ancho (el BottomAction principal sí). */
-.board-detail > .kit-button--ghost,
-.board-detail .kit-chip,
-.board-detail label,
-.board-detail input {
-  align-self: flex-start;
-}
-.board-detail h2 {
-  font-size: 16px;
-  font-weight: 600;
-  line-height: 22px;
-  margin: 0;
-}
-.board-section {
-  background: var(--potion-surface);
-  border: 1px solid transparent;
-  border-radius: var(--potion-r-lg, 20px);
-  padding: 16px;
+.workspace > main.board-detail {
+  max-width: 840px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  min-height: 100vh;
+  min-height: 100dvh;
 }
-.board-section h3 {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 20px;
+.board-pad {
+  padding: 0 4px;
 }
 .board-muted {
   color: var(--potion-muted);
   font-size: 12px;
   line-height: 16px;
+  margin: 0;
+}
+.board-error {
+  color: var(--potion-err);
+  font-size: 12px;
+  line-height: 16px;
+  margin: 0;
+}
+.board-warn-text {
+  color: var(--potion-warn);
+  margin: 0;
+}
+.board-loading {
+  display: flex;
+  justify-content: center;
+  padding: 48px 0;
 }
 
-/* Tira del pipeline: 4 pasos a todo lo ancho, unidos por línea.
- * Punto 8dp (StatusDot); estado por color+texto, no solo color. */
-.board-pipeline {
-  display: flex;
-  align-items: stretch;
-  gap: 0;
-  width: 100%;
-  margin-top: 8px;
-}
-.board-pipeline__step {
-  flex: 1 1 0;
+/* Filtros: vistas (24 de margen, como BoardHeader) y estados (16, BoardList). */
+.board-filters {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  background: none;
-  border: none;
-  cursor: pointer;
-  padding: 4px 0;
-  position: relative;
-  color: inherit;
-  font-size: 12px;
+  gap: 0;
+  margin: 6px 0 8px;
 }
-.board-pipeline__step::before {
-  content: "";
-  position: absolute;
-  top: 8px;
-  left: -50%;
-  width: 100%;
-  height: 2px;
-  background: currentColor;
-  opacity: 0.25;
+.board-row {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 6px 0;
 }
-.board-pipeline__step:first-child::before {
+.board-row::-webkit-scrollbar {
   display: none;
+}
+.board-tabs,
+.board-chips {
+  padding-left: 8px;
+}
+.board-chips {
+  display: none;
+}
+@media (min-width: 700px) {
+  .board-tabs {
+    display: none;
+  }
+  .board-chips {
+    display: flex;
+  }
+}
+
+/* Lista: una columna en teléfono y tableta; varias solo en escritorio. */
+.board-list {
+  list-style: none;
+  padding: 0;
+  margin: 16px 0 24px;
+  display: grid;
+  gap: 10px;
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 1024px) {
+  .board-list {
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 12px;
+  }
+}
+
+/* Tile (CardTile). */
+.board-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border-radius: var(--potion-r-lg, 20px);
+  background: var(--potion-surface);
+  cursor: pointer;
+  outline: none;
+  transition: background var(--potion-dur, 180ms);
+}
+.board-tile:hover {
+  background: color-mix(in srgb, var(--potion-surface) 92%, var(--potion-fg));
+}
+/* Borde de 2 por dentro (Modifier.border de Compose no ocupa sitio). */
+.board-tile:focus-visible,
+.board-tile--selected {
+  box-shadow: inset 0 0 0 2px var(--potion-fg);
+}
+.board-tile__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.board-tile__name,
+.board-tile__name:visited {
+  flex: 1;
+  min-width: 0;
+  color: var(--potion-fg);
+  text-decoration: none;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.board-tile__name:hover {
+  text-decoration: none;
+}
+.board-tile__need {
+  align-self: flex-start;
+}
+.board-tile__feature {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--potion-muted);
+  font-size: 12px;
+  line-height: 16px;
+  min-width: 0;
+}
+.board-tile__feature > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.board-tile__feature .kit-icon {
+  flex: none;
+}
+.board-tile__foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 22px;
+}
+.board-tile__loop {
+  flex: 1;
+  min-width: 0;
+  color: var(--potion-muted);
+  font-size: 12px;
+  line-height: 16px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.board-tile__loop--end {
+  text-align: end;
+}
+.board-tile__loop--warn {
+  color: var(--potion-warn);
+}
+.board-gate-summary {
+  color: var(--potion-muted);
+  font-size: 12px;
+  line-height: 16px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Casilla de selección múltiple (sin checkbox nativo). */
+.board-check {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  border-radius: 50%;
+  border: 1.5px solid var(--potion-muted);
+  background: transparent;
+  color: var(--potion-on-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+.board-check[aria-checked="true"] {
+  background: var(--potion-primary);
+  border-color: var(--potion-primary);
+}
+
+/* Mascotas solapadas (Assignees, -6dp). */
+.board-assignees {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+}
+.board-assignees__mascots {
+  display: inline-flex;
+  align-items: center;
+}
+.board-assignees__mascots > * + * {
+  margin-left: -6px;
+}
+.board-assignees__names {
+  color: var(--potion-muted);
+  font-size: 12px;
+  line-height: 16px;
+  padding-left: 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.board-assignees__mascots:empty + .board-assignees__names {
+  padding-left: 0;
+}
+
+/* Tira del pipeline: punto + nombre por paso, unidos por una línea de 1,5. */
+.board-pipeline {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+}
+.board-pipeline__line {
+  flex: 1 1 0;
+  min-width: 8px;
+  height: 1.5px;
+  margin: 0 2px;
+  background: var(--potion-border);
+}
+.board-pipeline__line--done {
+  background: color-mix(in srgb, var(--potion-ok) 55%, transparent);
+}
+.board-pipeline__step {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border: none;
+  border-radius: var(--potion-r-pill);
+  background: none;
+  color: var(--potion-fg);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  white-space: nowrap;
+  --dot: var(--potion-muted);
+}
+.board-pipeline__step:hover {
+  background: var(--potion-surface2);
+}
+.board-pipeline__step--done {
+  --dot: var(--potion-ok);
+}
+.board-pipeline__step--failed {
+  --dot: var(--potion-err);
+}
+.board-pipeline__step--current {
+  --dot: var(--potion-info);
+}
+.board-pipeline__step--todo[data-activity="Idle"] {
+  color: var(--potion-muted);
 }
 .board-pipeline__dot {
   width: 8px;
   height: 8px;
+  flex: none;
   border-radius: 50%;
-  background: currentColor;
-  z-index: 1;
-}
-.board-pipeline__step--current {
-  color: var(--potion-info);
-}
-.board-pipeline__step--failed {
-  color: var(--potion-err);
-}
-.board-pipeline__step--done {
-  color: var(--potion-ok);
-}
-.board-pipeline__step--todo {
-  color: var(--potion-muted);
-}
-.board-pipeline__label {
-  font-size: 11px;
-  font-weight: 500;
-  line-height: 14px;
+  background: var(--dot);
 }
 .board-pipeline__retries {
-  align-self: center;
+  flex: none;
   margin-left: 6px;
-  font-size: 12px;
-}
-.board-pipeline__retries--warn {
-  color: var(--potion-warn);
-}
-.board-pipeline__retries--alert {
-  color: var(--potion-err);
+  display: inline-flex;
 }
 
-/* Actividad del paso (Motion.kt: spin 1s Linear, pulse 1.6/1.5s,
- * pop 150+150ms, shake 400ms). */
+/* Actividad del paso (Motion.kt). Running: arco que gira; Ready: anillo que
+ * late; Waiting: el punto late despacio; Passed: pop; Failed: sacudida. */
 .board-pipeline__step[data-activity="Running"] .board-pipeline__dot {
-  background: transparent;
-  border: 1.6px solid currentColor;
-  border-top-color: transparent;
   width: 12px;
   height: 12px;
+  background: transparent;
+  border: 1.6px solid var(--dot);
+  border-top-color: transparent;
   animation: kit-spin 1s linear infinite;
 }
 .board-pipeline__step[data-activity="Ready"] .board-pipeline__dot {
+  width: 14px;
+  height: 14px;
+  background: radial-gradient(circle, var(--potion-info) 0 3.5px, transparent 4px);
+  border: 2px solid var(--potion-info);
   animation: kit-pulse 1.6s ease-in-out infinite;
 }
 .board-pipeline__step[data-activity="Waiting"] .board-pipeline__dot {
   animation: kit-pulse 1.5s ease-in-out infinite;
-  opacity: 0.7;
 }
 .board-pipeline__step[data-activity="Passed"] .board-pipeline__dot {
   animation: kit-pop 0.3s ease-out 1;
@@ -169,125 +317,495 @@
   animation: kit-shake 0.4s linear 1;
 }
 
-/* La tarjeta te necesita: contorno warnFill 1.5dp que respira (ciclo 2s,
- * Motion.breathingBorder: solo el contorno, sin halo y sin tocar el
- * contenido). */
+/* La tarjeta te necesita: contorno de aviso de 1,5 que respira (2 s), sin halo. */
 .board-tile--needs-you {
-  outline: 1.5px solid var(--potion-warn-fill);
+  outline: 1.5px solid var(--potion-warn);
   outline-offset: -1.5px;
   animation: board-breathe 2s ease-in-out infinite;
 }
 @keyframes board-breathe {
   0%,
   100% {
-    outline-color: color-mix(in srgb, var(--potion-warn-fill) 45%, transparent);
+    outline-color: color-mix(in srgb, var(--potion-warn) 40%, transparent);
   }
   50% {
-    outline-color: var(--potion-warn-fill);
+    outline-color: var(--potion-warn);
   }
 }
-.board-needs-you {
-  font-size: 11px;
-  font-weight: 500;
-  line-height: 14px;
-  color: var(--potion-warn);
-}
 
-/* Gates: fila con punto StatusDot 8dp + texto; el log en mono 12px. */
-.board-gates {
+/* Archivadas (ArchivedList): filas sin caja, título y estado. */
+.board-archived {
   list-style: none;
+  margin: 12px 0 24px;
   padding: 0;
-  margin: 0;
   display: grid;
-  gap: 6px;
+  gap: 4px;
 }
-.board-gate__row {
+.board-archived__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: var(--potion-r-sm);
+  color: var(--potion-fg);
+  text-decoration: none;
+}
+.board-archived__row:hover {
+  background: var(--potion-surface2);
+}
+.board-archived__title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.board-archive-bar {
   display: flex;
   gap: 8px;
-  align-items: center;
-  background: none;
-  border: none;
-  cursor: pointer;
-  color: inherit;
-  padding: 6px 0;
-  font-size: 13px;
-}
-.board-gate__dot {
-  width: 8px;
-  height: 8px;
-  flex: none;
-  border-radius: 50%;
-}
-.board-gate__dot--passed {
-  background: var(--potion-ok);
-}
-.board-gate__dot--failed {
-  background: var(--potion-err);
-}
-.board-gate__dot--running {
-  background: transparent;
-  border: 1.6px solid var(--potion-info);
-  border-top-color: transparent;
-  width: 10px;
-  height: 10px;
-  animation: kit-spin 1s linear infinite;
-}
-.board-gate__dot--pending {
-  background: var(--potion-muted);
-}
-.board-gate__output {
-  max-height: 240px;
-  overflow: auto;
-  white-space: pre-wrap;
-  font-size: 12px;
-  line-height: 18px;
-  font-family: var(--mono);
-  background: var(--potion-surface2);
-  border-radius: var(--potion-r-sm, 12px);
-  padding: 10px 12px;
-  margin: 0;
+  flex-wrap: wrap;
+  margin: 0 0 16px;
 }
 
-/* Evidencia: lista + visor; imagen a todo lo ancho, texto en mono. */
-.board-evidence-list {
-  list-style: none;
-  padding: 0;
+/* Hojas (nueva tarjeta, bloquear, descartar, archivar en lote). */
+.board-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.board-form p {
   margin: 0;
-  display: grid;
+}
+.board-form__field {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+}
+.board-form__area {
+  min-height: 96px;
+  resize: vertical;
+}
+
+/* ── Detalle ─────────────────────────────────────────────────────────── */
+.board-detail__top {
+  display: flex;
+  align-items: center;
+  padding: 10px 0;
+  min-height: 64px;
+}
+.board-detail__where {
+  flex: 1;
+  min-width: 0;
+  padding: 0 12px;
+  color: var(--potion-muted);
+  font-size: 12px;
+  line-height: 16px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.board-detail__body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 10px 0 24px;
+}
+.board-detail__body > .kit-chip {
+  align-self: flex-start;
+}
+.board-detail__title {
+  margin: 0;
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.board-detail__text {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* GroupCard (surface/lg/16, hueco 12) y su etiqueta en mayúsculas. */
+.board-group {
+  background: var(--potion-surface);
+  border-radius: var(--potion-r-lg, 20px);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.board-group--rows {
+  padding: 16px 8px 8px;
   gap: 6px;
 }
-.board-evidence-row {
-  background: none;
+.board-group__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.board-group__head > .board-section-label {
+  flex: 1;
+}
+.board-group__head--pad,
+.board-group__foot {
+  padding: 0 8px;
+}
+.board-section-label {
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+  color: var(--potion-muted);
+}
+.board-section-title {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.board-section-title > h3 {
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--potion-muted);
+}
+.board-feature-name {
+  color: var(--potion-info);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+/* Feedback loop: círculos de 32 con ✓/✕/número y el nombre debajo. */
+.board-loop {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+}
+.board-loop__step {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  --bg: var(--potion-surface2);
+  --fg: var(--potion-muted);
+}
+.board-loop__step--done {
+  --bg: var(--potion-ok-bg);
+  --fg: var(--potion-ok);
+}
+.board-loop__step--failed {
+  --bg: var(--potion-err-bg);
+  --fg: var(--potion-err);
+}
+.board-loop__step--current {
+  --bg: var(--potion-info-bg);
+  --fg: var(--potion-info);
+}
+.board-loop__badge {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--bg);
+  color: var(--fg);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 700;
+}
+.board-loop__badge .kit-icon {
+  stroke-width: 2.4;
+}
+.board-loop__label {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--potion-muted);
+}
+
+/* Feature map: ✓ en círculo de 20, archivos y tipo. */
+.board-map-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.board-map-row__check {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--potion-ok-bg);
+  color: var(--potion-ok);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.board-map-row__check .kit-icon {
+  stroke-width: 2.6;
+}
+.board-map-row__files {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Evidencia: rejilla de tres InsetCard (surface2/md/8) de 96 de alto. */
+.board-evidence-section,
+.board-evidence {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.board-evidence__label {
+  padding-left: 4px;
+}
+.board-evidence__grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.board-evidence__tile {
+  width: 100%;
+  height: 96px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 8px;
   border: none;
-  cursor: pointer;
-  color: inherit;
-  text-decoration: underline;
-  font-size: 13px;
-  padding: 4px 0;
+  border-radius: var(--potion-r-md, 16px);
+  background: var(--potion-surface2);
+  color: var(--potion-muted);
   text-align: left;
+  transition: background var(--potion-dur);
+}
+.board-evidence__tile:hover,
+.board-evidence__tile--open {
+  background: var(--potion-surface3);
+}
+.board-evidence__tile .kit-icon {
+  margin-bottom: auto;
+}
+.board-evidence__kind {
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 500;
+}
+.board-evidence__name {
+  max-width: 100%;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--potion-fg);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .board-evidence-viewer {
-  margin-top: 8px;
-  display: grid;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: var(--potion-r-md, 16px);
+  background: var(--potion-surface);
+}
+.board-evidence-viewer__head {
+  display: flex;
+  align-items: center;
   gap: 8px;
+}
+.board-evidence-viewer__name {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--mono);
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.board-evidence-viewer p {
+  margin: 0;
 }
 .board-evidence-image {
   max-width: 100%;
   border-radius: var(--potion-r-sm, 12px);
 }
-.board-evidence-text {
-  max-height: 300px;
+.board-evidence-download {
+  align-self: flex-start;
+  text-decoration: none;
+}
+.board-evidence-text,
+.board-gate__output {
+  max-height: 240px;
   overflow: auto;
   white-space: pre-wrap;
   font-size: 12px;
+  line-height: 16px;
   font-family: var(--mono);
   background: var(--potion-surface2);
   border-radius: var(--potion-r-sm, 12px);
-  padding: 10px 12px;
-  margin: 0;
+  padding: 12px;
+  margin: 2px 8px 8px;
 }
 
-/* Arena: la ganadora se marca con contorno ok (más texto, no solo color). */
+/* Gates: filas con ✓/✕/arco/punto, duración y re-run de 28. */
+.board-gate-total {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--potion-muted);
+}
+.board-gate-total--passed {
+  color: var(--potion-ok);
+}
+.board-gate-total--failed {
+  color: var(--potion-err);
+}
+.board-gate-total--running {
+  color: var(--potion-info);
+}
+.board-gates {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+}
+.board-gate__row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: var(--potion-r-sm);
+  padding-right: 4px;
+}
+.board-gate__row:hover {
+  background: var(--potion-surface2);
+}
+.board-gate__main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 8px;
+  border: none;
+  background: none;
+  color: var(--potion-fg);
+  text-align: left;
+}
+.board-gate__main:disabled {
+  cursor: default;
+  opacity: 1;
+}
+.board-gate__name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.board-gate__name--pending {
+  color: var(--potion-muted);
+}
+.board-gate__mark,
+.board-gate__spin,
+.board-gate__dot {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.board-gate__mark .kit-icon {
+  stroke-width: 2.8;
+}
+.board-gate__mark--ok {
+  color: var(--potion-ok);
+}
+.board-gate__mark--err {
+  color: var(--potion-err);
+}
+.board-gate__spin::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid var(--potion-info);
+  border-top-color: transparent;
+  animation: kit-spin 1s linear infinite;
+}
+.board-gate__dot::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--potion-muted);
+}
+.board-gate__notice {
+  padding: 0 8px 6px;
+}
+.board-history__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 0;
+  border: none;
+  background: none;
+  color: var(--potion-muted);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+}
+.board-history__list {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  line-height: 16px;
+}
+.board-history__list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.board-history__dots {
+  display: inline-flex;
+  gap: 3px;
+}
+.board-history__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--potion-muted);
+}
+.board-history__dot--passed {
+  background: var(--potion-ok);
+}
+.board-history__dot--failed {
+  background: var(--potion-err);
+}
+.board-history__dot--running {
+  background: var(--potion-info);
+}
+
+/* Arena (solo lectura): la ganadora con contorno ok y texto. */
 .board-arena {
   list-style: none;
   padding: 0;
@@ -297,72 +815,99 @@
 }
 .board-arena__winner {
   outline: 2px solid var(--potion-ok);
-  border-radius: 6px;
-  padding: 4px;
+  border-radius: var(--potion-r-xs, 8px);
+  padding: 4px 6px;
 }
 
-/* Steer: campo + botón en una fila. */
-.board-steer {
+/* Acciones: SecondaryPill de 40 (Compose Button). */
+.board-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
-.board-steer input {
-  flex: 1;
-  min-width: 0;
-  height: 44px;
-  padding: 0 14px;
-  border-radius: var(--potion-r-sm, 12px);
-  border: 1px solid var(--potion-border);
+.board-actions .kit-button {
+  min-height: 40px;
+  padding: 10px 16px;
+}
+
+/* Veredictos y comentarios: InsetCard surface 12×10. */
+.board-note {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: var(--potion-r-md, 16px);
   background: var(--potion-surface);
-  outline: 0;
 }
-.board-steer input:focus {
-  border-color: var(--potion-fg);
-}
-
-/* Limpieza rápida. */
-.board-archive-bar {
+.board-note__head {
   display: flex;
+  align-items: center;
   gap: 8px;
-  margin-top: 12px;
-  flex-wrap: wrap;
+  min-width: 0;
 }
-
-/* Ventana pequeña y tableta: una columna como Compose (las referencias
- * phone/tablet son portrait de 1 columna); 2+ columnas solo en escritorio. */
-@media (max-width: 1023px) {
-  .board-list {
-    grid-template-columns: minmax(260px, 1fr);
-  }
+.board-note__text {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
-
-/* S2: móvil con pestañas (SegmentChip), escritorio con chips. */
-.board-chips {
-  display: none;
-  gap: 8px;
-  margin: 8px 0;
-  flex-wrap: wrap;
-}
-.board-chip {
-  background: var(--potion-surface2);
-  border: 1px solid transparent;
-  border-radius: var(--potion-r-pill, 999px);
-  padding: 7px 14px;
-  font-size: 12px;
+.board-rule {
+  align-self: flex-start;
+  margin-top: 4px;
+  padding: 2px 0;
+  border: none;
+  background: none;
+  color: var(--potion-muted);
+  font-size: 11px;
+  line-height: 14px;
   font-weight: 500;
-  cursor: pointer;
+  border-radius: var(--potion-r-xs);
+}
+.board-rule:hover {
   color: var(--potion-fg);
-  transition: background var(--potion-dur, 180ms);
 }
-.board-chip--selected {
-  background: var(--potion-primary);
-  color: var(--potion-on-primary);
+
+/* Campo con enviar (comentarios y steer). */
+.board-prompt {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--potion-border);
+  border-radius: var(--potion-r-lg, 20px);
+  background: var(--potion-surface2);
+  padding: 12px 12px 8px 16px;
 }
-@media (min-width: 700px) {
-  .board-tabs {
-    display: none;
-  }
-  .board-chips {
-    display: flex;
-  }
+.board-prompt:focus-within {
+  border-color: color-mix(in srgb, var(--potion-fg) 35%, transparent);
+}
+.board-prompt__field {
+  border: none;
+  background: transparent;
+  resize: none;
+  outline: none;
+  min-height: 40px;
+  max-height: 200px;
+  padding: 0;
+  color: var(--potion-fg);
+}
+.board-prompt__field::placeholder {
+  color: var(--potion-muted);
+}
+.board-prompt__bar {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* Acción principal abajo (BottomAction: 16×12, 52 de alto, a todo lo ancho). */
+.board-bottom {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 0;
+  background: var(--potion-bg);
+}
+.board-bottom__btn {
+  width: 100%;
+  min-height: 52px;
+  font-size: 16px;
 }

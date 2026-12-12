@@ -1,38 +1,35 @@
-// Vista de chat para una sesión humana (Web 1.1): la usa el detalle de la
-// sesión 1.3 en lugar de la transcripción plana. Cabecera con
-// `stop_session`, feed rico (avisos, agentes, veredictos, chips `card:`,
-// tool calls, jump_to_latest), compositor con +/micrófono y pie con entorno,
-// modelo, modo y anillo de uso. Sin `waiters` del HubClient no haría falta
-// esperar a conectar: las peticiones salen cuando llega el `welcome`.
+// Pantalla de chat de una sesión humana como Compose (ChatScreen.kt):
+// cabecera (persona / sesión, estado, detener, opciones), transcripción rica
+// (markdown, herramientas, avisos, preguntas y permisos), compositor y pie con
+// entorno, modelo, modo y uso. Las peticiones salen al llegar el `welcome`.
 import { useCallback, useEffect, useMemo, useState, type ReactElement } from "react";
+import "./chat.css";
 import { useHub } from "../client/context.tsx";
 import { hubRequest } from "../client/hub-request.ts";
 import { Button } from "../kit/Button.tsx";
-import { Chip } from "../kit/Chip.tsx";
-import { IconButton } from "../kit/IconButton.tsx";
-import { eventsToItems, Feed } from "./Feed.tsx";
+import { Feed } from "./Feed.tsx";
+import { eventsToItems } from "./transcript.ts";
 import { Composer, type PendingFile } from "./Composer.tsx";
 import { ComposerFooter } from "./ChatFooter.tsx";
-import { ShowAgentToggle } from "./SystemMessages.tsx";
+import { ChatHeader } from "./ChatHeader.tsx";
+import { useSessionRequests } from "./useSessionRequests.ts";
+import { threadStrip, type ThreadRef } from "./threads.ts";
+import { AgentNoticeRow } from "./SystemMessages.tsx";
+import { useNavigate } from "react-router-dom";
 import { LIVE_STATES } from "./chatModel.ts";
 import type { CardRef } from "../sessions/types.ts";
-import { envOfSession, stateLabel } from "../sessions/types.ts";
+import { envOfSession } from "../sessions/types.ts";
 import { ENV_ALL, ENV_NONE, useEnvironment } from "../sessions/environment.ts";
 import { sendErrorCode } from "./send-error.ts";
 import { loadToken } from "../pairing/token-store.ts";
-import type {
-  ModelOption,
-  Quota,
-  RuntimeUsage,
-  SessionEventPayload,
-  WorkspaceChanges,
-} from "./chatTypes.ts";
+import type { ModelOption, PersonaRef, Quota, RuntimeUsage, SessionEventPayload, WorkspaceChanges } from "./chatTypes.ts";
 import type { CardRef as BoardCard } from "../sessions/types.ts";
 
 export interface ChatViewSession {
   id: string;
   title: string;
   state: string;
+  personaId?: string;
   model?: string;
   effort?: string | null;
   permissionMode?: string;
@@ -43,26 +40,38 @@ export interface ChatViewSession {
   startedBy?: string;
 }
 
-const STATE_TONE: Record<string, "ok" | "info" | "warn" | "err" | "neutral"> = {
-  running: "ok",
-  idle: "info",
-  starting: "info",
-  queued: "warn",
-  waiting_permission: "warn",
-  stopped: "neutral",
-  error: "err",
-};
+const SHOW_AGENT_KEY = "potion_show_agent_messages";
+
+function storedShowAgent(): boolean {
+  try {
+    return window.localStorage.getItem(SHOW_AGENT_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
 
 export function ChatView({
   session,
   personas,
+  siblings = [],
+  notes = null,
+  threads = [],
+  annotatable = false,
   sendErrorText,
   onSendError,
   offline = false,
   offlineName = "",
 }: {
   session: ChatViewSession;
-  personas: Array<{ id: string; name: string }>;
+  personas: PersonaRef[];
+  /** Otras sesiones de la misma persona (menú de la cabecera). */
+  siblings?: Array<{ id: string; title: string; state: string }>;
+  /** Notas encima del compositor (sesión parada, nodo caído, bloqueos). */
+  notes?: ReactElement | null;
+  /** Hilos de agentes lanzados desde este chat (franja sobre el compositor). */
+  threads?: ThreadRef[];
+  /** Tarea de agente: «Annotate» en «⋯» (chats-de-agentes.md estado 8). */
+  annotatable?: boolean;
   sendErrorText?: { code: string; text: string } | null;
   onSendError?: (e: { code: string; text: string } | null) => void;
   offline?: boolean;
@@ -76,7 +85,7 @@ export function ChatView({
   const [usage, setUsage] = useState<RuntimeUsage | null>(null);
   const [cards, setCards] = useState<CardRef[]>([]);
   const [caps, setCaps] = useState<string[]>(() => client.capabilities);
-  const [showAgent, setShowAgent] = useState(false);
+  const [showAgent, setShowAgent] = useState(storedShowAgent);
   const [compact, setCompact] = useState(() => typeof window !== "undefined" && window.innerWidth < 520);
   const [loadError, setLoadError] = useState(false);
   const envChoice = useEnvironment((s) => s.choice);
@@ -145,71 +154,135 @@ export function ChatView({
     return () => window.removeEventListener("resize", onResize);
   }, []);
 
-  const send = (text: string, source: "typed" | "voice", attachments: string[]) => {
-    const mode = session.state === "queued" ? "queue" : "steer";
+  const requests = useSessionRequests(id);
+  const st = session.state;
+  const live = LIVE_STATES.has(st);
+  const busy = st === "running" || st === "starting" || st === "waiting_permission";
+  const persona = personas.find((p) => p.id === session.personaId) ?? { id: session.personaId ?? "", name: session.personaId ?? "Agent" };
+
+  const send = (text: string, mode: "steer" | "queue", attachments: string[], source: "typed" | "voice" = "typed") => {
     onSendError?.(null);
-    void hubRequest("session.send", { sessionId: session.id, text: text || " ", mode, source, attachments }).catch((e: unknown) => {
+    const m = st === "queued" ? "queue" : mode;
+    void hubRequest("session.send", { sessionId: session.id, text: text || " ", mode: m, source, attachments }).catch((e: unknown) => {
       const msg = e instanceof Error ? e.message : String(e);
       onSendError?.({ code: sendErrorCode(msg), text: msg });
     });
   };
+  const stop = () => void hubRequest("session.stop", { sessionId: session.id }).catch(() => undefined);
 
   const items = useMemo(() => eventsToItems(events), [events]);
-  const st = session.state;
+  const nav = useNavigate();
+  const ownChat = (session.startedBy ?? "you") === "you";
+  const strip = threadStrip(threads, items, ownChat && !showAgent);
 
   return (
-    <div data-testid="chat_view">
-      <header data-testid="chat_header">
-        <Chip text={stateLabel(st as Parameters<typeof stateLabel>[0])} tone={STATE_TONE[st] ?? "neutral"} size="small" testid="chat_state" />
-        {LIVE_STATES.has(st) && (
-          <IconButton label="Stop session" testid="stop_session" size={32} onClick={() => void hubRequest("session.stop", { sessionId: session.id }).catch(() => undefined)}>
-            ■
-          </IconButton>
-        )}
-      </header>
+    <div data-testid="chat_view" className="chat-view">
+      <ChatHeader
+        sessionId={session.id}
+        title={session.title}
+        state={st}
+        persona={persona}
+        live={live}
+        siblings={siblings}
+        showAgent={showAgent}
+        onShowAgent={(v) => {
+          setShowAgent(v);
+          try {
+            window.localStorage.setItem(SHOW_AGENT_KEY, v ? "1" : "0");
+          } catch {
+            /* sin almacenamiento: solo esta vista */
+          }
+        }}
+        onStop={stop}
+        onAnnotate={
+          annotatable ? () => onSendError?.({ code: "thread_note_na", text: "Annotating needs the hub change (see notes)" }) : undefined
+        }
+      />
       {loadError && (
-        <div data-testid="chat_error">
-          Couldn't load the chat. <Button variant="secondary" testid="chat_retry" onClick={() => void reload()}>Retry</Button>
+        <div data-testid="chat_error" className="chat-load-error" role="alert">
+          Couldn&apos;t load the chat.
+          <Button variant="secondary" testid="chat_retry" onClick={() => void reload()}>
+            Retry
+          </Button>
         </div>
       )}
-      <ShowAgentToggle checked={showAgent} onChange={setShowAgent} />
-      <Feed items={items} personas={personas} cards={cards} isLive={LIVE_STATES.has(st)} showAgent={showAgent} ownChat={(session.startedBy ?? "you") === "you"} />
-      {offline ? (
-        <p data-testid="composer_offline_notice">{offlineName || "Node"} is offline. The conversation continues when it reconnects.</p>
-      ) : (
-        <Composer
-        capabilities={caps}
-        disabled={!LIVE_STATES.has(st)}
-        nodeSession={!!session.nodeId}
+      <Feed
+        items={items}
+        personas={personas}
+        cards={cards}
+        isLive={live}
+        working={st === "running" || st === "starting"}
+        showAgent={showAgent}
+        ownChat={ownChat}
         sessionId={session.id}
-        onSend={send}
-        onUpload={async (file) => {
-          const fd = new FormData();
-          fd.append("file", file);
-          fd.append("sessionId", session.id);
-          // El token vive en el store del contenedor (Keystore en Android),
-          // no siempre en localStorage: leerlo por el puente.
-          const tok = await loadToken();
-          if (!tok) throw new Error("Not paired");
-          const res = await fetch("/attachments", { method: "POST", headers: { Authorization: `Bearer ${tok}` }, body: fd });
-          if (!res.ok) throw new Error(`upload ${res.status}`);
-          const meta = (await res.json()) as { id: string; name: string; size: number; mime: string; kind: string };
-          return { id: meta.id, name: meta.name, size: meta.size, kind: meta.kind as PendingFile["kind"] };
-        }}
+        personaId={session.personaId ?? ""}
+        requests={requests}
       />
-      )}
-      <ComposerFooter
-        changes={changes}
-        compact={compact}
-        settings={{ model: session.model ?? "opus", effort: session.effort ?? null, permissionMode: session.permissionMode ?? "default" }}
-        models={models}
-        runtime={session.runtime ?? "claude"}
-        quota={quota}
-        usage={usage}
-        onChange={(s) => {
-          void hubRequest("session.configure", { sessionId: session.id, ...s });
-        }}
-      />
+      <div className="chat-bottom">
+        {notes}
+        {(strip.shown.length > 0 || strip.more > 0) && (
+          <div className="chat-threads" data-testid="thread_strip">
+            {strip.shown.map((t) => (
+              <AgentNoticeRow
+                key={t.id}
+                text={t.title}
+                from={{ kind: "agent", personaId: t.personaId, sessionId: t.id }}
+                personas={personas}
+                cards={cards}
+                ts={t.updatedAt}
+                onOpenThread={(tid) => nav(`/session/${tid}`)}
+              />
+            ))}
+            {strip.more > 0 && (
+              <button type="button" className="chat-threads__more" data-testid="thread_strip_more" onClick={() => nav("/tasks")}>
+                {strip.more} more agent {strip.more === 1 ? "task" : "tasks"} →
+              </button>
+            )}
+          </div>
+        )}
+        {sendErrorText && <p data-testid={sendErrorText.code} className="chat-bottom__error">{sendErrorText.text}</p>}
+        {offline ? (
+          <p data-testid="composer_offline_notice" className="chat-bottom__note">
+            {offlineName || "Node"} is offline. The conversation continues when it reconnects.
+          </p>
+        ) : (
+          <Composer
+            agentName={persona.name}
+            live={live}
+            busy={busy}
+            capabilities={caps}
+            nodeSession={!!session.nodeId}
+            sessionId={session.id}
+            onSend={send}
+            onInterrupt={stop}
+            onUpload={async (file) => {
+              const fd = new FormData();
+              fd.append("file", file);
+              fd.append("sessionId", session.id);
+              // El token vive en el store del contenedor (Keystore en Android),
+              // no siempre en localStorage: leerlo por el puente.
+              const tok = await loadToken();
+              if (!tok) throw new Error("Not paired");
+              const res = await fetch("/attachments", { method: "POST", headers: { Authorization: `Bearer ${tok}` }, body: fd });
+              if (!res.ok) throw new Error(`upload ${res.status}`);
+              const meta = (await res.json()) as { id: string; name: string; size: number; mime: string; kind: string };
+              return { id: meta.id, name: meta.name, size: meta.size, kind: meta.kind as PendingFile["kind"] };
+            }}
+          />
+        )}
+        <ComposerFooter
+          changes={changes}
+          compact={compact}
+          settings={{ model: session.model ?? "opus", effort: session.effort ?? null, permissionMode: session.permissionMode ?? "default" }}
+          models={models}
+          runtime={session.runtime ?? "claude"}
+          quota={quota}
+          usage={usage}
+          onChange={(s) => {
+            void hubRequest("session.configure", { sessionId: session.id, ...s });
+          }}
+        />
+      </div>
     </div>
   );
 }

@@ -225,6 +225,9 @@ async function shot(page: Page, url: string, name: string, width: number, height
 }
 
 test("visual: tablero, detalle, sesiones, hilo, chat y kit en claro/oscuro × teléfono/tableta", async ({ page }) => {
+  // ~40 capturas seguidas: sin carga tarda ~1,6 min y el límite global (120 s)
+  // lo dejaba al borde; con la máquina compartida cargada se pasaba (J2, cc3fc67a).
+  test.setTimeout(300_000);
   // Seed de sesiones 1.3 directo en el sqlite del hub de prueba.
   const r = spawnSync("bun", [join(WEB_DIR, "e2e/seed-sessions.ts"), home], { encoding: "utf8" });
   if (r.status !== 0) throw new Error(`seed sesiones falló:\n${r.stdout}\n${r.stderr}`);
