@@ -73,7 +73,7 @@ describe("harness.json", () => {
     expect(parseHarness('{"gates":[{"name":"t","run":"bun test"}]}', "h.json").gates[0]!.timeoutSec).toBe(600);
   });
 
-  test("el .potion/harness.json del repo es válido e incluye los gates funcionales E2E sin cuota", () => {
+  test("el .potion/harness.json del repo es válido e incluye el E2E sin cuota", () => {
     const repoRoot = resolve(import.meta.dir, "../..");
     const file = join(repoRoot, HARNESS_PATH);
     const parsed = parseHarness(readFileSync(file, "utf8"), file);
@@ -85,12 +85,10 @@ describe("harness.json", () => {
     expect(typeof smoke!.run === "string" && smoke!.run.includes("scripts/smoke-noclaude.ts")).toBe(true);
     expect(existsSync(join(repoRoot, "hub/scripts/smoke-noclaude.ts"))).toBe(true);
 
-    const board = parsed.gates.find((g) => g.name === "e2e board");
-    expect(board).toBeDefined();
-    expect(board!.on).toEqual(["review"]);
-    expect(board!.timeoutSec).toBe(1800);
-    expect(typeof board!.run === "string" && board!.run.includes("app/scripts/e2e-board.sh")).toBe(true);
-    expect(existsSync(join(repoRoot, "app/scripts/e2e-board.sh"))).toBe(true);
+    // Enfoque web: sin app tests, gpui tests ni e2e board en el harness.
+    for (const name of ["app tests", "gpui tests", "e2e board"]) {
+      expect(parsed.gates.some((g) => g.name === name)).toBe(false);
+    }
 
     // e2e-desktop.sh gasta cuota (Claude Haiku) y no debe estar en el harness.
     expect(parsed.gates.some((g) => String(g.run).includes("e2e-desktop.sh"))).toBe(false);
