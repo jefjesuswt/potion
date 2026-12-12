@@ -25,6 +25,9 @@ Saber siempre dónde trabaja la sesión sin abrir nada: carpeta, rama de git y s
 | 5 | Poco ancho | Escritorio estrecho (el pie no cabe entero) y siempre en el móvil | Solo los iconos (carpeta, rama, worktree) sin texto. El nombre y la rama salen en el tooltip (escritorio) o al mantener pulsado (móvil). El modelo y el uso, a la derecha, no se recortan |
 | 6 | Cambia la rama | El agente hace `git checkout -b x` durante el turno | Al terminar el turno, `env_branch` muestra «x» |
 
+## Web (J3)
+Como `ComposerFooter.kt`: iconos de carpeta/rama/worktree a la izquierda (texto solo con ancho), y a la derecha el modelo en negrita con el esfuerzo apagado (`model_menu`, menú propio que abre en el elegido), el modo en color de información (`mode_select` → `mode_label`, menú propio con `mode_option_<modo>`; nada de `<select>` nativo) y el anillo de uso `usage_ring` (SVG; el porcentaje va en la etiqueta accesible).
+
 ## Fuera de alcance
 - Cambiar de carpeta o de rama desde el pie (es solo informativo).
 - El estado de los archivos (+/−), que ya está en el panel del agente.

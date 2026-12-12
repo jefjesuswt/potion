@@ -211,10 +211,13 @@ describe("sessions tags", () => {
         </HubContext.Provider>
       </MemoryRouter>,
     );
-    for (const tag of ["session_detail", "session_stopped_note", "agent_notice_row", "thread_send_hint", "thread_send_btn", "thread_note_btn"]) {
+    // Parada: el compositor reanuda la sesión (J3: «Message to resume the session…»).
+    for (const tag of ["session_detail", "chat_header", "session_stopped_note", "agent_notice_row", "composer_text", "composer_send"]) {
       expect(html).toContain(`data-testid="${tag}"`);
     }
     expect(html).toContain("Vera replied →");
+    expect(html).toContain("Message to resume the session…");
+    expect(html).not.toContain("thread_send_hint");
     expect(html).not.toContain("/session/p1");
   });
 

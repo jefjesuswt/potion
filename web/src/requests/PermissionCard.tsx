@@ -2,7 +2,7 @@
 // pide («Kai wants to use Bash»), el comando en mono, el impacto destructivo
 // (`perm_impact`) y Allow / Always / Deny. Con `defaultToNo` lo destacado es
 // Deny y permitir pide un segundo toque (nunca se aprueba de un toque).
-import { useState, type ReactElement } from "react";
+import { useState, type ReactElement, type ReactNode } from "react";
 import { RequestCard } from "../kit/RequestCard.tsx";
 import { Button } from "../kit/Button.tsx";
 import type { PermissionDecision, PermissionRequest } from "./types.ts";
@@ -12,8 +12,11 @@ export function PermissionCard({
   personaName,
   subtitle,
   onRespond,
+  leading,
   testid = "permission_card",
 }: {
+  /** Mascota de quien pide (en el chat). */
+  leading?: ReactNode;
   request: PermissionRequest;
   personaName?: string;
   /** Debajo del título: la sesión (solo en Permisos). */
@@ -27,6 +30,7 @@ export function PermissionCard({
     <RequestCard
       title={`${who} wants to use ${request.displayName ?? request.toolName}`}
       waiting
+      leading={leading}
       testid={testid}
       subtitle={subtitle ? <div className="kit-requestcard--subtitle">{subtitle}</div> : undefined}
       actions={

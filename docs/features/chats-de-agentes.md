@@ -34,10 +34,10 @@ Las sesiones que abre un agente (el coordinador con un worker, un revisor) o el 
 | 2 | Tareas | Tocar `agent_tasks` | Lista `agent_tasks_list` con las 3 de Ada, cada una con «from Ada» |
 | 3 | Por persona | Chip «Vera» (`agent_tasks_persona`) | Solo «Vera · verificar login» (con el chip «Ada», las 3 que lanzó) |
 | 4 | Del hub | Con la revisión del dato de prueba | Sale con «Review» y no en tu lista |
-| 5 | Abrir | Tocar una tarea | Se abre su chat: se lee todo y el compositor (`thread_send_hint` «Escribe a {nombre}…») deja mandar un mensaje con `thread_send_btn` («Mandar») como steer (`thread_steer_msg`), que interrumpe al agente |
+| 5 | Abrir | Tocar una tarea | Se abre su chat: se lee todo y se manda un mensaje como steer, que interrumpe al agente. En el hilo agente↔agente (tarea con padre, `ThreadView`): compositor `thread_send_hint` «Escribe a {nombre}…», `thread_send_btn` («Mandar») y eco `thread_steer_msg`. En una tarea sin padre (p. ej. una revisión del hub), que abre la pantalla de chat (`chat.md` estados 11–21): el compositor del chat (`composer_text` / `composer_send`; parada, «Message to resume the session…») y tu mensaje sale como burbuja en el feed |
 | 6 | Sin tareas | Todas las sesiones son tuyas | No hay fila `agent_tasks` |
 | 7 | Hub antiguo | Sin `startedBy` | Las que tienen `parentSessionId` son tareas; el resto, tuyas |
-| 8 | Anotar (pendiente hub) | Pulsar «Anotar» (`thread_note_btn`) en el hilo abierto | Requiere el cambio de hub de `notes.md` (propuesta 3): sin él, `thread_note_na` («Anotar necesita el cambio de hub (ver notas)») en vez de guardar. Con él: composer de nota (`thread_note_hint` «Añade una nota…»); al guardar sale en el hilo (`thread_note_<id>` con tu texto y la hora): la ve el agente, no interrumpe y la lee en su próximo turno. «Mandar mensaje» es el steer del estado 5 (interrumpe) |
+| 8 | Anotar (pendiente hub) | Pulsar «Anotar» (`thread_note_btn`) en el hilo abierto (en `ThreadView`, botón; en la pantalla de chat de una tarea, opción «Annotate» del menú «⋯» `chat_more`; en tus propios chats no sale) | Requiere el cambio de hub de `notes.md` (propuesta 3): sin él, `thread_note_na` («Anotar necesita el cambio de hub (ver notas)») en vez de guardar. Con él: composer de nota (`thread_note_hint` «Añade una nota…»); al guardar sale en el hilo (`thread_note_<id>` con tu texto y la hora): la ve el agente, no interrumpe y la lee en su próximo turno. «Mandar mensaje» es el steer del estado 5 (interrumpe) |
 
 ## Textos
 | en | es |
