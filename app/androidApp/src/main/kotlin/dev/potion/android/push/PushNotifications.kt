@@ -6,9 +6,11 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import dev.potion.android.MainActivity
+import dev.potion.shared.DeepLinks
 import dev.potion.shared.protocol.PushPayload
 import dev.potion.shared.protocol.pushChannelId
 
@@ -63,7 +65,7 @@ object PushNotifications {
                     .setSmallIcon(android.R.drawable.stat_notify_chat)
                     .build(),
             )
-            .setContentIntent(contentIntent(ctx))
+            .setContentIntent(contentIntent(ctx, payload))
             .build()
         manager.notify(tagToId(payload.tag), notification)
     }
@@ -80,9 +82,13 @@ object PushNotifications {
     /** Id estable por aviso: el mismo tag sustituye al anterior (turno nuevo, permiso resuelto). */
     internal fun tagToId(tag: String): Int = tag.hashCode()
 
-    private fun contentIntent(ctx: Context): PendingIntent {
+    private fun contentIntent(ctx: Context, payload: PushPayload? = null): PendingIntent {
         val intent = Intent(ctx, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            // Tocar el aviso abre la sesión o la tarjeta en la web (0052 §6, 1.5).
+            DeepLinks.notificationRoute(payload?.kind, payload?.sessionId, payload?.cardId)?.let {
+                data = Uri.parse("potion://${it.removePrefix("/")}")
+            }
         }
         val flags = PendingIntent.FLAG_UPDATE_CURRENT or
             if (Build.VERSION.SDK_INT >= 23) PendingIntent.FLAG_IMMUTABLE else 0

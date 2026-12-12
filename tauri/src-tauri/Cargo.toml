@@ -1,0 +1,25 @@
+[package]
+name = "potion-tauri"
+version = "0.2.0"
+description = "Tauri shell for the Potion web UI (dev packaging, docs/web-migration.md §1.6)"
+edition = "2021"
+rust-version = "1.77"
+
+[lib]
+name = "potion_tauri"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+clap = { version = "4", features = ["derive"] }
+dirs = "6"
+libc = "0.2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tauri = { version = "2", features = [] }
+url = "2"
+
+[dev-dependencies]
+tempfile = "3"

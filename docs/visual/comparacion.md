@@ -8,10 +8,10 @@ web real servida por un hub de prueba con los mismos datos (Ada, Kai, Vera y Rex
 «Contar commits», «Qué verificamos» esperando permiso y «De qué va demo-app»;
 una tarea de agente parada). Teléfono 412×915 @2.625 y tableta 800×1280 @2, con
 movimiento reducido. Se regeneran con
-`cd web && bun run build && VISUAL_UPDATE=1 bunx playwright test e2e/visual-j1.spec.ts e2e/visual-j2.spec.ts`
+`cd web && bun run build && POTION_VISUAL_UPDATE=1 bunx playwright test e2e/visual-j1.spec.ts e2e/visual-j2.spec.ts`
 (datos en `web/e2e/visual/compose-hub.ts` y, para el tablero,
-`compose-board.ts`; reutilizables por J3–J5). Sin `VISUAL_UPDATE=1` (el gate
-«web e2e») las capturas van a `web/test-results/visual/` y el worktree queda limpio.
+`compose-board.ts`; reutilizables por J3–J5). Sin `POTION_VISUAL_UPDATE=1` (el gate
+«web e2e») las capturas van a `.potion/runs/j1-visual/` y el worktree queda limpio.
 
 Lo que no puede coincidir nunca y no se cuenta como diferencia: la barra de
 estado y la barra de gestos de Android (la web empieza arriba del todo) y la

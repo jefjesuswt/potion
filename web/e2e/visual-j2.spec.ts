@@ -1,7 +1,7 @@
 // J2 (tarjeta cc3fc67a): tablero y detalle de tarjeta contra
 // docs/visual/compose/board-*.png y card-detail-*.png, teléfono 412×915 y
 // tableta 800×1280, claro y oscuro, mismos datos que Compose. Las capturas del
-// repo solo se reescriben con VISUAL_UPDATE=1 (ver compose-hub.ts).
+// repo solo se reescriben con POTION_VISUAL_UPDATE=1 (ver compose-hub.ts).
 import { expect, test } from "@playwright/test";
 import { COMBOS, DEVICES, shoot, startComposeHub, type ComposeHub } from "./visual/compose-hub.ts";
 import { DRAWER_ID, seedBoard } from "./visual/compose-board.ts";

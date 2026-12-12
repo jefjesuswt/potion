@@ -19,6 +19,7 @@ import type { CardRef } from "../sessions/types.ts";
 import { envOfSession, stateLabel } from "../sessions/types.ts";
 import { ENV_ALL, ENV_NONE, useEnvironment } from "../sessions/environment.ts";
 import { sendErrorCode } from "./send-error.ts";
+import { loadToken } from "../pairing/token-store.ts";
 import type {
   ModelOption,
   Quota,
@@ -51,10 +52,6 @@ const STATE_TONE: Record<string, "ok" | "info" | "warn" | "err" | "neutral"> = {
   stopped: "neutral",
   error: "err",
 };
-
-function token(): string {
-  return new URLSearchParams(window.location.search).get("token") ?? window.localStorage.getItem("potion_token") ?? "";
-}
 
 export function ChatView({
   session,
@@ -148,11 +145,10 @@ export function ChatView({
     return () => window.removeEventListener("resize", onResize);
   }, []);
 
-  const send = (text: string, _source: "typed" | "voice", attachments: string[]) => {
+  const send = (text: string, source: "typed" | "voice", attachments: string[]) => {
     const mode = session.state === "queued" ? "queue" : "steer";
     onSendError?.(null);
-    // La web no dicta: el envío siempre sale como `typed` (el micro es stub).
-    void hubRequest("session.send", { sessionId: session.id, text: text || " ", mode, source: "typed", attachments }).catch((e: unknown) => {
+    void hubRequest("session.send", { sessionId: session.id, text: text || " ", mode, source, attachments }).catch((e: unknown) => {
       const msg = e instanceof Error ? e.message : String(e);
       onSendError?.({ code: sendErrorCode(msg), text: msg });
     });
@@ -185,12 +181,17 @@ export function ChatView({
         capabilities={caps}
         disabled={!LIVE_STATES.has(st)}
         nodeSession={!!session.nodeId}
+        sessionId={session.id}
         onSend={send}
         onUpload={async (file) => {
           const fd = new FormData();
           fd.append("file", file);
           fd.append("sessionId", session.id);
-          const res = await fetch("/attachments", { method: "POST", headers: { Authorization: `Bearer ${token()}` }, body: fd });
+          // El token vive en el store del contenedor (Keystore en Android),
+          // no siempre en localStorage: leerlo por el puente.
+          const tok = await loadToken();
+          if (!tok) throw new Error("Not paired");
+          const res = await fetch("/attachments", { method: "POST", headers: { Authorization: `Bearer ${tok}` }, body: fd });
           if (!res.ok) throw new Error(`upload ${res.status}`);
           const meta = (await res.json()) as { id: string; name: string; size: number; mime: string; kind: string };
           return { id: meta.id, name: meta.name, size: meta.size, kind: meta.kind as PendingFile["kind"] };

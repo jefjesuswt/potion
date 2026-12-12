@@ -70,12 +70,17 @@ describe("deploy", () => {
     ]);
   });
 
-  test("contra el harness real: la web no corre `bun test` a secas e invariants trae `bun test scripts`", () => {
+  test("contra el harness real: la web no corre `bun test` a secas, invariants trae `bun test scripts` y no hay Gradle", () => {
     const repo = join(import.meta.dir, "..");
     const cmds = gateCommands(repo).map((g) => g.cmd);
     expect(cmds).toContainEqual(["bun", "test", "src", "scripts"]);
     expect(cmds).toContainEqual(["bun", "test", "scripts"]);
     expect(cmds.filter((c) => c.length === 2 && c[0] === "bun" && c[1] === "test")).toEqual([["bun", "test"]]);
+
+    // El harness real tiene 7 gates y ninguno de Gradle (ahorra RAM).
+    const harness = JSON.parse(readFileSync(join(repo, ".potion", "harness.json"), "utf8")) as { gates: { name: string }[] };
+    expect(harness.gates).toHaveLength(7);
+    expect(harness.gates.some((g) => g.name === "app shared tests")).toBe(false);
   });
 });
 

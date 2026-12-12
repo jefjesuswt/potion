@@ -3,8 +3,8 @@
 // portrait, como las referencias Compose de 1600×2560 @320), para comparar
 // lado a lado con docs/visual/compose/*.png en docs/visual/comparacion.md.
 // Hub de prueba real + seed 1.3/1.4 para tablero, detalle, sesiones e hilo;
-// seed propio para el chat 1.1 (vista ?view=chat); vite dev para /kit y
-// /requests (solo existen en dev).
+// seed propio para el chat 1.1 (vista ?view=chat). Kit y requests tienen sus
+// propios specs; aquí no se levanta Vite (era el punto frágil del gate).
 import { expect, test, type Page } from "@playwright/test";
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -15,18 +15,14 @@ import { fileURLToPath } from "node:url";
 const WEB_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const HUB_DIR = resolve(WEB_DIR, "../hub");
 const RUN_DIR = resolve(WEB_DIR, "../.potion/runs/c02cbdf9-c969-4a5b-b921-bd9a6d0f7f1f");
-const DEV_PORT = 5197;
-const BASE = `http://127.0.0.1:${DEV_PORT}`;
 const START_TIMEOUT_MS = 60_000;
 
 let home = "";
 let hubProc: ChildProcess | null = null;
-let viteProc: ChildProcess | null = null;
 let httpUrl = "";
 let wsUrl = "";
 let token = "";
 let hubLogs = "";
-let viteLogs = "";
 let projA = "";
 let projB = "";
 
@@ -41,10 +37,10 @@ async function startTestHub(): Promise<void> {
     join(projB, ".potion", "harness.json"),
     JSON.stringify({ gates: [{ name: "unit tests", run: "echo gate boom >&2; exit 1", on: ["review"] }] }),
   );
-  writeFileSync(home + "/config.yaml", "host: 127.0.0.1\nport: 0\nclaudeExecutable: unused\nsearch:\n  autostart: false\n");
+  writeFileSync(home + "/config.yaml", "host: 127.0.0.1\nport: 0\nclaudeExecutable: unused\nminFreeMemoryMb: 0\nsearch:\n  autostart: false\n");
   hubProc = spawn("bun", ["src/main.ts"], {
     cwd: HUB_DIR,
-    env: { ...process.env, POTION_HOME: home, POTION_WEB_DIR: join(WEB_DIR, "dist") },
+    env: { ...process.env, POTION_HOME: home, POTION_WEB_DIR: join(WEB_DIR, "dist"), POTION_LOOSE: "off" },
     stdio: ["ignore", "pipe", "pipe"],
   });
   hubProc.stdout?.on("data", (c: Buffer) => (hubLogs += c.toString()));
@@ -73,33 +69,6 @@ function stopTestHub(): void {
   hubProc = null;
   if (home) rmSync(home, { recursive: true, force: true });
   home = "";
-}
-
-async function startViteDev(): Promise<void> {
-  viteProc = spawn("bunx", ["vite", "--port", String(DEV_PORT), "--strictPort"], {
-    cwd: WEB_DIR,
-    env: { ...process.env },
-    stdio: ["ignore", "pipe", "pipe"],
-  });
-  viteProc.stdout?.on("data", (c: Buffer) => (viteLogs += c.toString()));
-  viteProc.stderr?.on("data", (c: Buffer) => (viteLogs += c.toString()));
-  const deadline = Date.now() + START_TIMEOUT_MS;
-  for (;;) {
-    try {
-      const r = await fetch(BASE);
-      if (r.ok) return;
-    } catch {
-      // Aún arrancando.
-    }
-    if (Date.now() > deadline) throw new Error(`Timeout esperando a vite dev.\n${viteLogs}`);
-    if (viteProc.exitCode !== null) throw new Error(`vite dev murió (exit ${viteProc.exitCode}).\n${viteLogs}`);
-    await new Promise((r) => setTimeout(r, 200));
-  }
-}
-
-function stopViteDev(): void {
-  viteProc?.kill("SIGTERM");
-  viteProc = null;
 }
 
 async function seedBoard(page: Page): Promise<Record<string, string>> {
@@ -239,31 +208,20 @@ function seedChat(): string {
 }
 
 test.beforeAll(async () => {
-  await startViteDev();
   await startTestHub();
 });
 test.afterAll(() => {
-  stopViteDev();
   stopTestHub();
 });
 
 async function shot(page: Page, url: string, name: string, width: number, height: number, wait: string): Promise<void> {
   await page.setViewportSize({ width, height });
   await page.goto(url);
-  // Con la máquina compartida cargada la SPA tarda más de 5 s en pintar el shell
-  // (página en blanco, sin snapshot): el mismo margen que la espera siguiente.
+  // Bajo carga, el shell puede tardar en montar; 15 s evita falsos FAIL.
   await expect(page.getByTestId("app_shell")).toBeVisible({ timeout: 15_000 });
   await expect(page.getByTestId(wait).first()).toBeVisible({ timeout: 15_000 });
   mkdirSync(RUN_DIR, { recursive: true });
   await page.screenshot({ path: join(RUN_DIR, name) });
-}
-
-async function shotDev(page: Page, path: string, name: string, width: number, wait: string): Promise<void> {
-  await page.setViewportSize({ width, height: 900 });
-  await page.goto(`${BASE}${path}`);
-  await expect(page.getByTestId(wait)).toBeVisible({ timeout: 15_000 });
-  mkdirSync(RUN_DIR, { recursive: true });
-  await page.screenshot({ path: join(RUN_DIR, name), fullPage: true });
 }
 
 test("visual: tablero, detalle, sesiones, hilo, chat y kit en claro/oscuro × teléfono/tableta", async ({ page }) => {
@@ -317,9 +275,6 @@ test("visual: tablero, detalle, sesiones, hilo, chat y kit en claro/oscuro × te
       c.height,
       "verdict_card",
     );
-    // Kit y clarify/RequestCard (solo dev): mismas 4 combinaciones.
-    await shotDev(page, `/kit?theme=${c.theme}`, `web-kit-${c.theme}-${c.tag}.png`, c.width, "kit_page");
-    await shotDev(page, `/requests?theme=${c.theme}`, `web-clarify-${c.theme}-${c.tag}.png`, c.width, "requests_page");
   }
   // El grupo de avisos se despliega al optar por mensajes de agentes.
   await page.setViewportSize({ width: 800, height: 1280 });
