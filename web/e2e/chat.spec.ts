@@ -169,8 +169,9 @@ test("chat: cabecera viva, feed, compositor y pie", async ({ page }) => {
   await expect(page.getByTestId("session_detail")).toBeVisible({ timeout: 15000 });
   await expect(page.getByTestId("chat_header")).toContainText("working");
   await expect(page.getByTestId("stop_session")).toBeVisible();
-  await expect(page.getByTestId("agent_notice_group")).toContainText("Gum replied");
-  await expect(page.getByTestId("agent_notice_group")).toContainText("4 updates");
+  // Primer test con el hub frío: el historial tarda más; mismo timeout que el resto del archivo.
+  await expect(page.getByTestId("agent_notice_group")).toContainText("Gum replied", { timeout: 15000 });
+  await expect(page.getByTestId("agent_notice_group")).toContainText("4 updates", { timeout: 15000 });
   // En línea (opt-in) el enlace card: pinta el chip que abre /card/:id.
   await expect(page.getByTestId(`card_link_${cardShort}`)).toHaveCount(0);
   await page.getByTestId("show_agent_messages").check();
@@ -274,10 +275,10 @@ test("chat: nueva sesión con carpeta", async ({ page }) => {
   await page.goto(`${httpUrl}/session/no-existe?token=${token}`);
   // La tienda carga sesiones y personas al montar: espera a una de las dos.
   await expect(page.getByTestId("session_detail").or(page.getByTestId("new_chat"))).toBeVisible({ timeout: 15000 });
-  await expect(page.getByTestId("new_chat")).toContainText("What are we working on?");
+  await expect(page.getByTestId("new_chat")).toContainText("What are we working on?", { timeout: 15000 });
   await expect(page.getByTestId("new_chat_folder").first()).toBeVisible();
   // La primera persona abre la sesión nueva (chat.md estado 4).
-  await expect(page.getByTestId("new_chat_start")).toContainText("Ada");
+  await expect(page.getByTestId("new_chat_start")).toContainText("Ada", { timeout: 15000 });
   await expect(page.getByTestId("new_chat_no_env")).toBeVisible();
   await expect(page.getByTestId("new_chat_browse_folder")).toBeVisible();
 });
@@ -286,7 +287,7 @@ test("chat: nueva sesión envía la carpeta elegida al arrancar", async ({ page 
   await ensureSeed(page);
   await page.goto(`${httpUrl}/session/no-existe?token=${token}`);
   await expect(page.getByTestId("session_detail").or(page.getByTestId("new_chat"))).toBeVisible({ timeout: 15000 });
-  await expect(page.getByTestId("new_chat")).toContainText("What are we working on?");
+  await expect(page.getByTestId("new_chat")).toContainText("What are we working on?", { timeout: 15000 });
   // La primera carpeta (recientes) va elegida: el start lleva su projectDir.
   await page.getByTestId("new_chat_text").fill("hola proyecto");
   await page.getByTestId("new_chat_start").click();
