@@ -2,7 +2,7 @@
 // misma fila, con el mismo tamaño y espaciado. En la WebView Android el
 // micrófono usa `bridge().dictate` (on-device); sin puente avisa
 // `voice_unavailable`. El «+» sube por POST /attachments.
-import { useEffect, useRef, useState, type ReactElement } from "react";
+import { useRef, useState, type ReactElement } from "react";
 import { bridge } from "../bridge/stub.ts";
 import { UNAVAILABLE } from "../bridge/types.ts";
 import { Button } from "../kit/Button.tsx";
@@ -72,24 +72,13 @@ export function Composer({
   const [files, setFiles] = useState<PendingFile[]>([]);
   const [notice, setNotice] = useState<{ testid: string; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
-  const [voiceState, setVoiceState] = useState<"idle" | "recording" | "transcribing">("idle");
-  const [voiceSecs, setVoiceSecs] = useState(0);
+  const [voiceBusy, setVoiceBusy] = useState(false);
   const [usedVoice, setUsedVoice] = useState(false);
-  const holdActive = useRef(false);
-  const captureStarted = useRef(false);
   const pick = useRef<HTMLInputElement>(null);
   const bridgeCaps = bridge().caps;
   const canAttach = capabilities.includes("attachments");
   const off = disabled || busy;
   const ready = (text.trim() !== "" || files.length > 0) && !off;
-  const voiceBusy = voiceState !== "idle";
-
-  useEffect(() => {
-    if (voiceState !== "recording") return;
-    const timer = setInterval(() => setVoiceSecs((s) => s + 1), 1000);
-    return () => clearInterval(timer);
-  }, [voiceState]);
-
   const appendVoice = (spoken: string): void => {
     setText((cur) => (cur.trim() ? `${cur.trimEnd()} ${spoken}` : spoken));
     setUsedVoice(true);
@@ -175,64 +164,24 @@ export function Composer({
     setNotice({ testid: n.testid, text: n.text });
   };
 
-  const doStop = async (): Promise<void> => {
-    setVoiceState("transcribing");
-    try {
-      const r = await bridge().dictate_stop?.();
-      if (r) appendVoice(r.text);
-    } catch (e) {
-      voiceError(e);
-    } finally {
-      setVoiceState("idle");
-    }
-  };
-
-  const startVoice = async (): Promise<void> => {
+  const dictate = async (): Promise<void> => {
     if (off || voiceBusy) return;
     if (voiceBridgeMode(bridgeCaps) === "stub") {
       setNotice({ testid: "voice_unavailable", text: VOICE_UNAVAILABLE });
       return;
     }
     const b = bridge();
-    setNotice(null);
-    if (b.dictate_start) {
-      holdActive.current = true;
-      captureStarted.current = false;
-      setVoiceSecs(0);
-      setVoiceState("recording");
-      try {
-        await b.dictate_start({});
-        captureStarted.current = true;
-        // Si soltó mientras se pedía el permiso, se para en cuanto arranca.
-        if (!holdActive.current) {
-          captureStarted.current = false;
-          await doStop();
-        }
-      } catch (e) {
-        holdActive.current = false;
-        captureStarted.current = false;
-        setVoiceState("idle");
-        voiceError(e);
-      }
-      return;
-    }
-    // Puentes viejos/Tauri: dictado de un tiro.
     if (!b.dictate) return;
-    setVoiceState("transcribing");
+    setVoiceBusy(true);
+    setNotice(null);
     try {
       appendVoice((await b.dictate({})).text);
     } catch (e) {
-      voiceError(e);
+      const n = voiceErrorNotice(e instanceof Error ? e.message : String(e));
+      setNotice({ testid: n.testid, text: n.text });
     } finally {
-      setVoiceState("idle");
+      setVoiceBusy(false);
     }
-  };
-
-  const stopVoice = async (): Promise<void> => {
-    holdActive.current = false;
-    if (!captureStarted.current) return; // el start lo parará al resolver
-    captureStarted.current = false;
-    await doStop();
   };
 
   return (
@@ -268,34 +217,8 @@ export function Composer({
             label="Microphone"
             testid="composer_mic"
             size={32}
-            disabled={off || voiceState === "transcribing"}
-            onPointerDown={(e) => {
-              e.preventDefault();
-              void startVoice();
-            }}
-            onPointerUp={(e) => {
-              e.preventDefault();
-              void stopVoice();
-            }}
-            onPointerLeave={() => {
-              if (voiceState === "recording") void stopVoice();
-            }}
-            onKeyDown={(e) => {
-              if ((e.key === " " || e.key === "Enter") && voiceState === "idle") {
-                e.preventDefault();
-                void startVoice();
-              }
-            }}
-            onKeyUp={(e) => {
-              if (e.key === " " || e.key === "Enter") {
-                e.preventDefault();
-                void stopVoice();
-              }
-            }}
-            onClick={() => {
-              // Sin puente (navegador) el clic sigue avisando; con push-to-talk manda el pointer.
-              if (voiceBridgeMode(bridgeCaps) === "stub") void startVoice();
-            }}
+            disabled={off || voiceBusy}
+            onClick={() => void dictate()}
           >
             ●
           </IconButton>
@@ -332,10 +255,6 @@ export function Composer({
           ))}
         </div>
       )}
-      {voiceState === "recording" && (
-        <span data-testid="voice_recording">Recording… {voiceSecs}s</span>
-      )}
-      {voiceState === "transcribing" && <span data-testid="voice_transcribing">Transcribing…</span>}
       {notice && (
         <span data-testid={notice.testid}>
           {notice.text}

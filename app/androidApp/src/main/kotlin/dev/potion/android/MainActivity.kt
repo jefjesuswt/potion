@@ -11,7 +11,6 @@ import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.WindowCompat
 import dev.potion.android.bridge.AttachmentRejectionException
-import dev.potion.android.bridge.DictationBridge
 import dev.potion.android.bridge.PotionBridge
 import dev.potion.android.bridge.attachmentsJson
 import dev.potion.android.bridge.uploadAttachments
@@ -45,7 +44,6 @@ class MainActivity : ComponentActivity() {
     private var endpointJob: Job? = null
     private var fileChooser: ValueCallback<Array<Uri>>? = null
     private var pendingPick: ((List<Uri>?) -> Unit)? = null
-    internal val dictation by lazy { DictationBridge(this, ::complete) }
     internal var notifications: AndroidNotificationsAccess? = null
     internal val localNetworkPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) graph.hub.retryNow()
@@ -84,7 +82,7 @@ class MainActivity : ComponentActivity() {
 
     private fun showWeb(endpoint: HubEndpoint) {
         shell?.destroy()
-        val created = WebShell(this, PotionBridge(this, graph, dictation) { id, ok, payload -> complete(id, ok, payload) }, ::handleUrl) { callback ->
+        val created = WebShell(this, PotionBridge(this, graph) { id, ok, payload -> complete(id, ok, payload) }, ::handleUrl) { callback ->
             fileChooser?.onReceiveValue(null)
             fileChooser = callback
             chooseForWeb.launch("*/*")
@@ -142,9 +140,6 @@ class MainActivity : ComponentActivity() {
             NotificationRelayService.start(this)
             refreshWebOnResume()
         }
-        if (requestCode == DictationBridge.REQUEST_MIC) {
-            dictation.onPermission(grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED)
-        }
     }
 
     override fun onPause() {
@@ -159,7 +154,6 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         endpointJob?.cancel()
-        dictation.destroy()
         shell?.destroy()
         super.onDestroy()
     }
