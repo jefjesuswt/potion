@@ -13,7 +13,10 @@ export interface PotionBridge {
   caps: BridgeCap[];
   dictate(params: { lang?: string }): Promise<{ text: string; source: "voice" }>;
   notify(payload: unknown): Promise<void>;
-  pick_files(params: { sessionId?: string; draftId?: string }): Promise<{ ids: string[] }>;
+  pick_files(params: { sessionId?: string; draftId?: string }): Promise<{
+    ids: string[];
+    files?: Array<{ id: string; name: string; size: number; mime: string; kind: string }>;
+  }>;
   set_presence(foreground: boolean): Promise<void>;
   open_link(url: `potion://${string}`): Promise<void>;
   get_token(): Promise<string | null>;

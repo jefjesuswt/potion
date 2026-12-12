@@ -25,7 +25,9 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
+import androidx.core.view.WindowCompat
 import dev.potion.android.bridge.PotionBridge
+import dev.potion.android.bridge.attachmentsJson
 import dev.potion.android.bridge.startDictation
 import dev.potion.android.bridge.uploadAttachments
 import dev.potion.android.push.AndroidNotificationsAccess
@@ -112,6 +114,8 @@ class MainActivity : ComponentActivity() {
             chooseForWeb.launch("*/*")
         }
         shell = created
+        // El pairing nativo usa edge-to-edge; la web se pinta dentro de las barras.
+        WindowCompat.setDecorFitsSystemWindows(window, true)
         setContentView(created.view)
         loadRoute(pendingRoute)
         pendingRoute = null
@@ -266,7 +270,7 @@ class MainActivity : ComponentActivity() {
     private fun upload(requestId: String, uris: List<Uri>, sessionId: String?, draftId: String?) {
         uploadAttachments(this, graph, uris, sessionId, draftId) { result ->
             runOnUiThread {
-                result.onSuccess { ids -> complete(requestId, true, JSONObject().put("ids", JSONArray(ids)).toString()) }
+                result.onSuccess { complete(requestId, true, attachmentsJson(it)) }
                     .onFailure { fail(requestId, it.message ?: "Upload failed") }
             }
         }

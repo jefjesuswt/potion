@@ -54,7 +54,7 @@ interface PotionBridge {
   /** Retira el aviso con ese tag (`push.cancel`: permiso resuelto, plan respondido, turno nuevo) */
   cancel_notification(tag: string): Promise<void>;
   /** Abre selector nativo, sube por POST /attachments (sessionId|draftId) y devuelve los ids */
-  pick_files(params: { sessionId?: string; draftId?: string }): Promise<{ ids: string[] }>;
+  pick_files(params: { sessionId?: string; draftId?: string }): Promise<{ ids: string[]; files?: Array<{ id: string; name: string; size: number; mime: string; kind: string }> }>;
   set_presence(foreground: boolean): Promise<void>;   // foco / primer plano
   open_link(url: `potion://${string}`): Promise<void>; // potion://session/<id> | potion://card/<id>
   get_token(): Promise<string | null>;                // store seguro del contenedor

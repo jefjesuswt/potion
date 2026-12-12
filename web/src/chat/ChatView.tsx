@@ -181,6 +181,7 @@ export function ChatView({
         capabilities={caps}
         disabled={!LIVE_STATES.has(st)}
         nodeSession={!!session.nodeId}
+        sessionId={session.id}
         onSend={send}
         onUpload={async (file) => {
           const fd = new FormData();

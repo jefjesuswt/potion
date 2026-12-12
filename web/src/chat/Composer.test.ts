@@ -1,19 +1,27 @@
-// Micrófono del compositor: la web no dicta (el dictado real es Fase 4), así
-// que siempre es stub con aviso, haya o no capacidad `voice` en el hub.
+// Micrófono y envío del compositor: sin puente avisa; con puente dicta y el
+// texto viaja como `source: "voice"`. Los adjuntos del puente llevan metadatos.
 import { describe, expect, test } from "bun:test";
-import { voiceBridgeMode, voiceMicMode, VOICE_UNAVAILABLE } from "./Composer.tsx";
+import { composerSend, voiceBridgeMode, VOICE_UNAVAILABLE } from "./Composer.tsx";
 
-describe("voice stub", () => {
-  test("always stub without a dictation bridge, even with voice capability", () => {
-    expect(voiceMicMode(["voice", "attachments"])).toBe("stub");
-    expect(voiceMicMode(["attachments"])).toBe("stub");
-    expect(voiceMicMode([])).toBe("stub");
+describe("voice bridge", () => {
+  test("stub without a dictation bridge, even with voice capability", () => {
     expect(voiceBridgeMode([])).toBe("stub");
     expect(voiceBridgeMode(["notify", "pick_files"])).toBe("stub");
   });
 
   test("the Android/Tauri bridge dictates when it announces the capability", () => {
     expect(voiceBridgeMode(["dictate", "notify", "pick_files"])).toBe("bridge");
+  });
+
+  test("dictated text is sent with source voice", () => {
+    const out = composerSend("  revisa el mapa  ", [], true);
+    expect(out).toEqual({ text: "revisa el mapa", source: "voice", attachments: [] });
+    expect(composerSend("typed", [], false).source).toBe("typed");
+  });
+
+  test("attachments travel as their ids", () => {
+    const out = composerSend("mira", [{ id: "a-1", name: "notas.md", size: 4, kind: "text" }], false);
+    expect(out.attachments).toEqual(["a-1"]);
   });
 
   test("the notice says dictation is unavailable on this device", () => {

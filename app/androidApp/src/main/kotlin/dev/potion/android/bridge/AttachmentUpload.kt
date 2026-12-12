@@ -5,8 +5,11 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import dev.potion.shared.PotionGraph
 import dev.potion.shared.data.AttachmentTarget
+import dev.potion.shared.protocol.AttachmentInfo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import org.json.JSONArray
+import org.json.JSONObject
 
 /**
  * `pick_files` (docs/web-migration.md §1.4): lee los `content://` elegidos y
@@ -18,7 +21,7 @@ internal fun uploadAttachments(
     uris: List<Uri>,
     sessionId: String?,
     draftId: String?,
-    onDone: (Result<List<String>>) -> Unit,
+    onDone: (Result<List<AttachmentInfo>>) -> Unit,
 ) {
     val target = if (sessionId != null) AttachmentTarget.Session(sessionId) else AttachmentTarget.Draft(draftId!!, null)
     graph.scope.launch(Dispatchers.IO) {
@@ -28,11 +31,19 @@ internal fun uploadAttachments(
                     ?: error("Can't read ${uri.lastPathSegment ?: "file"}")
                 val name = displayName(activity, uri)
                 val mime = activity.contentResolver.getType(uri) ?: "application/octet-stream"
-                graph.attachments.upload(target, name, mime, bytes).id
+                graph.attachments.upload(target, name, mime, bytes)
             }
         }
         onDone(result)
     }
+}
+
+/** Respuesta de `pick_files`: ids y metadatos para los chips de la web. */
+internal fun attachmentsJson(infos: List<AttachmentInfo>): String {
+    val files = JSONArray(infos.map {
+        JSONObject().put("id", it.id).put("name", it.name).put("size", it.size).put("mime", it.mime).put("kind", it.kind.name.lowercase())
+    })
+    return JSONObject().put("ids", JSONArray(infos.map { it.id })).put("files", files).toString()
 }
 
 private fun displayName(activity: Activity, uri: Uri): String =

@@ -21,14 +21,22 @@ export interface PendingFile {
   kind: AttachmentKind;
 }
 
-/** Sin puente de dictado, el micrófono avisa y no captura nada. */
-export function voiceMicMode(_capabilities: string[]): "stub" {
-  return "stub";
-}
-
 /** El puente Android/Tauri sí dicta: usa `dictate` y manda `source: "voice"`. */
 export function voiceBridgeMode(caps: readonly string[]): "bridge" | "stub" {
   return caps.includes("dictate") ? "bridge" : "stub";
+}
+
+/** Cuerpo del envío del compositor: el dictado viaja como `source: "voice"`. */
+export function composerSend(
+  text: string,
+  files: PendingFile[],
+  usedVoice: boolean,
+): { text: string; source: "typed" | "voice"; attachments: string[] } {
+  return {
+    text: text.trim(),
+    source: usedVoice ? "voice" : "typed",
+    attachments: files.map((f) => f.id),
+  };
 }
 
 /** Aviso del stub de voz (sin micrófono en la web ni modelo descargado). */
@@ -38,12 +46,14 @@ export function Composer({
   capabilities,
   disabled,
   nodeSession,
+  sessionId,
   onSend,
   onUpload,
 }: {
   capabilities: string[];
   disabled: boolean;
   nodeSession: boolean;
+  sessionId?: string;
   onSend: (text: string, source: "typed" | "voice", attachments: string[]) => void;
   onUpload: (file: File) => Promise<PendingFile>;
 }): ReactElement {
@@ -92,11 +102,36 @@ export function Composer({
 
   const send = () => {
     if (!ready) return;
-    onSend(text.trim(), usedVoice ? "voice" : "typed", files.map((f) => f.id));
+    const out = composerSend(text, files, usedVoice);
+    onSend(out.text, out.source, out.attachments);
     setText("");
     setFiles([]);
     setNotice(null);
     setUsedVoice(false);
+  };
+
+  // Android: el selector nativo sube y devuelve metadatos. Sin puente, input file.
+  const openPicker = async (): Promise<void> => {
+    if (!sessionId || !bridgeCaps.includes("pick_files") || !bridge().pick_files) {
+      pick.current?.click();
+      return;
+    }
+    setBusy(true);
+    setNotice(null);
+    try {
+      const r = await bridge().pick_files!({ sessionId });
+      const picked = (r.files ?? []).map((f) => ({
+        id: f.id,
+        name: f.name,
+        size: f.size,
+        kind: f.kind as AttachmentKind,
+      }));
+      if (picked.length) setFiles((cur) => [...cur, ...picked]);
+    } catch {
+      setNotice({ testid: "attach_error_0", text: "Retry" });
+    } finally {
+      setBusy(false);
+    }
   };
 
   const dictate = async () => {
@@ -147,7 +182,7 @@ export function Composer({
           size={32}
           disabled={off || !canAttach || nodeSession}
           title={nodeSession ? "Attachments aren't available on remote nodes" : undefined}
-          onClick={() => pick.current?.click()}
+          onClick={() => void openPicker()}
         >
           +
         </IconButton>

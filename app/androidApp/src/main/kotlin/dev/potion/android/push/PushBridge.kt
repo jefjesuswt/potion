@@ -31,7 +31,8 @@ internal class PushBridge(
 ) {
     fun status(requestId: String) {
         graph.scope.launch(Dispatchers.IO) {
-            val json = runCatching { statusJson() }.getOrElse { JSONObject().put("row", "off").toString() }
+            // Si no se puede leer el estado, no mentimos con «off»: hub_down deja reintentar.
+            val json = runCatching { statusJson() }.getOrElse { JSONObject().put("row", "hub_down").toString() }
             withContext(Dispatchers.Main) { done(requestId, true, json) }
         }
     }

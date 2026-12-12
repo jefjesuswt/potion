@@ -19,7 +19,7 @@ Comunes al contrato:
 - Android, puente de la web: `app/androidApp/.../bridge/PotionBridge.kt` + `BridgeJs.kt` (`window.potionBridge`), `Dictation.kt` (voz on-device), `AttachmentUpload.kt` (`POST /attachments`) y `push/PushBridge.kt` (estado/acciones de A1–A7).
 - Web: Ajustes → Notifications vive en `web/src/settings/Notifications.tsx` (mismos test tags A1–A7) y usa el puente; en navegador/Tauri muestra «Desktop notifications are not available yet.».
 - Compose: `app/shared/.../protocol/Push.kt` (sobre, estado y canal por aviso), `app/shared/.../push/PushSettings.kt` (prioridad de la fila), `app/shared/.../data/PushRepository.kt` (eventos del hub, la prueba salta el filtro de primer plano), `app/ui/.../settings/NotificationsSection.kt` (fila por estado con sus test tags), `app/ui/.../settings/NotificationsAccess.kt` (estado y acciones por plataforma), `app/ui/.../app/WorkspaceNavigator.kt` y `app/ui/.../board/BoardRoute.kt` (tarjeta inicial).
-- Tests: `hub/test/push.test.ts`, `app/.../PushPayloadTest.kt` (sobre y canales), `app/.../PushSettingsTest.kt` (prioridad de la fila), `app/.../DeepLinkTest.kt`.
+- Tests: `hub/test/push.test.ts`, `app/.../PushPayloadTest.kt` (sobre y canales), `app/.../PushSettingsTest.kt` (prioridad de la fila), `app/shared/.../DeepLinksTest.kt`.
 
 De la opción (a), que es la aceptada:
 - `app/androidApp/.../push/NotificationRelayService.kt` (servicio en primer plano y WebSocket) y `BootReceiver.kt`.
