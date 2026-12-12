@@ -26,6 +26,7 @@ interface NavItem {
 
 const APP: NavItem[] = [
   { id: "general", label: "General", detail: "Theme, motion and language", icon: "settings" },
+  { id: "chat", label: "Chat", detail: "What shows up in your chats", icon: "chat" },
   { id: "notifications", label: "Notifications", detail: "Alerts on this device", icon: "bell" },
 ];
 const AGENTS: NavItem[] = [

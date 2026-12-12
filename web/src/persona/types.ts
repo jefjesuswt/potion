@@ -2,21 +2,10 @@
 // el resumen con lo que pinta la ficha y el perfil completo que edita el editor.
 import { useCallback, useEffect, useState } from "react";
 import { hubRequest } from "../client/hub-request.ts";
+import type { PersonaSummary } from "../board/types.ts";
 
-export type PermissionMode = "default" | "acceptEdits" | "plan" | "dontAsk" | "auto";
-
-export interface PersonaSummary {
-  id: string;
-  name: string;
-  role: string;
-  model: string;
-  runtime: string;
-  color?: string;
-  shape?: string;
-  effort?: string | null;
-  permissionMode?: PermissionMode;
-  memoryChars?: number;
-}
+export type PermissionMode = NonNullable<PersonaSummary["permissionMode"]>;
+export type { PersonaSummary };
 
 export interface PersonaTools {
   allow: string[];

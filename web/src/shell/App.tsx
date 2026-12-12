@@ -14,6 +14,7 @@ import { PairScreen } from "../pairing/PairScreen.tsx";
 import { SettingsHub, SettingsIndex } from "../settings/Settings.tsx";
 import { NotificationsSection } from "../settings/Notifications.tsx";
 import { SettingsGeneral } from "../settings/General.tsx";
+import { SettingsChat } from "../settings/ChatSettings.tsx";
 import { SettingsKnowledge } from "../settings/Knowledge.tsx";
 import { LearningsScreen } from "../settings/Learnings.tsx";
 import { PersonasSection } from "../persona/PersonasSection.tsx";
@@ -175,6 +176,7 @@ export function App({ onRetry }: { onRetry: () => void }) {
         <Route path="/settings/hub" element={<SettingsHub onUnpair={unpair} />} />
         <Route path="/settings/notifications" element={<NotificationsSection />} />
         <Route path="/settings/general" element={<SettingsGeneral />} />
+        <Route path="/settings/chat" element={<SettingsChat />} />
         <Route path="/settings/knowledge" element={<SettingsKnowledge />} />
         <Route path="/settings/learnings" element={<LearningsScreen />} />
         <Route path="/settings/personas" element={<PersonasSection />} />

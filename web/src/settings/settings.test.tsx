@@ -6,6 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
 import { SettingsIndex } from "./Settings.tsx";
 import { SettingsGeneral } from "./General.tsx";
+import { SettingsChat } from "./ChatSettings.tsx";
 import { ToolRulesSection } from "../persona/ToolRulesSection.tsx";
 import { MEMORY_MAX, USER_MAX, compactionNotice, groupPending, isMemoryFull, usageTone, type MemoryProposal } from "./learnings.ts";
 
@@ -15,7 +16,7 @@ const NATIVE = /<select|type="checkbox"|type="radio"/;
 describe("settings index (ajustes.md 1-3)", () => {
   test("one row per section and the learnings row, no badge without pending", () => {
     const out = html(<SettingsIndex />);
-    for (const id of ["general", "notifications", "knowledge", "personas", "learnings", "hub"]) {
+    for (const id of ["general", "chat", "notifications", "knowledge", "personas", "learnings", "hub"]) {
       expect(out).toContain(`data-testid="settings_nav_${id}"`);
     }
     expect(out).toContain("Learnings to review");
@@ -33,6 +34,16 @@ describe("general (SettingsSections.kt GeneralSection)", () => {
     expect(out).toContain('data-testid="reduce_motion_toggle"');
     expect(out).toContain("The app is in English for now");
     expect(out).toContain("Keyboard shortcuts");
+    expect(out).not.toMatch(NATIVE);
+  });
+});
+
+describe("chat (ajustes.md 6)", () => {
+  test("show agent messages switch, off by default", () => {
+    const out = html(<SettingsChat />);
+    expect(out).toContain('data-testid="settings_section_chat"');
+    expect(out).toMatch(/role="switch" aria-checked="false"[^>]*data-testid="show_agent_messages"/);
+    expect(out).toContain("Show agent messages in chat");
     expect(out).not.toMatch(NATIVE);
   });
 });

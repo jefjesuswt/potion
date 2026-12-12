@@ -105,7 +105,8 @@ code,
     animation: none !important;
     transition: none !important;
   }
-}/* Ajustes → General → Reduce motion (settings/appearance.ts): lo mismo a mano. */
+}
+/* Ajustes → General → Reduce motion (settings/appearance.ts): lo mismo a mano. */
 [data-reduce-motion] *,
 [data-reduce-motion] *::before,
 [data-reduce-motion] *::after {

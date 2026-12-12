@@ -25,7 +25,7 @@ for (const { device, theme } of COMBOS) {
     test.use({ deviceScaleFactor: DEVICES[device].scale, reducedMotion: "reduce" });
     test(`settings-${theme}-${device}`, async ({ page }) => {
       await shoot(page, hub, "/settings", "settings", theme, device, "settings_nav_learnings");
-      for (const id of ["general", "notifications", "knowledge", "personas", "learnings", "hub"]) {
+      for (const id of ["general", "chat", "notifications", "knowledge", "personas", "learnings", "hub"]) {
         await expect(page.getByTestId(`settings_nav_${id}`)).toBeVisible();
       }
       await expect(page.getByTestId("learnings_badge")).toHaveText("3 to review");
@@ -103,6 +103,30 @@ test.describe("settings subpages (evidence, no Compose pair)", () => {
     await page.setViewportSize({ width: 800, height: 1280 });
     await page.getByTestId("pair_device_button").click();
     await snap(page, "pair-device-dark-tablet");
+    await page.getByTestId("pair_device_close").click();
+    await expect(page.getByTestId("pair_device_dialog")).toBeHidden();
+    // Unpair (emparejar.md 6): vuelve la pantalla de emparejar y el token sale del cliente.
+    await page.getByTestId("unpair_button").click();
+    await expect(page.getByTestId("pair_screen")).toBeVisible();
+    await expect(page.getByTestId("settings_section_hub")).toBeHidden();
+    expect(await page.evaluate(() => localStorage.getItem("potion_token"))).toBeNull();
+    await page.reload();
+    await expect(page.getByTestId("pair_screen")).toBeVisible();
+  });
+
+  test("chat: show agent messages is saved on the client", async ({ page }) => {
+    await go(page, "/settings", "dark");
+    await page.getByTestId("settings_nav_chat").click();
+    const sw = page.getByTestId("show_agent_messages");
+    await expect(sw).toHaveAttribute("aria-checked", "false");
+    await snap(page, "settings-chat-dark-phone");
+    await sw.click();
+    await expect(sw).toHaveAttribute("aria-checked", "true");
+    expect(await page.evaluate(() => localStorage.getItem("potion_show_agent_messages"))).toBe("1");
+    await page.reload();
+    await expect(page.getByTestId("show_agent_messages")).toHaveAttribute("aria-checked", "true");
+    await page.getByTestId("screen_back").click();
+    await expect(page.getByTestId("settings_index")).toBeVisible();
   });
 
   test("learnings: grouped, compaction notice, approve and reject", async ({ page }) => {
