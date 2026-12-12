@@ -1,6 +1,6 @@
 // Estado de sesiones 1.3 (un store por dominio): sesiones, sueltas, nodos y
-// tarjetas (solo para resolver títulos de dependencias). Todo best-effort
-// salvo sessions.list: lo que falle queda en null y la lista sigue.
+// tarjetas (solo para resolver títulos de dependencias). sessions.list y
+// personas.list van en el primer lote; lo demás best-effort.
 import { create } from "zustand";
 import type { CardRef, LooseSession, NodeInfo, SessionSummary } from "./types.ts";
 import { hubRequest } from "../client/hub-request.ts";
@@ -32,44 +32,44 @@ export const useSessions = create<SessionsState>((set) => ({
   error: null,
   reload: async () => {
     try {
-      const sessions = await hubRequest<SessionSummary[]>("sessions.list", {});
-      set({ sessions, loaded: true, error: null });
+      // personas.list va con sessions.list en el primer lote: el origen
+      // ("from {nombre}") y los chips por persona necesitan los nombres en
+      // el primer pintado; si llega después, la fila enseña "from ada"
+      // (el id) hasta el re-render y el e2e 1.3 flakea (tarjeta 99c287e0).
+      const sessionsP = hubRequest<SessionSummary[]>("sessions.list", {});
+      const personasP: Promise<{ id: string; name: string }[]> = hubRequest<
+        { id: string; name: string }[]
+      >("personas.list", {}).catch(() => []);
+      const sessions = await sessionsP;
+      const personas = await personasP;
+      set({ sessions, personas: asArray<{ id: string; name: string }>(personas), loaded: true, error: null });
     } catch (e) {
       set({ loaded: true, error: e instanceof Error ? e.message : String(e) });
       return;
     }
-    // Lo secundario no tumba la lista.
-    try {
-      const loose = await hubRequest<LooseSession[]>("loose.list", {});
-      set({ loose: asArray<LooseSession>(loose) });
-    } catch {
-      set({ loose: null });
-    }
-    try {
-      const runtimes = await hubRequest<{ searched?: string }[]>("loose.runtimes", {});
-      const searched = asArray<{ searched?: string }>(runtimes).flatMap((r) => r.searched ?? []);
-      set({ looseSearched: searched });
-    } catch {
-      set({ looseSearched: [] });
-    }
-    try {
-      const nodes = await hubRequest<NodeInfo[]>("nodes.list", {});
-      set({ nodes: asArray<NodeInfo>(nodes) });
-    } catch {
-      set({ nodes: null });
-    }
-    try {
-      const cards = await hubRequest<CardRef[]>("board.get", {});
-      set({ cards: asArray<CardRef>(cards) });
-    } catch {
-      set({ cards: [] });
-    }
-    try {
-      const personas = await hubRequest<{ id: string; name: string }[]>("personas.list", {});
-      set({ personas: asArray<{ id: string; name: string }>(personas) });
-    } catch {
-      set({ personas: [] });
-    }
+    // Lo secundario no tumba la lista. Las cuatro van en paralelo y cada una
+    // se publica al llegar: esperar a la más lenta (allSettled + un solo set)
+    // dejaba nodes vacío bajo carga y el e2e 1.3 flakeaba en
+    // `loose_pick_machine` (tarjeta 99c287e0, FAIL de sherlock).
+    const publishing = Promise.allSettled([
+      hubRequest<LooseSession[]>("loose.list", {}).then(
+        (v) => set({ loose: asArray<LooseSession>(v) }),
+        () => set({ loose: null }),
+      ),
+      hubRequest<{ searched?: string }[]>("loose.runtimes", {}).then(
+        (v) => set({ looseSearched: asArray<{ searched?: string }>(v).flatMap((r) => r.searched ?? []) }),
+        () => set({ looseSearched: [] }),
+      ),
+      hubRequest<NodeInfo[]>("nodes.list", {}).then(
+        (v) => set({ nodes: asArray<NodeInfo>(v) }),
+        () => set({ nodes: null }),
+      ),
+      hubRequest<CardRef[]>("board.get", {}).then(
+        (v) => set({ cards: asArray<CardRef>(v) }),
+        () => set({ cards: [] }),
+      ),
+    ]);
+    await publishing;
   },
 }));
 

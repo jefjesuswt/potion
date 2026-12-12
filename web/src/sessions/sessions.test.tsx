@@ -58,6 +58,73 @@ describe("sessions helpers", () => {
   });
 });
 
+describe("sessions store", () => {
+  test("reload pide personas con sesiones: sin ventana con id en vez de nombre", async () => {
+    const { useSessions } = await import("./store.ts");
+    const { setHubRequest } = await import("../client/hub-request.ts");
+    let personasRequested = false;
+    setHubRequest(((type: string) => {
+      if (type === "sessions.list") {
+        // Si personas.list aún no se pidió, espera a que se pida (el código
+        // viejo la pedía después: esto se quedaría colgado y el test falla).
+        if (!personasRequested) {
+          return (async () => {
+            const deadline = Date.now() + 1000;
+            while (!personasRequested && Date.now() < deadline) {
+              await new Promise((r) => setTimeout(r, 10));
+            }
+            if (!personasRequested) throw new Error("personas.list llegó después de sessions.list (carrera from ada)");
+            return [];
+          })();
+        }
+        return Promise.resolve([]);
+      }
+      if (type === "personas.list") {
+        personasRequested = true;
+        return Promise.resolve([{ id: "ada", name: "Ada" }]);
+      }
+      return Promise.resolve([]);
+    }) as never);
+    try {
+      useSessions.setState({ sessions: [], personas: [], loaded: false, error: null });
+      await useSessions.getState().reload();
+      expect(useSessions.getState().personas).toEqual([{ id: "ada", name: "Ada" }]);
+    } finally {
+      setHubRequest(null);
+    }
+  });
+
+  test("reload publica nodes al llegar, sin esperar a loose", async () => {
+    const { useSessions } = await import("./store.ts");
+    const { setHubRequest } = await import("../client/hub-request.ts");
+    let resolveLoose!: (v: unknown) => void;
+    const laptop = { id: "laptop", name: "laptop", online: false };
+    setHubRequest(((type: string) => {
+      // loose.list queda colgada a propósito; nodes.list resuelve enseguida.
+      // El código viejo publicaba nodes solo cuando resolvía la secundaria
+      // más lenta: con loose colgada, nodes seguía vacío (flake
+      // loose_pick_machine). El nuevo lo publica al llegar.
+      if (type === "loose.list") return new Promise((res) => (resolveLoose = res));
+      if (type === "nodes.list") return Promise.resolve([laptop]);
+      return Promise.resolve([]);
+    }) as never);
+    try {
+      useSessions.setState({ nodes: null, loose: null, loaded: false, error: null });
+      const done = useSessions.getState().reload();
+      const deadline = Date.now() + 1000;
+      while (useSessions.getState().nodes === null && Date.now() < deadline) {
+        await new Promise((r) => setTimeout(r, 10));
+      }
+      expect(useSessions.getState().nodes).toEqual([laptop]);
+      resolveLoose([]);
+      await done;
+      expect(useSessions.getState().loose).toEqual([]);
+    } finally {
+      setHubRequest(null);
+    }
+  });
+});
+
 describe("sessions tags", () => {
   test("lista: trae session_list, filtros y fila de tareas", async () => {
     const { SessionList } = await import("./SessionList.tsx");
