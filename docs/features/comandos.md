@@ -17,6 +17,13 @@ Que escribir `/compact`, `/review`, una skill o un comando de plugin o del proye
 - Sesión de agy con un workflow en `.agent/workflows/`.
 - Un comando que no existe (`/nope`) y texto normal que no empieza por `/`.
 
+## Comandos por runtime
+| Runtime | Integrados de reserva (sin sesión viva) | Cómo ejecuta |
+|---|---|---|
+| Claude | `/compact`, `/clear`, `/model`, `/cost`, `/context`, `/memory`, `/usage`, `/help`, `/status`, `/init`, `/review`, `/code-review` | El SDK los despacha desde el prompt. La lista viva (`supportedCommands`/`commands_changed`) manda e incluye skills y plugins; los de `terminal_slash_commands` se ocultan |
+| opencode | `/compact`, `/clear`, `/help`, `/models`, `/new`, `/sessions`, `/status`, `/usage`, `/undo`, `/redo`, `/export` | 1.x: `--command`; 2.x: el texto tal cual. Los suyos viven en `.opencode/command(s)` y `.opencode/skills` |
+| agy | los workflows de `.agent/workflows` | como texto, que es como los entiende |
+
 ## Estados esperados
 | # | Estado | Cómo llegar | Qué debe verse (test tag / texto) |
 |---|---|---|---|
@@ -25,16 +32,17 @@ Que escribir `/compact`, `/review`, una skill o un comando de plugin o del proye
 | 3 | Comando del proyecto | Enviar `/deploy staging` | Se ejecuta `deploy` con `staging` como argumentos; `command_line` muestra «Ran /deploy staging» |
 | 4 | Skill | Enviar `/caveman` | Se ejecuta la skill; `command_line` con su nombre |
 | 5 | Plugin | Enviar `/ponytail:review el diff` | Se ejecuta el comando del plugin; `command_line` con su nombre |
-| 6 | opencode u otro runtime | Enviar el mismo comando en una sesión de opencode o agy | Se ejecuta con la vía de ese runtime (opencode 1.x: `--command`; 2.x: el texto tal cual; agy: su workflow) |
-| 7 | Texto normal | Enviar «hola» o «/tmp es una carpeta» | Burbuja normal, con la línea de origen de la app como siempre |
-| 8 | Comando desconocido | Enviar `/nope` | `command_error` en el compositor: «The claude runtime doesn't support /nope here. Type / to see the commands it has.» El mensaje no se guarda ni sale burbuja |
-| 9 | Sesión parada | Abrir una sesión parada y escribir `/` | La lista sale del disco de su runtime (comandos, skills y plugins del proyecto y del usuario); al enviar, la sesión se reanuda y el comando corre |
+| 6 | opencode u otro runtime | Enviar `/compact` en una sesión de opencode (o un workflow en agy) | Se ejecuta con la vía de ese runtime (opencode 1.x: `--command`; 2.x: el texto tal cual; agy: su workflow). `/compact` es el equivalente de `/compact` de Claude |
+| 7 | Texto normal | Enviar «hola» o «/tmp es una carpeta» | Burbuja normal, con la línea de origen de la app como siempre. Un `/palabra` con argumentos que no es un comando conocido es prosa, no error |
+| 8 | Comando desconocido | Enviar `/nope` (sin argumentos) en una sesión viva o en opencode/agy | `command_error` en el compositor: «The claude runtime doesn't support /nope here. Type / to see the commands it has.» El mensaje no se guarda ni sale burbuja. En una sesión de Claude parada el hub deja que decida el SDK, porque su lista cambia con la versión |
+| 9 | Sesión parada | Abrir una sesión parada y escribir `/` | La lista sale del disco de su runtime (comandos, skills y plugins del proyecto y del usuario); al enviar, la sesión se reanuda y el comando corre. El error de un comando desconocido se decide antes de reanudar cuando la lista es conocida (opencode/agy) |
 | 10 | Sesión sin proyecto | Chat sin environment | Solo los comandos globales, las skills y los integrados: no hay comandos del proyecto |
 | 11 | Lista que cambia en vivo | Claude descubre una skill al trabajar en una subcarpeta (mensaje `commands_changed` del SDK) | La siguiente vez que se abre `/` aparece la lista nueva, sin reiniciar la sesión |
 
 ## Cómo lo resuelve el hub
 - `parseSlash` solo acepta `/nombre` o `/nombre argumentos` al principio del mensaje. El hub lo detecta **antes** de anteponer la línea `[desde: …]`; si no, Claude y opencode lo leerían como texto.
-- Se valida contra la lista de esa sesión: `session.commands`. Si la sesión está viva y es Claude, la lista sale de `supportedCommands()` del Agent SDK (incluye skills y plugins cargados); si no, del escaneo del disco de su runtime. Un comando que no está en la lista se rechaza con `invalid` y un texto que dice qué runtime y qué comando fallaron.
+- La validación ocurre **antes** de reanudar una sesión parada: un comando desconocido con una lista conocida (opencode, agy o un Claude vivo) se rechaza sin lanzar el proceso. En un Claude parado no hay lista viva fiable (cambia con la versión y los plugins), así que el hub manda el comando y decide el SDK. Un `/palabra` con argumentos que no está en la lista es prosa («/tmp es una carpeta») y va como mensaje normal.
+- La lista de `session.commands` sale de `supportedCommands()` del Agent SDK si la sesión está viva (incluye skills y plugins cargados, y `commands_changed` la refresca); si no, del escaneo del disco. Los comandos de `terminal_slash_commands` se ocultan y la lista viva se cruza con el disco para saber si cada uno es `builtin`, `skill`, `plugin`, `project` o `command`.
 - El comando se guarda como `user_message` con el texto original (para el replay) y se manda al adaptador sin la línea de contexto. Claude lo ejecuta desde el prompt, igual que la terminal; no hay que reimplementarlo. opencode 1.x lo traduce a `--command`; opencode 2.x y agy lo reciben como texto, que es como lo entienden.
 - `session.commands` responde `SlashCommand[]` (`name`, `description`, `source`). `runtime.commands` se queda para cuando la UI solo conoce el runtime y la carpeta (por ejemplo, antes de crear la sesión).
 
@@ -47,6 +55,6 @@ Que escribir `/compact`, `/review`, una skill o un comando de plugin o del proye
 
 ## Fuera de alcance
 - Reimplementar los comandos en el hub: los ejecuta el runtime. El hub solo los detecta, valida y traduce la vía que haga falta.
-- Comandos que solo existen en una terminal interactiva (`/theme`, `/terminal-setup`…): el SDK no los anuncia y aquí se rechazan.
+- Comandos que solo existen en una terminal interactiva (`terminal_slash_commands` del SDK: `doctor`, `color`, `focus`, `reload-plugins`): se ocultan de la lista y no se ejecutan.
 - La UI del compositor y la línea de sistema: van en la tarjeta de la web 1.1.
 - Subir archivos o dictado junto a un comando: el comando no lleva adjuntos.

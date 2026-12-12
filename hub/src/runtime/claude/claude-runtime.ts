@@ -12,7 +12,7 @@ import {
 } from "@anthropic-ai/claude-agent-sdk";
 import { InputQueue } from "../../shared/input-queue.ts";
 import type { SessionSettings, SlashCommand } from "../../protocol/index.ts";
-import { claudeSources, scanCommands } from "../slash-commands.ts";
+import { claudeCommandList, claudeSources, scanCommands } from "../slash-commands.ts";
 import { claudeContent } from "../../attachments/to-runtime.ts";
 import type { AgentRuntime, AgentSession, HubTool, HubToolCall, RuntimeCallbacks, RuntimeStartSpec } from "../agent-runtime.ts";
 
@@ -65,18 +65,22 @@ export class ClaudeRuntime implements AgentRuntime {
       );
     }
     // La lista viva manda: incluye skills y comandos de plugins que aparecen al vuelo (commands_changed).
-    if (cb.onCommands) {
-      q.supportedCommands().then(
-        (commands) => cb.onCommands?.(commands.map(toSlashCommand)),
-        () => {},
-      );
-    }
+    // Se espera al init para ocultar los comandos que solo funcionan en una terminal.
+    let terminal = new Set<string>();
+    let skills = new Set<string>();
+    const publish = (commands: { name: string; description: string; builtin?: boolean }[]) =>
+      cb.onCommands?.(claudeCommandList(commands.filter((c) => !terminal.has(c.name)), spec.projectDir, undefined, skills));
 
     void (async () => {
       let exitError: string | undefined;
       try {
         for await (const message of q) {
-          if (message.type === "system" && message.subtype === "commands_changed") cb.onCommands?.(message.commands.map(toSlashCommand));
+          if (message.type === "system" && message.subtype === "init") {
+            terminal = new Set(message.terminal_slash_commands ?? []);
+            skills = new Set(message.skills ?? []);
+            q.supportedCommands().then(publish, () => {});
+          }
+          if (message.type === "system" && message.subtype === "commands_changed") publish(message.commands);
           const task = tasks.map(message);
           if (task) cb.onTask?.(
             task,
@@ -126,7 +130,7 @@ export class ClaudeRuntime implements AgentRuntime {
         await q.applyFlagSettings({ effortLevel: claudeEffort(settings.effort) ?? null });
         await q.setPermissionMode(settings.permissionMode);
       },
-      commands: () => q.supportedCommands().then((commands) => commands.map(toSlashCommand)),
+      commands: () => q.supportedCommands().then((list) => claudeCommandList(list.filter((c) => !terminal.has(c.name)), spec.projectDir, undefined, skills)),
     };
   }
 
@@ -238,9 +242,4 @@ function toolCall(extra: unknown): HubToolCall {
 /** "none" y "minimal" son variantes de opencode: Claude no las tiene y usa el esfuerzo por defecto del modelo. */
 function claudeEffort(e: SessionSettings["effort"]) {
   return e === "none" || e === "minimal" || e === null ? undefined : e;
-}
-
-/** La fila del SDK a nuestro contrato: `builtin` para los suyos, `plugin` para los que llevan `plugin:comando`. */
-function toSlashCommand(c: { name: string; description: string; builtin?: boolean }): SlashCommand {
-  return { name: c.name, description: c.description, source: c.builtin ? "builtin" : c.name.includes(":") ? "plugin" : "command" };
 }

@@ -167,13 +167,13 @@ export class SessionService {
       throw new SessionError("not_live", "The session is queued; it starts when there's a free slot.");
     }
     const files = resolveSendAttachments(this.d.attachments, sessionId, attachmentIds);
-    const session = this.liveOrResume(sessionId);
-    const body = outboundText(record, this.d.runtimes.get(record.runtime!), text, origin, source, session.commands);
+    const live = this.live.get(sessionId);
+    const body = outboundText(record, this.d.runtimes.get(record.runtime!), text, origin, source, live?.commands ?? [], Boolean(live));
+    const session = live ?? this.liveOrResume(sessionId);
     this.d.recorder.record(sessionId, userMessage(text, mode, origin, source, metas(files), from));
     session.agent.send(body, mode, files);
     this.d.status.signal(sessionId, "message_sent");
   }
-
   async interrupt(sessionId: string, text?: string, actor: Actor = HUMAN, origin?: TurnOrigin, source?: TurnSource): Promise<void> {
     this.access.controllable(sessionId, actor);
     const session = this.live.get(sessionId);
@@ -225,7 +225,7 @@ export class SessionService {
     const session = this.launch(record, persona, resume);
     if (!text) return this.d.status.signal(record.id, "ready");
     if (!alreadyRecorded) return this.deliver(record.id, text, "steer", HUMAN, from, origin, source, attachments?.map((a) => a.id));
-    const body = outboundText(record, this.d.runtimes.get(record.runtime!), text, origin, source, session.commands);
+    const body = outboundText(record, this.d.runtimes.get(record.runtime!), text, origin, source, session.commands, true);
     if (attachments?.length) session.agent.send(body, "steer", attachments);
     else session.agent.send(body, "steer");
     this.d.status.signal(record.id, "message_sent");

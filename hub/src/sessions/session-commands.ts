@@ -19,14 +19,18 @@ export function outboundText(
   origin: TurnOrigin | undefined,
   source: TurnSource | undefined,
   liveCommands: SlashCommand[],
+  live: boolean,
 ): string {
   const command = parseSlash(text);
   if (!command) return withContextLine(text, origin, source);
-  const supported = liveCommands.length ? liveCommands : (runtime?.commands?.(record.projectDir) ?? []);
-  if (!supported.some((c) => c.name === command.name)) {
-    throw new SessionError("invalid", `The ${record.runtime} runtime doesn't support /${command.name} here. Type / to see the commands it has.`);
-  }
-  return text.trim();
+  const hasLiveList = live && liveCommands.length > 0;
+  const supported = hasLiveList ? liveCommands : (runtime?.commands?.(record.projectDir) ?? []);
+  if (supported.some((c) => c.name === command.name)) return text.trim();
+  // Claude tiene una lista distinta en cada versión: si aún no hay lista viva, la decide el SDK, no un catálogo viejo.
+  if (record.runtime === "claude" && !hasLiveList) return text.trim();
+  // Con argumentos y un nombre que no es comando, es prosa («/tmp es una carpeta»): va como mensaje normal.
+  if (command.args) return withContextLine(text, origin, source);
+  throw new SessionError("invalid", `The ${record.runtime} runtime doesn't support /${command.name} here. Type / to see the commands it has.`);
 }
 
 /** Los comandos vivos del SDK si los hay, o los del disco de su runtime. */

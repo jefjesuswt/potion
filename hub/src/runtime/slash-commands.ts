@@ -58,6 +58,7 @@ export function opencodeSources(projectDir: string, home = homedir()): CommandSo
     commands: commands(join(home, ".config", "opencode")),
     projectSkills: [join(projectDir, ".opencode", "skills")],
     skills: [join(home, ".config", "opencode", "skills")],
+    builtins: OPENCODE_BUILTINS,
   };
 }
 
@@ -67,8 +68,10 @@ export function agySources(projectDir: string): CommandSources {
 }
 
 /**
- * Los integrados que Claude Code anuncia en una sesión. La lista viva sale de `supportedCommands()`;
- * esta es la de reserva (sesión parada, o justo antes del init) para el autocompletado y para validar.
+ * Los integrados de reserva de Claude (sesión parada, antes de que el SDK mande su lista).
+ * La lista viva sale de `supportedCommands()` y quita los de terminal. Aquí solo van los que
+ * el SDK ejecuta desde el prompt; los interactivos (/config, /resume, /permissions, /hooks,
+ * /mcp, /agents, /export) se dejan fuera y los rechaza la lista viva.
  */
 export const CLAUDE_BUILTINS: SlashCommand[] = [
   { name: "compact", description: "Summarize the conversation to free context", source: "builtin" },
@@ -82,14 +85,42 @@ export const CLAUDE_BUILTINS: SlashCommand[] = [
   { name: "status", description: "Show the session status", source: "builtin" },
   { name: "init", description: "Create a CLAUDE.md for this project", source: "builtin" },
   { name: "review", description: "Review a pull request", source: "builtin" },
-  { name: "export", description: "Export the conversation", source: "builtin" },
-  { name: "resume", description: "Resume another conversation", source: "builtin" },
-  { name: "permissions", description: "Show and change permissions", source: "builtin" },
-  { name: "config", description: "Open the configuration", source: "builtin" },
-  { name: "mcp", description: "Manage MCP servers", source: "builtin" },
-  { name: "hooks", description: "Show the configured hooks", source: "builtin" },
-  { name: "agents", description: "Manage subagents", source: "builtin" },
 ];
+
+/** Los integrados de opencode que `run` acepta (los equivalentes de /compact, /clear…). */
+export const OPENCODE_BUILTINS: SlashCommand[] = [
+  { name: "compact", description: "Summarize the conversation to free context", source: "builtin" },
+  { name: "clear", description: "Start a new session", source: "builtin" },
+  { name: "help", description: "Show the available commands", source: "builtin" },
+  { name: "models", description: "Show or change the model", source: "builtin" },
+  { name: "new", description: "Start a new session", source: "builtin" },
+  { name: "sessions", description: "List and switch sessions", source: "builtin" },
+  { name: "status", description: "Show the session status", source: "builtin" },
+  { name: "usage", description: "Show token usage and cost", source: "builtin" },
+  { name: "undo", description: "Undo the last change", source: "builtin" },
+  { name: "redo", description: "Redo the last undone change", source: "builtin" },
+  { name: "export", description: "Export the conversation", source: "builtin" },
+  { name: "share", description: "Share the conversation", source: "builtin" },
+];
+
+/**
+ * La lista viva del SDK (nombre, descripción, `builtin`) a nuestro contrato. No dice de dónde
+ * sale cada comando, así que se cruza con el escaneo del disco: skill, plugin o comando propio.
+ */
+export function claudeCommandList(
+  commands: { name: string; description: string; builtin?: boolean }[],
+  projectDir: string,
+  home = homedir(),
+  skills?: Iterable<string>,
+): SlashCommand[] {
+  const knownSkills = new Set(skills ?? []);
+  const scanned = new Map(scanCommands(claudeSources(projectDir, home)).map((c) => [c.name, c.source]));
+  return commands.map((c) => ({
+    name: c.name,
+    description: c.description,
+    source: c.builtin ? "builtin" : c.name.includes(":") ? "plugin" : knownSkills.has(c.name) ? "skill" : (scanned.get(c.name) ?? "command"),
+  }));
+}
 
 /** "/nombre resto" → { name, args }; null si el texto no empieza por un comando. */
 export function parseSlash(text: string): { name: string; args: string } | null {

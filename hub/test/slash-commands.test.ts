@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { claudeSources, opencodeSources, parseSlash, pluginRoots, scanCommands } from "../src/runtime/slash-commands.ts";
+import { claudeCommandList, claudeSources, opencodeSources, parseSlash, pluginRoots, scanCommands } from "../src/runtime/slash-commands.ts";
 
 function temp(): string {
   return mkdtempSync(join(tmpdir(), "potion-slash-"));
@@ -75,5 +75,30 @@ describe("scanCommands", () => {
     expect(by.propio).toMatchObject({ source: "project" });
     expect(by.global).toMatchObject({ source: "command" });
     expect(by.short).toMatchObject({ source: "skill" });
+    expect(by.compact).toMatchObject({ source: "builtin" });
+  });
+});
+
+describe("claudeCommandList", () => {
+  test("cruza la lista viva del SDK con el disco: builtin, proyecto, skill, plugin y desconocido", () => {
+    const project = temp();
+    const home = temp();
+    file(join(project, ".claude", "commands", "review.md"), md("del proyecto"));
+    file(join(home, ".claude", "skills", "caveman", "SKILL.md"), skill("caveman", "hablar corto"));
+
+    const list = claudeCommandList(
+      [
+        { name: "compact", description: "compacta", builtin: true },
+        { name: "review", description: "revisa", builtin: false },
+        { name: "caveman", description: "corto", builtin: false },
+        { name: "ponytail:review", description: "plugin", builtin: false },
+        { name: "mystery", description: "no está en disco", builtin: false },
+      ],
+      project,
+      home,
+      ["caveman"],
+    );
+    const by = Object.fromEntries(list.map((c) => [c.name, c.source]));
+    expect(by).toEqual({ compact: "builtin", review: "project", caveman: "skill", "ponytail:review": "plugin", mystery: "command" });
   });
 });
