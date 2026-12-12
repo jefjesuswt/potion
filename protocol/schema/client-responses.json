@@ -1,5 +1,5 @@
 {
-  "protocolVersion": "0.44.0",
+  "protocolVersion": "0.45.0",
   "responses": {
     "hello": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -450,6 +450,37 @@
       ],
       "additionalProperties": false
     },
+    "session.commands": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "builtin",
+              "command",
+              "skill",
+              "plugin",
+              "project"
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "description",
+          "source"
+        ],
+        "additionalProperties": false
+      }
+    },
     "models.list": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "array",
@@ -556,7 +587,9 @@
             "enum": [
               "builtin",
               "command",
-              "skill"
+              "skill",
+              "plugin",
+              "project"
             ]
           }
         },
@@ -11167,6 +11200,13 @@
               "on"
             ],
             "additionalProperties": false
+          }
+        },
+        "reviewers": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
           }
         }
       },

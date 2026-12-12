@@ -38,6 +38,8 @@ export const ClientResponses = {
   "sessions.list": z.array(SessionSummary),
   "session.start": SessionSummary,
   "session.configure": SessionSummary,
+  /** Comandos que esa sesión puede ejecutar ahora (los de un Claude vivo salen del SDK, no del disco). */
+  "session.commands": z.array(SlashCommand),
   "models.list": z.array(ModelOption),
   /** null: el runtime no existe o no sabe dar su uso. */
   "runtime.usage": RuntimeUsage.nullable(),

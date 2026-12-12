@@ -1,7 +1,7 @@
 // GENERADO por web/scripts/gen-protocol.ts — no editar.
-// protocolVersion=0.44.0 schemaHash=6d3e6d3c110a392f
-export const PROTOCOL_VERSION = "0.44.0" as const;
-export const SCHEMA_HASH = "6d3e6d3c110a392f" as const;
+// protocolVersion=0.45.0 schemaHash=04b6b38931659bf1
+export const PROTOCOL_VERSION = "0.45.0" as const;
+export const SCHEMA_HASH = "04b6b38931659bf1" as const;
 export const CLIENT_MESSAGE_TYPES = [
   "artifact.link",
   "artifact.open",
@@ -97,6 +97,7 @@ export const CLIENT_MESSAGE_TYPES = [
   "search.control",
   "search.status",
   "session.changes",
+  "session.commands",
   "session.configure",
   "session.connectors",
   "session.crew",
@@ -243,6 +244,7 @@ export const CLIENT_RESPONSE_TYPES = [
   "search.control",
   "search.status",
   "session.changes",
+  "session.commands",
   "session.configure",
   "session.connectors",
   "session.crew",

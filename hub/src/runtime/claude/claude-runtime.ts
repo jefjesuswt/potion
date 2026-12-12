@@ -64,11 +64,19 @@ export class ClaudeRuntime implements AgentRuntime {
         () => {},
       );
     }
+    // La lista viva manda: incluye skills y comandos de plugins que aparecen al vuelo (commands_changed).
+    if (cb.onCommands) {
+      q.supportedCommands().then(
+        (commands) => cb.onCommands?.(commands.map(toSlashCommand)),
+        () => {},
+      );
+    }
 
     void (async () => {
       let exitError: string | undefined;
       try {
         for await (const message of q) {
+          if (message.type === "system" && message.subtype === "commands_changed") cb.onCommands?.(message.commands.map(toSlashCommand));
           const task = tasks.map(message);
           if (task) cb.onTask?.(
             task,
@@ -118,6 +126,7 @@ export class ClaudeRuntime implements AgentRuntime {
         await q.applyFlagSettings({ effortLevel: claudeEffort(settings.effort) ?? null });
         await q.setPermissionMode(settings.permissionMode);
       },
+      commands: () => q.supportedCommands().then((commands) => commands.map(toSlashCommand)),
     };
   }
 
@@ -229,4 +238,9 @@ function toolCall(extra: unknown): HubToolCall {
 /** "none" y "minimal" son variantes de opencode: Claude no las tiene y usa el esfuerzo por defecto del modelo. */
 function claudeEffort(e: SessionSettings["effort"]) {
   return e === "none" || e === "minimal" || e === null ? undefined : e;
+}
+
+/** La fila del SDK a nuestro contrato: `builtin` para los suyos, `plugin` para los que llevan `plugin:comando`. */
+function toSlashCommand(c: { name: string; description: string; builtin?: boolean }): SlashCommand {
+  return { name: c.name, description: c.description, source: c.builtin ? "builtin" : c.name.includes(":") ? "plugin" : "command" };
 }

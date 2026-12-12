@@ -1,6 +1,6 @@
 import { environmentOf } from "../workspace/environment.ts";
 import { basename } from "node:path";
-import type { Actor, MessageFrom, PotionTopic, SessionSettings, SessionStarter, SessionSummary, TurnOrigin, TurnSource } from "../protocol/index.ts";
+import type { Actor, MessageFrom, PotionTopic, SessionSettings, SessionStarter, SessionSummary, SlashCommand, TurnOrigin, TurnSource } from "../protocol/index.ts";
 import type { PersonaRepository } from "../personas/persona-repository.ts";
 import type { Persona } from "../personas/persona.ts";
 import type { PermissionBroker } from "../permissions/permission-broker.ts";
@@ -12,6 +12,7 @@ import { QueueDrainer } from "./queue-drainer.ts";
 import type { QueuedStart } from "./session-queue.ts";
 import type { RuntimeEventBridge } from "./runtime-event-bridge.ts";
 import { SessionAccess } from "./session-access.ts";
+import { commandsOf, outboundText } from "./session-commands.ts";
 import { SessionError } from "./session-error.ts";
 import { checkStartInput } from "./session-start-input.ts";
 import type { SessionEventRecorder } from "./session-event-recorder.ts";
@@ -150,6 +151,11 @@ export class SessionService {
     this.deliver(sessionId, text, mode, actor, fromActor(actor), origin, source, attachmentIds);
   }
 
+  /** Comandos de barra de esa sesión: los vivos del SDK si los hay, o los del disco de su runtime. */
+  commands(sessionId: string): Promise<SlashCommand[]> {
+    return commandsOf(this.access.record(sessionId), this.live.get(sessionId), this.d.runtimes);
+  }
+
   /** Un aviso automático de Potion (gate, veredicto, un hijo que acabó…): se encola y se marca como suyo. */
   notify(sessionId: string, text: string, topic: PotionTopic): void {
     this.deliver(sessionId, text, "queue", HUMAN, { kind: "potion", topic });
@@ -162,8 +168,9 @@ export class SessionService {
     }
     const files = resolveSendAttachments(this.d.attachments, sessionId, attachmentIds);
     const session = this.liveOrResume(sessionId);
+    const body = outboundText(record, this.d.runtimes.get(record.runtime!), text, origin, source, session.commands);
     this.d.recorder.record(sessionId, userMessage(text, mode, origin, source, metas(files), from));
-    session.agent.send(withContextLine(text, origin, source), mode, files);
+    session.agent.send(body, mode, files);
     this.d.status.signal(sessionId, "message_sent");
   }
 
@@ -218,8 +225,9 @@ export class SessionService {
     const session = this.launch(record, persona, resume);
     if (!text) return this.d.status.signal(record.id, "ready");
     if (!alreadyRecorded) return this.deliver(record.id, text, "steer", HUMAN, from, origin, source, attachments?.map((a) => a.id));
-    if (attachments?.length) session.agent.send(withContextLine(text, origin, source), "steer", attachments);
-    else session.agent.send(withContextLine(text, origin, source), "steer");
+    const body = outboundText(record, this.d.runtimes.get(record.runtime!), text, origin, source, session.commands);
+    if (attachments?.length) session.agent.send(body, "steer", attachments);
+    else session.agent.send(body, "steer");
     this.d.status.signal(record.id, "message_sent");
   }
 
@@ -245,6 +253,7 @@ export class SessionService {
           this.drainer.drain();
         },
         onExit: (error) => this.onProcessExit(record.id, error),
+        onCommands: (commands) => this.live.get(record.id)?.setCommands(commands),
       }),
     );
     const session = new LiveSession(agent, persona.runtime);

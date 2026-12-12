@@ -1,10 +1,22 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { homedir } from "node:os";
-import { join, relative } from "node:path";
+import { basename, join, relative } from "node:path";
 import type { SlashCommand } from "../protocol/index.ts";
 
-/** Dónde busca un runtime sus comandos: carpetas de `<nombre>.md` y carpetas de skills (`<nombre>/SKILL.md`). */
-export type CommandSources = { commands: string[]; skills?: string[]; builtins?: SlashCommand[] };
+/** Dónde busca un runtime sus comandos: carpetas de `<nombre>.md`/`.toml` y carpetas de skills (`<nombre>/SKILL.md`). */
+export type CommandSources = {
+  /** Comandos del usuario/globales. */
+  commands: string[];
+  /** Comandos del proyecto: misma forma, pero se listan como `project`. */
+  projectCommands?: string[];
+  /** Skills del usuario/globales. */
+  skills?: string[];
+  /** Skills del proyecto: se listan como `project`. */
+  projectSkills?: string[];
+  /** Raíces de plugins instalados (con `commands/` y `skills/`): sus nombres van como `plugin:comando`. */
+  plugins?: string[];
+  builtins?: SlashCommand[];
+};
 
 /**
  * Los comandos de barra que un harness entiende en una carpeta: los del proyecto primero (tapan a los
@@ -13,35 +25,40 @@ export type CommandSources = { commands: string[]; skills?: string[]; builtins?:
 export function scanCommands(src: CommandSources): SlashCommand[] {
   const found = new Map<string, SlashCommand>();
   const add = (c: SlashCommand) => found.has(c.name) || found.set(c.name, c);
-  for (const dir of src.commands) for (const file of markdownFiles(dir)) {
-    const name = relative(dir, file).replace(/\.md$/i, "").replaceAll("\\", "/").replaceAll("/", ":");
-    add({ name, description: frontmatter(file).description ?? "", source: "command" });
+  for (const dir of src.projectCommands ?? []) for (const file of commandFiles(dir)) {
+    add({ name: relative(dir, file).replace(/\.(md|toml)$/i, "").replaceAll("\\", "/").replaceAll("/", ":"), description: descriptionOf(file), source: "project" });
   }
-  for (const dir of src.skills ?? []) for (const file of markdownFiles(dir, 3).filter((f) => /[\\/]SKILL\.md$/i.test(f))) {
-    const meta = frontmatter(file);
-    const name = meta.name ?? file.split(/[\\/]/).at(-2)!;
-    add({ name, description: meta.description ?? "", source: "skill" });
+  for (const dir of src.commands) for (const file of commandFiles(dir)) {
+    add({ name: relative(dir, file).replace(/\.(md|toml)$/i, "").replaceAll("\\", "/").replaceAll("/", ":"), description: descriptionOf(file), source: "command" });
   }
+  for (const dir of src.skills ?? []) addSkills(dir, "skill", add);
+  for (const dir of src.projectSkills ?? []) addSkills(dir, "project", add);
+  for (const dir of src.plugins ?? []) addPlugin(dir, add);
   for (const b of src.builtins ?? []) add(b);
   return [...found.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
 
-/** Claude Code: .claude/commands y .claude/skills, del proyecto y de ~/.claude. */
+/** Claude Code: .claude/commands y .claude/skills (proyecto y ~/.claude), más los comandos de los plugins instalados. */
 export function claudeSources(projectDir: string, home = homedir()): CommandSources {
   return {
-    commands: [join(projectDir, ".claude", "commands"), join(home, ".claude", "commands")],
-    skills: [join(projectDir, ".claude", "skills"), join(home, ".claude", "skills")],
-    builtins: [
-      { name: "compact", description: "Summarize the conversation to free context", source: "builtin" },
-      { name: "clear", description: "Start the conversation over", source: "builtin" },
-    ],
+    projectCommands: [join(projectDir, ".claude", "commands")],
+    commands: [join(home, ".claude", "commands")],
+    projectSkills: [join(projectDir, ".claude", "skills")],
+    skills: [join(home, ".claude", "skills")],
+    plugins: pluginRoots(join(home, ".claude", "plugins", "cache")),
+    builtins: CLAUDE_BUILTINS,
   };
 }
 
-/** opencode: .opencode/command(s) del proyecto y ~/.config/opencode. */
+/** opencode: .opencode/command(s) del proyecto y ~/.config/opencode, con sus skills. */
 export function opencodeSources(projectDir: string, home = homedir()): CommandSources {
-  const roots = [join(projectDir, ".opencode"), join(home, ".config", "opencode")];
-  return { commands: roots.flatMap((r) => [join(r, "command"), join(r, "commands")]), skills: roots.map((r) => join(r, "skills")) };
+  const commands = (root: string) => [join(root, "command"), join(root, "commands")];
+  return {
+    projectCommands: commands(join(projectDir, ".opencode")),
+    commands: commands(join(home, ".config", "opencode")),
+    projectSkills: [join(projectDir, ".opencode", "skills")],
+    skills: [join(home, ".config", "opencode", "skills")],
+  };
 }
 
 /** Antigravity (agy): workflows en .agent/workflows del proyecto. ponytail: sin agy instalado aquí, sin probar contra el CLI real. */
@@ -49,10 +66,130 @@ export function agySources(projectDir: string): CommandSources {
   return { commands: [join(projectDir, ".agent", "workflows")] };
 }
 
+/**
+ * Los integrados que Claude Code anuncia en una sesión. La lista viva sale de `supportedCommands()`;
+ * esta es la de reserva (sesión parada, o justo antes del init) para el autocompletado y para validar.
+ */
+export const CLAUDE_BUILTINS: SlashCommand[] = [
+  { name: "compact", description: "Summarize the conversation to free context", source: "builtin" },
+  { name: "clear", description: "Start the conversation over", source: "builtin" },
+  { name: "model", description: "Show or change the model", source: "builtin" },
+  { name: "cost", description: "Show token usage and cost", source: "builtin" },
+  { name: "context", description: "Show what is using the context window", source: "builtin" },
+  { name: "memory", description: "Open and edit the memory files", source: "builtin" },
+  { name: "usage", description: "Show plan usage and limits", source: "builtin" },
+  { name: "help", description: "Show the available commands", source: "builtin" },
+  { name: "status", description: "Show the session status", source: "builtin" },
+  { name: "init", description: "Create a CLAUDE.md for this project", source: "builtin" },
+  { name: "review", description: "Review a pull request", source: "builtin" },
+  { name: "export", description: "Export the conversation", source: "builtin" },
+  { name: "resume", description: "Resume another conversation", source: "builtin" },
+  { name: "permissions", description: "Show and change permissions", source: "builtin" },
+  { name: "config", description: "Open the configuration", source: "builtin" },
+  { name: "mcp", description: "Manage MCP servers", source: "builtin" },
+  { name: "hooks", description: "Show the configured hooks", source: "builtin" },
+  { name: "agents", description: "Manage subagents", source: "builtin" },
+];
+
 /** "/nombre resto" → { name, args }; null si el texto no empieza por un comando. */
 export function parseSlash(text: string): { name: string; args: string } | null {
   const m = /^\/([\w:.-]+)(?:\s+([\s\S]*))?$/.exec(text.trim());
   return m ? { name: m[1]!, args: (m[2] ?? "").trim() } : null;
+}
+
+/** Raíces de plugins bajo `cache/<marketplace>/<plugin>/<versión>`, sin bajar por node_modules. */
+export function pluginRoots(cacheDir: string, depth = 5): string[] {
+  const out: string[] = [];
+  const visit = (dir: string, left: number) => {
+    if (left < 0 || !existsSync(dir)) return;
+    if (isPluginRoot(dir)) return void out.push(dir);
+    let names: string[];
+    try {
+      names = readdirSync(dir);
+    } catch {
+      return;
+    }
+    for (const n of names) {
+      if (n === "node_modules") continue;
+      const p = join(dir, n);
+      try {
+        if (statSync(p).isDirectory()) visit(p, left - 1);
+      } catch {
+        // sin permiso o carrera: se ignora
+      }
+    }
+  };
+  visit(cacheDir, depth);
+  return out;
+}
+
+function isPluginRoot(dir: string): boolean {
+  return existsSync(join(dir, ".claude-plugin", "plugin.json")) || existsSync(join(dir, "plugin.json"));
+}
+
+function pluginName(root: string): string {
+  for (const file of [join(root, ".claude-plugin", "plugin.json"), join(root, "plugin.json")]) {
+    try {
+      const name = (JSON.parse(readFileSync(file, "utf8")) as { name?: unknown }).name;
+      if (typeof name === "string" && name.trim()) return name.trim();
+    } catch {
+      // manifiesto roto: se usa el nombre de la carpeta
+    }
+  }
+  return basename(root);
+}
+
+function addPlugin(root: string, add: (c: SlashCommand) => void): void {
+  const plugin = pluginName(root);
+  for (const file of commandFiles(join(root, "commands"))) {
+    const name = relative(join(root, "commands"), file).replace(/\.(md|toml)$/i, "").replaceAll("\\", "/").replaceAll("/", ":");
+    add({ name: `${plugin}:${name}`, description: descriptionOf(file), source: "plugin" });
+  }
+  const seen = new Set<string>();
+  for (const file of skillFiles(join(root, "skills"))) {
+    const meta = skillMeta(file);
+    if (seen.has(meta.name)) continue;
+    seen.add(meta.name);
+    add({ name: `${plugin}:${meta.name}`, description: meta.description, source: "plugin" });
+  }
+}
+
+function addSkills(dir: string, source: SlashCommand["source"], add: (c: SlashCommand) => void): void {
+  for (const file of skillFiles(dir)) {
+    const meta = skillMeta(file);
+    add({ name: meta.name, description: meta.description, source });
+  }
+}
+
+function skillFiles(dir: string): string[] {
+  return markdownFiles(dir, 3).filter((f) => /[\\/]SKILL\.md$/i.test(f));
+}
+
+/** `name` y `description` del frontmatter YAML (solo líneas simples `clave: valor`). */
+function frontmatter(file: string): { name?: string; description?: string } {
+  const m = /^---\r?\n([\s\S]*?)\r?\n---/.exec(readFileSync(file, "utf8").slice(0, 4000));
+  if (!m) return {};
+  const get = (key: string) => new RegExp(`^${key}:\\s*(.+)$`, "m").exec(m[1]!)?.[1]?.trim().replace(/^["']|["']$/g, "");
+  return { name: get("name"), description: get("description") };
+}
+
+/** Un comando `.toml` de plugin trae `description = "..."`; un `.md`, el frontmatter. */
+function descriptionOf(file: string): string {
+  if (!/\.toml$/i.test(file)) return frontmatter(file).description ?? "";
+  try {
+    return /^description\s*=\s*"((?:[^"\\]|\\.)*)"/m.exec(readFileSync(file, "utf8"))?.[1]?.replaceAll('\\"', '"') ?? "";
+  } catch {
+    return "";
+  }
+}
+
+function skillMeta(file: string): { name: string; description: string } {
+  const meta = frontmatter(file);
+  return { name: meta.name ?? basename(join(file, "..")), description: meta.description ?? "" };
+}
+
+function commandFiles(dir: string): string[] {
+  return markdownFiles(dir, 4).filter((f) => /\.(md|toml)$/i.test(f));
 }
 
 function markdownFiles(dir: string, depth = 4): string[] {
@@ -70,14 +207,6 @@ function markdownFiles(dir: string, depth = 4): string[] {
     } catch {
       return [];
     }
-    return n.toLowerCase().endsWith(".md") ? [p] : [];
+    return n.toLowerCase().endsWith(".md") || n.toLowerCase().endsWith(".toml") ? [p] : [];
   });
-}
-
-/** `name` y `description` del frontmatter YAML (solo líneas simples `clave: valor`). */
-function frontmatter(file: string): { name?: string; description?: string } {
-  const m = /^---\r?\n([\s\S]*?)\r?\n---/.exec(readFileSync(file, "utf8").slice(0, 4000));
-  if (!m) return {};
-  const get = (key: string) => new RegExp(`^${key}:\\s*(.+)$`, "m").exec(m[1]!)?.[1]?.trim().replace(/^["']|["']$/g, "");
-  return { name: get("name"), description: get("description") };
 }

@@ -14,7 +14,7 @@ En escritorio, cambiar el ancho del sidebar y de los paneles de la derecha arras
 - `app/ui/src/commonMain/kotlin/dev/potion/ui/components/Suggestions.kt`: `SuggestingPromptField`, `openToken`, `applySuggestion` (lista `suggestions`)
 - `app/ui/src/commonMain/kotlin/dev/potion/ui/chat/ChatTriggers.kt`: `@` y `/` del chat
 - `app/ui/src/commonMain/kotlin/dev/potion/ui/board/CommentComposer.kt`: comentarios con `@` (`comment_field`)
-- `hub/src/runtime/slash-commands.ts`: `runtime.commands` (comandos de cada harness)
+- `hub/src/runtime/slash-commands.ts`: `runtime.commands` (comandos de cada harness) y `session.commands` (los de una sesión, con skills y plugins; contrato en `comandos.md`)
 - `hub/src/workspace/file-search.ts`: `fs.files` (git ls-files, o un recorrido sin build ni dependencias)
 - tests: `app/desktopApp/src/test/kotlin/dev/potion/desktop/CommentAndPaneTest.kt`, `hub/test/workspace.test.ts`
 
