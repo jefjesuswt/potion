@@ -1,6 +1,7 @@
 // Arena en solo lectura (arena.md: 1.4 solo ve; lanzar/promover en Fase 3).
 // Si la tarjeta tiene arena, enseña intentos, juicio y ganador sin botones.
 import type { ReactElement } from "react";
+import { GroupCard, SectionLabel } from "./CardSections.tsx";
 import type { Card } from "./types.ts";
 import "./board.css";
 
@@ -9,12 +10,12 @@ export function ArenaView({ card }: { card: Card }): ReactElement | null {
   if (!arena) return null;
   const done = arena.attempts.filter((a) => a.status === "done").length;
   return (
-    <section data-testid="arena_section" className="board-section" aria-label="Arena">
-      <h3>
+    <GroupCard testid="arena_section">
+      <SectionLabel>
         Arena · {done}/{arena.attempts.length} done
         {arena.status === "judging" && " · judging…"}
         {arena.winnerId && ` · judge picks ${shortId(arena.winnerId)}`}
-      </h3>
+      </SectionLabel>
       {arena.error && <p className="board-muted">The judge didn&apos;t answer: {arena.error}</p>}
       <ul className="board-arena">
         {arena.attempts.map((a) => (
@@ -33,7 +34,7 @@ export function ArenaView({ card }: { card: Card }): ReactElement | null {
           </li>
         ))}
       </ul>
-    </section>
+    </GroupCard>
   );
 }
 

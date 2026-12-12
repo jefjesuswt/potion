@@ -15,9 +15,11 @@ Comunes al contrato:
 - Hub, protocolo: `hub/src/protocol/client-messages.ts` y `client-responses.ts` (`push.notify`, `push.cancel`, `push.test`, `push.status`, y `push.register` si el transporte lo pide), `hub/src/protocol/push.ts` (sobre y tipos).
 - Hub, envío: `hub/src/push/push-dispatcher.ts` (eventos y cancelaciones), `hub/src/push/websocket-notifier.ts` (opción a), `hub/src/api/bus-broadcaster.ts` y `hub/src/api/presence.ts` (conexiones y primer plano).
 - Android, recepción: `app/androidApp/.../push/PushNotifications.kt` (canales y notificación local), `PushActionReceiver.kt` (botones).
-- Android, enlaces: `app/androidApp/.../MainActivity.kt` (`intent-filter` y `onNewIntent`) y `DeepLinks.kt`.
+- Android, enlaces: `app/androidApp/.../MainActivity.kt` (`intent-filter` y `onNewIntent`), `app/androidApp/.../WebShell.kt` (WebView de la web) y `app/shared/.../DeepLinks.kt` (rutas `potion://session/<id>` y `potion://card/<id>`); test `app/shared/.../DeepLinksTest.kt`.
+- Android, puente de la web: `app/androidApp/.../bridge/PotionBridge.kt` + `BridgeJs.kt` (`window.potionBridge`), `AttachmentUpload.kt` (`POST /attachments`) y `push/PushBridge.kt` (estado/acciones de A1–A7).
+- Web: Ajustes → Notifications vive en `web/src/settings/Notifications.tsx` (mismos test tags A1–A7) y usa el puente; en navegador/Tauri muestra «Desktop notifications are not available yet.».
 - Compose: `app/shared/.../protocol/Push.kt` (sobre, estado y canal por aviso), `app/shared/.../push/PushSettings.kt` (prioridad de la fila), `app/shared/.../data/PushRepository.kt` (eventos del hub, la prueba salta el filtro de primer plano), `app/ui/.../settings/NotificationsSection.kt` (fila por estado con sus test tags), `app/ui/.../settings/NotificationsAccess.kt` (estado y acciones por plataforma), `app/ui/.../app/WorkspaceNavigator.kt` y `app/ui/.../board/BoardRoute.kt` (tarjeta inicial).
-- Tests: `hub/test/push.test.ts`, `app/.../PushPayloadTest.kt` (sobre y canales), `app/.../PushSettingsTest.kt` (prioridad de la fila), `app/.../DeepLinkTest.kt`.
+- Tests: `hub/test/push.test.ts`, `app/.../PushPayloadTest.kt` (sobre y canales), `app/.../PushSettingsTest.kt` (prioridad de la fila), `app/shared/.../DeepLinksTest.kt`.
 
 De la opción (a), que es la aceptada:
 - `app/androidApp/.../push/NotificationRelayService.kt` (servicio en primer plano y WebSocket) y `BootReceiver.kt`.
@@ -73,6 +75,8 @@ Comunes a cualquier transporte:
 | A7 | Sin sección `push` | Quitar `push` de `config.yaml`, reiniciar el hub y abrir Ajustes | Sigue notificando con `detail: minimal`: no hay fila de error y el aviso de prueba llega. |
 
 Cuando se cumplen varias condiciones, Ajustes muestra una sola fila, en este orden: bloqueadas > sin emparejar > hub antiguo > servicio apagado > hub desconectado > batería > activo. A1 y A3 no se ven a la vez: si falta la exclusión de batería, gana A3. El hub antiguo va antes que el interruptor: con un hub anterior a la 0052 no se pide encender nada, solo actualizar.
+
+En la web única (0054, tarjeta 1.5) esta sección vive en **Settings → Notifications** (`web/src/settings/Notifications.tsx`) y el puente Android presta estado y acciones (`PushBridge.kt`); la web pinta las mismas filas y test tags. En navegador/Tauri no hay puente y se ve «Desktop notifications are not available yet.».
 
 ## Textos
 | en | es |

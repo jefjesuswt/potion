@@ -26,7 +26,7 @@ async function startTestHub(): Promise<void> {
   proj = mkdtempSync(join(tmpdir(), "potion-web-chat-proj-"));
   spawnSync("git", ["init", "-q", "-b", "main", proj]);
   spawnSync("git", ["-C", proj, "-c", "user.name=T", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "init"]);
-  writeFileSync(join(home, "config.yaml"), "host: 127.0.0.1\nport: 0\nclaudeExecutable: unused\nsearch:\n  autostart: false\n");
+  writeFileSync(join(home, "config.yaml"), "host: 127.0.0.1\nport: 0\nclaudeExecutable: unused\nminFreeMemoryMb: 0\nsearch:\n  autostart: false\n");
   for (const [id, name, role, model] of [["ada", "Ada", "coordinador", "opus"], ["gum", "Gum", "worker", "haiku"]]) {
     const dir = join(home, "personas", id);
     mkdirSync(dir, { recursive: true });
@@ -35,7 +35,7 @@ async function startTestHub(): Promise<void> {
   }
   hubProc = spawn("bun", ["src/main.ts"], {
     cwd: HUB_DIR,
-    env: { ...process.env, POTION_HOME: home, POTION_WEB_DIR: join(WEB_DIR, "dist") },
+    env: { ...process.env, POTION_HOME: home, POTION_WEB_DIR: join(WEB_DIR, "dist"), POTION_LOOSE: "off" },
     stdio: ["ignore", "pipe", "pipe"],
   });
   hubProc.stdout?.on("data", (c: Buffer) => (logs += c.toString()));
@@ -167,14 +167,16 @@ test("chat: cabecera viva, feed, compositor y pie", async ({ page }) => {
   await ensureSeed(page);
   await page.goto(`${httpUrl}/session/11111111-1111-4111-8111-111111111111?token=${token}`);
   await expect(page.getByTestId("session_detail")).toBeVisible({ timeout: 15000 });
-  await expect(page.getByTestId("chat_header")).toContainText("working");
+  await expect(page.getByTestId("chat_header")).toContainText("Working");
   await expect(page.getByTestId("stop_session")).toBeVisible();
   // Primer test con el hub frío: el historial tarda más; mismo timeout que el resto del archivo.
   await expect(page.getByTestId("agent_notice_group")).toContainText("Gum replied", { timeout: 15000 });
   await expect(page.getByTestId("agent_notice_group")).toContainText("4 updates", { timeout: 15000 });
   // En línea (opt-in) el enlace card: pinta el chip que abre /card/:id.
   await expect(page.getByTestId(`card_link_${cardShort}`)).toHaveCount(0);
-  await page.getByTestId("show_agent_messages").check();
+  // El ajuste vive en «⋯» de la cabecera (J3: nada de checkbox nativo).
+  await page.getByTestId("chat_more").click();
+  await page.getByTestId("show_agent_messages").click();
   await expect(page.getByTestId(`card_link_${cardShort}`).first()).toBeVisible();
   // El chip lleva el color del estado (backlog → neutral; el mapeo completo está unit-testeado).
   await expect(page.getByTestId(`card_link_${cardShort}`).first()).toHaveAttribute("data-tone", "neutral");
@@ -222,9 +224,14 @@ test("chat: tool calls agrupadas con nombre y resumen", async ({ page }) => {
   await ensureSeed(page);
   await page.goto(`${httpUrl}/session/11111111-1111-4111-8111-111111111111?token=${token}`);
   await expect(page.getByTestId("session_detail")).toBeVisible({ timeout: 15000 });
+  // Tres seguidas se pliegan en un desplegable «Ran 3 tools» (J3, como Claude Code).
+  const group = page.getByTestId("tool_group").first();
+  await expect(group).toContainText("Ran 3 tools · bash, read");
+  await group.locator("summary").first().click();
   const tool = page.getByTestId("tool_call").first();
   await expect(tool).toBeVisible();
-  await expect(tool.getByTestId("tool_call_icon")).toContainText("⚙");
+  await expect(tool.getByTestId("tool_call_icon")).toHaveAttribute("data-kind", "terminal");
+  await expect(page.getByTestId("chat_feed")).not.toContainText('{"');
   await expect(tool.getByTestId("tool_call_name")).toContainText("bash");
   await expect(tool.getByTestId("tool_call_summary")).toContainText("lista la carpeta");
   await expect(tool.getByTestId("tool_call_input")).toContainText("cmd: ls");
@@ -237,6 +244,7 @@ test("chat: tool calls en paralelo pliegan cada resultado con su llamada", async
   await ensureSeed(page);
   await page.goto(`${httpUrl}/session/11111111-1111-4111-8111-111111111111?token=${token}`);
   await expect(page.getByTestId("session_detail")).toBeVisible({ timeout: 15000 });
+  await page.getByTestId("tool_group").first().locator("summary").first().click();
   const first = page.getByTestId("tool_call").filter({ hasText: "primera" });
   await expect(first).toBeVisible();
   await expect(first.getByTestId("tool_call_output")).toContainText("salida P1");

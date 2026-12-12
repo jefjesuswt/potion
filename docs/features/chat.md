@@ -32,6 +32,40 @@ Mostrar la persona, la sesión activa y su estado en la cabecera del chat, y per
 | 9 | Sesión sin proyecto (solo web) | Chat «No environment» (sesión sin `projectDir`) con un `card:<id>` | Se resuelve contra el proyecto seleccionado en el filtro (`selector-environment.md`); sin proyecto seleccionado, texto normal |
 | 10 | Acciones humanas en el detalle (solo web) | Abrir una tarjeta desde un enlace | El detalle enseña `mark_done_btn` («Mark done» en Verified, ver `pipeline.md` estado 8), `archive_btn` («Archive», con motivo en blocked/backlog) y `steer_field` («Message the worker»); son gestos del humano, el agente nunca los pulsa por su cuenta |
 
+## Pantalla de chat en la web (J3, como Compose)
+Web: `web/src/chat/` (`ChatHeader.tsx`, `Feed.tsx`, `ToolCalls.tsx`, `Markdown.tsx`, `Composer.tsx`, `ChatFooter.tsx`; lógica pura en `transcript.ts`, `toolView.ts`, `markdown.ts`; tests `j3.test.ts`, `Feed.test.ts`, e2e `web/e2e/chat.spec.ts` y `web/e2e/visual-j3.spec.ts`). Datos de prueba: `web/e2e/visual/chat-seed.ts` (las conversaciones de `docs/visual/compose/chat-*.png`).
+
+| # | Estado | Cómo llegar | Qué debe verse (test tag / texto) |
+|---|---|---|---|
+| 11 | Cabecera | Abrir cualquier chat humano | `chat_header`: atrás redondo `screen_back` (solo móvil), mascota `mascot_<persona>`, nombre, «/», la sesión con flecha (`chat_session_menu`: otras sesiones de la persona y `chat_new_session` «New session»), estado `chat_state` en texto apagado («Working», «Ready», «Waiting for permission», «Stopped»; «Queued» como píldora), `stop_session` en vivas y `chat_more` («⋯») con `show_agent_messages` |
+| 12 | Tu mensaje | Mensaje tuyo | Burbuja `user_message` a la derecha (bubbleMe); con `mode: queue` encima la píldora `user_message_queued` «Queued» |
+| 13 | Texto del agente | Respuesta con markdown | `agent_text` sin burbuja: negrita, listas, `código en línea` y bloques `code_block` con cabecera (lenguaje o «code») y `code_copy` «Copy»; mientras llega por `text_delta` se pinta en vivo (`data-streaming`) y el `text` final lo sustituye |
+| 14 | Herramienta | `tool_use` (+ `tool_result`) | `tool_call`: punto de estado (verde hecho, azul `running`, rojo `error`), icono por tipo (`tool_call_icon` con `data-kind`: terminal, read, edit, search, web, agent, question, potion, other), «Bash · git log --oneline» en mono, y ›; al tocarla, `tool_call_input` y `tool_call_output`. Nunca JSON crudo: si el resumen es JSON sale la pregunta o el primer texto, o solo el nombre; el input desplegado va en líneas «clave: valor», lo anidado (TodoWrite, MultiEdit, AskUserQuestion) con sangría y listas con «- », como YAML |
+| 15 | Herramientas agrupadas | 3 o más herramientas seguidas | Un desplegable `tool_group` «Ran N tools · Bash, Read» con el estado del grupo; dentro, cada `tool_call` |
+| 16 | Herramientas de Potion y delegación | `mcp__potion__*`, `Task`/`Agent` | Mini card `tool_card`: icono, qué hizo («Moved a card to Review», «Attached evidence», «Delegated to an agent»…) y detalle |
+| 17 | Fin de turno | `turn_end` | `turn_end` centrado: «Turn finished · $0.01» («Interrupted», «Turn ended with an error»); `runtime_error` como aviso rojo |
+| 18 | Pensando | Sesión `running`/`starting` sin texto llegando ni nada pendiente tuyo | `thinking_row`: mascota trabajando + «Kai is thinking…» |
+| 19 | Preguntas y permisos | Set de preguntas o permiso de la sesión | Pendientes al final (`questions_card_<id>`, `permission_card_<id>`, con la mascota); respondidas en el sitio de su `tool_use` (clarify.md) |
+| 20 | Compositor | Siempre (salvo nodo caído) | `composer`: caja redondeada; texto «Message Kai…» (lista), «Message Kai to steer…» (trabajando) o «Message to resume the session…» (parada: el mensaje la reanuda); «+» `composer_attach`, micrófono `composer_mic` si hay `voice`; trabajando, la pista «Kai is working · your message joins the current turn», `composer_queue` «Queue» con texto y `composer_stop` redondo sin texto; si no, `composer_send` (flecha) |
+| 22 | Hilos lanzados desde el chat | El chat tiene tareas de agente hijas (`parentSessionId`) | Franja `thread_strip` sobre el compositor con una fila `agent_notice_row` por hilo, la más reciente primero, **sin** los hilos que el feed ya enseña como fila «X replied →» y con tope de 3; el resto, `thread_strip_more` «{n} more agent tasks →», que abre `/tasks` |
+| 23 | Anotar en una tarea | Pantalla de chat de una tarea de agente (`startedBy` ≠ `you`) | «⋯» (`chat_more`) trae «Annotate» (`thread_note_btn`, chats-de-agentes.md estado 8); sin el cambio de hub sale `thread_note_na` «Annotating needs the hub change (see notes)». En tus chats no sale |
+| 21 | Sesión parada | Sesión `stopped` | Nota `session_stopped_note` «Kai's session stopped · your next message resumes it» sobre el compositor; sin `stop_session` |
+
+## Textos (pantalla de chat, solo web)
+| en | Dónde |
+|---|---|
+| Working · Ready · Waiting for permission · Stopped · Queued | `chat_state` |
+| New session · Fresh context | `chat_session_menu` |
+| Show agent messages in chat | `chat_more` → `show_agent_messages` |
+| Turn finished · {cost} | `turn_end` |
+| {name} is thinking… | `thinking_row` |
+| Ran {n} tools · {names} | `tool_group` |
+| Message {name}… · Message {name} to steer… · Message to resume the session… | `composer_text` |
+| {name} is working · your message joins the current turn · Queue | compositor trabajando |
+| {n} more agent task(s) → | `thread_strip_more` |
+| Annotate · Leave a note without interrupting | `chat_more` en tareas |
+| code · Copy · Copied | `code_block` |
+
 ## Textos (enlaces, solo web)
 | en | es | Dónde |
 |---|---|---|
@@ -39,4 +73,4 @@ Mostrar la persona, la sesión activa y su estado en la cabecera del chat, y per
 | Archived | Archivada | Insignia `card_link_archived` del chip y marca del detalle (estado 6) |
 
 ## Fuera de alcance
-El resto de elementos del chat (compositor, transcripción y paneles laterales), cubiertos por sus propios mapas.
+El panel lateral del agente (Compose lo abre desde la cabecera; la web aún no lo tiene). Los avisos de agentes, el pie y las tarjetas de petición tienen sus propios mapas.

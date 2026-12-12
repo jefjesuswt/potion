@@ -95,5 +95,5 @@ describe("no-spanish", () => {
       });
     }
     expect(bad).toEqual([]);
-  });
+  }, 30_000);
 });

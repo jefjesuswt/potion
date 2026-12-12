@@ -5,6 +5,9 @@
 export interface PersonaRef {
   id: string;
   name: string;
+  role?: string;
+  color?: string;
+  shape?: string;
 }
 
 export interface AttachmentInfo {
@@ -45,6 +48,9 @@ export interface SessionEventPayload {
     isError?: boolean;
     /** Nombre del comando si el `user_message` se ejecutó como comando (sin él, texto normal). */
     command?: string;
+    outcome?: string;
+    costUsd?: number;
+    message?: string;
   };
 }
 

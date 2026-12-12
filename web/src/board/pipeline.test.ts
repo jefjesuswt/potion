@@ -225,6 +225,15 @@ describe("gateSummary / stepTip", () => {  test("without gateRun there is no sum
     });
     expect(gateSummary(c)).toBe("Gates 1/2…");
   });
+  test("turn gates say so first, like Compose (pipeline.md 2)", () => {
+    const steps = [{ name: "lint", status: "passed" as const }, { name: "unit tests", status: "failed" as const }];
+    const turn = card({ gateRun: { status: "failed", stage: "turn", steps, startedAt: 1 }, gateFailures: 3 });
+    expect(gateSummary(turn)).toBe("Turn · ✕ unit tests · 3× in a row");
+    const passed = card({ gateRun: { status: "passed", stage: "turn", steps: [{ name: "lint", status: "passed" }], startedAt: 1 } });
+    expect(gateSummary(passed)).toBe("Turn · Gates 1/1 ✓");
+    const review = card({ gateRun: { status: "failed", stage: "review", steps, startedAt: 1 } });
+    expect(gateSummary(review)).toBe("✕ unit tests");
+  });
 });
 
 describe("reviewers / assignable", () => {
