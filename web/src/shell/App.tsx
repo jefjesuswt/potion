@@ -1,7 +1,12 @@
-// Layout de 3 paneles + sidebar (Fase 1: sesiones 1.3; chat 1.1, tablero 1.4
-// traen sus pantallas en sus tarjetas sin tocar las rutas de sesiones).
+// Shell como Compose (PotionApp.kt): bajo 840 px la portada y cada pantalla a
+// pantalla completa con su cabecera y atrás (PhoneLayout); desde 840 px, barra
+// lateral + área principal (WideLayout). El ancho lo decide el CSS.
 import { useEffect, useState } from "react";
-import { Link, NavLink, Route, Routes, useLocation, useParams } from "react-router-dom";
+import { Route, Routes, useLocation, useParams } from "react-router-dom";
+import { Sidebar } from "./Sidebar.tsx";
+import { useLoadSessions } from "./useLoadSessions.ts";
+import "./shell.css";
+import { ScreenHeader } from "../kit/ScreenHeader.tsx";
 import { Board } from "../board/Board.tsx";
 import { CardDetail } from "../board/CardDetail.tsx";
 import { ConnectionBanner } from "../kit/ConnectionBanner.tsx";
@@ -23,24 +28,10 @@ import { isAgentTask } from "../sessions/types.ts";
 function Placeholder({ title, testid }: { title: string; testid: string }) {
   return (
     <main data-testid={testid}>
-      <h1>{title}</h1>
-      <p>Web UI 0.1 skeleton — chat and board land in their Phase 1 cards.</p>
+      <ScreenHeader title={title} back="/" />
+      <p className="screen-hint">Page not found.</p>
     </main>
   );
-}
-
-/** Las rutas de sesiones recargan el store al montar y cuando el WS conecta
- * (en navegación directa el primer reload puede correr sin socket: reintenta
- * al conectar si la lista sigue vacía). */
-function useLoadSessions(): void {
-  const reload = useSessions((s) => s.reload);
-  const kind = useConnection((s) => s.kind);
-  useEffect(() => {
-    void reload();
-  }, [reload]);
-  useEffect(() => {
-    if (kind === "connected" && useSessions.getState().sessions.length === 0) void reload();
-  }, [kind, reload]);
 }
 
 function SessionsRoute() {
@@ -167,23 +158,7 @@ export function App({ onRetry }: { onRetry: () => void }) {
   }
   return (
     <div data-testid="app_shell" className="app-shell">
-      <nav data-testid="sidebar" className="sidebar-nav">
-        <Link data-testid="nav_brand" to="/" className="sb-brand">
-          Potion
-        </Link>
-        <NavLink data-testid="nav_sessions" to="/" end className="sb-link">
-          Chats
-        </NavLink>
-        <NavLink data-testid="nav_board" to="/board" className="sb-link">
-          Board
-        </NavLink>
-        <NavLink data-testid="loose_sessions_nav" to="/loose" className="sb-link">
-          Sessions
-        </NavLink>
-        <NavLink data-testid="nav_settings" to="/settings" className="sb-link">
-          Settings
-        </NavLink>
-      </nav>
+      <Sidebar />
       <div className="workspace">
       <ConnectionBanner status={status} onRetry={onRetry} />
       <Routes>

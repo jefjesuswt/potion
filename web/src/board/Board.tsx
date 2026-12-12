@@ -13,6 +13,7 @@ import { CardList } from "./Tiles.tsx";
 import { needsYou, tabOf, type BoardTab } from "./pipeline.ts";
 import type { Card } from "./types.ts";
 import "./board.css";
+import { ScreenHeader } from "../kit/ScreenHeader.tsx";
 
 const TABS: Array<{ id: string; label: string; testid?: string }> = [
   { id: "live", label: "Live", testid: "board_tab_live" },
@@ -69,7 +70,7 @@ export function Board(): ReactElement {
 
   return (
     <main data-testid="board" className="board">
-      <h1>Board</h1>
+      <ScreenHeader title="Board" back="/" backPhoneOnly />
       {error && <p role="alert">{error}</p>}
       <div className="board-tabs">
         <Tabs tabs={TABS} selected={tab} onSelect={(id) => setTab(id as BoardTab)} />

@@ -13,6 +13,7 @@ import { RichText } from "../chat/CardChips.tsx";
 import { VerdictCard } from "../chat/SystemMessages.tsx";
 import { parseVerdict } from "../chat/chatModel.ts";
 import { sendErrorCode } from "../chat/send-error.ts";
+import { ScreenHeader } from "../kit/ScreenHeader.tsx";
 
 export interface ThreadMessage {
   seq: number;
@@ -117,7 +118,7 @@ export function ThreadView({
 
   return (
     <main data-testid="thread_view">
-      <h1>{child.title}</h1>
+      <ScreenHeader title={child.title} back="/tasks" />
       <p>
         {childName} · {child.runtime ?? "session"} · {displayEnv(child.projectDir)}
         {node ? ` · ${node.name}${offline ? " · offline" : ""}` : ""}

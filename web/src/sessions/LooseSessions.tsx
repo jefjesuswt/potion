@@ -11,6 +11,7 @@ import type { LooseHistoryMessage, LooseSession, NodeInfo } from "./types.ts";
 import { displayEnv, relativeTime } from "./types.ts";
 import { nodeOf } from "./store.ts";
 import { hubRequest } from "../client/hub-request.ts";
+import { ScreenHeader } from "../kit/ScreenHeader.tsx";
 
 const RUNTIME_LABEL: Record<LooseSession["runtime"], string> = {
   claude: "Claude Code",
@@ -53,7 +54,7 @@ export function LooseList({
   const subtitle = multiMachine ? "on your machines" : undefined;
   return (
     <main data-testid="loose_list">
-      <h1>Sessions</h1>
+      <ScreenHeader title="Sessions" back="/" backPhoneOnly />
       {subtitle && <p>{subtitle}</p>}
       <Link data-testid="loose_new" className="board-tile__title" to="/loose/new">
         New session
@@ -183,7 +184,7 @@ export function LooseNew({ nodes, loose }: { nodes: NodeInfo[] | null; loose: Lo
 
   return (
     <main data-testid="loose_new">
-      <h1>New session</h1>
+      <ScreenHeader title="New session" back="/loose" />
       {error && <p role="alert">{error}</p>}
       <label>
         Runtime{" "}
@@ -287,7 +288,7 @@ export function LooseDetail({ session, nodes }: { session: LooseSession | null; 
   if (!session) return <main data-testid="loose_detail">Session not found. <Link to="/loose">Back</Link></main>;
   return (
     <main data-testid="loose_detail">
-      <h1>{session.title}</h1>
+      <ScreenHeader title={session.title} back="/loose" />
       <p>
         {runtimeLabel(session.runtime)} · {displayEnv(session.projectDir)}
         {node ? ` · ${node.name}${offline ? " · offline" : ""}` : ""}

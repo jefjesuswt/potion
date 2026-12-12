@@ -2,19 +2,26 @@
 // aparte ordenada (primero las que esperan algo), con chips por persona.
 import { useState, type ReactElement } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Badge, Chip } from "../kit/Chip.tsx";
+import { Chip } from "../kit/Chip.tsx";
+import { Icon } from "../kit/Icon.tsx";
 import { ListRow } from "../kit/ListRow.tsx";
 import { EmptyState } from "../kit/EmptyState.tsx";
 import { Tabs } from "../kit/Tabs.tsx";
 import type { SessionSummary } from "./types.ts";
 import { isAgentTask, runningCount, sortAgentTasks, starterOf, stateLabel, taskOrigin } from "./types.ts";
+import { ScreenHeader } from "../kit/ScreenHeader.tsx";
 
-export function AgentTasksRow({ tasks, personaName }: { tasks: SessionSummary[]; personaName: (id: string) => string }): ReactElement | null {
+export function AgentTasksRow({ tasks }: { tasks: SessionSummary[]; personaName?: (id: string) => string }): ReactElement | null {
   if (tasks.length === 0) return null;
   const running = runningCount(tasks);
+  // Fila fija como AgentTasksRow de Compose: icono de capas, título y cuántas corren.
   return (
     <Link data-testid="agent_tasks" to="/tasks" aria-label={`Agent tasks, ${running} running`} className="agent-tasks-row">
-      Agent tasks <Badge count={running} label={`${running} running`} /> {running} running
+      <Icon name="layers" size={24} />
+      <span className="agent-tasks-row__body">
+        <span className="agent-tasks-row__title">Agent tasks</span>
+        <span className="agent-tasks-row__sub">{running} running</span>
+      </span>
     </Link>
   );
 }
@@ -38,7 +45,7 @@ export function AgentTasksList({
   if (tasks.length === 0) return <EmptyState title="No agent tasks" testid="agent_tasks_empty" />;
   return (
     <main data-testid="agent_tasks_list">
-      <h1>Agent tasks</h1>
+      <ScreenHeader title="Agent tasks" back="/" />
       <Tabs
         testid="agent_tasks_personas"
         tabs={personas.map((p) => ({ id: p, label: personaName(p), testid: "agent_tasks_persona" }))}

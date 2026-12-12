@@ -2,7 +2,7 @@
 // (feed rico, compositor y pie de 1.1), steer, anotar (pendiente del hub) y
 // notas del ciclo de vida.
 import { useState, type ReactElement } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Button } from "../kit/Button.tsx";
 import type { CardRef, NodeInfo, SessionSummary } from "./types.ts";
 import { displayEnv, envOfSession, isAgentTask } from "./types.ts";
@@ -15,6 +15,7 @@ import { NewChat } from "../chat/NewChat.tsx";
 import { LIVE_STATES } from "../chat/chatModel.ts";
 import { sendErrorCode } from "../chat/send-error.ts";
 import { useSessions } from "./store.ts";
+import { ScreenHeader } from "../kit/ScreenHeader.tsx";
 
 export function SessionDetail({
   session,
@@ -34,9 +35,13 @@ export function SessionDetail({
   const [steerEcho, setSteerEcho] = useState<string | null>(null);
   const names = personas ?? [];
   const nav = useNavigate();
+  const loc = useLocation();
 
   if (!session) {
-    const personaId = names[0]?.id;
+    // Tocar una persona en la portada abre aquí su chat nuevo (?persona=id).
+    const wanted = new URLSearchParams(loc.search).get("persona");
+    const persona = names.find((p) => p.id === wanted) ?? names[0];
+    const personaId = persona?.id;
     if (!personaId) return <main data-testid="session_detail">Session not found. <Link to="/" className="board-tile__title">Back</Link></main>;
     // Recientes por actividad, sin duplicados ni la carpeta interna de chats.
     const recents = [...new Map(
@@ -47,7 +52,7 @@ export function SessionDetail({
     ).keys()].slice(0, 5);
     return (
       <NewChat
-        persona={names[0].name}
+        persona={persona!.name}
         recents={recents}
         home={recents[0] ?? ""}
         onList={async (path: string) => {
@@ -84,7 +89,7 @@ export function SessionDetail({
 
   return (
     <main data-testid="session_detail">
-      <h1>{session.title}</h1>
+      <ScreenHeader title={session.title} back="/" backPhoneOnly />
       <p>
         {name} · {session.runtime ?? "session"} · {displayEnv(session.projectDir)}
         {node ? ` · ${node.name}${offline ? " · offline" : ""}` : ""}

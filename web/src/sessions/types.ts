@@ -30,6 +30,15 @@ export interface SessionSummary {
   updatedAt: number;
 }
 
+/** Lo que la UI usa de personas.list (PersonaSummary del hub): nombre y aspecto. */
+export interface PersonaInfo {
+  id: string;
+  name: string;
+  role?: string;
+  color?: string;
+  shape?: string;
+}
+
 export interface LooseSession {
   runtime: "claude" | "opencode" | "agy";
   id: string;
