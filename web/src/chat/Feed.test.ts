@@ -1,7 +1,7 @@
 // Tool calls agrupadas: el use lleva nombre+resumen y el result de la misma
 // llamada se pliega dentro (nada de JSON crudo, nada de filas vacías).
 import { describe, expect, test } from "bun:test";
-import { eventsToItems, groupNotices, toolInputLines, type FeedItem } from "./Feed.tsx";
+import { eventsToItems, groupNotices, toolInputLines, type FeedItem } from "./transcript.ts";
 import type { SessionEventPayload } from "./chatTypes.ts";
 
 function stored(seq: number, event: SessionEventPayload["event"]): SessionEventPayload {
@@ -39,7 +39,7 @@ describe("tool calls agrupadas", () => {
   });
 
   test("input renders as key: value lines, no raw JSON", () => {
-    expect(toolInputLines({ cmd: "ls", flags: ["-a"] })).toEqual(["cmd: ls", `flags: ${JSON.stringify(["-a"])}`]);
+    expect(toolInputLines({ cmd: "ls", flags: ["-a"] })).toEqual(["cmd: ls", "flags:", "  - -a"]);
     expect(toolInputLines("already text")).toEqual(["already text"]);
   });
 
