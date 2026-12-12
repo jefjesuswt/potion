@@ -2,7 +2,8 @@
 // (docs/visual/compose/*.png): Ada (coordinadora), Kai (worker), Vera
 // (verificadora) y Rex (revisor); tres chats tuyos (uno esperando permiso) y
 // una tarea de agente parada. Las tarjetas J1–J5 lo usan para sacar
-// docs/visual/web/<pantalla>-<light|dark>-<phone|tablet>.png con shoot().
+// docs/visual/web/<pantalla>-<light|dark>-<phone|tablet>.png con shoot()
+// (con VISUAL_UPDATE=1; sin él, a web/test-results/visual).
 import { expect, type Page } from "@playwright/test";
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -12,7 +13,10 @@ import { fileURLToPath } from "node:url";
 
 const WEB_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const HUB_DIR = resolve(WEB_DIR, "../hub");
-export const OUT_DIR = resolve(WEB_DIR, "../docs/visual/web");
+/** Las capturas del repo (docs/visual/web) solo se reescriben con
+ * VISUAL_UPDATE=1; el gate «web e2e» las saca a test-results (ignorado) para
+ * no dejar el worktree sucio en cada pasada. */
+export const OUT_DIR = process.env.VISUAL_UPDATE === "1" ? resolve(WEB_DIR, "../docs/visual/web") : resolve(WEB_DIR, "test-results/visual");
 
 /** Teléfono 412×915 @2.625 (1080×2400) y tableta 800×1280 @2 (1600×2560), como Compose. */
 export const DEVICES = {

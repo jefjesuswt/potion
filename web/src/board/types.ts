@@ -39,6 +39,8 @@ export interface PersonaSummary {
   role: string;
   model: string;
   runtime: string;
+  color?: string;
+  shape?: string;
 }
 
 export type GateStepStatus = "pending" | "running" | "passed" | "failed";
@@ -71,6 +73,8 @@ export interface Verdict {
   ownerSessionId?: string;
   createdAt: number;
 }
+
+export type Actor = { kind: "human" } | { kind: "session"; sessionId: string; personaId: string };
 
 export interface Evidence {
   id: string;
@@ -106,6 +110,7 @@ export interface Arena {
 export interface CardComment {
   id: string;
   text: string;
+  by?: Actor;
   createdAt: number;
 }
 

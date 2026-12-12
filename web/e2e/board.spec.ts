@@ -224,7 +224,7 @@ test("tablero: viva, backlog, cerradas y detalle por /card/:id", async ({ page }
   await page.getByTestId("assign_btn").click();
   await expect(page.getByTestId("assign_picker")).toContainText("Rex");
   await page.getByTestId("assign_opt_0").click();
-  await expect(page.getByTestId("assign_opt_0")).toContainText("✓");
+  await expect(page.getByTestId("assign_opt_0")).toHaveAttribute("aria-selected", "true");
 
   // En review: ask_review_btn con picker de revisores (pipeline.md 8).
   await page.goto(`${httpUrl}/card/${ids["rev"]}?token=${token}`);

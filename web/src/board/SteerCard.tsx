@@ -1,13 +1,15 @@
-// «Message the worker» (steer-desde-la-tarjeta.md): campo + Send que hace
+// «Message the worker» (steer-desde-la-tarjeta.md, SteerWorkerCard de
+// Compose): «To Kai · goes into their current turn» + campo con enviar que hace
 // session.send en modo steer al owner. El borrador es por tarjeta: al abrir
 // otra, el campo amanece vacío (key en el padre).
 import { useState, type ReactElement } from "react";
 import { useHub } from "../client/context.tsx";
-import { Button } from "../kit/Button.tsx";
+import { SectionTitle } from "./CardSections.tsx";
+import { PromptBox } from "./PromptBox.tsx";
 import type { SessionSummary } from "./types.ts";
 import "./board.css";
 
-export function SteerCard({ target }: { target: SessionSummary }): ReactElement {
+export function SteerCard({ target, workerName }: { target: SessionSummary; workerName: string }): ReactElement {
   const hub = useHub();
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
@@ -34,33 +36,23 @@ export function SteerCard({ target }: { target: SessionSummary }): ReactElement 
   }
 
   return (
-    <section data-testid="steer_card" className="board-section" aria-label="Message the worker">
-      <h3>Message the worker</h3>
-      <div className="board-steer">
-        <input
-          data-testid="steer_field"
-          placeholder="Message the worker"
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey) void send();
-          }}
-          aria-label="Message the worker"
-        />
-        <Button
-          variant="primary"
-          data-testid="steer_send_btn"
-          disabled={text.trim() === "" || sending}
-          onClick={() => void send()}
-        >
-          Send
-        </Button>
-      </div>
+    <SectionTitle title="Message the worker" testid="steer_card">
+      <p className="board-muted">To {workerName} · goes into their current turn</p>
+      <PromptBox
+        value={text}
+        onChange={setText}
+        onSend={() => void send()}
+        placeholder="Message the worker"
+        disabled={sending}
+        fieldTestid="steer_field"
+        sendTestid="steer_send_btn"
+        sendLabel="Send to worker"
+      />
       {notice && (
-        <p data-testid={failed ? "steer_error" : "steer_sent"} role={failed ? "alert" : "status"} className="board-muted">
+        <p data-testid={failed ? "steer_error" : "steer_sent"} role={failed ? "alert" : "status"} className={failed ? "board-error" : "board-muted"}>
           {notice}
         </p>
       )}
-    </section>
+    </SectionTitle>
   );
 }

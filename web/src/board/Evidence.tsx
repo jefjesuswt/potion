@@ -3,31 +3,18 @@
 // la da `evidence.link` (POST /attachments sirve el fichero).
 import { useState, type ReactElement } from "react";
 import { useHub } from "../client/context.tsx";
+import { Button } from "../kit/Button.tsx";
+import { EvidenceGrid } from "./CardSections.tsx";
 import type { Card, Evidence } from "./types.ts";
 import "./board.css";
 
-export function EvidenceSection({ card }: { card: Card }): ReactElement | null {
+export function EvidenceSection({ card }: { card: Card }): ReactElement {
   const [openId, setOpenId] = useState<string | null>(null);
-  if (card.evidence.length === 0) return null;
   const open = card.evidence.find((e) => e.id === openId) ?? null;
   return (
-    <section data-testid="evidence_section" className="board-section" aria-label="Evidence">
-      <h3>Evidence</h3>
-      <ul className="board-evidence-list">
-        {card.evidence.map((e) => (
-          <li key={e.id}>
-            <button
-              type="button"
-              data-testid="ev_file_row"
-              className="board-evidence-row"
-              onClick={() => setOpenId(openId === e.id ? null : e.id)}
-            >
-              {e.path.split("/").pop()} <span className="board-muted">({e.kind})</span>
-            </button>
-          </li>
-        ))}
-      </ul>
-      {open && <EvidenceViewer cardId={card.id} evidence={open} verdict={lastVerdict(card)} />}
+    <section data-testid="evidence_section" className="board-evidence-section" aria-label="Evidence">
+      <EvidenceGrid card={card} openId={openId} onOpen={setOpenId} />
+      {open && <EvidenceViewer key={open.id} cardId={card.id} evidence={open} verdict={lastVerdict(card)} />}
     </section>
   );
 }
@@ -69,9 +56,12 @@ function EvidenceViewer({
   }
   return (
     <div data-testid="evidence_viewer" className="board-evidence-viewer">
-      <button type="button" data-testid="evidence_open" onClick={open}>
-        Open {evidence.path.split("/").pop()}
-      </button>
+      <div className="board-evidence-viewer__head">
+        <span className="board-evidence-viewer__name">{evidence.path.split("/").pop()}</span>
+        <Button variant="secondary" data-testid="evidence_open" onClick={() => void open()}>
+          Open
+        </Button>
+      </div>
       {error && (
         <p data-testid="evidence_error" role="alert">
           {error}
@@ -87,11 +77,9 @@ function EvidenceViewer({
         </pre>
       )}
       {url && text == null && evidence.kind !== "screenshot" && evidence.kind !== "video" && (
-        <p className="board-muted">
-          <a href={url} target="_blank" rel="noreferrer">
-            Download
-          </a>
-        </p>
+        <a href={url} target="_blank" rel="noreferrer" className="kit-button kit-button--secondary board-evidence-download">
+          Download
+        </a>
       )}
       {verdict && (
         <p data-testid="evidence_verdict" className="board-muted">

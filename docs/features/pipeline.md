@@ -9,10 +9,12 @@ Ver de un vistazo, en cada tarjeta del tablero, dónde está su pipeline (Build 
 - `app/ui/.../board/BoardTile.kt`: `CardTile` y `BoardLive` (sesiones y abrir chat).
 - `app/ui/.../board/BoardRoute.kt` y `app/ui/.../app/NavScreen.kt`: le pasan las sesiones y la navegación al chat.
 - `gpui/src/state/pipeline.rs`, `gpui/src/state/board_helpers.rs`, `gpui/src/ui/board/tile.rs`, `gpui/src/ui/board/detail_actions.rs`, `gpui/src/ui/board/evidence_viewer.rs`: `pipeline_steps`, `retries_count`, `PipelineStrip`, acciones del tablero (mover entre las 7 columnas, bloquear con motivo, asignar, pedir revisión, confirmar hecha, convertir en regla) y visor de evidencia a pantalla completa (imágenes grandes, logs con scroll, tablas TSV y veredicto) en GPUI.
-- Tests: `app/desktopApp/src/test/.../PipelineTest.kt`, `gpui/src/ui/board/board_test.rs`.
+- Web (la UI, 0054): `web/src/board/Board.tsx` (cabecera, vistas y chips de estado), `Tiles.tsx` (tile), `PipelineStrip.tsx`, `pipeline.ts` y `loop.ts` (lógica pura), `CardDetail.tsx` + `CardActions.tsx`, `CardSections.tsx`, `Gates.tsx`, `Evidence.tsx`, `CardNotes.tsx`, `SteerCard.tsx`, `NewCardSheet.tsx`, `board.css`.
+- Tests: `app/desktopApp/src/test/.../PipelineTest.kt`, `gpui/src/ui/board/board_test.rs`, `web/src/board/pipeline.test.ts`, `web/src/board/loop.test.tsx`, `web/e2e/board.spec.ts`, `web/e2e/visual-j2.spec.ts` (parejas `board-*` y `card-detail-*` de `docs/visual/comparacion.md`).
 
 ## Datos de prueba
 - Hub de demo con `gates-proj`. La tarjeta "Login validates the email" tiene su gate `unit tests` (de turno) siempre rojo y `gateFailures = 3`, y su owner es Nova.
+- Web, capturas contra Compose: `web/e2e/visual/compose-board.ts` («Drawer de personas» en curso con feature `drawer`, Kai y Vera, 3 evidencias y un FAIL tuyo; «Pantalla de login» en curso; «Pantalla de ajustes» en ready; «Notificaciones push con acciones» en backlog; cada una dos veces).
 
 ## Estados esperados
 | # | Estado | Cómo llegar | Qué debe verse (test tag / texto) |
@@ -33,6 +35,18 @@ Ver de un vistazo, en cada tarjeta del tablero, dónde está su pipeline (Build 
 | 14 | Tablero en una ventana pequeña | GPUI con la ventana a 900×700 y a 1100×800, con y sin detalle abierto; Android en el móvil | Las columnas no se aplastan: mantienen su ancho mínimo (≥ 260 px) y el tablero se desplaza en horizontal. Ningún texto se parte a media palabra ni se sale de la tarjeta. Con el detalle abierto y poco ancho, el detalle se superpone en vez de comprimir las columnas. Evidencia: capturas a esos tamaños |
 | 15 | Sin PASS no hay done directo | En Review sin PASS, con FAIL como último veredicto, con PASS del owner, o siendo agente quien lo intenta | El hub rechaza review → done con motivo claro (`needs_human` si lo intenta un agente: «Only you can mark a card as done»; `needs_pass` en los demás casos) y la tarjeta se queda en Review |
 | 16 | FAIL sin atender | Pedir review sin cambiar nada tras un FAIL del revisor | El hub rechaza el paso en el acto: «Hay un FAIL de <revisor> sin atender (<id>): cambia algo antes de volver a review»; la tarjeta se queda en curso y no se relanzan los gates. Con un commit nuevo, el paso se acepta y los gates vuelven a correr |
+
+## Cómo se ve en la web (J2, como Compose)
+| # | Estado | Cómo llegar | Qué debe verse (test tag / texto) |
+|---|---|---|---|
+| W1 | Cabecera | Abrir `/board` | `screen_header` «Board» con `screen_back` (solo móvil), `env_selector` (menú propio, filtra por `environment` o `projectDir`) y `board_new` («+» redondo de 44) |
+| W2 | Vistas y estados | Tablero con tarjetas | Fila de `SegmentChip`: `board_tab_<vista>` (< 700 px) o `board_chip_<vista>` (≥ 700 px) para Live, Backlog, Closed y Archived; debajo, `board_status_all` «All N» y `board_status_<estado>` «In progress N»… solo con los estados que tienen tarjetas en esa vista; tocar uno filtra |
+| W3 | Tile | Cualquier tarjeta | `card_tile_<id>` sin borde (surface, radio 20, padding 16): título semibold a la izquierda y `card_status` con texto humano («In progress», nunca `in_progress`) a la derecha; `card_needs_you`; `card_feature` con icono de mapa; tira; `gate_summary`; abajo `card_assignees` (mascotas de 22 solapadas, el owner con su estado vivo) y `card_loop` («no evidence», «3 evidence · waiting review», «attempt 2 · 1 FAIL», o el motivo de bloqueo en ámbar). Toda la tarjeta abre el detalle |
+| W4 | Selección múltiple | Vista Closed, tarjetas done/verified | `board_multiselect`: círculo propio (`role="checkbox"`), nunca un checkbox nativo; la elegida lleva contorno de 2 |
+| W5 | Nueva tarjeta | Tocar `board_new` | Hoja `new_card_sheet`: `new_card_title`, `new_card_body`, `new_card_env` (menú propio) y `new_card_create` «Create card»; la tarjeta entra en Backlog y la vista salta a Backlog |
+| W6 | Detalle | Abrir una tarjeta | `card_header`: `screen_back`, «id · carpeta» y `card_status`. Debajo, título de 24 en negrita, `card_assignees` con nombres, cuerpo, `gate_run` («Gates · deterministic», ✓/✕/arco por gate, re-run de 28), `gate_history`, arena, `feedback_loop` (Build · Verify · Review · Done en círculos de 32 y «Attempt 1: FAIL by You»), `feature_map` (✓ por tipo de evidencia), `evidence_section` (rejilla de tres `ev_file_row` de 96 de alto, abre `evidence_viewer`), acciones, `agent_review` (`verdict_chip` PASS/FAIL/BLOCKED, «You · 8 min ago», motivo, `verdict_rule`), `steer_card` y `card_comments` (`comment_field` + `comment_send_btn`, `card.comment`) |
+| W7 | Acciones | Detalle no archivado | Píldoras de 40: `card_move` «Move to…» con menú propio `card_move_menu` (`card_move_<estado>`, Verified y Done con su candado en texto), `ask_review_btn` → `review_picker`, `assign_btn` → `assign_picker` (la asignada marcada con ✓, `aria-selected`), `arena_chat_<id>` «Open chat». Blocked abre la hoja `block_sheet` con `blocked_reason_field` y `card_move_go` «Block» (desactivado sin motivo) |
+| W8 | Acción principal | Verified / review con PASS ajeno, done o backlog, archivada | Abajo a todo lo ancho (52 de alto): `mark_done_btn`, `archive_btn` (en backlog abre `archive_sheet` con `archive_reason_field` y `archive_go`) o `unarchive_btn` |
 
 ## Actividad de un paso
 Una función pura (`step_activity` en GPUI, `stepActivity` en Compose) decide la actividad del paso actual a partir de la tarjeta y del estado de sus sesiones. Cada actividad tiene su animación:
