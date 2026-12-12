@@ -3,6 +3,7 @@
 // (hello contra el hub sin tocar lo guardado) y luego `saveToken`. El
 // fallback a localStorage vive aquí, no copiado en App/main.
 import { bridge } from "../bridge/stub.ts";
+import type { PotionBridge } from "../bridge/types.ts";
 
 const KEY = "potion_token";
 
@@ -19,6 +20,35 @@ function nativeStore(): boolean {
   return !!window.potionBridge?.caps.includes("store");
 }
 
+const BRIDGE_WAIT_MS = 4_000;
+
+/** The init script may not survive a navigation; the shell re-injects on page load.
+ *  Wait a moment for it instead of dropping to pair on the first reload. */
+function waitForBridge(): Promise<PotionBridge | undefined> {
+  if (window.potionBridge) return Promise.resolve(window.potionBridge);
+  if (!nativeShell()) return Promise.resolve(undefined);
+  return new Promise((resolve) => {
+    const deadline = Date.now() + BRIDGE_WAIT_MS;
+    const tick = (): void => {
+      if (window.potionBridge) return resolve(window.potionBridge);
+      if (Date.now() >= deadline) return resolve(undefined);
+      setTimeout(tick, 25);
+    };
+    tick();
+  });
+}
+
+function tauriInvoke<T>(cmd: string, args?: unknown): Promise<T> | null {
+  const core = (window as any).__TAURI__?.core;
+  return core?.invoke ? core.invoke(cmd, args) : null;
+}
+
+type DirectInvoke = (cmd: string, args?: unknown) => Promise<unknown>;
+
+function directInvoke(): DirectInvoke | undefined {
+  return (window as unknown as { __TAURI__?: { core?: { invoke?: DirectInvoke } } }).__TAURI__?.core?.invoke;
+}
+
 function browserToken(): string | null {
   try {
     return window.localStorage.getItem(KEY);
@@ -28,7 +58,7 @@ function browserToken(): string | null {
 }
 
 export async function loadToken(): Promise<string | null> {
-  const native = window.potionBridge;
+  const native = await waitForBridge();
   if (native) {
     try {
       const t = await native.get_token();
@@ -36,16 +66,46 @@ export async function loadToken(): Promise<string | null> {
     } catch {
       /* cae al fallback del contenedor */
     }
-    if (nativeShell() && nativeStore()) return null; // local: nunca localStorage
+    if (nativeShell() && nativeStore()) {
+      // El init script puede no sobrevivir a la navegación: pregunta directamente.
+      const direct = tauriInvoke<{ token?: string } | string | null>("get_token");
+      if (direct) {
+        try {
+          const t = await direct;
+          return typeof t === "string" ? t : (t?.token ?? null);
+        } catch {
+          return null;
+        }
+      }
+      return null;
+    }
   } else if (nativeShell()) {
-    return null; // arrancando: el token de la URL cubre esta sesión
+    const direct = tauriInvoke<string | null>("get_token");
+    if (direct) {
+      try {
+        return await direct;
+      } catch {
+        return null;
+      }
+    }
+    return null;
   }
   return browserToken();
 }
 
 export async function saveToken(token: string): Promise<void> {
   if (nativeShell()) {
-    if (!window.potionBridge) return; // aún arrancando: la URL ya trae el token
+    if (!window.potionBridge) {
+      const direct = tauriInvoke<null>("set_token", { token });
+      if (direct) {
+        try {
+          await direct;
+        } catch {
+          /* el store nativo es el único destino de un hub local */
+        }
+      }
+      return;
+    }
     if (nativeStore()) {
       try {
         await window.potionBridge.set_token(token);
@@ -66,11 +126,22 @@ export async function saveToken(token: string): Promise<void> {
 
 export async function clearToken(): Promise<void> {
   if (nativeShell()) {
-    if (nativeStore() && window.potionBridge?.clear_token) {
-      try {
-        await window.potionBridge.clear_token();
-      } catch {
-        /* store nativo */
+    if (nativeStore()) {
+      if (window.potionBridge?.clear_token) {
+        try {
+          await window.potionBridge.clear_token();
+        } catch {
+          /* store nativo */
+        }
+      } else {
+        const direct = tauriInvoke<null>("clear_token");
+        if (direct) {
+          try {
+            await direct;
+          } catch {
+            /* store nativo */
+          }
+        }
       }
     } else {
       window.localStorage.removeItem(KEY);

@@ -116,19 +116,24 @@ pub fn run() {
                         || url.host_str() == Some("tauri.localhost")
                 })
                 .on_page_load(move |window, payload| {
-                    if matches!(payload.event(), tauri::webview::PageLoadEvent::Finished) {
-                        // User scripts do not survive every navigation: re-inject the bridge so
-                        // pairing, presence and deep links keep working on the hub page too.
-                        let _ = window.eval(bridge_script.clone());
-                        let base = serde_json::to_string(&boot_base).unwrap_or_else(|_| "\"\"".into());
-                        let tok = serde_json::to_string(boot_token.as_deref().unwrap_or(""))
-                            .unwrap_or_else(|_| "\"\"".into());
-                        let _ = window.eval(format!(
-                            "if (window.__potionBoot) window.__potionBoot({base}, {tok});"
-                        ));
-                        let _ = window.eval(
-                            "if (document.hasFocus()) window.dispatchEvent(new Event('focus'));",
-                        );
+                    match payload.event() {
+                        // Try before the page parses (so loadToken sees the bridge on reloads)…
+                        tauri::webview::PageLoadEvent::Started => {
+                            let _ = window.eval(bridge_script.clone());
+                        }
+                        // …and again at the end, after every navigation.
+                        tauri::webview::PageLoadEvent::Finished => {
+                            let _ = window.eval(bridge_script.clone());
+                            let base = serde_json::to_string(&boot_base).unwrap_or_else(|_| "\"\"".into());
+                            let tok = serde_json::to_string(boot_token.as_deref().unwrap_or(""))
+                                .unwrap_or_else(|_| "\"\"".into());
+                            let _ = window.eval(format!(
+                                "if (window.__potionBoot) window.__potionBoot({base}, {tok});"
+                            ));
+                            let _ = window.eval(
+                                "if (document.hasFocus()) window.dispatchEvent(new Event('focus'));",
+                            );
+                        }
                     }
                 })
                 .build()?;
