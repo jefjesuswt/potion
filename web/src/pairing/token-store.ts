@@ -6,13 +6,20 @@ import { bridge } from "../bridge/stub.ts";
 
 const KEY = "potion_token";
 
-export async function loadToken(): Promise<string | null> {
-  try {
-    const t = await bridge().get_token();
-    if (t) return t;
-  } catch {
-    /* puente roto: tira de localStorage */
-  }
+/** Tauri/WebView shells have IPC and must never fall back to localStorage: the
+ *  per-hub token lives in the native store, and a stale localStorage value would
+ *  make switching `--potion-home` reuse another hub's token. Browsers keep using it. */
+function nativeShell(): boolean {
+  return typeof window !== "undefined" && "__TAURI__" in window;
+}
+
+/** Local hub: native store. Remote hub: no IPC capability, so the page's
+ *  localStorage is the only persistence available (and caps omits `store`). */
+function nativeStore(): boolean {
+  return !!window.potionBridge?.caps.includes("store");
+}
+
+function browserToken(): string | null {
   try {
     return window.localStorage.getItem(KEY);
   } catch {
@@ -20,7 +27,36 @@ export async function loadToken(): Promise<string | null> {
   }
 }
 
+export async function loadToken(): Promise<string | null> {
+  const native = window.potionBridge;
+  if (native) {
+    try {
+      const t = await native.get_token();
+      if (t) return t;
+    } catch {
+      /* cae al fallback del contenedor */
+    }
+    if (nativeShell() && nativeStore()) return null; // local: nunca localStorage
+  } else if (nativeShell()) {
+    return null; // arrancando: el token de la URL cubre esta sesión
+  }
+  return browserToken();
+}
+
 export async function saveToken(token: string): Promise<void> {
+  if (nativeShell()) {
+    if (!window.potionBridge) return; // aún arrancando: la URL ya trae el token
+    if (nativeStore()) {
+      try {
+        await window.potionBridge.set_token(token);
+      } catch {
+        /* el store nativo es el único destino de un hub local */
+      }
+    } else {
+      window.localStorage.setItem(KEY, token); // remoto sin IPC
+    }
+    return;
+  }
   try {
     await bridge().set_token(token);
   } catch {
@@ -29,6 +65,18 @@ export async function saveToken(token: string): Promise<void> {
 }
 
 export async function clearToken(): Promise<void> {
+  if (nativeShell()) {
+    if (nativeStore() && window.potionBridge?.clear_token) {
+      try {
+        await window.potionBridge.clear_token();
+      } catch {
+        /* store nativo */
+      }
+    } else {
+      window.localStorage.removeItem(KEY);
+    }
+    return;
+  }
   const b = bridge();
   if (b.clear_token) {
     try {

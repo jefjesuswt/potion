@@ -25,51 +25,54 @@
   <body>
     <main>
       <h1>Potion</h1>
-      <p data-testid="connection_status" id="status">Connecting…</p>
+      <p data-testid="connection_status" id="status" hidden>Connecting…</p>
       <button data-testid="retry_now" id="retry" type="button" hidden>Retry now</button>
     </main>
     <script>
-      // The hub can be down or still starting: show the same wording as the web's
-      // ConnectionBanner and load the web as soon as the WebSocket answers.
+      // The hub can be down or still starting: keep the shell quiet while the first attempt
+      // runs (state 2), show state 4 on failure and navigate as soon as the WebSocket answers.
       (function () {
-        var base = new URLSearchParams(window.location.search).get("hub") || window.__POTION_HUB_BASE__;
-        var bootToken = null;
+        var params = new URLSearchParams(window.location.search);
+        var base = params.get("hub") || window.__POTION_HUB_BASE__;
+        var bootToken = params.get("token") || null;
+        var explicit = params.get("explicit") === "1";
         var status = document.getElementById("status");
         var retry = document.getElementById("retry");
-        var probing = false;        function fail() {
-          status.textContent = "Can't reach the hub: connection refused";
+        var probing = false;
+        function fail(reason) {
+          status.hidden = false;
+          status.textContent = "Can't reach the hub: " + (reason || "connection refused");
           retry.hidden = false;
         }
         function probe() {
           if (!base || probing) return;
           probing = true;
-          retry.hidden = true;
-          status.textContent = "Connecting…";
           var ws;
           var done = false;
-          var finish = function (ok) {
+          var finish = function (ok, reason) {
             if (done) return;
             done = true;
             probing = false;
             try { if (ws) ws.close(); } catch (e) {}
             if (ok) {
-              status.textContent = "Connected";
+              status.hidden = true;
               var target = base + "/";
               if (bootToken) target += "?token=" + encodeURIComponent(bootToken);
+              if (explicit) target += (bootToken ? "&" : "?") + "explicit=1";
               window.location.replace(target);
             } else {
-              fail();
+              fail(reason);
             }
           };
           try {
             ws = new WebSocket(base.replace(/^http/, "ws") + "/ws");
             ws.onopen = function () { finish(true); };
-            ws.onerror = function () { finish(false); };
+            ws.onerror = function () { finish(false, "connection refused"); };
           } catch (e) {
-            finish(false);
+            finish(false, "connection refused");
             return;
           }
-          setTimeout(function () { finish(false); }, 2500);
+          setTimeout(function () { finish(false, "timeout"); }, 2500);
         }
         retry.addEventListener("click", probe);
         window.__potionBoot = function (hub, token) {
@@ -77,7 +80,7 @@
           if (token) bootToken = token;
           probe();
         };
-        if (base) window.__potionBoot(base);
+        if (base) window.__potionBoot(base, bootToken);
         setInterval(function () { if (!probing) probe(); }, 3000);
       })();
     </script>

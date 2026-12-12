@@ -9,7 +9,19 @@ use crate::token_store::TokenState;
 
 /// Inject before the page parses. Must stay in sync with `web/src/bridge/types.ts`.
 pub const SCRIPT_TEMPLATE: &str = include_str!("bridge.js");
-pub const CAPS: [&str; 3] = ["presence", "links", "store"];
+/// Local hub: the native commands are allowed by the remote capability.
+pub const LOCAL_CAPS: [&str; 3] = ["presence", "links", "store"];
+/// Remote hub: Tauri IPC is local-only, so only the pure-JS link/router helper is promised.
+/// Pairing falls back to the browser's localStorage (the page's own `saveToken` catch).
+pub const REMOTE_CAPS: [&str; 1] = ["links"];
+
+pub fn caps(local: bool) -> &'static [&'static str] {
+    if local {
+        &LOCAL_CAPS
+    } else {
+        &REMOTE_CAPS
+    }
+}
 
 /// Last focus state reported by the web. Phase 4.2 will use it for desktop notifications.
 #[derive(Debug, Default)]
@@ -24,10 +36,12 @@ fn json(value: &str) -> String {
 }
 
 /// The token is injected, not read over IPC: another local page cannot ask for it.
-pub fn script(hub_base: &str, token: Option<&str>) -> String {
+pub fn script(hub_base: &str, token: Option<&str>, caps: &[&str]) -> String {
+    let caps = serde_json::to_string(caps).unwrap_or_else(|_| "[]".into());
     SCRIPT_TEMPLATE
         .replace("__POTION_HUB_BASE__", &json(hub_base))
         .replace("__POTION_TOKEN__", &json(token.unwrap_or("")))
+        .replace("__POTION_CAPS__", &caps)
 }
 
 fn from_hub(webview: &tauri::Webview, origin: &HubOrigin) -> bool {
@@ -83,8 +97,8 @@ mod tests {
 
     #[test]
     fn script_exposes_only_the_minimal_caps() {
-        let js = script("http://127.0.0.1:7317", Some("tok"));
-        for cap in CAPS {
+        let js = script("http://127.0.0.1:7317", Some("tok"), caps(true));
+        for cap in LOCAL_CAPS {
             assert!(js.contains(&format!("\"{cap}\"")), "missing cap {cap}");
         }
         for command in ["get_token", "set_token", "clear_token", "set_presence", "open_link"] {
@@ -94,14 +108,14 @@ mod tests {
 
     #[test]
     fn script_injects_the_token_without_ipc() {
-        let js = script("http://127.0.0.1:7317", Some("a\"b"));
+        let js = script("http://127.0.0.1:7317", Some("a\"b"), caps(true));
         assert!(js.contains(r#""a\"b""#));
         assert!(!js.contains("invoke(\"get_token\""));
     }
 
     #[test]
     fn script_keeps_the_unavailable_messages_of_the_stub() {
-        let js = script("http://hub", None);
+        let js = script("http://hub", None, caps(true));
         assert!(js.contains("voice_unavailable"));
         assert!(js.contains("Desktop notifications are not available yet"));
         assert!(js.contains("attach_unsupported"));
@@ -110,7 +124,8 @@ mod tests {
     #[test]
     fn script_does_not_claim_unimplemented_caps() {
         for cap in ["dictate", "notify", "pick_files"] {
-            assert!(!CAPS.contains(&cap));
+            assert!(!LOCAL_CAPS.contains(&cap));
         }
+        assert_eq!(caps(false), ["links"]);
     }
 }

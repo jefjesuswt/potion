@@ -35,15 +35,17 @@ on page load, because user scripts do not survive every navigation):
 
 | Field | Here |
 |---|---|
-| `caps` | `presence`, `links`, `store` |
+| `caps` | local hub: `presence`, `links`, `store`; remote hub: only `links` (no local IPC) |
 | `get_token` | pure JS: the token is injected by the shell, no IPC command can read it |
-| `set_token` / `clear_token` | commands; origin-checked, per-hub file `~/.config/potion/web-tokens.json` (`0600`) |
+| `set_token` / `clear_token` | commands; origin-checked, per-hub file `~/.config/potion/web-tokens.json` (`0600`). Remote pairing uses the page's localStorage fallback |
 | `set_presence` | Tauri window focus → DOM focus/blur; the web sends `client.presence` |
 | `open_link` | `potion://session/<id>` → `/session/<id>` in the same window |
 | `dictate` / `notify` / `pick_files` | reject with the stub's messages (Phase 4.2) |
 
-`--token` is session-only; a hub token found under `--potion-home` is stored under its
-origin, so switching home/URL never reuses another hub's token. `on_navigation` only
+Token precedence is explicit `--token` → `<POTION_HOME>/token` for a local hub → the
+paired token for that origin. A local hub's file token is never copied to the store, an
+explicit `--token` is session-only, and the web never falls back to localStorage for a
+local hub. `on_navigation` only
 allows the configured hub origin (plus `tauri://`), and chat/remote links cannot take the
 window away or reach the bridge. The capability still scopes remote IPC to localhost, but
 each command also checks that the webview URL is the hub origin.
@@ -66,6 +68,7 @@ the web (Phase 4.3); this shell only starts the hub when it is missing.
 cargo test --manifest-path tauri/src-tauri/Cargo.toml
 ```
 
-21 tests: CLI/hub resolution, invalid URL, top-level `port:`, bootstrap URL (hub + token),
+22 tests: CLI/hub resolution, invalid URL, top-level `port:`, bootstrap URL (hub + token + explicit),
+token precedence,
 token store per origin and `0600`, bridge script, `.desktop` entry. The window itself was
 verified with real 1280×820 captures in the card's `.potion/runs/<id>/`.

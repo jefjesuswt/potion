@@ -44,51 +44,48 @@ pub fn run() {
     };
     let origin = origin_of(&target.web_url);
     let local = launch::is_local(&target.web_url);
+    let explicit = target.explicit_token.is_some();
     let config = target.home.join("config.yaml");
     let port = hub_launcher::hub_port_from_url(&target.web_url)
         .unwrap_or_else(|| launch::read_port(&config));
     let store = TokenStore::default();
 
+    let mut spawned = false;
     if local && !hub_launcher::is_hub_up(port) {
         let exe = std::env::current_exe().unwrap_or_default();
         if let Some(cmd) = hub_launcher::resolve_hub_command(&config, &exe) {
-            if let Err(e) = hub_launcher::spawn_hub(&cmd, &target.home) {
-                eprintln!("potion-tauri: could not start the hub: {e}");
+            match hub_launcher::spawn_hub(&cmd, &target.home) {
+                Ok(()) => spawned = true,
+                Err(e) => eprintln!("potion-tauri: could not start the hub: {e}"),
             }
         }
     }
-    let mut token = target.explicit_token.clone().or_else(|| store.get(&origin));
-    if token.is_none() {
-        token = store.legacy_get();
-    }
-    if token.is_none() && local {
-        if !hub_launcher::is_hub_up(port) {
+    // Local hub: its own token file is authoritative (read every launch, never copied to
+    // the per-origin store). Only wait when we actually started the hub. Remote/paired
+    // tokens come from the per-origin store; an explicit --token is session-only.
+    let home_token = if local {
+        if spawned && !hub_launcher::is_hub_up(port) {
             hub_launcher::wait_hub_up(port, Duration::from_secs(20));
         }
-        token = launch::read_token(&target.home);
-    }
-    // First run: keep the hub's own token under this origin so the next launch finds it too.
-    // An explicit `--token` is session-only (like GPUI's ad-hoc endpoint).
-    if target.explicit_token.is_none() {
-        if let Some(t) = &token {
-            if store.get(&origin).is_none() {
-                let _ = store.set(&origin, t);
-            }
-        }
-    }
+        launch::read_token(&target.home)
+    } else {
+        None
+    };
+    let token = launch::pick_token(target.explicit_token.clone(), home_token, store.get(&origin));
+    let persist = !local && !explicit;
     eprintln!(
         "potion-tauri: {} (token: {})",
         target.web_url,
         if token.is_some() { "yes" } else { "no" }
     );
 
-    let state = TokenState::new(store, origin.clone(), token);
+    let state = TokenState::new(store, origin.clone(), token.clone(), persist);
     let boot_token = state.get();
-    let script = bridge::script(&target.web_url, boot_token.as_deref());
+    let script = bridge::script(&target.web_url, boot_token.as_deref(), bridge::caps(local));
     let bridge_script = script.clone();
     let web_url = target.web_url.clone();
     let boot_base = target.web_url.clone();
-    let app_url: tauri::Url = launch::bootstrap_url(&web_url, boot_token.as_deref().unwrap_or(""))
+    let app_url: tauri::Url = launch::bootstrap_url(&web_url, boot_token.as_deref().unwrap_or(""), explicit)
         .expect("bootstrap url")
         .parse()
         .expect("bootstrap url");

@@ -24,21 +24,25 @@ async function boot(): Promise<void> {
   const q = new URLSearchParams(window.location.search);
   const url = q.get("ws") ?? window.localStorage.getItem("potion_ws") ?? wsDefault();
   // ?token=: solo se guarda si el hub lo acepta; siempre se limpia de la URL
-  // para que no quede en el historial ni en las capturas.
+  // para que no quede en el historial ni en las capturas. `explicit=1` es del
+  // shell Tauri: ese token es de sesión (no se guarda) y sí puede pisar la sesión
+  // para enseñar `unauthorized`; un ?token= malo de un navegador no pisa lo guardado.
   const queryToken = extractQueryToken(window.location.search);
+  const explicit = q.get("explicit") === "1";
+  let queryOk = false;
   if (queryToken) {
     try {
       await validateToken(url, queryToken);
-      await saveToken(queryToken);
+      queryOk = true;
+      if (!explicit) await saveToken(queryToken);
     } catch (e) {
-      // No se guarda, pero se usa para esta sesión: así un token malo de la URL
-      // llega a `unauthorized` (y no a `unpaired`) y el banner lo dice.
       setBootPairError(e instanceof Error ? e.message : "Token rejected");
     }
     const clean = `${window.location.pathname}${withoutTokenParam(window.location.search)}${window.location.hash}`;
     window.history.replaceState(null, "", clean);
   }
-  const token = queryToken ?? (await loadToken());
+  const token =
+    (explicit || queryOk) && queryToken ? queryToken : await loadToken();
   // ?theme=light|dark fuerza el tema (capturas de la pasada visual).
   const forced = q.get("theme");
   const { tokens } = resolveTheme(

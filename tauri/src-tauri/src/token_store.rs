@@ -54,13 +54,6 @@ impl TokenStore {
             .filter(|t| !t.is_empty())
     }
 
-    /// Reads the old single-token file (`web-token`) once, so a previous run keeps working.
-    pub fn legacy_get(&self) -> Option<String> {
-        let legacy = self.path.with_file_name("web-token");
-        let raw = fs::read_to_string(legacy).ok()?;
-        let token = raw.trim().to_string();
-        (!token.is_empty()).then_some(token)
-    }
 
     /// Writes through a sibling temp file (`0600`) and renames it, so a crash cannot leave half a map.
     pub fn set(&self, origin: &str, token: &str) -> io::Result<()> {
@@ -114,14 +107,18 @@ impl TokenStore {
 pub struct TokenState {
     store: TokenStore,
     origin: String,
+    /// Only tokens paired for a remote hub are written to disk. A local hub's token
+    /// is read from its own `POTION_HOME` on every launch, and `--token` is session-only.
+    persist: bool,
     session: Mutex<Option<String>>,
 }
 
 impl TokenState {
-    pub fn new(store: TokenStore, origin: String, initial: Option<String>) -> Self {
+    pub fn new(store: TokenStore, origin: String, initial: Option<String>, persist: bool) -> Self {
         Self {
             store,
             origin,
+            persist,
             session: Mutex::new(initial),
         }
     }
@@ -143,7 +140,9 @@ impl TokenState {
         if token.is_empty() {
             return Err(io::Error::new(io::ErrorKind::InvalidInput, "empty token"));
         }
-        self.store.set(&self.origin, token)?;
+        if self.persist {
+            self.store.set(&self.origin, token)?;
+        }
         if let Ok(mut session) = self.session.lock() {
             *session = Some(token.to_string());
         }
@@ -188,12 +187,23 @@ mod tests {
     }
 
     #[test]
+    fn session_only_tokens_are_not_written() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = TokenStore::new(dir.path().join("tokens.json"));
+        let state = TokenState::new(store.clone(), "http://hub".into(), None, false);
+        state.set("explicit").unwrap();
+        assert_eq!(state.get().as_deref(), Some("explicit"));
+        assert_eq!(store.get("http://hub"), None);
+    }
+
+    #[test]
     fn session_token_wins_until_replaced() {
         let dir = tempfile::tempdir().unwrap();
         let state = TokenState::new(
             TokenStore::new(dir.path().join("token")),
             "http://hub".into(),
             Some("explicit".into()),
+            true,
         );
         assert_eq!(state.get().as_deref(), Some("explicit"));
         state.set("paired").unwrap();
@@ -202,11 +212,4 @@ mod tests {
         assert_eq!(state.get(), None);
     }
 
-    #[test]
-    fn old_single_token_is_readable() {
-        let dir = tempfile::tempdir().unwrap();
-        fs::write(dir.path().join("web-token"), "legacy\n").unwrap();
-        let store = TokenStore::new(dir.path().join(TOKEN_FILE));
-        assert_eq!(store.legacy_get().as_deref(), Some("legacy"));
-    }
 }

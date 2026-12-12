@@ -109,12 +109,23 @@ pub fn web_url(raw: &str) -> Option<String> {
 
 /// Local bootstrap URL: the hub origin and (when present) the initial token travel in the
 /// query of the `tauri://` page, so the web gets them even if user scripts run late.
-pub fn bootstrap_url(hub: &str, token: &str) -> Result<String, String> {
+pub fn bootstrap_url(hub: &str, token: &str, explicit: bool) -> Result<String, String> {
     let mut url = Url::parse("tauri://localhost/index.html").map_err(|e| e.to_string())?;
     url.query_pairs_mut()
         .append_pair("hub", hub)
-        .append_pair("token", token);
+        .append_pair("token", token)
+        .append_pair("explicit", if explicit { "1" } else { "0" });
     Ok(url.to_string())
+}
+
+/// Token precedence: an explicit `--token`, then the local hub's own token file,
+/// then a token paired for this origin (remote hubs). Deliberately pure and tested.
+pub fn pick_token(
+    explicit: Option<String>,
+    local_home: Option<String>,
+    stored: Option<String>,
+) -> Option<String> {
+    explicit.or(local_home).or(stored)
 }
 
 pub fn is_local(web_url: &str) -> bool {
@@ -219,12 +230,24 @@ mod tests {
 
     #[test]
     fn bootstrap_url_carries_hub_and_token() {
-        let raw = bootstrap_url("http://192.168.0.2:7450", "abc").unwrap();
+        let raw = bootstrap_url("http://192.168.0.2:7450", "abc", false).unwrap();
         let parsed = Url::parse(&raw).unwrap();
         let q: std::collections::HashMap<_, _> = parsed.query_pairs().into_owned().collect();
         assert_eq!(parsed.scheme(), "tauri");
         assert_eq!(q.get("hub").map(String::as_str), Some("http://192.168.0.2:7450"));
         assert_eq!(q.get("token").map(String::as_str), Some("abc"));
+        assert_eq!(q.get("explicit").map(String::as_str), Some("0"));
+        let raw = bootstrap_url("http://hub", "x", true).unwrap();
+        let q: std::collections::HashMap<_, _> = Url::parse(&raw).unwrap().query_pairs().into_owned().collect();
+        assert_eq!(q.get("explicit").map(String::as_str), Some("1"));
+    }
+
+    #[test]
+    fn token_precedence_is_explicit_home_then_store() {
+        assert_eq!(pick_token(Some("e".into()), Some("h".into()), Some("s".into())).as_deref(), Some("e"));
+        assert_eq!(pick_token(None, Some("h".into()), Some("s".into())).as_deref(), Some("h"));
+        assert_eq!(pick_token(None, None, Some("s".into())).as_deref(), Some("s"));
+        assert_eq!(pick_token(None, None, None), None);
     }
 
     #[test]

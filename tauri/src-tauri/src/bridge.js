@@ -20,7 +20,7 @@
   };
 
   var bridge = {
-    caps: ["presence", "links", "store"],
+    caps: __POTION_CAPS__,
     dictate: function () {
       return Promise.reject(new Error(unavailable.dictate));
     },
