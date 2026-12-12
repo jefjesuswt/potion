@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { homedir } from "node:os";
-import { basename, join, relative } from "node:path";
+import { basename, dirname, join, relative } from "node:path";
 import type { SlashCommand } from "../protocol/index.ts";
 
 /** Dónde busca un runtime sus comandos: carpetas de `<nombre>.md`/`.toml` y carpetas de skills (`<nombre>/SKILL.md`). */
@@ -45,7 +45,7 @@ export function claudeSources(projectDir: string, home = homedir()): CommandSour
     commands: [join(home, ".claude", "commands")],
     projectSkills: [join(projectDir, ".claude", "skills")],
     skills: [join(home, ".claude", "skills")],
-    plugins: pluginRoots(join(home, ".claude", "plugins", "cache")),
+    plugins: enabledPluginRoots(join(home, ".claude")),
     builtins: CLAUDE_BUILTINS,
   };
 }
@@ -73,8 +73,10 @@ export function agySources(projectDir: string): CommandSources {
  * el SDK ejecuta desde el prompt; los interactivos (/config, /resume, /permissions, /hooks,
  * /mcp, /agents, /export) se dejan fuera y los rechaza la lista viva.
  */
-export const CLAUDE_BUILTINS: SlashCommand[] = [
-  { name: "compact", description: "Summarize the conversation to free context", source: "builtin" },
+/** Los que el SDK marca como `terminal_slash_commands`: solo tienen sentido en una terminal. */
+export const CLAUDE_TERMINAL_COMMANDS: ReadonlySet<string> = new Set(["doctor", "color", "focus", "reload-plugins"]);
+
+export const CLAUDE_BUILTINS: SlashCommand[] = [  { name: "compact", description: "Summarize the conversation to free context", source: "builtin" },
   { name: "clear", description: "Start the conversation over", source: "builtin" },
   { name: "model", description: "Show or change the model", source: "builtin" },
   { name: "cost", description: "Show token usage and cost", source: "builtin" },
@@ -88,19 +90,9 @@ export const CLAUDE_BUILTINS: SlashCommand[] = [
   { name: "code-review", description: "Review the current changes", source: "builtin" },
 ];
 
-/** Los integrados de opencode que `run` acepta (los equivalentes de /compact, /clear…). */
+/** Los integrados de opencode que `run` acepta en headless. Los de la TUI (/new, /models, /undo…) no van aquí. */
 export const OPENCODE_BUILTINS: SlashCommand[] = [
   { name: "compact", description: "Summarize the conversation to free context", source: "builtin" },
-  { name: "clear", description: "Start a new session", source: "builtin" },
-  { name: "help", description: "Show the available commands", source: "builtin" },
-  { name: "models", description: "Show or change the model", source: "builtin" },
-  { name: "new", description: "Start a new session", source: "builtin" },
-  { name: "sessions", description: "List and switch sessions", source: "builtin" },
-  { name: "status", description: "Show the session status", source: "builtin" },
-  { name: "usage", description: "Show token usage and cost", source: "builtin" },
-  { name: "undo", description: "Undo the last change", source: "builtin" },
-  { name: "redo", description: "Redo the last undone change", source: "builtin" },
-  { name: "export", description: "Export the conversation", source: "builtin" },
 ];
 
 /**
@@ -152,6 +144,38 @@ export function pluginRoots(cacheDir: string, depth = 5): string[] {
   };
   visit(cacheDir, depth);
   return out;
+}
+
+/** Raíces de plugins que Claude tiene activos (`enabledPlugins` de `settings.json`), la última versión de cada uno. */
+export function enabledPluginRoots(claudeDir: string): string[] {
+  const roots = pluginRoots(join(claudeDir, "plugins", "cache"));
+  const enabled = enabledPlugins(join(claudeDir, "settings.json"));
+  const chosen = new Map<string, string>();
+  for (const root of roots) {
+    const key = pluginKey(root);
+    if (enabled && !enabled.has(key)) continue;
+    const prev = chosen.get(key);
+    if (!prev || root.localeCompare(prev, undefined, { numeric: true }) > 0) chosen.set(key, root);
+  }
+  return [...chosen.values()];
+}
+
+function pluginKey(root: string): string {
+  const plugin = pluginName(root);
+  const parent = basename(dirname(root));
+  const marketplace = parent === plugin ? basename(dirname(dirname(root))) : parent;
+  return `${plugin}@${marketplace}`;
+}
+
+/** `null` si no hay settings: no se filtra (no se inventa que todo esté apagado). */
+function enabledPlugins(settingsFile: string): Set<string> | null {
+  try {
+    const enabled = (JSON.parse(readFileSync(settingsFile, "utf8")) as { enabledPlugins?: Record<string, unknown> }).enabledPlugins;
+    if (!enabled || typeof enabled !== "object") return null;
+    return new Set(Object.entries(enabled).filter(([, on]) => on === true).map(([key]) => key));
+  } catch {
+    return null;
+  }
 }
 
 function isPluginRoot(dir: string): boolean {

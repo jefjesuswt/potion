@@ -96,6 +96,14 @@ describe("comandos de barra desde la app", () => {
     expect(opencode.sessions.length).toBe(before);
   });
 
+  test("un comando de terminal se rechaza en Claude parado sin reanudar", async () => {
+    const { client, runtime, session } = await startAndroid();
+    await client.request("session.stop", { sessionId: session.id });
+    const before = runtime.sessions.length;
+    expect(await rejectionOf(client.request("session.send", { sessionId: session.id, text: "/doctor", mode: "steer" }))).toMatchObject({ code: "invalid", message: expect.stringContaining("/doctor") });
+    expect(runtime.sessions.length).toBe(before);
+  });
+
   test("un comando desconocido como primer mensaje no crea la sesión ni lanza el runtime", async () => {
     const opencode = new FakeRuntime({ commands: COMMANDS });
     const hub = await startTestHub({ extraRuntimes: { opencode }, authenticate: false });

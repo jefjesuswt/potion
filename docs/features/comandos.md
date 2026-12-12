@@ -21,7 +21,7 @@ Que escribir `/compact`, `/review`, una skill o un comando de plugin o del proye
 | Runtime | Integrados de reserva (sin sesión viva) | Cómo ejecuta |
 |---|---|---|
 | Claude | `/compact`, `/clear`, `/model`, `/cost`, `/context`, `/memory`, `/usage`, `/help`, `/status`, `/init`, `/review`, `/code-review` | El SDK los despacha desde el prompt. La lista viva (`supportedCommands`/`commands_changed`) manda e incluye skills y plugins; los de `terminal_slash_commands` se ocultan |
-| opencode | `/compact`, `/clear`, `/help`, `/models`, `/new`, `/sessions`, `/status`, `/usage`, `/undo`, `/redo`, `/export` | 1.x: `--command`; 2.x: el texto tal cual. Los suyos viven en `.opencode/command(s)` y `.opencode/skills` |
+| opencode | `/compact` (headless). Los de la TUI (`/new`, `/sessions`, `/models`, `/undo`, `/redo`, `/clear`, `/export`, `/status`, `/usage`…) no existen en `run` y no se ofrecen | 1.x: `--command`; 2.x: el texto tal cual. Los suyos viven en `.opencode/command(s)` y `.opencode/skills` |
 | agy | los workflows de `.agent/workflows` | como texto, que es como los entiende |
 
 ## Estados esperados
@@ -41,7 +41,7 @@ Que escribir `/compact`, `/review`, una skill o un comando de plugin o del proye
 
 ## Cómo lo resuelve el hub
 - `parseSlash` solo acepta `/nombre` o `/nombre argumentos` al principio del mensaje. El hub lo detecta **antes** de anteponer la línea `[desde: …]`; si no, Claude y opencode lo leerían como texto.
-- La validación ocurre **antes** de reanudar una sesión parada: un comando desconocido con una lista conocida (opencode, agy o un Claude vivo) se rechaza sin lanzar el proceso. En un Claude parado no hay lista viva fiable (cambia con la versión y los plugins), así que el hub manda el comando y decide el SDK. Un `/palabra` con argumentos que no está en la lista es prosa («/tmp es una carpeta») y va como mensaje normal.
+- La validación ocurre **antes** de reanudar una sesión parada: un comando desconocido con una lista conocida (opencode, agy o un Claude vivo) se rechaza sin lanzar el proceso. En un Claude parado no hay lista viva fiable (cambia con la versión y los plugins), así que el hub manda el comando y decide el SDK, salvo los de terminal (`doctor`, `color`, `focus`, `reload-plugins`), que se rechazan siempre. Un `/palabra` con argumentos que no está en la lista es prosa («/tmp es una carpeta») y va como mensaje normal.
 - La lista de `session.commands` sale de `supportedCommands()` del Agent SDK si la sesión está viva (incluye skills y plugins cargados, y `commands_changed` la refresca); si no, del escaneo del disco. Los comandos de `terminal_slash_commands` se ocultan y la lista viva se cruza con el disco para saber si cada uno es `builtin`, `skill`, `plugin`, `project` o `command`.
 - El comando se guarda como `user_message` con el texto original y `command: <nombre>` (sin `command`, fue texto normal: la web dibuja la línea de sistema al replay) y se manda al adaptador sin la línea de contexto. Claude lo ejecuta desde el prompt, igual que la terminal; no hay que reimplementarlo. opencode 1.x lo traduce a `--command`; opencode 2.x y agy lo reciben como texto, que es como lo entienden.
 - `session.commands` responde `SlashCommand[]` (`name`, `description`, `source`). `runtime.commands` se queda para cuando la UI solo conoce el runtime y la carpeta (por ejemplo, antes de crear la sesión).
@@ -55,6 +55,6 @@ Que escribir `/compact`, `/review`, una skill o un comando de plugin o del proye
 
 ## Fuera de alcance
 - Reimplementar los comandos en el hub: los ejecuta el runtime. El hub solo los detecta, valida y traduce la vía que haga falta.
-- Comandos que solo existen en una terminal interactiva (`terminal_slash_commands` del SDK: `doctor`, `color`, `focus`, `reload-plugins`): se ocultan de la lista y no se ejecutan.
+- Comandos que solo existen en una terminal interactiva (`terminal_slash_commands` del SDK: `doctor`, `color`, `focus`, `reload-plugins`) y los de la TUI de opencode (`/new`, `/models`, `/undo`…): se ocultan de la lista y no se ejecutan.
 - La UI del compositor y la línea de sistema: van en la tarjeta de la web 1.1.
 - Subir archivos o dictado junto a un comando: el comando no lleva adjuntos.

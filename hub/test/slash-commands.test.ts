@@ -76,6 +76,26 @@ describe("scanCommands", () => {
     expect(by.global).toMatchObject({ source: "command" });
     expect(by.short).toMatchObject({ source: "skill" });
     expect(by.compact).toMatchObject({ source: "builtin" });
+    expect(by.new).toBeUndefined();
+    expect(by.undo).toBeUndefined();
+  });
+
+  test("plugins: solo los activos en settings y la última versión de la caché", () => {
+    const project = temp();
+    const home = temp();
+    const cache = join(home, ".claude", "plugins", "cache", "market");
+    file(join(home, ".claude", "settings.json"), JSON.stringify({ enabledPlugins: { "foo@market": true, "bar@market": false } }));
+    for (const version of ["1.0.0", "2.0.0"]) {
+      file(join(cache, "foo", version, ".claude-plugin", "plugin.json"), JSON.stringify({ name: "foo" }));
+      file(join(cache, "foo", version, "commands", version.startsWith("1") ? "old.md" : "new.md"), md("foo"));
+    }
+    file(join(cache, "bar", "1.0.0", ".claude-plugin", "plugin.json"), JSON.stringify({ name: "bar" }));
+    file(join(cache, "bar", "1.0.0", "commands", "hidden.md"), md("bar"));
+
+    const by = Object.fromEntries(scanCommands(claudeSources(project, home)).map((c) => [c.name, c]));
+    expect(by["foo:new"]).toMatchObject({ source: "plugin" });
+    expect(by["foo:old"]).toBeUndefined();
+    expect(by["bar:hidden"]).toBeUndefined();
   });
 });
 

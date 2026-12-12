@@ -108,11 +108,11 @@ export class SessionService {
     };
     if (input.nodeId) (record as SessionRecord).nodeId = input.nodeId;
     const resume = input.resumeId ? { resumeId: input.resumeId, fork: input.fork } : undefined;
-    if (resume?.fork) this.pendingFork.set(record.id, resume);
     // Valida el draft antes de insertar (ids, límites); el traslado va después de insertar.
     peekStartAttachments(this.d, input.draftId, input.attachments);
     const first = input.text ? outboundText(record, this.d.runtimes.get(record.runtime!), input.text, origin, input.source, [], false) : undefined;
     this.d.sessions.insert(record, !input.title?.trim());
+    if (resume?.fork) this.pendingFork.set(record.id, resume);
     const claimed = claimStartAttachments(this.d, record.id, projectDir, input.draftId, input.attachments);
     const from = fromStarter(record.startedBy, actor);
     if (admission.ok) this.begin(record, persona, input.text, resume, false, origin, input.source, claimed, from);

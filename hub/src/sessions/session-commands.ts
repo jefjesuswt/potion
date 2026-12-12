@@ -2,7 +2,7 @@ import type { SlashCommand, TurnOrigin, TurnSource } from "../protocol/index.ts"
 import { withContextLine } from "../protocol/turn-origin.ts";
 import type { AgentRuntime } from "../runtime/agent-runtime.ts";
 import type { RuntimeRegistry } from "../runtime/runtime-registry.ts";
-import { parseSlash } from "../runtime/slash-commands.ts";
+import { CLAUDE_TERMINAL_COMMANDS, parseSlash } from "../runtime/slash-commands.ts";
 import type { SessionRecord } from "../store/session-repository.ts";
 import type { LiveSession } from "./live-session.ts";
 import { SessionError } from "./session-error.ts";
@@ -31,6 +31,8 @@ export function outboundText(
   if (supported.some((c) => c.name === command.name)) return { text: text.trim(), command: command.name };
   // Con argumentos y un nombre que no es comando, es prosa («/tmp es una carpeta»): va como mensaje normal.
   if (command.args) return { text: withContextLine(text, origin, source) };
+  // Los de terminal no se ejecutan ni siquiera cuando Claude aún no tiene lista viva.
+  if (record.runtime === "claude" && CLAUDE_TERMINAL_COMMANDS.has(command.name)) throw new SessionError("invalid", `The claude runtime doesn't support /${command.name} here. Type / to see the commands it has.`);
   // Claude tiene una lista distinta en cada versión: si aún no hay lista viva, la decide el SDK, no un catálogo viejo.
   if (record.runtime === "claude" && !hasLiveList) return { text: text.trim(), command: command.name };
   throw new SessionError("invalid", `The ${record.runtime} runtime doesn't support /${command.name} here. Type / to see the commands it has.`);
