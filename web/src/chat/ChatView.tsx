@@ -13,6 +13,9 @@ import { Composer, type PendingFile } from "./Composer.tsx";
 import { ComposerFooter } from "./ChatFooter.tsx";
 import { ChatHeader } from "./ChatHeader.tsx";
 import { useSessionRequests } from "./useSessionRequests.ts";
+import { threadStrip, type ThreadRef } from "./threads.ts";
+import { AgentNoticeRow } from "./SystemMessages.tsx";
+import { useNavigate } from "react-router-dom";
 import { LIVE_STATES } from "./chatModel.ts";
 import type { CardRef } from "../sessions/types.ts";
 import { envOfSession } from "../sessions/types.ts";
@@ -55,6 +58,8 @@ export function ChatView({
   personas,
   siblings = [],
   notes = null,
+  threads = [],
+  annotatable = false,
   sendErrorText,
   onSendError,
   offline = false,
@@ -66,6 +71,10 @@ export function ChatView({
   siblings?: Array<{ id: string; title: string; state: string }>;
   /** Notas encima del compositor (sesión parada, nodo caído, bloqueos). */
   notes?: ReactElement | null;
+  /** Hilos de agentes lanzados desde este chat (franja sobre el compositor). */
+  threads?: ThreadRef[];
+  /** Tarea de agente: «Annotate» en «⋯» (chats-de-agentes.md estado 8). */
+  annotatable?: boolean;
   sendErrorText?: { code: string; text: string } | null;
   onSendError?: (e: { code: string; text: string } | null) => void;
   offline?: boolean;
@@ -166,6 +175,9 @@ export function ChatView({
   const stop = () => void hubRequest("session.stop", { sessionId: session.id }).catch(() => undefined);
 
   const items = useMemo(() => eventsToItems(events), [events]);
+  const nav = useNavigate();
+  const ownChat = (session.startedBy ?? "you") === "you";
+  const strip = threadStrip(threads, items, ownChat && !showAgent);
 
   return (
     <div data-testid="chat_view" className="chat-view">
@@ -186,6 +198,9 @@ export function ChatView({
           }
         }}
         onStop={stop}
+        onAnnotate={
+          annotatable ? () => onSendError?.({ code: "thread_note_na", text: "Annotating needs the hub change (see notes)" }) : undefined
+        }
       />
       {loadError && (
         <div data-testid="chat_error" className="chat-load-error" role="alert">
@@ -202,13 +217,33 @@ export function ChatView({
         isLive={live}
         working={st === "running" || st === "starting"}
         showAgent={showAgent}
-        ownChat={(session.startedBy ?? "you") === "you"}
+        ownChat={ownChat}
         sessionId={session.id}
         personaId={session.personaId ?? ""}
         requests={requests}
       />
       <div className="chat-bottom">
         {notes}
+        {(strip.shown.length > 0 || strip.more > 0) && (
+          <div className="chat-threads" data-testid="thread_strip">
+            {strip.shown.map((t) => (
+              <AgentNoticeRow
+                key={t.id}
+                text={t.title}
+                from={{ kind: "agent", personaId: t.personaId, sessionId: t.id }}
+                personas={personas}
+                cards={cards}
+                ts={t.updatedAt}
+                onOpenThread={(tid) => nav(`/session/${tid}`)}
+              />
+            ))}
+            {strip.more > 0 && (
+              <button type="button" className="chat-threads__more" data-testid="thread_strip_more" onClick={() => nav("/tasks")}>
+                {strip.more} more agent {strip.more === 1 ? "task" : "tasks"} →
+              </button>
+            )}
+          </div>
+        )}
         {sendErrorText && <p data-testid={sendErrorText.code} className="chat-bottom__error">{sendErrorText.text}</p>}
         {offline ? (
           <p data-testid="composer_offline_notice" className="chat-bottom__note">

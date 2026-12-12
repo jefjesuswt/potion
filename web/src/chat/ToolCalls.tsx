@@ -32,7 +32,7 @@ export function ToolRow({ item, live }: { item: FeedItem; live: boolean }): Reac
   const kind = toolKind(t.name);
   const status = toolStatus(t, live);
   const detail = toolDetail(t);
-  const input = toolInputLines(t.input).filter((l) => !l.startsWith("questions:"));
+  const input = toolInputLines(t.input);
   return (
     <details className="tool" data-testid="tool_call" data-status={status} data-kind={kind}>
       <summary className="tool__row">

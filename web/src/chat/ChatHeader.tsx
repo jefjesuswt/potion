@@ -47,6 +47,7 @@ export function ChatHeader({
   showAgent,
   onShowAgent,
   onStop,
+  onAnnotate,
 }: {
   sessionId: string;
   title: string;
@@ -57,6 +58,8 @@ export function ChatHeader({
   showAgent: boolean;
   onShowAgent: (v: boolean) => void;
   onStop: () => void;
+  /** Solo en tareas de agente: anotar sin interrumpir (chats-de-agentes.md 8). */
+  onAnnotate?: () => void;
 }): ReactElement {
   const nav = useNavigate();
   const [sessions, setSessions] = useState(false);
@@ -135,6 +138,17 @@ export function ChatHeader({
               onShowAgent(!showAgent);
             }}
           />
+          {onAnnotate && (
+            <MenuOption
+              label="Annotate"
+              description="Leave a note without interrupting"
+              testid="thread_note_btn"
+              onSelect={() => {
+                setMore(false);
+                onAnnotate();
+              }}
+            />
+          )}
         </Menu>
       </div>
     </header>

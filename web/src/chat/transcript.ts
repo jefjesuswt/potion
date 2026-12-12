@@ -108,14 +108,37 @@ export function formatUsd(usd: number): string {
   return `$${Math.floor(cents / 100)}.${String(cents % 100).padStart(2, "0")}`;
 }
 
-/** `input` como líneas `clave: valor` (nada de JSON crudo). */
+/** `input` como líneas legibles «clave: valor» (nada de JSON crudo): lo
+ * anidado baja un nivel con sangría y las listas llevan «- », como YAML. */
 export function toolInputLines(input: unknown): string[] {
   if (input === undefined || input === null) return [];
-  if (typeof input === "string") return [input];
-  if (typeof input !== "object" || Array.isArray(input)) return [String(input)];
-  return Object.entries(input as Record<string, unknown>).map(([k, v]) =>
-    typeof v === "string" ? `${k}: ${v}` : `${k}: ${JSON.stringify(v)}`,
-  );
+  if (typeof input !== "object") return String(input).split("\n");
+  return valueLines(input, "");
+}
+
+function scalar(v: unknown): string | null {
+  if (v === null || v === undefined) return "—";
+  if (typeof v === "string") return v.replace(/\s+/g, " ").trim();
+  if (typeof v === "number" || typeof v === "boolean") return String(v);
+  return null;
+}
+
+function valueLines(v: unknown, pad: string): string[] {
+  if (Array.isArray(v)) {
+    if (v.length === 0) return [`${pad}(empty)`];
+    return v.flatMap((item) => {
+      const s = scalar(item);
+      if (s !== null) return [`${pad}- ${s}`];
+      const inner = valueLines(item, `${pad}  `);
+      return inner.length ? [`${pad}- ${inner[0]!.trimStart()}`, ...inner.slice(1)] : [];
+    });
+  }
+  return Object.entries(v as Record<string, unknown>).flatMap(([k, val]) => {
+    const s = scalar(val);
+    if (s !== null) return [`${pad}${k}: ${s}`];
+    if (Array.isArray(val) && val.length === 0) return [`${pad}${k}: (empty)`];
+    return [`${pad}${k}:`, ...valueLines(val, `${pad}  `)];
+  });
 }
 
 /** Agrupa avisos seguidos del mismo hilo (mismo `sessionId`): cada hilo sale

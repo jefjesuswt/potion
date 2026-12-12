@@ -44,7 +44,7 @@ const ASK_INPUT = {
   ],
 };
 
-const SESSIONS: Array<{ id: string; persona: string; title: string; state: string; events: Ev[] }> = [
+const SESSIONS: Array<{ id: string; persona: string; title: string; state: string; events: Ev[]; parent?: string; startedBy?: string; at?: number }> = [
   { id: "s-commits", persona: "kai", title: "Contar commits", state: "stopped", events: [...T1, ...T2_END] },
   { id: "s-commits-live", persona: "kai", title: "Contar commits", state: "running", events: T1 },
   {
@@ -68,6 +68,39 @@ const SESSIONS: Array<{ id: string; persona: string; title: string; state: strin
       { kind: "user_message", text: "[potion] «Kai · pantalla de login» (s-kai-login) finished a turn: success.\nHecho. Formulario con el TextField compartido y tests en verde.", mode: "queue", from: { kind: "potion", topic: "child_turn" } },
     ],
   },
+  // Sin pareja Compose (J3, FAIL de gum): herramientas de Potion, delegación,
+  // input anidado (TodoWrite/MultiEdit), un grupo de 3 y la franja de hilos.
+  {
+    id: "s-tools",
+    persona: "kai",
+    title: "Herramientas",
+    state: "idle",
+    events: [
+      { kind: "user_message", text: "Ordena el trabajo y mueve la tarjeta.", mode: "steer" },
+      { kind: "tool_use", toolUseId: "p1", name: "TodoWrite", summary: 'TodoWrite · {"todos":[{"content":"Fix the header"', input: { todos: [{ content: "Fix the header", status: "in_progress" }, { content: "Run tests", status: "pending" }] } },
+      { kind: "tool_result", toolUseId: "p1", isError: false, summary: "ok", output: "Todos updated" },
+      { kind: "text", messageId: "mt1", text: "Hecho el plan." },
+      { kind: "tool_use", toolUseId: "p2", name: "mcp__potion__card_move", summary: 'mcp__potion__card_move · {"cardId":"c1","to":"review"}', input: { cardId: "c1", to: "review", reason: "Gates green" } },
+      { kind: "tool_result", toolUseId: "p2", isError: false, summary: "ok", output: "moved" },
+      { kind: "tool_use", toolUseId: "p3", name: "Task", summary: "Task · Find the flaky test", input: { description: "Find the flaky test", prompt: "Look at e2e" } },
+      { kind: "tool_result", toolUseId: "p3", isError: false, summary: "done", output: "Found it" },
+      { kind: "tool_use", toolUseId: "g1", name: "Bash", summary: "Bash · ls", input: { command: "ls" } },
+      { kind: "tool_result", toolUseId: "g1", isError: false, summary: "a", output: "a.ts" },
+      { kind: "tool_use", toolUseId: "g2", name: "Read", summary: "Read · a.ts", input: { file_path: "a.ts" } },
+      { kind: "tool_result", toolUseId: "g2", isError: false, summary: "1 line", output: "export {}" },
+      { kind: "tool_use", toolUseId: "g3", name: "MultiEdit", summary: "MultiEdit · a.ts", input: { file_path: "a.ts", edits: [{ old_string: "x", new_string: "y", replace_all: false }] } },
+      { kind: "tool_result", toolUseId: "g3", isError: true, summary: "failed", output: "String not found" },
+      { kind: "user_message", text: "Ya está la pantalla de login.", mode: "queue", from: { kind: "agent", sessionId: "s-th-ada", personaId: "ada" } },
+      { kind: "turn_end", outcome: "success", numTurns: 4, costUsd: 0.03, usage: { inputTokens: 1, outputTokens: 1, cacheReadTokens: 0, cacheCreationTokens: 0 } },
+    ],
+  },
+  { id: "s-th-ada", persona: "ada", title: "pantalla de login", state: "idle", parent: "s-tools", startedBy: "agent", at: -1_000, events: [] },
+  { id: "s-th-1", persona: "rex", title: "revisar el diff", state: "idle", parent: "s-tools", startedBy: "agent", at: -2_000, events: [] },
+  { id: "s-th-2", persona: "vera", title: "verificar login", state: "idle", parent: "s-tools", startedBy: "agent", at: -3_000, events: [] },
+  { id: "s-th-3", persona: "rex", title: "segunda revisión", state: "idle", parent: "s-tools", startedBy: "agent", at: -4_000, events: [] },
+  { id: "s-th-4", persona: "vera", title: "verificar de nuevo", state: "idle", parent: "s-tools", startedBy: "agent", at: -5_000, events: [] },
+  // Revisión del hub sin padre: abre el detalle (no el hilo) y deja anotar.
+  { id: "s-review", persona: "rex", title: "Revisión de la tarjeta", state: "stopped", startedBy: "review", events: [{ kind: "user_message", text: "Revisa la tarjeta.", mode: "steer", from: { kind: "potion", topic: "review" } }] },
 ];
 
 export function seedChat(home: string): void {
@@ -76,9 +109,9 @@ export function seedChat(home: string): void {
   const sql: string[] = [];
   for (const s of SESSIONS) {
     sql.push(`DELETE FROM events WHERE session_id = ${q(s.id)};`, `DELETE FROM sessions WHERE id = ${q(s.id)};`);
-    const at = now - 60_000;
+    const at = now - 60_000 + (s.at ?? 0);
     sql.push(
-      `INSERT INTO sessions (id, persona_id, kind, runtime, node_id, project_dir, environment, started_by, title, state, runtime_session_id, parent_session_id, model, effort, permission_mode, created_at, updated_at, title_auto) VALUES (${q(s.id)}, ${q(s.persona)}, 'persona', 'claude', NULL, ${q(env)}, ${q(env)}, 'you', ${q(s.title)}, ${q(s.state)}, NULL, NULL, 'haiku', 'medium', 'default', ${at - 300_000}, ${at}, 0);`,
+      `INSERT INTO sessions (id, persona_id, kind, runtime, node_id, project_dir, environment, started_by, title, state, runtime_session_id, parent_session_id, model, effort, permission_mode, created_at, updated_at, title_auto) VALUES (${q(s.id)}, ${q(s.persona)}, 'persona', 'claude', NULL, ${q(env)}, ${q(env)}, ${q(s.startedBy ?? "you")}, ${q(s.title)}, ${q(s.state)}, NULL, ${q(s.parent ?? null)}, 'haiku', 'medium', 'default', ${at - 300_000}, ${at}, 0);`,
     );
     s.events.forEach((e, n) => {
       sql.push(`INSERT INTO events (session_id, ts, event) VALUES (${q(s.id)}, ${at - 120_000 + n * 1000}, ${q(JSON.stringify(e))});`);

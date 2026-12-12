@@ -352,6 +352,7 @@
   padding: 0 12px 10px 28px;
 }
 .tool__input {
+  white-space: pre-wrap;
   font-family: var(--mono);
   font-size: 12px;
   line-height: 18px;
@@ -835,4 +836,26 @@
   .chat-footer {
     padding: 4px 4px 0;
   }
+}
+
+/* Franja de hilos (tope THREAD_STRIP_MAX) y «N more agent tasks →». */
+.chat-threads {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 6px;
+}
+.chat-threads__more {
+  align-self: flex-start;
+  border: 0;
+  background: none;
+  color: var(--potion-muted);
+  font: inherit;
+  font-size: 13px;
+  padding: 4px 10px;
+  border-radius: var(--potion-r-xs);
+  cursor: pointer;
+}
+.chat-threads__more:hover {
+  background: var(--potion-surface2);
+  color: var(--potion-fg);
 }

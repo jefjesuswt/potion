@@ -72,3 +72,60 @@ test.describe("interaction", () => {
     await expect(page.getByTestId("agent_message")).toBeVisible({ timeout: 15_000 });
   });
 });
+
+// FAIL de gum (J3): mini cards, input anidado sin JSON, franja de hilos sin
+// repetir el del feed y con tope, y «Annotate» en una tarea del hub. Las
+// capturas van a la carpeta de la tarjeta (sin pareja Compose).
+const RUN = new URL("../../.potion/runs/f22557cd-f451-439d-b2c5-f645874e01b5/", import.meta.url).pathname;
+test.describe("tools, threads and annotate", () => {
+  test.use({ deviceScaleFactor: 2, reducedMotion: "reduce" });
+  for (const theme of ["light", "dark"] as const) {
+    test(`mini cards, nested input, thread strip (${theme})`, async ({ page }) => {
+      await page.setViewportSize({ width: 412, height: 915 });
+      // Opt-in apagado (por si un test anterior lo encendió en este navegador).
+      await page.addInitScript(() => window.localStorage.removeItem("potion_show_agent_messages"));
+      await page.goto(`${hub.httpUrl}/session/s-tools?token=${hub.token}&theme=${theme}`);
+      const cards = page.getByTestId("tool_card");
+      await expect(cards).toHaveCount(2, { timeout: 15_000 });
+      await expect(cards.nth(0)).toContainText("Moved a card to Review");
+      await expect(cards.nth(0)).toContainText("Gates green");
+      await expect(cards.nth(1)).toContainText("Delegated to an agent");
+      await expect(cards.nth(1)).toContainText("Find the flaky test");
+      // Grupo de 3 con el error de MultiEdit.
+      const group = page.getByTestId("tool_group");
+      await expect(group).toContainText("Ran 3 tools · Bash, Read, MultiEdit");
+      await expect(group).toHaveAttribute("data-status", "error");
+      // La fila del hilo de Ada sale una vez (feed) y la franja enseña 3 + «1 more».
+      await expect(page.getByText("Ada replied →")).toHaveCount(1);
+      const strip = page.getByTestId("thread_strip");
+      await expect(strip.getByTestId("agent_notice_row")).toHaveCount(3);
+      await expect(strip.getByTestId("thread_strip_more")).toContainText("1 more agent task");
+      await page.screenshot({ path: `${RUN}tools-strip-${theme}-phone.png` });
+      // TodoWrite y MultiEdit desplegados: líneas legibles, nunca JSON.
+      await page.getByTestId("tool_call").filter({ hasText: "TodoWrite" }).locator("summary").click();
+      await group.locator("summary").first().click();
+      await page.getByTestId("tool_call").filter({ hasText: "MultiEdit" }).locator("summary").click();
+      await expect(page.getByTestId("tool_call_input").filter({ hasText: "content: Fix the header" })).toBeVisible();
+      await expect(page.getByTestId("tool_call_input").filter({ hasText: "old_string: x" })).toBeVisible();
+      await expect(page.getByTestId("chat_feed")).not.toContainText('{"');
+      await expect(page.getByTestId("chat_feed")).not.toContainText('[{');
+      await page.getByTestId("tool_call").filter({ hasText: "TodoWrite" }).scrollIntoViewIfNeeded();
+      await page.screenshot({ path: `${RUN}tools-open-${theme}-phone.png` });
+      await strip.getByTestId("thread_strip_more").click();
+      await expect(page).toHaveURL(/\/tasks/);
+    });
+  }
+
+  test("annotate in a hub task opens the pending-hub notice", async ({ page }) => {
+    await page.setViewportSize({ width: 412, height: 915 });
+    await page.goto(`${hub.httpUrl}/session/s-review?token=${hub.token}&theme=light`);
+    await page.getByTestId("chat_more").click({ timeout: 15_000 });
+    await page.getByTestId("thread_note_btn").click();
+    await expect(page.getByTestId("thread_note_na")).toContainText("Annotating needs the hub change");
+    // En tu propio chat no hay «Annotate».
+    await page.goto(`${hub.httpUrl}/session/s-demo?token=${hub.token}&theme=light`);
+    await page.getByTestId("chat_more").click({ timeout: 15_000 });
+    await expect(page.getByTestId("show_agent_messages")).toBeVisible();
+    await expect(page.getByTestId("thread_note_btn")).toHaveCount(0);
+  });
+});

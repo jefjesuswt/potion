@@ -10,7 +10,6 @@ import { hubRequest } from "../client/hub-request.ts";
 import { BlockedBy, ownerCard, pendingDeps } from "./BlockedBy.tsx";
 import { ChatView } from "../chat/ChatView.tsx";
 import type { PersonaRef } from "../chat/chatTypes.ts";
-import { AgentNoticeRow } from "../chat/SystemMessages.tsx";
 import { NewChat } from "../chat/NewChat.tsx";
 import { useSessions } from "./store.ts";
 
@@ -85,7 +84,7 @@ export function SessionDetail({
     .filter((s) => s.personaId === session.personaId && !isAgentTask(s))
     .sort((a, b) => b.updatedAt - a.updatedAt)
     .slice(0, 12);
-  const hasNotes = offline || stopped || threads.length > 0 || (deps && (deps.titles.length > 0 || deps.missing.length > 0));
+  const hasNotes = offline || stopped || (deps && (deps.titles.length > 0 || deps.missing.length > 0));
 
   return (
     <main data-testid="session_detail" className="chat-screen">
@@ -97,23 +96,14 @@ export function SessionDetail({
         onSendError={setSendError}
         offline={!!offline}
         offlineName={node?.name ?? ""}
+        threads={threads}
+        annotatable={isAgentTask(session)}
         notes={
           hasNotes ? (
             <div className="chat-notes">
               {offline && <p data-testid="loose_offline_note" className="chat-bottom__note">{node?.name} is offline. The conversation continues when it reconnects.</p>}
               {stopped && <p data-testid="session_stopped_note" className="chat-bottom__note">{name}&apos;s session stopped · your next message resumes it</p>}
               {deps && (deps.titles.length > 0 || deps.missing.length > 0) && <BlockedBy waitingOn={deps.titles} unresolved={deps.missing} />}
-              {threads.map((t) => (
-                <AgentNoticeRow
-                  key={t.id}
-                  text={t.title}
-                  from={{ kind: "agent", personaId: t.personaId, sessionId: t.id }}
-                  personas={names}
-                  cards={cards}
-                  ts={t.updatedAt}
-                  onOpenThread={(id) => nav(`/session/${id}`)}
-                />
-              ))}
             </div>
           ) : null
         }

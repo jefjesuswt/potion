@@ -39,7 +39,7 @@ describe("tool calls agrupadas", () => {
   });
 
   test("input renders as key: value lines, no raw JSON", () => {
-    expect(toolInputLines({ cmd: "ls", flags: ["-a"] })).toEqual(["cmd: ls", `flags: ${JSON.stringify(["-a"])}`]);
+    expect(toolInputLines({ cmd: "ls", flags: ["-a"] })).toEqual(["cmd: ls", "flags:", "  - -a"]);
     expect(toolInputLines("already text")).toEqual(["already text"]);
   });
 

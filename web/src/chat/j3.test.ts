@@ -2,11 +2,12 @@
 // markdown, herramientas sin JSON crudo, mini cards de Potion y grupos.
 import { describe, expect, test } from "bun:test";
 import { parseBlocks, parseInline } from "./markdown.ts";
-import { eventsToItems, formatUsd, turnEndText } from "./transcript.ts";
+import { eventsToItems, formatUsd, toolInputLines, turnEndText } from "./transcript.ts";
 import { groupLabel, groupTools, miniCard, toolDetail, toolKind, toolStatus } from "./toolView.ts";
 import { composerPlaceholder } from "./Composer.tsx";
 import { headerStateLabel, sessionLabel } from "./ChatHeader.tsx";
 import type { SessionEventPayload } from "./chatTypes.ts";
+import { threadStrip } from "./threads.ts";
 
 const ev = (seq: number, event: SessionEventPayload["event"]): SessionEventPayload => ({ seq, sessionId: "s", ts: seq, event });
 
@@ -74,6 +75,28 @@ describe("tools", () => {
   });
 });
 
+describe("tool input without raw JSON", () => {
+  const noJson = (lines: string[]) => {
+    for (const l of lines) expect(l).not.toMatch(/[{}\[\]"]/);
+  };
+  test("TodoWrite: list of objects as indented items", () => {
+    const lines = toolInputLines({ todos: [{ content: "Fix the header", status: "in_progress" }, { content: "Run tests", status: "pending" }] });
+    expect(lines).toEqual(["todos:", "  - content: Fix the header", "    status: in_progress", "  - content: Run tests", "    status: pending"]);
+    noJson(lines);
+  });
+  test("MultiEdit and AskUserQuestion: nested objects and arrays", () => {
+    const multi = toolInputLines({ file_path: "a.ts", edits: [{ old_string: "x", new_string: "y", replace_all: false }] });
+    expect(multi).toContain("  - old_string: x");
+    expect(multi).toContain("    replace_all: false");
+    noJson(multi);
+    const ask = toolInputLines({ questions: [{ question: "Which platform?", options: [{ label: "Android" }, { label: "Desktop" }], multiSelect: false }] });
+    expect(ask).toContain("  - question: Which platform?");
+    expect(ask).toContain("      - label: Android");
+    noJson(ask);
+    expect(toolInputLines({ tags: [] })).toEqual(["tags: (empty)"]);
+  });
+});
+
 describe("markdown", () => {
   test("fenced block, bold and inline code", () => {
     const b = parseBlocks("Hay **1 commit**:\n\n```\ncd9e21c init\n```\n\nEl autor `cd9e21c`.");
@@ -102,5 +125,19 @@ describe("header and composer texts", () => {
     expect(composerPlaceholder("Kai", false, false)).toBe("Message to resume the session…");
     expect(composerPlaceholder("Kai", true, true)).toBe("Message Kai to steer…");
     expect(composerPlaceholder("Kai", true, false)).toBe("Message Kai…");
+  });
+});
+
+describe("thread strip", () => {
+  const t = (id: string, at: number) => ({ id, personaId: "ada", title: id, updatedAt: at });
+  test("skips threads the feed already shows as a row and caps the rest", () => {
+    const items = eventsToItems([ev(1, { kind: "user_message", text: "hi", mode: "queue", from: { kind: "agent", sessionId: "a", personaId: "ada" } })]);
+    const r = threadStrip([t("a", 5), t("b", 1), t("c", 3), t("d", 2)], items, true, 2);
+    expect(r.shown.map((x) => x.id)).toEqual(["c", "d"]);
+    expect(r.more).toBe(1);
+  });
+  test("with agent messages inline, the feed has no rows: nothing is skipped", () => {
+    const items = eventsToItems([ev(1, { kind: "user_message", text: "hi", mode: "queue", from: { kind: "agent", sessionId: "a", personaId: "ada" } })]);
+    expect(threadStrip([t("a", 5)], items, false).shown).toHaveLength(1);
   });
 });
