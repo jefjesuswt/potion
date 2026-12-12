@@ -85,9 +85,13 @@ pub fn run() {
     let state = TokenState::new(store, origin.clone(), token);
     let boot_token = state.get();
     let script = bridge::script(&target.web_url, boot_token.as_deref());
+    let bridge_script = script.clone();
     let web_url = target.web_url.clone();
     let boot_base = target.web_url.clone();
-    let app_url = tauri::Url::parse("tauri://localhost/index.html").expect("static app url");
+    let app_url: tauri::Url = launch::bootstrap_url(&web_url, boot_token.as_deref().unwrap_or(""))
+        .expect("bootstrap url")
+        .parse()
+        .expect("bootstrap url");
     let allowed = tauri::Url::parse(&web_url)
         .expect("web url was validated")
         .origin();
@@ -113,6 +117,9 @@ pub fn run() {
                 })
                 .on_page_load(move |window, payload| {
                     if matches!(payload.event(), tauri::webview::PageLoadEvent::Finished) {
+                        // User scripts do not survive every navigation: re-inject the bridge so
+                        // pairing, presence and deep links keep working on the hub page too.
+                        let _ = window.eval(bridge_script.clone());
                         let base = serde_json::to_string(&boot_base).unwrap_or_else(|_| "\"\"".into());
                         let tok = serde_json::to_string(boot_token.as_deref().unwrap_or(""))
                             .unwrap_or_else(|_| "\"\"".into());
