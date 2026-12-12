@@ -1,5 +1,7 @@
 import type { HubBus } from "../hub-events.ts";
 import type { Actor, Card } from "../protocol/index.ts";
+import { isGreenReview } from "./card-rules.ts";
+import { coordinatorOf, type ParentChannel, type SessionLookup } from "../coordinator/coordinator-notifier.ts";
 import { harnessFile } from "../gates/harness.ts";
 import type { BoardService } from "./board-service.ts";
 import type { CardReview } from "./card-review.ts";
@@ -14,14 +16,18 @@ export type ReviewAutoDeps = {
   review: Pick<CardReview, "request" | "hasPending">;
   personas: Pick<PersonaRepository, "list" | "get">;
   sessions: Pick<SessionRepository, "get">;
+  /** Para avisar al coordinador con el resultado (si sigue vivo). */
+  parents: ParentChannel;
 };
 
 /**
  * Revisión automática (punto 2 de ac203f2d): cuando una tarjeta entra en review con gates en
  * verde, el hub lanza card_review con el revisor por defecto, que no puede ser el autor.
  * - El revisor por defecto sale de `reviewers` en `.potion/harness.json` (ids en orden);
- *   sin eso, la primera persona con rol revisor/verificador.
- * - Sin revisor configurado, solo avisa (eso ya lo hace CoordinatorNotifier): no hace nada.
+ *   sin esto, la primera persona con rol revisor o verificador.
+ * - Sin revisor configurado, solo avisa al coordinador (eso ya es el punto 1).
+ * - El aviso dice el resultado (con quién arrancó o que hay que pedirla a mano), para que
+ *   el coordinador no pida una segunda.
  * - Respeta el límite de slots: `sessions.start` encola si no hay hueco; si ni encolar se
  *   puede, lo deja como comentario y el coordinador lo pide a mano.
  */
@@ -37,12 +43,28 @@ export class ReviewAutoStarter {
     if (!isGreenReview(card)) return;
     if (this.d.review.hasPending(card.id)) return;
     const personaId = this.pickReviewer(card);
-    if (!personaId) return; // sin revisor: solo el aviso del notifier
+    if (!personaId) return this.notify(card, "No default reviewer: ask a review with card_review.");
     try {
-      this.d.review.request(card.id, personaId, HUB);
+      const session = this.d.review.request(card.id, personaId, HUB);
+      const queued = session.state === "queued" ? " (queued: no free slot)" : "";
+      this.notify(card, `Auto-review started with ${personaId}${queued}.`);
     } catch (err) {
       this.d.board.comment(card.id, `Auto-review couldn't start (${(err as Error).message}): ask a review with card_review.`, HUB);
+      this.notify(card, `Auto-review couldn't start: ask a review with card_review.`);
     }
+  }
+
+  /** Aviso al coordinador (punto 1): la entrada en review con el resultado de la automática. */
+  private notify(card: Card, detail: string): void {
+    const coordinator = coordinatorOf(card, this.sessionsLookup(), this.d.parents);
+    if (!coordinator) return;
+    this.d.parents.notify(coordinator, `[potion] «${card.title}» (${card.id}) is now in review (gates passed). ${detail}`, "verdict");
+  }
+
+  /** coordinatorOf espera el SessionLookup del notifier; el registro de sesiones vale. */
+  private sessionsLookup(): SessionLookup {
+    const sessions = this.d.sessions;
+    return { get: (id) => sessions.get(id) };
   }
 
   /** Primer candidato que existe y no es el autor; undefined si no hay. */
@@ -55,10 +77,4 @@ export class ReviewAutoStarter {
     const author = card.ownerSessionId ? this.d.sessions.get(card.ownerSessionId)?.personaId : undefined;
     return candidates.find((id) => id !== author && this.d.personas.get(id));
   }
-}
-
-/** Verde de verdad: pasada completa de review, no un re-run parcial ni un verde de fin de turno. */
-function isGreenReview(card: Card): boolean {
-  const run = card.gateRun;
-  return !!run && run.status === "passed" && run.stage === "review" && !run.only;
 }

@@ -97,6 +97,16 @@ export function gatesPassed(card: Card, fingerprint: string | undefined, actor?:
 }
 
 /**
+ * Verde de verdad al entrar en review: pasada completa de review, no un re-run parcial
+ * (`only`) ni un verde de fin de turno (`stage: "turn"`). Lo usan el aviso al coordinador
+ * y la revisión automática (regla 1 de CLAUDE.md: un solo sitio).
+ */
+export function isGreenReview(card: Card): boolean {
+  const run = card.gateRun;
+  return !!run && run.status === "passed" && run.stage === "review" && !run.only;
+}
+
+/**
  * Sin harness los gates dicen `needs_human`: nada ejecutó el código. Se puede pedir review (el revisor
  * opina igual), pero solo una persona da la tarjeta por verificada: un PASS de un LLM no basta.
  */

@@ -61,6 +61,52 @@ describe("tarjeta a review con gates en verde (ac203f2d)", () => {
     expect(msgs.some((m) => m.includes(cardId) && m.includes("review") && m.includes("gates passed"))).toBe(true);
   });
 
+  test("punto 1b: el aviso dice con quién arrancó la automática (no pide dos)", async () => {
+    current = await startTestHub({ maxConcurrentSessions: 6 });
+    const t = current;
+    mkReviewer(t);
+    const projectDir = gitRepo();
+    harnessFile.save(projectDir, harness("build"));
+    const coord = (await t.client.request("session.start", { personaId: "kai", projectDir: t.projectDir })) as { id: string };
+    const workerId = t.hub.sessions.start(
+      { personaId: "kai", projectDir, title: "Worker tarea" },
+      { kind: "session", sessionId: coord.id, personaId: "kai" },
+    ).id;
+    const cardId = await workerCard(t, projectDir, workerId);
+    const base = t.runtime.sessions[0]!.sent.length;
+    await t.client.request("card.move", { cardId, to: "review" });
+    await t.client.waitFor("board.changed", (x) => x.id === cardId && x.status === "review");
+    await Bun.sleep(50);
+    const msgs = t.runtime.sessions[0]!.sent.slice(base).map((s) => s.text);
+    // Un solo aviso y dice que la automática ya arrancó con el revisor.
+    const hits = msgs.filter((m) => m.includes(cardId) && m.includes("review"));
+    expect(hits.length).toBe(1);
+    expect(hits[0]).toContain("Auto-review started with rev");
+  });
+
+  test("punto 1c: sin revisor, el aviso dice que hay que pedirla a mano", async () => {
+    current = await startTestHub({ maxConcurrentSessions: 6 });
+    const t = current;
+    const projectDir = gitRepo();
+    // Solo el autor como candidato: se salta y no queda nadie.
+    harnessFile.save(projectDir, { ...harness("build"), reviewers: ["kai"] });
+    const coord = (await t.client.request("session.start", { personaId: "kai", projectDir: t.projectDir })) as { id: string };
+    const workerId = t.hub.sessions.start(
+      { personaId: "kai", projectDir, title: "Worker tarea" },
+      { kind: "session", sessionId: coord.id, personaId: "kai" },
+    ).id;
+    const cardId = await workerCard(t, projectDir, workerId);
+    const base = t.runtime.sessions[0]!.sent.length;
+    await t.client.request("card.move", { cardId, to: "review" });
+    await t.client.waitFor("board.changed", (x) => x.id === cardId && x.status === "review");
+    await Bun.sleep(50);
+    const msgs = t.runtime.sessions[0]!.sent.slice(base).map((s) => s.text);
+    const hits = msgs.filter((m) => m.includes(cardId) && m.includes("review"));
+    expect(hits.length).toBe(1);
+    expect(hits[0]).toContain("No default reviewer");
+    expect(t.hub.queries.list().filter((s) => s.startedBy === "review").length).toBe(0);
+  });
+
   test("punto 2: revisión automática con revisor por defecto que no es el autor", async () => {
     current = await startTestHub({ maxConcurrentSessions: 6 });
     const t = current;
@@ -68,7 +114,7 @@ describe("tarjeta a review con gates en verde (ac203f2d)", () => {
     const projectDir = gitRepo();
     harnessFile.save(projectDir, harness("build"));
     const coord = (await t.client.request("session.start", { personaId: "kai", projectDir: t.projectDir })) as { id: string };
-    // El autor trabaja con kai (worker); el revisor por defecto es rex (rol revisor).
+    // El autor trabaja con kai (worker); la revisora por defecto es rev (rol revisor).
     const workerId = t.hub.sessions.start(
       { personaId: "kai", projectDir, title: "Worker tarea" },
       { kind: "session", sessionId: coord.id, personaId: "kai" },
@@ -99,6 +145,7 @@ describe("tarjeta a review con gates en verde (ac203f2d)", () => {
       { kind: "session", sessionId: coord.id, personaId: "kai" },
     ).id;
     const cardId = await workerCard(t, projectDir, workerId);
+    const base = t.runtime.sessions[0]!.sent.length;
     await t.client.request("card.move", { cardId, to: "review" });
     await t.client.waitFor("board.changed", (x) => x.id === cardId && x.status === "review");
     await Bun.sleep(50);
@@ -106,5 +153,10 @@ describe("tarjeta a review con gates en verde (ac203f2d)", () => {
     expect(reviews.length).toBeGreaterThanOrEqual(1);
     expect(reviews.at(-1)!.personaId).toBe("rev");
     expect(reviews.at(-1)!.state).toBe("queued");
+    // El aviso al coordinador dice que quedó encolada.
+    const msgs = t.runtime.sessions[0]!.sent.slice(base).map((s) => s.text);
+    const hits = msgs.filter((m) => m.includes(cardId) && m.includes("review"));
+    expect(hits.length).toBe(1);
+    expect(hits[0]).toContain("queued");
   });
 });

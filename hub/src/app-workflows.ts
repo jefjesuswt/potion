@@ -115,6 +115,7 @@ export function createBoardStack(d: BoardStackDeps) {
     review,
     personas: d.personas,
     sessions: d.sessionsRepo,
+    parents: d.sessions,
   }).start();
   const arena = new ArenaService({
     board,

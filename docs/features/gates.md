@@ -5,7 +5,7 @@ Ver si una tarjeta pasó la verificación determinista del harness (`.potion/har
 
 ## Archivos
 - `hub/src/gates/gate-runner.ts`, `hub/src/gates/gate-service.ts`, `hub/src/gates/worktree-guard.ts` — ejecución de gates, rechazo sobre worktree limpio y evidencia `log` (fallos y últimas 3 pasadas verdes por tarjeta)
-- `hub/src/board/review-auto.ts`, `hub/src/coordinator/coordinator-notifier.ts`, `hub/src/board/card-review.ts` (`hasPending`) — revisión automática al entrar en review con gates en verde + aviso al coordinador (tarjeta ac203f2d)
+- `hub/src/board/review-auto.ts` — revisión automática al entrar en review con gates en verde + aviso al coordinador con el resultado (tarjeta ac203f2d); `hub/src/board/card-review.ts` (`hasPending`); `hub/src/board/card-rules.ts` (`isGreenReview`, compartido); `hub/src/coordinator/coordinator-notifier.ts` (`coordinatorOf`, compartido)
 - `hub/src/protocol/harness.ts` — `reviewers` opcional en `.potion/harness.json` (revisores por defecto en orden)
 - `app/ui/src/commonMain/kotlin/dev/potion/ui/board/GateRunView.kt` — `GateDots`, `GateRunCard`, `gateSummary`, `gateDuration`
 - `app/ui/src/commonMain/kotlin/dev/potion/ui/board/BoardTile.kt` — puntos + resumen en la tarjeta
@@ -50,7 +50,7 @@ Los gates no corren en GitHub. Para los commits que no pasan por el tablero, `.g
 | 11 | Commit probado | Cualquier pasada terminada | El `GateRun` guarda el `head` (commit) sobre el que corrió y si había cambios sin confirmar (`dirty`); lo muestra la web UI (0054, Compose y GPUI congelados) y el prompt del revisor lo cita para compararlo con el PR |
 | 9 | Log en terminal | Icono de terminal en un gate con salida, en el chat | Se abre el panel Terminal con la salida del gate arriba |
 | 6 | Fallos seguidos | Falla varias pasadas | "✕ <gate> · n× in a row"; a las 3 los de fin de turno paran (comentario en la tarjeta) |
-| 12 | Aviso al entrar en review | La tarjeta entra en review con gates en verde | El coordinador (padre de la sesión owner, si sigue vivo) recibe `[potion] «<título>» (<id>) is now in review (gates passed).` como `verdict`; igual que verified/blocked, una sola vez por transición |
+| 12 | Aviso al entrar en review | La tarjeta entra en review con gates en verde | El coordinador (padre de la sesión owner, si sigue vivo) recibe un solo aviso `[potion] «<título>» (<id>) is now in review (gates passed). …` que dice el resultado de la automática: `Auto-review started with <persona>` (o `(queued: no free slot)`), `No default reviewer: ask a review with card_review.` o `Auto-review couldn't start: …`. Así no pide una segunda revisión |
 | 13 | Revisión automática | La tarjeta entra en review con gates en verde y el proyecto tiene revisor por defecto | El hub lanza `card_review` con el primer revisor que no sea el autor: `reviewers` de `.potion/harness.json` (ids en orden) o, sin eso, la primera persona con rol revisor/verificador. Sin revisor, solo avisa. Sin hueco, la sesión queda encolada; si ni encolar se puede, queda un comentario y el coordinador la pide a mano |
 
 ## Fuera de alcance
