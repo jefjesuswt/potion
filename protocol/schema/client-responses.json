@@ -768,6 +768,9 @@
                         "additionalProperties": false
                       }
                     ]
+                  },
+                  "command": {
+                    "type": "string"
                   }
                 },
                 "required": [

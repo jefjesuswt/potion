@@ -52,6 +52,26 @@ describe("comandos de barra desde la app", () => {
     expect(runtime.last.sent.at(-1)!.text).toBe("[desde: Android, en primer plano]\n/tmp es una carpeta");
   });
 
+  test("en una sesión Claude parada, /tmp es una carpeta va como texto y no como comando", async () => {
+    const { client, runtime, session } = await startAndroid();
+    await client.request("session.stop", { sessionId: session.id });
+    const before = runtime.sessions.length;
+    await client.request("session.send", { sessionId: session.id, text: "/tmp es una carpeta", mode: "steer" });
+    expect(runtime.sessions.length).toBe(before + 1);
+    expect(runtime.last.sent.at(-1)!.text).toBe("[desde: Android, en primer plano]\n/tmp es una carpeta");
+  });
+
+  test("el historial marca los comandos y no la prosa", async () => {
+    const { client, session } = await startAndroid();
+    await client.request("session.send", { sessionId: session.id, text: "/compact", mode: "steer" });
+    await client.request("session.send", { sessionId: session.id, text: "/tmp es una carpeta", mode: "steer" });
+    type Msg = { event: { kind: string; text?: string; command?: string } };
+    const history = (await client.request("session.history", { sessionId: session.id })) as Msg[];
+    const users = history.filter((e) => e.event.kind === "user_message").map((e) => e.event);
+    expect(users[0]).toMatchObject({ text: "/compact", command: "compact" });
+    expect(users[1]!.command).toBeUndefined();
+  });
+
   test("un comando que el runtime no tiene se rechaza con un error claro y no se guarda", async () => {
     const { client, runtime, session } = await startAndroid();
     expect(await rejectionOf(client.request("session.send", { sessionId: session.id, text: "/nope", mode: "steer" }))).toMatchObject({

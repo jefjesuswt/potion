@@ -12,7 +12,7 @@ import { QueueDrainer } from "./queue-drainer.ts";
 import type { QueuedStart } from "./session-queue.ts";
 import type { RuntimeEventBridge } from "./runtime-event-bridge.ts";
 import { SessionAccess } from "./session-access.ts";
-import { commandsOf, outboundText } from "./session-commands.ts";
+import { commandsOf, markedCommand, outboundText } from "./session-commands.ts";
 import { SessionError } from "./session-error.ts";
 import { checkStartInput } from "./session-start-input.ts";
 import type { SessionEventRecorder } from "./session-event-recorder.ts";
@@ -118,7 +118,7 @@ export class SessionService {
     if (admission.ok) this.begin(record, persona, input.text, resume, false, origin, input.source, claimed, from);
     else {
       // Tu mensaje se ve ya en el chat aunque la sesión espere hueco; al arrancar se entrega sin volver a registrarlo.
-      if (input.text) this.d.recorder.record(record.id, userMessage(input.text, "queue", origin, input.source, metas(claimed), from));
+      if (input.text) this.d.recorder.record(record.id, userMessage(input.text, "queue", origin, input.source, metas(claimed), from, markedCommand(record, this.d.runtimes.get(record.runtime!), input.text)));
       this.d.scheduler.enqueue({ sessionId: record.id, runtime: persona.runtime, text: input.text, ...resume, origin, source: input.source, ...(claimed?.length ? { attachments: claimed } : {}) }, record.title, admission.reason);
     }
     return toSummary(this.access.record(record.id));
@@ -168,10 +168,10 @@ export class SessionService {
     }
     const files = resolveSendAttachments(this.d.attachments, sessionId, attachmentIds);
     const live = this.live.get(sessionId);
-    const body = outboundText(record, this.d.runtimes.get(record.runtime!), text, origin, source, live?.commands ?? [], Boolean(live));
+    const out = outboundText(record, this.d.runtimes.get(record.runtime!), text, origin, source, live?.commands ?? [], Boolean(live));
     const session = live ?? this.liveOrResume(sessionId);
-    this.d.recorder.record(sessionId, userMessage(text, mode, origin, source, metas(files), from));
-    session.agent.send(body, mode, files);
+    this.d.recorder.record(sessionId, userMessage(text, mode, origin, source, metas(files), from, out.command));
+    session.agent.send(out.text, mode, files);
     this.d.status.signal(sessionId, "message_sent");
   }
   async interrupt(sessionId: string, text?: string, actor: Actor = HUMAN, origin?: TurnOrigin, source?: TurnSource): Promise<void> {
@@ -225,9 +225,9 @@ export class SessionService {
     const session = this.launch(record, persona, resume);
     if (!text) return this.d.status.signal(record.id, "ready");
     if (!alreadyRecorded) return this.deliver(record.id, text, "steer", HUMAN, from, origin, source, attachments?.map((a) => a.id));
-    const body = outboundText(record, this.d.runtimes.get(record.runtime!), text, origin, source, session.commands, true);
-    if (attachments?.length) session.agent.send(body, "steer", attachments);
-    else session.agent.send(body, "steer");
+    const out = outboundText(record, this.d.runtimes.get(record.runtime!), text, origin, source, session.commands, true);
+    if (attachments?.length) session.agent.send(out.text, "steer", attachments);
+    else session.agent.send(out.text, "steer");
     this.d.status.signal(record.id, "message_sent");
   }
 

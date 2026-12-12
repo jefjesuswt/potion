@@ -43,6 +43,8 @@ export interface SessionEventPayload {
     input?: unknown;
     output?: string;
     isError?: boolean;
+    /** Nombre del comando si el `user_message` se ejecutó como comando (sin él, texto normal). */
+    command?: string;
   };
 }
 
