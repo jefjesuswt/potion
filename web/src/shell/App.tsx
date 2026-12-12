@@ -12,6 +12,7 @@ import { CardDetail } from "../board/CardDetail.tsx";
 import { ConnectionBanner } from "../kit/ConnectionBanner.tsx";
 import { PairScreen } from "../pairing/PairScreen.tsx";
 import { SettingsHub, SettingsIndex } from "../settings/Settings.tsx";
+import { NotificationsSection } from "../settings/Notifications.tsx";
 import { useHub } from "../client/context.tsx";
 import { clearToken, exchangePin, isPinLike, saveToken, takeBootPairError, validateToken } from "../pairing/token-store.ts";
 import { KitPage } from "../kit/KitPage.tsx";
@@ -167,6 +168,7 @@ export function App({ onRetry }: { onRetry: () => void }) {
       <Routes>
         <Route path="/settings" element={<SettingsIndex />} />
         <Route path="/settings/hub" element={<SettingsHub onUnpair={unpair} />} />
+        <Route path="/settings/notifications" element={<NotificationsSection />} />
         <Route path="/" element={<SessionsRoute />} />
         <Route path="/tasks" element={<TasksRoute />} />
         <Route path="/loose" element={<LooseListRoute />} />

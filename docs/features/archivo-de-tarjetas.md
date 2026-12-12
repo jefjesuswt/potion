@@ -15,7 +15,8 @@ Las tarjetas en done se archivan solas pasado un plazo (configurable, 7 días po
 - `app/shared/.../protocol/Board.kt` — `archivedAt`, payloads y `Requests`; `app/shared/.../data/BoardRepository.kt` — `archive`, `unarchive`, `archived`.
 - `app/ui/.../board/BoardModel.kt` — filtro `Archived`; `BoardScreen.kt`, `BoardRoute.kt`, `CardDetail.kt` — vista y botones.
 - `gpui/src/protocol/board.rs`, `board_requests.rs`, `client/board_api.rs`, `state/board_state.rs`, `ui/board/*` — lo mismo en el escritorio.
-- tests: `hub/test/board-archive.test.ts`, `app/.../BoardArchiveTest.kt`, `gpui/src/ui/board/board_test.rs`.
+- `web/src/board/ArchiveBar.tsx` (limpieza rápida y vista Archived), `Board.tsx`, `CardDetail.tsx` (Archive/Unarchive abajo y hoja de descarte con motivo) — la UI web.
+- tests: `web/e2e/board.spec.ts`, `web/e2e/visual-j2.spec.ts`, `hub/test/board-archive.test.ts`, `app/.../BoardArchiveTest.kt`, `gpui/src/ui/board/board_test.rs`.
 
 ## Datos de prueba
 
@@ -32,10 +33,10 @@ Las tarjetas en done se archivan solas pasado un plazo (configurable, 7 días po
 | 1 | Tablero sin archivadas | Abrir el tablero con tarjetas archivadas | Las archivadas no salen en ninguna columna |
 | 2 | Archive en tarjeta done | Abrir el detalle de una tarjeta en done | Botón «Archive» (`archive_btn`) |
 | 3 | Sin Archive en curso o verificación | Abrir el detalle de una tarjeta en ready/in_progress/review/verified | No hay botón «Archive» |
-| 3b | Archive en bloqueada o backlog | Abrir el detalle de una tarjeta en blocked o backlog | Botón «Archive» (`archive_btn`); al archivar se puede dar un motivo |
-| 4 | Vista Archived vacía | Filtro «Archived» sin archivadas | `archived_empty`, texto "No archived cards" |
-| 5 | Vista Archived con tarjetas | Filtro «Archived» con archivadas | Lista de archivadas (`archived_card_<id>`), sin columnas; las descartadas (no done) llevan texto "Descartada" (`archived_discarded_<id>`) |
-| 6 | Detalle de una archivada | Abrir una archivada | Botón «Unarchive» (`unarchive_btn`), sin «Archive» ni «Mark done»; la descartada enseña su motivo si lo tiene |
+| 3b | Archive en bloqueada o backlog | Abrir el detalle de una tarjeta en blocked o backlog | Botón «Archive» (`archive_btn`); al archivar se puede dar un motivo (web: hoja `archive_sheet` con `archive_reason_field` y `archive_go`; hoy solo en backlog, blocked espera el cambio de hub) |
+| 4 | Vista Archived vacía | Filtro «Archived» sin archivadas | `archived_empty`, texto "No archived cards" (en la web, con la pista «Finished cards leave the board after 7 days, or when you archive them.») |
+| 5 | Vista Archived con tarjetas | Filtro «Archived» con archivadas | Lista de archivadas (`archived_card_<id>`), sin columnas ni cajas: filas con el título y, a la derecha, el estado del que vienen en gris; las descartadas (no done) llevan la pastilla «Discarded» (`archived_discarded_<id>`) |
+| 6 | Detalle de una archivada | Abrir una archivada | Botón «Unarchive» (`unarchive_btn`, abajo a todo lo ancho), sin «Archive» ni «Mark done» ni acciones; pastilla `card_archived_mark` «Archived» o «Discarded»; la descartada enseña su motivo si lo tiene |
 | 7 | Unarchive | Pulsar «Unarchive» | La tarjeta vuelve a su estado anterior (done, blocked o backlog) y sale en su columna |
 | 8 | Barrido a los 7 días | done con `updatedAt` de hace 8 días, plazo 7 | Aparece archivada tras el barrido |
 | 9 | Plazo configurable | Plazo 30 días, done de hace 8 días | No se archiva en el barrido |
@@ -59,7 +60,7 @@ Las tarjetas en done se archivan solas pasado un plazo (configurable, 7 días po
 - Borrar tarjetas definitivamente: archivar no borra, solo oculta del tablero.
 - Cambiar el plazo desde la app: solo `config.yaml` en el hub.
 - Re-abrir una archivada a otra columna que no sea la anterior: desarchivar siempre vuelve a su estado anterior (done, blocked o backlog).
-- Botones «Archive»/«Unarchive» en Android y GPUI para bloqueadas y backlog: las apps están congeladas (decisión 0054, UI solo web); los estados 3b, 5 («Descartada») y 6 (motivo) quedan como contrato para la web UI.
+- Botones «Archive»/«Unarchive» en Android y GPUI para bloqueadas y backlog: las apps están congeladas (decisión 0054, UI solo web); los estados 3b, 5 («Discarded») y 6 (motivo) quedan como contrato para la web UI.
 
 ## Notas de paridad (del FAIL de revisión)
 

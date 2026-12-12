@@ -231,11 +231,13 @@ export function gateSummary(card: Card): string | null {
   if (!run) return null;
   const total = run.steps.length;
   const passed = run.steps.filter((s) => s.status === "passed").length;
-  if (run.status === "running") return `Gates ${passed}/${total}…`;
-  if (run.status === "passed") return `Gates ${passed}/${total} ✓`;
+  // Como Compose (GateRunView.gateSummary): los gates de turno lo dicen delante.
+  const turn = run.stage === "turn" ? "Turn · " : "";
+  if (run.status === "running") return `${turn}Gates ${passed}/${total}…`;
+  if (run.status === "passed") return `${turn}Gates ${passed}/${total} ✓`;
   const failed = run.steps.find((s) => s.status === "failed")?.name ?? "gate";
   const fails = card.gateFailures ?? 0;
-  return fails > 1 ? `✕ ${failed} · ${fails}× in a row` : `✕ ${failed}`;
+  return turn + (fails > 1 ? `✕ ${failed} · ${fails}× in a row` : `✕ ${failed}`);
 }
 
 /** Duración legible de un paso de gate (gates.md: gateDuration). */

@@ -21,6 +21,7 @@ import type { CardRef } from "../sessions/types.ts";
 import { envOfSession } from "../sessions/types.ts";
 import { ENV_ALL, ENV_NONE, useEnvironment } from "../sessions/environment.ts";
 import { sendErrorCode } from "./send-error.ts";
+import { loadToken } from "../pairing/token-store.ts";
 import type { ModelOption, PersonaRef, Quota, RuntimeUsage, SessionEventPayload, WorkspaceChanges } from "./chatTypes.ts";
 import type { CardRef as BoardCard } from "../sessions/types.ts";
 
@@ -40,10 +41,6 @@ export interface ChatViewSession {
 }
 
 const SHOW_AGENT_KEY = "potion_show_agent_messages";
-
-function token(): string {
-  return new URLSearchParams(window.location.search).get("token") ?? window.localStorage.getItem("potion_token") ?? "";
-}
 
 function storedShowAgent(): boolean {
   try {
@@ -163,11 +160,10 @@ export function ChatView({
   const busy = st === "running" || st === "starting" || st === "waiting_permission";
   const persona = personas.find((p) => p.id === session.personaId) ?? { id: session.personaId ?? "", name: session.personaId ?? "Agent" };
 
-  const send = (text: string, mode: "steer" | "queue", attachments: string[]) => {
+  const send = (text: string, mode: "steer" | "queue", attachments: string[], source: "typed" | "voice" = "typed") => {
     onSendError?.(null);
-    // La web no dicta: el envío siempre sale como `typed` (el micro es stub).
     const m = st === "queued" ? "queue" : mode;
-    void hubRequest("session.send", { sessionId: session.id, text: text || " ", mode: m, source: "typed", attachments }).catch((e: unknown) => {
+    void hubRequest("session.send", { sessionId: session.id, text: text || " ", mode: m, source, attachments }).catch((e: unknown) => {
       const msg = e instanceof Error ? e.message : String(e);
       onSendError?.({ code: sendErrorCode(msg), text: msg });
     });
@@ -256,13 +252,18 @@ export function ChatView({
             busy={busy}
             capabilities={caps}
             nodeSession={!!session.nodeId}
+            sessionId={session.id}
             onSend={send}
             onInterrupt={stop}
             onUpload={async (file) => {
               const fd = new FormData();
               fd.append("file", file);
               fd.append("sessionId", session.id);
-              const res = await fetch("/attachments", { method: "POST", headers: { Authorization: `Bearer ${token()}` }, body: fd });
+              // El token vive en el store del contenedor (Keystore en Android),
+              // no siempre en localStorage: leerlo por el puente.
+              const tok = await loadToken();
+              if (!tok) throw new Error("Not paired");
+              const res = await fetch("/attachments", { method: "POST", headers: { Authorization: `Bearer ${tok}` }, body: fd });
               if (!res.ok) throw new Error(`upload ${res.status}`);
               const meta = (await res.json()) as { id: string; name: string; size: number; mime: string; kind: string };
               return { id: meta.id, name: meta.name, size: meta.size, kind: meta.kind as PendingFile["kind"] };

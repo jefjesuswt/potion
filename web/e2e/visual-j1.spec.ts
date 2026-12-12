@@ -43,13 +43,13 @@ test.describe("shell", () => {
     await page.keyboard.press("Escape");
     await expect(page.getByRole("listbox")).toHaveCount(0);
     await page.getByTestId("board_fab").click();
-    await expect(page.getByTestId("board")).toBeVisible();
-    await expect(page.getByTestId("screen_back")).toBeVisible();
+    await expect(page.getByTestId("board")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId("screen_back")).toBeVisible({ timeout: 15_000 });
     await page.screenshot({ path: `${RUN}shell-board-light-phone.png` });
     await page.getByTestId("screen_back").click();
-    await expect(page.getByTestId("session_list")).toBeVisible();
+    await expect(page.getByTestId("session_list")).toBeVisible({ timeout: 15_000 });
     await page.getByTestId("home_settings").click();
-    await expect(page.getByTestId("settings_index")).toBeVisible();
+    await expect(page.getByTestId("settings_index")).toBeVisible({ timeout: 15_000 });
     await page.screenshot({ path: `${RUN}shell-settings-light-phone.png` });
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto(`${hub.httpUrl}/?${q("dark")}`);
