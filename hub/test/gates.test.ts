@@ -85,17 +85,11 @@ describe("harness.json", () => {
     expect(typeof smoke!.run === "string" && smoke!.run.includes("scripts/smoke-noclaude.ts")).toBe(true);
     expect(existsSync(join(repoRoot, "hub/scripts/smoke-noclaude.ts"))).toBe(true);
 
-    // Enfoque web: sin app tests, gpui tests ni e2e board en el harness.
-    for (const name of ["app tests", "gpui tests", "e2e board"]) {
+    // Enfoque web, sin Gradle (RAM): ni app tests, ni app shared tests, ni gpui tests, ni e2e board.
+    for (const name of ["app tests", "app shared tests", "gpui tests", "e2e board"]) {
       expect(parsed.gates.some((g) => g.name === name)).toBe(false);
     }
-
-    // La tarjeta aprobó que "app tests" pasa a "app shared tests" (:shared).
-    const shared = parsed.gates.find((g) => g.name === "app shared tests");
-    expect(shared).toBeDefined();
-    expect(shared!.on).toEqual(["review"]);
-    expect(shared!.cwd).toBe("app");
-    expect(typeof shared!.run === "string" && shared!.run.includes(":shared:desktopTest")).toBe(true);
+    expect(parsed.gates).toHaveLength(7);
 
     const webe2e = parsed.gates.find((g) => g.name === "web e2e");
     expect(webe2e).toBeDefined();
