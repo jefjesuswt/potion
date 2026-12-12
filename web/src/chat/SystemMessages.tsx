@@ -2,6 +2,7 @@
 // (mensajes-del-sistema.md): `potion_notice`, `agent_message`, `verdict_card`,
 // `agent_notice_row` / `agent_notice_group` y el opt-in `show_agent_messages`.
 import { useState, type ReactElement } from "react";
+import "./chat.css";
 import { Mascot } from "../kit/mascot/Mascot.tsx";
 import { personaLook } from "../kit/mascot/look.ts";
 import { Chip } from "../kit/Chip.tsx";

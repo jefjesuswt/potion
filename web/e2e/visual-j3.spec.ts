@@ -16,7 +16,7 @@ test.afterAll(() => hub?.stop());
 const PAIRS: Array<{ screen: string; session: string; wait: string; combos: Array<[Theme, Device]> }> = [
   { screen: "chat-tools", session: "s-commits", wait: "turn_end", combos: [["light", "phone"], ["dark", "phone"], ["light", "tablet"], ["dark", "tablet"]] },
   { screen: "chat-streaming", session: "s-commits-live", wait: "thinking_row", combos: [["light", "phone"], ["dark", "tablet"]] },
-  { screen: "chat-clarify", session: "s-verify", wait: "question_card", combos: [["light", "phone"], ["dark", "phone"], ["light", "tablet"], ["dark", "tablet"]] },
+  { screen: "chat-clarify", session: "s-verify", wait: "questions_card_qs-1", combos: [["light", "phone"], ["dark", "phone"], ["light", "tablet"], ["dark", "tablet"]] },
   { screen: "chat-agent-notice", session: "s-demo", wait: "agent_notice_row", combos: [["light", "phone"], ["dark", "phone"], ["light", "tablet"]] },
 ];
 
@@ -38,8 +38,8 @@ for (const p of PAIRS) {
           await expect(page.getByTestId("composer_text")).toHaveAttribute("placeholder", "Message to resume the session…");
         }
         if (p.screen === "chat-clarify") {
-          await expect(page.getByTestId("question_card")).toContainText("Vera has questions for you");
-          await expect(page.getByTestId("tool_call")).toContainText("Which platform");
+          await expect(page.getByTestId("questions_card_qs-1")).toContainText("Vera has questions for you");
+          await expect(page.getByTestId("tool_call")).toContainText("plataforma");
         }
         if (p.screen === "chat-agent-notice") {
           await expect(page.getByTestId("agent_notice_row").first()).toContainText("Ada replied →");

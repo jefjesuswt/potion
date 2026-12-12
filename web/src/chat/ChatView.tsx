@@ -3,6 +3,7 @@
 // (markdown, herramientas, avisos, preguntas y permisos), compositor y pie con
 // entorno, modelo, modo y uso. Las peticiones salen al llegar el `welcome`.
 import { useCallback, useEffect, useMemo, useState, type ReactElement } from "react";
+import "./chat.css";
 import { useHub } from "../client/context.tsx";
 import { hubRequest } from "../client/hub-request.ts";
 import { Button } from "../kit/Button.tsx";

@@ -1,0 +1,836 @@
+/* Chat como Compose (ChatScreen.kt, TranscriptItems.kt, Composer.kt,
+ * ComposerFooter.kt; docs/visual/compose/chat-*.png): pantalla completa,
+ * cabecera con borde inferior, columna de 20 px de margen, compositor
+ * redondeado abajo. Medidas en dp de Compose = px aquí. */
+
+/* Pantalla: ocupa el alto entero; solo el feed hace scroll. */
+.workspace > main.chat-screen {
+  max-width: none;
+  padding: 0;
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+.chat-view {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Cabecera (ChatHeader.kt): atrás, mascota 28, «Kai / Contar commits ⌄», estado, ■. */
+.chat-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 64px;
+  padding: 8px 12px 8px 12px;
+  border-bottom: 1px solid var(--potion-border);
+  box-sizing: border-box;
+  flex: none;
+}
+.chat-header__back {
+  margin-right: 6px;
+  color: var(--potion-fg);
+}
+.chat-header__persona {
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 600;
+  color: var(--potion-fg);
+  white-space: nowrap;
+}
+.chat-header__slash {
+  color: var(--potion-muted);
+  font-size: 16px;
+  margin: 0 2px;
+}
+.chat-header__session {
+  min-width: 0;
+  flex: 0 1 auto;
+}
+.chat-header__title {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 320px;
+  min-width: 0;
+  padding: 8px 8px;
+  border: 0;
+  border-radius: var(--potion-r-pill);
+  background: none;
+  color: var(--potion-fg);
+  font: inherit;
+  font-size: 16px;
+  line-height: 22px;
+  cursor: pointer;
+}
+.chat-header__title .kit-icon {
+  color: var(--potion-muted);
+  flex: none;
+}
+.chat-header__title:hover {
+  background: var(--potion-surface2);
+}
+.chat-header__title-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chat-header__spacer {
+  flex: 1;
+}
+.chat-header__state {
+  max-width: 72px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--potion-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (min-width: 600px) {
+  .chat-header__state {
+    max-width: 120px;
+  }
+}
+.chat-header__stop,
+.chat-composer__stop {
+  display: block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  background: currentColor;
+}
+
+/* Transcripción: columna centrada, margen 20, hueco 10 (Compose spacedBy). */
+.chat-feed-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.chat-feed {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.chat-feed__col {
+  max-width: 880px;
+  margin: 0 auto;
+  padding: 16px 20px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-sizing: border-box;
+}
+
+/* Tu mensaje (UserBubble): a la derecha, bubbleMe, radio 20, 14×10, 15/22. */
+.msg-me {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+.msg-me .kit-chip {
+  margin-right: 4px;
+}
+.chat-bubble--me {
+  max-width: min(86%, 560px);
+  background: var(--potion-bubble-me);
+  color: var(--potion-on-bubble-me);
+  border-radius: 22px;
+  padding: 11px 14px;
+  font-size: 15px;
+  line-height: 22px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Texto del agente (MarkdownText): sin burbuja, bodyLarge 15/22. */
+.msg-agent {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.md {
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--potion-fg);
+  overflow-wrap: anywhere;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.md p,
+.md ul,
+.md ol,
+.md blockquote {
+  margin: 0;
+}
+.md ul,
+.md ol {
+  padding-left: 22px;
+}
+.md li + li {
+  margin-top: 2px;
+}
+.md strong {
+  font-weight: 600;
+}
+.md-h {
+  font-weight: 600;
+}
+.md-h1 {
+  font-size: 18px;
+  line-height: 24px;
+}
+.md-h2 {
+  font-size: 16px;
+}
+.md-quote {
+  border-left: 3px solid var(--potion-border);
+  padding-left: 10px;
+  color: var(--potion-muted);
+}
+.md-link {
+  color: var(--potion-fg);
+  text-decoration: underline;
+  text-decoration-color: var(--potion-border);
+  text-underline-offset: 3px;
+}
+.md-link:hover {
+  text-decoration-color: currentColor;
+}
+.md-inline-code {
+  font-family: var(--mono);
+  font-size: 0.92em;
+  background: var(--potion-surface2);
+  border-radius: 6px;
+  padding: 1px 6px;
+}
+.md-code {
+  border: 1px solid var(--potion-border);
+  border-radius: var(--potion-r-md);
+  background: var(--potion-surface2);
+  overflow: hidden;
+}
+.md-code__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 8px 6px 12px;
+  background: var(--potion-surface3);
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--potion-muted);
+}
+.md-code__copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  background: none;
+  color: var(--potion-muted);
+  font: inherit;
+  font-family: var(--font);
+  font-size: 13px;
+  padding: 4px 6px;
+  border-radius: var(--potion-r-xs);
+  cursor: pointer;
+}
+.md-code__copy:hover {
+  color: var(--potion-fg);
+  background: var(--potion-surface2);
+}
+.md-code__body {
+  margin: 0;
+  padding: 12px;
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 20px;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+/* Herramienta (ToolRow): surface2, radio sm, 12×8, punto de estado, mono 14. */
+.msg-tool {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.tool {
+  background: var(--potion-surface2);
+  border-radius: var(--potion-r-sm);
+  --tool-dot: var(--potion-ok);
+}
+.tool[data-status="running"] {
+  --tool-dot: var(--potion-info);
+}
+.tool[data-status="error"] {
+  --tool-dot: var(--potion-err);
+}
+.tool[data-status="unknown"] {
+  --tool-dot: var(--potion-muted);
+}
+.tool__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 7px 12px;
+  box-sizing: border-box;
+  list-style: none;
+  cursor: pointer;
+  border-radius: var(--potion-r-sm);
+}
+.tool__row::-webkit-details-marker {
+  display: none;
+}
+.tool__row:hover {
+  background: var(--potion-surface3);
+}
+.tool__row:focus-visible {
+  outline: 2px solid var(--potion-focus);
+  outline-offset: 1px;
+}
+.tool__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--tool-dot, var(--potion-ok));
+  flex: none;
+}
+.tool__icon,
+.tool__icons {
+  display: inline-flex;
+  gap: 2px;
+  color: var(--potion-muted);
+  flex: none;
+}
+.tool__text {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--mono);
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--potion-fg);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tool__text--sans {
+  font-family: var(--font);
+}
+.tool[open] > .tool__row .tool__text {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.tool__trail {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--potion-muted);
+  flex: none;
+}
+.tool__trail--err {
+  color: var(--potion-err);
+}
+.tool__chevron {
+  color: var(--potion-muted);
+  flex: none;
+}
+.tool[open] > .tool__row .tool__chevron {
+  transform: rotate(90deg);
+}
+.tool__body {
+  padding: 0 12px 10px 28px;
+}
+.tool__input {
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--potion-muted);
+  overflow-wrap: anywhere;
+}
+.tool__output {
+  margin: 6px 0 0;
+  max-height: 320px;
+  overflow: auto;
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--potion-muted);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.tool__output--err {
+  color: var(--potion-err);
+}
+.tool--group > .tool__group-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 6px 6px;
+}
+.tool--group .tool {
+  background: var(--potion-surface);
+}
+
+/* Mini card de Potion / delegación: surface, borde, icono en círculo. */
+.tool-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--potion-border);
+  border-radius: var(--potion-r-md);
+  background: var(--potion-surface);
+  --tool-dot: var(--potion-ok);
+}
+.tool-card[data-status="running"] {
+  --tool-dot: var(--potion-info);
+}
+.tool-card[data-status="error"] {
+  --tool-dot: var(--potion-err);
+}
+.tool-card__icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--potion-surface2);
+  color: var(--potion-fg);
+  flex: none;
+}
+.tool-card__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.tool-card__title {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+}
+.tool-card__detail {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--potion-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Fin de turno y «pensando» (TurnEndRow, ThinkingRow). */
+.msg-turn-end {
+  text-align: center;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--potion-muted);
+  padding: 2px 0;
+}
+.msg-thinking {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 0;
+  color: var(--potion-muted);
+  font-size: 15px;
+}
+.msg-error {
+  border-radius: var(--potion-r-sm);
+  background: var(--potion-err-bg);
+  color: var(--potion-err);
+  padding: 8px 12px;
+  font-size: 14px;
+}
+
+/* Mensaje de otro agente (en línea): mascota 20 + nombre, burbuja surface. */
+.chat-agent {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.chat-agent__name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--potion-fg);
+  padding-left: 6px;
+}
+.chat-bubble--agent {
+  background: var(--potion-surface);
+  border-radius: 22px;
+  padding: 11px 14px;
+  font-size: 15px;
+  line-height: 22px;
+  overflow-wrap: anywhere;
+}
+[data-theme="dark"] .chat-bubble--agent {
+  background: var(--potion-surface2);
+}
+
+/* Aviso de Potion: chip con el tema + primera línea apagada. */
+.chat-notice {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  color: var(--potion-muted);
+  font-size: 14px;
+  line-height: 20px;
+  cursor: pointer;
+  border-radius: var(--potion-r-sm);
+  min-width: 0;
+}
+.chat-notice .kit-chip {
+  flex: none;
+}
+.chat-notice__text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chat-notice[aria-expanded="true"] .chat-notice__text {
+  white-space: pre-wrap;
+}
+
+/* Fila «Ada replied →» (una por hilo): mascota, etiqueta, resumen, hora. */
+.chat-noticerow__btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: var(--potion-r-sm);
+  background: none;
+  color: var(--potion-fg);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+.chat-noticerow__btn:hover {
+  background: var(--potion-surface2);
+}
+.chat-noticerow__mascot {
+  display: inline-flex;
+  flex: none;
+}
+.chat-noticerow__label {
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex: none;
+}
+.chat-noticerow__label--chip {
+  background: var(--potion-surface2);
+  border-radius: var(--potion-r-pill);
+  padding: 2px 10px;
+  font-size: 13px;
+}
+.chat-noticerow__summary {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  color: var(--potion-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chat-noticerow__time {
+  font-size: 12px;
+  color: var(--potion-muted);
+  flex: none;
+}
+.chat-noticerow__detail {
+  padding: 4px 10px 6px;
+}
+
+/* Veredicto: tarjeta con insignia y motivo. */
+.chat-verdict {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.chat-verdict__reason {
+  margin-top: 6px;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* Enlace a tarjeta: píldora sin subrayado; archivada apagada. */
+.chat-cardlink {
+  text-decoration: none;
+}
+.chat-cardlink:hover {
+  filter: brightness(0.97);
+}
+.chat-cardlink--archived {
+  opacity: 0.65;
+}
+
+/* Abajo: notas, compositor y pie (margen 16 como Compose). */
+.chat-bottom {
+  flex: none;
+  max-width: 880px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 0 16px 8px;
+  box-sizing: border-box;
+}
+.chat-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-bottom: 6px;
+}
+.chat-bottom__note {
+  margin: 0 0 6px;
+  text-align: center;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--potion-muted);
+}
+.chat-bottom__error {
+  margin: 0 0 6px;
+  font-size: 13px;
+  color: var(--potion-err);
+}
+.chat-load-error {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 12px;
+  color: var(--potion-muted);
+}
+
+/* Compositor (Composer.kt): caja surface2, borde, radio 28, texto 16. */
+.chat-composer {
+  border: 1px solid var(--potion-border);
+  border-radius: var(--potion-r-xl);
+  background: var(--potion-surface2);
+  padding: 14px 10px 10px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.chat-composer:focus-within {
+  border-color: var(--potion-muted);
+}
+.chat-composer__text {
+  width: 100%;
+  min-height: 24px;
+  max-height: 180px;
+  field-sizing: content;
+  resize: none;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--potion-fg);
+  font: inherit;
+  font-size: 16px;
+  line-height: 24px;
+  padding: 0 6px 0 0;
+  box-sizing: border-box;
+}
+.chat-composer__text::placeholder {
+  color: var(--potion-muted);
+}
+.chat-composer__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: -6px;
+}
+.chat-composer__actions > .kit-icon-button:not(.chat-composer__round) {
+  color: var(--potion-muted);
+}
+.chat-composer__hint {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--potion-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chat-composer__hint strong {
+  color: var(--potion-fg);
+  font-weight: 500;
+}
+.chat-composer__queue {
+  border: 0;
+  background: none;
+  color: var(--potion-fg);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  padding: 6px 8px;
+  border-radius: var(--potion-r-xs);
+  cursor: pointer;
+}
+.chat-composer__queue:hover {
+  background: var(--potion-surface3);
+}
+.chat-composer__round.kit-icon-button--surface {
+  background: var(--potion-surface3);
+  color: var(--potion-muted);
+}
+.chat-composer__files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.chat-composer__file {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.chat-composer__file-remove {
+  display: inline-flex;
+  border: 0;
+  background: none;
+  color: var(--potion-muted);
+  padding: 4px;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+/* Pie (ComposerFooter.kt): iconos a la izquierda; modelo, modo y anillo. */
+.chat-footer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 4px 8px 0;
+}
+.chat-footer__spacer {
+  flex: 1;
+}
+.chat-env {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  color: var(--potion-muted);
+  font-size: 13px;
+  min-width: 0;
+}
+.chat-env--empty {
+  opacity: 0.7;
+}
+.chat-env__part {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.chat-model,
+.chat-mode {
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 15px;
+  line-height: 20px;
+  padding: 6px 6px;
+  border-radius: var(--potion-r-xs);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.chat-model {
+  color: var(--potion-fg);
+}
+.chat-model strong {
+  font-weight: 600;
+}
+.chat-model__effort {
+  color: var(--potion-muted);
+}
+.chat-mode {
+  color: var(--potion-info);
+  font-weight: 500;
+}
+.chat-model:hover,
+.chat-mode:hover {
+  background: var(--potion-surface2);
+}
+.chat-footer .kit-menu {
+  top: auto;
+  bottom: calc(100% + 4px);
+}
+.kit-menu__title {
+  padding: 8px 10px 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--potion-muted);
+}
+.chat-ring {
+  display: inline-flex;
+  align-items: center;
+  --ring: var(--potion-muted);
+}
+.chat-ring[data-tone="warn"] {
+  --ring: var(--potion-warn);
+}
+.chat-ring[data-tone="err"] {
+  --ring: var(--potion-err);
+}
+.chat-ring__track {
+  fill: none;
+  stroke: var(--potion-border);
+  stroke-width: 2.5;
+}
+.chat-ring__arc {
+  fill: none;
+  stroke: var(--ring);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+.chat-ring__pct {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* «Jump to latest» (StickToBottom.kt): redondo flotante abajo al centro. */
+.chat-jump {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  box-shadow: 0 6px 20px -6px rgb(0 0 0 / 0.4);
+}
+
+/* Preguntas y permisos dentro del chat: a todo lo ancho de la columna. */
+.chat-feed__col > .kit-requestcard,
+.msg-tool > .kit-requestcard {
+  margin: 0;
+}
+
+@media (max-width: 599px) {
+  .chat-header {
+    padding: 8px 8px;
+    gap: 6px;
+  }
+  .chat-header__title {
+    max-width: 150px;
+  }
+  .chat-footer {
+    padding: 4px 4px 0;
+  }
+}
