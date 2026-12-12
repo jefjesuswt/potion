@@ -8,6 +8,7 @@
   },
   "permissions": [
     "core:default",
+    "allow-get-token",
     "allow-set-token",
     "allow-clear-token",
     "allow-set-presence"

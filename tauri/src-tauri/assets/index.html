@@ -57,7 +57,7 @@
             if (ok) {
               status.hidden = true;
               var target = base + "/";
-              if (bootToken) target += "?token=" + encodeURIComponent(bootToken);
+              if (bootToken) target += "?token=" + encodeURIComponent(bootToken) + "&persist=0";
               if (explicit) target += (bootToken ? "&" : "?") + "explicit=1";
               window.location.replace(target);
             } else {

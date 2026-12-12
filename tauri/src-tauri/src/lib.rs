@@ -50,8 +50,12 @@ pub fn run() {
         .unwrap_or_else(|| launch::read_port(&config));
     let store = TokenStore::default();
 
+    let config_port = launch::read_port(&config);
+    // The home's token only belongs to the hub described by its config.yaml. With an
+    // explicit --url on another port it is another hub, so never reuse or copy it.
+    let home_matches = local && (!target.explicit_url || port == config_port);
     let mut spawned = false;
-    if local && !hub_launcher::is_hub_up(port) {
+    if home_matches && !hub_launcher::is_hub_up(port) {
         let exe = std::env::current_exe().unwrap_or_default();
         if let Some(cmd) = hub_launcher::resolve_hub_command(&config, &exe) {
             match hub_launcher::spawn_hub(&cmd, &target.home) {
@@ -60,10 +64,9 @@ pub fn run() {
             }
         }
     }
-    // Local hub: its own token file is authoritative (read every launch, never copied to
-    // the per-origin store). Only wait when we actually started the hub. Remote/paired
-    // tokens come from the per-origin store; an explicit --token is session-only.
-    let home_token = if local {
+    // Home token for the home's own hub (read every launch, never copied); otherwise the
+    // per-origin paired token. Only wait when we actually started the hub.
+    let home_token = if home_matches {
         if spawned && !hub_launcher::is_hub_up(port) {
             hub_launcher::wait_hub_up(port, Duration::from_secs(20));
         }
@@ -72,14 +75,13 @@ pub fn run() {
         None
     };
     let token = launch::pick_token(target.explicit_token.clone(), home_token, store.get(&origin));
-    let persist = !local && !explicit;
     eprintln!(
         "potion-tauri: {} (token: {})",
         target.web_url,
         if token.is_some() { "yes" } else { "no" }
     );
 
-    let state = TokenState::new(store, origin.clone(), token.clone(), persist);
+    let state = TokenState::new(store, origin.clone(), token.clone());
     let boot_token = state.get();
     let script = bridge::script(&target.web_url, boot_token.as_deref(), bridge::caps(local));
     let bridge_script = script.clone();
@@ -98,6 +100,7 @@ pub fn run() {
         .manage(bridge::HubOrigin(origin))
         .manage(bridge::PresenceState::default())
         .invoke_handler(tauri::generate_handler![
+            bridge::get_token,
             bridge::set_token,
             bridge::clear_token,
             bridge::set_presence

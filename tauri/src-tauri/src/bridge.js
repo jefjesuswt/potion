@@ -13,6 +13,9 @@
     return window.__TAURI__.core.invoke(cmd, args);
   };
 
+  var caps = __POTION_CAPS__;
+  var hasStore = caps.indexOf("store") !== -1;
+
   var unavailable = {
     dictate: "voice_unavailable",
     notify: "Desktop notifications are not available yet",
@@ -20,7 +23,7 @@
   };
 
   var bridge = {
-    caps: __POTION_CAPS__,
+    caps: caps,
     dictate: function () {
       return Promise.reject(new Error(unavailable.dictate));
     },
@@ -40,7 +43,7 @@
       return Promise.resolve();
     },
     get_token: function () {
-      return Promise.resolve(bootToken);
+      return hasStore ? invoke("get_token") : Promise.resolve(bootToken);
     },
     set_token: function (token) {
       return invoke("set_token", { token: token }).then(function () {

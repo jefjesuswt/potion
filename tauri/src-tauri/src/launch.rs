@@ -41,6 +41,8 @@ pub struct LaunchTarget {
     /// Web origin the webview loads (`http://127.0.0.1:7317`).
     pub web_url: String,
     pub explicit_token: Option<String>,
+    /// `--url` was passed (so the home's own token only applies if the port matches).
+    pub explicit_url: bool,
 }
 
 /// `POTION_HOME`, or `~/.potion` (`resolve_potion_home` in `gpui/src/launch.rs`).
@@ -160,6 +162,7 @@ pub fn resolve_target(cli: &Cli) -> Result<LaunchTarget, String> {
         home,
         web_url,
         explicit_token,
+        explicit_url: cli.url.is_some(),
     })
 }
 
@@ -202,6 +205,7 @@ mod tests {
         ])).expect("valid target");
         assert_eq!(target.web_url, "http://192.168.1.2:7000");
         assert_eq!(target.explicit_token.as_deref(), Some("abc"));
+        assert!(target.explicit_url);
         assert_eq!(target.home, PathBuf::from("/tmp/potion-home"));
     }
 
@@ -216,6 +220,7 @@ mod tests {
         ])).expect("valid target");
         assert_eq!(target.web_url, "http://127.0.0.1:7419");
         assert_eq!(target.explicit_token, None);
+        assert!(!target.explicit_url);
         assert!(is_local(&target.web_url));
     }
 

@@ -52,6 +52,20 @@ fn from_hub(webview: &tauri::Webview, origin: &HubOrigin) -> bool {
         .unwrap_or(false)
 }
 
+/// Current token for the calling hub page. Origin-checked: another localhost page
+/// cannot read it. Local hubs only (remote capability has no `store`).
+#[tauri::command]
+pub fn get_token(
+    webview: tauri::Webview,
+    origin: State<'_, HubOrigin>,
+    state: State<'_, TokenState>,
+) -> Result<Option<String>, String> {
+    if !from_hub(&webview, &origin) {
+        return Err("not the hub page".into());
+    }
+    Ok(state.get())
+}
+
 #[tauri::command]
 pub fn set_token(
     webview: tauri::Webview,
@@ -107,10 +121,12 @@ mod tests {
     }
 
     #[test]
-    fn script_injects_the_token_without_ipc() {
-        let js = script("http://127.0.0.1:7317", Some("a\"b"), caps(true));
-        assert!(js.contains(r#""a\"b""#));
-        assert!(!js.contains("invoke(\"get_token\""));
+    fn local_bridge_reads_the_current_token_and_remote_uses_the_boot_one() {
+        let local = script("http://127.0.0.1:7317", Some("a\"b"), caps(true));
+        assert!(local.contains("invoke(\"get_token\")"));
+        let remote = script("http://192.168.0.2:7317", Some("a\"b"), caps(false));
+        assert!(remote.contains(r#""a\"b""#));
+        assert!(remote.contains(r#"var caps = ["links"]"#));
     }
 
     #[test]

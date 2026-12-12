@@ -29,12 +29,15 @@ async function boot(): Promise<void> {
   // para enseñar `unauthorized`; un ?token= malo de un navegador no pisa lo guardado.
   const queryToken = extractQueryToken(window.location.search);
   const explicit = q.get("explicit") === "1";
+  // El bootstrap de Tauri manda persist=0: su token de arranque (home/explicit/guardado)
+  // no se vuelve a guardar; solo se persiste lo que empareja el usuario.
+  const persist = q.get("persist") !== "0";
   let queryOk = false;
   if (queryToken) {
     try {
       await validateToken(url, queryToken);
       queryOk = true;
-      if (!explicit) await saveToken(queryToken);
+      if (!explicit && persist) await saveToken(queryToken);
     } catch (e) {
       setBootPairError(e instanceof Error ? e.message : "Token rejected");
     }

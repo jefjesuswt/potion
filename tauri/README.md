@@ -36,16 +36,17 @@ on page load, because user scripts do not survive every navigation):
 | Field | Here |
 |---|---|
 | `caps` | local hub: `presence`, `links`, `store`; remote hub: only `links` (no local IPC) |
-| `get_token` | pure JS: the token is injected by the shell, no IPC command can read it |
+| `get_token` | local hub: origin-checked command returning the **current** `TokenState` (so a reload after pairing gets the new token); remote hub: pure JS with the boot token |
 | `set_token` / `clear_token` | commands; origin-checked, per-hub file `~/.config/potion/web-tokens.json` (`0600`). Remote pairing uses the page's localStorage fallback |
 | `set_presence` | Tauri window focus → DOM focus/blur; the web sends `client.presence` |
 | `open_link` | `potion://session/<id>` → `/session/<id>` in the same window |
 | `dictate` / `notify` / `pick_files` | reject with the stub's messages (Phase 4.2) |
 
-Token precedence is explicit `--token` → `<POTION_HOME>/token` for a local hub → the
-paired token for that origin. A local hub's file token is never copied to the store, an
-explicit `--token` is session-only, and the web never falls back to localStorage for a
-local hub. `on_navigation` only
+Token precedence is explicit `--token` → `<POTION_HOME>/token` when the URL is that
+home's hub (no `--url`, or the same port) → the paired token for that origin. A home token
+is never copied to the store, boot tokens carry `persist=0` (only a user pairing writes
+`web-tokens.json`), and the web never falls back to localStorage for a local hub.
+`on_navigation` only
 allows the configured hub origin (plus `tauri://`), and chat/remote links cannot take the
 window away or reach the bridge. The capability still scopes remote IPC to localhost, but
 each command also checks that the webview URL is the hub origin.

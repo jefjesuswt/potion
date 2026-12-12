@@ -107,18 +107,14 @@ impl TokenStore {
 pub struct TokenState {
     store: TokenStore,
     origin: String,
-    /// Only tokens paired for a remote hub are written to disk. A local hub's token
-    /// is read from its own `POTION_HOME` on every launch, and `--token` is session-only.
-    persist: bool,
     session: Mutex<Option<String>>,
 }
 
 impl TokenState {
-    pub fn new(store: TokenStore, origin: String, initial: Option<String>, persist: bool) -> Self {
+    pub fn new(store: TokenStore, origin: String, initial: Option<String>) -> Self {
         Self {
             store,
             origin,
-            persist,
             session: Mutex::new(initial),
         }
     }
@@ -140,9 +136,7 @@ impl TokenState {
         if token.is_empty() {
             return Err(io::Error::new(io::ErrorKind::InvalidInput, "empty token"));
         }
-        if self.persist {
-            self.store.set(&self.origin, token)?;
-        }
+        self.store.set(&self.origin, token)?;
         if let Ok(mut session) = self.session.lock() {
             *session = Some(token.to_string());
         }
@@ -187,13 +181,13 @@ mod tests {
     }
 
     #[test]
-    fn session_only_tokens_are_not_written() {
+    fn paired_token_is_written_to_the_store() {
         let dir = tempfile::tempdir().unwrap();
         let store = TokenStore::new(dir.path().join("tokens.json"));
-        let state = TokenState::new(store.clone(), "http://hub".into(), None, false);
-        state.set("explicit").unwrap();
-        assert_eq!(state.get().as_deref(), Some("explicit"));
-        assert_eq!(store.get("http://hub"), None);
+        let state = TokenState::new(store.clone(), "http://hub".into(), None);
+        state.set("paired").unwrap();
+        assert_eq!(state.get().as_deref(), Some("paired"));
+        assert_eq!(store.get("http://hub").as_deref(), Some("paired"));
     }
 
     #[test]
@@ -203,7 +197,6 @@ mod tests {
             TokenStore::new(dir.path().join("token")),
             "http://hub".into(),
             Some("explicit".into()),
-            true,
         );
         assert_eq!(state.get().as_deref(), Some("explicit"));
         state.set("paired").unwrap();
