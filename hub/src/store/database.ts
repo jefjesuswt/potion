@@ -132,6 +132,9 @@ export const MIGRATIONS: string[] = [
      WHEN title LIKE 'Debate: %' THEN 'debate'
      WHEN id IN (SELECT json_extract(data, '$.sessionId') FROM routine_runs) THEN 'routine'
      ELSE 'you' END;`,
+  // Por qué se paró cada sesión (avisos al coordinador y session_status).
+  `ALTER TABLE sessions ADD COLUMN stop_reason TEXT;
+   ALTER TABLE sessions ADD COLUMN stopped_at INTEGER;`,
 ];
 
 /** Abre la base (o `:memory:` en tests) y aplica las migraciones pendientes. */

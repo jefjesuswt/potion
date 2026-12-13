@@ -33,7 +33,14 @@ export function sessionTools({ dispatch, queries, worktrees, newId }: SessionToo
       group: "coordinar",
       hint: "tus sesiones",
       input: {},
-      run: async (_a, host) => myChildren(host).map((s: SessionSummary) => ({ id: s.id, personaId: s.personaId, title: s.title, state: s.state })),
+      run: async (_a, host) => myChildren(host).map((s: SessionSummary) => ({
+        id: s.id,
+        personaId: s.personaId,
+        title: s.title,
+        state: s.state,
+        stopReason: s.stopReason ?? null,
+        stoppedAt: s.stoppedAt ?? null,
+      })),
     },
     {
       name: "session_start",
@@ -80,6 +87,8 @@ export function sessionTools({ dispatch, queries, worktrees, newId }: SessionToo
         const lastEnd = tail.findLast((e) => e.event.kind === "turn_end")?.event;
         return {
           state: s.state,
+          stopReason: s.stopReason ?? null,
+          stoppedAt: s.stoppedAt ?? null,
           lastText: lastText?.kind === "text" ? lastText.text.slice(0, 600) : null,
           lastOutcome: lastEnd?.kind === "turn_end" ? lastEnd.outcome : null,
         };

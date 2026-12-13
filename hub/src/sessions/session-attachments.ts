@@ -14,7 +14,7 @@ export function claimStartAttachments(d: AttachmentIntakeDeps, recordId: string,
   try {
     return d.attachments.claimDraft(draftId, ids ?? [], projectDir, recordId);
   } catch (err) {
-    d.status.signal(recordId, "failed");
+    d.status.signal(recordId, "failed", `attachments: ${(err as Error).message}`);
     throw err;
   }
 }

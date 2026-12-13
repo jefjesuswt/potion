@@ -11,17 +11,19 @@ export type SessionSignal =
   | "permission_done"
   | "turn_end"
   | "stopped"
-  | "failed";
+  | "failed"
+  /** El proceso murió pero había un mensaje sin atender: se relanza sin pasar por `stopped`. */
+  | "restarted";
 
 /** Transiciones válidas. Una señal que no aparece para un estado deja el estado igual. */
 const TRANSITIONS: Record<SessionState, Partial<Record<SessionSignal, SessionState>>> = {
-  queued: { dequeued: "starting", stopped: "stopped", failed: "error" },
-  starting: { ready: "idle", message_sent: "running", turn_end: "idle", stopped: "stopped", failed: "error" },
-  idle: { message_sent: "running", activity: "running", stopped: "stopped", failed: "error" },
-  running: { permission_wait: "waiting_permission", turn_end: "idle", stopped: "stopped", failed: "error" },
-  waiting_permission: { permission_done: "running", turn_end: "idle", stopped: "stopped", failed: "error" },
-  stopped: { resumed: "starting" },
-  error: { resumed: "starting" },
+  queued: { dequeued: "starting", stopped: "stopped", failed: "error", restarted: "starting" },
+  starting: { ready: "idle", message_sent: "running", turn_end: "idle", stopped: "stopped", failed: "error", restarted: "starting" },
+  idle: { message_sent: "running", activity: "running", stopped: "stopped", failed: "error", restarted: "starting" },
+  running: { permission_wait: "waiting_permission", turn_end: "idle", stopped: "stopped", failed: "error", restarted: "starting" },
+  waiting_permission: { permission_done: "running", turn_end: "idle", stopped: "stopped", failed: "error", restarted: "starting" },
+  stopped: { resumed: "starting", restarted: "starting" },
+  error: { resumed: "starting", restarted: "starting" },
 };
 
 export function nextState(current: SessionState, signal: SessionSignal): SessionState {

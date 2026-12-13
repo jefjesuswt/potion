@@ -43,8 +43,9 @@ describe("quién abrió la sesión (startedBy)", () => {
   test("la migración lo deduce en las sesiones antiguas: padre, título y rutinas", () => {
     const path = join(mkdtempSync(join(tmpdir(), "potion-starter-")), "hub.sqlite");
     const old = new Database(path, { create: true, strict: true });
-    for (const m of MIGRATIONS.slice(0, -1)) old.run(m);
-    old.run(`PRAGMA user_version = ${MIGRATIONS.length - 1}`);
+    // Antes de la migración de `started_by` (la de stopReason va después y no cambia la deducción).
+    for (const m of MIGRATIONS.slice(0, -2)) old.run(m);
+    old.run(`PRAGMA user_version = ${MIGRATIONS.length - 2}`);
     const row = (id: string, title: string, parent: string | null) =>
       old.query("INSERT INTO sessions (id, persona_id, project_dir, title, state, created_at, updated_at, parent_session_id) VALUES (?, 'kai', '/p', ?, 'stopped', 1, 1, ?)").run(id, title, parent);
     row("mine", "Kai · hola", null);
