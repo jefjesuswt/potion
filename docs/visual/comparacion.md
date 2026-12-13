@@ -251,13 +251,12 @@ cuatro referencias **sí** salen en claro de verdad, y sin barra de estado ni de
 
 | Pareja | Compose | Web | Diferencias que quedan |
 |---|---|---|---|
-| routines · light · phone | <img src="compose/routines-light-phone.png" width="240"> | <img src="web/routines-light-phone.png" width="240"> | NOTE_LP |
-| routines · dark · phone | <img src="compose/routines-dark-phone.png" width="240"> | <img src="web/routines-dark-phone.png" width="240"> | NOTE_DP |
-| routines · light · tablet | <img src="compose/routines-light-tablet.png" width="240"> | <img src="web/routines-light-tablet.png" width="240"> | NOTE_LT |
-| routines · dark · tablet | <img src="compose/routines-dark-tablet.png" width="240"> | <img src="web/routines-dark-tablet.png" width="240"> | NOTE_DT |
+| routines · light · phone | <img src="compose/routines-light-phone.png" width="240"> | <img src="web/routines-light-phone.png" width="240"> | La cabecera de Compose queda ~5 px más abajo y la primera tarjeta empieza ~5 px después; las horas de «Next …» son de otro momento de captura. Ninguna otra visible. |
+| routines · dark · phone | <img src="compose/routines-dark-phone.png" width="240"> | <img src="web/routines-dark-phone.png" width="240"> | Igual que en claro (margen vertical de ~5 px; las horas de «Next …» son de otro momento de captura). Ninguna otra visible. |
+| routines · light · tablet | <img src="compose/routines-light-tablet.png" width="240"> | <img src="web/routines-light-tablet.png" width="240"> | Mismo ancho (860 px de `ReadingWidth`, a 800 ocupa todo). Margen vertical de ~6 px y las horas de «Next …» son de otro momento de captura. Ninguna otra visible. |
+| routines · dark · tablet | <img src="compose/routines-dark-tablet.png" width="240"> | <img src="web/routines-dark-tablet.png" width="240"> | Como la fila anterior. Ninguna otra visible. |
 
 Diferencias de comportamiento con Compose (fuera de las capturas):
-- La lista mide como mucho 860 px, el `ReadingWidth` de Compose (a 800 px ocupa todo el ancho, igual que Compose).
 - El editor enseña además las 3 próximas corridas del cron (pide el feature map, estado 7; Compose no lo hace). Con una zona mal escrita avisa «Unknown time zone» y la vista previa sigue en la hora del dispositivo.
 - «Delete» pide un segundo toque («Delete routine» / «Keep», `editor-delete-confirm-light-phone`); Compose borra al primero.
 
