@@ -8,7 +8,7 @@ Que abrir la web sin token emparejado no sea un callejón («No hub paired»): s
 
 ## Archivos
 
-- Web: `web/src/pairing/PairScreen.tsx` (pantalla), `web/src/pairing/PairDevice.tsx` (diálogo «Pair another device»: URL + PIN + cuenta atrás, sin QR), `web/src/pairing/query-token.ts` (extraer/limpiar `?token=`), `web/src/settings/Settings.tsx` (índice + Hub con Unpair y «Pair another device»).
+- Web: `web/src/pairing/PairScreen.tsx` (pantalla), `web/src/pairing/PairDevice.tsx` (diálogo «Pair another device» como PairDeviceDialog.kt: URL + PIN con «Copy» + cuenta atrás, sin QR; Escape cierra), `web/src/pairing/pairing.css`, `web/src/pairing/query-token.ts` (extraer/limpiar `?token=`), `web/src/settings/Settings.tsx` (índice + Hub con Unpair y «Pair another device»).
 - Arranque: `web/src/main.tsx` (guarda `?token=` con `bridge().set_token` y lo quita con `history.replaceState`).
 - Cliente: `web/src/client/hub.ts` (`setToken`, sin tocar el protocolo).
 - Puente: `web/src/bridge/types.ts` + `web/src/bridge/stub.ts` (`clear_token`, opcional para no romper puentes viejos).
@@ -30,10 +30,10 @@ Que abrir la web sin token emparejado no sea un callejón («No hub paired»): s
 | 3 | Emparejar | Pegar el token bueno y pulsar «Pair» | Botón desactivado + «Connecting…» (`busy`) hasta conectar; luego `app_shell` + `session_list`; `connection_status` oculto; `pair_screen` oculto (sin flash de app vacía) |
 | 4 | Recarga | Recargar tras el estado 3 | Sigue conectado: `session_list` visible, sin `pair_screen` (token guardado en el cliente) |
 | 5 | `?token=` | Abrir `/​?token=<bueno>` | Conecta (estado 3) y la URL ya no contiene `token=` (ni el valor); con `?token=<malo>` no se guarda y sale `pair_screen` con error, URL limpia igual |
-| 6 | Unpair | Ajustes → Hub → «Unpair» | `settings_index` con `settings_nav_hub`; `settings_section_hub` con `unpair_button` («Unpair»); al pulsar vuelve `pair_screen` y el token desaparece del cliente |
+| 6 | Unpair | Ajustes → Hub → «Unpair» | `settings_index` con `settings_nav_hub`; `settings_section_hub` con la fila Address (`hub_status` «Connected»/«Offline») y `unpair_button` («Unpair»); al pulsar vuelve `pair_screen` y el token desaparece del cliente |
 | 7 | PIN malo | Pegar 6 dígitos no emitidos y pulsar «Pair» | `pair_error` con el mensaje del hub («Invalid or expired PIN.»); sigue `pair_screen`; no se guarda nada |
 | 8 | PIN bueno | Pegar el PIN de `pairing.info` y pulsar «Pair» | Se cambia por el token (POST `/pair`) y conecta (estado 3): `session_list` visible, `pair_screen` oculta |
-| 9 | Pair another device | Ajustes → Hub → «Pair another device» | `pair_device_dialog` con `pair_device_url` (WebSocket), `pair_device_pin` (6 dígitos), `pair_device_countdown` («Expires in m:ss») y `pair_device_new_pin` («New PIN», genera otro); «Done» (`pair_device_close`) cierra; sin QR |
+| 9 | Pair another device | Ajustes → Hub → fila «Pair another device», botón `pair_device_button` («Show PIN») | `pair_device_dialog` con `pair_device_url` (WebSocket), `pair_device_pin` (6 dígitos), `pair_device_countdown` («Expires in m:ss») y `pair_device_new_pin` («New PIN», genera otro); «Done» (`pair_device_close`) cierra; sin QR |
 
 ## Textos
 
@@ -43,6 +43,8 @@ Que abrir la web sin token emparejado no sea un callejón («No hub paired»): s
 | Enter the 6-digit PIN or paste the hub token | Introduce el PIN de 6 dígitos o pega el token del hub |
 | 6-digit PIN or token | PIN de 6 dígitos o token |
 | Pair | Emparejar |
+| Show PIN | Ver PIN |
+| Copy · {label} copied | Copiar · {label} copiado |
 | Pair another device | Emparejar otro dispositivo |
 | On the new device, open this hub page and enter the WebSocket URL and 6-digit PIN. | En el dispositivo nuevo, abre esta página del hub e introduce la URL WebSocket y el PIN de 6 dígitos. |
 | WebSocket | WebSocket |

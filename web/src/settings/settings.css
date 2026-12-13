@@ -1,0 +1,170 @@
+/* Páginas de Ajustes (Page.kt): columna de 760 como mucho, 18 entre bloques
+ * (el ancho y el margen los pone `.workspace > main`). */
+.settings-page {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.settings-page > .kit-screen-header {
+  margin-bottom: -10px;
+}
+/* Fila del índice: icono en un círculo de surface2, chevron a la derecha. */
+.kit-group-card .settings-nav-row {
+  margin: 0 -12px;
+  padding: 12px;
+}
+.settings-nav-row__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--potion-surface2);
+  color: var(--potion-fg);
+}
+.settings-nav-row__end {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--potion-muted);
+}
+.settings-nav-row .kit-list-row__title {
+  font-weight: 500;
+}
+.settings-pad {
+  padding: 12px 0;
+}
+.settings-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 0;
+}
+.settings-row-end {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.settings-row-end--right {
+  justify-content: flex-end;
+}
+.settings-row-end--right .settings-count {
+  margin-right: auto;
+}
+.settings-count {
+  font-size: 11px;
+  line-height: 14px;
+  font-weight: 500;
+  color: var(--potion-muted);
+  white-space: nowrap;
+}
+.settings-count[data-tone="warn"] {
+  color: var(--potion-warn);
+}
+.settings-count[data-tone="err"] {
+  color: var(--potion-err);
+}
+.settings-error {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: var(--potion-r-sm, 12px);
+  background: var(--potion-err-bg);
+  color: var(--potion-err);
+  font-size: 12px;
+  line-height: 16px;
+}
+.settings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px 0;
+}
+.settings-list:empty {
+  display: none;
+}
+.settings-list .kit-list-row {
+  margin: 0 -12px;
+}
+.settings-usage {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--potion-muted);
+}
+.settings-usage__bar {
+  width: 72px;
+}
+.settings-inset {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 6px 0;
+  padding: 12px;
+  border-radius: var(--potion-r-sm, 12px);
+  background: var(--potion-surface2);
+}
+.settings-inset .kit-field__input {
+  background: var(--potion-surface);
+}
+/* Learnings: grupo por persona y propuesta en una tarjeta interior. */
+.learnings-group {
+  padding: 8px 0;
+}
+.learnings-group__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+}
+.learnings-group__count {
+  margin-left: auto;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--potion-muted);
+}
+.learnings-item {
+  gap: 6px;
+  border: 1px solid var(--potion-border);
+}
+.learnings-item p {
+  margin: 0;
+}
+.learnings-item__line {
+  font-weight: 500;
+}
+.learnings-item__reason {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--potion-muted);
+}
+.learnings-item__replaces {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--potion-muted);
+  text-decoration: line-through;
+}
+.learnings-item__replaces .kit-chip {
+  text-decoration: none;
+}
+.learnings-item__actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}
+/* Notifications: sus tarjetas con el aspecto de GroupCard. */
+.kit-card.settings-section {
+  margin: 0;
+  padding: 2px 4px;
+  gap: 0;
+  background: var(--potion-surface);
+  border-radius: var(--potion-r-lg, 20px);
+}

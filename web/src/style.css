@@ -106,6 +106,14 @@ code,
     transition: none !important;
   }
 }
+/* Ajustes → General → Reduce motion (settings/appearance.ts): lo mismo a mano. */
+[data-reduce-motion] *,
+[data-reduce-motion] *::before,
+[data-reduce-motion] *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
 /* Shell: ver src/shell/shell.css (bajo 840 px portada y pantallas a pantalla
  * completa; desde 840 px barra lateral + área principal, como PotionApp.kt). */
 /* Kit (componentes.md): estilos SOLO por clase `.kit-*`.
