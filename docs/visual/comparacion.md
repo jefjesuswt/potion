@@ -29,10 +29,10 @@ La pasada anterior (tarjeta c02c) queda como histórico en
 
 | Pareja | Compose | Web | Diferencias que quedan |
 |---|---|---|---|
-| home · light · phone | <img src="compose/home-light-phone.png" width="240"> | <img src="web/home-light-phone.png" width="240"> | Faltan los botones redondos de Routines y Artifacts (la web aún no tiene esas pantallas; no se ponen botones muertos). Referencia en oscuro (ver aviso). |
-| home · dark · phone | <img src="compose/home-dark-phone.png" width="240"> | <img src="web/home-dark-phone.png" width="240"> | Faltan Routines y Artifacts en la cabecera. Ninguna otra visible. |
-| home · light · tablet | <img src="compose/home-light-tablet.png" width="240"> | <img src="web/home-light-tablet.png" width="240"> | Faltan Routines y Artifacts. Las vistas previas de Compose en tableta son de otra conversación (sus datos cambiaron entre capturas); la web usa los del teléfono. Referencia en oscuro. |
-| home · dark · tablet | <img src="compose/home-dark-tablet.png" width="240"> | <img src="web/home-dark-tablet.png" width="240"> | Faltan Routines y Artifacts; vistas previas como en la fila anterior. Ninguna otra visible. |
+| home · light · phone | <img src="compose/home-light-phone.png" width="240"> | <img src="web/home-light-phone.png" width="240"> | Falta el botón redondo de Routines (J7); Artifacts ya está (J6). Referencia en oscuro (ver aviso). |
+| home · dark · phone | <img src="compose/home-dark-phone.png" width="240"> | <img src="web/home-dark-phone.png" width="240"> | Falta Routines en la cabecera (J7). Ninguna otra visible. |
+| home · light · tablet | <img src="compose/home-light-tablet.png" width="240"> | <img src="web/home-light-tablet.png" width="240"> | Falta Routines (J7). Las vistas previas de Compose en tableta son de otra conversación (sus datos cambiaron entre capturas); la web usa los del teléfono. Referencia en oscuro. |
+| home · dark · tablet | <img src="compose/home-dark-tablet.png" width="240"> | <img src="web/home-dark-tablet.png" width="240"> | Falta Routines (J7); vistas previas como en la fila anterior. Ninguna otra visible. |
 
 Shell: a 412 y 800 px Compose usa `PhoneLayout` (corte en 840 dp,
 `PotionApp.kt:81`), así que el shell en teléfono y tableta **es** la portada de
@@ -204,3 +204,27 @@ Qué cambió en la base: `kit/Page.tsx` (`SectionLabel`, `PageSection`,
 `roleLabel` compartido en `persona/types.ts`; y el atributo
 `data-reduce-motion` en `<html>`, que apaga animaciones como
 `prefers-reduced-motion`.
+
+## J6 · Artifacts (`artifacts-*`)
+
+Datos: los dos artefactos de la captura Compose («Hola» v4, hace 31 min; «Demo»
+v2, hace 2 h), con su vista previa, en un proyecto temporal con una sesión de Kai
+(`web/e2e/visual-j6.spec.ts`). Se regeneran con
+`cd web && bun run build && POTION_VISUAL_UPDATE=1 bunx playwright test e2e/visual-j6.spec.ts`.
+
+Compose solo tiene una captura de esta pantalla: `compose/artifacts-light-phone.png`
+(copia de `docs/evidence/browser/android-3-galeria.png`, emulador a 540×1212). No
+saqué las otras tres: Compose/Android está congelado (0054) y regenerarlas pide
+compilar la app con Gradle y el emulador compartido (~6 GB en una máquina de 16 GB)
+para una pantalla que no cambia entre tema y dispositivo salvo los tokens, que ya
+están comparados en J1–J3. Las tres web sin pareja van abajo como evidencia.
+
+| Pareja | Compose | Web | Diferencias que quedan |
+|---|---|---|---|
+| artifacts · light · phone | <img src="compose/artifacts-light-phone.png" width="240"> | <img src="web/artifacts-light-phone.png" width="240"> | La tarjeta de Compose lleva un borde de 1 px; la web va sin borde (superficie sobre fondo, como el resto de la web en el móvil). La carpeta del proyecto es temporal en la web («potion-artifacts-…») y «proyecto» en Compose. Ninguna otra visible. |
+
+Sin pareja Compose: `web/artifacts-dark-phone.png`, `web/artifacts-light-tablet.png`,
+`web/artifacts-dark-tablet.png` (dos columnas desde 560 px, como `GridCells.Adaptive(260.dp)`).
+Visor, versión nueva en vivo, sin vista previa, escritorio y vacío:
+`.potion/runs/d6146314-16fb-49e9-a080-16ddbae0fb4c/`.
+

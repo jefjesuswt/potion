@@ -8,6 +8,8 @@ import { useLoadSessions } from "./useLoadSessions.ts";
 import "./shell.css";
 import { ScreenHeader } from "../kit/ScreenHeader.tsx";
 import { Board } from "../board/Board.tsx";
+import { ArtifactsScreen } from "../artifacts/ArtifactsScreen.tsx";
+import { ArtifactViewer } from "../artifacts/ArtifactViewer.tsx";
 import { CardDetail } from "../board/CardDetail.tsx";
 import { ConnectionBanner } from "../kit/ConnectionBanner.tsx";
 import { PairScreen } from "../pairing/PairScreen.tsx";
@@ -191,6 +193,8 @@ export function App({ onRetry }: { onRetry: () => void }) {
         {import.meta.env.DEV && <Route path="/requests" element={<RequestsPage />} />}
         <Route path="/session/:id" element={<SessionDetailRoute />} />
         <Route path="/board" element={<Board />} />
+        <Route path="/gallery" element={<ArtifactsScreen />} />
+        <Route path="/gallery/view" element={<ArtifactViewer />} />
         <Route path="/card/:id" element={<CardDetail />} />
         <Route path="*" element={<Placeholder title="Not found" testid="not_found" />} />
       </Routes>

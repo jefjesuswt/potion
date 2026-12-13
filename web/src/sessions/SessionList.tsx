@@ -13,6 +13,7 @@ import { SegmentChip } from "../kit/SegmentChip.tsx";
 import { useBoard } from "../state/board.ts";
 import { canDirectDone } from "../board/pipeline.ts";
 import { PersonaBubble, SessionRow } from "../home/HomeRows.tsx";
+import { HomeShortcuts } from "../home/HomeShortcuts.tsx";
 import type { PersonaInfo, SessionSummary } from "./types.ts";
 import { displayEnv, envOfSession, isAgentTask, isArchivedSession } from "./types.ts";
 import { ENV_ALL, ENV_NONE, matchesEnv, useEnvironment } from "./environment.ts";
@@ -103,6 +104,7 @@ export function SessionList({
             </IconButton>
           )}
         </div>
+        {!searching && <HomeShortcuts />}
         <div className="home-plus" data-menu-host="">
           <IconButton label="New" size={44} fill="surface" testid="home_new" aria-haspopup="listbox" aria-expanded={plusOpen} onClick={() => setPlusOpen((o) => !o)}>
             <Icon name="plus" size={20} />

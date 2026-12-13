@@ -62,6 +62,9 @@ describe("artefactos (0042)", () => {
     expect(page.status).toBe(200);
     expect(await page.text()).toContain("<h1>Hola</h1>");
     expect(page.headers.get("content-security-policy")).toBe(ARTIFACT_CSP);
+    // Solo la web del hub (mismo origen) puede enmarcarla: el visor de la web (artifacts.md).
+    expect(ARTIFACT_CSP).toContain("frame-ancestors 'self'");
+    expect(ARTIFACT_CSP).not.toContain("allow-same-origin");
     expect(page.headers.get("content-type")).toContain("text/html");
     const js = await fetch(r.url.replace("index.html", "app.js"));
     expect(await js.text()).toBe("console.log(1)");
