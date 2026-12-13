@@ -13,6 +13,12 @@ import { ConnectionBanner } from "../kit/ConnectionBanner.tsx";
 import { PairScreen } from "../pairing/PairScreen.tsx";
 import { SettingsHub, SettingsIndex } from "../settings/Settings.tsx";
 import { NotificationsSection } from "../settings/Notifications.tsx";
+import { SettingsGeneral } from "../settings/General.tsx";
+import { SettingsChat } from "../settings/ChatSettings.tsx";
+import { SettingsKnowledge } from "../settings/Knowledge.tsx";
+import { LearningsScreen } from "../settings/Learnings.tsx";
+import { PersonasSection } from "../persona/PersonasSection.tsx";
+import { PersonaEditorScreen } from "../persona/PersonaEditor.tsx";
 import { useHub } from "../client/context.tsx";
 import { clearToken, exchangePin, isPinLike, saveToken, takeBootPairError, validateToken } from "../pairing/token-store.ts";
 import { KitPage } from "../kit/KitPage.tsx";
@@ -169,6 +175,13 @@ export function App({ onRetry }: { onRetry: () => void }) {
         <Route path="/settings" element={<SettingsIndex />} />
         <Route path="/settings/hub" element={<SettingsHub onUnpair={unpair} />} />
         <Route path="/settings/notifications" element={<NotificationsSection />} />
+        <Route path="/settings/general" element={<SettingsGeneral />} />
+        <Route path="/settings/chat" element={<SettingsChat />} />
+        <Route path="/settings/knowledge" element={<SettingsKnowledge />} />
+        <Route path="/settings/learnings" element={<LearningsScreen />} />
+        <Route path="/settings/personas" element={<PersonasSection />} />
+        <Route path="/settings/personas/new" element={<PersonaEditorScreen />} />
+        <Route path="/settings/personas/:id" element={<PersonaEditorScreen />} />
         <Route path="/" element={<SessionsRoute />} />
         <Route path="/tasks" element={<TasksRoute />} />
         <Route path="/loose" element={<LooseListRoute />} />

@@ -160,3 +160,47 @@ Qué cambió (para J5):
   Stopped…), `isNoEnvironment` / `folderLabel`.
 - El hub de prueba sin `loose` corre con `POTION_LOOSE=off` (nunca lee el
   `~/.claude` real); con `loose: true`, HOME falso.
+
+## J5 · Ajustes (`settings-*`), emparejar y personas
+
+Datos (`compose-settings.ts`), los de las capturas Compose: USER.md de Ana
+(151/1375), MEMORY.md de Ada, Kai, Rex y Vera, Kai con las reglas de
+`permisos-persona.md` y tres propuestas de reflect pendientes (Kai 2, Ada 1).
+Se regeneran con
+`cd web && bun run build && POTION_VISUAL_UPDATE=1 bunx playwright test e2e/visual-j5.spec.ts`.
+
+Diferencia buscada en las cuatro parejas: en el móvil Compose enseña todos los
+ajustes en una sola página larga (`AllSettings`). La web abre un **índice
+corto** con una fila por sección y cada sección en su subpágina (`ajustes.md`
+estados 1-2, «Ajustes cortos» que pidió el usuario). Por eso la pareja compara
+la misma pantalla de entrada (abrir Ajustes): cabecera, etiquetas de sección
+en mayúsculas, tarjetas de grupo de surface con radio 20 y filas con icono.
+El contenido de la página de Compose está en las subpáginas General y
+Knowledge. Esas capturas van abajo, sin pareja, y repiten sus medidas:
+`SettingRow` 14/16, segmentos `SettingChoices`, interruptor de 52×32 y
+`SettingSelect`.
+
+| Pareja | Compose | Web | Diferencias que quedan |
+|---|---|---|---|
+| settings · light · phone | <img src="compose/settings-light-phone.png" width="240"> | <img src="web/settings-light-phone.png" width="240"> | Índice en vez de página única (ver arriba). Referencia en oscuro (ver aviso). |
+| settings · dark · phone | <img src="compose/settings-dark-phone.png" width="240"> | <img src="web/settings-dark-phone.png" width="240"> | Índice en vez de página única. Ninguna otra visible. |
+| settings · light · tablet | <img src="compose/settings-light-tablet.png" width="240"> | <img src="web/settings-light-tablet.png" width="240"> | Índice en vez de página única. Ninguna otra visible (esta referencia sí es clara). |
+| settings · dark · tablet | <img src="compose/settings-dark-tablet.png" width="240"> | <img src="web/settings-dark-tablet.png" width="240"> | Índice en vez de página única. Ninguna otra visible. |
+
+Subpáginas y pantallas sin captura Compose. Son evidencia de la tarjeta, en
+`.potion/runs/5dd5275a…/`, y las saca `visual-j5.spec.ts`:
+- **General.** `settings-general-{light,dark}-phone` y `settings-general-light-tablet`. Coincide con el bloque Appearance + Coming soon de Compose. No está «Playful mode», porque las mascotas de la web aún no reaccionan y no se pone un control muerto.
+- **Chat.** `settings-chat-dark-phone`: el interruptor «Show agent messages in chat» (`ajustes.md` 6). Usa la misma clave del cliente que el menú del chat.
+- **Knowledge.** `settings-knowledge-{light,dark}-phone`, `settings-knowledge-dark-tablet` y `settings-knowledge-edit-dark-phone` (MEMORY.md de Rex desplegado). Coincide con About you + Memory per persona de Compose.
+- **Learnings.** `learnings-{light,dark}-phone` (plegado por persona y «Replaces 2 lines») y `learnings-empty-dark-phone`. Es una pantalla propia; en Compose la bandeja va dentro de Knowledge.
+- **Hub.** `settings-hub-{light,dark}-phone`, `pair-device-{light,dark}-phone` y `pair-device-dark-tablet`. El diálogo es el de `PairDeviceDialog.kt` sin QR, porque la web no tiene cámara.
+- **Personas.** `personas-{light,dark}-phone` (la ficha, como `PersonaSettings.kt`). Sin el interruptor «Notifications» de solo lectura de Compose.
+- **Editor.** `persona-editor-dark-phone`, `persona-editor-tools-dark-phone`, `persona-editor-dark-tablet` y `persona-new-light-phone`. Es una pantalla completa con «Save» abajo; en Compose es una hoja.
+- **Emparejar.** `pair-{light,dark}-phone` y `pair-error-dark-{phone,tablet}`, como `PairingScreen.kt`. No tiene campo de URL, porque la web la sirve el propio hub.
+
+Qué cambió en la base: `kit/Page.tsx` (`SectionLabel`, `PageSection`,
+`SettingRow`, `SettingChoices`, `SettingSwitch`, `SettingSelect`,
+`ProgressBar`, `LabeledField`); iconos `monitor`, `book`, `sparkle` y `copy`;
+`roleLabel` compartido en `persona/types.ts`; y el atributo
+`data-reduce-motion` en `<html>`, que apaga animaciones como
+`prefers-reduced-motion`.
