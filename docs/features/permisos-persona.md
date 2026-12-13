@@ -8,6 +8,7 @@ Decidir qué puede hacer una persona sin escribir `Bash(git push *)` a mano, có
 ## Archivos
 - Catálogo compartido: `protocol/examples/tool-rules.json` (id, reglas, etiqueta en/es).
 - GPUI: `gpui/src/state/tool_rules.rs` (lógica pura), sección en `gpui/src/ui/persona_editor.rs`.
+- Web (la única viva, 0054): `web/src/persona/toolRules.ts` (lógica pura, catálogo importado de `tool-rules.json`), `web/src/persona/ToolRulesSection.tsx`, en `web/src/persona/PersonaEditor.tsx`; tests `web/src/persona/toolRules.test.ts` y `web/e2e/visual-j5.spec.ts`.
 - Compose: `app/ui/.../persona/ToolRules.kt` (lógica pura + sección), en `PersonaEditor.kt`.
 - Tests: `gpui/src/state/tool_rules.rs` (tests), `app/.../ToolRulesTest.kt`.
 

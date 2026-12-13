@@ -10,14 +10,13 @@ import { Menu, MenuOption } from "../kit/Menu.tsx";
 import { Sheet } from "../kit/Sheet.tsx";
 import { assignable, reviewers } from "./pipeline.ts";
 import { ALL_STATUSES, STATUS_LABEL, type Card, type CardStatus, type PersonaSummary } from "./types.ts";
+import { roleLabel } from "../persona/types.ts";
 
 const LOCK: Partial<Record<CardStatus, string>> = {
   verified: "Needs a PASS from another session",
   done: "Needs your confirmation",
 };
 
-const ROLE: Record<string, string> = { coordinador: "Coordinator", worker: "Worker", verificador: "Verifier", revisor: "Reviewer" };
-const roleLabel = (r: string) => ROLE[r] ?? r;
 
 export function CardActions({
   card,

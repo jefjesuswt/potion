@@ -33,6 +33,7 @@ export interface SessionSummary {
   updatedAt: number;
 }
 
+/** PersonaSummary de personas.list (hub-messages): lo usan el tablero y Ajustes → Personas. */
 export interface PersonaSummary {
   id: string;
   name: string;
@@ -41,6 +42,10 @@ export interface PersonaSummary {
   runtime: string;
   color?: string;
   shape?: string;
+  effort?: string | null;
+  permissionMode?: "default" | "acceptEdits" | "plan" | "dontAsk" | "auto";
+  /** Caracteres actuales de MEMORY.md (memoria-reflect.md). */
+  memoryChars?: number;
 }
 
 export type GateStepStatus = "pending" | "running" | "passed" | "failed";

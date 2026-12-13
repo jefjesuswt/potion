@@ -1,0 +1,193 @@
+/* Page.kt / Surfaces.kt de Compose: SectionLabel (labelMedium semibold en
+ * mayúsculas), GroupCard (surface, radio lg 20, sin borde), SettingRow (14 de
+ * alto arriba y abajo, 16 entre texto y control), SettingChoices (surface3,
+ * radio sm, opción elegida en surface), interruptor Material 3 (52×32). */
+.kit-section-label {
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+  color: var(--potion-muted);
+}
+.kit-page-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.kit-page-section__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 4px;
+  min-height: 16px;
+}
+.kit-page-section__desc {
+  margin: 0;
+  padding: 0 4px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--potion-muted);
+}
+.kit-group-card {
+  background: var(--potion-surface);
+  border-radius: var(--potion-r-lg, 20px);
+  padding: 2px 16px;
+}
+.kit-setting-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 0;
+}
+.kit-setting-row__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.kit-setting-row__label {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+}
+.kit-setting-row__detail {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--potion-muted);
+}
+.kit-choices {
+  display: inline-flex;
+  flex-shrink: 0;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--potion-r-sm, 12px);
+  background: var(--potion-surface3);
+}
+.kit-choices__opt {
+  border: none;
+  background: transparent;
+  color: var(--potion-muted);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  padding: 4px 10px;
+  border-radius: var(--potion-r-xs, 8px);
+  white-space: nowrap;
+}
+.kit-choices__opt--on {
+  background: var(--potion-surface);
+  color: var(--potion-fg);
+}
+.kit-switch {
+  position: relative;
+  flex-shrink: 0;
+  width: 52px;
+  height: 32px;
+  padding: 0;
+  border-radius: 999px;
+  border: 2px solid var(--potion-border);
+  background: var(--potion-surface3);
+  transition: background var(--potion-dur, 180ms);
+}
+.kit-switch__thumb {
+  position: absolute;
+  top: 50%;
+  left: 6px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--potion-muted);
+  transform: translateY(-50%);
+  transition: left var(--potion-dur, 180ms), width var(--potion-dur, 180ms), height var(--potion-dur, 180ms);
+}
+.kit-switch--on {
+  background: var(--potion-primary);
+  border-color: var(--potion-primary);
+}
+.kit-switch--on .kit-switch__thumb {
+  left: 22px;
+  width: 24px;
+  height: 24px;
+  background: var(--potion-on-primary);
+}
+.kit-switch:disabled {
+  cursor: default;
+}
+.kit-setting-select {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 6px 6px 10px;
+  border: 1px solid var(--potion-border);
+  border-radius: var(--potion-r-xs, 8px);
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--potion-fg);
+}
+.kit-setting-select svg {
+  color: var(--potion-muted);
+}
+.kit-progress {
+  display: block;
+  height: 6px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--potion-surface3);
+}
+.kit-progress__fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+}
+.kit-progress__fill--info {
+  background: var(--potion-info);
+}
+.kit-progress__fill--warn {
+  background: var(--potion-warn);
+}
+.kit-progress__fill--err {
+  background: var(--potion-err);
+}
+.kit-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.kit-field__label {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+}
+.kit-field__input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 15px 16px;
+  border: 1px solid var(--potion-border);
+  border-radius: var(--potion-r-xs, 8px);
+  background: transparent;
+  color: var(--potion-fg);
+  font-size: 14px;
+  line-height: 20px;
+  resize: vertical;
+}
+.kit-field__input::placeholder {
+  color: var(--potion-muted);
+}
+.kit-field__input:focus {
+  outline: none;
+  border: 2px solid var(--potion-primary);
+  padding: 14px 15px;
+}
+.kit-field__input[readonly] {
+  cursor: default;
+}
+.kit-field__input[readonly]:focus {
+  border: 1px solid var(--potion-border);
+  padding: 15px 16px;
+}
