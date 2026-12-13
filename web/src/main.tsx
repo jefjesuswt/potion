@@ -12,6 +12,7 @@ import { extractQueryToken, withoutTokenParam } from "./pairing/query-token.ts";
 import { loadToken, saveToken, setBootPairError, validateToken } from "./pairing/token-store.ts";
 import { applyTheme, resolveTheme } from "./theme/tokens.ts";
 import { bridge } from "./bridge/stub.ts";
+import { applyReduceMotion, reduceMotion } from "./settings/appearance.ts";
 
 function wsDefault(): string {
   const proto = window.location.protocol === "https:" ? "wss" : "ws";
@@ -53,11 +54,14 @@ async function boot(): Promise<void> {
     window.matchMedia("(prefers-color-scheme: dark)").matches,
   );
   applyTheme(document.documentElement, tokens);
+  applyReduceMotion(reduceMotion());
 
   const client = new HubClient({
     url,
     token,
-    client: "desktop",
+    // Android se declara como tal para el origen del turno (0051 §2); el
+    // WebView expone el puente y el UA lo distingue de Tauri/navegador.
+    client: window.potionBridge && /Android/i.test(navigator.userAgent) ? "android" : "desktop",
     onStatus: (s) => {
       useConnection.getState().set(s);
       // Al conectar, el hub necesita saber si la ventana está delante (0052 §9).
@@ -77,8 +81,18 @@ async function boot(): Promise<void> {
   );
   // `?caps=` fija las capabilities a mano (tests del stub de voz/adjuntos).
   if (q.get("caps") !== null) client.setCapabilities(q.get("caps") ? q.get("caps")!.split(",") : []);
-  window.addEventListener("focus", () => reportPresence(true));
+  // Foco de la ventana → presence (plan §1.3). El puente nativo lo recibe también.
+  // En la WebView el `blur` puede no llegar al mandar la app a segundo plano:
+  // `visibilitychange` cubre ese caso y evita que el hub calle los push.
+  // Al volver, la conexión que ve el usuario (la de la web) corta el backoff.
+  const resume = (): void => {
+    if (client.current.kind === "disconnected" || client.current.kind === "connecting") client.retryNow();
+    reportPresence(true);
+  };
+  window.__potionReconnect = resume;
+  window.addEventListener("focus", resume);
   window.addEventListener("blur", () => reportPresence(false));
+  document.addEventListener("visibilitychange", () => (document.hidden ? reportPresence(false) : resume()));
 
   createRoot(document.getElementById("root")!).render(
     <React.StrictMode>

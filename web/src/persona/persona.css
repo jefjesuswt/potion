@@ -1,0 +1,173 @@
+/* Personas (PersonaSettings.kt) y editor (PersonaEditor.kt): píldoras con
+ * mascota, ficha centrada con mascota de 96, campos de solo lectura; en el
+ * editor, escenario de 152 con mascota de 128, aros de 44 para forma y color,
+ * grupos con labelLarge y «Save» abajo a todo el ancho (BottomAction, 52). */
+.persona-picker {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin: 0 -16px;
+  padding: 0 16px;
+}
+.persona-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.persona-card__name {
+  margin: 0;
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 600;
+}
+.persona-card__role {
+  color: var(--potion-muted);
+}
+.persona-card__actions {
+  padding-top: 4px;
+}
+.persona-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.persona-fields__pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.persona-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+.persona-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.persona-chips--center {
+  justify-content: center;
+}
+.persona-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.persona-group__label {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+}
+.persona-editor__stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 152px;
+}
+.persona-editor__name {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 15px 16px;
+  border: 1px solid var(--potion-border);
+  border-radius: var(--potion-r-xs, 8px);
+  background: transparent;
+  color: var(--potion-fg);
+  text-align: center;
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 500;
+}
+.persona-editor__name:focus {
+  outline: none;
+  border: 2px solid var(--potion-primary);
+  padding: 14px 15px;
+}
+.persona-halos {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.persona-halo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid var(--potion-bg);
+  background: transparent;
+}
+.persona-halo--on {
+  border-color: color-mix(in srgb, var(--potion-fg) 50%, transparent);
+}
+.persona-swatch {
+  display: block;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+}
+.persona-model .kit-select-menu__button {
+  width: 100%;
+  justify-content: space-between;
+  padding: 12px 14px;
+  border-radius: var(--potion-r-md, 16px);
+  background: var(--potion-surface2);
+  font-weight: 400;
+}
+.persona-model {
+  display: block;
+}
+.persona-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.persona-tools__rule {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.persona-custom {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 4px 3px 14px;
+  border-radius: var(--potion-r-pill, 999px);
+  background: var(--potion-surface2);
+  color: var(--potion-muted);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+}
+.persona-custom__remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--potion-muted);
+}
+.persona-custom__remove:hover {
+  background: var(--potion-surface3);
+}
+.persona-editor__bottom {
+  position: sticky;
+  bottom: 0;
+  margin: 0 -16px;
+  padding: 12px 16px;
+  background: var(--potion-bg);
+}
+.persona-editor__save {
+  width: 100%;
+  height: 52px;
+}

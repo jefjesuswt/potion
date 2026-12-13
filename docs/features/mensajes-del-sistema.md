@@ -35,7 +35,7 @@ En el chat que abriste tú (sesión con `startedBy == you`), los mensajes con `f
 - Si la fila trae enlace de sesión (`from.sessionId` en `agent`, o `from.sessionId` en `potion` cuando el hub lo mande —propuesto en `notes.md` de la tarjeta web—), al tocarla se abre ese hilo agente↔agente: se lee todo, se anota sin mandar nada al agente (`chats-de-agentes.md` estado 8) y se manda un mensaje como steer (estado 5).
 - Si no trae enlace (Potion hoy: `child_turn`, `gate`, `verdict` sin `sessionId`; hub antiguo), la fila se despliega en línea como el `potion_notice` de arriba: no hay hilo que abrir.
 - Varias filas seguidas con el mismo `sessionId` se agrupan en una sola: `agent_notice_group` con «{n} avisos de agentes» («{n} agent updates»); al tocarla se abre el hilo de ese `sessionId`. Las filas de Potion sin enlace no se agrupan (no se sabe si son del mismo hilo).
-- Ajuste «Mostrar mensajes de agentes en el chat» (`show_agent_messages`, **apagado por defecto**): encendido vuelve al dibujo en línea de los estados 1–5.
+- Ajuste «Mostrar mensajes de agentes en el chat» (`show_agent_messages`, **apagado por defecto**): encendido vuelve al dibujo en línea de los estados 1–5. En la web vive en el menú «⋯» de la cabecera del chat (`chat_more`, opción con marca) y se guarda en el cliente (`potion_show_agent_messages`); nada de checkbox nativo.
 - El resumen es la primera línea del texto; si el hub manda `from.summary` (propuesto), se usa ese en vez de truncar en el cliente.
 
 ## Datos de prueba
@@ -77,5 +77,5 @@ En el chat que abriste tú (sesión con `startedBy == you`), los mensajes con `f
 
 ## Fuera de alcance
 - Que el revisor hable directamente con el worker: el único canal sigue siendo el veredicto de la tarjeta (verdict-feedback).
-- Agrupar llamadas a herramientas y tarjetas de las herramientas de Potion en el chat.
+- Agrupar llamadas a herramientas y tarjetas de las herramientas de Potion: en la web los cubre `chat.md` (estados 14–16).
 - Filtrar u ocultar los avisos (el interruptor los dibuja en línea, no los quita).

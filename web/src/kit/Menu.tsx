@@ -42,12 +42,14 @@ export function Menu({
   onClose,
   label,
   align = "start",
+  testid,
   children,
 }: {
   open: boolean;
   onClose: () => void;
   label: string;
   align?: "start" | "end";
+  testid?: string;
   children: ReactNode;
 }): ReactElement | null {
   const ref = useRef<HTMLDivElement>(null);
@@ -87,7 +89,7 @@ export function Menu({
     }
   };
   return (
-    <div ref={ref} role="listbox" aria-label={label} className={`kit-menu kit-menu--${align}`} onKeyDown={onKey}>
+    <div ref={ref} role="listbox" aria-label={label} data-testid={testid} className={`kit-menu kit-menu--${align}`} onKeyDown={onKey}>
       {children}
     </div>
   );

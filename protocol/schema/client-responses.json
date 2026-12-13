@@ -468,6 +468,37 @@
       ],
       "additionalProperties": false
     },
+    "session.commands": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "builtin",
+              "command",
+              "skill",
+              "plugin",
+              "project"
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "description",
+          "source"
+        ],
+        "additionalProperties": false
+      }
+    },
     "models.list": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "array",
@@ -574,7 +605,9 @@
             "enum": [
               "builtin",
               "command",
-              "skill"
+              "skill",
+              "plugin",
+              "project"
             ]
           }
         },
@@ -753,6 +786,9 @@
                         "additionalProperties": false
                       }
                     ]
+                  },
+                  "command": {
+                    "type": "string"
                   }
                 },
                 "required": [

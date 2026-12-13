@@ -8,6 +8,8 @@ import { hubRequest } from "../client/hub-request.ts";
 interface SessionsState {
   sessions: SessionSummary[];
   loose: LooseSession[] | null;
+  /** Por qué falló loose.list (la lista enseña el aviso con «Retry»). */
+  looseError: string | null;
   looseSearched: string[];
   nodes: NodeInfo[] | null;
   cards: CardRef[];
@@ -24,6 +26,7 @@ function asArray<T>(v: unknown): T[] {
 export const useSessions = create<SessionsState>((set) => ({
   sessions: [],
   loose: null,
+  looseError: null,
   looseSearched: [],
   nodes: null,
   cards: [],
@@ -51,8 +54,8 @@ export const useSessions = create<SessionsState>((set) => ({
     // `loose_pick_machine` (tarjeta 99c287e0, FAIL de sherlock).
     const publishing = Promise.allSettled([
       hubRequest<LooseSession[]>("loose.list", {}).then(
-        (v) => set({ loose: asArray<LooseSession>(v) }),
-        () => set({ loose: null }),
+        (v) => set({ loose: asArray<LooseSession>(v), looseError: null }),
+        (e: unknown) => set({ loose: null, looseError: e instanceof Error ? e.message : String(e) }),
       ),
       hubRequest<{ searched?: string }[]>("loose.runtimes", {}).then(
         (v) => set({ looseSearched: asArray<{ searched?: string }>(v).flatMap((r) => r.searched ?? []) }),

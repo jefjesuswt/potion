@@ -34,5 +34,7 @@ export const webStub: PotionBridge = {
 };
 
 export function bridge(): PotionBridge {
+  // En SSR/pruebas sin DOM no hay `window`: el stub es la respuesta honesta.
+  if (typeof window === "undefined") return webStub;
   return window.potionBridge ?? webStub;
 }

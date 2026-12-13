@@ -12,12 +12,14 @@ const DEFAULT_TTL_MS = 24 * 60 * 60_000;
  * La página no puede hablar con el hub ni con nadie: `sandbox` sin `allow-same-origin` le da un origen
  * opaco (sin cookies ni almacenamiento del hub) y `connect-src 'none'` corta fetch/XHR/WebSocket.
  * Recursos propios (`'self'`), inline y data: sí, para que una página de una sola pieza funcione.
+ * `frame-ancestors 'self'`: solo la web del hub (mismo origen) la enmarca en su visor (artifacts.md);
+ * ningún otro sitio puede.
  */
 export const ARTIFACT_CSP = [
   "sandbox allow-scripts allow-forms allow-modals allow-popups",
   "default-src 'self' 'unsafe-inline' data: blob:",
   "connect-src 'none'",
-  "frame-ancestors 'none'",
+  "frame-ancestors 'self'",
   "form-action 'none'",
 ].join("; ");
 

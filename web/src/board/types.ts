@@ -33,12 +33,19 @@ export interface SessionSummary {
   updatedAt: number;
 }
 
+/** PersonaSummary de personas.list (hub-messages): lo usan el tablero y Ajustes → Personas. */
 export interface PersonaSummary {
   id: string;
   name: string;
   role: string;
   model: string;
   runtime: string;
+  color?: string;
+  shape?: string;
+  effort?: string | null;
+  permissionMode?: "default" | "acceptEdits" | "plan" | "dontAsk" | "auto";
+  /** Caracteres actuales de MEMORY.md (memoria-reflect.md). */
+  memoryChars?: number;
 }
 
 export type GateStepStatus = "pending" | "running" | "passed" | "failed";
@@ -71,6 +78,8 @@ export interface Verdict {
   ownerSessionId?: string;
   createdAt: number;
 }
+
+export type Actor = { kind: "human" } | { kind: "session"; sessionId: string; personaId: string };
 
 export interface Evidence {
   id: string;
@@ -106,6 +115,7 @@ export interface Arena {
 export interface CardComment {
   id: string;
   text: string;
+  by?: Actor;
   createdAt: number;
 }
 

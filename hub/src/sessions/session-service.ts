@@ -1,6 +1,6 @@
 import { environmentOf } from "../workspace/environment.ts";
 import { basename } from "node:path";
-import type { Actor, MessageFrom, PotionTopic, SessionSettings, SessionStarter, SessionSummary, TurnOrigin, TurnSource } from "../protocol/index.ts";
+import type { Actor, MessageFrom, PotionTopic, SessionSettings, SessionStarter, SessionSummary, SlashCommand, TurnOrigin, TurnSource } from "../protocol/index.ts";
 import type { PersonaRepository } from "../personas/persona-repository.ts";
 import type { Persona } from "../personas/persona.ts";
 import type { PermissionBroker } from "../permissions/permission-broker.ts";
@@ -12,6 +12,7 @@ import { QueueDrainer } from "./queue-drainer.ts";
 import type { QueuedStart } from "./session-queue.ts";
 import type { RuntimeEventBridge } from "./runtime-event-bridge.ts";
 import { SessionAccess } from "./session-access.ts";
+import { commandsOf, outboundText } from "./session-commands.ts";
 import { SessionError } from "./session-error.ts";
 import { checkStartInput } from "./session-start-input.ts";
 import type { SessionEventRecorder } from "./session-event-recorder.ts";
@@ -117,17 +118,17 @@ export class SessionService {
     };
     if (input.nodeId) (record as SessionRecord).nodeId = input.nodeId;
     const resume = input.resumeId ? { resumeId: input.resumeId, fork: input.fork } : undefined;
-    if (resume?.fork) this.pendingFork.set(record.id, resume);
     // Valida el draft antes de insertar (ids, límites); el traslado va después de insertar.
     peekStartAttachments(this.d, input.draftId, input.attachments);
+    const first = input.text ? outboundText(record, this.d.runtimes.get(record.runtime!), input.text, origin, input.source, [], false) : undefined;
     this.d.sessions.insert(record, !input.title?.trim());
-    // Los adjuntos se mueven al cwd real antes de lanzar el runtime (o de encolar).
+    if (resume?.fork) this.pendingFork.set(record.id, resume);
     const claimed = claimStartAttachments(this.d, record.id, projectDir, input.draftId, input.attachments);
     const from = fromStarter(record.startedBy, actor);
     if (admission.ok) this.begin(record, persona, input.text, resume, false, origin, input.source, claimed, from);
     else {
       // Tu mensaje se ve ya en el chat aunque la sesión espere hueco; al arrancar se entrega sin volver a registrarlo.
-      if (input.text) this.d.recorder.record(record.id, userMessage(input.text, "queue", origin, input.source, metas(claimed), from));
+      if (input.text) this.d.recorder.record(record.id, userMessage(input.text, "queue", origin, input.source, metas(claimed), from, first?.command));
       this.d.scheduler.enqueue({ sessionId: record.id, runtime: persona.runtime, text: input.text, ...resume, origin, source: input.source, ...(claimed?.length ? { attachments: claimed } : {}) }, record.title, admission.reason);
     }
     return toSummary(this.access.record(record.id));
@@ -160,6 +161,11 @@ export class SessionService {
     this.deliver(sessionId, text, mode, actor, fromActor(actor), origin, source, attachmentIds);
   }
 
+  /** Comandos de barra de esa sesión: los vivos del SDK si los hay, o los del disco de su runtime. */
+  commands(sessionId: string): Promise<SlashCommand[]> {
+    return commandsOf(this.access.record(sessionId), this.live.get(sessionId), this.d.runtimes);
+  }
+
   /** Un aviso automático de Potion (gate, veredicto, un hijo que acabó…): se encola y se marca como suyo. */
   notify(sessionId: string, text: string, topic: PotionTopic): void {
     this.deliver(sessionId, text, "queue", HUMAN, { kind: "potion", topic });
@@ -171,16 +177,17 @@ export class SessionService {
       throw new SessionError("not_live", "The session is queued; it starts when there's a free slot.");
     }
     const files = resolveSendAttachments(this.d.attachments, sessionId, attachmentIds);
-    const session = this.liveOrResume(sessionId);
-    this.d.recorder.record(sessionId, userMessage(text, mode, origin, source, metas(files), from));
-    session.agent.send(withContextLine(text, origin, source), mode, files);
+    const live = this.live.get(sessionId);
+    const out = outboundText(record, this.d.runtimes.get(record.runtime!), text, origin, source, live?.commands ?? [], Boolean(live));
+    const session = live ?? this.liveOrResume(sessionId);
+    this.d.recorder.record(sessionId, userMessage(text, mode, origin, source, metas(files), from, out.command));
+    session.agent.send(out.text, mode, files);
     if (trackPending) {
       const busy = record.state === "running" || record.state === "waiting_permission";
       this.exit.trackDelivery(sessionId, { text, mode, origin, source, files: files ?? [] }, busy);
     }
     this.d.status.signal(sessionId, "message_sent");
   }
-
   async interrupt(sessionId: string, text?: string, actor: Actor = HUMAN, origin?: TurnOrigin, source?: TurnSource): Promise<void> {
     this.access.controllable(sessionId, actor);
     const session = this.live.get(sessionId);
@@ -225,8 +232,9 @@ export class SessionService {
     const session = this.launch(record, persona, resume);
     if (!text) return this.d.status.signal(record.id, "ready");
     if (!alreadyRecorded) return this.deliver(record.id, text, "steer", HUMAN, from, origin, source, attachments?.map((a) => a.id), false);
-    if (attachments?.length) session.agent.send(withContextLine(text, origin, source), "steer", attachments);
-    else session.agent.send(withContextLine(text, origin, source), "steer");
+    const out = outboundText(record, this.d.runtimes.get(record.runtime!), text, origin, source, session.commands, true);
+    if (attachments?.length) session.agent.send(out.text, "steer", attachments);
+    else session.agent.send(out.text, "steer");
     this.d.status.signal(record.id, "message_sent");
   }
 
@@ -257,6 +265,7 @@ export class SessionService {
           this.drainer.drain();
         },
         onExit: (error) => this.exit.onProcessExit(record.id, error),
+        onCommands: (commands) => this.live.get(record.id)?.setCommands(commands),
       }),
     );
     const session = new LiveSession(agent, runtimeName);
