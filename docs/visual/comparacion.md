@@ -125,6 +125,42 @@ carpeta de prueba no es un repo, así que no sale el icono de rama.
 | chat-agent-notice · dark · phone | <img src="compose/chat-agent-notice-dark-phone.png" width="240"> | <img src="web/chat-agent-notice-dark-phone.png" width="240"> | Fila «Ada replied →» en vez de la burbuja (ver fila anterior). |
 | chat-agent-notice · light · tablet | <img src="compose/chat-agent-notice-light-tablet.png" width="240"> | <img src="web/chat-agent-notice-light-tablet.png" width="240"> | Como la fila anterior. |
 
+## J4 · Sesiones sueltas (`sessions-*`) y tareas de agentes (`agent-tasks-*`)
+
+Se regeneran con `cd web && bun run build && POTION_VISUAL_UPDATE=1 bunx playwright test e2e/visual-j4.spec.ts`.
+Datos: las 16 sesiones sueltas de Compose (Claude Code y opencode en potion,
+potion-&lt;worktree&gt;, demo-app y sin environment) en un HOME falso
+(`web/e2e/visual/loose-seed.ts`: jsonl de Claude Code y un `opencode` falso),
+y la tarea «Plan: modo oscuro» de Ada, parada, lanzada por Kai.
+
+| Pareja | Compose | Web | Diferencias que quedan |
+|---|---|---|---|
+| sessions · light · phone | <img src="compose/sessions-light-phone.png" width="240"> | <img src="web/sessions-light-phone.png" width="240"> | Referencia en oscuro (ver aviso). Ninguna otra visible. |
+| sessions · dark · phone | <img src="compose/sessions-dark-phone.png" width="240"> | <img src="web/sessions-dark-phone.png" width="240"> | Ninguna visible. |
+| sessions · light · tablet | <img src="compose/sessions-light-tablet.png" width="240"> | <img src="web/sessions-light-tablet.png" width="240"> | Referencia en oscuro. Las horas de Compose en tableta son de 7 min después (sus datos se movieron entre capturas); la web usa las del teléfono. Compose tiene una fila más al final (un duplicado de «Web 1.3 sesiones…»). |
+| sessions · dark · tablet | <img src="compose/sessions-dark-tablet.png" width="240"> | <img src="web/sessions-dark-tablet.png" width="240"> | Horas y última fila como en la fila anterior. Ninguna otra visible. |
+| agent-tasks · light · phone | <img src="compose/agent-tasks-light-phone.png" width="240"> | <img src="web/agent-tasks-light-phone.png" width="240"> | Referencia en oscuro. Ninguna otra visible. |
+| agent-tasks · dark · phone | <img src="compose/agent-tasks-dark-phone.png" width="240"> | <img src="web/agent-tasks-dark-phone.png" width="240"> | Ninguna visible. |
+| agent-tasks · light · tablet | <img src="compose/agent-tasks-light-tablet.png" width="240"> | <img src="web/agent-tasks-light-tablet.png" width="240"> | Referencia en oscuro; Compose dice «15 min ago» (otra hora de captura). Ninguna otra visible. |
+| agent-tasks · dark · tablet | <img src="compose/agent-tasks-dark-tablet.png" width="240"> | <img src="web/agent-tasks-dark-tablet.png" width="240"> | Hora, como arriba. Ninguna otra visible. |
+
+Sin pareja Compose (Compose no tiene captura; evidencia extra en
+`.potion/runs/4fa2b48c…/`, claro y oscuro, teléfono): el hilo agente↔agente
+con «Annotate» y «Send» (`thread-*`, `thread-annotate-*`), la lectura de una
+suelta (`loose-read-*`), la nueva sesión y su explorador de carpetas
+(`loose-new-*`, `loose-new-browse-*`), el filtro opencode
+(`sessions-opencode-*`), tus chats archivados (`chats-archived-*`) y el menú de
+environment sin `<select>` (`chats-env-menu-*`).
+
+Qué cambió (para J5):
+- Kit: `ChipStrip` (fila de píldoras de filtro con scroll, 16×6 y 8 entre ellas).
+- `sessions/Transcript.tsx`: historial de solo lectura con burbuja a la derecha
+  para quien pide y texto corrido para quien responde (lectura de suelta e hilo).
+- `types.ts`: `ago` (hora corta de Compose), `stateTitle` (Ready, Working,
+  Stopped…), `isNoEnvironment` / `folderLabel`.
+- El hub de prueba sin `loose` corre con `POTION_LOOSE=off` (nunca lee el
+  `~/.claude` real); con `loose: true`, HOME falso.
+
 ## J5 · Ajustes (`settings-*`), emparejar y personas
 
 Datos (`compose-settings.ts`), los de las capturas Compose: USER.md de Ana

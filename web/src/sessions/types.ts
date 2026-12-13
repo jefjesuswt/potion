@@ -176,3 +176,43 @@ export function stateLabel(state: SessionState): string {
       return "error";
   }
 }
+
+/** Rótulo del estado como en Compose (`SessionState.label()`): filas de tareas y cabeceras. */
+export function stateTitle(state: SessionState): string {
+  switch (state) {
+    case "queued":
+      return "Queued";
+    case "starting":
+      return "Starting";
+    case "idle":
+      return "Ready";
+    case "running":
+      return "Working";
+    case "waiting_permission":
+      return "Waiting for permission";
+    case "stopped":
+      return "Stopped";
+    case "error":
+      return "Error";
+  }
+}
+
+/** Hora corta de las listas de Compose (`ago` de BoardModel.kt): now, 5 min ago, 2 h ago, 3 d ago. */
+export function ago(ts: number, now: number): string {
+  const min = Math.floor(Math.max(0, now - ts) / 60_000);
+  if (min < 1) return "now";
+  if (min < 60) return `${min} min ago`;
+  if (min < 1440) return `${Math.floor(min / 60)} h ago`;
+  return `${Math.floor(min / 1440)} d ago`;
+}
+
+/** Carpeta interna de chats del hub o ruta vacía = «No environment» (Environment.kt `isNoEnvironment`). */
+export function isNoEnvironment(dir: string): boolean {
+  const norm = dir.replace(/\\/g, "/").replace(/\/+$/, "");
+  return norm === "" || norm.endsWith("/.potion/chats") || norm.includes("/.potion/chats/");
+}
+
+/** Etiqueta de carpeta de una fila (LooseSessionsModel.kt `shortFolder`). */
+export function folderLabel(dir: string): string {
+  return isNoEnvironment(dir) ? "No environment" : displayEnv(dir);
+}
