@@ -20,6 +20,8 @@ type Row = {
   model: string | null;
   effort: EffortLevel | null;
   permission_mode: PermissionMode | null;
+  stop_reason: string | null;
+  stopped_at: number | null;
   created_at: number;
   updated_at: number;
 };
@@ -80,8 +82,17 @@ export class SessionRepository {
     return (rows as Row[]).map(toRecord);
   }
 
-  updateState(id: string, state: SessionState, now: number): void {
-    this.db.query("UPDATE sessions SET state = $state, updated_at = $now WHERE id = $id").run({ id, state, now });
+  /** Estado nuevo. `stopReason` solo aplica a `stopped`/`error`; en los demás se limpia. */
+  updateState(id: string, state: SessionState, now: number, stopReason?: string | null): void {
+    const ended = state === "stopped" || state === "error";
+    this.db
+      .query(
+        `UPDATE sessions SET state = $state, updated_at = $now,
+           stop_reason = CASE WHEN $ended THEN $stopReason ELSE NULL END,
+           stopped_at = CASE WHEN $ended THEN $now ELSE NULL END
+         WHERE id = $id`,
+      )
+      .run({ id, state, now, ended: ended ? 1 : 0, stopReason: ended ? (stopReason ?? state) : null });
   }
 
   setRuntimeSessionId(id: string, runtimeSessionId: string): void {
@@ -143,7 +154,11 @@ export class SessionRepository {
   /** Al arrancar el hub: las sesiones locales que quedaron vivas ya no tienen proceso. Los espejos de nodos no se tocan. */
   markOrphansStopped(now: number): number {
     return this.db
-      .query("UPDATE sessions SET state = 'stopped', updated_at = $now WHERE node_id IS NULL AND state NOT IN ('stopped', 'error')")
+      .query(
+        `UPDATE sessions SET state = 'stopped', updated_at = $now, stop_reason = 'hub restart',
+           stopped_at = COALESCE(stopped_at, $now)
+         WHERE node_id IS NULL AND state NOT IN ('stopped', 'error')`,
+      )
       .run({ now }).changes;
   }
 }
@@ -168,6 +183,8 @@ function toRecord(r: Row): SessionRecord {
     model: r.model ?? "",
     effort: r.effort,
     permissionMode: r.permission_mode ?? "default",
+    ...(r.stop_reason ? { stopReason: r.stop_reason } : {}),
+    ...(r.stopped_at != null ? { stoppedAt: r.stopped_at } : {}),
     createdAt: r.created_at,
     updatedAt: r.updated_at,
   };

@@ -14,13 +14,17 @@ export class SessionStatus {
     private readonly now: () => number = Date.now,
   ) {}
 
-  signal(sessionId: string, signal: SessionSignal): void {
+  signal(sessionId: string, signal: SessionSignal, reason?: string): void {
     const record = this.sessions.get(sessionId);
     if (!record) return;
     const next = nextState(record.state, signal);
     if (next === record.state) return;
-    this.sessions.updateState(sessionId, next, this.now());
+    const ended = next === "stopped" || next === "error";
+    const detail = ended ? (reason?.trim() || (next === "error" ? "error" : "stopped")) : undefined;
+    const at = this.now();
+    this.sessions.updateState(sessionId, next, at, detail);
     this.bus.emit("session.status", { sessionId, state: next });
+    if (ended) this.bus.emit("session.stopped", { sessionId, state: next, reason: detail!, at });
   }
 
   /** Guarda los ajustes y los publica, para que todos los clientes vean el mismo modo y modelo. */

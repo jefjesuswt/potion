@@ -1,6 +1,7 @@
 import type { HubBus } from "../hub-events.ts";
 import type { Card, PotionTopic, SessionStarter, Verdict } from "../protocol/index.ts";
 import { truncate } from "../shared/tool-summary.ts";
+import { COORDINATOR_STOP_REASON } from "../sessions/stop-reason.ts";
 
 /** Sesiones que el hub lanza por su cuenta: su turno no es trabajo del coordinador (ruido). */
 const SILENT_STARTERS: ReadonlySet<SessionStarter> = new Set(["review", "arena", "debate", "routine"]);
@@ -38,7 +39,7 @@ export class CoordinatorNotifier {
   start(): () => void {
     const offs = [
       this.bus.on("session.turn_ended", ({ sessionId, outcome, lastText }) => this.notify(sessionId, outcome, lastText), { deferred: true }),
-      this.bus.on("session.status", ({ sessionId, state }) => state === "error" && this.notify(sessionId, "error", ""), { deferred: true }),
+      this.bus.on("session.stopped", ({ sessionId, reason }) => this.notifyStopped(sessionId, reason), { deferred: true }),
       this.bus.on("card.status_changed", ({ card }) => this.notifyBoard(card), { deferred: true }),
       this.bus.on("verdict.submitted", ({ card, verdict }) => this.notifyEscalation(card, verdict), { deferred: true }),
     ];
@@ -52,6 +53,19 @@ export class CoordinatorNotifier {
     if (!parentId || !this.parents.isLive(parentId)) return;
     const summary = lastText.trim() ? `\n${lastText.trim()}` : "";
     this.parents.notify(parentId, `[potion] «${child.title}» (${childId}) finished a turn: ${outcome}.${summary}`, "child_turn");
+  }
+
+  /**
+   * La sesión hija se paró o cayó por su cuenta: el coordinador se entera con el motivo.
+   * Se calla el `session_stop` que pidió él mismo (ya lo sabe) y las sesiones que lanza el hub (revisión, arena…).
+   */
+  private notifyStopped(childId: string, reason: string): void {
+    if (reason === COORDINATOR_STOP_REASON) return;
+    const child = this.sessions.get(childId);
+    if (!child || (child.startedBy && SILENT_STARTERS.has(child.startedBy))) return;
+    const parentId = child.parentSessionId;
+    if (!parentId || !this.parents.isLive(parentId)) return;
+    this.parents.notify(parentId, `[potion] «${child.title}» (${childId}) stopped: ${reason}.`, "child_turn");
   }
 
   /** Transición a verified/blocked: el coordinador se entera una vez. Lo demás no llega aquí. */

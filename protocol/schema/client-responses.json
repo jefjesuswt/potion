@@ -183,6 +183,12 @@
           "preview": {
             "type": "string"
           },
+          "stopReason": {
+            "type": "string"
+          },
+          "stoppedAt": {
+            "type": "number"
+          },
           "createdAt": {
             "type": "number"
           },
@@ -306,6 +312,12 @@
         "preview": {
           "type": "string"
         },
+        "stopReason": {
+          "type": "string"
+        },
+        "stoppedAt": {
+          "type": "number"
+        },
         "createdAt": {
           "type": "number"
         },
@@ -427,6 +439,12 @@
         },
         "preview": {
           "type": "string"
+        },
+        "stopReason": {
+          "type": "string"
+        },
+        "stoppedAt": {
+          "type": "number"
         },
         "createdAt": {
           "type": "number"
@@ -8558,6 +8576,12 @@
         },
         "preview": {
           "type": "string"
+        },
+        "stopReason": {
+          "type": "string"
+        },
+        "stoppedAt": {
+          "type": "number"
         },
         "createdAt": {
           "type": "number"
@@ -17595,6 +17619,12 @@
         },
         "preview": {
           "type": "string"
+        },
+        "stopReason": {
+          "type": "string"
+        },
+        "stoppedAt": {
+          "type": "number"
         },
         "createdAt": {
           "type": "number"

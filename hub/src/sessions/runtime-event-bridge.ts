@@ -18,7 +18,7 @@ const LAST_TEXT_MAX = 600;
 
 /** Lo que la sesión decide por su cuenta: qué pasa al cerrar un turno o al morir el proceso. */
 export type LifecycleHooks = {
-  onTurnEnd(): void;
+  onTurnEnd(turn: Extract<SessionEvent, { kind: "turn_end" }>): void;
   onExit(error?: string): void;
   /** La lista de comandos de la sesión cambió (Claude la empuja al arrancar y si aparecen skills). */
   onCommands?(commands: SlashCommand[]): void;
@@ -61,7 +61,7 @@ export class RuntimeEventBridge {
         else if (ACTIVITY_KINDS.has(event.kind)) this.d.status.signal(sessionId, "activity");
         this.d.recorder.record(sessionId, event);
         if (event.kind === "turn_end") {
-          hooks.onTurnEnd();
+          hooks.onTurnEnd(event);
           this.d.bus.emit("session.turn_ended", { sessionId, outcome: event.outcome, lastText: truncate(lastText, LAST_TEXT_MAX) });
           lastText = "";
         }

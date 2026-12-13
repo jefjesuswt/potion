@@ -59,6 +59,10 @@ export const SessionSummary = SessionSettings.extend({
   startedBy: SessionStarter.optional(),
   /** El último mensaje (tuyo o del agente), para la lista de conversaciones. */
   preview: z.string().optional(),
+  /** Por qué quedó en `stopped`/`error` (fin normal, error, kill, reinicio del hub, parada pedida…). */
+  stopReason: z.string().optional(),
+  /** Cuándo se paró, en ms. Solo con `stopReason`. */
+  stoppedAt: z.number().optional(),
   createdAt: z.number(),
   updatedAt: z.number(),
 });

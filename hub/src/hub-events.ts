@@ -32,6 +32,8 @@ export type HubEvents = {
   // ---- eventos de dominio (no salen hacia la app) ----
   /** Un turno terminó. `lastText` es el último texto del agente en ese turno, recortado. */
   "session.turn_ended": { sessionId: string; outcome: "success" | "error" | "interrupted"; lastText: string };
+  /** Una sesión se paró o cayó, con el motivo (aviso al coordinador). */
+  "session.stopped": { sessionId: string; state: "stopped" | "error"; reason: string; at: number };
   "verdict.submitted": { card: Card; verdict: Verdict };
   /** Cambio de columna de una tarjeta, con el estado anterior (lo conoce el servicio, no quien escucha). */
   "card.status_changed": { card: Card; prevStatus: CardStatus };
