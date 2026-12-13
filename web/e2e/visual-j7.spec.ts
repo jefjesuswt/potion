@@ -1,7 +1,7 @@
 // J7 (tarjeta 04f9818b): pantalla de Routines en docs/visual/web/routines-*.png,
 // teléfono 412×915 y tableta 800×1280, claro y oscuro (datos en
-// web/e2e/visual/routines-seed.ts). Sin pareja Compose: no existe captura de
-// Routines en docs/visual/compose (comparacion.md, J7). El resto de estados del feature map
+// web/e2e/visual/routines-seed.ts), pareja de docs/visual/compose/routines-*.png
+// (RoutinesShotsTest de Compose Desktop, mismos datos; comparacion.md, J7). El resto de estados del feature map
 // (editor, historial, vacío, error, escritorio) va a la carpeta de la tarjeta.
 import { spawnSync } from "node:child_process";
 import { mkdirSync } from "node:fs";

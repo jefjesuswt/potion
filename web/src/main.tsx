@@ -12,6 +12,7 @@ import { extractQueryToken, withoutTokenParam } from "./pairing/query-token.ts";
 import { loadToken, saveToken, setBootPairError, validateToken } from "./pairing/token-store.ts";
 import { applyTheme, resolveTheme } from "./theme/tokens.ts";
 import { bridge } from "./bridge/stub.ts";
+import { applyReduceMotion, reduceMotion } from "./settings/appearance.ts";
 
 function wsDefault(): string {
   const proto = window.location.protocol === "https:" ? "wss" : "ws";
@@ -53,6 +54,7 @@ async function boot(): Promise<void> {
     window.matchMedia("(prefers-color-scheme: dark)").matches,
   );
   applyTheme(document.documentElement, tokens);
+  applyReduceMotion(reduceMotion());
 
   const client = new HubClient({
     url,

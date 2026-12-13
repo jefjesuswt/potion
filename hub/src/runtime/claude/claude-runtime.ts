@@ -12,7 +12,7 @@ import {
 } from "@anthropic-ai/claude-agent-sdk";
 import { InputQueue } from "../../shared/input-queue.ts";
 import type { SessionSettings, SlashCommand } from "../../protocol/index.ts";
-import { claudeSources, scanCommands } from "../slash-commands.ts";
+import { claudeCommandList, claudeSources, scanCommands } from "../slash-commands.ts";
 import { claudeContent } from "../../attachments/to-runtime.ts";
 import type { AgentRuntime, AgentSession, HubTool, HubToolCall, RuntimeCallbacks, RuntimeStartSpec } from "../agent-runtime.ts";
 
@@ -64,11 +64,23 @@ export class ClaudeRuntime implements AgentRuntime {
         () => {},
       );
     }
+    // La lista viva manda: incluye skills y comandos de plugins que aparecen al vuelo (commands_changed).
+    // Se espera al init para ocultar los comandos que solo funcionan en una terminal.
+    let terminal = new Set<string>();
+    let skills = new Set<string>();
+    const publish = (commands: { name: string; description: string; builtin?: boolean }[]) =>
+      cb.onCommands?.(claudeCommandList(commands.filter((c) => !terminal.has(c.name)), spec.projectDir, undefined, skills));
 
     void (async () => {
       let exitError: string | undefined;
       try {
         for await (const message of q) {
+          if (message.type === "system" && message.subtype === "init") {
+            terminal = new Set(message.terminal_slash_commands ?? []);
+            skills = new Set(message.skills ?? []);
+            q.supportedCommands().then(publish, () => {});
+          }
+          if (message.type === "system" && message.subtype === "commands_changed") publish(message.commands);
           const task = tasks.map(message);
           if (task) cb.onTask?.(
             task,
@@ -118,6 +130,7 @@ export class ClaudeRuntime implements AgentRuntime {
         await q.applyFlagSettings({ effortLevel: claudeEffort(settings.effort) ?? null });
         await q.setPermissionMode(settings.permissionMode);
       },
+      commands: () => q.supportedCommands().then((list) => claudeCommandList(list.filter((c) => !terminal.has(c.name)), spec.projectDir, undefined, skills)),
     };
   }
 

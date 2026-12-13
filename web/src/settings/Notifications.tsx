@@ -9,6 +9,7 @@ import { Button } from "../kit/Button.tsx";
 import { Card } from "../kit/Card.tsx";
 import { ListRow } from "../kit/ListRow.tsx";
 import { ScreenHeader } from "../kit/ScreenHeader.tsx";
+import "./settings.css";
 
 export type NotificationAction =
   | "enable"
@@ -44,7 +45,7 @@ export function NotificationsView({
     </Card>
   );
   return (
-    <main data-testid="settings_section_notifications">
+    <main data-testid="settings_section_notifications" className="settings-page">
       <ScreenHeader title="Notifications" back="/settings" />
       {row === "desktop" && (
         <Card className="settings-section">
@@ -150,7 +151,7 @@ export function NotificationsSection(): ReactElement {
 
   if (row === null) {
     return (
-      <main data-testid="settings_section_notifications">
+      <main data-testid="settings_section_notifications" className="settings-page">
         <ScreenHeader title="Notifications" back="/settings" />
         <p>Checking…</p>
       </main>

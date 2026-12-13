@@ -1,0 +1,129 @@
+/* PairingScreen.kt: columna de 420 centrada, 24 de margen, 14 entre piezas;
+ * título headlineSmall, texto bodyMedium muted, error en err. */
+.workspace > main.pair-screen {
+  max-width: none;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+.pair-screen__col {
+  width: 100%;
+  max-width: 420px;
+  box-sizing: border-box;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.pair-screen__title {
+  margin: 0;
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 600;
+}
+.pair-screen__text {
+  margin: 0;
+  color: var(--potion-muted);
+}
+.pair-screen__error {
+  margin: 0;
+  color: var(--potion-err);
+}
+.pair-screen__actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+/* PotionDialog (PairDeviceDialog.kt): surface, radio xl, 20 de margen, ancho
+ * hasta 600 con 16 a cada lado; acciones abajo a la derecha. */
+.pair-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 16px;
+  background: var(--potion-scrim, rgba(0, 0, 0, 0.5));
+}
+.pair-dialog {
+  width: 100%;
+  max-width: 600px;
+  max-height: 100%;
+  overflow-y: auto;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+  border-radius: var(--potion-r-xl, 28px);
+  background: var(--potion-surface);
+  color: var(--potion-fg);
+}
+.pair-dialog__title {
+  margin: 0;
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 600;
+}
+.pair-dialog__body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.pair-dialog__body p {
+  margin: 0;
+}
+.pair-dialog__text,
+.pair-dialog__loading {
+  color: var(--potion-muted);
+}
+.pair-dialog__loading {
+  padding: 32px 0;
+  text-align: center;
+}
+.pair-dialog__error {
+  color: var(--potion-err);
+}
+.pair-value {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.pair-value__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.pair-value__label {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--potion-muted);
+}
+.pair-value__value {
+  font-family: var(--mono);
+  overflow-wrap: anywhere;
+}
+.pair-dialog__count {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--potion-muted);
+}
+.pair-dialog__count--expired {
+  color: var(--potion-warn);
+}
+.pair-dialog__copied {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--potion-ok);
+}
+.pair-dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}

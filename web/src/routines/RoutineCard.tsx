@@ -5,9 +5,10 @@ import { Button } from "../kit/Button.tsx";
 import { Chip, type Tone } from "../kit/Chip.tsx";
 import { Icon, type IconName } from "../kit/Icon.tsx";
 import { Mascot } from "../kit/mascot/Mascot.tsx";
-import { personaLook, roleLabel } from "../kit/mascot/look.ts";
+import { personaLook } from "../kit/mascot/look.ts";
+import { roleLabel } from "../persona/types.ts";
 import type { PersonaInfo } from "../sessions/types.ts";
-import { Toggle } from "./Controls.tsx";
+import { SettingSwitch } from "../kit/Page.tsx";
 import {
   CARD_STATE_TONE,
   cardState,
@@ -97,7 +98,7 @@ export function RoutineCard({
           <span className="rt-card__sub">{whoLine(r, persona, roleLabel)}</span>
         </div>
         {state && <Chip text={state} tone={CARD_STATE_TONE[state]} size="small" testid={`routine_state_${r.id}`} className="rt-state" />}
-        <Toggle checked={r.enabled} onChange={onToggle} label={r.enabled ? `Pause ${r.name}` : `Resume ${r.name}`} testid={`routine_toggle_${r.id}`} />
+        <SettingSwitch checked={r.enabled} onChange={onToggle} label={r.enabled ? `Pause ${r.name}` : `Resume ${r.name}`} testid={`routine_toggle_${r.id}`} />
       </div>
 
       <div className="rt-card__blocks">

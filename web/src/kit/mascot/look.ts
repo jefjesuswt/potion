@@ -39,13 +39,6 @@ export function personaLook(p: PersonaLike | null | undefined): PersonaLook {
   return { shape: p.shape ?? SHAPE_BY_ROLE[role] ?? "circle", color, primary: role === "coordinador", hat: HAT_BY_ROLE[role] ?? "none" };
 }
 
-const ROLE_LABEL: Record<string, string> = { coordinador: "Coordinator", worker: "Worker", verificador: "Verifier", revisor: "Reviewer" };
-
-/** El rol en palabras (roleLabel de Compose): «Worker», «Verifier»; uno propio, tal cual. */
-export function roleLabel(role: string): string {
-  return ROLE_LABEL[role] ?? role;
-}
-
 /** En una lista de sesiones, las que no hacen nada miran su chat; las demás enseñan su estado. */
 export function listMascot(state: string | undefined): MascotState {
   switch (state) {

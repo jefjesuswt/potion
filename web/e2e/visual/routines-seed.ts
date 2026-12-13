@@ -1,12 +1,12 @@
-// Rutinas de las capturas J7 (rutinas.md, datos de prueba), sobre las personas
-// y el environment de las capturas Compose de la portada (Ada, Kai, Vera, Rex;
-// demo-app). No hay captura Compose de Routines (comparacion.md, J7).
+// Rutinas de las capturas J7 (rutinas.md, datos de prueba): las mismas que pinta
+// el test de Compose `RoutinesShotsTest` (app/ui/src/desktopTest/…/routines/),
+// que saca docs/visual/compose/routines-*.png. Si cambian aquí, cambian allí.
 // «Dependency audit» (Kai, días laborables con zona y comandos, 5 éxitos),
 // «Repo status» (Vera, fallando: dos errores seguidos), «Weekly cleanup» (Kai,
 // viernes, edita, sin corridas), «Gates check» (Kai, cada 2 h, pausada) y
 // «Nightly smoke» (Rex, una vez, en marcha). Ninguna activa vence durante la
 // prueba: el reloj del hub (30 s) no lanza nada. Las próximas corridas son
-// desfases fijos para que las capturas no cambien según la hora.
+// desfases fijos (los mismos en RoutinesShotsTest) para que la pareja coincida.
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 

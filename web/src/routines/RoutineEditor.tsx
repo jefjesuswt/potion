@@ -10,7 +10,7 @@ import { SegmentChip } from "../kit/SegmentChip.tsx";
 import { Mascot } from "../kit/mascot/Mascot.tsx";
 import { personaLook } from "../kit/mascot/look.ts";
 import type { PersonaInfo } from "../sessions/types.ts";
-import { Field, Toggle } from "./Controls.tsx";
+import { LabeledField, SettingSwitch } from "../kit/Page.tsx";
 import { isTimeZone, nextCronRuns } from "./cronPreview.ts";
 import {
   buildDraft,
@@ -96,9 +96,9 @@ export function RoutineEditor({
         </div>
         <div className="rt-editor__body">
           <Section title="Basics" testid="routine_basics">
-            <Field label="Name" value={f.name} placeholder="Routine name" testid="routine_name" onChange={(v) => set({ name: v })} />
+            <LabeledField label="Name" value={f.name} placeholder="Routine name" testid="routine_name" onChange={(v) => set({ name: v })} />
             <div className="rt-ed-group">
-              <span className="rt-field__label">Persona</span>
+              <span className="kit-field__label">Persona</span>
               <div className="rt-chips">
                 {personas.map((p) => (
                   <SegmentChip
@@ -114,7 +114,7 @@ export function RoutineEditor({
               </div>
             </div>
             <div className="rt-ed-group">
-              <Field
+              <LabeledField
                 label="Project folder (empty = no environment)"
                 value={f.projectDir}
                 placeholder="/path/to/project"
@@ -154,20 +154,21 @@ export function RoutineEditor({
             )}
             {(f.kind === "daily" || f.kind === "weekly") && (
               <div className="rt-ed-row">
-                <Field label="Hour" value={f.hour} numeric className="rt-field--short" testid="routine_hour" onChange={(v) => set({ hour: v })} />
-                <Field label="Minute" value={f.minute} numeric className="rt-field--short" testid="routine_minute" onChange={(v) => set({ minute: v })} />
+                <LabeledField label="Hour" value={f.hour} inputMode="numeric" className="rt-field--short" testid="routine_hour" onChange={(v) => set({ hour: v })} />
+                <LabeledField label="Minute" value={f.minute} inputMode="numeric" className="rt-field--short" testid="routine_minute" onChange={(v) => set({ minute: v })} />
               </div>
             )}
             {f.kind === "interval" && (
-              <Field label="Every N minutes" value={f.every} numeric className="rt-field--mid" testid="routine_every" onChange={(v) => set({ every: v })} />
+              <LabeledField label="Every N minutes" value={f.every} inputMode="numeric" className="rt-field--mid" testid="routine_every" onChange={(v) => set({ every: v })} />
             )}
             {f.kind === "cron" && (
               <div className="rt-ed-group rt-ed-group--tight">
-                <Field
+                <LabeledField
+                  className="rt-field--mono"
                   label="Cron expression (minute hour day month weekday)"
                   value={f.cron}
                   placeholder={DEFAULT_CRON}
-                  mono
+                 
                   testid="routine_cron"
                   onChange={(v) => set({ cron: v })}
                 />
@@ -175,7 +176,7 @@ export function RoutineEditor({
               </div>
             )}
             {f.kind === "once" && (
-              <Field
+              <LabeledField
                 label="Date and time (YYYY-MM-DD HH:MM)"
                 value={f.once}
                 placeholder="2026-12-04 10:00"
@@ -198,7 +199,7 @@ export function RoutineEditor({
               )}
               {f.kind === "cron" && nextRuns === null && <span className="rt-line rt-line--warn">This doesn't look like a cron expression.</span>}
             </div>
-            <Field
+            <LabeledField
               label="Time zone (empty = the hub's)"
               value={f.timezone}
               placeholder="Hub's time zone"
@@ -213,7 +214,7 @@ export function RoutineEditor({
           </Section>
 
           <Section title="What it does" testid="routine_does">
-            <Field value={f.prompt} placeholder="What the routine should do" lines={4} testid="routine_prompt" onChange={(v) => set({ prompt: v })} />
+            <LabeledField value={f.prompt} placeholder="What the routine should do" lines={4} testid="routine_prompt" onChange={(v) => set({ prompt: v })} />
           </Section>
 
           <Section title="Access" testid="routine_access_editor">
@@ -221,14 +222,14 @@ export function RoutineEditor({
               A routine runs with nobody watching. It can always read; anything else it isn't allowed here is refused, and it says so in its summary.
             </span>
             <label className="rt-ed-switch">
-              <Toggle checked={f.access.edits} label="Edit files" testid="routine_access_edits" onChange={(v) => set({ access: { ...f.access, edits: v } })} />
+              <SettingSwitch checked={f.access.edits} label="Edit files" testid="routine_access_edits" onChange={(v) => set({ access: { ...f.access, edits: v } })} />
               Edit files
             </label>
             <label className="rt-ed-switch">
-              <Toggle checked={f.access.web} label="Use the web" testid="routine_access_web" onChange={(v) => set({ access: { ...f.access, web: v } })} />
+              <SettingSwitch checked={f.access.web} label="Use the web" testid="routine_access_web" onChange={(v) => set({ access: { ...f.access, web: v } })} />
               Use the web
             </label>
-            <span className="rt-field__label">Commands it can run</span>
+            <span className="kit-field__label">Commands it can run</span>
             {f.access.commands.length > 0 && (
               <div className="rt-chips">
                 {f.access.commands.map((c, i) => (
@@ -247,7 +248,7 @@ export function RoutineEditor({
               </div>
             )}
             <div className="rt-ed-row rt-ed-row--end">
-              <Field value={command} placeholder="git status" mono className="rt-field--grow" testid="routine_command" onChange={setCommand} />
+              <LabeledField value={command} placeholder="git status" className="rt-field--mono rt-field--grow" testid="routine_command" onChange={setCommand} />
               <Button variant="secondary" testid="routine_command_add" onClick={addCommand}>
                 Add
               </Button>
@@ -255,7 +256,7 @@ export function RoutineEditor({
           </Section>
 
           <Section title="Missed runs and result" testid="routine_delivery_editor">
-            <span className="rt-field__label">If the hub was off when it was due</span>
+            <span className="kit-field__label">If the hub was off when it was due</span>
             <div className="rt-chips">
               {(
                 [
@@ -266,7 +267,7 @@ export function RoutineEditor({
                 <SegmentChip key={m} text={label} variant="outline" selected={f.missedRuns === m} testid={`routine_missed_${m}`} onClick={() => set({ missedRuns: m })} />
               ))}
             </div>
-            <span className="rt-field__label">Notify me when it finishes</span>
+            <span className="kit-field__label">Notify me when it finishes</span>
             <div className="rt-chips">
               {(
                 [

@@ -2,7 +2,7 @@
  * RoutineEditor.kt: tarjeta surface2 con borde, padding 16 y 14 entre bloques;
  * bloques Schedule/Trigger en surface3 radio 10; editor por secciones. */
 .workspace > main.routines {
-  max-width: 760px;
+  max-width: 860px; /* ReadingWidth de Compose */
 }
 @media (min-width: 1000px) {
   .workspace > main.routines {
@@ -327,67 +327,9 @@
   color: var(--potion-err);
 }
 
-/* ── Interruptor y campos ── */
-.rt-switch {
-  position: relative;
-  flex: none;
-  width: 52px;
-  height: 32px;
-  padding: 0;
-  border-radius: 999px;
-  border: 2px solid var(--potion-muted);
-  background: var(--potion-surface);
-  cursor: pointer;
-  transition: background var(--potion-dur, 180ms);
-}
-.rt-switch__thumb {
-  position: absolute;
-  top: 50%;
-  left: 6px;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: var(--potion-muted);
-  transform: translateY(-50%);
-  transition: left var(--potion-dur, 180ms), width var(--potion-dur, 180ms), height var(--potion-dur, 180ms);
-}
-.rt-switch--on {
-  background: var(--potion-fg);
-  border-color: var(--potion-fg);
-}
-.rt-switch--on .rt-switch__thumb {
-  left: 22px;
-  width: 24px;
-  height: 24px;
-  background: var(--potion-surface);
-}
-.rt-switch:focus-visible {
-  outline: 2px solid var(--potion-focus);
-  outline-offset: 2px;
-}
-.rt-field {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 0;
-}
-.rt-field__label {
-  font-size: 14px;
-  line-height: 20px;
-  font-weight: 500;
-}
-.rt-field__input {
-  width: 100%;
-  background: var(--potion-surface);
-  font-size: 14px;
-  line-height: 20px;
-  padding: 10px 12px;
-}
-.rt-field__input.rt-mono {
+/* ── Campos (LabeledField del kit) ── */
+.rt-field--mono .kit-field__input {
   font-family: var(--mono);
-}
-textarea.rt-field__input {
-  resize: vertical;
 }
 .rt-field--short {
   width: 96px;

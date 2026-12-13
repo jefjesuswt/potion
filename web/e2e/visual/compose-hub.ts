@@ -11,6 +11,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { seedLooseHome } from "./loose-seed.ts";
 
 const WEB_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const HUB_DIR = resolve(WEB_DIR, "../hub");
@@ -47,18 +48,21 @@ const PERSONAS = [
   { id: "rex", name: "Rex", role: "revisor", color: "red" },
 ];
 
-export async function startComposeHub(): Promise<ComposeHub> {
+/** `loose`: sesiones sueltas de sessions-*.png (loose-seed.ts) en un HOME falso; sin él,
+ * POTION_LOOSE=off: el hub de prueba nunca lee el ~/.claude real (tarjeta 513ae43a). */
+export async function startComposeHub(opts: { loose?: boolean } = {}): Promise<ComposeHub> {
   const home = mkdtempSync(join(tmpdir(), "potion-web-compose-"));
+  const loose = opts.loose ? seedLooseHome(home) : null;
   for (const p of PERSONAS) {
     const dir = join(home, "personas", p.id);
     mkdirSync(dir, { recursive: true });
     writeFileSync(join(dir, "persona.yaml"), `id: ${p.id}\nname: ${p.name}\nrole: ${p.role}\ncolor: ${p.color}\nruntime: claude\nmodel: haiku\n`);
     writeFileSync(join(dir, "soul.md"), `${p.name}.\n`);
   }
-  writeFileSync(join(home, "config.yaml"), "host: 127.0.0.1\nport: 0\nclaudeExecutable: unused\nsearch:\n  autostart: false\n");
+  writeFileSync(join(home, "config.yaml"), `host: 127.0.0.1\nport: 0\nclaudeExecutable: unused\nsearch:\n  autostart: false\n${loose?.config ?? ""}`);
   const proc: ChildProcess = spawn("bun", ["src/main.ts"], {
     cwd: HUB_DIR,
-    env: { ...process.env, POTION_HOME: home, POTION_WEB_DIR: join(WEB_DIR, "dist") },
+    env: { ...process.env, POTION_HOME: home, POTION_WEB_DIR: join(WEB_DIR, "dist"), ...(loose ? loose.env : { POTION_LOOSE: "off" }) },
     stdio: ["ignore", "pipe", "pipe"],
   });
   let logs = "";

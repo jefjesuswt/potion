@@ -84,10 +84,10 @@ test("1.3: sesiones, tareas, environments y archivadas", async ({ page }) => {
   // Tareas: las de Ada con su origen, filtro por persona.
   await page.getByTestId("agent_tasks").click();
   await expect(page.getByTestId("agent_tasks_list")).toBeVisible();
-  await expect(page.getByTestId("session_row_s-agent-1")).toContainText("from Ada", { timeout: 15000 });
+  await expect(page.getByTestId("agent_task_row_s-agent-1")).toContainText("from Ada", { timeout: 15000 });
   await page.getByTestId("agent_tasks_persona").filter({ hasText: "Vera" }).click();
-  await expect(page.getByTestId("session_row_s-agent-2")).toBeVisible();
-  await expect(page.getByTestId("session_row_s-agent-1")).toBeHidden();
+  await expect(page.getByTestId("agent_task_row_s-agent-2")).toBeVisible();
+  await expect(page.getByTestId("agent_task_row_s-agent-1")).toBeHidden();
   await page.goBack();
 
   // Environments: potion esconde la de kitto.
@@ -126,12 +126,11 @@ test("1.3: sesiones, tareas, environments y archivadas", async ({ page }) => {
   await page.goto(`${httpUrl}/loose?token=${token}`);
   await expect(page.getByTestId("loose_list")).toBeVisible();
   await page.getByTestId("loose_new").click();
-  await expect(page.getByTestId("loose_new")).toBeVisible();
+  await expect(page.getByTestId("loose_new_screen")).toBeVisible();
   await expect(page.getByTestId("loose_pick_machine")).toBeVisible();
-  await page.getByTestId("loose_browse").click();
-  await expect(page.getByTestId("loose_browse_list")).toBeVisible();
-  await page.getByTestId("loose_browse_use").click();
-  await expect(page.getByTestId("loose_browse_list")).toBeHidden();
+  // Este hub corre con POTION_LOOSE=off: sin runtimes, aviso como LooseNew.kt
+  // (el explorador de carpetas lo cubre visual-j4.spec.ts, con runtimes).
+  await expect(page.getByTestId("loose_no_runtimes")).toContainText("No runtimes installed");
 
   // Parada: nota de cierre legible.
   await page.goto(`${httpUrl}/session/s-agent-2?token=${token}`);
