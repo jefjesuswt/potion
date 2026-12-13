@@ -103,6 +103,11 @@ export function SessionList({
             </IconButton>
           )}
         </div>
+        {!searching && (
+          <IconButton label="Routines" size={44} fill="surface" testid="home_routines" onClick={() => navigate("/routines")}>
+            <Icon name="clock" size={20} />
+          </IconButton>
+        )}
         <div className="home-plus" data-menu-host="">
           <IconButton label="New" size={44} fill="surface" testid="home_new" aria-haspopup="listbox" aria-expanded={plusOpen} onClick={() => setPlusOpen((o) => !o)}>
             <Icon name="plus" size={20} />

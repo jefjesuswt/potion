@@ -8,6 +8,7 @@ import { Button } from "../kit/Button.tsx";
 import { Icon } from "../kit/Icon.tsx";
 import { Menu, MenuOption } from "../kit/Menu.tsx";
 import { Sheet } from "../kit/Sheet.tsx";
+import { roleLabel } from "../kit/mascot/look.ts";
 import { assignable, reviewers } from "./pipeline.ts";
 import { ALL_STATUSES, STATUS_LABEL, type Card, type CardStatus, type PersonaSummary } from "./types.ts";
 
@@ -16,8 +17,6 @@ const LOCK: Partial<Record<CardStatus, string>> = {
   done: "Needs your confirmation",
 };
 
-const ROLE: Record<string, string> = { coordinador: "Coordinator", worker: "Worker", verificador: "Verifier", revisor: "Reviewer" };
-const roleLabel = (r: string) => ROLE[r] ?? r;
 
 export function CardActions({
   card,

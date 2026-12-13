@@ -29,10 +29,10 @@ La pasada anterior (tarjeta c02c) queda como histórico en
 
 | Pareja | Compose | Web | Diferencias que quedan |
 |---|---|---|---|
-| home · light · phone | <img src="compose/home-light-phone.png" width="240"> | <img src="web/home-light-phone.png" width="240"> | Faltan los botones redondos de Routines y Artifacts (la web aún no tiene esas pantallas; no se ponen botones muertos). Referencia en oscuro (ver aviso). |
-| home · dark · phone | <img src="compose/home-dark-phone.png" width="240"> | <img src="web/home-dark-phone.png" width="240"> | Faltan Routines y Artifacts en la cabecera. Ninguna otra visible. |
-| home · light · tablet | <img src="compose/home-light-tablet.png" width="240"> | <img src="web/home-light-tablet.png" width="240"> | Faltan Routines y Artifacts. Las vistas previas de Compose en tableta son de otra conversación (sus datos cambiaron entre capturas); la web usa los del teléfono. Referencia en oscuro. |
-| home · dark · tablet | <img src="compose/home-dark-tablet.png" width="240"> | <img src="web/home-dark-tablet.png" width="240"> | Faltan Routines y Artifacts; vistas previas como en la fila anterior. Ninguna otra visible. |
+| home · light · phone | <img src="compose/home-light-phone.png" width="240"> | <img src="web/home-light-phone.png" width="240"> | Falta el botón redondo de Artifacts (tarjeta J6); Routines ya está (J7). Referencia en oscuro (ver aviso). |
+| home · dark · phone | <img src="compose/home-dark-phone.png" width="240"> | <img src="web/home-dark-phone.png" width="240"> | Falta Artifacts en la cabecera (J6). Ninguna otra visible. |
+| home · light · tablet | <img src="compose/home-light-tablet.png" width="240"> | <img src="web/home-light-tablet.png" width="240"> | Falta Artifacts (J6). Las vistas previas de Compose en tableta son de otra conversación (sus datos cambiaron entre capturas); la web usa los del teléfono. Referencia en oscuro. |
+| home · dark · tablet | <img src="compose/home-dark-tablet.png" width="240"> | <img src="web/home-dark-tablet.png" width="240"> | Falta Artifacts (J6); vistas previas como en la fila anterior. Ninguna otra visible. |
 
 Shell: a 412 y 800 px Compose usa `PhoneLayout` (corte en 840 dp,
 `PotionApp.kt:81`), así que el shell en teléfono y tableta **es** la portada de
@@ -124,3 +124,37 @@ carpeta de prueba no es un repo, así que no sale el icono de rama.
 | chat-agent-notice · light · phone | <img src="compose/chat-agent-notice-light-phone.png" width="240"> | <img src="web/chat-agent-notice-light-phone.png" width="240"> | **A propósito:** en tu chat, el encargo de Ada sale como una fila «Ada replied →» que abre el hilo, en vez de la burbuja en línea de Compose (mensajes-del-sistema.md, estados 7–11; nunca la pared de enlaces de `web-0c19a42-chat-avisos-pared.png`). En línea con «⋯ → Show agent messages in chat». Referencia en oscuro. |
 | chat-agent-notice · dark · phone | <img src="compose/chat-agent-notice-dark-phone.png" width="240"> | <img src="web/chat-agent-notice-dark-phone.png" width="240"> | Fila «Ada replied →» en vez de la burbuja (ver fila anterior). |
 | chat-agent-notice · light · tablet | <img src="compose/chat-agent-notice-light-tablet.png" width="240"> | <img src="web/chat-agent-notice-light-tablet.png" width="240"> | Como la fila anterior. |
+
+## J7 · Routines (`routines-*`) y su botón en la portada
+
+Se regeneran con `cd web && bun run build && POTION_VISUAL_UPDATE=1 bunx playwright test e2e/visual-j1.spec.ts e2e/visual-j7.spec.ts`.
+Datos: las personas y el environment de las capturas Compose (Ada, Kai, Vera, Rex; demo-app) con cinco
+rutinas en `web/e2e/visual/routines-seed.ts`: «Dependency audit» (Kai, días laborables con zona y dos
+comandos, 5 éxitos), «Repo status» (Vera, fallando), «Weekly cleanup» (Kai, viernes, edita, sin
+corridas), «Gates check» (pausada) y «Nightly smoke» (Rex, en marcha).
+
+El botón: la pareja es `home-*` (arriba). El reloj de Routines va entre la lupa y el «+», en el mismo
+sitio que en Compose; en escritorio, «Routines» en la barra lateral (`nav_routines`).
+
+**La pantalla no tiene pareja Compose.** En `compose/` no hay ninguna captura de Routines (las 33
+referencias se tomaron sin rutinas) y no se pueden sacar nuevas: Compose está congelado y no se arranca
+Gradle ni el emulador por esta tarjeta. La web copia las medidas, textos y colores del código Compose
+(`RoutinesScreen.kt`, `RoutineCard.kt`, `RoutineCardParts.kt`, `RoutineEditor.kt`,
+`RoutineRunsSection.kt`). Las capturas web quedan sin pareja:
+
+| Captura web | Qué se ve |
+|---|---|
+| <img src="web/routines-light-phone.png" width="240"> | routines · light · phone: tarjetas en una columna, Schedule y Trigger uno encima del otro |
+| <img src="web/routines-dark-phone.png" width="240"> | routines · dark · phone |
+| <img src="web/routines-light-tablet.png" width="240"> | routines · light · tablet: Schedule y Trigger lado a lado |
+| <img src="web/routines-dark-tablet.png" width="240"> | routines · dark · tablet |
+
+Diferencias conocidas con el código Compose:
+- En tableta la lista mide 760 px, como el resto de pantallas web (Compose usa `ReadingWidth` = 860 dp, así que a 800 dp ocupa todo el ancho).
+- El editor enseña además las 3 próximas corridas del cron (pide el feature map, estado 7; Compose no lo hace).
+
+Resto de estados del feature map (sin pareja, en `.potion/runs/04f9818b…/`): pausada, fallando y en
+marcha (`card-*`), historial con una perdida (`history-*`), editor nuevo, con error del hub y en
+escritorio (`editor-*`), vacío (`empty-*`), error (`error-dark-phone`), escritorio a dos columnas
+(`routines-dark-desktop`) y de la portada a Routines (`home-to-routines-light-phone`). «Vencida» solo se
+prueba en unit tests: el reloj del hub lanzaría la rutina durante la prueba.

@@ -15,6 +15,7 @@ const NAV: Array<{ to: string; label: string; icon: IconName; testid: string; en
   { to: "/", label: "Chats", icon: "chat", testid: "nav_sessions", end: true },
   { to: "/board", label: "Board", icon: "board", testid: "nav_board" },
   { to: "/loose", label: "Sessions", icon: "terminal", testid: "nav_loose" },
+  { to: "/routines", label: "Routines", icon: "clock", testid: "nav_routines" },
   { to: "/settings", label: "Settings", icon: "settings", testid: "nav_settings" },
 ];
 
