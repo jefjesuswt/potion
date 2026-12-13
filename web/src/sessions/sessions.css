@@ -1,0 +1,487 @@
+/* Sesiones sueltas, tareas de agentes e hilo agente↔agente (J4), con las
+ * medidas de Compose en dp = px: LooseSessions.kt, AgentTasksScreen.kt,
+ * LooseRead.kt y LooseNew.kt. Pantalla completa: sin caja ni borde. */
+.workspace > main.screen {
+  max-width: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+.screen > .kit-screen-header {
+  padding: 12px 16px 8px;
+}
+.screen > .kit-banner {
+  margin: 8px 16px;
+}
+
+/* Píldoras de filtro: Row(horizontalScroll) 16×6, 8 entre píldoras. */
+.kit-chip-strip {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 6px 16px;
+  scrollbar-width: none;
+  flex: none;
+}
+.kit-chip-strip::-webkit-scrollbar {
+  display: none;
+}
+.kit-chip-strip .kit-seg-chip {
+  flex: none;
+}
+
+/* Lista de sueltas: LazyColumn 12×8, ancho de lectura 860, filas Normal 14×10. */
+.loose-rows {
+  width: 100%;
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 8px 12px 28px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.loose-row {
+  display: flex;
+  flex-direction: column;
+  padding: 10px 14px;
+  border-radius: var(--potion-r-sm);
+  cursor: pointer;
+  transition: background var(--potion-dur);
+}
+.loose-row:hover {
+  background: var(--potion-surface2);
+}
+.loose-row:focus-visible {
+  outline: 2px solid var(--potion-primary);
+  outline-offset: -2px;
+}
+.loose-row__top {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.loose-row__title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+}
+.loose-row__time,
+.loose-row__folder {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--potion-muted);
+  white-space: nowrap;
+}
+.loose-row__meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+  min-width: 0;
+}
+/* StatusPill Small de Compose: 8×2 sin borde (18 de alto). */
+.loose-row .kit-chip,
+.loose-read__sub .kit-chip {
+  border: 0;
+}
+.loose-row__folder {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.loose-loading {
+  display: flex;
+  justify-content: center;
+  padding: 48px 16px;
+}
+
+/* Tareas de agentes: ListRow Media (16×10, hueco 14) rectangular, mascota 44. */
+.agent-task-rows {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 28px;
+}
+.agent-task-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 16px;
+  cursor: pointer;
+  transition: background var(--potion-dur);
+}
+.agent-task-row:hover {
+  background: var(--potion-surface2);
+}
+.agent-task-row:focus-visible {
+  outline: 2px solid var(--potion-primary);
+  outline-offset: -2px;
+}
+.agent-task-row__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.agent-task-row__top {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.agent-task-row__title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+}
+.agent-task-row__time {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--potion-muted);
+  white-space: nowrap;
+}
+.agent-task-row__sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--potion-muted);
+}
+.agent-task-row__sub--warn {
+  color: var(--potion-warn);
+}
+
+/* Lectura de una suelta (LooseRead.kt): cabecera compacta, historial 20×16
+ * con 10 entre mensajes y ancho de lectura; pie con divisor, 16×12, máx. 720. */
+.loose-read__sub {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  margin-top: 2px;
+}
+.loose-read__title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  line-height: 18px;
+}
+.loose-read__body {
+  flex: 1;
+  width: 100%;
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 16px 20px;
+  box-sizing: border-box;
+}
+.loose-footer {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding: 12px max(16px, calc((100% - 720px) / 2));
+  border-top: 1px solid var(--potion-border);
+  background: var(--potion-bg);
+}
+.loose-footer > .kit-button {
+  width: 100%;
+}
+.loose-footer__note {
+  margin: 0;
+  text-align: center;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--potion-muted);
+}
+.loose-footer__warn,
+.loose-footer__err {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--potion-r-md);
+  font-size: 13px;
+  line-height: 18px;
+  background: var(--potion-warn-bg);
+  color: var(--potion-fg);
+}
+.loose-footer__err {
+  background: var(--potion-err-bg);
+}
+.loose-footer__row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+.loose-footer__row > .kit-button {
+  flex: 1;
+}
+
+/* Historial (TranscriptRow): burbuja surface2 a la derecha para quien pide,
+ * texto corrido a la izquierda para quien responde. */
+.transcript {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.transcript__msg {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 100%;
+}
+.transcript__msg--user {
+  align-self: flex-end;
+  align-items: flex-end;
+  max-width: 85%;
+}
+.transcript__msg--user .transcript__text {
+  padding: 10px 14px;
+  border-radius: 18px 18px 4px 18px;
+  background: var(--potion-surface2);
+}
+.transcript__msg--system {
+  align-self: center;
+  max-width: 90%;
+}
+.transcript__msg--system .transcript__text {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--potion-muted);
+  text-align: center;
+}
+.transcript__author {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  color: var(--potion-muted);
+}
+.transcript__text {
+  font-size: 14px;
+  line-height: 21px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Nueva suelta (LooseNew.kt): columna centrada (24 de margen, 14 entre piezas)
+ * y el compositor abajo (16×12, máx. 720). */
+.loose-new__center {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 24px 0;
+  min-width: 0;
+}
+.loose-new__center > .kit-chip-strip {
+  max-width: 100%;
+  box-sizing: border-box;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.loose-new__title {
+  margin: 0;
+  padding: 0 24px;
+  text-align: center;
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 600;
+}
+.loose-new__hint {
+  margin: 0;
+  padding: 0 24px;
+  text-align: center;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--potion-muted);
+  overflow-wrap: anywhere;
+}
+.loose-browse {
+  width: calc(100% - 32px);
+  max-width: 560px;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--potion-r-md);
+  background: var(--potion-surface);
+  overflow: hidden;
+}
+.loose-browse__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--potion-surface2);
+}
+.loose-browse__path {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--potion-muted);
+}
+.loose-browse__rows {
+  max-height: 40vh;
+  overflow-y: auto;
+  padding: 4px;
+}
+.loose-browse__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: none;
+  border-radius: var(--potion-r-sm);
+  background: transparent;
+  color: var(--potion-fg);
+  font-size: 14px;
+  line-height: 20px;
+  text-align: left;
+  cursor: pointer;
+}
+.loose-browse__row:hover {
+  background: var(--potion-surface2);
+}
+.loose-browse__row .i {
+  color: var(--potion-muted);
+}
+.loose-browse__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 8px 12px 12px;
+}
+.loose-new__composer,
+.thread-composer {
+  position: sticky;
+  bottom: 0;
+  padding: 12px max(16px, calc((100% - 720px) / 2));
+  background: var(--potion-bg);
+}
+.loose-composer {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 6px 6px 6px 18px;
+  border-radius: 24px;
+  background: var(--potion-surface2);
+}
+.loose-composer__input {
+  flex: 1;
+  min-width: 0;
+  min-height: 38px;
+  max-height: 160px;
+  padding: 8px 0;
+  border: 0;
+  outline: 0;
+  resize: none;
+  background: transparent;
+  color: var(--potion-fg);
+  font: inherit;
+  font-size: 15px;
+  line-height: 22px;
+  box-sizing: border-box;
+}
+.loose-composer__input::placeholder {
+  color: var(--potion-muted);
+}
+.loose-composer__input:disabled {
+  opacity: 0.6;
+}
+
+/* Hilo agente↔agente: el historial a ancho de lectura y el compositor abajo
+ * con «Annotate» y «Send». */
+.thread-parent {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  align-self: flex-start;
+  max-width: calc(100% - 32px);
+  margin: 0 16px 4px;
+  padding: 6px 12px 6px 10px;
+  border-radius: var(--potion-r-pill);
+  background: var(--potion-surface2);
+  color: var(--potion-fg);
+  font-size: 13px;
+  line-height: 18px;
+  text-decoration: none;
+  box-sizing: border-box;
+}
+.thread-parent:hover {
+  background: var(--potion-surface3);
+}
+.thread-parent .i {
+  flex: none;
+  color: var(--potion-muted);
+}
+.thread-parent__text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.thread-parent__text strong {
+  font-weight: 600;
+}
+.thread__body {
+  flex: 1;
+  width: 100%;
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 16px 20px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.thread__note {
+  margin: 0;
+  align-self: center;
+  text-align: center;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--potion-muted);
+}
+.thread__note > p {
+  margin: 0;
+}
+.thread__note--warn {
+  align-self: stretch;
+  padding: 8px 12px;
+  border-radius: var(--potion-r-md);
+  background: var(--potion-warn-bg);
+  color: var(--potion-fg);
+  font-size: 13px;
+  line-height: 18px;
+}
+.thread-composer {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.thread-composer__box {
+  padding-right: 18px;
+}
+.thread-composer__actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}

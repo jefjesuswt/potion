@@ -125,6 +125,86 @@ carpeta de prueba no es un repo, así que no sale el icono de rama.
 | chat-agent-notice · dark · phone | <img src="compose/chat-agent-notice-dark-phone.png" width="240"> | <img src="web/chat-agent-notice-dark-phone.png" width="240"> | Fila «Ada replied →» en vez de la burbuja (ver fila anterior). |
 | chat-agent-notice · light · tablet | <img src="compose/chat-agent-notice-light-tablet.png" width="240"> | <img src="web/chat-agent-notice-light-tablet.png" width="240"> | Como la fila anterior. |
 
+## J4 · Sesiones sueltas (`sessions-*`) y tareas de agentes (`agent-tasks-*`)
+
+Se regeneran con `cd web && bun run build && POTION_VISUAL_UPDATE=1 bunx playwright test e2e/visual-j4.spec.ts`.
+Datos: las 16 sesiones sueltas de Compose (Claude Code y opencode en potion,
+potion-&lt;worktree&gt;, demo-app y sin environment) en un HOME falso
+(`web/e2e/visual/loose-seed.ts`: jsonl de Claude Code y un `opencode` falso),
+y la tarea «Plan: modo oscuro» de Ada, parada, lanzada por Kai.
+
+| Pareja | Compose | Web | Diferencias que quedan |
+|---|---|---|---|
+| sessions · light · phone | <img src="compose/sessions-light-phone.png" width="240"> | <img src="web/sessions-light-phone.png" width="240"> | Referencia en oscuro (ver aviso). Ninguna otra visible. |
+| sessions · dark · phone | <img src="compose/sessions-dark-phone.png" width="240"> | <img src="web/sessions-dark-phone.png" width="240"> | Ninguna visible. |
+| sessions · light · tablet | <img src="compose/sessions-light-tablet.png" width="240"> | <img src="web/sessions-light-tablet.png" width="240"> | Referencia en oscuro. Las horas de Compose en tableta son de 7 min después (sus datos se movieron entre capturas); la web usa las del teléfono. Compose tiene una fila más al final (un duplicado de «Web 1.3 sesiones…»). |
+| sessions · dark · tablet | <img src="compose/sessions-dark-tablet.png" width="240"> | <img src="web/sessions-dark-tablet.png" width="240"> | Horas y última fila como en la fila anterior. Ninguna otra visible. |
+| agent-tasks · light · phone | <img src="compose/agent-tasks-light-phone.png" width="240"> | <img src="web/agent-tasks-light-phone.png" width="240"> | Referencia en oscuro. Ninguna otra visible. |
+| agent-tasks · dark · phone | <img src="compose/agent-tasks-dark-phone.png" width="240"> | <img src="web/agent-tasks-dark-phone.png" width="240"> | Ninguna visible. |
+| agent-tasks · light · tablet | <img src="compose/agent-tasks-light-tablet.png" width="240"> | <img src="web/agent-tasks-light-tablet.png" width="240"> | Referencia en oscuro; Compose dice «15 min ago» (otra hora de captura). Ninguna otra visible. |
+| agent-tasks · dark · tablet | <img src="compose/agent-tasks-dark-tablet.png" width="240"> | <img src="web/agent-tasks-dark-tablet.png" width="240"> | Hora, como arriba. Ninguna otra visible. |
+
+Sin pareja Compose (Compose no tiene captura; evidencia extra en
+`.potion/runs/4fa2b48c…/`, claro y oscuro, teléfono): el hilo agente↔agente
+con «Annotate» y «Send» (`thread-*`, `thread-annotate-*`), la lectura de una
+suelta (`loose-read-*`), la nueva sesión y su explorador de carpetas
+(`loose-new-*`, `loose-new-browse-*`), el filtro opencode
+(`sessions-opencode-*`), tus chats archivados (`chats-archived-*`) y el menú de
+environment sin `<select>` (`chats-env-menu-*`).
+
+Qué cambió (para J5):
+- Kit: `ChipStrip` (fila de píldoras de filtro con scroll, 16×6 y 8 entre ellas).
+- `sessions/Transcript.tsx`: historial de solo lectura con burbuja a la derecha
+  para quien pide y texto corrido para quien responde (lectura de suelta e hilo).
+- `types.ts`: `ago` (hora corta de Compose), `stateTitle` (Ready, Working,
+  Stopped…), `isNoEnvironment` / `folderLabel`.
+- El hub de prueba sin `loose` corre con `POTION_LOOSE=off` (nunca lee el
+  `~/.claude` real); con `loose: true`, HOME falso.
+
+## J5 · Ajustes (`settings-*`), emparejar y personas
+
+Datos (`compose-settings.ts`), los de las capturas Compose: USER.md de Ana
+(151/1375), MEMORY.md de Ada, Kai, Rex y Vera, Kai con las reglas de
+`permisos-persona.md` y tres propuestas de reflect pendientes (Kai 2, Ada 1).
+Se regeneran con
+`cd web && bun run build && POTION_VISUAL_UPDATE=1 bunx playwright test e2e/visual-j5.spec.ts`.
+
+Diferencia buscada en las cuatro parejas: en el móvil Compose enseña todos los
+ajustes en una sola página larga (`AllSettings`). La web abre un **índice
+corto** con una fila por sección y cada sección en su subpágina (`ajustes.md`
+estados 1-2, «Ajustes cortos» que pidió el usuario). Por eso la pareja compara
+la misma pantalla de entrada (abrir Ajustes): cabecera, etiquetas de sección
+en mayúsculas, tarjetas de grupo de surface con radio 20 y filas con icono.
+El contenido de la página de Compose está en las subpáginas General y
+Knowledge. Esas capturas van abajo, sin pareja, y repiten sus medidas:
+`SettingRow` 14/16, segmentos `SettingChoices`, interruptor de 52×32 y
+`SettingSelect`.
+
+| Pareja | Compose | Web | Diferencias que quedan |
+|---|---|---|---|
+| settings · light · phone | <img src="compose/settings-light-phone.png" width="240"> | <img src="web/settings-light-phone.png" width="240"> | Índice en vez de página única (ver arriba). Referencia en oscuro (ver aviso). |
+| settings · dark · phone | <img src="compose/settings-dark-phone.png" width="240"> | <img src="web/settings-dark-phone.png" width="240"> | Índice en vez de página única. Ninguna otra visible. |
+| settings · light · tablet | <img src="compose/settings-light-tablet.png" width="240"> | <img src="web/settings-light-tablet.png" width="240"> | Índice en vez de página única. Ninguna otra visible (esta referencia sí es clara). |
+| settings · dark · tablet | <img src="compose/settings-dark-tablet.png" width="240"> | <img src="web/settings-dark-tablet.png" width="240"> | Índice en vez de página única. Ninguna otra visible. |
+
+Subpáginas y pantallas sin captura Compose. Son evidencia de la tarjeta, en
+`.potion/runs/5dd5275a…/`, y las saca `visual-j5.spec.ts`:
+- **General.** `settings-general-{light,dark}-phone` y `settings-general-light-tablet`. Coincide con el bloque Appearance + Coming soon de Compose. No está «Playful mode», porque las mascotas de la web aún no reaccionan y no se pone un control muerto.
+- **Chat.** `settings-chat-dark-phone`: el interruptor «Show agent messages in chat» (`ajustes.md` 6). Usa la misma clave del cliente que el menú del chat.
+- **Knowledge.** `settings-knowledge-{light,dark}-phone`, `settings-knowledge-dark-tablet` y `settings-knowledge-edit-dark-phone` (MEMORY.md de Rex desplegado). Coincide con About you + Memory per persona de Compose.
+- **Learnings.** `learnings-{light,dark}-phone` (plegado por persona y «Replaces 2 lines») y `learnings-empty-dark-phone`. Es una pantalla propia; en Compose la bandeja va dentro de Knowledge.
+- **Hub.** `settings-hub-{light,dark}-phone`, `pair-device-{light,dark}-phone` y `pair-device-dark-tablet`. El diálogo es el de `PairDeviceDialog.kt` sin QR, porque la web no tiene cámara.
+- **Personas.** `personas-{light,dark}-phone` (la ficha, como `PersonaSettings.kt`). Sin el interruptor «Notifications» de solo lectura de Compose.
+- **Editor.** `persona-editor-dark-phone`, `persona-editor-tools-dark-phone`, `persona-editor-dark-tablet` y `persona-new-light-phone`. Es una pantalla completa con «Save» abajo; en Compose es una hoja.
+- **Emparejar.** `pair-{light,dark}-phone` y `pair-error-dark-{phone,tablet}`, como `PairingScreen.kt`. No tiene campo de URL, porque la web la sirve el propio hub.
+
+Qué cambió en la base: `kit/Page.tsx` (`SectionLabel`, `PageSection`,
+`SettingRow`, `SettingChoices`, `SettingSwitch`, `SettingSelect`,
+`ProgressBar`, `LabeledField`); iconos `monitor`, `book`, `sparkle` y `copy`;
+`roleLabel` compartido en `persona/types.ts`; y el atributo
+`data-reduce-motion` en `<html>`, que apaga animaciones como
+`prefers-reduced-motion`.
+
 ## J6 · Artifacts (`artifacts-*`)
 
 Datos: los dos artefactos de la captura Compose («Hola» v4, hace 31 min; «Demo»

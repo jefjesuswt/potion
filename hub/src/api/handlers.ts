@@ -69,6 +69,7 @@ export const sessionHandlers = (sessions: SessionService, queries: SessionQuerie
   "session.interrupt": ({ sessionId, text, source }, { actor, origin }) => sessions.interrupt(sessionId, text, actor, origin, source),
   "session.stop": ({ sessionId }, { actor }) => sessions.stop(sessionId, { actor }),
   "session.configure": ({ sessionId, ...patch }, { actor }) => sessions.configure(sessionId, patch, actor),
+  "session.commands": ({ sessionId }) => sessions.commands(sessionId),
   "session.history": ({ sessionId, afterSeq, limit }) => queries.history(sessionId, afterSeq, limit),
 });
 
