@@ -105,3 +105,14 @@ export function nextCronRuns(expr: string, after: number, count = 3, timezone: s
   }
   return out;
 }
+
+/** ¿La conoce Intl? (vacía = la del hub, siempre vale). */
+export function isTimeZone(tz: string): boolean {
+  if (!tz.trim()) return true;
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: tz.trim() });
+    return true;
+  } catch {
+    return false;
+  }
+}

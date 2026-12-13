@@ -11,7 +11,7 @@ import { Mascot } from "../kit/mascot/Mascot.tsx";
 import { personaLook } from "../kit/mascot/look.ts";
 import type { PersonaInfo } from "../sessions/types.ts";
 import { Field, Toggle } from "./Controls.tsx";
-import { nextCronRuns } from "./cronPreview.ts";
+import { isTimeZone, nextCronRuns } from "./cronPreview.ts";
 import {
   buildDraft,
   DEFAULT_CRON,
@@ -65,7 +65,12 @@ export function RoutineEditor({
   const set = (patch: Partial<RoutineFields>): void => setF((x) => ({ ...x, ...patch }));
   const preview = previewSchedule(f, now);
   const cron = cronOf(preview);
-  const nextRuns = f.kind === "cron" ? nextCronRuns(f.cron || DEFAULT_CRON, now, 3, f.timezone.trim() || null) : null;
+  // Una zona mal escrita no es un cron mal escrito: se avisa aparte y la vista
+  // previa sigue en la hora del dispositivo.
+  const zoneOk = isTimeZone(f.timezone);
+  const zone = zoneOk ? f.timezone.trim() || null : null;
+  const nextRuns = f.kind === "cron" ? nextCronRuns(f.cron || DEFAULT_CRON, now, 3, zone) : null;
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const error = invalid ?? hubError;
   const save = (): void => {
     const r = buildDraft(f);
@@ -186,7 +191,7 @@ export function RoutineEditor({
                   {nextRuns.map((t) => (
                     <span key={t} className="rt-line rt-line--muted">
                       {formatLocalDay(t)}
-                      {f.timezone.trim() ? " · your time" : ""}
+                      {zone ? " · your time" : ""}
                     </span>
                   ))}
                 </span>
@@ -200,6 +205,11 @@ export function RoutineEditor({
               testid="routine_timezone"
               onChange={(v) => set({ timezone: v })}
             />
+            {!zoneOk && (
+              <span className="rt-line rt-line--warn" data-testid="routine_timezone_warning">
+                Unknown time zone. Use an IANA name like America/Caracas.
+              </span>
+            )}
           </Section>
 
           <Section title="What it does" testid="routine_does">
@@ -276,18 +286,33 @@ export function RoutineEditor({
           </p>
         )}
         <div className="rt-editor__foot">
-          {draft.id && (
-            <Button variant="secondary" testid="routine_delete" onClick={() => onDelete(draft.id!)}>
-              Delete
+          {/* Borrar pide un segundo toque: la rutina y su historial no se recuperan. */}
+          {draft.id &&
+            (confirmDelete ? (
+              <>
+                <Button variant="danger" testid="routine_delete_confirm" onClick={() => onDelete(draft.id!)}>
+                  Delete routine
+                </Button>
+                <Button variant="ghost" testid="routine_delete_keep" onClick={() => setConfirmDelete(false)}>
+                  Keep
+                </Button>
+              </>
+            ) : (
+              <Button variant="secondary" testid="routine_delete" onClick={() => setConfirmDelete(true)}>
+                Delete
+              </Button>
+            ))}
+          <span className="rt-editor__spacer" />
+          {!confirmDelete && (
+            <Button variant="secondary" testid="routine_editor_cancel" onClick={onDismiss}>
+              Cancel
             </Button>
           )}
-          <span className="rt-editor__spacer" />
-          <Button variant="secondary" testid="routine_editor_cancel" onClick={onDismiss}>
-            Cancel
-          </Button>
-          <Button variant="primary" testid="routine_save" onClick={save}>
-            Save
-          </Button>
+          {!confirmDelete && (
+            <Button variant="primary" testid="routine_save" onClick={save}>
+              Save
+            </Button>
+          )}
         </div>
       </aside>
     </div>

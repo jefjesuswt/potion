@@ -136,9 +136,12 @@ corridas), «Gates check» (pausada) y «Nightly smoke» (Rex, en marcha).
 El botón: la pareja es `home-*` (arriba). El reloj de Routines va entre la lupa y el «+», en el mismo
 sitio que en Compose; en escritorio, «Routines» en la barra lateral (`nav_routines`).
 
-**La pantalla no tiene pareja Compose.** En `compose/` no hay ninguna captura de Routines (las 33
-referencias se tomaron sin rutinas) y no se pueden sacar nuevas: Compose está congelado y no se arranca
-Gradle ni el emulador por esta tarjeta. La web copia las medidas, textos y colores del código Compose
+**La pantalla no tiene pareja Compose, con el ok del usuario.** En `compose/` no hay ninguna captura
+de Routines (las 33 referencias se tomaron sin rutinas). Sacar capturas nuevas exige Gradle o el
+emulador, y el usuario lo descartó para esta tarjeta (2026-12-12, sesión de la J7): «No toques Kotlin:
+Compose está congelado y no queremos Gradle (RAM). Adapta la semilla web a los datos que ya tienen las
+capturas de Compose. Si alguna captura de Compose no se puede igualar, dilo en comparacion.md». Por eso
+la semilla usa las personas y el environment de `compose/home-*` y la pantalla queda sin pareja. La web copia las medidas, textos y colores del código Compose
 (`RoutinesScreen.kt`, `RoutineCard.kt`, `RoutineCardParts.kt`, `RoutineEditor.kt`,
 `RoutineRunsSection.kt`). Las capturas web quedan sin pareja:
 
@@ -151,7 +154,8 @@ Gradle ni el emulador por esta tarjeta. La web copia las medidas, textos y color
 
 Diferencias conocidas con el código Compose:
 - En tableta la lista mide 760 px, como el resto de pantallas web (Compose usa `ReadingWidth` = 860 dp, así que a 800 dp ocupa todo el ancho).
-- El editor enseña además las 3 próximas corridas del cron (pide el feature map, estado 7; Compose no lo hace).
+- El editor enseña además las 3 próximas corridas del cron (pide el feature map, estado 7; Compose no lo hace). Con una zona mal escrita avisa «Unknown time zone» y la vista previa sigue en la hora del dispositivo.
+- «Delete» pide un segundo toque («Delete routine» / «Keep», `editor-delete-confirm-light-phone`); Compose borra al primero.
 
 Resto de estados del feature map (sin pareja, en `.potion/runs/04f9818b…/`): pausada, fallando y en
 marcha (`card-*`), historial con una perdida (`history-*`), editor nuevo, con error del hub y en

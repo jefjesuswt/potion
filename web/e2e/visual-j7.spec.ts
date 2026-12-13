@@ -1,6 +1,7 @@
-// J7 (tarjeta 04f9818b): pantalla de Routines contra docs/visual/compose/routines-*.png,
-// teléfono 412×915 y tableta 800×1280, claro y oscuro, mismos datos que Compose
-// (web/e2e/visual/routines-seed.ts). El resto de estados del feature map
+// J7 (tarjeta 04f9818b): pantalla de Routines en docs/visual/web/routines-*.png,
+// teléfono 412×915 y tableta 800×1280, claro y oscuro (datos en
+// web/e2e/visual/routines-seed.ts). Sin pareja Compose: no existe captura de
+// Routines en docs/visual/compose (comparacion.md, J7). El resto de estados del feature map
 // (editor, historial, vacío, error, escritorio) va a la carpeta de la tarjeta.
 import { spawnSync } from "node:child_process";
 import { mkdirSync } from "node:fs";
@@ -136,7 +137,16 @@ test.describe("routines states", () => {
     // Editar y borrar.
     await created.getByRole("button", { name: "Edit" }).click();
     await expect(page.getByTestId("routine_editor")).toContainText("Edit routine");
+    // Borrar pide confirmar: el primer toque no borra nada y «Keep» vuelve atrás.
     await page.getByTestId("routine_delete").click();
+    await expect(page.getByTestId("routine_delete_confirm")).toHaveText("Delete routine");
+    await expect(page.getByTestId("routine_save")).toHaveCount(0);
+    await snap(page, "editor-delete-confirm-light-phone");
+    await page.getByTestId("routine_delete_keep").click();
+    await expect(page.getByTestId("routine_save")).toBeVisible();
+    await expect(page.getByTestId("routines_list").locator("article", { hasText: "Release notes" })).toHaveCount(1);
+    await page.getByTestId("routine_delete").click();
+    await page.getByTestId("routine_delete_confirm").click();
     await expect(page.getByTestId("routines_list").locator("article", { hasText: "Release notes" })).toHaveCount(0);
   });
 
@@ -146,6 +156,11 @@ test.describe("routines states", () => {
     await expect(page.getByTestId("routine_editor")).toBeVisible();
     await expect(page.getByTestId("routine_name")).toHaveValue("Dependency audit");
     await expect(page.getByTestId("routine_timezone")).toHaveValue("America/Caracas");
+    // Una zona mal escrita avisa de la zona, no del cron, y la vista previa sigue.
+    await page.getByTestId("routine_timezone").fill("America/Caracs");
+    await expect(page.getByTestId("routine_timezone_warning")).toContainText("Unknown time zone");
+    await expect(page.getByTestId("routine_editor")).not.toContainText("doesn't look like a cron");
+    await expect(page.getByTestId("routine_cron_next").locator("span")).toHaveCount(3);
     await snap(page, "editor-edit-light-desktop");
   });
 

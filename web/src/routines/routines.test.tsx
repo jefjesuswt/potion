@@ -3,7 +3,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
 import { setHubRequest } from "../client/hub-request.ts";
-import { nextCronRuns } from "./cronPreview.ts";
+import { isTimeZone, nextCronRuns } from "./cronPreview.ts";
 import { RoutineCard } from "./RoutineCard.tsx";
 import { RoutineEditor } from "./RoutineEditor.tsx";
 import { RoutineRuns } from "./RoutineRuns.tsx";
@@ -275,6 +275,43 @@ describe("editor markup", () => {
     expect(out).not.toContain("routine_enabled");
     expect(out).not.toContain('data-testid="routine_delete"');
     expect(out).not.toContain("<select");
+  });
+});
+
+describe("time zone in the editor", () => {
+  test("a misspelled zone warns about the zone, not the cron", () => {
+    expect(isTimeZone("")).toBe(true);
+    expect(isTimeZone("Europe/Madrid")).toBe(true);
+    expect(isTimeZone("America/Caracs")).toBe(false);
+    const out = renderToStaticMarkup(
+      <RoutineEditor
+        draft={{ ...newRoutineDraft("kai"), timezone: "America/Caracs" }}
+        personas={[]}
+        recentFolders={[]}
+        hubError={null}
+        onSave={() => undefined}
+        onDelete={() => undefined}
+        onDismiss={() => undefined}
+      />,
+    );
+    expect(out).toContain('data-testid="routine_timezone_warning"');
+    expect(out).not.toContain("look like a cron");
+    expect(out).toContain('data-testid="routine_cron_next"');
+  });
+  test("an existing routine shows Delete, not the confirmation yet", () => {
+    const out = renderToStaticMarkup(
+      <RoutineEditor
+        draft={{ ...newRoutineDraft("kai"), id: "rt-1", name: "x", prompt: "p" }}
+        personas={[]}
+        recentFolders={[]}
+        hubError={null}
+        onSave={() => undefined}
+        onDelete={() => undefined}
+        onDismiss={() => undefined}
+      />,
+    );
+    expect(out).toContain('data-testid="routine_delete"');
+    expect(out).not.toContain("routine_delete_confirm");
   });
 });
 
