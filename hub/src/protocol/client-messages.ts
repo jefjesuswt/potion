@@ -47,6 +47,8 @@ export const ClientMessages = {
   }),
   /** Cambia modelo, esfuerzo o modo de una sesión; si está viva, se aplica en el acto. */
   "session.configure": SessionSettings.partial().extend({ sessionId: z.string() }),
+  /** Comandos de barra que esa sesión tiene disponibles (integrados, skills, plugins y comandos propios). */
+  "session.commands": z.object({ sessionId: z.string() }),
   /** Modelos que se pueden elegir y sus niveles de esfuerzo. */
   "models.list": z.object({}),
   /** Lo usado con un runtime sin cuota propia (opencode) en las últimas 5 h y 7 días. */

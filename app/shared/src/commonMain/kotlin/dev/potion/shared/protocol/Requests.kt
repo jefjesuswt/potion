@@ -94,6 +94,7 @@ object Requests {
      * y tiene que viajar, mientras que ProtocolJson omite los nulos.
      */
     val SessionConfigure = Request("session.configure", JsonObject.serializer(), SessionSummary.serializer())
+    val SessionCommands = Request("session.commands", SessionIdPayload.serializer(), ListSerializer(SlashCommand.serializer()))
     val ModelsList = Request("models.list", none, ListSerializer(ModelOption.serializer()))
     val RuntimeCommands = Request("runtime.commands", RuntimeCommandsPayload.serializer(), ListSerializer(SlashCommand.serializer()))
     val RuntimeUsageGet = Request("runtime.usage", RuntimeUsagePayload.serializer(), RuntimeUsage.serializer().nullable)

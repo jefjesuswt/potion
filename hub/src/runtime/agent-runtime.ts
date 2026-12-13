@@ -84,6 +84,8 @@ export interface RuntimeCallbacks {
   onConnectors?(connectors: McpConnector[]): void;
   /** Subagentes y autor de cada mensaje (opcional: solo si el runtime los conoce). */
   onCrew?(event: CrewEvent): void;
+  /** Comandos de barra que esa sesión tiene ahora (opcional: Claude los saca del SDK). */
+  onCommands?(commands: SlashCommand[]): void;
 }
 
 /** Un adjunto resuelto a su ruta absoluta dentro del cwd real de la sesión (0051 §4). */
@@ -97,6 +99,8 @@ export interface AgentSession {
   stop(): void;
   /** Cambia los ajustes en vivo. Solo existe si el runtime tiene la capacidad `liveSettings`. */
   configure?(settings: SessionSettings): Promise<void>;
+  /** Comandos disponibles en esta sesión viva, si el runtime los conoce en caliente (Claude). */
+  commands?(): Promise<SlashCommand[]>;
 }
 
 /** Lo que un runtime sabe hacer. El hub degrada lo que no esté (p. ej. steer → cola). Cada runtime tiene su propio límite de concurrencia. */

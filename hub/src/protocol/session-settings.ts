@@ -31,8 +31,11 @@ export const ModelOption = z.object({
 });
 export type ModelOption = z.infer<typeof ModelOption>;
 
-/** Un comando de barra del harness de la persona (/compact, un .md de commands, una skill…). */
-export const SlashCommand = z.object({ name: z.string(), description: z.string(), source: z.enum(["builtin", "command", "skill"]) });
+/**
+ * Un comando de barra del harness de la persona (/compact, un .md de commands, una skill…).
+ * `source` dice de dónde sale: integrado, comando del usuario, skill, plugin o comando del proyecto.
+ */
+export const SlashCommand = z.object({ name: z.string(), description: z.string(), source: z.enum(["builtin", "command", "skill", "plugin", "project"]) });
 export type SlashCommand = z.infer<typeof SlashCommand>;
 
 /** Uso de un runtime en una ventana: tokens (entrada + salida) y coste en dólares. */
