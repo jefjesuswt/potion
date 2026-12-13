@@ -33,6 +33,7 @@ import { AgentTasksList } from "../sessions/AgentTasks.tsx";
 import { LooseDetail, LooseList, LooseNew } from "../sessions/LooseSessions.tsx";
 import { useSessions } from "../sessions/store.ts";
 import { isAgentTask } from "../sessions/types.ts";
+import { RoutinesScreen } from "../routines/RoutinesScreen.tsx";
 
 function Placeholder({ title, testid }: { title: string; testid: string }) {
   return (
@@ -193,6 +194,7 @@ export function App({ onRetry }: { onRetry: () => void }) {
         {import.meta.env.DEV && <Route path="/requests" element={<RequestsPage />} />}
         <Route path="/session/:id" element={<SessionDetailRoute />} />
         <Route path="/board" element={<Board />} />
+        <Route path="/routines" element={<RoutinesScreen />} />
         <Route path="/gallery" element={<ArtifactsScreen />} />
         <Route path="/gallery/view" element={<ArtifactViewer />} />
         <Route path="/card/:id" element={<CardDetail />} />

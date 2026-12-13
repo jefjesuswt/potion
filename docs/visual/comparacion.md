@@ -29,10 +29,10 @@ La pasada anterior (tarjeta c02c) queda como histórico en
 
 | Pareja | Compose | Web | Diferencias que quedan |
 |---|---|---|---|
-| home · light · phone | <img src="compose/home-light-phone.png" width="240"> | <img src="web/home-light-phone.png" width="240"> | Falta el botón redondo de Routines (J7); Artifacts ya está (J6). Referencia en oscuro (ver aviso). |
-| home · dark · phone | <img src="compose/home-dark-phone.png" width="240"> | <img src="web/home-dark-phone.png" width="240"> | Falta Routines en la cabecera (J7). Ninguna otra visible. |
-| home · light · tablet | <img src="compose/home-light-tablet.png" width="240"> | <img src="web/home-light-tablet.png" width="240"> | Falta Routines (J7). Las vistas previas de Compose en tableta son de otra conversación (sus datos cambiaron entre capturas); la web usa los del teléfono. Referencia en oscuro. |
-| home · dark · tablet | <img src="compose/home-dark-tablet.png" width="240"> | <img src="web/home-dark-tablet.png" width="240"> | Falta Routines (J7); vistas previas como en la fila anterior. Ninguna otra visible. |
+| home · light · phone | <img src="compose/home-light-phone.png" width="240"> | <img src="web/home-light-phone.png" width="240"> | Routines y Artifacts ya están (J7 y J6). Referencia en oscuro (ver aviso). |
+| home · dark · phone | <img src="compose/home-dark-phone.png" width="240"> | <img src="web/home-dark-phone.png" width="240"> | Ninguna visible. |
+| home · light · tablet | <img src="compose/home-light-tablet.png" width="240"> | <img src="web/home-light-tablet.png" width="240"> | Las vistas previas de Compose en tableta son de otra conversación (sus datos cambiaron entre capturas); la web usa los del teléfono. Referencia en oscuro. |
+| home · dark · tablet | <img src="compose/home-dark-tablet.png" width="240"> | <img src="web/home-dark-tablet.png" width="240"> | Vistas previas como en la fila anterior. Ninguna otra visible. |
 
 Shell: a 412 y 800 px Compose usa `PhoneLayout` (corte en 840 dp,
 `PotionApp.kt:81`), así que el shell en teléfono y tableta **es** la portada de
@@ -228,3 +228,40 @@ Sin pareja Compose: `web/artifacts-dark-phone.png`, `web/artifacts-light-tablet.
 Visor, versión nueva en vivo, sin vista previa, escritorio y vacío:
 `.potion/runs/d6146314-16fb-49e9-a080-16ddbae0fb4c/`.
 
+
+## J7 · Routines (`routines-*`) y su botón en la portada
+
+Se regeneran con `cd web && bun run build && POTION_VISUAL_UPDATE=1 bunx playwright test e2e/visual-j1.spec.ts e2e/visual-j7.spec.ts`.
+Datos: las personas y el environment de las capturas Compose (Ada, Kai, Vera, Rex; demo-app) con cinco
+rutinas en `web/e2e/visual/routines-seed.ts`: «Dependency audit» (Kai, días laborables con zona y dos
+comandos, 5 éxitos), «Repo status» (Vera, fallando), «Weekly cleanup» (Kai, viernes, edita, sin
+corridas), «Gates check» (pausada) y «Nightly smoke» (Rex, en marcha).
+
+El botón: la pareja es `home-*` (arriba). El reloj de Routines va entre la lupa y Artifacts (`home/HomeShortcuts.tsx`), en el
+mismo sitio que en Compose; en escritorio, «Routines» en la barra lateral (`nav_routines`).
+
+**Decisión del usuario (2026-12-12): «usa gradle para lo de compose».** En `compose/` no había
+ninguna captura de Routines, así que se sacaron con Compose Desktop: `RoutinesShotsTest`
+(`app/ui/src/desktopTest/kotlin/dev/potion/ui/routines/`) pinta el `RoutinesScreen` real (modo
+teléfono, con atrás) con las mismas cinco rutinas de la semilla web, a 412×915 dp @2.625 y 800×1280 dp
+@2. Se regeneran con
+`POTION_ROUTINE_SHOTS=$PWD/../docs/visual/compose ./gradlew :ui:desktopTest --tests '*RoutinesShotsTest*' --rerun`
+(desde `app/`; sin la variable el test no hace nada). Al ser Compose Desktop y no el emulador, estas
+cuatro referencias **sí** salen en claro de verdad, y sin barra de estado ni de gestos.
+
+| Pareja | Compose | Web | Diferencias que quedan |
+|---|---|---|---|
+| routines · light · phone | <img src="compose/routines-light-phone.png" width="240"> | <img src="web/routines-light-phone.png" width="240"> | La cabecera de Compose queda ~5 px más abajo y la primera tarjeta empieza ~5 px después; las horas de «Next …» son de otro momento de captura. Ninguna otra visible. |
+| routines · dark · phone | <img src="compose/routines-dark-phone.png" width="240"> | <img src="web/routines-dark-phone.png" width="240"> | Igual que en claro (margen vertical de ~5 px; las horas de «Next …» son de otro momento de captura). Ninguna otra visible. |
+| routines · light · tablet | <img src="compose/routines-light-tablet.png" width="240"> | <img src="web/routines-light-tablet.png" width="240"> | Mismo ancho (860 px de `ReadingWidth`, a 800 ocupa todo). Margen vertical de ~6 px y las horas de «Next …» son de otro momento de captura. Ninguna otra visible. |
+| routines · dark · tablet | <img src="compose/routines-dark-tablet.png" width="240"> | <img src="web/routines-dark-tablet.png" width="240"> | Como la fila anterior. Ninguna otra visible. |
+
+Diferencias de comportamiento con Compose (fuera de las capturas):
+- El editor enseña además las 3 próximas corridas del cron (pide el feature map, estado 7; Compose no lo hace). Con una zona mal escrita avisa «Unknown time zone» y la vista previa sigue en la hora del dispositivo.
+- «Delete» pide un segundo toque («Delete routine» / «Keep», `editor-delete-confirm-light-phone`); Compose borra al primero.
+
+Resto de estados del feature map (sin pareja, en `.potion/runs/04f9818b…/`): pausada, fallando y en
+marcha (`card-*`), historial con una perdida (`history-*`), editor nuevo, con error del hub y en
+escritorio (`editor-*`), vacío (`empty-*`), error (`error-dark-phone`), escritorio a dos columnas
+(`routines-dark-desktop`) y de la portada a Routines (`home-to-routines-light-phone`). «Vencida» solo se
+prueba en unit tests: el reloj del hub lanzaría la rutina durante la prueba.

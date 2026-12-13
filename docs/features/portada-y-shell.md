@@ -25,7 +25,7 @@ Corte de ancho: < 840 px = teléfono/tableta (PhoneLayout); ≥ 840 px = escrito
 
 | # | Estado | Cómo llegar | Qué debe verse (test tag / texto) |
 |---|---|---|---|
-| 1 | Portada | Abrir `/` en el móvil | `session_list`. Arriba: `home_settings` (tú, abre Ajustes), `home_search` (lupa), `home_artifacts` (abre `/gallery`, `artifacts.md`; no se pinta mientras se busca) y `home_new` («+»). Sin `sidebar` ni enlaces subrayados |
+| 1 | Portada | Abrir `/` en el móvil | `session_list`. Arriba: `home_settings` (tú, abre Ajustes), `home_search` (lupa), `home_routines` (reloj, abre `/routines`, `rutinas.md`), `home_artifacts` (abre `/gallery`, `artifacts.md`; ninguno de los dos se pinta mientras se busca) y `home_new` («+»). Sin `sidebar` ni enlaces subrayados |
 | 2 | Personas | Portada con personas | Fila `home_personas`: `persona_row-<n>` con `mascot_<persona>` dormida (72 px), sombrero de su rol y nombre debajo. El coordinador primero (con estrella); el resto por actividad reciente de tus chats: Ada, Kai, Vera, Rex |
 | 3 | Chat nuevo con una persona | Tocar `persona_row-<n>` | Abre `/session/new?persona=<id>`: `new_chat` con esa persona |
 | 4 | Lo que te espera | Hay un chat esperando permiso | Píldoras: `loose_sessions_nav` «Sessions» (abre `/loose`) y `home_permissions` «Permissions» con «1 waiting» (abre el chat que espera). Sin permisos pendientes, solo «Sessions» |
@@ -38,12 +38,11 @@ Corte de ancho: < 840 px = teléfono/tableta (PhoneLayout); ≥ 840 px = escrito
 | 11 | Tablero | Portada en el móvil | Botón redondo `board_fab` abajo a la derecha (primary, icono de tablero); con tarjetas por confirmar lleva la cuenta. Abre `/board`. En escritorio no se pinta |
 | 12 | Vacíos y error | Sin chats / sin red al cargar | `session_list_empty` «No chats yet. Tap a persona to start one.» (o «No personas yet.»); con filtro, `env_empty` «No sessions in <env>»; error: «Could not load your chats. <motivo>» |
 | 13 | Pantalla empujada (móvil) | Abrir Board, Settings, Sessions, Agent tasks, una tarjeta o un chat | Cabecera `screen_header`: `screen_back` (atrás redondo de 44 px) y el título en negrita de 24 px. Atrás vuelve a su padre: Board/Settings/Sessions/chat → portada; tarjeta → Board; Hub → Settings; tarea → Agent tasks. Sustituye a `card_back` («← Board») y a los `<h1>` sueltos |
-| 14 | Escritorio | Ventana ≥ 840 px | `sidebar` de 300 px: «Potion» (`nav_brand`), `sidebar_new` «+», tus chats recientes (`sidebar_chat_<id>`, con mascota de 28 px) y abajo `nav_sessions` «Chats», `nav_board` «Board», `nav_loose` «Sessions», `nav_artifacts` «Artifacts», `nav_settings` «Settings» (elegido en surface3). En las secciones de arriba no sale `screen_back`; en las de detalle sí |
+| 14 | Escritorio | Ventana ≥ 840 px | `sidebar` de 300 px: «Potion» (`nav_brand`), `sidebar_new` «+», tus chats recientes (`sidebar_chat_<id>`, con mascota de 28 px) y abajo `nav_sessions` «Chats», `nav_board` «Board», `nav_loose` «Sessions», `nav_routines` «Routines», `nav_artifacts` «Artifacts», `nav_settings` «Settings» (elegido en surface3). En las secciones de arriba no sale `screen_back`; en las de detalle sí |
 
 Evidencia: parejas `home-*` en `docs/visual/comparacion.md` (capturas en
 `docs/visual/web/`) y capturas extra del shell en la carpeta de la tarjeta.
 
 ## Fuera de alcance
-- Botón de Routines en la cabecera de la portada: J7 (va delante de Artifacts, en `home/HomeShortcuts.tsx`).
 - Contenido de cada pantalla empujada (tablero, chat, sesiones, ajustes): tarjetas J2–J5.
 - Panel lateral derecho de escritorio (pantalla del agente) y su redimensionado.
