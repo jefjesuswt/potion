@@ -6,7 +6,7 @@ import type {
   RuntimeCapabilities,
   RuntimeStartSpec,
 } from "../../src/runtime/agent-runtime.ts";
-import type { SessionSettings } from "../../src/protocol/index.ts";
+import type { SessionSettings, SlashCommand } from "../../src/protocol/index.ts";
 
 export type FakeSession = {
   spec: RuntimeStartSpec;
@@ -32,8 +32,13 @@ export class FakeRuntime implements AgentRuntime {
   readonly capabilities: RuntimeCapabilities;
 
   /** `interruptClosesTurn: false` simula un runtime que nunca emite el turn_end tras interrumpir. */
-  constructor(private readonly opts: { interruptClosesTurn?: boolean; capabilities?: Partial<RuntimeCapabilities> } = {}) {
+  constructor(private readonly opts: { interruptClosesTurn?: boolean; capabilities?: Partial<RuntimeCapabilities>; commands?: SlashCommand[] } = {}) {
     this.capabilities = { steer: true, hubTools: true, liveSettings: true, ...opts.capabilities };
+  }
+
+  /** Los comandos que este runtime falso dice tener (integrado, skill, proyecto…). */
+  commands(): SlashCommand[] {
+    return this.opts.commands ?? [];
   }
 
   start(spec: RuntimeStartSpec, cb: RuntimeCallbacks): AgentSession {

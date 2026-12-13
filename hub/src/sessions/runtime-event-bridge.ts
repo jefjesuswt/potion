@@ -1,7 +1,7 @@
 import type { PermissionBroker } from "../permissions/permission-broker.ts";
 import type { QuotaMeter } from "../quota/quota-meter.ts";
 import type { RuntimeCallbacks } from "../runtime/agent-runtime.ts";
-import type { SessionEvent } from "../protocol/index.ts";
+import type { SessionEvent, SlashCommand } from "../protocol/index.ts";
 import type { SessionRepository } from "../store/session-repository.ts";
 import type { SessionEventRecorder } from "./session-event-recorder.ts";
 import type { SessionStatus } from "./session-status.ts";
@@ -20,6 +20,8 @@ const LAST_TEXT_MAX = 600;
 export type LifecycleHooks = {
   onTurnEnd(): void;
   onExit(error?: string): void;
+  /** La lista de comandos de la sesión cambió (Claude la empuja al arrancar y si aparecen skills). */
+  onCommands?(commands: SlashCommand[]): void;
 };
 
 export type RuntimeEventBridgeDeps = {
@@ -70,6 +72,7 @@ export class RuntimeEventBridge {
       onTask: (task, read, stop) => this.d.tasks.report(sessionId, task, read, stop),
       onConnectors: (list) => this.d.connectors?.report(sessionId, list),
       onCrew: (event) => this.d.crew?.apply(sessionId, event),
+      onCommands: (commands) => hooks.onCommands?.(commands),
       onExit: (error) => {
         this.d.tasks.sessionEnded(sessionId);
         hooks.onExit(error);

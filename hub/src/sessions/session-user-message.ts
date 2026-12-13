@@ -7,12 +7,13 @@ import type { StoredAttachment } from "../attachments/attachment-store.ts";
  * Los adjuntos guardan sus metadatos (sin la ruta absoluta); la ruta solo la ve el agente.
  * `from` marca los que no escribiste tú (otro agente o un aviso de Potion).
  */
-export function userMessage(text: string, mode: "steer" | "queue" | "interrupt", origin?: TurnOrigin, source?: TurnSource, attachments?: AttachmentMeta[], from?: MessageFrom): SessionEvent {
+export function userMessage(text: string, mode: "steer" | "queue" | "interrupt", origin?: TurnOrigin, source?: TurnSource, attachments?: AttachmentMeta[], from?: MessageFrom, command?: string): SessionEvent {
   const base = { kind: "user_message" as const, text, mode };
   const withOrigin = origin ? { ...base, origin } : base;
   const withSource = source ? { ...withOrigin, source } : withOrigin;
   const withFrom = from ? { ...withSource, from } : withSource;
-  return attachments?.length ? { ...withFrom, attachments } : withFrom;
+  const withCommand = command ? { ...withFrom, command } : withFrom;
+  return attachments?.length ? { ...withCommand, attachments } : withCommand;
 }
 
 /** Quién manda un mensaje según quién actúa: una sesión es un agente; tú, nada. */

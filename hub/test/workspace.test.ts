@@ -149,13 +149,14 @@ describe("comandos de barra", () => {
     put(join(home, ".claude/commands/review.md"), "---\ndescription: global one\n---");
     put(join(home, ".claude/skills/synced/abc/SKILL.md"), "---\nname: deploy\ndescription: \"Ship it\"\n---");
     const cmds = scanCommands(claudeSources(proj, home));
-    expect(cmds.map((c) => [c.name, c.description, c.source])).toEqual([
-      ["clear", "Start the conversation over", "builtin"],
-      ["compact", "Summarize the conversation to free context", "builtin"],
+    // Los propios (proyecto tapa al global) y las skills; luego los integrados, ordenados al final.
+    expect(cmds.filter((c) => c.source !== "builtin").map((c) => [c.name, c.description, c.source])).toEqual([
       ["deploy", "Ship it", "skill"],
-      ["git:ship", "", "command"],
-      ["review", "Review the diff", "command"],
+      ["git:ship", "", "project"],
+      ["review", "Review the diff", "project"],
     ]);
+    expect(cmds.filter((c) => c.source === "builtin").map((c) => c.name)).toContain("compact");
+    expect(cmds.filter((c) => c.source === "builtin").map((c) => c.name)).toContain("clear");
   });
 
   test("parseSlash separa nombre y argumentos; el texto normal no es comando", () => {
