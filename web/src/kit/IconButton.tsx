@@ -16,7 +16,7 @@ export function IconButton({
   ...rest
 }: {
   label: string;
-  size?: 28 | 32 | 38 | 44;
+  size?: 28 | 32 | 38 | 40 | 44;
   fill?: IconFill;
   active?: boolean;
   testid?: string;

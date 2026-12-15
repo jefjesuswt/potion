@@ -10,7 +10,6 @@ import { useNavigate } from "react-router-dom";
 import { Chip } from "../kit/Chip.tsx";
 import { Icon } from "../kit/Icon.tsx";
 import { IconButton } from "../kit/IconButton.tsx";
-import { Spinner } from "../kit/Spinner.tsx";
 import { Mascot } from "../kit/mascot/Mascot.tsx";
 import { personaLook } from "../kit/mascot/look.ts";
 import { RichText } from "./CardChips.tsx";
@@ -202,7 +201,7 @@ export function Feed({
         <IconButton
           label="Jump to latest"
           testid="jump_to_latest"
-          size={44}
+          size={40}
           fill="surface"
           className="chat-jump"
           onClick={() => {
@@ -210,8 +209,8 @@ export function Feed({
             setStuck(true);
           }}
         >
-          <Icon name="arrow-down" size={18} />
-          {isLive && <Spinner testid="jump_to_latest_spinner" />}
+          {isLive && <span className="chat-jump__ring" data-testid="jump_to_latest_spinner" />}
+          <Icon name="chevron-down" size={18} />
         </IconButton>
       )}
     </div>

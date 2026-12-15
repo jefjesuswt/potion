@@ -648,6 +648,12 @@
   padding: 0 6px 0 0;
   box-sizing: border-box;
 }
+/* style.css se carga despues y su `:focus-visible` pinta un rectangulo azul:
+ * el foco del compositor es solo su borde (`:focus-within`), como Compose. */
+.chat-composer .chat-composer__text:focus,
+.chat-composer .chat-composer__text:focus-visible {
+  outline: none;
+}
 .chat-composer__text::placeholder {
   color: var(--potion-muted);
 }
@@ -817,6 +823,23 @@
   bottom: 12px;
   transform: translateX(-50%);
   box-shadow: 0 6px 20px -6px rgb(0 0 0 / 0.4);
+}
+/* Como JumpToLatest: fondo surface y borde de 1; sube especificidad sobre --surface de style.css. */
+.chat-jump.kit-icon-button {
+  background: var(--potion-surface);
+  border-color: var(--potion-border);
+  color: var(--potion-fg);
+}
+/* Anillo de 36 dentro del boton de 40 mientras el agente trabaja (CircularProgressIndicator). */
+.chat-jump__ring {
+  position: absolute;
+  inset: 1px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  border-top-color: var(--potion-muted);
+  border-right-color: var(--potion-muted);
+  animation: kit-spin 1s linear infinite;
+  pointer-events: none;
 }
 
 /* Preguntas y permisos dentro del chat: a todo lo ancho de la columna. */
