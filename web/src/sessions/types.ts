@@ -37,6 +37,10 @@ export interface PersonaInfo {
   role?: string;
   color?: string;
   shape?: string;
+  runtime?: string;
+  model?: string;
+  effort?: string | null;
+  permissionMode?: string;
 }
 
 export interface LooseSession {

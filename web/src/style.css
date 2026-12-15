@@ -922,24 +922,6 @@ code,
 }
 .kit-requestcard--summary-title { font-size: 14px; font-weight: 600; }
 /* Chat (J3): estilos en src/chat/chat.css. */
-/* Sesión nueva: título grande, filas y área de texto. */
-.new-chat h2 {
-  font-size: 20px;
-  font-weight: 600;
-  line-height: 26px;
-  margin: 0 0 12px;
-}
-.new-chat__text {
-  width: 100%;
-  min-height: 64px;
-  box-sizing: border-box;
-  border: 1px solid var(--potion-border);
-  border-radius: var(--potion-r-sm, 12px);
-  background: var(--potion-surface);
-  padding: 10px 12px;
-  font: inherit;
-  margin-top: 12px;
-}
 .chat-empty,
 .chat-error {
   text-align: center;
