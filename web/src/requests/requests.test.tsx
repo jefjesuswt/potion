@@ -89,6 +89,15 @@ describe("QuestionCard", () => {
     expect(html).toContain("A. SCOPE");
   });
 
+  test("question count: singular for one, plural for several (card ac320874)", () => {
+    const one = { ...clarifySet, questions: [{ ...clarifySet.questions[0]!, decided: undefined }] };
+    const html1 = renderToStaticMarkup(<QuestionCard set={one} onSubmit={() => {}} />);
+    expect(html1).toContain(">1 question<");
+    expect(html1).not.toContain("1 questions");
+    const two = { ...clarifySet, questions: clarifySet.questions.slice(0, 2).map((q) => ({ ...q, decided: undefined })) };
+    expect(renderToStaticMarkup(<QuestionCard set={two} onSubmit={() => {}} />)).toContain(">2 questions<");
+  });
+
   test("form: recommended checked, toggle and Other without note is dropped", () => {
     expect(chosen(emptyForm(), clarifySet.questions[0]!)).toEqual(["a"]);
     const f1 = toggleChoice(emptyForm(), clarifySet.questions[1]!, "b");
