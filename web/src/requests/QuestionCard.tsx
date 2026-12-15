@@ -170,7 +170,7 @@ export function QuestionCard({
       status={statusPill(set.status)}
     >
       {set.subtitle && <p className="kit-requestcard--body kit-requestcard--muted">{set.subtitle}</p>}
-      <p className="kit-requestcard--body kit-requestcard--muted">{open} questions</p>
+      <p className="kit-requestcard--body kit-requestcard--muted">{open} {open === 1 ? "question" : "questions"}</p>
       {set.questions.map((q) => {
         const head =
           q.group != null && q.group !== group ? (

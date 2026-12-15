@@ -266,6 +266,31 @@ escritorio (`editor-*`), vacío (`empty-*`), error (`error-dark-phone`), escrito
 (`routines-dark-desktop`) y de la portada a Routines (`home-to-routines-light-phone`). «Vencida» solo se
 prueba en unit tests: el reloj del hub lanzaría la rutina durante la prueba.
 
+## Retoques del chat y archivadas (tarjeta ac320874)
+
+Se regeneran con `cd web && bun run build && POTION_VISUAL_UPDATE=1 bunx playwright test e2e/visual-retouches.spec.ts`.
+Datos: el hub de `compose-hub.ts` con `chat-seed.ts` más, en la propia spec, una sesión viva y larga de Kai
+(«Long chat», 30 mensajes) y cinco tarjetas archivadas con títulos largos (una descartada desde backlog).
+La spec captura primero y comprueba después: sobre la base (d44e4ee) deja las capturas «antes» y falla
+los 8 tests; las «antes» y los logs están en `.potion/runs/ac320874…/antes/` y `e2e-antes.log`.
+
+Compose no tiene captura de ninguno de estos cuatro estados (el chat largo con el botón, el compositor
+enfocado, una sola pregunta ni la vista Archived): van **sin pareja**, contra el código de Compose.
+
+| Estado | Web (después) | Referencia Compose (código) | Antes |
+|---|---|---|---|
+| chat-jump · light · phone | <img src="web/chat-jump-light-phone.png" width="240"> | `JumpToLatest` (`StickToBottom.kt`): círculo de 40, fondo surface, borde de 1, chevron de 18 y, si el agente trabaja, `CircularProgressIndicator` de 36 alrededor. | Botón de 44 con flecha y un spinner con punto **al lado**. |
+| chat-jump · dark · phone | <img src="web/chat-jump-dark-phone.png" width="240"> | Igual. | Igual que en claro. |
+| chat-composer-focus · light · phone | <img src="web/chat-composer-focus-light-phone.png" width="240"> | `Composer.kt`: sin anillo de foco dentro de la caja. | Rectángulo azul nativo (`:focus-visible` global de style.css, que se carga después). |
+| chat-composer-focus · dark · phone | <img src="web/chat-composer-focus-dark-phone.png" width="240"> | Igual. | Igual que en claro. |
+| chat-questions · light · phone | <img src="web/chat-questions-light-phone.png" width="240"> | — | «1 questions». |
+| chat-questions · dark · phone | <img src="web/chat-questions-dark-phone.png" width="240"> | — | Igual. |
+| board-archived · light · phone | <img src="web/board-archived-light-phone.png" width="240"> | `CardTile` (`BoardTile.kt`): surface, radio lg, padding 16, título semibold y pastilla de estado. | Filas de texto sin tarjeta; los títulos largos se salían por el borde (tarjeta de 765 px en 412). |
+| board-archived · dark · phone | <img src="web/board-archived-dark-phone.png" width="240"> | Igual. | Igual que en claro. |
+
+Qué no se miró: tableta y escritorio de estos estados (el cambio es el mismo CSS y no depende del ancho,
+salvo la lista de archivadas, que en escritorio usa la rejilla de `.board-list`). Restaurar desde la lista no
+se añadió: el mapa (estado 6) lo pone en el detalle («Unarchive»), no en la lista.
 ## Sesión nueva (`new-chat-*`, tarjeta eecd677d)
 
 Se regeneran con `cd web && bun run build && POTION_VISUAL_UPDATE=1 bunx playwright test e2e/visual-new-chat.spec.ts`
