@@ -291,6 +291,7 @@ enfocado, una sola pregunta ni la vista Archived): van **sin pareja**, contra el
 Qué no se miró: tableta y escritorio de estos estados (el cambio es el mismo CSS y no depende del ancho,
 salvo la lista de archivadas, que en escritorio usa la rejilla de `.board-list`). Restaurar desde la lista no
 se añadió: el mapa (estado 6) lo pone en el detalle («Unarchive»), no en la lista.
+
 ## Sesión nueva (`new-chat-*`, tarjeta eecd677d)
 
 Se regeneran con `cd web && bun run build && POTION_VISUAL_UPDATE=1 bunx playwright test e2e/visual-new-chat.spec.ts`
