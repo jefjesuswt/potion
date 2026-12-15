@@ -182,7 +182,10 @@ export function ComposerFooter({
   quota,
   usage,
   onChange,
+  showEnv = true,
 }: {
+  /** La sesión nueva elige el entorno arriba: su pie no lo repite (NewChatScreen.kt). */
+  showEnv?: boolean;
   changes: WorkspaceChanges | null;
   compact: boolean;
   settings: { model: string; effort: string | null; permissionMode: string };
@@ -194,7 +197,7 @@ export function ComposerFooter({
 }): ReactElement {
   return (
     <footer data-testid="composer_footer" className="chat-footer">
-      <EnvChip changes={changes} compact={compact} />
+      {showEnv && <EnvChip changes={changes} compact={compact} />}
       <span className="chat-footer__spacer" />
       <ModelPicker settings={settings} models={models} runtime={runtime} onChange={(model, effort) => onChange({ model, effort })} />
       <ModeMenu mode={settings.permissionMode} modes={runtime === "opencode" ? OPENCODE_MODES : CLAUDE_MODES} onChange={(m) => onChange({ permissionMode: m })} />

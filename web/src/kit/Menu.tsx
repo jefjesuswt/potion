@@ -2,19 +2,24 @@
 // redondeada md con borde y sombra, opciones con la marca a la derecha). Sustituye
 // al <select> nativo. Teclado: flechas, Inicio/Fin, Enter/Espacio, Escape.
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactElement, type ReactNode } from "react";
-import { Icon } from "./Icon.tsx";
+import { Icon, type IconName } from "./Icon.tsx";
 
 export function MenuOption({
   label,
   selected = false,
   description,
+  icon,
   testid,
+  disabled = false,
   onSelect,
 }: {
   label: string;
   selected?: boolean;
   description?: string;
+  /** Icono de 16 a la izquierda (MenuOption(icon) de Compose). */
+  icon?: IconName;
   testid?: string;
+  disabled?: boolean;
   onSelect: () => void;
 }): ReactElement {
   return (
@@ -23,9 +28,11 @@ export function MenuOption({
       role="option"
       aria-selected={selected}
       data-testid={testid}
+      disabled={disabled}
       className={selected ? "kit-menu__option kit-menu__option--selected" : "kit-menu__option"}
       onClick={onSelect}
     >
+      {icon && <Icon name={icon} size={16} className="kit-menu__icon" />}
       <span className="kit-menu__text">
         <span className="kit-menu__label">{label}</span>
         {description && <span className="kit-menu__desc">{description}</span>}

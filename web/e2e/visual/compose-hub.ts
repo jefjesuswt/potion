@@ -49,8 +49,9 @@ const PERSONAS = [
 ];
 
 /** `loose`: sesiones sueltas de sessions-*.png (loose-seed.ts) en un HOME falso; sin él,
- * POTION_LOOSE=off: el hub de prueba nunca lee el ~/.claude real (tarjeta 513ae43a). */
-export async function startComposeHub(opts: { loose?: boolean } = {}): Promise<ComposeHub> {
+ * POTION_LOOSE=off: el hub de prueba nunca lee el ~/.claude real (tarjeta 513ae43a).
+ * `sessions: false`: sin sesiones (estados vacíos, p. ej. la sesión nueva sin carpetas recientes). */
+export async function startComposeHub(opts: { loose?: boolean; sessions?: boolean } = {}): Promise<ComposeHub> {
   const home = mkdtempSync(join(tmpdir(), "potion-web-compose-"));
   const loose = opts.loose ? seedLooseHome(home) : null;
   for (const p of PERSONAS) {
@@ -73,7 +74,7 @@ export async function startComposeHub(opts: { loose?: boolean } = {}): Promise<C
     const m = /Potion hub escuchando en (ws:\/\/\S+)/.exec(logs);
     const tokenPath = join(home, "token");
     if (m && existsSync(tokenPath) && readFileSync(tokenPath, "utf8").trim()) {
-      seed(home);
+      if (opts.sessions !== false) seed(home);
       return {
         home,
         httpUrl: m[1]!.replace(/\/ws$/, "").replace("ws://", "http://"),

@@ -291,3 +291,26 @@ enfocado, una sola pregunta ni la vista Archived): van **sin pareja**, contra el
 Qué no se miró: tableta y escritorio de estos estados (el cambio es el mismo CSS y no depende del ancho,
 salvo la lista de archivadas, que en escritorio usa la rejilla de `.board-list`). Restaurar desde la lista no
 se añadió: el mapa (estado 6) lo pone en el detalle («Unarchive»), no en la lista.
+
+## Sesión nueva (`new-chat-*`, tarjeta eecd677d)
+
+Se regeneran con `cd web && bun run build && POTION_VISUAL_UPDATE=1 bunx playwright test e2e/visual-new-chat.spec.ts`
+(web) y `POTION_NEW_CHAT_SHOTS=$PWD/../docs/visual/compose ./gradlew :ui:desktopTest --tests '*NewChatShotsTest*' --rerun`
+desde `app/` (Compose Desktop, como en la J7 por la decisión del usuario «usa gradle para lo de compose»; claro de verdad, sin
+barras del sistema). Datos: Ada (coordinadora) con demo-app, potion y kitto recientes; el vacío, sin sesiones.
+
+| Pareja | Compose | Web | Diferencias que quedan |
+|---|---|---|---|
+| new-chat · light · phone | <img src="compose/new-chat-light-phone.png" width="240"> | <img src="web/new-chat-light-phone.png" width="240"> | Web: la ruta de cada carpeta en gris bajo el nombre (lo pide la tarjeta), sin «Clone from GitHub…», «+» del compositor deshabilitado (Compose lo oculta sin la capacidad) y el modelo como «Haiku» (el hub de prueba no lista modelos; Compose dice «Haiku 5.5 Default»). |
+| new-chat · dark · phone | <img src="compose/new-chat-dark-phone.png" width="240"> | <img src="web/new-chat-dark-phone.png" width="240"> | Web: la ruta de cada carpeta en gris bajo el nombre (lo pide la tarjeta), sin «Clone from GitHub…», «+» del compositor deshabilitado (Compose lo oculta sin la capacidad) y el modelo como «Haiku» (el hub de prueba no lista modelos; Compose dice «Haiku 5.5 Default»). |
+| new-chat · light · tablet | <img src="compose/new-chat-light-tablet.png" width="240"> | <img src="web/new-chat-light-tablet.png" width="240"> | Web: la ruta de cada carpeta en gris bajo el nombre (lo pide la tarjeta), sin «Clone from GitHub…», «+» del compositor deshabilitado (Compose lo oculta sin la capacidad) y el modelo como «Haiku» (el hub de prueba no lista modelos; Compose dice «Haiku 5.5 Default»). |
+| new-chat · dark · tablet | <img src="compose/new-chat-dark-tablet.png" width="240"> | <img src="web/new-chat-dark-tablet.png" width="240"> | Web: la ruta de cada carpeta en gris bajo el nombre (lo pide la tarjeta), sin «Clone from GitHub…», «+» del compositor deshabilitado (Compose lo oculta sin la capacidad) y el modelo como «Haiku» (el hub de prueba no lista modelos; Compose dice «Haiku 5.5 Default»). |
+| new-chat-empty · light · phone | <img src="compose/new-chat-empty-light-phone.png" width="240"> | <img src="web/new-chat-empty-light-phone.png" width="240"> | Sin «Clone from GitHub…», «+» deshabilitado y etiqueta del modelo como en la fila de arriba. Ninguna otra visible. |
+| new-chat-empty · dark · phone | <img src="compose/new-chat-empty-dark-phone.png" width="240"> | <img src="web/new-chat-empty-dark-phone.png" width="240"> | Sin «Clone from GitHub…», «+» deshabilitado y etiqueta del modelo como en la fila de arriba. Ninguna otra visible. |
+| new-chat-empty · light · tablet | <img src="compose/new-chat-empty-light-tablet.png" width="240"> | <img src="web/new-chat-empty-light-tablet.png" width="240"> | Sin «Clone from GitHub…», «+» deshabilitado y etiqueta del modelo como en la fila de arriba. Ninguna otra visible. |
+| new-chat-empty · dark · tablet | <img src="compose/new-chat-empty-dark-tablet.png" width="240"> | <img src="web/new-chat-empty-dark-tablet.png" width="240"> | Sin «Clone from GitHub…», «+» deshabilitado y etiqueta del modelo como en la fila de arriba. Ninguna otra visible. |
+
+«Arrancando» (`new-chat-starting-*` en `web/`) no tiene pareja: Compose navega al chat en cuanto envías, sin estado
+intermedio. Sin pareja también, en `.potion/runs/eecd677d…/`: el explorador de carpetas (`browse-light-phone`,
+`browse-dark-phone`), el error con reintento (`error-dark-phone`) y escritorio con la barra lateral
+(`new-chat-dark-desktop`). «Clone from GitHub…» queda fuera de esta tarjeta (el hub ya tiene `github.repos`/`github.clone`).

@@ -5,7 +5,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve, dirname } from "node:path";
+import { basename, join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const WEB_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -284,11 +284,16 @@ test("chat: nueva sesión con carpeta", async ({ page }) => {
   // La tienda carga sesiones y personas al montar: espera a una de las dos.
   await expect(page.getByTestId("session_detail").or(page.getByTestId("new_chat"))).toBeVisible({ timeout: 15000 });
   await expect(page.getByTestId("new_chat")).toContainText("What are we working on?", { timeout: 15000 });
+  // Como NewChatScreen de Compose (chat.md estado 4): cabecera con la persona,
+  // carpetas con nombre corto y ruta, «No environment», explorar y el compositor.
+  await expect(page.getByTestId("new_chat_header")).toContainText("Ada");
+  await expect(page.getByTestId("new_chat_header")).toContainText("New session");
   await expect(page.getByTestId("new_chat_folder").first()).toBeVisible();
-  // La primera persona abre la sesión nueva (chat.md estado 4).
-  await expect(page.getByTestId("new_chat_start")).toContainText("Ada", { timeout: 15000 });
-  await expect(page.getByTestId("new_chat_no_env")).toBeVisible();
-  await expect(page.getByTestId("new_chat_browse_folder")).toBeVisible();
+  await expect(page.getByTestId("new_chat_folder").first()).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByTestId("new_chat_no_env")).toContainText("No environment");
+  await expect(page.getByTestId("new_chat_browse_folder")).toContainText("Browse folders…");
+  await expect(page.getByTestId("composer_text")).toHaveAttribute("placeholder", "Message Ada…");
+  await expect(page.locator("textarea.new-chat__text, select")).toHaveCount(0);
 });
 
 test("chat: nueva sesión envía la carpeta elegida al arrancar", async ({ page }) => {
@@ -297,13 +302,65 @@ test("chat: nueva sesión envía la carpeta elegida al arrancar", async ({ page 
   await expect(page.getByTestId("session_detail").or(page.getByTestId("new_chat"))).toBeVisible({ timeout: 15000 });
   await expect(page.getByTestId("new_chat")).toContainText("What are we working on?", { timeout: 15000 });
   // La primera carpeta (recientes) va elegida: el start lleva su projectDir.
-  await page.getByTestId("new_chat_text").fill("hola proyecto");
-  await page.getByTestId("new_chat_start").click();
+  await page.getByTestId("composer_text").fill("hola proyecto");
+  await page.getByTestId("composer_send").click();
   await expect(page).toHaveURL(/\/session\//);
   // El detalle abre directo (la tienda se siembra con la creada) y enseña
   // la carpeta elegida: prueba de que el start llevó el projectDir.
   await expect(page.getByTestId("session_detail")).toBeVisible({ timeout: 15000 });
   await expect(page.getByTestId("session_detail")).toContainText("potion-web-chat-proj-");
+});
+
+test("chat: nueva sesión, flujo completo explorando carpetas", async ({ page }) => {
+  await ensureSeed(page);
+  // Una carpeta nueva que no es reciente: se llega a ella con el explorador.
+  const fresh = join(proj, "fresh-app");
+  mkdirSync(join(fresh, "src"), { recursive: true });
+  await page.goto(`${httpUrl}/session/new?persona=gum&token=${token}`);
+  await expect(page.getByTestId("new_chat")).toContainText("What are we working on?", { timeout: 15000 });
+  await expect(page.getByTestId("new_chat_header")).toContainText("Gum");
+  await page.getByTestId("new_chat_browse_folder").click();
+  await expect(page.getByTestId("new_chat_browse")).toBeVisible();
+  // Abre en la carpeta elegida (el proyecto reciente). Migas: sube a la de
+  // arriba y vuelve a entrar en el proyecto (fila con su píldora «git»).
+  await expect(page.getByTestId(`crumb:${proj}`)).toBeVisible();
+  await page.getByTestId(`crumb:${dirname(proj)}`).click();
+  const projRow = page.getByTestId("new_chat_browse_entry").filter({ hasText: basename(proj) });
+  await expect(projRow).toContainText("git");
+  await projRow.click();
+  await expect(page.getByTestId("new_chat_browse_entry").filter({ hasText: "fresh-app" })).toBeVisible();
+  await page.getByTestId("new_chat_browse_entry").filter({ hasText: "fresh-app" }).click();
+  await expect(page.getByTestId(`crumb:${fresh}`)).toBeVisible();
+  await page.getByTestId("new_chat_browse_use").click();
+  await expect(page.getByTestId("new_chat_browse")).toHaveCount(0);
+  // La elegida va la primera y marcada, con su ruta debajo.
+  const first = page.getByTestId("new_chat_folder").first();
+  await expect(first).toContainText("fresh-app");
+  await expect(first).toHaveAttribute("aria-selected", "true");
+  // «No environment» y volver a la carpeta: solo una marcada.
+  await page.getByTestId("new_chat_no_env").click();
+  await expect(page.getByTestId("new_chat_no_env")).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator('[data-testid="new_chat_folder"][aria-selected="true"]')).toHaveCount(0);
+  await first.click();
+  await page.getByTestId("composer_text").fill("hola carpeta nueva");
+  await page.getByTestId("composer_text").press("Enter");
+  await expect(page).toHaveURL(/\/session\/(?!new)/, { timeout: 15000 });
+  await expect(page.getByTestId("session_detail")).toBeVisible({ timeout: 15000 });
+  // El pie enseña el repo (fresh-app vive dentro): la carpeta exacta se mira en el hub.
+  const id = /\/session\/([^/?]+)/.exec(page.url())![1];
+  const all = (await call(page, "sessions.list", {})) as Array<{ id: string; projectDir: string }>;
+  expect(all.find((x) => x.id === id)?.projectDir).toBe(fresh);
+});
+
+test("chat: nueva sesión sin environment", async ({ page }) => {
+  await ensureSeed(page);
+  await page.goto(`${httpUrl}/session/new?persona=gum&token=${token}`);
+  await expect(page.getByTestId("new_chat")).toContainText("What are we working on?", { timeout: 15000 });
+  await page.getByTestId("new_chat_no_env").click();
+  await page.getByTestId("composer_text").fill("solo charlar");
+  await page.getByTestId("composer_send").click();
+  await expect(page.getByTestId("session_detail")).toBeVisible({ timeout: 15000 });
+  await expect(page.getByTestId("session_detail")).toContainText("No environment");
 });
 
 test("chat: sesión sin proyecto no enlaza sin filtro", async ({ page }) => {

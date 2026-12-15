@@ -24,7 +24,7 @@ Mostrar la persona, la sesión activa y su estado en la cabecera del chat, y per
 | 1 | Detener sesión | Abrir una sesión viva (`isLive`) | Botón `stop_session` (descripción «Stop session») en la cabecera; al pulsarlo envía `session.stop` con el id de la sesión. En sesiones `Stopped` o `Error`, `stop_session` no existe |
 | 2 | Home sin sesión | Abrir la app sin sesión ni persona elegida | Sin cabecera de chat (ni persona ni «New session»); el cuerpo muestra «Pick a persona to start a chat or open a debate.» |
 | 3 | Auto-scroll y «Jump to latest» | Estar al final de un chat largo y recibir mensajes; después subir con el scroll | Al final, los mensajes nuevos mantienen el scroll abajo y `jump_to_latest` no aparece; al subir, la vista no salta al llegar mensajes y aparece `jump_to_latest`: botón redondo (40 dp, solo la flecha abajo, descripción accesible «Jump to latest») y, mientras el agente trabaja, un anillo animado alrededor del botón (`jump_to_latest_spinner`), nunca un spinner al lado de la flecha, que vuelve al final al pulsarlo |
-| 4 | Nueva sesión con carpeta | Elegir una persona sin sesión activa | Bienvenida «What are we working on?», lista de proyectos recientes (`new_chat_folder`), opción `new_chat_no_env` («No environment») y `new_chat_browse_folder` («Browse folders…», abre diálogo nativo de carpetas en GPUI). Al enviar el primer mensaje, `session.start` lleva el `projectDir` elegido (o ninguno si «No environment») |
+| 4 | Nueva sesión con carpeta | Elegir una persona sin sesión activa | Bienvenida «What are we working on?», lista de proyectos recientes (`new_chat_folder`), opción `new_chat_no_env` («No environment») y `new_chat_browse_folder` («Browse folders…», abre diálogo nativo de carpetas en GPUI). Al enviar el primer mensaje, `session.start` lleva el `projectDir` elegido (o ninguno si «No environment»). En la web, como `NewChatScreen.kt`: ver 4a–4e |
 | 5 | Enlace a tarjeta (solo web) | Mensaje con `card:<id>` (uuid o 8 hex) o un id corto suelto de 8 hex que coincide con una sola tarjeta del proyecto | Chip `card_link_<8>` con el título corto y el color del estado (etiqueta accesible «Open card: <título>»); al tocarlo se abre el tablero con esa tarjeta abierta (ruta `/card/:id`, ya existe en el router web 0.1), también en móvil. Vale dentro de código en línea (una comilla: el caso principal, así lo escribe el agente); en bloque de código cercado sale literal, sin chip |
 | 6 | Enlace a archivada (solo web) | `card:<id>` de una tarjeta archivada | Chip `card_link_<8>` con insignia `card_link_archived` («Archived»/«Archivada»); el detalle se abre con la misma marca de archivada |
 | 7 | Id inexistente (solo web) | `card:deadbeef` que no coincide con ninguna tarjeta, o un 8 hex suelto que no coincide (p. ej. un SHA de commit como `9f3a1c2e`) | Se queda como texto normal, sin chip |
@@ -50,6 +50,26 @@ Web: `web/src/chat/` (`ChatHeader.tsx`, `Feed.tsx`, `ToolCalls.tsx`, `Markdown.t
 | 22 | Hilos lanzados desde el chat | El chat tiene tareas de agente hijas (`parentSessionId`) | Franja `thread_strip` sobre el compositor con una fila `agent_notice_row` por hilo, la más reciente primero, **sin** los hilos que el feed ya enseña como fila «X replied →» y con tope de 3; el resto, `thread_strip_more` «{n} more agent tasks →», que abre `/tasks` |
 | 23 | Anotar en una tarea | Pantalla de chat de una tarea de agente (`startedBy` ≠ `you`) | «⋯» (`chat_more`) trae «Annotate» (`thread_note_btn`, chats-de-agentes.md estado 8); sin el cambio de hub sale `thread_note_na` «Annotating needs the hub change (see notes)». En tus chats no sale |
 | 21 | Sesión parada | Sesión `stopped` | Nota `session_stopped_note` «Kai's session stopped · your next message resumes it» sobre el compositor; sin `stop_session` |
+
+## Sesión nueva en la web (tarjeta eecd677d, como Compose)
+Web: `web/src/chat/NewChat.tsx` (pantalla), `web/src/chat/FolderBrowser.tsx` (explorador en la hoja del kit), `web/src/sessions/NewSession.tsx` (ruta `/session/new?persona=<id>`: recientes, propuesta del selector y `session.start`). Tests: `web/src/chat/new-chat.test.tsx`, e2e `web/e2e/chat.spec.ts` («nueva sesión …») y `web/e2e/visual-new-chat.spec.ts`. Referencia Compose: `NewChatShotsTest` (Compose Desktop) → `docs/visual/compose/new-chat*.png`. Datos: Ada con demo-app, potion y kitto recientes (y un hub sin sesiones para el vacío).
+
+| # | Estado | Cómo llegar | Qué debe verse (test tag / texto) |
+|---|---|---|---|
+| 4a | Con carpetas | Tocar una persona en la portada | `new_chat_header`: atrás `screen_back` (solo móvil), mascota `mascot_<persona>`, nombre, «/» y «New session». Mascota grande, «What are we working on?» y `new_chat_lead` «Ada · Coordinator. Same memory as always, fresh context.». Tarjeta con una fila `new_chat_folder` por environment reciente (los worktrees cuentan como su repo; máx. 5): icono de carpeta, nombre corto y la ruta en gris (`~` si es del home del hub), la elegida con la marca; `new_chat_no_env` «No environment» / «Just chat; the session is still saved». Otra tarjeta con `new_chat_browse_folder`. Abajo el compositor del chat (`composer_text` «Message Ada…», `composer_send`) y su pie (modelo, modo y uso) sin el entorno. Sin `<select>` ni `<textarea>` sin estilo |
+| 4b | Vacío | Ninguna sesión con carpeta | Sin filas `new_chat_folder`; `new_chat_no_env` marcada |
+| 4c | Propuesta | Environment elegido en el selector de la portada | La propuesta es ese environment (`selector-environment.md` estado 7); con «No environment», ninguna; con «All», la carpeta más reciente |
+| 4d | Explorar | `new_chat_browse_folder` | Hoja `new_chat_browse` «Where do we work?»: migas `crumb:<ruta>` (la actual a la vista), «..» `new_chat_browse_up` «Up one level», subcarpetas `new_chat_browse_entry` (píldora «git» en repos), «No folders here.» si no hay; `new_chat_browse_cancel` «Cancel» y `new_chat_browse_use` «Use this folder» (primario del kit). Si la carpeta propuesta no existe en la máquina del hub, abre en su home. La elegida entra la primera en la lista, marcada, y se queda aunque se cambie a otra |
+| 4e | Arrancando y error | Enviar el primer mensaje | Mientras `session.start` está en vuelo: `new_chat_starting` «Starting Ada's session…», mascota «starting», filas y compositor deshabilitados. Al crearse, abre `/session/<id>`. Si falla: `new_chat_error` «Couldn't start the session» con el mensaje del hub y `new_chat_retry` «Retry» (reenvía lo mismo); el compositor vuelve a estar activo. El modelo, esfuerzo y modo elegidos en el pie viajan en `session.start` |
+
+## Textos (sesión nueva, solo web)
+| en | Dónde |
+|---|---|
+| New session | `new_chat_header` |
+| What are we working on? · {name} · {role}. Same memory as always, fresh context. | bienvenida |
+| No environment · Just chat; the session is still saved · Browse folders… | picker |
+| Where do we work? · Up one level · No folders here. · Cancel · Use this folder | `new_chat_browse` |
+| Starting {name}'s session… · Couldn't start the session · Retry | 4e |
 
 ## Textos (pantalla de chat, solo web)
 | en | Dónde |

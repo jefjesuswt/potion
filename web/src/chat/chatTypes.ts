@@ -8,6 +8,11 @@ export interface PersonaRef {
   role?: string;
   color?: string;
   shape?: string;
+  /** Ajustes por defecto de sus sesiones nuevas (personas.list). */
+  runtime?: string;
+  model?: string;
+  effort?: string | null;
+  permissionMode?: string;
 }
 
 export interface AttachmentInfo {
