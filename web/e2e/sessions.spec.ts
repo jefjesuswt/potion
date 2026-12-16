@@ -107,10 +107,14 @@ test("1.3: sesiones, tareas, environments y archivadas", async ({ page }) => {
   await expect(page.getByTestId("session_row_s-agent-3")).toBeVisible();
   await page.getByTestId("session_filter_active").click();
 
-  // Hilo desde el aviso: el padre enseña los hilos y abre el hilo (no la sesión).
+  // Hilos desde el panel (panel-agente.md W5): uno por agente; el resto, en /tasks, abre el hilo (no la sesión).
   await page.goto(`${httpUrl}/session/s-you-1?token=${token}`);
-  await expect(page.getByTestId("agent_notice_row")).toHaveCount(3);
-  await page.getByTestId("agent_notice_row").filter({ hasText: "pantalla de login" }).click();
+  await page.getByTestId("open_agent_btn").click();
+  await expect(page.locator('[data-testid^="agent_thread_"]')).toHaveCount(2);
+  await expect(page.getByTestId("agent_thread_s-agent-4")).toContainText("Kai · Queued");
+  await expect(page.getByTestId("agent_threads_more")).toHaveText("1 more");
+  await page.getByTestId("agent_threads_more").click();
+  await page.getByTestId("agent_task_row_s-agent-1").click();
   await expect(page.getByTestId("thread_view")).toBeVisible();
   await expect(page.getByTestId("thread_view")).toContainText("Kai · pantalla de login");
   await expect(page.getByTestId("thread_view")).toContainText("mira el login, Kai");

@@ -89,6 +89,17 @@ export function eventsToItems(events: SessionEventPayload[]): FeedItem[] {
   return items;
 }
 
+/** Contexto que ocupa la conversación: lo leído por petición en el último turno medido (transcript.rs). */
+export function contextTokens(events: SessionEventPayload[]): number {
+  for (let i = events.length - 1; i >= 0; i--) {
+    const { kind, usage, numTurns } = events[i]!.event;
+    if (kind !== "turn_end" || !usage) continue;
+    const total = usage.inputTokens + usage.cacheReadTokens + usage.cacheCreationTokens;
+    if (total > 0) return Math.floor(total / Math.max(1, numTurns ?? 1));
+  }
+  return 0;
+}
+
 /** Una línea por llamada: «Bash · git log» (el hub ya antepone el nombre). */
 export function toolSummary(t: { name: string; summary: string }): string {
   const s = t.summary.trim().split("\n")[0] ?? "";

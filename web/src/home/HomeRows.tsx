@@ -4,7 +4,7 @@ import type { ReactElement } from "react";
 import { Mascot } from "../kit/mascot/Mascot.tsx";
 import { listMascot, personaLook } from "../kit/mascot/look.ts";
 import type { PersonaInfo, SessionSummary } from "../sessions/types.ts";
-import { relativeTime, stateLabel } from "../sessions/types.ts";
+import { plainPreview, relativeTime, stateLabel } from "../sessions/types.ts";
 import { clickOnKey } from "../kit/a11y.ts";
 
 /** Persona arriba: duerme (lo que hace se ve en la lista); tocarla abre un chat nuevo. */
@@ -27,7 +27,7 @@ export function PersonaBubble({ persona, index, onClick }: { persona: PersonaInf
 /** Vista previa bajo el título: el comienzo del último mensaje o, si no hay, el estado. */
 export function rowPreview(s: SessionSummary, name: string): string {
   if (s.state === "queued") return "Queued · Starts when a slot frees up";
-  const text = (s.preview ?? "").replace(/[`*_#>]/g, "").replace(/\s+/g, " ").trim();
+  const text = plainPreview(s.preview ?? "");
   return text || `${name} · ${stateLabel(s.state)}`;
 }
 

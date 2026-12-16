@@ -73,14 +73,14 @@ test.describe("interaction", () => {
   });
 });
 
-// FAIL de gum (J3): mini cards, input anidado sin JSON, franja de hilos sin
-// repetir el del feed y con tope, y «Annotate» en una tarea del hub. Las
+// FAIL de gum (J3): mini cards, input anidado sin JSON, sin franja de hilos
+// sobre el compositor (van en el panel, visual-panel.spec.ts), y «Annotate» en una tarea del hub. Las
 // capturas van a la carpeta de la tarjeta (sin pareja Compose).
 const RUN = new URL("../../.potion/runs/f22557cd-f451-439d-b2c5-f645874e01b5/", import.meta.url).pathname;
 test.describe("tools, threads and annotate", () => {
   test.use({ deviceScaleFactor: 2, reducedMotion: "reduce" });
   for (const theme of ["light", "dark"] as const) {
-    test(`mini cards, nested input, thread strip (${theme})`, async ({ page }) => {
+    test(`mini cards, nested input, no thread strip (${theme})`, async ({ page }) => {
       await page.setViewportSize({ width: 412, height: 915 });
       // Opt-in apagado (por si un test anterior lo encendió en este navegador).
       await page.addInitScript(() => window.localStorage.removeItem("potion_show_agent_messages"));
@@ -95,12 +95,10 @@ test.describe("tools, threads and annotate", () => {
       const group = page.getByTestId("tool_group");
       await expect(group).toContainText("Ran 3 tools · Bash, Read, MultiEdit");
       await expect(group).toHaveAttribute("data-status", "error");
-      // La fila del hilo de Ada sale una vez (feed) y la franja enseña 3 + «1 more».
+      // La fila del hilo de Ada sale una vez, en el feed; nada sobre el compositor (chat.md estado 22).
       await expect(page.getByText("Ada replied →")).toHaveCount(1);
-      const strip = page.getByTestId("thread_strip");
-      await expect(strip.getByTestId("agent_notice_row")).toHaveCount(3);
-      await expect(strip.getByTestId("thread_strip_more")).toContainText("1 more agent task");
-      await page.screenshot({ path: `${RUN}tools-strip-${theme}-phone.png` });
+      await expect(page.getByTestId("thread_strip")).toHaveCount(0);
+      await page.screenshot({ path: `${RUN}tools-${theme}-phone.png` });
       // TodoWrite y MultiEdit desplegados: líneas legibles, nunca JSON.
       await page.getByTestId("tool_call").filter({ hasText: "TodoWrite" }).locator("summary").click();
       await group.locator("summary").first().click();
@@ -111,8 +109,6 @@ test.describe("tools, threads and annotate", () => {
       await expect(page.getByTestId("chat_feed")).not.toContainText('[{');
       await page.getByTestId("tool_call").filter({ hasText: "TodoWrite" }).scrollIntoViewIfNeeded();
       await page.screenshot({ path: `${RUN}tools-open-${theme}-phone.png` });
-      await strip.getByTestId("thread_strip_more").click();
-      await expect(page).toHaveURL(/\/tasks/);
     });
   }
 

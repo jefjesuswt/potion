@@ -12,8 +12,15 @@
   display: flex;
   flex-direction: column;
 }
+/* El chat y, con sitio, el panel del agente a su derecha (src/panel). */
+.chat-split {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
 .chat-view {
   flex: 1;
+  min-width: 0;
   min-height: 0;
   display: flex;
   flex-direction: column;
@@ -28,6 +35,9 @@
   padding: 8px 12px 8px 12px;
   border-bottom: 1px solid var(--potion-border);
   box-sizing: border-box;
+  flex: none;
+}
+.chat-header .kit-icon-button {
   flex: none;
 }
 .chat-header__back {
@@ -853,32 +863,27 @@
     padding: 8px 8px;
     gap: 6px;
   }
+  /* Cuatro botones: encoge el título de la sesión, nunca el estado ni los botones. */
   .chat-header__session {
     max-width: 150px;
+    flex: 1 1 0;
+    margin-right: auto;
+  }
+  .chat-header__state {
+    flex: none;
+    max-width: 72px;
+  }
+  .chat-header__spacer {
+    display: none;
+  }
+  .chat-header__back {
+    margin-right: 0;
+  }
+  .chat-header .kit-icon-button {
+    max-width: 34px;
+    max-height: 34px;
   }
   .chat-footer {
     padding: 4px 4px 0;
   }
-}
-
-/* Franja de hilos (tope THREAD_STRIP_MAX) y «N more agent tasks →». */
-.chat-threads {
-  display: flex;
-  flex-direction: column;
-  padding-bottom: 6px;
-}
-.chat-threads__more {
-  align-self: flex-start;
-  border: 0;
-  background: none;
-  color: var(--potion-muted);
-  font: inherit;
-  font-size: 13px;
-  padding: 4px 10px;
-  border-radius: var(--potion-r-xs);
-  cursor: pointer;
-}
-.chat-threads__more:hover {
-  background: var(--potion-surface2);
-  color: var(--potion-fg);
 }

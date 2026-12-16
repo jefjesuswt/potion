@@ -69,7 +69,7 @@ const SESSIONS: Array<{ id: string; persona: string; title: string; state: strin
     ],
   },
   // Sin pareja Compose (J3, FAIL de gum): herramientas de Potion, delegación,
-  // input anidado (TodoWrite/MultiEdit), un grupo de 3 y la franja de hilos.
+  // input anidado (TodoWrite/MultiEdit), un grupo de 3 e hilos de agentes.
   {
     id: "s-tools",
     persona: "kai",

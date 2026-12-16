@@ -1,0 +1,359 @@
+/* Panel del agente (PanelContent.kt, PanelSection.kt, DiffView.kt): secciones con
+ * título 12/500, tarjetas surface2 sin borde y pestañas con icono. */
+
+/* Hoja: sube desde abajo también en tableta (ModalBottomSheet, tope de 640). */
+.kit-sheet-backdrop.panel-sheet {
+  align-items: flex-end;
+  padding: 0;
+}
+.panel-sheet .kit-sheet {
+  width: min(640px, 100%);
+  height: 85vh;
+  height: 85dvh;
+  max-height: none;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-bottom: 0;
+  border-radius: var(--potion-r-xl) var(--potion-r-xl) 0 0;
+  padding-bottom: 0;
+}
+.panel-sheet .kit-sheet__title {
+  flex: none;
+  padding-left: 4px;
+}
+.panel-sheet .kit-sheet__body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Columna derecha. */
+.panel-side {
+  flex: none;
+  width: 400px;
+  min-height: 0;
+  box-sizing: border-box;
+  border-left: 1px solid var(--potion-border);
+  padding: 0 16px;
+  display: flex;
+  flex-direction: column;
+}
+.panel-side__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 64px;
+}
+
+.panel-tabs.kit-tabs {
+  flex: 1;
+  gap: 6px;
+}
+.panel-sheet .panel-tabs.kit-tabs {
+  flex: none;
+  padding-bottom: 12px;
+}
+.panel-tabs .kit-tab {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 7px 8px;
+  border-radius: var(--potion-r-sm);
+  font-size: 11px;
+  line-height: 14px;
+  background: transparent;
+  color: var(--potion-muted);
+}
+.panel-tabs .kit-tab:hover {
+  background: var(--potion-surface2);
+  filter: none;
+}
+.panel-tabs .kit-tab--selected,
+.panel-tabs .kit-tab--selected:hover {
+  background: var(--potion-surface3);
+  color: var(--potion-fg);
+}
+
+.panel-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-bottom: calc(16px + env(safe-area-inset-bottom));
+}
+
+.panel-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 18px;
+}
+.panel-section__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  padding: 0 4px;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--potion-fg);
+  overflow-wrap: anywhere;
+}
+.panel-section__trailing {
+  flex: none;
+  font-size: 11px;
+  line-height: 14px;
+  color: var(--potion-muted);
+}
+.panel-card {
+  border-radius: var(--potion-r-md);
+  background: var(--potion-surface2);
+  padding: 4px;
+}
+
+.panel-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: var(--potion-r-sm);
+  background: none;
+  color: var(--potion-fg);
+  font: inherit;
+  text-align: left;
+}
+button.panel-row {
+  cursor: pointer;
+}
+button.panel-row:hover {
+  background: var(--potion-surface3);
+}
+.panel-row > .kit-icon {
+  color: var(--potion-muted);
+}
+.panel-row__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.panel-row__label,
+.panel-row__detail {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.panel-row__label--muted,
+.panel-row--more {
+  color: var(--potion-muted);
+}
+.panel-row__detail,
+.panel-row__time {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--potion-muted);
+}
+.panel-row__time {
+  flex: none;
+}
+.panel-row__detail--warn {
+  color: var(--potion-warn);
+}
+
+.panel-now {
+  display: flex;
+  gap: 12px;
+  padding: 12px;
+}
+.panel-now__body {
+  flex: 1;
+  min-width: 0;
+}
+.panel-now__title {
+  font-weight: 600;
+}
+.panel-now__tool {
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 16px;
+  padding: 2px 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.panel-now__message {
+  color: var(--potion-muted);
+  font-size: 12px;
+  line-height: 16px;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.panel-context {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+}
+.panel-context__pct {
+  font-weight: 600;
+}
+.panel-context__track {
+  flex: 1;
+  height: 8px;
+  border-radius: var(--potion-r-pill);
+  background: var(--potion-surface3);
+  overflow: hidden;
+}
+.panel-context__fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--potion-fg);
+}
+.panel-context__fill[data-warn="true"] {
+  background: var(--potion-warn-fill);
+}
+
+.panel-stats {
+  display: inline-flex;
+  gap: 8px;
+  flex: none;
+  font-size: 12px;
+  font-weight: 600;
+}
+.panel-stats__added {
+  color: var(--potion-ok);
+}
+.panel-stats__removed {
+  color: var(--potion-err);
+}
+
+.panel-error {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.panel-plan__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.panel-plan__title {
+  font-size: 16px;
+  line-height: 22px;
+  font-weight: 600;
+}
+.panel-plan__meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0 14px 4px;
+  font-size: 12px;
+  color: var(--potion-muted);
+}
+.panel-plan .md {
+  padding: 0 4px;
+}
+
+/* Archivo cambiado y su diff. */
+.change {
+  border-radius: var(--potion-r-sm);
+  background: var(--potion-surface2);
+  overflow: hidden;
+  flex: none;
+}
+.change__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 9px 12px;
+  border: 0;
+  background: none;
+  color: var(--potion-fg);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.change__row:hover {
+  background: var(--potion-surface3);
+}
+.change__row:focus-visible,
+.diff:focus-visible {
+  outline-offset: -2px;
+}
+.change__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.change__name,
+.change__dir {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.change__name {
+  font-family: var(--mono);
+}
+.change__dir {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--potion-muted);
+}
+.change__new {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--potion-info);
+}
+.change .change__hint {
+  margin: 0;
+  padding: 4px 12px 12px;
+}
+.diff {
+  overflow-x: auto;
+  padding-bottom: 8px;
+}
+.diff__lines {
+  width: max-content;
+  min-width: 100%;
+}
+.diff__line {
+  padding: 1px 12px;
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 16px;
+  white-space: pre;
+  color: var(--potion-muted);
+}
+.diff__line--added {
+  color: var(--potion-ok);
+  background: var(--potion-ok-bg);
+}
+.diff__line--removed {
+  color: var(--potion-err);
+  background: var(--potion-err-bg);
+}
+.diff__line--hunk {
+  color: var(--potion-info);
+}
