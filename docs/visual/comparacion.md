@@ -336,3 +336,23 @@ enseña una fila por agente, no una por sesión.
 Sin pareja también, en `.potion/runs/1e37b64d…/`: el final de la pestaña Agent (`panel-agent-end-*`), el plan abierto
 (`panel-plan-*`), la sesión vacía (`panel-empty-*-phone`) y la columna de escritorio (`panel-{agent,changes}-*-desktop`).
 Las `chat-*` de J3 se han regenerado: su cabecera tiene ahora el botón del panel y, en el teléfono, botones de 34 px.
+
+## Terminal (`panel-terminal-*`, `panel-task-*`, tarjeta b01d4c61)
+
+Se regeneran con `cd web && bun run build && POTION_VISUAL_UPDATE=1 bunx playwright test e2e/visual-terminal.spec.ts`.
+Datos: `web/e2e/visual/terminal-seed.ts`: una bash real del hub de prueba; las tareas se contestan en el WebSocket.
+
+**Sin pareja** en `compose/` (encargo sin Gradle). Se han comparado a ojo con las capturas antiguas de Compose, de otro
+tamaño y con otros datos: `docs/evidence/terminal/{terminal-movil,tareas-sidebar,tarea-salida}.png`.
+
+| Estado | Teléfono claro | Teléfono oscuro | Tableta clara | Tableta oscura | Referencia Compose |
+|---|---|---|---|---|---|
+| panel-terminal | <img src="web/panel-terminal-light-phone.png" width="200"> | <img src="web/panel-terminal-dark-phone.png" width="200"> | <img src="web/panel-terminal-light-tablet.png" width="200"> | <img src="web/panel-terminal-dark-tablet.png" width="200"> | `terminal-movil.png`, `tareas-sidebar.png`: fondo #1e1e1e, mono de 13, barra de teclas en surface2, punto de color por tarea |
+| panel-task | <img src="web/panel-task-light-phone.png" width="200"> | <img src="web/panel-task-dark-phone.png" width="200"> | <img src="web/panel-task-light-tablet.png" width="200"> | <img src="web/panel-task-dark-tablet.png" width="200"> | `tarea-salida.png`: título, píldora de estado y salida en mono de 12 |
+
+Diferencias buscadas: los colores ANSI son más claros (el azul de Compose casi no se lee sobre #1e1e1e). La salida de una
+tarea se abre en la misma pestaña con botón atrás, como el plan, en vez de un diálogo sobre la hoja, y su estado va
+también en palabras. La tecla del teclado es un icono de trazo, no un emoji.
+
+Sin pareja también, en `.potion/runs/b01d4c61…/`: Ctrl pulsado, sin hub, shell terminada, tarea ilegible y `less` en la
+columna de escritorio. Las `panel-agent-*` y `panel-changes-*` se han regenerado: ahora hay tres pestañas.

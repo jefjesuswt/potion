@@ -28,7 +28,7 @@ afterEach(async () => {
 });
 
 const base = () => `http://${current!.hub.server.hostname}:${current!.hub.server.port}`;
-const CSP = "default-src 'self'; connect-src 'self' ws: wss:; img-src 'self' blob: data:";
+const CSP = "default-src 'self'; connect-src 'self' ws: wss:; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'";
 
 describe("el hub sirve web/dist (docs/web-migration.md §1.2)", () => {
   test("GET / sirve index.html con CSP y sin caché", async () => {

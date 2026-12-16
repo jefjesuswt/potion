@@ -39,6 +39,8 @@ export interface ComposeHub {
   httpUrl: string;
   token: string;
   stop: () => void;
+  /** Apaga el hub y lo levanta en el mismo puerto y HOME: pierde lo que solo está en memoria. */
+  restart: () => Promise<void>;
 }
 
 const PERSONAS = [
@@ -50,8 +52,9 @@ const PERSONAS = [
 
 /** `loose`: sesiones sueltas de sessions-*.png (loose-seed.ts) en un HOME falso; sin él,
  * POTION_LOOSE=off: el hub de prueba nunca lee el ~/.claude real (tarjeta 513ae43a).
+ * `env`: variables extra del hub (p. ej. SHELL, la shell de la terminal).
  * `sessions: false`: sin sesiones (estados vacíos, p. ej. la sesión nueva sin carpetas recientes). */
-export async function startComposeHub(opts: { loose?: boolean; sessions?: boolean } = {}): Promise<ComposeHub> {
+export async function startComposeHub(opts: { loose?: boolean; sessions?: boolean; env?: Record<string, string> } = {}): Promise<ComposeHub> {
   const home = mkdtempSync(join(tmpdir(), "potion-web-compose-"));
   const loose = opts.loose ? seedLooseHome(home) : null;
   for (const p of PERSONAS) {
@@ -60,12 +63,32 @@ export async function startComposeHub(opts: { loose?: boolean; sessions?: boolea
     writeFileSync(join(dir, "persona.yaml"), `id: ${p.id}\nname: ${p.name}\nrole: ${p.role}\ncolor: ${p.color}\nruntime: claude\nmodel: haiku\n`);
     writeFileSync(join(dir, "soul.md"), `${p.name}.\n`);
   }
-  writeFileSync(join(home, "config.yaml"), `host: 127.0.0.1\nport: 0\nclaudeExecutable: unused\nsearch:\n  autostart: false\n${loose?.config ?? ""}`);
-  const proc: ChildProcess = spawn("bun", ["src/main.ts"], {
-    cwd: HUB_DIR,
-    env: { ...process.env, POTION_HOME: home, POTION_WEB_DIR: join(WEB_DIR, "dist"), ...(loose ? loose.env : { POTION_LOOSE: "off" }) },
-    stdio: ["ignore", "pipe", "pipe"],
-  });
+  const config = (port: number) =>
+    writeFileSync(join(home, "config.yaml"), `host: 127.0.0.1\nport: ${port}\nclaudeExecutable: unused\nsearch:\n  autostart: false\n${loose?.config ?? ""}`);
+  const env = { ...process.env, POTION_HOME: home, POTION_WEB_DIR: join(WEB_DIR, "dist"), ...(loose ? loose.env : { POTION_LOOSE: "off" }), ...opts.env };
+  config(0);
+  let hub = await launch(home, env);
+  if (opts.sessions !== false) seed(home);
+  return {
+    home,
+    httpUrl: hub.httpUrl,
+    token: readFileSync(join(home, "token"), "utf8").trim(),
+    stop: () => {
+      hub.proc.kill("SIGTERM");
+      rmSync(home, { recursive: true, force: true });
+    },
+    restart: async () => {
+      const gone = new Promise((r) => hub.proc.once("exit", r));
+      hub.proc.kill("SIGTERM");
+      await gone;
+      config(Number(new URL(hub.httpUrl).port));
+      hub = await launch(home, env);
+    },
+  };
+}
+
+async function launch(home: string, env: NodeJS.ProcessEnv): Promise<{ proc: ChildProcess; httpUrl: string }> {
+  const proc: ChildProcess = spawn("bun", ["src/main.ts"], { cwd: HUB_DIR, env, stdio: ["ignore", "pipe", "pipe"] });
   let logs = "";
   proc.stdout?.on("data", (c: Buffer) => (logs += c.toString()));
   proc.stderr?.on("data", (c: Buffer) => (logs += c.toString()));
@@ -73,18 +96,7 @@ export async function startComposeHub(opts: { loose?: boolean; sessions?: boolea
   for (;;) {
     const m = /Potion hub escuchando en (ws:\/\/\S+)/.exec(logs);
     const tokenPath = join(home, "token");
-    if (m && existsSync(tokenPath) && readFileSync(tokenPath, "utf8").trim()) {
-      if (opts.sessions !== false) seed(home);
-      return {
-        home,
-        httpUrl: m[1]!.replace(/\/ws$/, "").replace("ws://", "http://"),
-        token: readFileSync(tokenPath, "utf8").trim(),
-        stop: () => {
-          proc.kill("SIGTERM");
-          rmSync(home, { recursive: true, force: true });
-        },
-      };
-    }
+    if (m && existsSync(tokenPath) && readFileSync(tokenPath, "utf8").trim()) return { proc, httpUrl: m[1]!.replace(/\/ws$/, "").replace("ws://", "http://") };
     if (Date.now() > deadline) throw new Error(`Timeout waiting for the hub.\n${logs}`);
     if (proc.exitCode !== null) throw new Error(`Hub exited (${proc.exitCode}).\n${logs}`);
     await new Promise((r) => setTimeout(r, 100));

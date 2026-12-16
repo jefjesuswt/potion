@@ -31,7 +31,7 @@
   - Cualquier `GET` que no sea `/ws`, `/node`, `/health`, `/pair`, `/attachments`, `/push/*`, `/artifacts/*`, `/assets/*` → `index.html` (fallback SPA para rutas `/board`, `/session/<id>`, `/card/<id>`).
   - `404` para métodos no GET sobre esas rutas.
 - Origen de los ficheros: `process.env.POTION_WEB_DIR ?? <hub>/../web/dist` (dev: proxy de Vite a `localhost:5173` con `POTION_WEB_DEV=1`; prod/empaquetado: `dist` copiado junto al binario). Si `dist` no existe, `/` responde `503` con texto «Web UI not built. Run `bun run build` in web/» (el `/ws` y el resto del hub siguen funcionando: los clientes viejos no se rompen).
-- Seguridad: mismo origen → **sin CORS nuevo**; `Content-Security-Policy: default-src 'self'; connect-src 'self' ws: wss:; img-src 'self' blob: data:`; sin `X-Frame-Options` (Tauri/WebView la cargan directo, no en iframe). Los adjuntos y la evidencia siguen por `POST /attachments` y `GET` firmado (`evidence.link`), no por la web estática.
+- Seguridad: mismo origen → **sin CORS nuevo**; `Content-Security-Policy: default-src 'self'; connect-src 'self' ws: wss:; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'` (los estilos en línea son de xterm.js); sin `X-Frame-Options` (Tauri/WebView la cargan directo, no en iframe). Los adjuntos y la evidencia siguen por `POST /attachments` y `GET` firmado (`evidence.link`), no por la web estática.
 
 ### 1.3 Autenticación (la misma de hoy)
 
