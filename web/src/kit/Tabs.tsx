@@ -1,6 +1,7 @@
 // Pestañas web (navegación corta dentro de una pantalla, p. ej. tablero).
 // Estilo por clase; el test tag es libre.
 import type { ReactElement } from "react";
+import { Icon, type IconName } from "./Icon.tsx";
 
 export function Tabs({
   tabs,
@@ -9,7 +10,7 @@ export function Tabs({
   testid = "kit_tabs",
   className,
 }: {
-  tabs: Array<{ id: string; label: string; testid?: string }>;
+  tabs: Array<{ id: string; label: string; testid?: string; icon?: IconName }>;
   selected: string;
   onSelect: (id: string) => void;
   testid?: string;
@@ -28,6 +29,7 @@ export function Tabs({
           className={t.id === selected ? "kit-tab kit-tab--selected" : "kit-tab"}
           onClick={() => onSelect(t.id)}
         >
+          {t.icon && <Icon name={t.icon} size={18} />}
           {t.label}
         </button>
       ))}

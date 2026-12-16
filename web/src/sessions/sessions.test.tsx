@@ -212,10 +212,12 @@ describe("sessions tags", () => {
       </MemoryRouter>,
     );
     // Parada: el compositor reanuda la sesión (J3: «Message to resume the session…»).
-    for (const tag of ["session_detail", "chat_header", "session_stopped_note", "agent_notice_row", "composer_text", "composer_send"]) {
+    for (const tag of ["session_detail", "chat_header", "session_stopped_note", "open_agent_btn", "composer_text", "composer_send"]) {
       expect(html).toContain(`data-testid="${tag}"`);
     }
-    expect(html).toContain("Vera replied →");
+    // Los hilos hijos ya no van sobre el compositor: están en el panel (panel-agente.md W5).
+    expect(html).not.toContain("thread_strip");
+    expect(html).not.toContain("agent_notice_row");
     expect(html).toContain("Message to resume the session…");
     expect(html).not.toContain("thread_send_hint");
     expect(html).not.toContain("/session/p1");

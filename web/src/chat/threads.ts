@@ -1,25 +1,20 @@
-// Franja de hilos de agentes sobre el compositor (chats-de-agentes.md): los
-// hilos lanzados desde este chat que el feed aún no enseña como fila
-// «X replied →», los más recientes primero y con tope; el resto, «N more».
-import type { FeedItem } from "./transcript.ts";
+// Hilos de agentes lanzados desde un chat (panel-agente.md estado W5): una fila
+// por agente con su hilo más reciente, la más reciente primero; los demás hilos
+// se cuentan para «N more».
+import type { SessionState } from "../sessions/types.ts";
 
 export interface ThreadRef {
   id: string;
   personaId: string;
   title: string;
+  state: SessionState;
   updatedAt: number;
 }
 
-export const THREAD_STRIP_MAX = 3;
-
-export function threadStrip(
-  threads: ThreadRef[],
-  items: FeedItem[],
-  inFeed: boolean,
-  max = THREAD_STRIP_MAX,
-): { shown: ThreadRef[]; more: number } {
-  // Solo se omiten si el feed los pinta como fila (tu chat, sin el opt-in).
-  const seen = new Set(inFeed ? items.filter((i) => i.from?.kind === "agent" && i.from.sessionId).map((i) => i.from!.sessionId!) : []);
-  const left = threads.filter((t) => !seen.has(t.id)).sort((a, b) => b.updatedAt - a.updatedAt);
-  return { shown: left.slice(0, max), more: Math.max(0, left.length - max) };
+export function threadsByAgent<T extends ThreadRef>(threads: T[]): { shown: T[]; more: number } {
+  const latest = new Map<string, T>();
+  for (const t of [...threads].sort((a, b) => b.updatedAt - a.updatedAt)) {
+    if (!latest.has(t.personaId)) latest.set(t.personaId, t);
+  }
+  return { shown: [...latest.values()], more: threads.length - latest.size };
 }

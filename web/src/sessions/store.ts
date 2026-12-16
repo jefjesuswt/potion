@@ -2,10 +2,10 @@
 // tarjetas (solo para resolver títulos de dependencias). sessions.list y
 // personas.list van en el primer lote; lo demás best-effort.
 import { create } from "zustand";
-import type { CardRef, LooseSession, NodeInfo, PersonaInfo, SessionSummary } from "./types.ts";
+import type { CardRef, LooseSession, NodeInfo, PersonaInfo, SessionState, SessionSummary } from "./types.ts";
 import { hubRequest } from "../client/hub-request.ts";
 
-interface SessionsState {
+export interface SessionsState {
   sessions: SessionSummary[];
   loose: LooseSession[] | null;
   /** Por qué falló loose.list (la lista enseña el aviso con «Retry»). */
@@ -17,13 +17,15 @@ interface SessionsState {
   loaded: boolean;
   error: string | null;
   reload: () => Promise<void>;
+  /** `session.status` en vivo; una sesión que no está en la lista (recién lanzada) la vuelve a pedir. */
+  status: (p: { sessionId: string; state: SessionState; title?: string }, now?: number) => void;
 }
 
 function asArray<T>(v: unknown): T[] {
   return Array.isArray(v) ? (v as T[]) : [];
 }
 
-export const useSessions = create<SessionsState>((set) => ({
+export const useSessions = create<SessionsState>((set, get) => ({
   sessions: [],
   loose: null,
   looseError: null,
@@ -71,6 +73,16 @@ export const useSessions = create<SessionsState>((set) => ({
       ),
     ]);
     await publishing;
+  },
+  status: ({ sessionId, state, title }, now = Date.now()) => {
+    if (get().sessions.some((s) => s.id === sessionId)) {
+      set((cur) => ({ sessions: cur.sessions.map((s) => (s.id === sessionId ? { ...s, state, title: title ?? s.title, updatedAt: now } : s)) }));
+    } else {
+      void hubRequest<SessionSummary[]>("sessions.list", {}).then(
+        (v) => set({ sessions: asArray<SessionSummary>(v) }),
+        () => undefined,
+      );
+    }
   },
 }));
 

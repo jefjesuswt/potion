@@ -31,7 +31,7 @@ export function planTone(p: PlanReview): "warn" | "info" | "ok" | "neutral" {
 
 export function planMeta(p: PlanReview): string {
   const v = p.versions[p.versions.length - 1]?.version ?? 1;
-  return `v${v} · ${p.comments.length} comments`;
+  return `v${v} · ${p.comments.length} ${p.comments.length === 1 ? "comment" : "comments"}`;
 }
 
 const TITLE_CLASS: Record<ReturnType<typeof planTone>, string> = {

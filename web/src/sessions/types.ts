@@ -216,6 +216,11 @@ export function isNoEnvironment(dir: string): boolean {
   return norm === "" || norm.endsWith("/.potion/chats") || norm.includes("/.potion/chats/");
 }
 
+/** Mensaje en markdown como una línea de texto (vistas previas). */
+export function plainPreview(text: string): string {
+  return text.replace(/[`*_#>]/g, "").replace(/\s+/g, " ").trim();
+}
+
 /** Etiqueta de carpeta de una fila (LooseSessionsModel.kt `shortFolder`). */
 export function folderLabel(dir: string): string {
   return isNoEnvironment(dir) ? "No environment" : displayEnv(dir);

@@ -2,12 +2,12 @@
 // markdown, herramientas sin JSON crudo, mini cards de Potion y grupos.
 import { describe, expect, test } from "bun:test";
 import { parseBlocks, parseInline } from "./markdown.ts";
-import { eventsToItems, formatUsd, toolInputLines, turnEndText } from "./transcript.ts";
+import { contextTokens, eventsToItems, formatUsd, toolInputLines, turnEndText } from "./transcript.ts";
 import { groupLabel, groupTools, miniCard, toolDetail, toolKind, toolStatus } from "./toolView.ts";
 import { composerPlaceholder } from "./Composer.tsx";
 import { headerStateLabel, sessionLabel } from "./ChatHeader.tsx";
 import type { SessionEventPayload } from "./chatTypes.ts";
-import { threadStrip } from "./threads.ts";
+import { threadsByAgent } from "./threads.ts";
 
 const ev = (seq: number, event: SessionEventPayload["event"]): SessionEventPayload => ({ seq, sessionId: "s", ts: seq, event });
 
@@ -128,16 +128,21 @@ describe("header and composer texts", () => {
   });
 });
 
-describe("thread strip", () => {
-  const t = (id: string, at: number) => ({ id, personaId: "ada", title: id, updatedAt: at });
-  test("skips threads the feed already shows as a row and caps the rest", () => {
-    const items = eventsToItems([ev(1, { kind: "user_message", text: "hi", mode: "queue", from: { kind: "agent", sessionId: "a", personaId: "ada" } })]);
-    const r = threadStrip([t("a", 5), t("b", 1), t("c", 3), t("d", 2)], items, true, 2);
-    expect(r.shown.map((x) => x.id)).toEqual(["c", "d"]);
-    expect(r.more).toBe(1);
+describe("agent threads", () => {
+  const t = (id: string, personaId: string, at: number) => ({ id, personaId, title: id, state: "idle" as const, updatedAt: at });
+  test("one row per agent with its latest thread, newest first; the rest are counted", () => {
+    const r = threadsByAgent([t("a1", "ada", 1), t("g1", "gum", 5), t("a2", "ada", 9), t("g2", "gum", 2), t("r1", "remy", 3)]);
+    expect(r.shown.map((x) => x.id)).toEqual(["a2", "g1", "r1"]);
+    expect(r.more).toBe(2);
   });
-  test("with agent messages inline, the feed has no rows: nothing is skipped", () => {
-    const items = eventsToItems([ev(1, { kind: "user_message", text: "hi", mode: "queue", from: { kind: "agent", sessionId: "a", personaId: "ada" } })]);
-    expect(threadStrip([t("a", 5)], items, false).shown).toHaveLength(1);
+});
+
+describe("context tokens", () => {
+  const usage = { inputTokens: 1_000, outputTokens: 9_000, cacheReadTokens: 100_000, cacheCreationTokens: 3_000 };
+  test("last measured turn, averaged over its requests", () => {
+    const end = (seq: number, u: typeof usage, numTurns: number) => ev(seq, { kind: "turn_end", outcome: "success", usage: u, numTurns });
+    const empty = { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheCreationTokens: 0 };
+    expect(contextTokens([end(1, usage, 1), end(2, usage, 2), end(3, empty, 1)])).toBe(52_000);
+    expect(contextTokens([ev(1, { kind: "text", text: "hi" })])).toBe(0);
   });
 });

@@ -314,3 +314,25 @@ barras del sistema). Datos: Ada (coordinadora) con demo-app, potion y kitto reci
 intermedio. Sin pareja también, en `.potion/runs/eecd677d…/`: el explorador de carpetas (`browse-light-phone`,
 `browse-dark-phone`), el error con reintento (`error-dark-phone`) y escritorio con la barra lateral
 (`new-chat-dark-desktop`). «Clone from GitHub…» queda fuera de esta tarjeta (el hub ya tiene `github.repos`/`github.clone`).
+
+## Panel del agente (`panel-*`, `chat-no-strip-*`, tarjeta 1e37b64d)
+
+Se regeneran con `cd web && bun run build && POTION_VISUAL_UPDATE=1 bunx playwright test e2e/visual-panel.spec.ts`.
+Datos: `web/e2e/visual/panel-seed.ts` sobre el hub de `compose-hub.ts` (repo git real, plan, artefacto y seis hilos de
+tres agentes). Las tareas y los conectores solo viven en la memoria del hub: la spec los contesta en el WebSocket.
+
+**Sin pareja**: no hay ninguna captura de Compose del panel y la tarjeta pide no usar Gradle. La referencia es su código.
+
+| Estado | Teléfono claro | Teléfono oscuro | Tableta clara | Tableta oscura | Referencia Compose (código) |
+|---|---|---|---|---|---|
+| panel-agent | <img src="web/panel-agent-light-phone.png" width="200"> | <img src="web/panel-agent-dark-phone.png" width="200"> | <img src="web/panel-agent-light-tablet.png" width="200"> | <img src="web/panel-agent-dark-tablet.png" width="200"> | `PanelSheet` (85 % del alto, pestañas con icono de 18 y fondo surface3), `PanelSection` (título 12/500, hueco 8, 18 debajo), `StatusCard` (mascota de 40), `EnvironmentView` (carpeta, rama, modelo, barra de contexto de 8) |
+| panel-changes | <img src="web/panel-changes-light-phone.png" width="200"> | <img src="web/panel-changes-dark-phone.png" width="200"> | <img src="web/panel-changes-light-tablet.png" width="200"> | <img src="web/panel-changes-dark-tablet.png" width="200"> | `DiffView`: «Branch · …», «N files», archivo en mono con carpeta debajo, +/− y diff con okBg/errBg |
+| chat-no-strip | <img src="web/chat-no-strip-light-phone.png" width="200"> | <img src="web/chat-no-strip-dark-phone.png" width="200"> | <img src="web/chat-no-strip-light-tablet.png" width="200"> | <img src="web/chat-no-strip-dark-tablet.png" width="200"> | `ChatScreen`: nada entre el feed y el compositor |
+
+Diferencias buscadas: Compose reparte esto entre «Agent screen» y «Environment» y la web lo junta en «Agent», como pide
+`panel-agente.md`. La hoja lleva título y ✕ (la del kit) en vez del tirador, y no se cierra arrastrando. «Agent threads»
+enseña una fila por agente, no una por sesión.
+
+Sin pareja también, en `.potion/runs/1e37b64d…/`: el final de la pestaña Agent (`panel-agent-end-*`), el plan abierto
+(`panel-plan-*`), la sesión vacía (`panel-empty-*-phone`) y la columna de escritorio (`panel-{agent,changes}-*-desktop`).
+Las `chat-*` de J3 se han regenerado: su cabecera tiene ahora el botón del panel y, en el teléfono, botones de 34 px.

@@ -48,6 +48,8 @@ export function ChatHeader({
   onShowAgent,
   onStop,
   onAnnotate,
+  panelOpen,
+  onPanel,
 }: {
   sessionId: string;
   title: string;
@@ -60,6 +62,9 @@ export function ChatHeader({
   onStop: () => void;
   /** Solo en tareas de agente: anotar sin interrumpir (chats-de-agentes.md 8). */
   onAnnotate?: () => void;
+  /** Panel del agente (panel-agente.md). */
+  panelOpen: boolean;
+  onPanel: () => void;
 }): ReactElement {
   const nav = useNavigate();
   const [sessions, setSessions] = useState(false);
@@ -123,6 +128,9 @@ export function ChatHeader({
           <span className="chat-header__stop" />
         </IconButton>
       )}
+      <IconButton label="Agent panel" testid="open_agent_btn" size={38} active={panelOpen} onClick={onPanel}>
+        <Icon name="panel" size={20} />
+      </IconButton>
       <div className="chat-header__more" data-menu-host="">
         <IconButton label="Chat options" testid="chat_more" size={38} aria-haspopup="listbox" onClick={() => setMore((o) => !o)}>
           <Icon name="more" size={20} />

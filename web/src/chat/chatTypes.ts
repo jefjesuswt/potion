@@ -55,6 +55,8 @@ export interface SessionEventPayload {
     command?: string;
     outcome?: string;
     costUsd?: number;
+    numTurns?: number;
+    usage?: { inputTokens: number; outputTokens: number; cacheReadTokens: number; cacheCreationTokens: number };
     message?: string;
   };
 }
@@ -66,12 +68,20 @@ export interface ModelOption {
   runtime?: string;
 }
 
+export interface ChangedFile {
+  path: string;
+  status: string;
+  added: number;
+  removed: number;
+}
+
 export interface WorkspaceChanges {
   projectDir: string;
   isGit: boolean;
   branch: string | null;
   worktree?: boolean;
   chat?: boolean;
+  files?: ChangedFile[];
 }
 
 export interface QuotaWindow {

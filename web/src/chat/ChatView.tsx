@@ -8,21 +8,21 @@ import { useHub } from "../client/context.tsx";
 import { hubRequest } from "../client/hub-request.ts";
 import { Button } from "../kit/Button.tsx";
 import { Feed } from "./Feed.tsx";
-import { eventsToItems } from "./transcript.ts";
+import { contextTokens, eventsToItems } from "./transcript.ts";
 import { Composer, type PendingFile } from "./Composer.tsx";
 import { ComposerFooter } from "./ChatFooter.tsx";
 import { ChatHeader } from "./ChatHeader.tsx";
 import { useSessionRequests } from "./useSessionRequests.ts";
-import { threadStrip, type ThreadRef } from "./threads.ts";
-import { AgentNoticeRow } from "./SystemMessages.tsx";
-import { useNavigate } from "react-router-dom";
+import { useWorkspaceChanges } from "./useWorkspaceChanges.ts";
+import type { ThreadRef } from "./threads.ts";
+import { AgentPanel, type PanelTab } from "../panel/AgentPanel.tsx";
 import { LIVE_STATES } from "./chatModel.ts";
 import type { CardRef } from "../sessions/types.ts";
 import { envOfSession } from "../sessions/types.ts";
 import { ENV_ALL, ENV_NONE, useEnvironment } from "../sessions/environment.ts";
 import { sendErrorCode } from "./send-error.ts";
 import { loadToken } from "../pairing/token-store.ts";
-import type { ModelOption, PersonaRef, Quota, RuntimeUsage, SessionEventPayload, WorkspaceChanges } from "./chatTypes.ts";
+import type { ModelOption, PersonaRef, Quota, RuntimeUsage, SessionEventPayload } from "./chatTypes.ts";
 import type { CardRef as BoardCard } from "../sessions/types.ts";
 
 export interface ChatViewSession {
@@ -68,7 +68,7 @@ export function ChatView({
   siblings?: Array<{ id: string; title: string; state: string }>;
   /** Notas encima del compositor (sesión parada, nodo caído, bloqueos). */
   notes?: ReactElement | null;
-  /** Hilos de agentes lanzados desde este chat (franja sobre el compositor). */
+  /** Hilos de agentes lanzados desde este chat (sección «Agent threads» del panel). */
   threads?: ThreadRef[];
   /** Tarea de agente: «Annotate» en «⋯» (chats-de-agentes.md estado 8). */
   annotatable?: boolean;
@@ -79,7 +79,6 @@ export function ChatView({
 }): ReactElement {
   const client = useHub();
   const [events, setEvents] = useState<SessionEventPayload[]>([]);
-  const [changes, setChanges] = useState<WorkspaceChanges | null>(null);
   const [models, setModels] = useState<ModelOption[]>([]);
   const [quota, setQuota] = useState<Quota | null>(() => client.lastWelcome?.quota ?? null);
   const [usage, setUsage] = useState<RuntimeUsage | null>(null);
@@ -90,16 +89,18 @@ export function ChatView({
   const [loadError, setLoadError] = useState(false);
   const envChoice = useEnvironment((s) => s.choice);
   const id = session.id;
+  const workspace = useWorkspaceChanges(id);
+  const reloadChanges = workspace.reload;
+  const [panel, setPanel] = useState<PanelTab | null>(null);
 
   const reload = useCallback(async () => {
+    void reloadChanges();
     try {
-      const [ev, ch, ms] = await Promise.all([
+      const [ev, ms] = await Promise.all([
         hubRequest<SessionEventPayload[]>("session.history", { sessionId: id }),
-        hubRequest<WorkspaceChanges>("session.changes", { sessionId: id }).catch(() => null),
         hubRequest<ModelOption[]>("models.list", {}).catch(() => []),
       ]);
       setEvents(ev);
-      setChanges(ch);
       setModels(ms);
       // Estado 9: sin proyecto se resuelve contra el filtro elegido; sin
       // proyecto seleccionado no hay tarjetas y el `card:` queda en texto.
@@ -121,11 +122,10 @@ export function ChatView({
     } catch {
       setLoadError(true);
     }
-  }, [id, session.environment, session.projectDir, session.runtime, client, envChoice]);
+  }, [id, session.environment, session.projectDir, session.runtime, client, envChoice, reloadChanges]);
 
   useEffect(() => {
     setEvents([]);
-    setChanges(null);
     setCards([]);
     void reload();
   }, [id, reload]);
@@ -171,118 +171,121 @@ export function ChatView({
   const stop = () => void hubRequest("session.stop", { sessionId: session.id }).catch(() => undefined);
 
   const items = useMemo(() => eventsToItems(events), [events]);
-  const nav = useNavigate();
   const ownChat = (session.startedBy ?? "you") === "you";
-  const strip = threadStrip(threads, items, ownChat && !showAgent);
+  const tokens = useMemo(() => contextTokens(events), [events]);
+  // Los archivos cambian a mitad de turno: al abrir el panel se vuelven a pedir.
+  const togglePanel = () => {
+    if (!panel) void reloadChanges();
+    setPanel(panel ? null : "agent");
+  };
 
   return (
-    <div data-testid="chat_view" className="chat-view">
-      <ChatHeader
-        sessionId={session.id}
-        title={session.title}
-        state={st}
-        persona={persona}
-        live={live}
-        siblings={siblings}
-        showAgent={showAgent}
-        onShowAgent={(v) => {
-          setShowAgent(v);
-          try {
-            window.localStorage.setItem(SHOW_AGENT_KEY, v ? "1" : "0");
-          } catch {
-            /* sin almacenamiento: solo esta vista */
+    <div className="chat-split">
+      <div data-testid="chat_view" className="chat-view">
+        <ChatHeader
+          sessionId={session.id}
+          title={session.title}
+          state={st}
+          persona={persona}
+          live={live}
+          siblings={siblings}
+          showAgent={showAgent}
+          onShowAgent={(v) => {
+            setShowAgent(v);
+            try {
+              window.localStorage.setItem(SHOW_AGENT_KEY, v ? "1" : "0");
+            } catch {
+              /* sin almacenamiento: solo esta vista */
+            }
+          }}
+          onStop={stop}
+          panelOpen={panel !== null}
+          onPanel={togglePanel}
+          onAnnotate={
+            annotatable ? () => onSendError?.({ code: "thread_note_na", text: "Annotating needs the hub change (see notes)" }) : undefined
           }
-        }}
-        onStop={stop}
-        onAnnotate={
-          annotatable ? () => onSendError?.({ code: "thread_note_na", text: "Annotating needs the hub change (see notes)" }) : undefined
-        }
-      />
-      {loadError && (
-        <div data-testid="chat_error" className="chat-load-error" role="alert">
-          Couldn&apos;t load the chat.
-          <Button variant="secondary" testid="chat_retry" onClick={() => void reload()}>
-            Retry
-          </Button>
-        </div>
-      )}
-      <Feed
-        items={items}
-        personas={personas}
-        cards={cards}
-        isLive={live}
-        working={st === "running" || st === "starting"}
-        showAgent={showAgent}
-        ownChat={ownChat}
-        sessionId={session.id}
-        personaId={session.personaId ?? ""}
-        requests={requests}
-      />
-      <div className="chat-bottom">
-        {notes}
-        {(strip.shown.length > 0 || strip.more > 0) && (
-          <div className="chat-threads" data-testid="thread_strip">
-            {strip.shown.map((t) => (
-              <AgentNoticeRow
-                key={t.id}
-                text={t.title}
-                from={{ kind: "agent", personaId: t.personaId, sessionId: t.id }}
-                personas={personas}
-                cards={cards}
-                ts={t.updatedAt}
-                onOpenThread={(tid) => nav(`/session/${tid}`)}
-              />
-            ))}
-            {strip.more > 0 && (
-              <button type="button" className="chat-threads__more" data-testid="thread_strip_more" onClick={() => nav("/tasks")}>
-                {strip.more} more agent {strip.more === 1 ? "task" : "tasks"} →
-              </button>
-            )}
+        />
+        {loadError && (
+          <div data-testid="chat_error" className="chat-load-error" role="alert">
+            Couldn&apos;t load the chat.
+            <Button variant="secondary" testid="chat_retry" onClick={() => void reload()}>
+              Retry
+            </Button>
           </div>
         )}
-        {sendErrorText && <p data-testid={sendErrorText.code} className="chat-bottom__error">{sendErrorText.text}</p>}
-        {offline ? (
-          <p data-testid="composer_offline_notice" className="chat-bottom__note">
-            {offlineName || "Node"} is offline. The conversation continues when it reconnects.
-          </p>
-        ) : (
-          <Composer
-            agentName={persona.name}
-            live={live}
-            busy={busy}
-            capabilities={caps}
-            nodeSession={!!session.nodeId}
-            sessionId={session.id}
-            onSend={send}
-            onInterrupt={stop}
-            onUpload={async (file) => {
-              const fd = new FormData();
-              fd.append("file", file);
-              fd.append("sessionId", session.id);
-              // El token vive en el store del contenedor (Keystore en Android),
-              // no siempre en localStorage: leerlo por el puente.
-              const tok = await loadToken();
-              if (!tok) throw new Error("Not paired");
-              const res = await fetch("/attachments", { method: "POST", headers: { Authorization: `Bearer ${tok}` }, body: fd });
-              if (!res.ok) throw new Error(`upload ${res.status}`);
-              const meta = (await res.json()) as { id: string; name: string; size: number; mime: string; kind: string };
-              return { id: meta.id, name: meta.name, size: meta.size, kind: meta.kind as PendingFile["kind"] };
+        <Feed
+          items={items}
+          personas={personas}
+          cards={cards}
+          isLive={live}
+          working={st === "running" || st === "starting"}
+          showAgent={showAgent}
+          ownChat={ownChat}
+          sessionId={session.id}
+          personaId={session.personaId ?? ""}
+          requests={requests}
+        />
+        <div className="chat-bottom">
+          {notes}
+          {sendErrorText && <p data-testid={sendErrorText.code} className="chat-bottom__error">{sendErrorText.text}</p>}
+          {offline ? (
+            <p data-testid="composer_offline_notice" className="chat-bottom__note">
+              {offlineName || "Node"} is offline. The conversation continues when it reconnects.
+            </p>
+          ) : (
+            <Composer
+              agentName={persona.name}
+              live={live}
+              busy={busy}
+              capabilities={caps}
+              nodeSession={!!session.nodeId}
+              sessionId={session.id}
+              onSend={send}
+              onInterrupt={stop}
+              onUpload={async (file) => {
+                const fd = new FormData();
+                fd.append("file", file);
+                fd.append("sessionId", session.id);
+                // El token vive en el store del contenedor (Keystore en Android),
+                // no siempre en localStorage: leerlo por el puente.
+                const tok = await loadToken();
+                if (!tok) throw new Error("Not paired");
+                const res = await fetch("/attachments", { method: "POST", headers: { Authorization: `Bearer ${tok}` }, body: fd });
+                if (!res.ok) throw new Error(`upload ${res.status}`);
+                const meta = (await res.json()) as { id: string; name: string; size: number; mime: string; kind: string };
+                return { id: meta.id, name: meta.name, size: meta.size, kind: meta.kind as PendingFile["kind"] };
+              }}
+            />
+          )}
+          <ComposerFooter
+            changes={workspace.changes}
+            compact={compact}
+            settings={{ model: session.model ?? "opus", effort: session.effort ?? null, permissionMode: session.permissionMode ?? "default" }}
+            models={models}
+            runtime={session.runtime ?? "claude"}
+            quota={quota}
+            usage={usage}
+            onChange={(s) => {
+              void hubRequest("session.configure", { sessionId: session.id, ...s });
             }}
           />
-        )}
-        <ComposerFooter
-          changes={changes}
-          compact={compact}
-          settings={{ model: session.model ?? "opus", effort: session.effort ?? null, permissionMode: session.permissionMode ?? "default" }}
-          models={models}
-          runtime={session.runtime ?? "claude"}
-          quota={quota}
-          usage={usage}
-          onChange={(s) => {
-            void hubRequest("session.configure", { sessionId: session.id, ...s });
-          }}
-        />
+        </div>
       </div>
+      {panel && (
+        <AgentPanel
+          tab={panel}
+          onTab={setPanel}
+          onClose={() => setPanel(null)}
+          session={session}
+          persona={persona}
+          personas={personas}
+          items={items}
+          contextTokens={tokens}
+          models={models}
+          changes={workspace}
+          threads={threads}
+        />
+      )}
     </div>
   );
 }
