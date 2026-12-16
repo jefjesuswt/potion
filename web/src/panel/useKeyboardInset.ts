@@ -1,5 +1,5 @@
 // El teclado del móvil tapa la parte de abajo de la página sin cambiar su alto
-// (Chrome e iOS): se deja en `--potion-keyboard` para que la hoja suba con él.
+// (Chrome e iOS): se deja en `--potion-keyboard` para que el panel (hoja o columna) quede encima.
 import { useEffect } from "react";
 
 export function useKeyboardInset(): void {

@@ -21,6 +21,11 @@ export function shownTasks(tasks: BackgroundTask[]): BackgroundTask[] {
   return [...sorted.filter(isRunning), ...sorted.filter((t) => !isRunning(t)).slice(0, ENDED_SHOWN)];
 }
 
+/** La tarea abierta, al día. Si el hub ya no la conoce (se reinició), murió con él. */
+export function liveTask(tasks: BackgroundTask[], last: BackgroundTask): BackgroundTask {
+  return tasks.find((t) => t.taskId === last.taskId && t.sessionId === last.sessionId) ?? (isRunning(last) ? { ...last, status: "stopped" } : last);
+}
+
 export const TASK_STATUS: Record<BackgroundTask["status"], { label: string; tone: Tone }> = {
   running: { label: "Running", tone: "info" },
   completed: { label: "Done", tone: "ok" },

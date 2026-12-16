@@ -168,6 +168,79 @@ test("background tasks: live output, stop, and an unreadable one", async ({ page
   await expect(page.getByTestId("agent_panel_sheet")).toHaveCount(0);
 });
 
+test("hub restarted: the old shell is gone and a new one opens by itself", async ({ page }) => {
+  await openTerminal(page, PHONE);
+  await typeLine(page, "clear; OLD=1; echo first-$((1+1))");
+  await expect(rows(page)).toContainText("first-2");
+  await hub.restart();
+  await expect(page.getByTestId("terminal_notice")).toHaveCount(0, { timeout: 30_000 });
+  await expect(rows(page)).not.toContainText("first-2", { timeout: 30_000 });
+  await expect(rows(page)).toContainText("❯");
+  await typeLine(page, "echo old=[$OLD]");
+  await expect(rows(page)).toContainText("old=[]");
+});
+
+async function openTasks(page: Page): Promise<void> {
+  await page.setViewportSize(PHONE);
+  await page.goto(`${hub.httpUrl}/session/s-panel?token=${hub.token}&theme=light`);
+  await page.getByTestId("open_agent_btn").click();
+  await page.getByTestId("panel_tab_terminal").click();
+  await expect(page.getByTestId("task:t1")).toContainText("Running");
+}
+
+test("tasks after a reconnect: what ended meanwhile is no longer running", async ({ page }) => {
+  const net = await routeTerminal(page);
+  await openTasks(page);
+  net.down(true);
+  await expect(page.getByTestId("terminal_notice")).toContainText("Can't reach the hub");
+  net.setTasks((all) => all.map((t) => (t.taskId === "t1" ? { ...t, status: "completed", endedAt: Date.now() } : t)));
+  net.down(false);
+  await page.getByTestId("terminal_restart").click();
+  await expect(page.getByTestId("task:t1")).toContainText("Done · now");
+  await expect(page.getByTestId("background_tasks")).toContainText("0 running");
+});
+
+test("open output when the hub restarts: stopped, with the last output and why", async ({ page }) => {
+  const net = await routeTerminal(page);
+  await openTasks(page);
+  await page.getByTestId("task:t1").click();
+  const out = page.getByTestId("task_output");
+  await expect(out.locator(".xterm-rows")).toContainText("compiled 312 modules");
+  net.down(true);
+  await expect(page.getByTestId("task_notice")).toContainText("Can't reach the hub");
+  await expect(page.getByTestId("stop_task_btn")).toBeDisabled();
+  net.setTasks(() => []);
+  net.setOutput(null);
+  net.down(false);
+  await expect(page.getByTestId("task_status")).toHaveText("Stopped", { timeout: 15_000 });
+  await expect(page.getByTestId("stop_task_btn")).toHaveCount(0);
+  await expect(page.getByTestId("task_notice")).toHaveText("The session that ran it has ended. This is the last output read.");
+  await expect(out.locator(".xterm-rows")).toContainText("compiled 312 modules");
+  await page.getByTestId("task_back").click();
+  await expect(page.getByTestId("background_tasks")).toHaveCount(0);
+});
+
+test("output: cut to 8 KB, still empty, and an error with Retry", async ({ page }) => {
+  const net = await routeTerminal(page);
+  await openTasks(page);
+  const out = page.getByTestId("task_output");
+  await page.getByTestId("task:t2").click();
+  await expect(out).toContainText("Showing the last 8 KB.");
+  await page.getByTestId("task_back").click();
+  net.setOutput("");
+  await page.getByTestId("task:t1").click();
+  await expect(out).toContainText("No output yet.");
+  await expect(out).not.toContainText("Showing the last 8 KB.");
+  await page.getByTestId("task_back").click();
+  net.setOutput("error");
+  await page.getByTestId("task:t2").click();
+  await expect(out).toContainText("Couldn't load the output.");
+  net.setOutput("1 fail\n");
+  await page.getByTestId("task_retry").click();
+  await expect(out.locator(".xterm-rows")).toContainText("1 fail");
+  await expect(page.getByTestId("task_retry")).toHaveCount(0);
+});
+
 test("desktop column: focused on open, no key bar", async ({ page }) => {
   await openTerminal(page, DESKTOP);
   await expect(page.getByTestId("agent_panel")).toBeVisible();
@@ -175,6 +248,28 @@ test("desktop column: focused on open, no key bar", async ({ page }) => {
   await page.keyboard.type("clear; echo typed-$((1+1))");
   await page.keyboard.press("Enter");
   await expect(rows(page)).toContainText("typed-2");
+});
+
+/** Simula el teclado del sistema (320 px) y comprueba que la barra queda encima. */
+async function showKeyboard(page: Page, height: number): Promise<void> {
+  await page.evaluate(() => {
+    const vv = window.visualViewport!;
+    const visible = vv.height - 320;
+    Object.defineProperty(vv, "height", { configurable: true, get: () => visible });
+    vv.dispatchEvent(new Event("resize"));
+  });
+  const bar = page.getByTestId("terminal_keys");
+  await expect.poll(async () => { const b = (await bar.boundingBox())!; return b.y + b.height; }).toBeLessThanOrEqual(height - 320);
+}
+
+test.describe("touch column", () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: DESKTOP });
+  test("a wide touch screen has the keys, above the keyboard too", async ({ page }) => {
+    await openTerminal(page, DESKTOP);
+    await expect(page.getByTestId("agent_panel")).toBeVisible();
+    await showKeyboard(page, DESKTOP.height);
+    await expect(page.getByTestId("shell_terminal")).toBeInViewport();
+  });
 });
 
 test.describe("touch", () => {
@@ -200,14 +295,7 @@ test.describe("touch", () => {
     await expect(rows(page).locator("> div").first()).toHaveText(/^[5-9]\s*$/);
     await page.keyboard.type("q");
     // Chromium sin ventana no tiene teclado: se simula su efecto en visualViewport.
-    const bar = page.getByTestId("terminal_keys");
-    await page.evaluate(() => {
-      const vv = window.visualViewport!;
-      const height = vv.height - 320;
-      Object.defineProperty(vv, "height", { configurable: true, get: () => height });
-      vv.dispatchEvent(new Event("resize"));
-    });
-    await expect.poll(async () => { const b = (await bar.boundingBox())!; return b.y + b.height; }).toBeLessThanOrEqual(PHONE.height - 320);
+    await showKeyboard(page, PHONE.height);
     const sheet = (await page.getByTestId("kit_sheet_panel").boundingBox())!;
     expect(sheet.y).toBeGreaterThanOrEqual(0);
   });

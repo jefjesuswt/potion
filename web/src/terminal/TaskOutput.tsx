@@ -8,6 +8,7 @@ import { Chip } from "../kit/Chip.tsx";
 import { EmptyHint } from "../kit/EmptyState.tsx";
 import { Icon } from "../kit/Icon.tsx";
 import { IconButton } from "../kit/IconButton.tsx";
+import { useConnection } from "../state/connection.ts";
 import { ReadOnlyTerminal } from "./ReadOnlyTerminal.tsx";
 import { isRunning, TASK_STATUS, type BackgroundTask } from "./tasks.ts";
 
@@ -18,6 +19,7 @@ type Output = { output: string; truncated: boolean };
 export function TaskOutput({ task, onBack }: { task: BackgroundTask; onBack: () => void }): ReactElement {
   const { sessionId, taskId } = task;
   const running = isRunning(task);
+  const connected = useConnection((s) => s.kind === "connected");
   const [output, setOutput] = useState<Output | null>(null);
   const [problem, setProblem] = useState<"gone" | "failed" | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -25,13 +27,15 @@ export function TaskOutput({ task, onBack }: { task: BackgroundTask; onBack: () 
   const [stopError, setStopError] = useState<string | null>(null);
 
   useEffect(() => {
+    // Sin conexión las peticiones se quedan en cola: se lee al volver.
+    if (!connected) return;
     let alive = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const read = () =>
       void hubRequest<Output | null>("task.output", { sessionId, taskId }).then(
         (o) => {
           if (!alive) return;
-          // null: la sesión terminó y ya no se puede leer; lo último leído se queda.
+          // null: la sesión terminó y ya no se puede leer; lo último leído se queda, con su aviso.
           setProblem(o ? null : "gone");
           if (o) setOutput(o);
           if (o && running) timer = setTimeout(read, POLL_MS);
@@ -47,7 +51,7 @@ export function TaskOutput({ task, onBack }: { task: BackgroundTask; onBack: () 
       alive = false;
       clearTimeout(timer);
     };
-  }, [sessionId, taskId, running, attempt]);
+  }, [connected, sessionId, taskId, running, attempt]);
 
   const stop = () => {
     setStopping(true);
@@ -58,6 +62,13 @@ export function TaskOutput({ task, onBack }: { task: BackgroundTask; onBack: () 
   };
 
   const status = TASK_STATUS[task.status];
+  const notice = !connected
+    ? "Can't reach the hub. The output will update when it's back."
+    : problem === "gone"
+      ? "The session that ran it has ended. This is the last output read."
+      : problem === "failed"
+        ? "Couldn't refresh the output."
+        : null;
   return (
     <div className="task-output" data-testid="task_output">
       <div className="task-output__head">
@@ -66,14 +77,17 @@ export function TaskOutput({ task, onBack }: { task: BackgroundTask; onBack: () 
         </IconButton>
         <span className="task-output__title" title={task.description}>{task.description}</span>
         <Chip text={status.label} tone={status.tone} size="small" testid="task_status" />
-        {running && <Button variant="secondary" testid="stop_task_btn" disabled={stopping} onClick={stop}>Stop</Button>}
+        {running && <Button variant="secondary" testid="stop_task_btn" disabled={stopping || !connected} onClick={stop}>Stop</Button>}
       </div>
       {stopError && <p className="task-output__error" role="alert">{stopError}</p>}
       {output ? (
         <>
+          {notice && <p className="task-output__note" role="status" data-testid="task_notice">{notice}</p>}
           {output.truncated && <p className="task-output__note">Showing the last 8 KB.</p>}
           {output.output ? <ReadOnlyTerminal text={output.output} label={`Output of ${task.description}`} /> : <EmptyHint text={running ? "No output yet." : "No output."} />}
         </>
+      ) : !connected ? (
+        <EmptyHint text="Can't reach the hub. The output will load when it's back." />
       ) : problem === "gone" ? (
         <EmptyHint text="The session that ran it has ended, so its output can't be read anymore." />
       ) : problem === "failed" ? (

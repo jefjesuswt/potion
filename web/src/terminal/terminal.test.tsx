@@ -5,7 +5,7 @@ import type { HubEvent } from "../client/hub.ts";
 import { BackgroundTasks } from "./BackgroundTasks.tsx";
 import { keySequence, withCtrl } from "./keys.ts";
 import { SHELL_KEY, ShellSession, type ShellState } from "./ShellSession.ts";
-import { shownTasks, type BackgroundTask } from "./tasks.ts";
+import { liveTask, shownTasks, type BackgroundTask } from "./tasks.ts";
 
 describe("keys", () => {
   test("Ctrl turns a character into its control byte and leaves the rest alone", () => {
@@ -121,6 +121,12 @@ describe("background tasks", () => {
   const tasks = [task("a", "completed", 1), task("b", "running", 2), task("c", "failed", 3), task("d", "stopped", 4), task("e", "completed", 5)];
   test("every running one and the last three that ended", () => {
     expect(shownTasks(tasks).map((t) => t.taskId)).toEqual(["b", "e", "d", "c"]);
+  });
+  test("the open task stays up to date, and dies with a hub that no longer knows it", () => {
+    const [done, running] = tasks as [BackgroundTask, BackgroundTask];
+    expect(liveTask([{ ...running, status: "failed" }], running).status).toBe("failed");
+    expect(liveTask([], running).status).toBe("stopped");
+    expect(liveTask([], done).status).toBe("completed");
   });
   test("rows say their state in words; no tasks, no section", () => {
     const html = renderToStaticMarkup(<BackgroundTasks tasks={tasks} now={5} onOpen={() => {}} />);

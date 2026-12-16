@@ -22,7 +22,10 @@ type Task = { sessionId: string; taskId: string; description: string; status: st
 export interface TerminalHub {
   /** Corta la conexión y rechaza las nuevas hasta `down(false)`. */
   down(v: boolean): void;
-  setOutput(text: string): void;
+  /** null: la sesión terminó; "error": el hub contesta con error. */
+  setOutput(text: string | null | "error"): void;
+  /** Cambia la lista sin avisar, como lo que pasa con la app desconectada. */
+  setTasks(update: (tasks: Task[]) => Task[]): void;
   change(task: Partial<Task> & { taskId: string }): void;
   /** Tipos de petición que llegaron, en orden, con su payload. */
   asked: Array<{ type: string; payload: Record<string, unknown> }>;
@@ -36,7 +39,7 @@ export async function routeTerminal(page: Page): Promise<TerminalHub> {
     sessionId: "s-panel", taskId, description, status, startedAt: now - start * min, endedAt: end === null ? null : now - end * min,
   });
   let tasks = [task("t1", "bun run dev", "running", 4, null), task("t2", "bun test --watch=false", "failed", 13, 12), task("t3", "tail -f hub.log", "stopped", 40, 31)];
-  let output = "\x1b[32m✓\x1b[0m compiled \x1b[1m312\x1b[0m modules\nlistening on \x1b[4;34mhttp://localhost:3000\x1b[0m\n";
+  let output: string | null = "\x1b[32m✓\x1b[0m compiled \x1b[1m312\x1b[0m modules\nlistening on \x1b[4;34mhttp://localhost:3000\x1b[0m\n";
   let isDown = false;
   let live: WebSocketRoute | null = null;
   const asked: TerminalHub["asked"] = [];
@@ -49,7 +52,8 @@ export async function routeTerminal(page: Page): Promise<TerminalHub> {
       asked.push({ type: m.type, payload: m.payload });
       const ack = (result: unknown) => ws.send(JSON.stringify({ type: "ack", payload: { replyTo: m.id, result } }));
       if (m.type === "tasks.list") return ack(tasks);
-      if (m.type === "task.output") return ack(m.payload.taskId === "t3" ? null : { output, truncated: m.payload.taskId === "t2" });
+      if (m.type === "task.output" && output === "error") return ws.send(JSON.stringify({ type: "error", payload: { replyTo: m.id, code: "internal", message: "boom" } }));
+      if (m.type === "task.output") return ack(m.payload.taskId === "t3" || output === null ? null : { output, truncated: m.payload.taskId === "t2" });
       if (m.type === "task.stop") {
         change({ taskId: String(m.payload.taskId), status: "stopped", endedAt: Date.now() });
         return ack(tasks.find((t) => t.taskId === m.payload.taskId));
@@ -67,6 +71,7 @@ export async function routeTerminal(page: Page): Promise<TerminalHub> {
       if (v) void live?.close({ code: 1001, reason: "hub restarting" });
     },
     setOutput: (t) => void (output = t),
+    setTasks: (update) => void (tasks = update(tasks)),
     change,
     asked,
   };

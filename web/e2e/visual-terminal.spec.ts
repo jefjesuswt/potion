@@ -60,6 +60,13 @@ test.describe("extra states", () => {
       await expect(page.getByTestId("task_output")).toContainText("has ended");
       await shot(page, RUN, `task-gone-${theme}-phone`);
       await page.getByTestId("task_back").click();
+      await page.getByTestId("task:t1").click();
+      await expect(page.getByTestId("task_output").locator(".xterm-rows")).toContainText("listening on");
+      net.setOutput(null);
+      net.change({ taskId: "t1", status: "stopped", endedAt: Date.now() });
+      await expect(page.getByTestId("task_notice")).toContainText("has ended");
+      await shot(page, RUN, `task-last-output-${theme}-phone`);
+      await page.getByTestId("task_back").click();
       await expect(page.getByTestId("shell_terminal").locator(".xterm-rows")).toContainText("rust");
       net.down(true);
       await expect(page.getByTestId("terminal_notice")).toContainText("Can't reach");
