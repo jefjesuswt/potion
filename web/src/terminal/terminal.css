@@ -1,0 +1,149 @@
+/* Terminal (ShellTerminal.kt, BackgroundTasks.kt): oscura en los dos temas. */
+.shell {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: var(--potion-r-sm);
+  background: #1e1e1e;
+}
+.shell__screen {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  padding: 8px 2px 4px 8px;
+}
+.term {
+  height: 100%;
+  overflow: hidden;
+}
+.term--readonly {
+  flex: 1;
+  min-height: 0;
+  box-sizing: border-box;
+  padding: 8px 2px 4px 8px;
+  border-radius: var(--potion-r-sm);
+  background: #1e1e1e;
+}
+.term__host {
+  height: 100%;
+}
+.term .xterm {
+  touch-action: none;
+}
+.shell__notice {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  box-sizing: border-box;
+  padding: 6px 6px 6px 14px;
+  border: 1px solid var(--potion-border);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.35);
+  border-radius: var(--potion-r-sm);
+  background: var(--potion-surface2);
+  color: var(--potion-fg);
+  font-size: 13px;
+  line-height: 18px;
+}
+.shell__notice .kit-button {
+  flex: none;
+}
+.shell__keys {
+  flex: none;
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  background: var(--potion-surface2);
+}
+.shell__key {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--potion-r-xs);
+  background: none;
+  color: var(--potion-muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.shell__key:active,
+.shell__key[aria-pressed="true"] {
+  background: var(--potion-surface3);
+  color: var(--potion-fg);
+}
+
+/* Con muchas tareas se desplazan ellas: la shell conserva su sitio. */
+.tasks {
+  flex: 0 1 auto;
+  max-height: 35%;
+  overflow-y: auto;
+}
+.tasks__dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--potion-muted);
+}
+.tasks__dot--info {
+  background: var(--potion-info);
+}
+.tasks__dot--ok {
+  background: var(--potion-ok);
+}
+.tasks__dot--err {
+  background: var(--potion-err);
+}
+.tasks__command {
+  font-family: var(--mono);
+  font-size: 13px;
+}
+
+.task-output {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.task-output__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+}
+.task-output__title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--mono);
+  font-size: 14px;
+}
+.task-output__note,
+.task-output__error {
+  margin: 0;
+  padding: 0 4px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--potion-muted);
+}
+.task-output__error {
+  color: var(--potion-err);
+}

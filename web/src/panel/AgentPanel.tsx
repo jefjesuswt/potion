@@ -1,6 +1,6 @@
 // Panel del agente (PanelContent.kt): las mismas pestañas en una hoja inferior
-// o, con sitio, en una columna a la derecha del chat. Una pestaña nueva
-// (Terminal, tarjeta b01d4c61) se añade en TABS y en el cuerpo.
+// o, con sitio, en una columna a la derecha del chat. Una pestaña nueva se añade
+// en TABS y en el cuerpo.
 import type { ReactElement } from "react";
 import { useNavigate } from "react-router-dom";
 import "./panel.css";
@@ -11,14 +11,17 @@ import { Sheet } from "../kit/Sheet.tsx";
 import { Tabs } from "../kit/Tabs.tsx";
 import { AgentTab, type AgentTabProps } from "./AgentTab.tsx";
 import { ChangesTab } from "./ChangesTab.tsx";
+import { TerminalTab } from "./TerminalTab.tsx";
+import { useKeyboardInset } from "./useKeyboardInset.ts";
 import { usePanelData } from "./usePanelData.ts";
 import { useWide } from "./useWide.ts";
 
-export type PanelTab = "agent" | "changes";
+export type PanelTab = "agent" | "changes" | "terminal";
 
 const TABS: Array<{ id: PanelTab; label: string; icon: IconName; testid: string }> = [
   { id: "agent", label: "Agent", icon: "monitor", testid: "panel_tab_agent" },
   { id: "changes", label: "Changes", icon: "diff", testid: "panel_tab_changes" },
+  { id: "terminal", label: "Terminal", icon: "terminal", testid: "panel_tab_terminal" },
 ];
 
 export function AgentPanel({
@@ -32,19 +35,22 @@ export function AgentPanel({
   onTab: (t: PanelTab) => void;
   onClose: () => void;
   changes: ChangesState;
-} & Omit<AgentTabProps, "data" | "changes" | "onChanges" | "onNavigate">): ReactElement {
+} & Omit<AgentTabProps, "data" | "changes" | "onChanges" | "onTasks" | "onNavigate">): ReactElement {
   const wide = useWide();
+  useKeyboardInset();
   const navigate = useNavigate();
   const { session } = subject;
   const data = usePanelData(session.id, session.projectDir);
   const title = `${subject.persona.name}'s session`;
   const tabs = <Tabs tabs={TABS} selected={tab} onSelect={(t) => onTab(t as PanelTab)} testid="panel_tabs" className="panel-tabs" />;
   const body = (
-    <div className="panel-body" role="tabpanel" key={`${session.id}:${tab}`}>
+    <div className={tab === "terminal" ? "panel-body panel-body--fill" : "panel-body"} role="tabpanel" key={`${session.id}:${tab}`}>
       {tab === "agent" ? (
-        <AgentTab {...subject} data={data} changes={changes.changes} onChanges={() => onTab("changes")} onNavigate={navigate} />
-      ) : (
+        <AgentTab {...subject} data={data} changes={changes.changes} onChanges={() => onTab("changes")} onTasks={() => onTab("terminal")} onNavigate={navigate} />
+      ) : tab === "changes" ? (
         <ChangesTab sessionId={session.id} state={changes} />
+      ) : (
+        <TerminalTab tasks={data.tasks} wide={wide} />
       )}
     </div>
   );

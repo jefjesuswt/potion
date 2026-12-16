@@ -11,6 +11,7 @@ import { Mascot } from "../kit/mascot/Mascot.tsx";
 import { listMascot, personaLook } from "../kit/mascot/look.ts";
 import { PlanSummary } from "../requests/PlanDoc.tsx";
 import { folderLabel, isNoEnvironment, plainPreview, stateTitle, type SessionState } from "../sessions/types.ts";
+import { isRunning } from "../terminal/tasks.ts";
 import { AgentThreads } from "./AgentThreads.tsx";
 import { filesLabel } from "./ChangesTab.tsx";
 import { DiffStats, PanelCard, PanelRow, PanelSection } from "./PanelSection.tsx";
@@ -31,12 +32,14 @@ export interface AgentTabProps {
   threads: ThreadRef[];
   data: PanelData;
   onChanges: () => void;
+  onTasks: () => void;
   onNavigate: (path: string) => void;
 }
 
 export function AgentTab(p: AgentTabProps): ReactElement {
   const [planOpen, setPlanOpen] = useState(false);
-  const { plan, runningTasks, outputs, connectors } = p.data;
+  const { plan, tasks, outputs, connectors } = p.data;
+  const runningTasks = tasks.filter(isRunning).length;
   if (planOpen && plan) return <PlanReader plan={plan} onBack={() => setPlanOpen(false)} />;
   return (
     <div data-testid="agent_tab">
@@ -55,7 +58,7 @@ export function AgentTab(p: AgentTabProps): ReactElement {
         <PanelCard><ChangesRow changes={p.changes} onClick={p.onChanges} /></PanelCard>
       </PanelSection>
       <PanelSection title="Tasks">
-        <PanelCard><PanelRow icon="queue" label={runningTasks > 0 ? `${runningTasks} running` : "None running"} muted={runningTasks === 0} testid="agent_tasks_row" /></PanelCard>
+        <PanelCard><PanelRow icon="queue" label={runningTasks > 0 ? `${runningTasks} running` : "None running"} muted={runningTasks === 0} testid="agent_tasks_row" onClick={p.onTasks} /></PanelCard>
       </PanelSection>
       <PanelSection title="Outputs">
         <PanelCard><Outputs outputs={outputs} onNavigate={p.onNavigate} /></PanelCard>

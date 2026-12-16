@@ -9,7 +9,9 @@ import { dirname, join, normalize, sep } from "node:path";
  * resto de rutas no se tocan (devuelven null para que el servidor siga su camino).
  */
 
-export const WEB_CSP = "default-src 'self'; connect-src 'self' ws: wss:; img-src 'self' blob: data:";
+// Estilos en línea: xterm.js crea sus propios `<style>` y atributos `style` (tarjeta b01d4c61). Los scripts
+// siguen solo desde el hub, y un estilo no puede sacar datos: imágenes y fuentes tampoco salen de él.
+export const WEB_CSP = "default-src 'self'; connect-src 'self' ws: wss:; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'";
 export const NOT_BUILT = "Web UI not built. Run `bun run build` in web/";
 export const DEV_PORT = 5173;
 

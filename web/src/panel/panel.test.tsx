@@ -34,8 +34,9 @@ function render(props: Partial<AgentTabProps> = {}): string {
     models: [],
     changes,
     threads: [],
-    data: { plan: null, runningTasks: 0, outputs: [], connectors: [] },
+    data: { plan: null, tasks: [], outputs: [], connectors: [] },
     onChanges: () => {},
+    onTasks: () => {},
     onNavigate: () => {},
   };
   return renderToStaticMarkup(<AgentTab {...base} {...props} />);
@@ -73,7 +74,7 @@ describe("Agent tab", () => {
       ],
       data: {
         plan: pendingPlan,
-        runningTasks: 1,
+        tasks: [{ sessionId: "s-1", taskId: "t", description: "bun dev", status: "running", startedAt: 1, endedAt: null }],
         outputs: [{ projectDir: "/p", name: "demo", title: "Demo page", entry: "index.html", latest: 2, versions: [] }],
         connectors: [{ name: "plugin:slack:slack", status: "needs-auth" }],
       },

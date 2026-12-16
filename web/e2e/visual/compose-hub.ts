@@ -50,8 +50,9 @@ const PERSONAS = [
 
 /** `loose`: sesiones sueltas de sessions-*.png (loose-seed.ts) en un HOME falso; sin él,
  * POTION_LOOSE=off: el hub de prueba nunca lee el ~/.claude real (tarjeta 513ae43a).
+ * `env`: variables extra del hub (p. ej. SHELL, la shell de la terminal).
  * `sessions: false`: sin sesiones (estados vacíos, p. ej. la sesión nueva sin carpetas recientes). */
-export async function startComposeHub(opts: { loose?: boolean; sessions?: boolean } = {}): Promise<ComposeHub> {
+export async function startComposeHub(opts: { loose?: boolean; sessions?: boolean; env?: Record<string, string> } = {}): Promise<ComposeHub> {
   const home = mkdtempSync(join(tmpdir(), "potion-web-compose-"));
   const loose = opts.loose ? seedLooseHome(home) : null;
   for (const p of PERSONAS) {
@@ -63,7 +64,7 @@ export async function startComposeHub(opts: { loose?: boolean; sessions?: boolea
   writeFileSync(join(home, "config.yaml"), `host: 127.0.0.1\nport: 0\nclaudeExecutable: unused\nsearch:\n  autostart: false\n${loose?.config ?? ""}`);
   const proc: ChildProcess = spawn("bun", ["src/main.ts"], {
     cwd: HUB_DIR,
-    env: { ...process.env, POTION_HOME: home, POTION_WEB_DIR: join(WEB_DIR, "dist"), ...(loose ? loose.env : { POTION_LOOSE: "off" }) },
+    env: { ...process.env, POTION_HOME: home, POTION_WEB_DIR: join(WEB_DIR, "dist"), ...(loose ? loose.env : { POTION_LOOSE: "off" }), ...opts.env },
     stdio: ["ignore", "pipe", "pipe"],
   });
   let logs = "";

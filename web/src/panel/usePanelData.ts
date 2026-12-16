@@ -5,21 +5,17 @@ import { upsertArtifact, type Artifact } from "../artifacts/store.ts";
 import { useHub } from "../client/context.tsx";
 import { hubRequest } from "../client/hub-request.ts";
 import type { PlanReview } from "../requests/types.ts";
+import type { BackgroundTask } from "../terminal/tasks.ts";
 
 export interface McpConnector {
   name: string;
   status: string;
 }
 
-interface BackgroundTask {
-  sessionId: string;
-  taskId: string;
-  status: string;
-}
-
 export interface PanelData {
   plan: PlanReview | null;
-  runningTasks: number;
+  /** Las de esta sesión. */
+  tasks: BackgroundTask[];
   outputs: Artifact[];
   connectors: McpConnector[];
 }
@@ -87,7 +83,7 @@ export function usePanelData(sessionId: string, projectDir: string): PanelData {
 
   return {
     plan: latestPlan(plans),
-    runningTasks: tasks.filter((t) => t.sessionId === sessionId && t.status === "running").length,
+    tasks: tasks.filter((t) => t.sessionId === sessionId),
     outputs: outputsOf(artifacts, sessionId),
     connectors,
   };
