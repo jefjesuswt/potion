@@ -1,0 +1,102 @@
+/* Navegador compartido (BrowserView.kt): 8 de hueco, campos en píldora surface2. */
+.browser {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.browser--off {
+  position: relative;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+.browser__off-text {
+  margin: 0;
+  padding: 0 24px;
+  text-align: center;
+  color: var(--potion-muted);
+  overflow-wrap: anywhere;
+}
+.browser__bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+}
+.browser__field {
+  flex: 1;
+  min-width: 0;
+  height: 38px;
+  box-sizing: border-box;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--potion-r-pill);
+  background: var(--potion-surface2);
+  color: var(--potion-fg);
+  font: inherit;
+  font-size: 14px;
+  text-overflow: ellipsis;
+}
+/* Por debajo de 16 px, iOS hace zoom al enfocar. */
+@media (pointer: coarse) {
+  .browser__field {
+    font-size: 16px;
+  }
+}
+.browser__field::placeholder {
+  color: var(--potion-muted);
+}
+.browser__error {
+  margin: 0;
+  padding: 0 4px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--potion-err);
+  overflow-wrap: anywhere;
+}
+.browser .kit-chip-strip {
+  flex: none;
+  gap: 6px;
+  padding: 0;
+}
+.browser .kit-seg-chip {
+  min-height: 36px;
+}
+.browser .kit-seg-chip__text {
+  max-width: 20ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.browser__screen {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: var(--potion-r-sm);
+  background: var(--potion-surface2);
+}
+/* El fotograma cabe entero: `pagePoint` cuenta con esta misma colocación. */
+.browser__canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: left top;
+  touch-action: none;
+}
+.browser__canvas:focus-visible {
+  outline-offset: -2px;
+}
+.browser__loading {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--potion-muted);
+  pointer-events: none;
+}

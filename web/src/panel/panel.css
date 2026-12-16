@@ -86,7 +86,7 @@
   overscroll-behavior: contain;
   padding-bottom: calc(16px + env(safe-area-inset-bottom));
 }
-/* Terminal: llena el alto y se desplaza por dentro. */
+/* Terminal y Browser: llenan el alto y se desplazan por dentro. */
 .panel-body--fill {
   display: flex;
   flex-direction: column;

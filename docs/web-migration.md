@@ -173,7 +173,7 @@ Regla: **una tarjeta por feature map o grupo pequeño**, cita su mapa, cubre tod
 
 - 2.1 `paneles-y-comentarios.md` + `panel-agente.md` + `plan-y-subagentes.md` (layout 3 paneles, `@`/`/`, diff/changes).
 - 2.2 `terminal-y-tareas.md` (xterm.js + tasks) + `salud-del-repo.md` + `selector-environment.md` (resto).
-- 2.3 `browser.md` (navegador compartido: la web lo embebe en iframe/misma WebView) + `conocimiento.md` (parte archivos).
+- 2.3 `browser.md` (navegador compartido: la web pinta los fotogramas `browser.frame` del hub y le manda el ratón y las teclas, como Compose; nunca un iframe de la página, que no sería el navegador del agente) + `conocimiento.md` (parte archivos).
 
 ### Fase 3 — Trabajo en equipo (3 tarjetas)
 
@@ -225,7 +225,7 @@ Regla: **una tarjeta por feature map o grupo pequeño**, cita su mapa, cubre tod
 | 2 | `plan-y-subagentes.md` | plan + subagentes | 2.1 web |
 | 2 | `terminal-y-tareas.md` | PTY + tasks | 2.2 web xterm.js (protocolo `terminal.*`, sin puente) |
 | 2 | `salud-del-repo.md` | 5 checks + crear tarjeta | 2.2 web |
-| 2 | `browser.md` | chrome-devtools + vista viva | 2.3 web (iframe/WebView, mismo `browser` MCP) |
+| 2 | `browser.md` | chrome-devtools + vista viva | 2.3 web (fotogramas `browser.frame`, mismo navegador que el agente) |
 | 2 | `conocimiento.md` | sección Knowledge/USER.md | 2.3 + 4.1 web |
 | 3 | `debates.md` | sala por rondas + cierre usable | 3.1 web |
 | 3 | `arena.md` | best-of-N + juez ciego | 1.4 ver + 3.2 lanzar/promover |

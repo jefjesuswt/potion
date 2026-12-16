@@ -13,6 +13,7 @@ export class FakeCdp implements Cdp {
     this.calls.push({ method, params, sessionId });
     const replies: Record<string, unknown> = {
       "Target.getTargets": { targetInfos: this.tabs },
+      "Target.getTargetInfo": { targetInfo: this.tabs.find((t) => t.targetId === params.targetId) },
       "Target.attachToTarget": { sessionId: `S-${params.targetId}` },
       "Target.createTarget": { targetId: "T-new" },
       "Page.getNavigationHistory": { currentIndex: 1, entries: [{ id: 10 }, { id: 11 }, { id: 12 }] },

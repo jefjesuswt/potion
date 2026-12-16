@@ -75,7 +75,7 @@ export async function startComposeHub(opts: { loose?: boolean; sessions?: boolea
     token: readFileSync(join(home, "token"), "utf8").trim(),
     stop: () => {
       hub.proc.kill("SIGTERM");
-      rmSync(home, { recursive: true, force: true });
+      removeHome(home);
     },
     restart: async () => {
       const gone = new Promise((r) => hub.proc.once("exit", r));
@@ -85,6 +85,18 @@ export async function startComposeHub(opts: { loose?: boolean; sessions?: boolea
       hub = await launch(home, env);
     },
   };
+}
+
+/** El Chromium del hub sigue escribiendo su perfil un momento después de cerrarlo: se repite entero. */
+function removeHome(home: string): void {
+  for (let left = 50; ; left--) {
+    try {
+      return rmSync(home, { recursive: true, force: true });
+    } catch (e) {
+      if (left === 0) throw e;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100);
+    }
+  }
 }
 
 async function launch(home: string, env: NodeJS.ProcessEnv): Promise<{ proc: ChildProcess; httpUrl: string }> {

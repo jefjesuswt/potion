@@ -22,6 +22,7 @@ import { LearningsScreen } from "../settings/Learnings.tsx";
 import { PersonasSection } from "../persona/PersonasSection.tsx";
 import { PersonaEditorScreen } from "../persona/PersonaEditor.tsx";
 import { useHub } from "../client/context.tsx";
+import type { PanelTab } from "../panel/AgentPanel.tsx";
 import { clearToken, exchangePin, isPinLike, saveToken, takeBootPairError, validateToken } from "../pairing/token-store.ts";
 import { KitPage } from "../kit/KitPage.tsx";
 import { RequestsPage } from "../requests/RequestsPage.tsx";
@@ -60,6 +61,7 @@ function TasksRoute() {
 function SessionDetailRoute() {
   useLoadSessions();
   const { id } = useParams();
+  const { panel } = (useLocation().state ?? {}) as { panel?: PanelTab };
   const { sessions, cards, nodes, personas } = useSessions();
   const session = sessions.find((s) => s.id === id) ?? null;
   // El hilo agente↔agente no es la sesión: las tareas con padre abren el
@@ -76,6 +78,7 @@ function SessionDetailRoute() {
       cards={cards}
       nodes={nodes}
       personas={personas}
+      initialPanel={panel}
     />
   );
 }
