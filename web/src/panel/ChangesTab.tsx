@@ -4,24 +4,16 @@ import { useEffect, useState, type ReactElement } from "react";
 import type { ChangedFile } from "../chat/chatTypes.ts";
 import type { ChangesState } from "../chat/useWorkspaceChanges.ts";
 import { hubRequest } from "../client/hub-request.ts";
-import { Button } from "../kit/Button.tsx";
 import { EmptyHint } from "../kit/EmptyState.tsx";
 import { diffBody } from "./diff.ts";
-import { DiffStats, PanelSection } from "./PanelSection.tsx";
+import { DiffStats, PanelError, PanelSection } from "./PanelSection.tsx";
 
 export const filesLabel = (n: number): string => `${n} ${n === 1 ? "file" : "files"}`;
 
 export function ChangesTab({ sessionId, state }: { sessionId: string; state: ChangesState }): ReactElement {
   const { changes, failed, reload } = state;
   const [open, setOpen] = useState<string | null>(null);
-  if (failed) {
-    return (
-      <div className="panel-error">
-        <EmptyHint text="Couldn't load the changes." />
-        <Button variant="secondary" testid="changes_retry" onClick={() => void reload()}>Retry</Button>
-      </div>
-    );
-  }
+  if (failed) return <PanelError text="Couldn't load the changes." testid="changes_retry" onRetry={() => void reload()} />;
   if (!changes) return <EmptyHint text="Loading changes…" />;
   if (!changes.isGit) return <EmptyHint text="This folder isn't a git repository, so there's nothing to compare." />;
   const files = changes.files ?? [];

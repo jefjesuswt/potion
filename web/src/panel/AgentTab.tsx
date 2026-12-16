@@ -1,7 +1,6 @@
 // Pestaña Agent (panel-agente.md): un vistazo de la sesión por secciones.
 import { useState, type ReactElement } from "react";
 import { viewerPath, type Artifact } from "../artifacts/store.ts";
-import { effortLabel, modeLabel, modelLabel } from "../chat/chatModel.ts";
 import type { ModelOption, PersonaRef, WorkspaceChanges } from "../chat/chatTypes.ts";
 import type { ChatViewSession } from "../chat/ChatView.tsx";
 import type { FeedItem } from "../chat/transcript.ts";
@@ -10,16 +9,15 @@ import { Chip, type Tone } from "../kit/Chip.tsx";
 import { Mascot } from "../kit/mascot/Mascot.tsx";
 import { listMascot, personaLook } from "../kit/mascot/look.ts";
 import { PlanSummary } from "../requests/PlanDoc.tsx";
-import { folderLabel, isNoEnvironment, plainPreview, stateTitle, type SessionState } from "../sessions/types.ts";
+import { plainPreview, stateTitle, type SessionState } from "../sessions/types.ts";
 import { isRunning } from "../terminal/tasks.ts";
 import { AgentThreads } from "./AgentThreads.tsx";
 import { filesLabel } from "./ChangesTab.tsx";
+import { ContextSection } from "./ContextSection.tsx";
+import { environmentInfo } from "./environmentInfo.ts";
 import { DiffStats, PanelCard, PanelRow, PanelSection } from "./PanelSection.tsx";
 import { PlanReader } from "./PlanReader.tsx";
 import type { McpConnector, PanelData } from "./usePanelData.ts";
-
-/** Ventana de contexto de referencia, la misma de Compose y GPUI. */
-const CONTEXT_WINDOW_TOKENS = 200_000;
 
 export interface AgentTabProps {
   session: ChatViewSession;
@@ -33,6 +31,7 @@ export interface AgentTabProps {
   data: PanelData;
   onChanges: () => void;
   onTasks: () => void;
+  onEnvironment: () => void;
   onNavigate: (path: string) => void;
 }
 
@@ -48,7 +47,7 @@ export function AgentTab(p: AgentTabProps): ReactElement {
       </PanelSection>
       <AgentThreads threads={p.threads} personas={p.personas} now={Date.now()} onOpen={(id) => p.onNavigate(`/session/${id}`)} onMore={() => p.onNavigate("/tasks")} />
       <PanelSection title="Environment">
-        <EnvironmentCard session={p.session} models={p.models} changes={p.changes} />
+        <EnvironmentCard session={p.session} models={p.models} changes={p.changes} onOpen={p.onEnvironment} />
       </PanelSection>
       <ContextSection tokens={p.contextTokens} />
       <PanelSection title="Plan">
@@ -89,42 +88,17 @@ function NowCard({ session, persona, items }: { session: ChatViewSession; person
   );
 }
 
-function EnvironmentCard({ session, models, changes }: { session: ChatViewSession; models: ModelOption[]; changes: WorkspaceChanges | null }): ReactElement {
-  const none = isNoEnvironment(session.projectDir);
-  const model = modelLabel(session.model ?? "opus", models);
+/** Resumen: los detalles están en la pestaña Environment, a la que lleva cada fila. */
+function EnvironmentCard({ session, models, changes, onOpen }: { session: ChatViewSession; models: ModelOption[]; changes: WorkspaceChanges | null; onOpen: () => void }): ReactElement {
+  const info = environmentInfo(session, models, changes);
   return (
     <PanelCard>
-      <PanelRow icon="folder" label={folderLabel(session.projectDir)} detail={none ? undefined : session.projectDir} muted={none} />
-      {changes?.isGit && !none && (
-        <PanelRow icon="branch" label={changes.branch ?? "Detached HEAD"} trailing={changes.worktree ? <span className="panel-row__time">Worktree</span> : undefined} />
+      <PanelRow icon="folder" label={info.folder} detail={info.path ?? undefined} muted={info.path === null} testid="agent_env_folder" onClick={onOpen} />
+      {info.branch !== null && (
+        <PanelRow icon="branch" label={info.branch} trailing={changes?.worktree ? <span className="panel-row__time">Worktree</span> : undefined} testid="agent_env_branch" onClick={onOpen} />
       )}
-      <PanelRow
-        icon="layers"
-        label={session.effort ? `${model} · ${effortLabel(session.effort)}` : model}
-        trailing={<span className="panel-row__time">{modeLabel(session.permissionMode ?? "default")}</span>}
-      />
+      <PanelRow icon="layers" label={info.model} trailing={<span className="panel-row__time">{info.mode}</span>} testid="agent_env_model" onClick={onOpen} />
     </PanelCard>
-  );
-}
-
-function ContextSection({ tokens }: { tokens: number }): ReactElement {
-  if (tokens === 0) {
-    return (
-      <PanelSection title="Context">
-        <PanelCard><PanelRow icon="book" label="Measured when the first turn ends" muted /></PanelCard>
-      </PanelSection>
-    );
-  }
-  const pct = Math.min(100, Math.floor((tokens * 100) / CONTEXT_WINDOW_TOKENS));
-  return (
-    <PanelSection title="Context" trailing={`${Math.round(tokens / 1000)}k / ${CONTEXT_WINDOW_TOKENS / 1000}k tokens`}>
-      <div className="panel-card panel-context" data-testid="agent_context">
-        <span className="panel-context__pct">{pct} %</span>
-        <span className="panel-context__track" role="progressbar" aria-label="Context used" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
-          <span className="panel-context__fill" data-warn={pct > 80} style={{ width: `${Math.max(1, pct)}%` }} />
-        </span>
-      </div>
-    </PanelSection>
   );
 }
 

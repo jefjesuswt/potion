@@ -356,3 +356,22 @@ también en palabras. La tecla del teclado es un icono de trazo, no un emoji.
 
 Sin pareja también, en `.potion/runs/b01d4c61…/`: Ctrl pulsado, sin hub, shell terminada, tarea ilegible y `less` en la
 columna de escritorio. Las `panel-agent-*` y `panel-changes-*` se han regenerado: ahora hay tres pestañas.
+
+## Environment (`panel-environment-*`, tarjeta a2e02b23)
+
+Se regeneran con `cd web && bun run build && POTION_VISUAL_UPDATE=1 bunx playwright test e2e/visual-environment.spec.ts`.
+Datos: `web/e2e/visual/environment-seed.ts` (el demo-app de `panel-seed.ts` con un script de tests, dos notas en la memoria
+de Kai y un repo completo). Todo lo contesta el hub de prueba; cargando y con error se fuerzan en el WebSocket.
+
+**Sin pareja**: no hay captura de Compose de esta vista y el encargo es sin Gradle. La referencia es su código.
+
+| Estado | Teléfono claro | Teléfono oscuro | Tableta clara | Tableta oscura | Referencia Compose (código) |
+|---|---|---|---|---|---|
+| panel-environment | <img src="web/panel-environment-light-phone.png" width="200"> | <img src="web/panel-environment-dark-phone.png" width="200"> | <img src="web/panel-environment-light-tablet.png" width="200"> | <img src="web/panel-environment-dark-tablet.png" width="200"> | `EnvironmentView`: etiqueta al 25 % y valor con la ruta en mono, notas en `InsetCard`; `RepoHealthSection`: n/5, ✓/✕ en ok/err, detalle de 2 líneas y `SecondaryPill` «Harden repo» |
+
+Diferencias buscadas: «Context» es la misma tarjeta de la pestaña Agent («26 %» junto a la barra y los tokens arriba), y
+«Background tasks» usa la fila de hilo de esa pestaña, con la hora. El aviso de «Harden repo» ocupa el sitio del botón, en
+vez de salir abajo, para no crear la tarjeta dos veces. Si el hub falla hay «Retry»; Compose se queda en «Checking…».
+
+Sin pareja también, en `.potion/runs/a2e02b23…/`: el final de la pestaña (`environment-end-*`), cargando, con error, repo
+completo, 360 px de ancho y la columna de escritorio con el aviso (`environment-harden-*-desktop`).
