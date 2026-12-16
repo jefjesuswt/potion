@@ -111,7 +111,7 @@ carpeta de prueba no es un repo, así que no sale el icono de rama.
 
 | Pareja | Compose | Web | Diferencias que quedan |
 |---|---|---|---|
-| chat-tools · light · phone | <img src="compose/chat-tools-light-phone.png" width="240"> | <img src="web/chat-tools-light-phone.png" width="240"> | La web añade el icono del tipo de herramienta (terminal) tras el punto de estado, como pidió el usuario. La sesión parada enseña la nota «Kai's session stopped · your next message resumes it» y la fila «Rex replied →» de su tarea de agente (dato del hub de prueba). En vez del icono del panel lateral (la web no tiene panel), «⋯» con el ajuste de avisos. |
+| chat-tools · light · phone | <img src="compose/chat-tools-light-phone.png" width="240"> | <img src="web/chat-tools-light-phone.png" width="240"> | La web añade el icono del tipo de herramienta (terminal) tras el punto de estado, como pidió el usuario. La sesión parada enseña la nota «Kai's session stopped · your next message resumes it» y la fila «Rex replied →» de su tarea de agente (dato del hub de prueba). La cabecera lleva el icono del panel del agente, como Compose, sin «⋯» (tarjeta a2e02b23). |
 | chat-tools · dark · phone | <img src="compose/chat-tools-dark-phone.png" width="240"> | <img src="web/chat-tools-dark-phone.png" width="240"> | Las mismas que en la fila anterior. |
 | chat-tools · light · tablet | <img src="compose/chat-tools-light-tablet.png" width="240"> | <img src="web/chat-tools-light-tablet.png" width="240"> | Compose tiene un tercer turno («dime la hora en una frase») que no sale en las capturas de teléfono; la web siembra solo los dos del teléfono. Ninguna otra visible. |
 | chat-tools · dark · tablet | <img src="compose/chat-tools-dark-tablet.png" width="240"> | <img src="web/chat-tools-dark-tablet.png" width="240"> | Como la fila anterior. |
@@ -121,7 +121,7 @@ carpeta de prueba no es un repo, así que no sale el icono de rama.
 | chat-clarify · dark · phone | <img src="compose/chat-clarify-dark-phone.png" width="240"> | <img src="web/chat-clarify-dark-phone.png" width="240"> | Las mismas que en la fila anterior. |
 | chat-clarify · light · tablet | <img src="compose/chat-clarify-light-tablet.png" width="240"> | <img src="web/chat-clarify-light-tablet.png" width="240"> | Sin JSON en la fila de la herramienta. Ninguna otra visible. |
 | chat-clarify · dark · tablet | <img src="compose/chat-clarify-dark-tablet.png" width="240"> | <img src="web/chat-clarify-dark-tablet.png" width="240"> | Como la fila anterior. |
-| chat-agent-notice · light · phone | <img src="compose/chat-agent-notice-light-phone.png" width="240"> | <img src="web/chat-agent-notice-light-phone.png" width="240"> | **A propósito:** en tu chat, el encargo de Ada sale como una fila «Ada replied →» que abre el hilo, en vez de la burbuja en línea de Compose (mensajes-del-sistema.md, estados 7–11; nunca la pared de enlaces de `web-0c19a42-chat-avisos-pared.png`). En línea con «⋯ → Show agent messages in chat». Referencia en oscuro. |
+| chat-agent-notice · light · phone | <img src="compose/chat-agent-notice-light-phone.png" width="240"> | <img src="web/chat-agent-notice-light-phone.png" width="240"> | **A propósito:** en tu chat, el encargo de Ada sale como una fila «Ada replied →» que abre el hilo, en vez de la burbuja en línea de Compose (mensajes-del-sistema.md, estados 7–11; nunca la pared de enlaces de `web-0c19a42-chat-avisos-pared.png`). En línea con Settings → Chat → «Show agent messages in chat». Referencia en oscuro. |
 | chat-agent-notice · dark · phone | <img src="compose/chat-agent-notice-dark-phone.png" width="240"> | <img src="web/chat-agent-notice-dark-phone.png" width="240"> | Fila «Ada replied →» en vez de la burbuja (ver fila anterior). |
 | chat-agent-notice · light · tablet | <img src="compose/chat-agent-notice-light-tablet.png" width="240"> | <img src="web/chat-agent-notice-light-tablet.png" width="240"> | Como la fila anterior. |
 
@@ -190,7 +190,7 @@ Knowledge. Esas capturas van abajo, sin pareja, y repiten sus medidas:
 Subpáginas y pantallas sin captura Compose. Son evidencia de la tarjeta, en
 `.potion/runs/5dd5275a…/`, y las saca `visual-j5.spec.ts`:
 - **General.** `settings-general-{light,dark}-phone` y `settings-general-light-tablet`. Coincide con el bloque Appearance + Coming soon de Compose. No está «Playful mode», porque las mascotas de la web aún no reaccionan y no se pone un control muerto.
-- **Chat.** `settings-chat-dark-phone`: el interruptor «Show agent messages in chat» (`ajustes.md` 6). Usa la misma clave del cliente que el menú del chat.
+- **Chat.** `settings-chat-dark-phone`: el interruptor «Show agent messages in chat» (`ajustes.md` 6). Es el único sitio donde se cambia.
 - **Knowledge.** `settings-knowledge-{light,dark}-phone`, `settings-knowledge-dark-tablet` y `settings-knowledge-edit-dark-phone` (MEMORY.md de Rex desplegado). Coincide con About you + Memory per persona de Compose.
 - **Learnings.** `learnings-{light,dark}-phone` (plegado por persona y «Replaces 2 lines») y `learnings-empty-dark-phone`. Es una pantalla propia; en Compose la bandeja va dentro de Knowledge.
 - **Hub.** `settings-hub-{light,dark}-phone`, `pair-device-{light,dark}-phone` y `pair-device-dark-tablet`. El diálogo es el de `PairDeviceDialog.kt` sin QR, porque la web no tiene cámara.

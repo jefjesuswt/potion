@@ -21,6 +21,7 @@ import type { CardRef } from "../sessions/types.ts";
 import { envOfSession } from "../sessions/types.ts";
 import { ENV_ALL, ENV_NONE, useEnvironment } from "../sessions/environment.ts";
 import { sendErrorCode } from "./send-error.ts";
+import { showAgentMessages } from "../settings/agentMessages.ts";
 import { loadToken } from "../pairing/token-store.ts";
 import type { ModelOption, PersonaRef, Quota, RuntimeUsage, SessionEventPayload } from "./chatTypes.ts";
 import type { CardRef as BoardCard } from "../sessions/types.ts";
@@ -38,16 +39,6 @@ export interface ChatViewSession {
   projectDir: string;
   environment?: string | null;
   startedBy?: string;
-}
-
-const SHOW_AGENT_KEY = "potion_show_agent_messages";
-
-function storedShowAgent(): boolean {
-  try {
-    return window.localStorage.getItem(SHOW_AGENT_KEY) === "1";
-  } catch {
-    return false;
-  }
 }
 
 export function ChatView({
@@ -84,7 +75,7 @@ export function ChatView({
   const [usage, setUsage] = useState<RuntimeUsage | null>(null);
   const [cards, setCards] = useState<CardRef[]>([]);
   const [caps, setCaps] = useState<string[]>(() => client.capabilities);
-  const [showAgent, setShowAgent] = useState(storedShowAgent);
+  const [showAgent] = useState(showAgentMessages);
   const [compact, setCompact] = useState(() => typeof window !== "undefined" && window.innerWidth < 520);
   const [loadError, setLoadError] = useState(false);
   const envChoice = useEnvironment((s) => s.choice);
@@ -189,15 +180,6 @@ export function ChatView({
           persona={persona}
           live={live}
           siblings={siblings}
-          showAgent={showAgent}
-          onShowAgent={(v) => {
-            setShowAgent(v);
-            try {
-              window.localStorage.setItem(SHOW_AGENT_KEY, v ? "1" : "0");
-            } catch {
-              /* sin almacenamiento: solo esta vista */
-            }
-          }}
           onStop={stop}
           panelOpen={panel !== null}
           onPanel={togglePanel}

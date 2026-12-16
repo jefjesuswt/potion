@@ -37,7 +37,7 @@ Web: `web/src/chat/` (`ChatHeader.tsx`, `Feed.tsx`, `ToolCalls.tsx`, `Markdown.t
 
 | # | Estado | Cómo llegar | Qué debe verse (test tag / texto) |
 |---|---|---|---|
-| 11 | Cabecera | Abrir cualquier chat humano | `chat_header`: atrás redondo `screen_back` (solo móvil), mascota `mascot_<persona>`, nombre, «/», la sesión con flecha (`chat_session_menu`: otras sesiones de la persona y `chat_new_session` «New session»), estado `chat_state` en texto apagado («Working», «Ready», «Waiting for permission», «Stopped»; «Queued» como píldora), `stop_session` en vivas, `open_agent_btn` («Agent panel», `panel-agente.md`) y `chat_more` («⋯») con `show_agent_messages` |
+| 11 | Cabecera | Abrir cualquier chat humano | `chat_header`: atrás redondo `screen_back` (solo móvil), mascota `mascot_<persona>`, nombre, «/», la sesión con flecha (`chat_session_menu`: otras sesiones de la persona y `chat_new_session` «New session»), estado `chat_state` en texto apagado («Working», «Ready», «Waiting for permission», «Stopped»; «Queued» como píldora), `stop_session` en vivas, y `open_agent_btn` («Agent panel», `panel-agente.md`). En tus chats no hay «⋯» |
 | 12 | Tu mensaje | Mensaje tuyo | Burbuja `user_message` a la derecha (bubbleMe); con `mode: queue` encima la píldora `user_message_queued` «Queued» |
 | 13 | Texto del agente | Respuesta con markdown | `agent_text` sin burbuja: negrita, listas, `código en línea` y bloques `code_block` con cabecera (lenguaje o «code») y `code_copy` «Copy»; mientras llega por `text_delta` se pinta en vivo (`data-streaming`) y el `text` final lo sustituye |
 | 14 | Herramienta | `tool_use` (+ `tool_result`) | `tool_call`: punto de estado (verde hecho, azul `running`, rojo `error`), icono por tipo (`tool_call_icon` con `data-kind`: terminal, read, edit, search, web, agent, question, potion, other), «Bash · git log --oneline» en mono, y ›; al tocarla, `tool_call_input` y `tool_call_output`. Nunca JSON crudo: si el resumen es JSON sale la pregunta o el primer texto, o solo el nombre; el input desplegado va en líneas «clave: valor», lo anidado (TodoWrite, MultiEdit, AskUserQuestion) con sangría y listas con «- », como YAML |
@@ -48,7 +48,7 @@ Web: `web/src/chat/` (`ChatHeader.tsx`, `Feed.tsx`, `ToolCalls.tsx`, `Markdown.t
 | 19 | Preguntas y permisos | Set de preguntas o permiso de la sesión | Pendientes al final (`questions_card_<id>`, `permission_card_<id>`, con la mascota); respondidas en el sitio de su `tool_use` (clarify.md). El conteo va en singular con una: «1 question» / «{n} questions» |
 | 20 | Compositor | Siempre (salvo nodo caído) | `composer`: caja redondeada; texto «Message Kai…» (lista), «Message Kai to steer…» (trabajando) o «Message to resume the session…» (parada: el mensaje la reanuda); «+» `composer_attach`, micrófono `composer_mic` si hay `voice`; trabajando, la pista «Kai is working · your message joins the current turn», `composer_queue` «Queue» con texto y `composer_stop` redondo sin texto; si no, `composer_send` (flecha). Al enfocar, solo cambia el borde de la caja: nada de rectángulo de foco nativo dentro |
 | 22 | Hilos lanzados desde el chat | El chat tiene tareas de agente hijas (`parentSessionId`) | **Nada** sobre el compositor: `thread_strip` ya no existe. Los hilos están en el panel del agente (`open_agent_btn` en la cabecera, sección «Agent threads», `panel-agente.md` estado W5). La fila «X replied →» del feed se queda |
-| 23 | Anotar en una tarea | Pantalla de chat de una tarea de agente (`startedBy` ≠ `you`) | «⋯» (`chat_more`) trae «Annotate» (`thread_note_btn`, chats-de-agentes.md estado 8); sin el cambio de hub sale `thread_note_na` «Annotating needs the hub change (see notes)». En tus chats no sale |
+| 23 | Anotar en una tarea | Pantalla de chat de una tarea de agente (`startedBy` ≠ `you`) | «⋯» (`chat_more`) trae solo «Annotate» (`thread_note_btn`, chats-de-agentes.md estado 8); sin el cambio de hub sale `thread_note_na` «Annotating needs the hub change (see notes)». En tus chats no sale «⋯» |
 | 21 | Sesión parada | Sesión `stopped` | Nota `session_stopped_note` «Kai's session stopped · your next message resumes it» sobre el compositor; sin `stop_session` |
 
 ## Sesión nueva en la web (tarjeta eecd677d, como Compose)
@@ -76,7 +76,7 @@ Web: `web/src/chat/NewChat.tsx` (pantalla), `web/src/chat/FolderBrowser.tsx` (ex
 |---|---|
 | Working · Ready · Waiting for permission · Stopped · Queued | `chat_state` |
 | New session · Fresh context | `chat_session_menu` |
-| Show agent messages in chat | `chat_more` → `show_agent_messages` |
+| Show agent messages in chat | `show_agent_messages` en Settings → Chat (`ajustes.md` estado 6) |
 | Turn finished · {cost} | `turn_end` |
 | {name} is thinking… | `thinking_row` |
 | Ran {n} tools · {names} | `tool_group` |
