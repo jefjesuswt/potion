@@ -17,6 +17,8 @@ type TargetInfo = { targetId: string; type: string; url: string; title: string }
 export class BrowserView {
   private readonly tabs = new Map<string, BrowserTab>();
   private readonly sessions = new Map<string, Promise<string>>();
+  /** Pestaña de cada sesión CDP. */
+  private readonly attached = new Map<string, string>();
   private active: string | null = null;
   private viewport: Viewport | null = null;
   private casting: { targetId: string; sessionId: string } | null = null;
@@ -105,12 +107,26 @@ export class BrowserView {
     if (!s) {
       s = this.cdp.send<{ sessionId: string }>("Target.attachToTarget", { targetId, flatten: true }).then(async ({ sessionId }) => {
         await this.cdp.send("Page.enable", {}, sessionId);
+        this.attached.set(sessionId, targetId);
+        void this.refreshTitle(targetId).catch(() => {});
         return sessionId;
       });
       s.catch(() => this.sessions.delete(targetId));
       this.sessions.set(targetId, s);
     }
     return s;
+  }
+
+  /**
+   * `Target.targetInfoChanged` llega al confirmarse la navegación, con la dirección como título, y Chromium no
+   * avisa cuando la página pone el suyo: se pregunta al terminar de cargar.
+   */
+  private async refreshTitle(targetId: string): Promise<void> {
+    const { targetInfo: now } = await this.cdp.send<{ targetInfo?: TargetInfo }>("Target.getTargetInfo", { targetId });
+    const known = this.tabs.get(targetId);
+    if (!now || !known || known.title === now.title) return;
+    this.tabs.set(targetId, { ...known, title: now.title });
+    this.on.changed();
   }
 
   private async restartCast(): Promise<void> {
@@ -156,6 +172,11 @@ export class BrowserView {
         this.throttle({ targetId: c.targetId, data: p.data, width: meta.deviceWidth, height: meta.deviceHeight });
         return;
       }
+      case "Page.loadEventFired": {
+        const targetId = e.sessionId && this.attached.get(e.sessionId);
+        if (targetId) await this.refreshTitle(targetId);
+        return;
+      }
       case "Target.targetCreated":
       case "Target.targetInfoChanged": {
         const t = p.targetInfo as TargetInfo;
@@ -174,6 +195,7 @@ export class BrowserView {
         const id = p.targetId as string;
         if (!this.tabs.delete(id)) return;
         this.sessions.delete(id);
+        for (const [sid, target] of this.attached) if (target === id) this.attached.delete(sid);
         if (this.active === id) {
           this.active = [...this.tabs.keys()].at(-1) ?? null;
           if (this.casting?.targetId === id) this.casting = null;

@@ -46,6 +46,7 @@ vista previa ya hecha (`thumbs/vN.png`), los mismos de `docs/evidence/browser/an
 | 8 | Visor | Tocar una tarjeta | `artifact_viewer`: cabecera «<título> · vN» con `screen_back` (vuelve a `/gallery`) y la página en `artifact_screen` (`<iframe sandbox="allow-scripts allow-forms allow-modals allow-popups">`, sin `allow-same-origin`) a todo el ancho y alto. Mientras pide el enlace: `artifact_opening` «Opening…» |
 | 9 | Versión nueva | El agente publica otra versión con el visor o la galería abiertos | La cabecera pasa a «· vN+1» y el iframe carga la nueva; en la galería la tarjeta sube y cambia «vN»; su vista previa pasa a la nueva cuando el hub la tiene (hasta entonces se queda la anterior, como Compose) |
 | 10 | Visor sin artefacto | Enlace a uno que no existe o error del enlace | «Artifact not found.» o el motivo, en `artifact_opening` |
+| 11 | Open in browser | Visor de un artefacto cuyo proyecto tiene una sesión tuya | `artifact_open_in_browser` en la cabecera: lo abre en el navegador compartido (`browser.md`, W9) |
 
 Evidencia: parejas `artifacts-*` en `docs/visual/comparacion.md` (web en `docs/visual/web/`;
 Compose solo tiene `compose/artifacts-light-phone.png`, copia de `docs/evidence/browser/android-3-galeria.png`)
@@ -54,5 +55,5 @@ y capturas extra (visor, v5 en vivo, sin vista previa, escritorio, vacío) en
 
 ## Fuera de alcance
 - Botón Routines y su pantalla: J7.
-- «Open in browser» (abrir el artefacto en el navegador compartido del proyecto) y el visor del hub con fotogramas (`artifact.view`): la web tiene iframe, no lo necesita.
+- El visor del hub con fotogramas (`artifact.view`): la web tiene iframe, no lo necesita.
 - Ver versiones viejas de un artefacto.

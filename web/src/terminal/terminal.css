@@ -32,30 +32,6 @@
 .term .xterm {
   touch-action: none;
 }
-.shell__notice {
-  position: absolute;
-  left: 50%;
-  bottom: 12px;
-  transform: translateX(-50%);
-  z-index: 20;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: max-content;
-  max-width: calc(100% - 24px);
-  box-sizing: border-box;
-  padding: 6px 6px 6px 14px;
-  border: 1px solid var(--potion-border);
-  box-shadow: 0 6px 20px rgb(0 0 0 / 0.35);
-  border-radius: var(--potion-r-sm);
-  background: var(--potion-surface2);
-  color: var(--potion-fg);
-  font-size: 13px;
-  line-height: 18px;
-}
-.shell__notice .kit-button {
-  flex: none;
-}
 .shell__keys {
   flex: none;
   display: flex;

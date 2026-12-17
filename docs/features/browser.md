@@ -12,6 +12,7 @@ Un navegador de verdad que comparten el agente y el usuario: el agente navega, p
 - `gpui/src/ui/panel/browser.rs` (pestaña), `gpui/src/ui/panel/browser_input.rs` (teclas y clics → CDP), `gpui/src/ui/shell_browser_actions.rs` (llamadas al hub y arriendo del watch), `gpui/src/state/browser_state.rs` (estado; decodifica solo el último fotograma, una vez por pintado), `gpui/src/protocol/browser.rs`, `gpui/src/ui/artifacts.rs` + `gpui/src/ui/shell_artifact_actions.rs` + `gpui/src/state/artifacts_state.rs` (galería y visor), `gpui/src/ui/panel/screen.rs` + `gpui/src/ui/shell_screen.rs` (pantalla en vivo que comparten el panel y el visor)
 - `app/shared/src/commonMain/kotlin/dev/potion/shared/protocol/Browser.kt`, `.../data/BrowserRepository.kt` (navegador), `.../data/ArtifactRepository.kt` (galería, vistas previas, enlace firmado)
 - Android/Compose: `app/ui/.../browser/LiveScreen.kt` (fotogramas, toque = clic, arrastre = scroll), `.../browser/BrowserView.kt` (pestaña "Browser" de la hoja de la sesión, con barra de URL y "Type into the page"), `.../artifacts/ArtifactsScreen.kt` (galería), `.../artifacts/ArtifactViewer.kt` + `ArtifactWebView` (Android: `WebView` en el enlace firmado; escritorio Compose: el visor del hub)
+- web: `web/src/browser/` (`BrowserView.tsx` pestaña, `LiveScreen.tsx` pantalla en vivo, `useBrowser.ts` estado, `screenWatch.ts` arriendo de fotogramas, `pageInput.ts` ratón y teclas → `browser.*`), pestaña en `web/src/panel/AgentPanel.tsx`, «Open in browser» en `web/src/artifacts/ArtifactViewer.tsx`; tests `web/src/browser/browser.test.tsx`, e2e `web/e2e/browser.spec.ts` y `web/e2e/visual-browser.spec.ts`
 - `hub/scripts/browser-demo.ts` — prueba a mano sin agente contra un hub en marcha
 - tests: `hub/test/browser.test.ts`, `hub/test/artifacts.test.ts`, `hub/test/coordinator.test.ts` (el rol recibe el MCP), `gpui/src/ui/panel/browser_test.rs`, `gpui/src/ui/artifacts_test.rs`, `app/shared/src/commonTest/kotlin/dev/potion/shared/BrowserRepositoryTest.kt`
 
@@ -32,6 +33,27 @@ Un navegador de verdad que comparten el agente y el usuario: el agente navega, p
 | 6b | Visor de artefacto | Clic en una tarjeta | El artefacto a tamaño completo en el área principal (`artifact_screen`, su propio Chromium, no el del agente), cabecera con título y "vN · proyecto", `artifact_open_in_browser` "Open in browser" (si el proyecto tiene sesiones) y `artifact_close` "✕" (vuelve a la galería). Mientras carga: "Opening…" |
 | 7 | Artefacto nuevo | El agente publica otra versión | El visor y cualquier pestaña del navegador que lo mostraban pasan solos a la nueva versión; la vista previa de la galería también, aunque la galería esté abierta |
 | 8 | Error | Chromium no está instalado o se cae | Aviso con el error y botón `browser_start` "Open browser" |
+
+## Estados en la web (tarjeta 41ef5f18)
+Valen los estados 1–5, 6b y 8 de arriba, con los mismos textos y test tags, salvo lo que dice esta tabla. Se ve por
+fotogramas (`browser.frame`), como Compose: un iframe de la página no sería el navegador del agente.
+
+Datos: `web/e2e/visual/browser-seed.ts`: el hub de `compose-hub.ts` con su Chromium real y una página servida en 127.0.0.1.
+
+| # | Estado | Cómo llegar | Qué debe verse (test tag / texto) |
+|---|---|---|---|
+| W1 | Pestaña | `open_agent_btn` → `panel_tab_browser` «Browser» | La última pestaña del panel. Llena el alto: barra, pestañas, `browser_screen` y, abajo, `browser_type` «Type into the page» con `browser_type_send` «Send» |
+| W2 | Sin navegador | Estado 2 | Texto y `browser_start`; mientras arranca, «Opening…» y el botón deshabilitado. Entrar en la pestaña no arranca Chromium |
+| W2b | Chromium se cae | Estado 8 | Siempre el motivo del hub («Chromium exited.»), aunque antes hubiera otro error a la vista |
+| W3 | En vivo | Estado 3 | `browser_screen` pinta el último fotograma, sin deformarlo. Hasta el primero: «Loading page…». Enter en `browser_url` navega; lo que se está escribiendo no lo pisa una navegación del agente. Si falla: el motivo en `browser_error` (una frase: «That isn't a web address.»), con lo escrito en su sitio para corregirlo. Los dos se van en cuanto la página cambia por otro lado (atrás, recargar, un enlace, otra pestaña, el agente) |
+| W4 | Ratón y teclado | Pantalla con ratón | Clic, doble clic, arrastre, rueda y paso del ratón llegan a la página; con la pantalla enfocada, también las teclas y lo que se pega. Escape va a la página y no cierra la hoja; Mayús+Tab sale de la pantalla |
+| W5 | Táctil | Pantalla táctil | Tocar = clic y arrastrar = scroll, sin hacer clic al soltar. «Type into the page»: Enter escribe y manda Enter; «Send» solo escribe |
+| W6 | Nadie mira | Cerrar el panel, cambiar de pestaña o dejar la web en segundo plano | `browser.unwatch`: el hub deja de mandar fotogramas. Al volver se piden otra vez y sale uno nuevo aunque la página no haya cambiado |
+| W7 | Sin hub | Se corta la conexión | `browser_notice` sobre el último fotograma, «Can't reach the hub…» y «Retry»; los clics y las teclas de mientras tanto se pierden, no se mandan al volver. Al volver se pide el estado de nuevo |
+| W8 | Sin carpeta | Sesión sin proyecto | «This session has no project folder, so it has no browser.» |
+| W9 | Open in browser | `artifact_open_in_browser` en el visor (estado 6b) | Abre el artefacto en el navegador del proyecto y va a la sesión tuya más reciente de ese proyecto con la pestaña Browser delante. Sin ninguna sesión tuya en él, el botón no sale. Si falla: el motivo en `artifact_browser_error` |
+
+El campo de dirección dice «Address», no «Address or search» como Compose: el hub no busca, solo abre direcciones.
 
 ## Evidencia
 `docs/evidence/browser/` (GPUI real contra un hub local y una sesión real de Kai con Sonnet, 2026-11-25):

@@ -1113,6 +1113,31 @@ code,
   background: var(--potion-surface3);
   color: var(--potion-fg);
 }
+/* Aviso sobre una pantalla en vivo (terminal, navegador). */
+.kit-screen-notice {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  box-sizing: border-box;
+  padding: 6px 6px 6px 14px;
+  border: 1px solid var(--potion-border);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.35);
+  border-radius: var(--potion-r-sm);
+  background: var(--potion-surface2);
+  color: var(--potion-fg);
+  font-size: 13px;
+  line-height: 18px;
+}
+.kit-screen-notice .kit-button {
+  flex: none;
+}
 /* Mascota (PersonaMascot): color por tema, badges con anillo del fondo. */
 .kit-mascot {
   display: inline-block;

@@ -9,6 +9,7 @@ import { hubRequest } from "../client/hub-request.ts";
 import { BlockedBy, ownerCard, pendingDeps } from "./BlockedBy.tsx";
 import { ChatView } from "../chat/ChatView.tsx";
 import type { PersonaRef } from "../chat/chatTypes.ts";
+import type { PanelTab } from "../panel/AgentPanel.tsx";
 import { NewSession } from "./NewSession.tsx";
 
 export function SessionDetail({
@@ -17,12 +18,14 @@ export function SessionDetail({
   cards,
   nodes,
   personas,
+  initialPanel,
 }: {
   session: SessionSummary | null;
   sessions: SessionSummary[];
   cards: CardRef[];
   nodes: NodeInfo[] | null;
   personas?: PersonaRef[];
+  initialPanel?: PanelTab | null;
 }): ReactElement {
   const [sendError, setSendError] = useState<{ code: string; text: string } | null>(null);
   const names = personas ?? [];
@@ -51,6 +54,7 @@ export function SessionDetail({
       <ChatView
         session={session}
         personas={names}
+        initialPanel={initialPanel}
         siblings={siblings}
         sendErrorText={sendError}
         onSendError={setSendError}

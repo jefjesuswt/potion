@@ -57,6 +57,18 @@ describe("navegador compartido (0042)", () => {
     expect(t.browser.cdp.called("Page.startScreencast").length).toBe(2);
   });
 
+  test("el título de la página llega al terminar de cargar (Chromium no avisa de él)", async () => {
+    const t = await start();
+    await t.client.request("browser.open", { projectDir: DIR });
+    await t.client.request("browser.watch", { projectDir: DIR, width: 800, height: 600 });
+    const url = "http://localhost:3000/";
+    t.browser.cdp.emit("Target.targetInfoChanged", { targetInfo: { targetId: "T1", type: "page", url, title: "localhost:3000" } });
+    t.browser.cdp.tabs = [{ targetId: "T1", type: "page", url, title: "To-do" }];
+    const changed = t.client.waitFor("browser.changed", (p) => p.tabs[0]?.title === "To-do");
+    t.browser.cdp.emit("Page.loadEventFired", {}, "S-T1");
+    expect((await changed).tabs).toEqual([{ targetId: "T1", url, title: "To-do" }]);
+  });
+
   test("una ráfaga de fotogramas llega recortada, y el último siempre llega", async () => {
     const t = await start();
     await t.client.request("browser.open", { projectDir: DIR });

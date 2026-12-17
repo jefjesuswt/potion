@@ -375,3 +375,21 @@ vez de salir abajo, para no crear la tarjeta dos veces. Si el hub falla hay «Re
 
 Sin pareja también, en `.potion/runs/a2e02b23…/`: el final de la pestaña (`environment-end-*`), cargando, con error, repo
 completo, 360 px de ancho y la columna de escritorio con el aviso (`environment-harden-*-desktop`).
+
+## Browser (`panel-browser-*`, tarjeta 41ef5f18)
+
+Se regeneran con `cd web && bun run build && POTION_VISUAL_UPDATE=1 bunx playwright test e2e/visual-browser.spec.ts`.
+Datos: `web/e2e/visual/browser-seed.ts`: el Chromium real del hub de prueba con una página local (su puerto cambia).
+
+**Sin pareja** en `compose/` (encargo sin Gradle). Se ha comparado a ojo con la captura antigua de Android, de otra
+página: `docs/evidence/browser/android-1-navegador-en-vivo.png`.
+
+| Estado | Teléfono claro | Teléfono oscuro | Tableta clara | Tableta oscura | Referencia Compose |
+|---|---|---|---|---|---|
+| panel-browser | <img src="web/panel-browser-light-phone.png" width="200"> | <img src="web/panel-browser-dark-phone.png" width="200"> | <img src="web/panel-browser-light-tablet.png" width="200"> | <img src="web/panel-browser-dark-tablet.png" width="200"> | `BrowserView.kt`: barra, pantalla con radio sm y «Type into the page»; huecos de 8 |
+
+Diferencias buscadas: los botones de la barra van sin relleno, como el resto del panel (en la captura antigua eran
+negros y faltaba «Forward»); la pestaña activa de la página es la píldora del kit. La imagen sale a 1x, como en Compose.
+
+Sin pareja también, en `.potion/runs/41ef5f18…/`: sin navegador, Chromium caído, dirección mala, sin hub, dos pestañas,
+columna de escritorio y el visor con «Open in browser». Las demás `panel-*` se han regenerado: ahora hay cuatro pestañas.

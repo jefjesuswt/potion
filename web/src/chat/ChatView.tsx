@@ -52,6 +52,7 @@ export function ChatView({
   onSendError,
   offline = false,
   offlineName = "",
+  initialPanel = null,
 }: {
   session: ChatViewSession;
   personas: PersonaRef[];
@@ -67,6 +68,8 @@ export function ChatView({
   onSendError?: (e: { code: string; text: string } | null) => void;
   offline?: boolean;
   offlineName?: string;
+  /** Pestaña del panel con la que se abre el chat («Open in browser» del visor). */
+  initialPanel?: PanelTab | null;
 }): ReactElement {
   const client = useHub();
   const [events, setEvents] = useState<SessionEventPayload[]>([]);
@@ -82,7 +85,7 @@ export function ChatView({
   const id = session.id;
   const workspace = useWorkspaceChanges(id);
   const reloadChanges = workspace.reload;
-  const [panel, setPanel] = useState<PanelTab | null>(null);
+  const [panel, setPanel] = useState<PanelTab | null>(initialPanel);
 
   const reload = useCallback(async () => {
     void reloadChanges();
