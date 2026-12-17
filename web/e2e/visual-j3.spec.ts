@@ -50,7 +50,7 @@ for (const p of PAIRS) {
 }
 
 // Interacción (sin pareja): la herramienta se despliega con su salida, el modo
-// es un menú propio y el ajuste de avisos de agentes vive en «⋯» y persiste.
+// es un menú propio y el ajuste de avisos de agentes, en Settings → Chat, persiste.
 test.describe("interaction", () => {
   test.use({ deviceScaleFactor: 1, reducedMotion: "reduce" });
   test("tool output, mode menu and agent messages toggle", async ({ page }) => {
@@ -65,11 +65,18 @@ test.describe("interaction", () => {
     await page.keyboard.press("Escape");
     await page.goto(`${hub.httpUrl}/session/s-demo?token=${hub.token}&theme=light`);
     await expect(page.getByTestId("agent_notice_row").first()).toContainText("Ada replied →", { timeout: 15_000 });
-    await page.getByTestId("chat_more").click();
-    await page.getByTestId("show_agent_messages").click();
-    await expect(page.getByTestId("agent_message")).toContainText("Implementa la tarjeta card-3");
+    const setting = async () => {
+      await page.goto(`${hub.httpUrl}/settings/chat`);
+      await page.getByTestId("show_agent_messages").click();
+      await page.goto(`${hub.httpUrl}/session/s-demo`);
+    };
+    await setting();
+    await expect(page.getByTestId("agent_message")).toContainText("Implementa la tarjeta card-3", { timeout: 15_000 });
     await page.reload();
     await expect(page.getByTestId("agent_message")).toBeVisible({ timeout: 15_000 });
+    await setting();
+    await expect(page.getByTestId("agent_notice_row").first()).toContainText("Ada replied →", { timeout: 15_000 });
+    await expect(page.getByTestId("agent_message")).toHaveCount(0);
   });
 });
 
@@ -116,12 +123,13 @@ test.describe("tools, threads and annotate", () => {
     await page.setViewportSize({ width: 412, height: 915 });
     await page.goto(`${hub.httpUrl}/session/s-review?token=${hub.token}&theme=light`);
     await page.getByTestId("chat_more").click({ timeout: 15_000 });
+    // «⋯» solo trae «Annotate»: el interruptor está en Settings → Chat.
+    await expect(page.getByTestId("show_agent_messages")).toHaveCount(0);
     await page.getByTestId("thread_note_btn").click();
     await expect(page.getByTestId("thread_note_na")).toContainText("Annotating needs the hub change");
-    // En tu propio chat no hay «Annotate».
+    // En tu propio chat no hay «⋯».
     await page.goto(`${hub.httpUrl}/session/s-demo?token=${hub.token}&theme=light`);
-    await page.getByTestId("chat_more").click({ timeout: 15_000 });
-    await expect(page.getByTestId("show_agent_messages")).toBeVisible();
-    await expect(page.getByTestId("thread_note_btn")).toHaveCount(0);
+    await expect(page.getByTestId("open_agent_btn")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId("chat_more")).toHaveCount(0);
   });
 });

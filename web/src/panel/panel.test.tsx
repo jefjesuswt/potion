@@ -37,6 +37,7 @@ function render(props: Partial<AgentTabProps> = {}): string {
     data: { plan: null, tasks: [], outputs: [], connectors: [] },
     onChanges: () => {},
     onTasks: () => {},
+    onEnvironment: () => {},
     onNavigate: () => {},
   };
   return renderToStaticMarkup(<AgentTab {...base} {...props} />);

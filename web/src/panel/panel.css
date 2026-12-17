@@ -50,19 +50,21 @@
 
 .panel-tabs.kit-tabs {
   flex: 1;
-  gap: 6px;
+  min-width: 0;
+  gap: 2px;
 }
 .panel-sheet .panel-tabs.kit-tabs {
   flex: none;
   padding-bottom: 12px;
 }
+/* Cinco pestañas en 360 px: el ancho sale del texto y el sobrante se reparte. */
 .panel-tabs .kit-tab {
-  flex: 1;
+  flex: 1 1 auto;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 2px;
-  padding: 7px 8px;
+  padding: 7px 4px;
   border-radius: var(--potion-r-sm);
   font-size: 11px;
   line-height: 14px;
@@ -117,6 +119,11 @@
   font-size: 11px;
   line-height: 14px;
   color: var(--potion-muted);
+}
+/* Pista vacía alineada con el título de su sección. */
+.panel-section .kit-empty-hint {
+  margin: 0;
+  padding: 0 4px;
 }
 .panel-card {
   border-radius: var(--potion-r-md);
@@ -254,6 +261,105 @@ button.panel-row:hover {
   flex-direction: column;
   align-items: flex-start;
   gap: 4px;
+}
+
+/* Environment: datos, salud del repo y memoria (EnvironmentView.kt). */
+.panel-facts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0 4px;
+}
+.panel-fact {
+  display: flex;
+  gap: 12px;
+}
+.panel-fact dt {
+  flex: none;
+  width: 25%;
+  padding-top: 1px;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--potion-muted);
+}
+.panel-fact dd {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+}
+.panel-fact__value,
+.panel-fact__detail {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.panel-fact__detail {
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--potion-muted);
+}
+.panel-health {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 4px;
+}
+.panel-check {
+  display: flex;
+  gap: 10px;
+}
+.panel-check__mark {
+  flex: none;
+  display: flex;
+  align-items: center;
+  height: 20px;
+  color: var(--potion-err);
+}
+.panel-check[data-ok="true"] .panel-check__mark {
+  color: var(--potion-ok);
+}
+.panel-check__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.panel-check__detail {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--potion-muted);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.panel-harden {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-top: 4px;
+}
+.panel-harden__error {
+  font-size: 12px;
+  color: var(--potion-err);
+}
+.panel-note {
+  display: flex;
+  flex-direction: column;
+  padding: 8px 12px;
+  border-radius: var(--potion-r-sm);
+  background: var(--potion-surface2);
+  overflow-wrap: anywhere;
+}
+.panel-note__hook {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--potion-muted);
 }
 
 .panel-plan__head {
