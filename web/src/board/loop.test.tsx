@@ -3,7 +3,7 @@
 import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
-import { attemptHistory, evidenceIcon, loopSteps, loopSummary, statusChips, statusTone } from "./loop.ts";
+import { attemptHistory, evidenceIcon, evidenceView, loopSteps, loopSummary, statusChips, statusTone } from "./loop.ts";
 import type { Card, PersonaSummary } from "./types.ts";
 import { CardList } from "./Tiles.tsx";
 
@@ -49,6 +49,21 @@ describe("summaries", () => {
     expect(statusTone("blocked")).toBe("warn");
     expect(evidenceIcon("x/login-flow.mp4")).toBe("video");
     expect(evidenceIcon("decisions.tsv")).toBe("file");
+  });
+});
+
+describe("evidenceView", () => {
+  const view = (path: string, kind: "test" | "screenshot" | "log" | "trace" | "other" = "other") => evidenceView({ path, kind });
+  test("the extension decides, whatever the kind", () => {
+    expect(view("a/login.PNG", "test")).toBe("image");
+    expect(view("flow.webm", "screenshot")).toBe("video");
+    expect(view("README.md", "screenshot")).toBe("text");
+    expect(view("decisions.tsv")).toBe("text");
+  });
+  test("unknown extension: a log is text, anything else is a download", () => {
+    expect(view("server.playwright", "log")).toBe("text");
+    expect(view("trace.zip", "trace")).toBe("other");
+    expect(view("app.apk")).toBe("other");
   });
 });
 

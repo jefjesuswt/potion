@@ -91,11 +91,11 @@ test.describe("gates", () => {
 });
 
 // Estados extra sin pareja Compose (evidencia de la tarjeta): backlog aparte,
-// menú «Move to…», visor de evidencia, cerradas vacías y escritorio.
+// menú «Move to…», cerradas vacías y escritorio.
 const RUN = new URL("../../.potion/runs/cc3fc67a-79ad-483c-a835-62b82c8a70e7/", import.meta.url).pathname;
 test.describe("board extra states", () => {
   test.use({ deviceScaleFactor: 2, reducedMotion: "reduce" });
-  test("backlog, move menu, evidence, closed and desktop", async ({ page }) => {
+  test("backlog, move menu, closed and desktop", async ({ page }) => {
     const q = (theme: string) => `token=${hub.token}&theme=${theme}`;
     await page.setViewportSize({ width: 412, height: 915 });
     await page.goto(`${hub.httpUrl}/board?${q("dark")}`);
@@ -127,11 +127,6 @@ test.describe("board extra states", () => {
     await expect(page.getByTestId("card_move_go")).toBeDisabled();
     await page.screenshot({ path: `${RUN}card-block-reason-light-phone.png` });
     await page.keyboard.press("Escape");
-    await page.getByTestId("ev_file_row").first().click();
-    await expect(page.getByTestId("evidence_viewer")).toBeVisible();
-    await page.getByTestId("evidence_viewer").scrollIntoViewIfNeeded();
-    await page.screenshot({ path: `${RUN}card-evidence-viewer-light-phone.png` });
-
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto(`${hub.httpUrl}/board?${q("dark")}`);
     await expect(page.getByTestId("sidebar")).toBeVisible();

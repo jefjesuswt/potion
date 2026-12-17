@@ -3,7 +3,7 @@
 // historial de intentos, línea del loop del tile, quién y hace cuánto, tono
 // del estado y chips de estado con su cuenta. Sin React: lo cubre loop.test.ts.
 import type { StepState } from "./pipeline.ts";
-import { ALL_STATUSES, STATUS_LABEL, type Actor, type Card, type CardStatus, type PersonaSummary } from "./types.ts";
+import { ALL_STATUSES, STATUS_LABEL, type Actor, type Card, type CardStatus, type Evidence, type PersonaSummary } from "./types.ts";
 
 export type LoopStage = "Build" | "Verify" | "Review" | "Done";
 export interface LoopStep {
@@ -94,4 +94,18 @@ export function evidenceIcon(path: string): "image" | "video" | "file" {
   if (["png", "jpg", "jpeg", "webp", "gif", "bmp"].includes(ext)) return "image";
   if (["mp4", "webm", "mov", "mkv"].includes(ext)) return "video";
   return "file";
+}
+
+export type EvidenceView = "image" | "video" | "text" | "other";
+
+const TEXT_EXT = new Set(
+  "txt log out md csv tsv json xml yaml yml diff patch ts tsx js jsx css kt rs py sh sql toml".split(" "),
+);
+
+/** Cómo se ve un archivo (BoardModel.kt evidenceView): manda la extensión; lo adjuntado como `log` es texto. */
+export function evidenceView(e: Pick<Evidence, "path" | "kind">): EvidenceView {
+  const icon = evidenceIcon(e.path);
+  if (icon !== "file") return icon;
+  const ext = e.path.split(".").pop()?.toLowerCase() ?? "";
+  return TEXT_EXT.has(ext) || e.kind === "log" ? "text" : "other";
 }
