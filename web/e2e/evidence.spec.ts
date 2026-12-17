@@ -188,3 +188,39 @@ test("focus stays inside the viewer, both ways", async ({ page }) => {
   expect(seen).toContain("kit_sheet_close");
   expect(seen).toContain("evidence_zoom");
 });
+
+// Nada más abrir, el foco está en el panel, no en un botón: la primera tecla también cuenta.
+for (const key of ["Shift+Tab", "Tab"]) {
+  test(`${key} as the very first key stays inside; Enter never opens another file`, async ({ page }) => {
+    await openCard(page, WIDE);
+    await tile(page, "gates-passed.log").focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByTestId("evidence_text_scroll")).toBeVisible();
+    const entries = await page.evaluate(() => history.length);
+    await page.keyboard.press(key);
+    await expect(page.getByTestId(key === "Tab" ? "kit_sheet_close" : "evidence_text_scroll")).toBeFocused();
+    if (key === "Shift+Tab") await page.keyboard.press("Enter");
+    await expect(viewer(page).getByTestId("kit_sheet_title")).toContainText("gates-passed.log");
+    expect(await page.evaluate(() => history.length)).toBe(entries);
+  });
+}
+
+test("focus that lands outside comes back: after a click on the text, after Try again, or by script", async ({ page }) => {
+  rmSync(missing, { force: true });
+  await openCard(page, WIDE);
+  await tile(page, "gates-failed.log").click();
+  const inside = () => viewer(page).evaluate((v) => v.contains(document.activeElement));
+  // Tocar el título enfoca el panel, como al abrir.
+  await page.getByTestId("kit_sheet_title").click({ position: { x: 60, y: 20 } });
+  await page.keyboard.press("Shift+Tab");
+  await expect(page.getByTestId("evidence_retry")).toBeFocused();
+  // Al reintentar, el botón enfocado desaparece un momento.
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("evidence_retry")).toBeVisible();
+  for (const key of ["Shift+Tab", "Shift+Tab", "Shift+Tab", "Tab"]) {
+    await page.keyboard.press(key);
+    expect(await inside()).toBe(true);
+  }
+  await tile(page, "gates-passed.log").evaluate((e: HTMLElement) => e.focus());
+  expect(await inside()).toBe(true);
+});

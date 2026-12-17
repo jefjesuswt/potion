@@ -37,6 +37,7 @@ export function Sheet({
       className={["kit-sheet-backdrop", className].filter(Boolean).join(" ")}
       onClick={onDismiss}
     >
+      {trapFocus && <FocusGuard onFocus={toLast} />}
       <div
         ref={panel}
         data-testid="kit_sheet_panel"
@@ -47,7 +48,6 @@ export function Sheet({
         tabIndex={trapFocus ? -1 : undefined}
         onClick={(e) => e.stopPropagation()}
       >
-        {trapFocus && <FocusGuard onFocus={toLast} />}
         <div data-testid="kit_sheet_title" className="kit-sheet__title">
           <span>{title}</span>
           <button data-testid="kit_sheet_close" className="kit-sheet__close" type="button" aria-label="✕" title={title} onClick={onDismiss}>
@@ -57,8 +57,8 @@ export function Sheet({
         <div data-testid="kit_sheet_body" className="kit-sheet__body">
           {children}
         </div>
-        {trapFocus && <FocusGuard onFocus={toFirst} />}
       </div>
+      {trapFocus && <FocusGuard onFocus={toFirst} />}
     </div>
   );
 }
