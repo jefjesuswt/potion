@@ -28,7 +28,7 @@ export function SectionTitle({ title, children, testid }: { title: string; child
   );
 }
 
-const fileName = (e: Evidence) => e.path.split("/").pop() ?? e.path;
+export const fileName = (e: Evidence) => e.path.split("/").pop() ?? e.path;
 
 export function FeedbackLoopCard({ card, personas }: { card: Card; personas: PersonaSummary[] }): ReactElement {
   return (
@@ -70,7 +70,7 @@ export function FeatureMapCard({ card }: { card: Card }): ReactElement {
   );
 }
 
-export function EvidenceGrid({ card, openId, onOpen }: { card: Card; openId: string | null; onOpen: (id: string | null) => void }): ReactElement {
+export function EvidenceGrid({ card, onOpen }: { card: Card; onOpen: (id: string) => void }): ReactElement {
   return (
     <div className="board-evidence">
       <h3 className="board-section-label board-evidence__label">Evidence · {card.evidence.length}</h3>
@@ -82,9 +82,13 @@ export function EvidenceGrid({ card, openId, onOpen }: { card: Card; openId: str
               <button
                 type="button"
                 data-testid="ev_file_row"
-                aria-pressed={openId === e.id}
-                className={openId === e.id ? "board-evidence__tile board-evidence__tile--open" : "board-evidence__tile"}
-                onClick={() => onOpen(openId === e.id ? null : e.id)}
+                aria-haspopup="dialog"
+                className="board-evidence__tile"
+                onClick={(ev) => {
+                  // Safari no enfoca un botón al tocarlo: sin esto el visor no sabría a dónde volver.
+                  ev.currentTarget.focus();
+                  onOpen(e.id);
+                }}
               >
                 <Icon name={evidenceIcon(e.path)} size={18} />
                 <span className="board-evidence__kind">{e.kind}</span>

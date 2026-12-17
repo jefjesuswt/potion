@@ -83,6 +83,9 @@ describe("kit", () => {
     expect(sheet).toContain("kit-sheet-backdrop");
     expect(sheet).toContain('role="dialog"');
     expect(sheet).toContain('aria-modal="true"');
+    expect(sheet).not.toContain("data-focus-guard");
+    const trapped = renderToStaticMarkup(<Sheet title="T" onDismiss={() => {}} trapFocus><p>x</p></Sheet>);
+    expect(trapped.match(/data-focus-guard/g)).toHaveLength(2);
     const tabs = renderToStaticMarkup(
       <Tabs tabs={[{ id: "a", label: "A" }]} selected="a" onSelect={() => {}} />,
     );

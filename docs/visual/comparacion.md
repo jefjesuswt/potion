@@ -393,3 +393,24 @@ negros y faltaba «Forward»); la pestaña activa de la página es la píldora d
 
 Sin pareja también, en `.potion/runs/41ef5f18…/`: sin navegador, Chromium caído, dirección mala, sin hub, dos pestañas,
 columna de escritorio y el visor con «Open in browser». Las demás `panel-*` se han regenerado: ahora hay cuatro pestañas.
+
+## Visor de evidencia (`evidence-*`, tarjeta f5ec9002)
+
+Se regeneran con `cd web && bun run build && POTION_VISUAL_UPDATE=1 bunx playwright test e2e/visual-evidence.spec.ts`.
+Datos: `web/e2e/visual/evidence-seed.ts`: archivos reales servidos por el hub de prueba; cargando se fuerza en el WebSocket.
+
+**Sin pareja**: no hay captura de Compose del visor y el encargo es sin Gradle. La referencia es su código.
+
+| Estado | Teléfono claro | Teléfono oscuro | Tableta clara | Tableta oscura | Referencia Compose (código) |
+|---|---|---|---|---|---|
+| evidence-image | <img src="web/evidence-image-light-phone.png" width="200"> | <img src="web/evidence-image-dark-phone.png" width="200"> | <img src="web/evidence-image-light-tablet.png" width="200"> | <img src="web/evidence-image-dark-tablet.png" width="200"> | `EvidenceContent`: imagen entera (`ContentScale.Fit`) |
+| evidence-log | <img src="web/evidence-log-light-phone.png" width="200"> | <img src="web/evidence-log-dark-phone.png" width="200"> | <img src="web/evidence-log-light-tablet.png" width="200"> | <img src="web/evidence-log-dark-tablet.png" width="200"> | mono de `bodySmall`, 200.000 caracteres como mucho |
+| evidence-video | <img src="web/evidence-video-light-phone.png" width="200"> | <img src="web/evidence-video-dark-phone.png" width="200"> | <img src="web/evidence-video-light-tablet.png" width="200"> | <img src="web/evidence-video-dark-tablet.png" width="200"> | `OpenOutside`: icono y «Play video» en el reproductor del sistema |
+| evidence-other | <img src="web/evidence-other-light-phone.png" width="200"> | <img src="web/evidence-other-dark-phone.png" width="200"> | <img src="web/evidence-other-light-tablet.png" width="200"> | <img src="web/evidence-other-dark-tablet.png" width="200"> | `OpenOutside`: icono de 48, nombre y «Open file» |
+| evidence-error | <img src="web/evidence-error-light-phone.png" width="200"> | <img src="web/evidence-error-dark-phone.png" width="200"> | <img src="web/evidence-error-light-tablet.png" width="200"> | <img src="web/evidence-error-dark-tablet.png" width="200"> | solo el motivo, en rojo |
+
+Diferencias buscadas: es un modal con ✕ sobre el detalle, no una pantalla con panel lateral (lo pidió el usuario; veredicto y
+re-verificación quedan fuera). La imagen se ajusta al ancho y tiene zoom; el vídeo se reproduce dentro; el texto parte las
+líneas largas en vez de desplazarse en horizontal, y avisa si está cortado; el error tiene «Try again».
+
+Sin pareja también, en `.potion/runs/f5ec9002…/`: zoom, texto cortado, cargando, escritorio y 360 px.

@@ -471,6 +471,16 @@ code,
   background: var(--potion-surface2);
   color: var(--potion-fg);
 }
+.kit-sheet[tabindex="-1"]:focus {
+  outline: none;
+}
+.kit-sheet__guard {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
 @media (min-width: 481px) {
   .kit-sheet-backdrop {
     align-items: center;
