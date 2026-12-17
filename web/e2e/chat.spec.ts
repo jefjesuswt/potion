@@ -174,9 +174,12 @@ test("chat: cabecera viva, feed, compositor y pie", async ({ page }) => {
   await expect(page.getByTestId("agent_notice_group")).toContainText("4 updates", { timeout: 15000 });
   // En línea (opt-in) el enlace card: pinta el chip que abre /card/:id.
   await expect(page.getByTestId(`card_link_${cardShort}`)).toHaveCount(0);
-  // El ajuste vive en «⋯» de la cabecera (J3: nada de checkbox nativo).
-  await page.getByTestId("chat_more").click();
+  // En un chat propio no hay «⋯»: el ajuste vive solo en Settings → Chat y cambia el chat.
+  await expect(page.getByTestId("open_agent_btn")).toBeVisible();
+  await expect(page.getByTestId("chat_more")).toHaveCount(0);
+  await page.goto(`${httpUrl}/settings/chat`);
   await page.getByTestId("show_agent_messages").click();
+  await page.goto(`${httpUrl}/session/11111111-1111-4111-8111-111111111111`);
   await expect(page.getByTestId(`card_link_${cardShort}`).first()).toBeVisible();
   // El chip lleva el color del estado (backlog → neutral; el mapeo completo está unit-testeado).
   await expect(page.getByTestId(`card_link_${cardShort}`).first()).toHaveAttribute("data-tone", "neutral");

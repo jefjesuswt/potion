@@ -1,7 +1,7 @@
 // Cabecera del chat (ChatHeader.kt de Compose): atrás redondo (solo móvil),
 // mascota y nombre de la persona, «/» y la sesión con su menú de sesiones,
-// el estado en texto apagado, detener (chat.md estado 1) y «⋯» con el ajuste
-// «Show agent messages in chat» (mensajes-del-sistema.md).
+// el estado en texto apagado, detener (chat.md estado 1), el panel del agente y,
+// solo en tareas de agente, «⋯» con «Annotate».
 import { useState, type ReactElement } from "react";
 import { useNavigate } from "react-router-dom";
 import { Chip } from "../kit/Chip.tsx";
@@ -44,8 +44,6 @@ export function ChatHeader({
   persona,
   live,
   siblings,
-  showAgent,
-  onShowAgent,
   onStop,
   onAnnotate,
   panelOpen,
@@ -57,8 +55,6 @@ export function ChatHeader({
   persona: PersonaRef;
   live: boolean;
   siblings: Array<{ id: string; title: string; state: string }>;
-  showAgent: boolean;
-  onShowAgent: (v: boolean) => void;
   onStop: () => void;
   /** Solo en tareas de agente: anotar sin interrumpir (chats-de-agentes.md 8). */
   onAnnotate?: () => void;
@@ -131,22 +127,12 @@ export function ChatHeader({
       <IconButton label="Agent panel" testid="open_agent_btn" size={38} active={panelOpen} onClick={onPanel}>
         <Icon name="panel" size={20} />
       </IconButton>
-      <div className="chat-header__more" data-menu-host="">
-        <IconButton label="Chat options" testid="chat_more" size={38} aria-haspopup="listbox" onClick={() => setMore((o) => !o)}>
-          <Icon name="more" size={20} />
-        </IconButton>
-        <Menu open={more} onClose={() => setMore(false)} label="Chat options" align="end">
-          <MenuOption
-            label="Show agent messages in chat"
-            description="Agent replies inline instead of one row per thread"
-            selected={showAgent}
-            testid="show_agent_messages"
-            onSelect={() => {
-              setMore(false);
-              onShowAgent(!showAgent);
-            }}
-          />
-          {onAnnotate && (
+      {onAnnotate && (
+        <div className="chat-header__more" data-menu-host="">
+          <IconButton label="Chat options" testid="chat_more" size={38} aria-haspopup="listbox" onClick={() => setMore((o) => !o)}>
+            <Icon name="more" size={20} />
+          </IconButton>
+          <Menu open={more} onClose={() => setMore(false)} label="Chat options" align="end">
             <MenuOption
               label="Annotate"
               description="Leave a note without interrupting"
@@ -156,9 +142,9 @@ export function ChatHeader({
                 onAnnotate();
               }}
             />
-          )}
-        </Menu>
-      </div>
+          </Menu>
+        </div>
+      )}
     </header>
   );
 }

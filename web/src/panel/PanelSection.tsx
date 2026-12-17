@@ -1,6 +1,8 @@
 // Piezas del panel (PanelSection.kt): sección con título pequeño y un dato a la
 // derecha, y fila con icono, texto y valor dentro de su tarjeta.
 import type { ReactElement, ReactNode } from "react";
+import { Button } from "../kit/Button.tsx";
+import { EmptyHint } from "../kit/EmptyState.tsx";
 import { Icon, type IconName } from "../kit/Icon.tsx";
 
 export function PanelSection({ title, trailing, children }: { title: string; trailing?: string; children: ReactNode }): ReactElement {
@@ -52,6 +54,16 @@ export function PanelRow({
     <button type="button" className="panel-row" data-testid={testid} onClick={onClick}>{body}</button>
   ) : (
     <div className="panel-row" data-testid={testid}>{body}</div>
+  );
+}
+
+/** Un dato que no se pudo cargar, con «Retry». */
+export function PanelError({ text, testid, onRetry }: { text: string; testid: string; onRetry: () => void }): ReactElement {
+  return (
+    <div className="panel-error">
+      <EmptyHint text={text} />
+      <Button variant="secondary" testid={testid} onClick={onRetry}>Retry</Button>
+    </div>
   );
 }
 

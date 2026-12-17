@@ -1,4 +1,4 @@
-# Feature: Panel del agente (pestañas "Agent", "Terminal", "Changes" y "Browser")
+# Feature: Panel del agente (pestañas "Agent", "Terminal", "Changes", "Environment" y "Browser")
 
 ## Propósito
 Un vistazo de la sesión en un solo sitio, como el panel lateral de Claude Code: qué está haciendo el agente, dónde trabaja, cuánto contexto lleva, su plan, lo que ha cambiado, sus tareas, lo que ha publicado y sus MCP. Es también donde se abre y se revisa el plan (docs/features/plan-review.md).
@@ -10,7 +10,7 @@ Un vistazo de la sesión en un solo sitio, como el panel lateral de Claude Code:
 - `gpui/src/ui/shell_agent_actions.rs`: carga «Outputs» y «Connectors» al abrir la sesión y abre un resultado en el visor
 - hub: `session.connectors` (petición y evento, `hub/src/protocol/connectors.ts`), sacado del `system/init` del Agent SDK; ejemplo `protocol/examples/session-connectors.json`
 - tests: `gpui/src/ui/panel/agent_test.rs`, `hub/test/connectors.test.ts`
-- web: `web/src/panel/` (`AgentPanel.tsx` contenedor y pestañas, `AgentTab.tsx`, `AgentThreads.tsx`, `PlanReader.tsx`, `ChangesTab.tsx`, `TerminalTab.tsx`, la pestaña Browser en `web/src/browser/`, `usePanelData.ts`, `diff.ts`), botón en `web/src/chat/ChatHeader.tsx`; tests `web/src/panel/panel.test.tsx`, e2e `web/e2e/panel.spec.ts` y `web/e2e/visual-panel.spec.ts`
+- web: `web/src/panel/` (`AgentPanel.tsx` contenedor y pestañas, `AgentTab.tsx`, `AgentThreads.tsx`, `PlanReader.tsx`, `ChangesTab.tsx`, `TerminalTab.tsx`, `EnvironmentTab.tsx`, `RepoHealthSection.tsx`, `usePanelData.ts`, `useHubLoad.ts`, `diff.ts`), la pestaña Browser en `web/src/browser/`, botón en `web/src/chat/ChatHeader.tsx`; tests `web/src/panel/panel.test.tsx`, `environment.test.tsx`, `web/src/browser/browser.test.tsx`, e2e `web/e2e/panel.spec.ts`, `visual-panel.spec.ts`, `environment.spec.ts`, `visual-environment.spec.ts`, `browser.spec.ts` y `visual-browser.spec.ts`
 - Compose (referencia visual): `app/ui/.../panel/` (`PanelContent.kt`, `AgentScreenView.kt`, `EnvironmentView.kt`, `DiffView.kt`)
 
 ## Datos de prueba
@@ -38,7 +38,7 @@ Datos: los de `web/e2e/visual/panel-seed.ts`, sobre un repo git real: sesión de
 |---|---|---|---|
 | W1 | Abrir | `open_agent_btn` («Agent panel») en la cabecera de cualquier chat | Por debajo de 1100 px, hoja inferior `agent_panel_sheet` (85 % del alto, tope de 640 px de ancho) con título «Kai's session». Desde 1100 px, columna derecha `agent_panel` de 400 px con el chat al lado; el botón queda marcado |
 | W2 | Cerrar | `kit_sheet_close`, tocar fuera o Escape en la hoja; `agent_panel_close` o el mismo botón de la cabecera en la columna | El panel desaparece y el chat recupera el ancho |
-| W3 | Pestañas | `panel_tab_agent`, `panel_tab_terminal`, `panel_tab_changes`, `panel_tab_browser` | En ese orden, el de Compose; icono y texto, como su `PanelTab`. Los estados de Terminal están en `terminal-y-tareas.md` y los de Browser, en `browser.md` |
+| W3 | Pestañas | `panel_tab_agent`, `panel_tab_terminal`, `panel_tab_changes`, `panel_tab_environment`, `panel_tab_browser` | Icono y texto, como `PanelTab` de Compose y en su orden (Agent, Terminal, Changes, Environment, Browser). Las cinco caben en 360 px sin cortar el texto y cada una mide al menos 44 px de alto. Los estados de Terminal están en `terminal-y-tareas.md` y los de Browser, en `browser.md` |
 | W4 | Now | Pestaña Agent | `agent_now`: mascota, «Kai · Ready», el último mensaje en un máximo de 3 líneas y, mientras trabaja, la herramienta en curso en mono. En cola: «Starts when a slot frees up» |
 | W5 | Hilos de agentes | El chat lanzó tareas de agente (`parentSessionId`) | Sección «Agent threads»: una fila `agent_thread_<sesión>` **por agente**, con su hilo más reciente: mascota, título, «Rex · Working» y hora («5 min ago»); la más reciente primero. Tocarla abre ese hilo (`thread_view`). Los hilos que no salen se cuentan en `agent_threads_more` «{n} more», que abre `/tasks`. Sin hilos, la sección no sale |
 | W6 | Contexto sin medir | Ningún turno terminado | «Measured when the first turn ends», sin barra |
@@ -48,6 +48,10 @@ Datos: los de `web/e2e/visual/panel-seed.ts`, sobre un repo git real: sesión de
 | W10 | Changes | `panel_tab_changes` | «Branch · feat/readme» y «2 files»; una fila `change_row` por archivo: nombre en mono, carpeta debajo, «new» si git aún no lo sigue, +/− en color. Se recarga al abrir el panel y al acabar cada turno |
 | W11 | Diff | Tocar un archivo | Se despliega `file_diff` sin la cabecera de git: añadidas en verde, quitadas en rojo, `@@` en azul y scroll horizontal propio. Otro toque lo cierra; solo hay uno abierto. Binario: «No textual changes (binary or mode change).» |
 | W12 | Changes vacío o con error | Sin cambios, sin repo, cargando o hub con error | «No uncommitted changes.», «This folder isn't a git repository, so there's nothing to compare.», «Loading changes…», «Couldn't load the changes.» con `changes_retry` «Retry» |
+| W13 | Ir a Environment | `agent_env_folder`, `agent_env_branch`, `agent_env_model` en la sección «Environment» de la pestaña Agent | Abre la pestaña Environment |
+| W14 | Environment | `panel_tab_environment` | Como `EnvironmentView` de Compose. «Environment»: Folder (nombre y ruta en mono), Branch y Model («Haiku 5.5 · Medium · Manual»); «Repo health» (`salud-del-repo.md`); «Context», la misma de la pestaña Agent; «Kai's memory» con «2 notes» y una tarjeta `memory_note` por nota (título y para qué sirve); «Background tasks» con **todas** las sesiones que lanzó (`env_task_<sesión>`), que abren su hilo |
+| W15 | Environment vacío | Sesión sin hilos, persona sin notas, carpeta sin git o chat sin carpeta | «No notes yet. Kai saves what it learns in its MEMORY.md.», «This session hasn't started any others.», Branch «Not a git repository»; sin carpeta, «No environment» y ni Branch ni «Repo health» |
+| W16 | Memoria cargando o con error | Al abrir, o el hub falla | «Loading…»; «Couldn't load the notes.» con `memory_retry` «Retry» |
 
 ## Notas
 - Los conectores viven en la memoria del hub: tras reiniciarlo, una sesión los vuelve a tener al arrancar otra vez. Solo los anuncia Claude (opencode y agy no tienen `system/init`), así que en sus sesiones la sección se queda en el estado 6.

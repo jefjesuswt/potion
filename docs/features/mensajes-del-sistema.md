@@ -35,7 +35,7 @@ En el chat que abriste tú (sesión con `startedBy == you`), los mensajes con `f
 - Si la fila trae enlace de sesión (`from.sessionId` en `agent`, o `from.sessionId` en `potion` cuando el hub lo mande —propuesto en `notes.md` de la tarjeta web—), al tocarla se abre ese hilo agente↔agente: se lee todo, se anota sin mandar nada al agente (`chats-de-agentes.md` estado 8) y se manda un mensaje como steer (estado 5).
 - Si no trae enlace (Potion hoy: `child_turn`, `gate`, `verdict` sin `sessionId`; hub antiguo), la fila se despliega en línea como el `potion_notice` de arriba: no hay hilo que abrir.
 - Varias filas seguidas con el mismo `sessionId` se agrupan en una sola: `agent_notice_group` con «{n} avisos de agentes» («{n} agent updates»); al tocarla se abre el hilo de ese `sessionId`. Las filas de Potion sin enlace no se agrupan (no se sabe si son del mismo hilo).
-- Ajuste «Mostrar mensajes de agentes en el chat» (`show_agent_messages`, **apagado por defecto**): encendido vuelve al dibujo en línea de los estados 1–5. En la web vive en el menú «⋯» de la cabecera del chat (`chat_more`, opción con marca) y se guarda en el cliente (`potion_show_agent_messages`); nada de checkbox nativo.
+- Ajuste «Mostrar mensajes de agentes en el chat» (`show_agent_messages`, **apagado por defecto**): encendido vuelve al dibujo en línea de los estados 1–5. En la web vive solo en Settings → Chat (`ajustes.md` estado 6), no en la cabecera del chat, y se guarda en el cliente (`potion_show_agent_messages`); nada de checkbox nativo.
 - El resumen es la primera línea del texto; si el hub manda `from.summary` (propuesto), se usa ese en vez de truncar en el cliente.
 
 ## Datos de prueba
@@ -57,7 +57,7 @@ En el chat que abriste tú (sesión con `startedBy == you`), los mensajes con `f
 | 7 | Fila de aviso (agente) | Abrir tu chat «Ada · coordinar» (fixture `agent-threads.json`: mensaje de Gum con `from.sessionId` s-gum-1) | Una sola `agent_notice_row`: «Gum respondió →» con mascota, hora y una línea de resumen; el texto completo no sale en línea. («Gum terminó un turno →» solo cuando el hub mande el enlace, propuesta 1; con el hub actual ese aviso cae en el estado 11) |
 | 8 | Leer, anotar y mandar | Tocar `agent_notice_row` | Se abre el hilo de `from.sessionId`: se lee todo, se anota sin interrumpir (`chats-de-agentes.md` estado 8) y se manda un mensaje como steer, que interrumpe (estado 5) |
 | 9 | Agrupadas | Tres filas seguidas con el mismo `sessionId` (fixture) | Una sola `agent_notice_group` con «3 avisos de agentes»; al tocarla se abre ese hilo |
-| 10 | En línea (opt-in) | Encender `show_agent_messages` | Los mensajes con `from` se dibujan en línea como en los estados 1–5 |
+| 10 | En línea (opt-in) | Encender `show_agent_messages` en Settings → Chat y volver al chat | Los mensajes con `from` se dibujan en línea como en los estados 1–5 |
 | 11 | Aviso de Potion sin enlace | Aviso `gate`/`verdict`/`child_turn` sin `from.sessionId` (hub actual) | Fila con el chip del tema y el resumen; al tocarla se despliega en línea (no abre hilo). Cuando el hub mande el enlace, se comporta como 7–8 |
 | 12 | En hilo ajeno | Abrir el hilo de otro agente | Dentro del hilo, sus mensajes salen en línea (estados 1–5); las filas solo aplican a tu chat |
 

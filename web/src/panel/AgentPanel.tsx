@@ -12,12 +12,13 @@ import { Sheet } from "../kit/Sheet.tsx";
 import { Tabs } from "../kit/Tabs.tsx";
 import { AgentTab, type AgentTabProps } from "./AgentTab.tsx";
 import { ChangesTab } from "./ChangesTab.tsx";
+import { EnvironmentTab } from "./EnvironmentTab.tsx";
 import { TerminalTab } from "./TerminalTab.tsx";
 import { useKeyboardInset } from "./useKeyboardInset.ts";
 import { usePanelData } from "./usePanelData.ts";
 import { useWide } from "./useWide.ts";
 
-export type PanelTab = "agent" | "terminal" | "changes" | "browser";
+export type PanelTab = "agent" | "terminal" | "changes" | "environment" | "browser";
 
 /** Pestañas que llenan el alto y se desplazan por dentro. */
 const FILL = new Set<PanelTab>(["terminal", "browser"]);
@@ -25,6 +26,7 @@ const TABS: Array<{ id: PanelTab; label: string; icon: IconName; testid: string 
   { id: "agent", label: "Agent", icon: "monitor", testid: "panel_tab_agent" },
   { id: "terminal", label: "Terminal", icon: "terminal", testid: "panel_tab_terminal" },
   { id: "changes", label: "Changes", icon: "diff", testid: "panel_tab_changes" },
+  { id: "environment", label: "Environment", icon: "layers", testid: "panel_tab_environment" },
   { id: "browser", label: "Browser", icon: "globe", testid: "panel_tab_browser" },
 ];
 
@@ -39,7 +41,7 @@ export function AgentPanel({
   onTab: (t: PanelTab) => void;
   onClose: () => void;
   changes: ChangesState;
-} & Omit<AgentTabProps, "data" | "changes" | "onChanges" | "onTasks" | "onNavigate">): ReactElement {
+} & Omit<AgentTabProps, "data" | "changes" | "onChanges" | "onTasks" | "onEnvironment" | "onNavigate">): ReactElement {
   const wide = useWide();
   useKeyboardInset();
   const navigate = useNavigate();
@@ -50,9 +52,11 @@ export function AgentPanel({
   const body = (
     <div className={FILL.has(tab) ? "panel-body panel-body--fill" : "panel-body"} role="tabpanel" key={`${session.id}:${tab}`}>
       {tab === "agent" ? (
-        <AgentTab {...subject} data={data} changes={changes.changes} onChanges={() => onTab("changes")} onTasks={() => onTab("terminal")} onNavigate={navigate} />
+        <AgentTab {...subject} data={data} changes={changes.changes} onChanges={() => onTab("changes")} onTasks={() => onTab("terminal")} onEnvironment={() => onTab("environment")} onNavigate={navigate} />
       ) : tab === "changes" ? (
         <ChangesTab sessionId={session.id} state={changes} />
+      ) : tab === "environment" ? (
+        <EnvironmentTab {...subject} changes={changes.changes} changesFailed={changes.failed} onNavigate={navigate} />
       ) : tab === "browser" ? (
         <BrowserView projectDir={session.projectDir} />
       ) : (
