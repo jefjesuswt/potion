@@ -1,6 +1,6 @@
 // Pestaña Browser (BrowserView.kt, browser.md): el navegador que comparten el
 // agente y el usuario. Lo que hace el agente se ve en vivo y se puede tocar.
-import { useMemo, useRef, useState, type FormEvent, type ReactElement } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactElement } from "react";
 import "./browser.css";
 import { useHub } from "../client/context.tsx";
 import { hubRequest } from "../client/hub-request.ts";
@@ -44,7 +44,7 @@ export function BrowserView({ projectDir }: { projectDir: string }): ReactElemen
   const active = state.tabs.find((t) => t.targetId === state.activeTargetId);
   return (
     <div className="browser">
-      <Toolbar projectDir={projectDir} url={active?.url ?? ""} track={track} />
+      <Toolbar projectDir={projectDir} url={active?.url ?? ""} targetId={active?.targetId} track={track} />
       {error && <p className="browser__error" role="alert" data-testid="browser_error">{error}</p>}
       {state.tabs.length > 1 && <PageTabs state={state} onSelect={(targetId) => void track(hubRequest("browser.selectTab", { projectDir, targetId }))} />}
       <div className="browser__screen">
@@ -58,7 +58,8 @@ export function BrowserView({ projectDir }: { projectDir: string }): ReactElemen
 
 /** Sin Chromium: el motivo, si se cayó o no está, y cómo abrirlo. */
 export function BrowserOff({ browser: { state, error, starting, start } }: { browser: Pick<SharedBrowser, "state" | "error" | "starting" | "start"> }): ReactElement {
-  const why = error ?? state?.error;
+  // Manda el motivo del hub: una petición a medias falla después con el suyo, que no dice nada.
+  const why = state?.error ?? error;
   if (!state && !why) return <p className="browser__off-text">Loading…</p>;
   return (
     <>
@@ -68,12 +69,19 @@ export function BrowserOff({ browser: { state, error, starting, start } }: { bro
   );
 }
 
-function Toolbar({ projectDir, url, track }: { projectDir: string; url: string; track: SharedBrowser["track"] }): ReactElement {
+function Toolbar({ projectDir, url, targetId, track }: { projectDir: string; url: string; targetId?: string; track: SharedBrowser["track"] }): ReactElement {
   // Solo mientras escribes: el resto del tiempo manda la dirección de la página.
   const [draft, setDraft] = useState<string | null>(null);
   const field = useRef<HTMLInputElement>(null);
   const going = useRef(false);
-  const history = (action: "back" | "forward" | "reload") => void track(hubRequest("browser.history", { projectDir, action }));
+  // Una dirección que falló se queda para corregirla, hasta que la página cambie por otro lado.
+  useEffect(() => {
+    if (!going.current && document.activeElement !== field.current) setDraft(null);
+  }, [url, targetId]);
+  const history = (action: "back" | "forward" | "reload") => {
+    setDraft(null);
+    void track(hubRequest("browser.history", { projectDir, action }));
+  };
   const go = async (e: FormEvent) => {
     e.preventDefault();
     const to = (draft ?? url).trim();

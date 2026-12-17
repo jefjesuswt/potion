@@ -29,8 +29,8 @@ header{display:flex;align-items:center;gap:12px;height:60px;padding:0 20px;backg
 main{padding:20px}#add{display:block;width:200px;height:48px;border:0;border-radius:10px;background:#1f5fae;color:#fff;font:inherit;font-weight:600}
 #add:hover{background:#174a88}#q{display:block;width:100%;height:48px;margin:16px 0;padding:0 14px;border:1px solid #b9c4d2;border-radius:10px;font:inherit}
 li{height:56px;margin:0 0 8px;padding:15px 14px;border-radius:10px;background:#fff;list-style:none}ul{margin:0;padding:0}
-#tick{margin-left:auto;font-variant-numeric:tabular-nums}
-</style><header>${title}<span id="tick"></span></header><main>${body}</main>
+header a{color:inherit;text-decoration:none}#tick{margin-left:auto;font-variant-numeric:tabular-nums}
+</style><header><a href="/about">${title}</a><span id="tick"></span></header><main>${body}</main>
 <script>
 const s={path:location.pathname,clicks:0,text:"",sent:"",scroll:0,hover:false,width:innerWidth};
 const tell=()=>{s.scroll=Math.round(scrollY);s.width=innerWidth;navigator.sendBeacon("/report",JSON.stringify(s))};

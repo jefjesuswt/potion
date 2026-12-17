@@ -124,6 +124,7 @@ describe("states", () => {
     expect(off({ state })).toContain("No browser open for this project.");
     expect(off({ state, starting: true })).toContain("Opening…");
     expect(off({ state: { ...state, error: "Chromium exited." } })).toContain("Chromium exited.");
+    expect(off({ state: { ...state, error: "Chromium exited." }, error: "CDP connection closed" })).toContain("Chromium exited.");
     expect(off({ error: "Chromium is not installed" })).toContain("Open browser");
   });
 

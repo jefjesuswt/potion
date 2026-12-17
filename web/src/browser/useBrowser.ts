@@ -8,7 +8,7 @@ import { errorText, type BrowserState } from "./types.ts";
 
 export interface SharedBrowser {
   state: BrowserState | null;
-  /** Lo último que falló; null en cuanto algo sale bien. */
+  /** Lo último que falló; null en cuanto algo sale bien o cambia la página. */
   error: string | null;
   starting: boolean;
   start: () => void;
@@ -48,6 +48,10 @@ export function useBrowser(projectDir: string): SharedBrowser {
       }),
     [client, projectDir],
   );
+
+  // Otra página, otra pestaña, o Chromium que se cae o vuelve: el error de antes ya no viene a cuento.
+  const page = state?.tabs.find((t) => t.targetId === state.activeTargetId);
+  useEffect(() => setError(null), [state?.running, page?.targetId, page?.url]);
 
   const start = () => {
     setStarting(true);

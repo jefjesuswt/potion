@@ -5,7 +5,6 @@ import { startComposeHub, type ComposeHub } from "./visual/compose-hub.ts";
 import { ask, chromiums, killChromium, openPage, routeBrowser, startSite, type Site } from "./visual/browser-seed.ts";
 import { seedPanel } from "./visual/panel-seed.ts";
 
-test.describe.configure({ mode: "serial" });
 let hub: ComposeHub;
 let site: Site;
 let project: string;
@@ -119,6 +118,33 @@ test("address bar: history, a draft the agent cannot overwrite, and a bad addres
   await expect(url).toHaveValue(`${site.url}/about`);
 });
 
+/** Deja la barra con una dirección imposible y su error. */
+async function badAddress(page: Page): Promise<void> {
+  const url = page.getByTestId("browser_url");
+  await url.fill("half typed");
+  await url.press("Enter");
+  await expect(page.getByTestId("browser_error")).toBeVisible();
+  await expect(url).toHaveValue("half typed");
+}
+
+test("after a bad address, the bar follows the page again: Back, Reload, a link, the agent", async ({ page }) => {
+  await openTab(page, PHONE);
+  await visit(page, "/");
+  await visit(page, "/about");
+  const moves: Array<[string, () => Promise<unknown>]> = [
+    ["/", () => page.getByTestId("browser_back").click()],
+    ["/", () => page.getByTestId("browser_reload").click()],
+    ["/about", () => screen(page).click({ position: { x: 60, y: 30 } })], // el título de la cabecera es un enlace
+    ["/still", () => ask(hub, "browser.navigate", { projectDir: project, url: `${site.url}/still` })],
+  ];
+  for (const [path, move] of moves) {
+    await badAddress(page);
+    await move();
+    await expect(page.getByTestId("browser_url")).toHaveValue(site.url + path);
+    await expect(page.getByTestId("browser_error")).toHaveCount(0);
+  }
+});
+
 test("nobody looking: frames stop on tab change, close and background, and come back", async ({ page }) => {
   const net = await routeBrowser(page);
   await openTab(page, PHONE);
@@ -213,10 +239,13 @@ test("artifact viewer: Open in browser shows it in the shared browser of your la
 test("Chromium dies: the reason and Open browser, which brings it back", async ({ page }) => {
   await openTab(page, PHONE);
   await visit(page, "/");
+  // Un error anterior no tapa el motivo de la caída, ni vuelve al abrirlo otra vez.
+  await badAddress(page);
   killChromium(hub);
   await expect(page.getByTestId("browser_off")).toHaveText("Chromium exited.");
   await page.getByTestId("browser_start").click();
   await expect(screen(page)).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId("browser_error")).toHaveCount(0);
 });
 
 test.describe("touch", () => {
