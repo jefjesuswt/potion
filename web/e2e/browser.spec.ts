@@ -54,7 +54,7 @@ test("no browser: says so, entering the tab does not start Chromium, and the but
   await openTab(page, PHONE);
   await expect(page.getByTestId("browser_off")).toHaveText("No browser open for this project.");
   expect(chromiums(hub)).toBe(0);
-  expect(await page.getByRole("tab").allTextContents()).toEqual(["Agent", "Terminal", "Changes", "Browser"]);
+  expect(await page.getByRole("tab").allTextContents()).toEqual(["Agent", "Terminal", "Changes", "Environment", "Browser"]);
   await page.getByTestId("browser_start").click();
   await expect(page.getByTestId("browser_url")).toBeVisible({ timeout: 20_000 });
   await visit(page, "/");
