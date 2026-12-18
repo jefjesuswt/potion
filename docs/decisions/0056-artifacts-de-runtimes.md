@@ -86,10 +86,14 @@ Se amplía el contrato `Artifact` (compatible con manifests viejos):
   principal y en un nodo (o en dos nodos) no colisiona. La raíz física se resuelve por
   esa terna: proyecto local en `.potion/artifacts`; de nodo en
   `~/.potion/node-artifacts/<nodeId>/<hash del projectDir>/`.
+- `nodeEpoch?: string` — época/instancia persistente del nodo; cambia si se reinstala
+  o se borra su estado. Forma parte de la clave de versiones de nodo
+  (`(nodeId, nodeEpoch, projectDir, name, nodeVersion)`): una época nueva empieza en
+  `nodeVersion` 1 sin chocar con el histórico del nodo.
 - `ArtifactVersion` gana `sourceVersion?: string` (versión/evento del runtime),
-  `contentHash?: string` (hash de los archivos de esa versión; ausente en `link`) y
+  `contentHash?: string` (hash de los archivos de esa versión; ausente en `link`),
   `nodeVersion?: number` (versión local del artifact en el nodo, solo en artifacts de
-  nodo; ver §2.4).
+  nodo; ver §2.4) y `nodeEpoch?: string` (época del nodo que produjo esa versión).
 
 ### 2. Ingesta, nombres y versiones
 
@@ -254,21 +258,36 @@ miran el chat/galería/visor son los clientes del hub principal:
   está ocioso, así que los eventos de sesión y permisos se cuelan entre chunk y chunk.
   No se sube `maxPayloadLength`: el tope de frame no cambia.
 - **El principal decide en la oferta, antes de pedir chunks.** Valida que `sessionId`
-  pertenece a ese nodo y que `files`/topes cuadran (20 MB normal, 50 MB video). Si el
-  `nodeEpoch` es el actual y `nodeVersion ≤ maxNodeVersion` aplicado para `(nodeId,
-  nodeEpoch, projectDir, name)`, contesta `artifact.ack {transferId, already: true}`
-  sin transferir nada y el nodo limpia el pendiente (perdón por el ack perdido: el
-  reintento se resuelve en la oferta y la vN siguiente entra). Si pasa el filtro,
-  responde `artifact.accept {transferId, nextIndex}` y el nodo empieza a mandar chunks
-  desde `nextIndex`.
+  pertenece a ese nodo (y sigue existiendo en el principal), que `files`/topes cuadran
+  (20 MB normal, 50 MB video) y que la oferta es válida. Si la validación falla,
+  contesta **`artifact.reject {transferId, reason}`**, que es terminal: el nodo marca
+  ese pendiente como fallido, lo saca de la cola y sigue con el siguiente artifact
+  (si la sesión sigue existiendo en el principal, este puede emitir
+  `artifact_capture_error`; si la sesión se borró/archivó, solo rechaza). Un rechazo
+  nunca bloquea a los pendientes posteriores. Si el `nodeEpoch` es el actual y
+  `nodeVersion ≤ maxNodeVersion` aplicado para `(nodeId, nodeEpoch, projectDir,
+  name)`, contesta `artifact.ack {transferId, already: true}` sin transferir nada y el
+  nodo limpia el pendiente (ack perdido: el reintento se resuelve en la oferta y la vN
+  siguiente entra). Si pasa el filtro, responde `artifact.accept {transferId,
+  nextIndex}` y el nodo empieza a mandar chunks desde `nextIndex`.
+- **Serialización por artifact y revalidación al completar.** El nodo envía las
+  ofertas de un mismo artifact en orden y **espera el ack/reject final de la vN antes
+  de ofrecer la vN+1** (no las manda en paralelo). Aun así, al completar la
+  transferencia el principal vuelve a comprobar que `nodeVersion > maxNodeVersion`
+  aplicado; si mientras tanto ya entró una versión mayor, responde `artifact.ack
+  {transferId, already: true}`, borra el staging y no ingiere ni emite card.
 - **Transferencia y staging persistente.** El principal escribe los chunks en un
   staging persistente por `(nodeId, transferId)` guardando el mayor índice recibido;
   si llega un corte a mitad, el staging y sus acks se conservan. Al reconectar, el
   nodo re-ofrece la misma versión (`transferId` estable para la versión pendiente) y el
   principal responde `nextIndex = último chunk ack + 1`; el nodo continúa desde ahí sin
-  reenviar lo ya ack. Si el staging ya no existe (limpieza/TTL) o falla el sha256 del
-  conjunto, el principal responde `nextIndex: 0`, borra el staging y el nodo reinicia
-  desde el chunk 0 (los acks del intento viejo dejan de valer). Al completar y
+  reenviar lo ya ack. Si el staging ya no existe (limpieza o TTL de **24 h** sin
+  actividad) o falla el sha256 del conjunto, el principal responde `nextIndex: 0`,
+  borra el staging y el nodo reinicia desde el chunk 0 (los acks del intento viejo
+  dejan de valer). Cada versión admite como máximo **2 reinicios desde 0**; si vuelve
+  a fallar el sha256/la transferencia, el principal responde `artifact.reject
+  {transferId, reason}`, el nodo descarta el pendiente y no reintenta en bucle (y el
+  principal puede emitir `artifact_capture_error` si la sesión existe). Al completar y
   verificar tamaño/sha256, el principal ingiere atómico en
   `~/.potion/node-artifacts/<nodeId>/<hash projectDir>/`, borra el staging y **recién
   entonces** emite `artifact.changed` y el `SessionEvent` `artifact`, que persiste en
@@ -280,15 +299,15 @@ miran el chat/galería/visor son los clientes del hub principal:
   El principal guarda por artifact la última clave/`nodeVersion` aplicada para ese
   `nodeEpoch`; acepta solo `nodeVersion > maxNodeVersion` de la época actual (una
   época nueva empieza en 0 y no se compara con la anterior) y asigna su siguiente
-  versión local guardando `nodeVersion` (y `nodeEpoch`) en `ArtifactVersion`. Un
+  versión local guardando `nodeVersion` y `nodeEpoch` en `ArtifactVersion`. Un
   reintento de v2 después de aplicar v3 se responde con `artifact.ack {already: true}`
   en la oferta (no crea v4 ni otra card, no sube chunks); A→B→A en el nodo es v3 > v2
   y sí entra aunque el hash A se hubiera visto en v1 (no se deduplica por hash
   histórico). Tras ingerir, el principal manda un ack final `artifact.ack {transferId}`
   y el nodo limpia el pendiente; si el nodo está desconectado cuando captura, guarda
   el artifact en su store y reenvía los pendientes en orden al reconectar (si no hay
-  ack, reintenta la oferta; el orden por `nodeVersion` y el ack `already` evitan
-  duplicados y bucles).
+  ack, reintenta la oferta; un reject también saca el pendiente de la cola; el orden
+  por `nodeVersion` y el ack `already` evitan duplicados y bucles).
 - `artifacts.list`, `artifact.link`, `artifact.thumbnail` y `artifact.open`/`view`
   aceptan `nodeId?` además de `projectDir`/`name`; `Artifact` lleva `nodeId?`. La
   identidad es `(nodeId, projectDir, name)`, así el mismo `projectDir` en el principal y
