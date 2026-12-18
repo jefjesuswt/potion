@@ -1,6 +1,6 @@
 # 0056 · Artifacts nativos de los runtimes (Claude Code, opencode y Antigravity)
 
-**Estado:** propuesta · 2026-12-18 (tarjeta 53d656b6)
+**Estado:** propuesta · 2026-12-18 (task 53d656b6; revisión tras FAIL de Gum)
 
 ## Contexto
 
@@ -18,11 +18,13 @@ El usuario quiere ver también los artifacts que generan los propios runtimes
 - Claude Code, opencode y Antigravity tienen cada uno su noción propia de artifact,
   con formato, almacén y evento de stream distintos;
 - el chat pinta sus tool calls como filas genéricas (o, en Antigravity, como
-  escrituras de archivo normales) y la pantalla Artifacts no los lista.
+  escrituras de archivo normales) y la pantalla Artifacts no los lista;
+- Antigravity (agy) suele correr en un nodo (laptop, 0046), así que la captura y el
+  visor tienen que funcionar aunque el almacén del runtime no esté en el hub principal.
 
-Esta tarjeta es solo documentación: se investiga qué produce cada runtime, se decide
-cómo capturarlo y se amplía `docs/features/artifacts.md`. El código va en las tareas
-de implementación que se proponen en el comentario de la tarjeta.
+Esta task es solo documentación: se investiga qué produce cada runtime, se decide
+cómo capturarlo y se amplía `docs/features/artifacts.md`. El código va en las tasks
+de implementación que se proponen en el comentario de la task.
 
 ## Investigación (2026-12-18)
 
@@ -32,9 +34,9 @@ en la laptop en 0046; en este PC no está instalado).
 
 | Runtime | Qué produce como «artifact» | Dónde lo deja | ¿Llega por el stream? | Cómo lo capta hoy el adaptador |
 |---|---|---|---|---|
-| **Claude Code** | Herramienta propia `Artifact` (`action: publish` por defecto; también `list`, `read`, `delete`, `open`, `pin`, `unpin`, `quickstart`). Publica una página HTML/Markdown privada en **claude.ai** a partir de un `file_path`/`files` local y devuelve su URL `https://claude.ai/artifact/...`. Tiene herramientas diferidas `ArtifactComments`, `ArtifactData` y `ArtifactCheck`. Depende de cuenta claude.ai y política de la organización; no está con API key/apiKeyHelper ni con `CLAUDE_CODE_DISABLE_ARTIFACT`. | No hay carpeta local de artifacts: el HTML/MD de origen es el archivo que el agente escribió con Write/Edit (carpeta del proyecto o scratchpad de Claude); la página publicada vive en claude.ai. | Sí, como un `tool_use` normal (`name: "Artifact"`, input con `action`, `file_path`, `files`, `title`, `url`…) y su `tool_result` con la URL. `SdkEventMapper` ya reenvía todos los `tool_use`/`tool_result`, pero no los interpreta como artifact. | Fila de tool genérica; no lista ni captura nada. |
-| **opencode** | Feature experimental `experimental.artifacts` (apagada por defecto: el servidor responde 403 «Artifacts are disabled; set experimental.artifacts in config»). Expone `artifact_create {title, files: mapa de rutas UTF-8, entry?, provider?}` (entry por defecto `index.html`, `index.md` o el único archivo), `artifact_read`, `artifact_update` (mismo `id`/URL, reemplaza archivos) y `artifact_delete`. IDs `art_...`; resultado con `{id, provider, title, entry, url, time}` y texto `Published <title> (<id> via <provider>): <url>`. Proveedor incorporado `local`; se puede enchufar otro. | Proveedor `local`: archivos en `<dir de datos de opencode>/artifacts/<art_id>/` (`~/.local/share/opencode/artifacts/<id>/`), metadatos en su almacén clave-valor bajo `artifact:item:<id>` (con `projectID` y `directory`). La URL la sirve el propio servidor de opencode en `/api/experimental/artifacts/<id>/view/`. | Sí: en `opencode run --format json` llega como `tool_use` con `part.tool` = `artifact_create` / `artifact_update` / `artifact_delete` / `artifact_read` y el resultado en `state.output` (el mapeador actual lo deja en un `tool_result` genérico y tira el `state.metadata` estructurado). No hace falta el evento interno `artifact.updated` del servidor. | Fila de tool genérica; descarta id/título/entry/url y no copia nada. |
-| **Antigravity (agy)** | Documentos Markdown de la conversación: `task.md` (lista de tareas), `implementation_plan.md`, `walkthrough.md` y otros `.md` propios, cada uno con un `<archivo>.metadata.json` al lado (`artifactType`: `ARTIFACT_TYPE_TASK`, `ARTIFACT_TYPE_IMPLEMENTATION_PLAN`, `ARTIFACT_TYPE_WALKTHROUGH` o `ARTIFACT_TYPE_OTHER`; `summary`, `updatedAt`, a veces `version`). Además, capturas `.png`/`.webp`/`.jpg` y grabaciones del navegador (secuencia de frames `.jpg` + `metadata.json` con highlights en `browser_recordings/<id>/`). Observado en este equipo: 101 conversaciones en `~/.gemini/antigravity/brain/<id>/`, 131 `.md` con 134 metadata (46 task, 46 plan, 37 walkthrough, 5 other), 90 imágenes; 9 grabaciones con 14 498 frames. | `~/.gemini/antigravity/brain/<conversation-id>/` (Antigravity de escritorio, verificado aquí). El CLI `agy` guarda sus conversaciones en `~/.gemini/antigravity-cli/` (`conversation_summaries.db`, `conversations/<id>.db`, ver 0046); la ruta de sus artifacts (`antigravity-cli/brain/<id>` o el `brain` compartido) hay que confirmarla con el CLI real en la tarea de captura. Hay archivos internos `*.resolved*` y `.system_generated/` que no son artifacts. | No se ha visto un evento de artifact en `agy --output-format stream-json` (fixture `hub/test/fixtures/agy-stream.jsonl`: `init`, `step_update`, `result` con `step_type`/`tool_name`/`tool_input`/`tool_output`). Los artifacts son efecto de escrituras de archivos del agente en el brain de la conversación, cuyo id llega como `conversation_id`. | `AgyEventMapper` mapea texto y tool calls genéricos; nada lee el brain. |
+| **Claude Code** | Herramienta propia `Artifact` (`action: publish` por defecto; también `list`, `read`, `delete`, `open`, `pin`, `unpin`, `quickstart`). Publica una página HTML/Markdown privada en **claude.ai** a partir de un `file_path`/`files` local y devuelve su URL `https://claude.ai/artifact/...`. Tiene herramientas diferidas `ArtifactComments`, `ArtifactData` y `ArtifactCheck`. Depende de cuenta claude.ai y política de la organización; no está con API key/apiKeyHelper ni con `CLAUDE_CODE_DISABLE_ARTIFACT`. | El HTML/MD de origen y sus recursos (`files`, `root`) están en la máquina del agente (carpeta del proyecto o scratchpad de Claude); la página también queda alojada en claude.ai. El input del tool trae las rutas locales (`file_path`, `files` con `from` y `root`), así que el contenido se puede copiar a Potion. Las actualizaciones (`url` + `files`) pueden mandar solo archivos cambiados; `null` borra un archivo y lo omitido se conserva. Hay fuentes `{artifact, path}` que solo existen en el servidor y no se pueden copiar. | Sí, como un `tool_use` normal (`name: "Artifact"`, input con `action`, `file_path`, `files`, `title`, `url`…) y su `tool_result` con la URL. `SdkEventMapper` ya reenvía todos los `tool_use`/`tool_result`, pero no los interpreta como artifact. | Fila de tool genérica; no lista ni copia nada. |
+| **opencode** | Feature experimental `experimental.artifacts` (apagada por defecto: el servidor responde 403 «Artifacts are disabled; set experimental.artifacts in config»). Expone `artifact_create {title, files: mapa de rutas UTF-8, entry?, provider?}` (entry por defecto `index.html`, `index.md` o el único archivo), `artifact_read`, `artifact_update` (mismo `id`/URL, reemplaza archivos) y `artifact_delete`. IDs `art_...`; resultado con `{id, provider, title, entry, url, time}` y texto `Published <title> (<id> via <provider>): <url>`. Proveedor incorporado `local`; se puede enchufar otro. | Proveedor `local`: archivos en `<dir de datos de opencode>/artifacts/<art_id>/` (`~/.local/share/opencode/artifacts/<id>/`), metadatos en su almacén clave-valor bajo `artifact:item:<id>` (con `projectID` y `directory`). La URL la sirve el propio servidor de opencode en `/api/experimental/artifacts/<id>/view/`. El input `files` ya trae el mapa completo UTF-8 en `artifact_create`/`artifact_update`. | Sí: en `opencode run --format json` llega como `tool_use` con `part.tool` = `artifact_create` / `artifact_update` / `artifact_delete` / `artifact_read` y el resultado en `state.output` (el mapeador actual lo deja en un `tool_result` genérico y tira el `state.metadata` estructurado). No hace falta el evento interno `artifact.updated` del servidor. | Fila de tool genérica; descarta id/título/entry/url y no copia nada. |
+| **Antigravity (agy)** | Documentos Markdown de la conversación: `task.md` (lista de tareas), `implementation_plan.md`, `walkthrough.md` y otros `.md` propios, cada uno con un `<archivo>.metadata.json` al lado (`artifactType`: `ARTIFACT_TYPE_TASK`, `ARTIFACT_TYPE_IMPLEMENTATION_PLAN`, `ARTIFACT_TYPE_WALKTHROUGH` o `ARTIFACT_TYPE_OTHER`; `summary`, `updatedAt`, a veces `version`). Los walkthrough pueden enlazar capturas con rutas absolutas del brain (`file:///…` o rutas del sistema). Además, capturas `.png`/`.webp`/`.jpg` y **grabaciones de navegador** nativas: `browser_recordings/<conversation-id>/` con frames `.jpg` numerados por timestamp y `metadata.json` con `highlights` (intervalos inicio/fin). En este equipo, solo el Antigravity de escritorio: 101 conversaciones en `~/.gemini/antigravity/brain/<id>/`, 131 `.md` con 134 metadata (46 task, 46 plan, 37 walkthrough, 5 other), 90 imágenes y 9 grabaciones con 14 498 frames. | Escritorio: `~/.gemini/antigravity/brain/<conversation-id>/` y `~/.gemini/antigravity/browser_recordings/<conversation-id>/`. **El runtime real de Potion es el CLI `agy` 1.5.17**, que guarda sus conversaciones en `~/.gemini/antigravity-cli/` (`conversation_summaries.db`, `conversations/<id>.db`, 0046); la ruta exacta de sus artifacts/brain y de sus grabaciones no está verificada en este PC y se fija en la primera task del bloque con un spike real en la laptop (admite override `agyArtifactsRoot`). Hay archivos internos `*.resolved*` y `.system_generated/` que no son artifacts. | No se ha visto un evento de artifact en `agy --output-format stream-json` (fixture `hub/test/fixtures/agy-stream.jsonl`: `init`, `step_update`, `result` con `step_type`/`tool_name`/`tool_input`/`tool_output`). Los artifacts son efecto de escrituras de archivos en el brain de la conversación, cuyo id llega como `conversation_id`. El spike con el CLI real debe confirmar si además emite algún evento. | `AgyEventMapper` mapea texto y tool calls genéricos; nada lee el brain. |
 
 Notas de seguridad: los almacenes de los runtimes se leen siempre en solo lectura (0046);
 Potion nunca escribe en `~/.claude`, en el almacén de opencode ni en `~/.gemini`. Los
@@ -42,108 +44,175 @@ contenidos de artifacts son no confiables (igual que los de `artifact_publish`).
 
 ## Decisión
 
-### 1. Un solo almacén y un solo visor
+### 1. Un solo almacén (local y de nodos) y un solo visor
 
 Los artifacts de runtime se **ingieren** en el almacén de artifacts del proyecto
-(`.potion/artifacts/<nombre>/v<N>/`) mediante un `ArtifactIngestor` común. El almacén
-sigue siendo la única fuente de verdad para galería, visor, enlaces firmados, CSP,
-vistas previas, `artifact.changed` y panel del agente; no se sirven carpetas de
-runtimes en vivo ni se depende de que su servidor siga arrancado. Ventajas: las
-copias sobreviven a que el runtime limpie su almacén, funciona sin red, y reutiliza
-toda la seguridad y canalización existentes (`ArtifactStore`, `ArtifactLinks`,
-`ArtifactThumbnails`, `artifact.changed`).
+mediante un `ArtifactIngestor` común. El almacén sigue siendo la única fuente de
+verdad para galería, visor, enlaces firmados, CSP, vistas previas,
+`artifact.changed` y panel del agente; no se sirven carpetas de runtimes en vivo ni
+se depende de que su servidor siga arrancado.
+
+- Proyectos locales: `<proyecto>/.potion/artifacts/<nombre>/v<N>/` (lo actual).
+- Sesiones de un nodo: el nodo captura en su almacén local, pero **también empuja** el
+  artifact al hub principal, que lo guarda en `~/.potion/node-artifacts/<nodeId>/<hash
+  del projectDir>/<nombre>/v<N>/`. `ArtifactStore` resuelve la raíz física por
+  `projectDir` (local = proyecto; de nodo = caché del principal). Así `artifacts.list`,
+  `artifact.link`, `artifact.thumbnail`, el visor y el panel funcionan en el principal
+  aunque el nodo esté apagado. (Abajo, §2.4.)
 
 Se amplía el contrato `Artifact` (compatible con manifests viejos):
 
-- `source: "publish" | "claude" | "opencode" | "antigravity"` (ausente en manifests
-  viejos = `"publish"`).
-- `kind: "page" | "markdown" | "image" | "link"` (ausente = `"page"`):
+- `source: "publish" | "claude" | "opencode" | "antigravity"` (ausente = `"publish"`).
+- `kind: "page" | "markdown" | "image" | "video" | "link"` (ausente = `"page"`):
   - `page`: HTML que se sirve en el `<iframe sandbox>` del visor (lo actual).
-  - `markdown`: documento Markdown (Antigravity y artifacts de opencode con entry `.md`);
-    el visor lo pinta con el renderizador Markdown de la web (sin HTML crudo).
-  - `image`: captura PNG/WebP/JPEG; el visor la muestra con `<img>` y la tarjeta la usa
+  - `markdown`: documento Markdown (Antigravity y artifacts de opencode/Claude con
+    entry `.md`); el visor lo pinta con el renderizador Markdown de la web, con
+    imágenes locales por enlace firmado y sin HTML crudo.
+  - `image`: captura PNG/WebP/JPEG; el visor la muestra con `<img>` y la task la usa
     como vista previa (enlace firmado).
-  - `link`: artifact alojado fuera de Potion (Claude Code → claude.ai); solo título y
-    `sourceUrl` (https), sin copia local ni iframe.
+  - `video`: grabación WebM/MP4 (grabaciones de navegador de Antigravity o video de
+    opencode); el visor la reproduce con `<video controls>` por enlace firmado.
+  - `link`: artifact alojado fuera de Potion (fallback de Claude o proveedor no local
+    de opencode); solo título y `sourceUrl` http(s), sin copia local ni iframe.
+- `subtitle?: string` — línea corta opcional para distinguir cards con el mismo título
+  (en Antigravity, `metadata.summary`; en otros, descripción si la hay).
 - `sourceId?: string` (identidad estable en el runtime: URL de Claude, `art_...` de
   opencode, `<conversation-id>/<archivo>` de Antigravity) y `sourceUrl?: string`
-  (solo `link`; se valida que sea `https://claude.ai/...`).
-- `ArtifactVersion` gana `sourceVersion?: string` (versión/metadata del runtime) para
-  no duplicar versiones al re-escanear.
+  (solo `link`; se valida con `new URL`: `http:` o `https:`, nunca `javascript:`/`file:`/
+  `data:`).
+- `ArtifactVersion` gana `sourceVersion?: string` (versión/evento del runtime) y
+  `contentHash?: string` (hash de los archivos de esa versión; ausente en `link`).
 
-`ArtifactIngestor.ingest({projectDir, sessionId, source, sourceId, sourceVersion,
-title, kind, entry, sourceUrl, files})`:
+### 2. Ingesta, nombres y versiones
 
-- deriva un `name` estable y válido (`ArtifactName`) de `source` + `sourceId`
-  (`oc-<id>`, `agy-<conv8>-<stem>`, `claude-<slug>-<hash8>`);
-- si ya existe la misma `sourceVersion` o el mismo hash de contenido, no crea versión
-  ni emite evento (idempotente);
-- si no, crea la siguiente `v<N>` copiando los archivos al almacén (tope actual de
-  20 MB por versión) y emite `artifact.changed`;
-- si hay `sessionId`, registra un evento de sesión `artifact` (abajo).
+`ArtifactIngestor.ingest({projectDir, nodeId?, sessionId, source, sourceId,
+sourceVersion, title, subtitle?, kind, entry, sourceUrl?, files})`:
 
-`artifact_publish` no cambia: sigue siendo `source: "publish"`, `kind: "page"` y su
-mini card actual «Published a page». Los artifacts de runtime conviven con él en la
-misma galería, ordenados por la versión más nueva.
+**Nombres legibles y estables.** El `name` de un artifact nuevo es el slug del título
+(o del stem del archivo en Antigravity): minúsculas, ASCII, alfanumérico y guiones,
+máx. 63 (`Charts` → `charts`; `Release notes` → `release-notes`; `task.md` → `task`;
+`implementation_plan.md` → `implementation-plan`; `walkthrough.md` → `walkthrough`).
+Antes de crear uno nuevo se busca por `(projectDir, source, sourceId)`; si ya existe,
+se reutiliza su `name` aunque cambie el título. Si el slug choca con otro artifact de
+distinto `sourceId`, se añade `-2`, `-3`… Así los nombres de los seeds/tags (`charts`,
+`task`, `implementation-plan`, `walkthrough`, `release-notes`) son los reales y no
+dependen de hashes internos.
 
-### 2. Captura por runtime
+**Versiones comparando solo con la última.** Nunca se busca «si existe en cualquier
+versión anterior»:
 
-Interfaz común en el hub (`RuntimeArtifactCapture` o equivalente, inyectada por
-runtime): recibe el id de sesión, `projectDir`, el id de conversación del runtime y
-los eventos de herramienta necesarios; llama a `ArtifactIngestor` y devuelve el
-resultado. Implementaciones:
+- Artifacts con archivos: se calcula el hash del conjunto nuevo (rutas + bytes +
+  `entry`) y se compara con `contentHash` de la **última** versión. Si es distinto se
+  crea `v<N+1>` (aunque `sourceVersion` sea la misma o el contenido vuelva a uno
+  antiguo: A→B→A crea v3). Si es idéntico se omite sin evento. `sourceVersion` se
+  guarda como metadato, no decide por sí sola.
+- Artifacts `link` (sin archivos): no hay contenido que hashear con un enlace
+  inestable; cada publicación/actualización exitosa del runtime con un evento nuevo
+  crea versión (`sourceVersion` = `toolUseId`/id de evento del runtime; un reintento
+  del mismo evento se deduplica). Republicar la misma URL en Claude crea v2 y emite
+  «Updated an artifact».
+- `artifact.changed` y el evento de sesión `artifact` se emiten solo si hubo versión
+  nueva (o error de captura); si no, silencio.
 
-- **opencode (2.x):**
-  - El runtime pasa `experimental.artifacts: true` en `OPENCODE_CONFIG_CONTENT` para
-    sus sesiones (fusionado con las reglas `agents` que ya manda para denies; sin
-    tocar `~/.config/opencode`). Si opencode usa el servicio de fondo, se añade
-    `--standalone` cuando haga falta para que respete el env (ya es el patrón de los
-    denies). En opencode 1.x no existe la feature: no hay captura y no se avisa de
-    error.
-  - `OpencodeEventMapper` conserva el nombre del tool y el resultado estructurado de
-    `artifact_create`/`artifact_update` (id, provider, title, entry, url; hoy se
-    pierde al quedarse solo con `state.output`). Con proveedor `local` se copian los
-    archivos del mapa `input.files` al almacén de Potion (`kind` según la extensión
-    de `entry`: `.html`/`.htm` → `page`, `.md` → `markdown`; imágenes si aparecen no
-    son artifacts de página). `artifact_update` con el mismo id crea versión nueva.
-    Con otro proveedor se registra como `link` si la URL es http(s).
-  - Los tool calls `artifact_create`/`artifact_update` exitosos se sustituyen en el
-    chat por la mini card de artifact (sin fila genérica duplicada).
-- **Antigravity (agy):**
-  - Al terminar cada turno (y al abrir/continuar una sesión con `conversation_id`),
-    un colector lee **en solo lectura** la carpeta de la conversación: primero
-    `~/.gemini/antigravity-cli/brain/<conversation-id>/` y como alternativa
-    `~/.gemini/antigravity/brain/<conversation-id>/` (ruta de escritorio verificada;
-    la del CLI se confirma en la tarea con `agy 1.5.17`). La raíz es inyectable para
-    tests.
-  - Importa los `.md` que tienen `.metadata.json` al lado: título según
+### 2.1 Captura Claude Code (copia local + fallback a enlace)
+
+- Engancha en el puente del SDK la pareja `tool_use` (`name: "Artifact"`, `action`
+  ausente o `publish`) + `tool_result` exitoso (si el tool falla o no está, no se crea
+  nada; la fila de error normal se queda).
+- Con `file_path` / `files` locales: resuelve las rutas relativas a `root` o al
+  `projectDir` de la sesión (se admiten rutas dentro del proyecto o del scratchpad de
+  Claude), copia la página y sus recursos al almacén de Potion como `page`/`markdown`
+  (según la extensión de la entrada), y guarda `sourceUrl` (URL de claude.ai) como
+  referencia. En actualizaciones (`url` + `files`), aplica el mapa sobre la versión
+  anterior copiada: archivos nuevos/reemplazados, `null` elimina, lo omitido se
+  conserva; si falta la página pero se actualizan assets, se conserva la entrada
+  anterior.
+- Si el tool publica sin archivos locales copiables (p. ej. `type_url` sin
+  `file_path`, o una actualización que solo referencia `{artifact, path}` del servidor)
+  o un archivo no se puede leer, se registra un `link` con la URL de claude.ai (texto
+  genérico de externo). Nunca se descarga de claude.ai.
+- Limitación documentada: la copia local es HTML/Markdown estático; las capacidades
+  de runtime de claude.ai (`window.claude.*`, base de datos, conectores) no funcionan en
+  Potion; para eso está el enlace si existe.
+- Un publish nuevo a la misma URL crea la versión siguiente (`Updated`); una URL nueva
+  crea otro artifact.
+
+### 2.2 Captura opencode (2.x)
+
+- El runtime pasa `experimental.artifacts: true` en `OPENCODE_CONFIG_CONTENT` para sus
+  sesiones (fusionado con las reglas `agents` de denies; añade `--standalone` cuando
+  haga falta para que respete el env, como ya hace con denies; sin tocar
+  `~/.config/opencode`). En opencode 1.x no existe la feature: no hay captura y no se
+  avisa de error.
+- `OpencodeEventMapper` conserva el resultado estructurado de
+  `artifact_create`/`artifact_update` (id, provider, title, entry, url; hoy se pierde
+  al quedarse solo con `state.output`). Con proveedor `local` se copian los archivos
+  de `input.files` al almacén (`kind` según `entry`: `.html`/`.htm` → `page`, `.md` →
+  `markdown`; `.webm`/`.mp4` → `video`); `artifact_update` con el mismo id crea versión
+  nueva si el contenido cambia. Con otro proveedor se registra como `link` genérico si
+  la URL es http(s) válida.
+- Los tool calls `artifact_create`/`artifact_update` exitosos se sustituyen en el chat
+  por la mini card de artifact (sin fila genérica duplicada, por `toolUseId`); los
+  fallos de captura emiten `artifact_capture_error`.
+
+### 2.3 Captura Antigravity (agy)
+
+- **Primero un spike con el CLI real** (`agy 1.5.17` en la laptop) que ejecuta un turno
+  con `--output-format stream-json`, crea un plan/task/walkthrough, una captura y usa
+  el navegador, y fija la ruta exacta del brain y de `browser_recordings` del CLI. El
+  colector no asume `~/.gemini/antigravity/brain` de escritorio: usa un resolvedor de
+  raíces (`agyArtifactsRoots` / config override, y candidatas
+  `~/.gemini/antigravity-cli/...`, `~/.gemini/antigravity/...`, inyectable en tests).
+  Se lee en solo lectura.
+- Documentos Markdown: al cerrar cada turno (y al abrir/continuar una conversación con
+  `conversation_id`) importa los `.md` que tienen `.metadata.json` al lado:
+  - `title` = primer encabezado `# …` del Markdown si existe; si no, etiqueta del
     `artifactType` (`Task`, `Implementation plan`, `Walkthrough`; `OTHER` = nombre
-    del archivo legible), `kind: "markdown"`, `entry: "index.md"`,
-    `sourceVersion` = `version` o `updatedAt`; copia el `.md` tal cual. También
-    importa las imágenes sueltas de la carpeta (`png`/`jpg`/`jpeg`/`webp`, `kind:
-    "image"`, título = nombre legible sin timestamp) si son nuevas o cambiaron.
-    Ignora `*.resolved*`, `*.metadata.json` como artifact, `.system_generated/` y
-    `browser_recordings/` (las grabaciones son una secuencia de frames con
-    `metadata.json`, fuera de esta versión).
-  - Los cambios se agrupan por turno: un `task.md` reescrito 20 veces en el mismo
-    turno produce una sola versión/card en Potion. Un `metadata.version`/`updatedAt`
-    o contenido igual no crea versión ni card.
-- **Claude Code:**
-  - Se engancha en el puente de eventos del SDK: pareja `tool_use` (`name: "Artifact"`,
-    `action` ausente o `publish`, con `url` si es actualización) con su `tool_result`.
-    Si el tool_use no es `Artifact` o el resultado es error, no se hace nada (la fila
-    de error normal se queda).
-  - En éxito se extrae la URL `https://claude.ai/artifact/...` del resultado y el
-    título de `title` o del basename de `file_path`. Se registra un artifact
-    **`kind: "link"`**, `source: "claude"`, `sourceId` = URL normalizada,
-    `sourceUrl` = URL. No se descarga ni se copia la página de claude.ai (es privada,
-    puede usar capacidades de runtime de claude.ai y requiere la sesión del usuario).
-    Un publish nuevo a la misma URL crea la versión siguiente (`Updated`); una URL
-    nueva crea otro artifact.
-  - Si el tool `Artifact` no está disponible en la sesión (API key, organización sin
-    artifacts, `CLAUDE_CODE_DISABLE_ARTIFACT`), no se captura nada: no hay error, la
-    sesión sigue. La tarea de implementación lo prueba con un stream del SDK grabado
-    y, si se puede, con una sesión real.
+    legible) + id corto de conversación. `subtitle` = `metadata.summary` recortado a
+    una línea. Así N cards de conversaciones distintas no son «Task» idénticas.
+  - `kind: "markdown"`, `entry: "index.md"`, `sourceVersion` = `version` o `updatedAt`
+    (solo metadato; el dedupe lo manda el hash del contenido según §2).
+  - Copia las imágenes/enlaces locales referenciados desde el Markdown (rutas relativas,
+    `file://` o absolutas dentro de la raíz del brain de esa conversación) a
+    `assets/<archivo>` en la carpeta de la versión y reescribe el Markdown a rutas
+    relativas para que el visor las muestre por `artifact.link`; si una referencia no
+    existe o sale de la raíz, se deja como texto/alt sin ruta rota.
+  - Agrupa cambios por turno: un `task.md` reescrito 20 veces en el mismo turno produce
+    una sola versión/card. Ignora `*.resolved*`, `.system_generated/` y
+    `.metadata.json` como artifact.
+- Capturas sueltas (`.png`/`.jpg`/`.jpeg`/`.webp` directamente en la carpeta de la
+  conversación): `kind: "image"`, título del nombre legible sin timestamp, `subtitle`
+  = id corto de conversación si hace falta; mismo dedupe.
+- Grabaciones de navegador: en la carpeta de grabaciones de la conversación
+  (`browser_recordings/<conversation-id>/` en escritorio; ruta del CLI confirmada por
+  el spike) hay frames `.jpg` y `metadata.json` con `highlights`. Se codifican a
+  `recording.webm` con `ffmpeg` (el binario se inyecta en tests; si no está o falla,
+  `artifact_capture_error`), respetando un tope de 50 MB para video; se registra un
+  artifact `kind: "video"`, `entry: "recording.webm"`, título «Browser recording ·
+  <conv8>», `sourceVersion` por hash de frames+metadata. El visor lo reproduce con
+  `<video controls>`.
+- El colector también funciona cuando agy corre en un nodo (§2.4).
+
+### 2.4 Nodos: el artifact viaja al principal
+
+En sesiones de nodo, el runtime y su brain están en el nodo (laptop), pero quienes
+miran El chat/galería/visor son los clientes del hub principal:
+
+- El nodo captura en su almacén local y emite un evento de bus nuevo
+  `artifact.pushed` por el canal `/node` con el artifact completo (metadatos + archivos
+  codificados; mismo tope por versión; o chunks si hace falta). `NODE_BUS_EVENTS` y
+  `NodeLink` lo reenvían; el principal valida que el `sessionId` pertenece a ese nodo,
+  ingiere en su almacén de node-artifacts y solo entonces emite `artifact.changed` y el
+  evento de sesión `artifact` (la mini card del chat).
+- Idempotente por `(source, sourceId, contentHash/sourceVersion)`: si el nodo reintenta
+  el push tras reconectar, el principal no duplica versión ni card.
+- Si el nodo está desconectado cuando captura, guarda el artifact en su store y lo
+  empuja en la siguiente conexión (cola de pendientes por sesión/artefacto). El
+  principal ya tiene copia, así que el visor y la galería funcionan con el nodo
+  apagado después de sincronizar.
+- Los artifacts `publish` de nodos no existen hoy (el hubTools no está en sesiones de
+  nodo); esta vía cubre los de runtime. El `projectDir` del artifact es el del nodo y
+  la task/galería lo muestra con su carpeta como hoy.
 
 ### 3. Chat: evento `artifact` y mini card
 
@@ -151,7 +220,7 @@ resultado. Implementaciones:
 
 ```ts
 { kind: "artifact", action: "published" | "updated",
-  artifact: { projectDir, name, title, latest, source, kind },
+  artifact: { projectDir, name, title, subtitle?, latest, source, kind },
   toolUseId?: string }
 // o, si la captura falla tras un tool exitoso:
 { kind: "artifact", error: string, source?: Source, toolUseId?: string }
@@ -175,81 +244,88 @@ como mini card en el chat cuando el colector los ingiere al cerrar el turno.
 
 ### 4. Galería y visor
 
-- La galería sigue en `/gallery` con `artifact_card:<carpeta>/<nombre>`. Las tarjetas
+- La galería sigue en `/gallery` con `artifact_card:<carpeta>/<nombre>`. Las tasks
   de runtime llevan además una insignia `artifact_source` con su fuente
   (`opencode`, `Antigravity`, `Claude Code`); las publicadas con `artifact_publish`
-  se quedan como están. El subtítulo sigue `vN · <carpeta> · <hace…>`.
+  se quedan como están. El subtítulo sigue «vN · <carpeta> · <hace…>» y, si el
+  artifact tiene `subtitle`, se muestra bajo el título.
 - Vista previa: HTML (`page`) = captura Chromium actual; `image` = la propia imagen
-  por enlace firmado; `markdown` y `link` = «No preview yet».
+  por enlace firmado; `markdown`, `video` y `link` = «No preview yet» (salvo que en el
+  futuro se genere poster; no en esta task).
 - Visor (`artifact_viewer`), por `kind`:
   - `page`: el `<iframe sandbox>` actual (`artifact_screen`).
-  - `markdown`: `artifact_markdown` con el renderizador Markdown de la web (se
-    reutiliza `web/src/chat/markdown.ts`/`Markdown.tsx`; enlaces fuera con
-    `rel=noreferrer`, sin HTML crudo), sin iframe.
+  - `markdown`: `artifact_markdown` con el renderizador Markdown de la web, ampliado
+    con imágenes `![alt](ruta)` resueltas contra el enlace firmado del artifact (para
+    los assets copiados de Antigravity); enlaces fuera con `rel=noreferrer`, sin HTML
+    crudo, sin iframe.
   - `image`: `artifact_image` con `<img>` apuntando al enlace firmado.
-  - `link`: `artifact_external` con «This artifact lives on Claude.» y botón
-    `artifact_open_external` «Open in Claude» que abre `sourceUrl` en pestaña nueva
-    (no se enmarca claude.ai ni se usa `artifact_open_in_browser`).
-- `artifact.link` sirve `page`/`markdown`/`image` con la misma firma y CSP (los
+  - `video`: `artifact_video` con `<video controls>` apuntando al enlace firmado
+    (el route del hub ya sirve `Range` vía respuesta de archivo).
+  - `link`: `artifact_external` genérico con «This artifact is hosted outside Potion.»
+    y botón `artifact_open_external` «Open externally» que abre `sourceUrl` (validada
+    http(s)) en pestaña nueva; sirve igual para Claude que para un proveedor no local
+    de opencode. Sin `artifact_open_in_browser`.
+- `artifact.link` sirve `page`/`markdown`/`image`/`video` con la misma firma y CSP (los
   archivos copiados dentro de `v<N>`; `markdown` con `text/markdown; charset=utf-8`,
-  `image` con su `Content-Type`). `artifact.open`/`artifact.view` siguen para
-  artifacts locales; `artifact.thumbnail` devuelve `null` para `markdown`/`link`
-  (y para `image` la web usa el enlace).
+  imágenes/video con su `Content-Type`). `artifact.open`/`artifact.view` siguen para
+  artifacts locales; `artifact.thumbnail` devuelve `null` para `markdown`/`video`/
+  `link` (y para `image` la web usa el enlace).
 - El panel del agente («Outputs») ya filtra por `sessionId` en las versiones; los
   artifacts ingeridos con `sessionId` aparecen solos (`agent_output_<nombre>`), sin
   cambios de contrato.
-- La cabecera del visor y la tarjeta muestran la insignia de fuente; los textos de
+- La cabecera del visor y la task muestran la insignia de fuente; los textos de
   UI y test tags están en `docs/features/artifacts.md`.
 
 ### 5. Seguridad
 
-- Copiar solo desde raíces reconocidas: el mapa `files` del tool de opencode, la
-  carpeta `brain/<conversation-id>/` de Antigravity (archivos regulares, sin seguir
-  enlaces fuera de la raíz). Límite actual de 20 MB por versión; rechazar rutas con
-  `..` o absolutas.
+- Copiar solo desde raíces reconocidas: las rutas locales declaradas por el tool
+  `Artifact` dentro del proyecto/scratchpad de la sesión; el mapa `files` de opencode;
+  la carpeta `brain/<conversation-id>/` y `browser_recordings/<conversation-id>/` de
+  Antigravity (archivos regulares, sin seguir enlaces fuera de la raíz); validación de
+  `..` y rutas absolutas. Límite de 20 MB por versión (50 MB para video). Los pushes de
+  nodo se validan igual y solo para sesiones de ese nodo.
 - Los artifacts siguen siendo contenido no confiable: HTML en iframe sandbox sin
   `allow-same-origin`, `connect-src 'none'`, `form-action 'none'` y
   `frame-ancestors 'self'` (lo que ya hace `ArtifactLinks`); Markdown sin HTML crudo;
-  `sourceUrl` de `link` debe ser `https://claude.ai/...` (o http(s) de proveedor
-  opencode) y nunca se carga en iframe.
+  `sourceUrl` de `link` validada http(s) y nunca se carga en iframe; `ffmpeg` se
+  invoca por argv sin shell.
 - Nunca se escribe en los almacenes de los runtimes. Claude no se descarga de
   claude.ai ni se reenvían credenciales.
 
 ## Consecuencias
 
 - Protocolo y almacén ganan campos opcionales retrocompatibles (`source`, `kind`,
-  `sourceId`, `sourceUrl`, `ArtifactVersion.sourceVersion`) y un `SessionEvent` nuevo
-  `artifact`; los clientes viejos ignoran el evento nuevo y ven los artifacts de
-  runtime como artifacts normales en `artifacts.list` (con `kind` desconocido caen a
-  `page`/no preview; los textos nuevos son de la web).
-- Los artifacts de opencode dependen de `experimental.artifacts`; Potion lo activa
-  para sus sesiones de opencode 2.x sin tocar la configuración del usuario. En 1.x
-  no hay artifacts nativos y no se rompe nada.
-- Los artifacts de Antigravity se leen de su brain (solo lectura); si el CLI guarda
-  el brain en otra ruta, se añade al resolver de rutas. Las grabaciones de navegador
-  (frames) quedan fuera.
-- Los artifacts de Claude Code son enlaces a claude.ai, no copias locales; si el
-  tool `Artifact` no está ofrecido, no aparecen (el agente siempre puede publicar una
-  página con `artifact_publish` en sesiones de persona que lo tengan).
-- Riesgo de ruido en la galería por muchas imágenes de Antigravity o versiones de
-  `task.md`: se agrupa por turno y se deduplica por `sourceVersion`/hash; los
-  `artifact_publish` siguen con su flujo actual.
+  `subtitle`, `sourceId`, `sourceUrl`, `ArtifactVersion.sourceVersion/contentHash`) y un
+  `SessionEvent` nuevo `artifact`; los clientes viejos ignoran el evento nuevo y ven
+  los artifacts de runtime como artifacts normales en `artifacts.list`.
+- Los artifacts de runtime se ven en Potion sin depender del runtime: Claude copia su
+  HTML/MD local (limitación: sin capacidades de servidor de claude.ai), opencode copia
+  `input.files` del proveedor local, Antigravity copia documentos/imágenes y codifica
+  grabaciones, y los nodos empujan la copia al principal.
+- El dedupe compara solo con la última versión: A→B→A versiona, contenido nuevo con la
+  misma `sourceVersion` no se pierde, y los `link` versionan por evento del runtime.
+- Los nombres son legibles (`charts`, `task`, `release-notes`) y estables por
+  `sourceId`; los títulos de Antigravity salen del primer encabezado + resumen.
+- Riesgo de ruido en galería por muchas imágenes/versiones de `task.md`: se agrupa por
+  turno y se deduplica; los `artifact_publish` siguen con su flujo actual.
 - Tests: fixtures nuevos de stream de Claude/opencode, brain temporal de Antigravity
-  y seed de la web; se actualizan los textos de galería vacía/cabecera si cambian.
-- En sesiones de nodo, la captura corre donde corre el runtime; la lista/eventos de
-  artifacts a través de nodos queda para cuando se repliquen artifacts por el canal.
+  (con imágenes enlazadas y grabación), push de nodo y seed web; se actualizan los
+  textos de galería vacía/cabecera.
+- En sesiones de nodo el visor funciona con el nodo apagado una vez sincronizado; la
+  sincronización de artifacts existentes anteriores al cambio no se backfillea.
 
 ## Fuera de esta versión
 
-- Reproducir en Potion las grabaciones de navegador de Antigravity (secuencia de
-  frames `.jpg` + `metadata.json` con highlights): es un player aparte.
+- Reproductor interactivo con highlights de las grabaciones de Antigravity: se
+  convierte la grabación a video y se reproduce lineal con `<video>`; los `highlights`
+  se guardan como metadato, no se navegan.
 - Borrar o marcar obsoletos en Potion cuando el runtime borra un artifact
   (`artifact_delete` de opencode, borrado de archivos del brain); la copia de Potion
   se conserva.
 - Descargar las páginas privadas de claude.ai o sincronizar sus comentarios/datos
-  (`ArtifactComments`, `ArtifactData`, `ArtifactCheck`); de Claude solo se registra el
-  enlace publicado.
-- Proveedores remotos/plugins de opencode más allá de `local` (se registran como
-  `link` si traen URL http(s)).
+  (`ArtifactComments`, `ArtifactData`, `ArtifactCheck`); de Claude se copia el origen
+  local y se guarda la URL como referencia.
+- Proveedores remotos/plugins de opencode más allá de `local` (se registran como `link`
+  si traen URL http(s)).
 - Ver versiones viejas de un artifact (sigue fuera desde 0042) y artifacts de
   conversaciones que nunca pasaron por una sesión de Potion.
