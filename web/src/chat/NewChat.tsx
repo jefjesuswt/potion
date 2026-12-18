@@ -169,6 +169,7 @@ export function NewChat({
           disabled={starting}
           nodeSession={false}
           runtime={persona.runtime ?? "claude"}
+          draft={`new-${persona.id}`}
           onSend={(text) => onStart(env?.folder ?? null, text, settings)}
           loadCommands={loadCommands}
           onInterrupt={() => {}}

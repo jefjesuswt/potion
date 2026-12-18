@@ -223,6 +223,7 @@ export function ChatView({
             </p>
           ) : (
             <Composer
+              key={session.id}
               agentName={persona.name}
               live={live}
               busy={busy}
@@ -230,6 +231,7 @@ export function ChatView({
               nodeSession={!!session.nodeId}
               sessionId={session.id}
               runtime={session.runtime ?? "claude"}
+              draft={session.id}
               onSend={send}
               loadCommands={loadCommands}
               onInterrupt={stop}

@@ -2,6 +2,7 @@ package dev.potion.android
 
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
@@ -9,7 +10,6 @@ import android.webkit.ValueCallback
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.core.view.WindowCompat
 import dev.potion.android.bridge.AttachmentRejectionException
 import dev.potion.android.bridge.PotionBridge
 import dev.potion.android.bridge.attachmentsJson
@@ -44,6 +44,8 @@ class MainActivity : ComponentActivity() {
     private var endpointJob: Job? = null
     private var fileChooser: ValueCallback<Array<Uri>>? = null
     private var pendingPick: ((List<Uri>?) -> Unit)? = null
+    private var webDark = false
+    private var chrome: WebChrome? = null
     internal var notifications: AndroidNotificationsAccess? = null
     internal val localNetworkPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) graph.hub.retryNow()
@@ -88,11 +90,24 @@ class MainActivity : ComponentActivity() {
             chooseForWeb.launch("*/*")
         }
         shell = created
-        // El pairing nativo usa edge-to-edge; la web se pinta dentro de las barras.
-        WindowCompat.setDecorFitsSystemWindows(window, true)
-        setContentView(created.view)
+        val host = WebChrome(this, created.view)
+        chrome = host
+        webDark = currentDark()
+        setContentView(host.root)
+        host.setDark(webDark)
+        host.requestInsets()
         loadRoute(pendingRoute)
         pendingRoute = null
+    }
+
+    private fun currentDark(): Boolean {
+        val systemDark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        return graph.theme.value.isDark(systemDark)
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        chrome?.requestInsets()
     }
 
     private fun loadRoute(route: String?) {
@@ -179,6 +194,12 @@ class MainActivity : ComponentActivity() {
 
     fun bridgeOpenLink(url: String) = runOnUiThread {
         DeepLinks.route(url)?.let { loadRoute(it) }
+    }
+
+    fun bridgeSetTheme(dark: Boolean) = runOnUiThread {
+        if (webDark == dark) return@runOnUiThread
+        webDark = dark
+        chrome?.setDark(dark)
     }
 
     fun bridgeOpenAppSettings() = runOnUiThread {
