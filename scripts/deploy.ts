@@ -1,11 +1,11 @@
 // Autodespliegue de Potion (docs/decisions/0050-autodespliegue.md). Corre en la máquina del hub principal,
 // sobre el clon del repo en el que vive (normalmente ~/.potion/deploy/repo, nunca el de trabajo de los agentes):
 //   bun scripts/deploy.ts              → main al día, gates, compila, instala, reinicia el hub al quedar libre y actualiza los nodos
-//   bun scripts/deploy.ts --desktop    → además compila e instala la app de escritorio (potion-gpui)
+//   bun scripts/deploy.ts --desktop    → además compila e instala la app de escritorio Tauri (potion-tauri + .desktop/icono)
 //   bun scripts/deploy.ts --rollback   → vuelve a los binarios .prev y reinicia
 // Otras opciones: --skip-gates, --no-restart, --no-nodes, --ref <rama>, --bin <carpeta>.
 // El avance queda en $POTION_HOME/deploy/status.json (lo lee la app) y en la salida estándar.
-import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { buildHub, run } from "./run.ts";
@@ -18,6 +18,14 @@ export type DeployOptions = {
   restart: boolean;
   nodes: boolean;
   rollback: boolean;
+};
+
+export type Runner = (cmd: string[], cwd?: string) => string;
+
+/** Dependencias inyectables para probar deploy() sin git, cargo ni hub reales. */
+export type DeployDeps = {
+  run?: Runner;
+  buildHub?: (repo: string, outfile: string, commit: string) => void;
 };
 
 export type DeployStep = "update" | "deps" | "gates" | "build" | "desktop" | "install" | "restart" | "nodes" | "rollback";
@@ -114,6 +122,63 @@ export function installWebDist(repo: string, bin: string): boolean {
   cpSync(from, target, { recursive: true });
   return true;
 }
+/** Compila la app de escritorio Tauri en release (GPUI está congelado por 0054) y devuelve el binario. */
+export function buildDesktop(
+  repo: string,
+  runner: Runner = run,
+  targetDir = process.env.CARGO_TARGET_DIR,
+): string {
+  // `tauri/custom-protocol` es lo que pone `tauri build`: sin él Tauri compila con cfg(dev).
+  runner(["cargo", "build", "--release", "--features", "tauri/custom-protocol"], join(repo, "tauri", "src-tauri"));
+  return join(targetDir ?? join(repo, "tauri", "src-tauri", "target"), "release", "potion-tauri");
+}
+
+/** Aparta el lanzador del empaquetado viejo de GPUI (`potion.desktop` → `.prev`) si apunta a `potion-gpui`. */
+export function removeLegacyDesktopEntry(
+  dataHome = process.env.XDG_DATA_HOME ?? join(homedir(), ".local", "share"),
+): boolean {
+  const legacy = join(dataHome, "applications", "potion.desktop");
+  try {
+    if (!readFileSync(legacy, "utf8").includes("potion-gpui")) return false;
+    rmSync(`${legacy}.prev`, { force: true });
+    renameSync(legacy, `${legacy}.prev`);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Rollback: devuelve el lanzador viejo de GPUI que `installDesktop` apartó. */
+export function restoreLegacyDesktopEntry(
+  dataHome = process.env.XDG_DATA_HOME ?? join(homedir(), ".local", "share"),
+): boolean {
+  const legacy = join(dataHome, "applications", "potion.desktop");
+  try {
+    if (!existsSync(`${legacy}.prev`)) return false;
+    renameSync(`${legacy}.prev`, legacy);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Instala `potion-tauri` en `bin` (con `.prev`) y le pide que escriba su `.desktop` e icono. */
+export function installDesktop(
+  binary: string,
+  bin: string,
+  runner: Runner = run,
+  dataHome = process.env.XDG_DATA_HOME ?? join(homedir(), ".local", "share"),
+): string {
+  mkdirSync(bin, { recursive: true });
+  const target = join(bin, "potion-tauri");
+  copyFileSync(binary, `${target}.new`);
+  chmodSync(`${target}.new`, 0o755);
+  swap(`${target}.new`, target);
+  runner([target, "--install-desktop"]);
+  removeLegacyDesktopEntry(dataHome);
+  return target;
+}
+
 /** Habla con el hub local como el usuario (su token), con el cliente del propio hub. */
 async function hubCall<T>(type: string, payload: unknown): Promise<T> {
   const { HubClient } = await import("../hub/src/client/hub-client.ts");
@@ -201,7 +266,13 @@ export function gateCommands(repo: string): { cmd: string[]; cwd: string }[] {
   return out;
 }
 
-export async function deploy(o: DeployOptions, repo = resolve(import.meta.dir, "..")): Promise<DeployStatus> {
+export async function deploy(
+  o: DeployOptions,
+  repo = resolve(import.meta.dir, ".."),
+  deps: DeployDeps = {},
+): Promise<DeployStatus> {
+  const runner = deps.run ?? run;
+  const hubBuilder = deps.buildHub ?? buildHub;
   const status: DeployStatus = { state: "running", startedAt: Date.now(), from: await runningCommit() };
   const step = (s: DeployStep) => {
     status.step = s;
@@ -211,46 +282,46 @@ export async function deploy(o: DeployOptions, repo = resolve(import.meta.dir, "
   const release = takeLock();
   try {
     const hubBin = join(o.bin, "potion-hub");
-    const gpuiBin = join(o.bin, "potion-gpui");
+    const tauriBin = join(o.bin, "potion-tauri");
     if (o.rollback) {
       step("rollback");
       // No se ejecuta el binario viejo para saber su commit: uno anterior a 0050 no conoce --version y arrancaría un hub.
-      for (const b of [hubBin, gpuiBin]) if (existsSync(`${b}.prev`)) copyFileSync(`${b}.prev`, b);
+      for (const b of [hubBin, tauriBin]) if (existsSync(`${b}.prev`)) copyFileSync(`${b}.prev`, b);
       const webPrev = `${webDistTarget(o.bin)}.prev`;
       if (existsSync(webPrev)) {
         rmSync(webDistTarget(o.bin), { recursive: true, force: true });
         cpSync(webPrev, webDistTarget(o.bin), { recursive: true });
       }
+      restoreLegacyDesktopEntry();
     } else {
       step("update");
-      if (run(["git", "status", "--porcelain"], repo)) throw new Error(`${repo} has uncommitted changes: deploy from a clean clone.`);
-      run(["git", "checkout", o.ref], repo);
-      run(["git", "fetch", "origin", o.ref], repo);
-      run(["git", "merge", "--ff-only", `origin/${o.ref}`], repo);
-      status.commit = run(["git", "rev-parse", "--short", "HEAD"], repo);
+      if (runner(["git", "status", "--porcelain"], repo)) throw new Error(`${repo} has uncommitted changes: deploy from a clean clone.`);
+      runner(["git", "checkout", o.ref], repo);
+      runner(["git", "fetch", "origin", o.ref], repo);
+      runner(["git", "merge", "--ff-only", `origin/${o.ref}`], repo);
+      status.commit = runner(["git", "rev-parse", "--short", "HEAD"], repo);
       step("deps");
-      run(["bun", "install", "--frozen-lockfile"], join(repo, "hub"));
-      if (hasWeb(repo)) run(["bun", "install", "--frozen-lockfile"], join(repo, "web"));
+      runner(["bun", "install", "--frozen-lockfile"], join(repo, "hub"));
+      if (hasWeb(repo)) runner(["bun", "install", "--frozen-lockfile"], join(repo, "web"));
       if (o.gates) {
         step("gates");
-        for (const g of gateCommands(repo)) run(g.cmd, g.cwd);
+        for (const g of gateCommands(repo)) runner(g.cmd, g.cwd);
       }
       step("build");
       mkdirSync(o.bin, { recursive: true });
-      if (hasWeb(repo)) run(["bun", "run", "build"], join(repo, "web"));
-      buildHub(repo, `${hubBin}.new`, status.commit);
-      if (!run([`${hubBin}.new`, "--version"]).includes(status.commit)) throw new Error("The new hub binary doesn't report the expected commit.");
+      if (hasWeb(repo)) runner(["bun", "run", "build"], join(repo, "web"));
+      hubBuilder(repo, `${hubBin}.new`, status.commit);
+      if (!runner([`${hubBin}.new`, "--version"]).includes(status.commit)) throw new Error("The new hub binary doesn't report the expected commit.");
+      let desktopBin: string | undefined;
       if (o.desktop) {
         step("desktop");
-        run(["cargo", "build", "--release"], join(repo, "gpui"));
+        desktopBin = buildDesktop(repo, runner);
       }
       step("install");
+      // La app se instala antes del hub: si `--install-desktop` falla (p. ej. sin DISPLAY), el hub en disco no cambia.
+      if (o.desktop && desktopBin) installDesktop(desktopBin, o.bin, runner);
       swap(`${hubBin}.new`, hubBin);
       if (hasWeb(repo)) installWebDist(repo, o.bin);
-      if (o.desktop) {
-        copyFileSync(join(process.env.CARGO_TARGET_DIR ?? join(repo, "gpui", "target"), "release", "potion-gpui"), `${gpuiBin}.new`);
-        swap(`${gpuiBin}.new`, gpuiBin);
-      }
     }
     if (o.restart) {
       const nodesBefore = o.nodes ? await onlineNodes() : [];
