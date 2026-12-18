@@ -1,7 +1,7 @@
 # Feature: Artifacts en la web (galería, visor y mini card en el chat)
 
 > Tarjeta J6 (d6146314) y tarjeta 53d656b6 (artifacts nativos de runtimes).
-> Decisiones 0042 (navegador y artefactos), 0054 (una sola web UI) y 0055 (artifacts de runtimes).
+> Decisiones 0042 (navegador y artefactos), 0054 (una sola web UI) y 0056 (artifacts de runtimes).
 
 ## Propósito
 Ver desde la web (móvil, tableta y escritorio) las páginas HTML que publicaron los

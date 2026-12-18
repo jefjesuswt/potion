@@ -1,4 +1,4 @@
-# 0055 · Artifacts nativos de los runtimes (Claude Code, opencode y Antigravity)
+# 0056 · Artifacts nativos de los runtimes (Claude Code, opencode y Antigravity)
 
 **Estado:** propuesta · 2026-12-18 (tarjeta 53d656b6)
 
