@@ -171,6 +171,84 @@ describe("deploy", () => {
     }
   });
 
+  test("si falla --install-desktop el hub en disco queda como estaba", async () => {
+    const savedHome = process.env.POTION_HOME;
+    const savedTarget = process.env.CARGO_TARGET_DIR;
+    const savedData = process.env.XDG_DATA_HOME;
+    const home = mkdtempSync(join(tmpdir(), "potion-deploy-fail-"));
+    const repo = mkdtempSync(join(tmpdir(), "potion-deploy-fail-repo-"));
+    const dataHome = join(home, "share");
+    process.env.POTION_HOME = join(home, "potion");
+    process.env.XDG_DATA_HOME = dataHome;
+    delete process.env.CARGO_TARGET_DIR;
+    try {
+      const bin = join(home, ".local", "bin");
+      mkdirSync(bin, { recursive: true });
+      writeFileSync(join(bin, "potion-hub"), "old hub");
+      writeFileSync(join(bin, "potion-hub.prev"), "older hub");
+      const fakeRun = (cmd: string[]) => {
+        if (cmd[0] === "git" && cmd[1] === "rev-parse") return "abc123";
+        if (cmd[0] === "cargo") {
+          const out = join(repo, "tauri", "src-tauri", "target", "release");
+          mkdirSync(out, { recursive: true });
+          writeFileSync(join(out, "potion-tauri"), "new tauri");
+        }
+        if (cmd[0] === join(bin, "potion-hub.new") && cmd[1] === "--version") return "abc123";
+        if (cmd[0] === join(bin, "potion-tauri") && cmd[1] === "--install-desktop") throw new Error("no DISPLAY");
+        return "";
+      };
+      const fakeBuildHub = (_repo: string, outfile: string) => writeFileSync(outfile, "new hub");
+      const opts = parseArgs(["--desktop", "--skip-gates", "--no-restart", "--no-nodes"], home);
+      const status = await deploy(opts, repo, { run: fakeRun, buildHub: fakeBuildHub });
+      expect(status).toMatchObject({ state: "failed", step: "install" });
+      expect(readFileSync(join(bin, "potion-hub"), "utf8")).toBe("old hub");
+      expect(readFileSync(join(bin, "potion-hub.prev"), "utf8")).toBe("older hub");
+      expect(existsSync(join(bin, "potion-hub.new"))).toBe(true);
+    } finally {
+      if (savedHome === undefined) delete process.env.POTION_HOME;
+      else process.env.POTION_HOME = savedHome;
+      if (savedTarget === undefined) delete process.env.CARGO_TARGET_DIR;
+      else process.env.CARGO_TARGET_DIR = savedTarget;
+      if (savedData === undefined) delete process.env.XDG_DATA_HOME;
+      else process.env.XDG_DATA_HOME = savedData;
+    }
+  });
+
+  test("rollback restaura los .prev y devuelve el potion.desktop de GPUI apartado", async () => {
+    const savedHome = process.env.POTION_HOME;
+    const savedData = process.env.XDG_DATA_HOME;
+    const home = mkdtempSync(join(tmpdir(), "potion-deploy-rollback-"));
+    const repo = mkdtempSync(join(tmpdir(), "potion-deploy-rollback-repo-"));
+    const dataHome = join(home, "share");
+    process.env.POTION_HOME = join(home, "potion");
+    process.env.XDG_DATA_HOME = dataHome;
+    try {
+      const bin = join(home, ".local", "bin");
+      mkdirSync(bin, { recursive: true });
+      writeFileSync(join(bin, "potion-hub"), "new hub");
+      writeFileSync(join(bin, "potion-hub.prev"), "old hub");
+      writeFileSync(join(bin, "potion-tauri"), "new tauri");
+      writeFileSync(join(bin, "potion-tauri.prev"), "old tauri");
+      const apps = join(dataHome, "applications");
+      mkdirSync(apps, { recursive: true });
+      writeFileSync(join(apps, "potion.desktop.prev"), "[Desktop Entry]\nExec=/old/potion-gpui\n");
+      const status = await deploy(
+        { ref: "main", bin, gates: false, desktop: false, restart: false, nodes: false, rollback: true },
+        repo,
+        { run: () => "", buildHub: () => {} },
+      );
+      expect(status.state).toBe("done");
+      expect(readFileSync(join(bin, "potion-hub"), "utf8")).toBe("old hub");
+      expect(readFileSync(join(bin, "potion-tauri"), "utf8")).toBe("old tauri");
+      expect(readFileSync(join(apps, "potion.desktop"), "utf8")).toContain("potion-gpui");
+    } finally {
+      if (savedHome === undefined) delete process.env.POTION_HOME;
+      else process.env.POTION_HOME = savedHome;
+      if (savedData === undefined) delete process.env.XDG_DATA_HOME;
+      else process.env.XDG_DATA_HOME = savedData;
+    }
+  });
+
   test("contra el harness real: la web no corre `bun test` a secas, invariants trae `bun test scripts` y no hay Gradle", () => {
     const repo = join(import.meta.dir, "..");
     const cmds = gateCommands(repo).map((g) => g.cmd);

@@ -133,14 +133,29 @@ export function buildDesktop(
   return join(targetDir ?? join(repo, "tauri", "src-tauri", "target"), "release", "potion-tauri");
 }
 
-/** Quita el lanzador del empaquetado viejo de GPUI (`potion.desktop`) si apunta a `potion-gpui`. */
+/** Aparta el lanzador del empaquetado viejo de GPUI (`potion.desktop` → `.prev`) si apunta a `potion-gpui`. */
 export function removeLegacyDesktopEntry(
   dataHome = process.env.XDG_DATA_HOME ?? join(homedir(), ".local", "share"),
 ): boolean {
   const legacy = join(dataHome, "applications", "potion.desktop");
   try {
     if (!readFileSync(legacy, "utf8").includes("potion-gpui")) return false;
-    rmSync(legacy, { force: true });
+    rmSync(`${legacy}.prev`, { force: true });
+    renameSync(legacy, `${legacy}.prev`);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Rollback: devuelve el lanzador viejo de GPUI que `installDesktop` apartó. */
+export function restoreLegacyDesktopEntry(
+  dataHome = process.env.XDG_DATA_HOME ?? join(homedir(), ".local", "share"),
+): boolean {
+  const legacy = join(dataHome, "applications", "potion.desktop");
+  try {
+    if (!existsSync(`${legacy}.prev`)) return false;
+    renameSync(`${legacy}.prev`, legacy);
     return true;
   } catch {
     return false;
@@ -277,6 +292,7 @@ export async function deploy(
         rmSync(webDistTarget(o.bin), { recursive: true, force: true });
         cpSync(webPrev, webDistTarget(o.bin), { recursive: true });
       }
+      restoreLegacyDesktopEntry();
     } else {
       step("update");
       if (runner(["git", "status", "--porcelain"], repo)) throw new Error(`${repo} has uncommitted changes: deploy from a clean clone.`);
@@ -302,9 +318,10 @@ export async function deploy(
         desktopBin = buildDesktop(repo, runner);
       }
       step("install");
+      // La app se instala antes del hub: si `--install-desktop` falla (p. ej. sin DISPLAY), el hub en disco no cambia.
+      if (o.desktop && desktopBin) installDesktop(desktopBin, o.bin, runner);
       swap(`${hubBin}.new`, hubBin);
       if (hasWeb(repo)) installWebDist(repo, o.bin);
-      if (o.desktop && desktopBin) installDesktop(desktopBin, o.bin, runner);
     }
     if (o.restart) {
       const nodesBefore = o.nodes ? await onlineNodes() : [];
