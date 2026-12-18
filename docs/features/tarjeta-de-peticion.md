@@ -18,7 +18,6 @@ Todo lo que el agente te pide en el chat se dibuja con la misma tarjeta, en Andr
 |---|---|---|
 | 1 | Esperándote | Borde del color de aviso; en Android, además, el lector de pantalla la anuncia (`liveRegion`) |
 | 2 | Resuelta | Borde normal; la tarjeta queda en el chat como registro |
-
 | 3 | Permiso de un agente delegado, en su hilo | Desde la fila «Waiting for you» de Agent tasks (o el panel, o la notificación, que abren `/session/<id>`) un toque abre el hilo (`thread_view`) con la tarjeta del permiso al final y a la vista (`permission_card_<requestId>`, dentro de `thread_permissions`): «Rex wants to use Bash», el comando y Allow / Always / Deny. Al responder desaparece |
 | 4 | Permiso de un agente delegado, en el chat que lo lanzó | El chat padre (p. ej. el del coordinador) enseña también los permisos pendientes de sus hilos, con la mascota de quien pide y el subtítulo «In <título del hilo>»; se responden ahí mismo. Un chat sin hilos no enseña permisos de otras sesiones |
 

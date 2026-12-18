@@ -3,7 +3,7 @@
 // (`questions.changed`, `permission.requested` / `permission.resolved`).
 // También los permisos de sus hilos (agentes que lanzó): el chat del que los
 // lanzó los enseña para que se respondan sin ir a buscarlos.
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useHub } from "../client/context.tsx";
 import { hubRequest } from "../client/hub-request.ts";
 import type { PermissionDecision, PermissionRequest, QuestionAnswer, QuestionSet } from "../requests/types.ts";
@@ -58,10 +58,18 @@ export function useSessionRequests(sessionId: string, childIds: readonly string[
     [client, sessionId, load],
   );
 
+  // Mismas listas mientras no cambien: quien las tiene de dependencia (el scroll del Feed) no corre en cada render.
+  const childKey = childIds.join("\n");
+  const own = useMemo(() => permissions.filter((p) => p.sessionId === sessionId), [permissions, sessionId]);
+  const children = useMemo(() => {
+    const ids = new Set(childKey ? childKey.split("\n") : []);
+    return permissions.filter((p) => p.sessionId !== sessionId && ids.has(p.sessionId));
+  }, [permissions, sessionId, childKey]);
+
   return {
     questions,
-    permissions: permissions.filter((p) => p.sessionId === sessionId),
-    childPermissions: permissions.filter((p) => p.sessionId !== sessionId && childIds.includes(p.sessionId)),
+    permissions: own,
+    childPermissions: children,
     answer: (setId, answers) => {
       void hubRequest<QuestionSet>("questions.answer", { setId, answers })
         .then((set) => setQuestions((cur) => cur.map((s) => (s.id === set.id ? set : s))))

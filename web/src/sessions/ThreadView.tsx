@@ -133,9 +133,11 @@ export function ThreadView({
   const requests = useSessionRequests(child.id);
   const asks = useRef<HTMLDivElement>(null);
   const pending = requests.permissions.length;
+  const loaded = messages !== null;
+  // Solo al aparecer un permiso o al terminar de cargar el hilo: no persigue cada mensaje nuevo.
   useEffect(() => {
     if (pending > 0) asks.current?.scrollIntoView?.({ block: "end" });
-  }, [pending, messages]);
+  }, [pending, loaded]);
 
   useEffect(() => {
     const one = (id: string, author: string, asker?: string) =>
