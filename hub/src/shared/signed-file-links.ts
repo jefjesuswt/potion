@@ -56,7 +56,11 @@ export class SignedFileLinks {
         if (expiresAt < this.now()) return new Response("Link expired.", { status: 410 });
         try {
           const path = this.d.resolve(a, b);
-          return new Response(Bun.file(path), { headers: { "Content-Disposition": `inline; filename="${basename(path).replace(/"/g, "")}"` } });
+          // El mismo enlace sirve el mismo archivo hasta que caduca: el navegador no lo vuelve a bajar.
+          const maxAge = Math.max(0, Math.floor((expiresAt - this.now()) / 1000));
+          return new Response(Bun.file(path), {
+            headers: { "Content-Disposition": `inline; filename="${basename(path).replace(/"/g, "")}"`, "Cache-Control": `private, max-age=${maxAge}` },
+          });
         } catch (err) {
           if (err instanceof DomainError) return new Response(err.message, { status: 404 });
           throw err;

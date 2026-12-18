@@ -1,8 +1,11 @@
 // Pide el enlace firmado de un archivo del hub (`evidence.link` de una
 // evidencia o `attachment.link` de un adjunto del chat; valen 15 min) y, si es
-// texto, lo descarga. `retry` pide un enlace nuevo.
-import { useCallback, useEffect, useState } from "react";
+// texto, lo descarga. `retry` pide un enlace nuevo. Los enlaces de imagen y
+// vídeo se reutilizan mientras valen (signedLinkCache.ts); si uno de la caché
+// falla (el hub se reinició), se pide otro una vez antes de enseñar el error.
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useHub } from "./context.tsx";
+import { onLinkError, SignedLinkCache } from "./signedLinkCache.ts";
 
 export type SignedFile =
   | { phase: "loading" }
@@ -13,13 +16,11 @@ export type SignedFileRequest =
   | { type: "evidence.link"; payload: { cardId: string; evidenceId: string } }
   | { type: "attachment.link"; payload: { sessionId: string; attachmentId: string } };
 
-/** Enlaces aún válidos por petición: un mensaje que se vuelve a montar no parpadea ni pide otro. */
-const links = new Map<string, { url: string; expiresAt: number }>();
-const MARGIN_MS = 60_000;
+const links = new SignedLinkCache();
 
-function cached(key: string, asText: boolean): SignedFile {
+function cached(key: string, asText: boolean): SignedFile | null {
   const hit = asText ? undefined : links.get(key);
-  return hit && hit.expiresAt - MARGIN_MS > Date.now() ? { phase: "ready", url: hit.url, text: "" } : { phase: "loading" };
+  return hit ? { phase: "ready", url: hit.url, text: "" } : null;
 }
 
 export function useSignedFile(
@@ -29,16 +30,19 @@ export function useSignedFile(
   const hub = useHub();
   // La petición llega como objeto nuevo en cada render: la clave es su contenido.
   const key = JSON.stringify(req);
-  const [file, setFile] = useState<SignedFile>(() => cached(key, asText));
+  const [file, setFile] = useState<SignedFile>(() => cached(key, asText) ?? { phase: "loading" });
   const [attempt, setAttempt] = useState(0);
+  /** El enlace en pantalla salió de la caché (aún no se ha pedido uno nuevo). */
+  const fromCache = useRef(false);
   useEffect(() => {
     const abort = new AbortController();
-    const hit = attempt === 0 ? cached(key, asText) : { phase: "loading" as const };
-    if (hit.phase === "ready") {
+    const hit = attempt === 0 ? cached(key, asText) : null;
+    fromCache.current = hit !== null;
+    if (hit) {
       setFile(hit);
       return;
     }
-    links.delete(key);
+    links.drop(key);
     const { type, payload } = JSON.parse(key) as SignedFileRequest;
     const load = async (): Promise<SignedFile> => {
       const { path: url, expiresAt } = await hub.request<{ path: string; expiresAt: number }>(type, payload);
@@ -61,7 +65,12 @@ export function useSignedFile(
   }, [hub, key, asText, attempt]);
   const fail = useCallback(
     (message: string, url: string) => {
-      links.delete(key); // p. ej. el hub se reinició y la firma ya no vale: el próximo montaje pide otro
+      links.drop(key);
+      if (onLinkError(fromCache.current) === "refresh") {
+        fromCache.current = false;
+        setAttempt((n) => n + 1);
+        return;
+      }
       setFile({ phase: "failed", message, url });
     },
     [key],

@@ -1,11 +1,11 @@
-// Imagen de una evidencia: ajustada al ancho y con zoom (tocarla o el botón);
+// Imagen del visor de archivos (evidencia, foto adjunta): ajustada al ancho y con zoom (tocarla o el botón);
 // ampliada se desplaza dentro de su caja y deja quieto el punto tocado.
 import { useLayoutEffect, useRef, useState, type ReactElement } from "react";
-import { Icon } from "../kit/Icon.tsx";
-import { IconButton } from "../kit/IconButton.tsx";
-import { Spinner } from "../kit/Spinner.tsx";
+import { Icon } from "./Icon.tsx";
+import { IconButton } from "./IconButton.tsx";
+import { Spinner } from "./Spinner.tsx";
 
-export function EvidenceImage({ url, name, onError }: { url: string; name: string; onError: () => void }): ReactElement {
+export function ZoomImage({ url, name, onError }: { url: string; name: string; onError: () => void }): ReactElement {
   const box = useRef<HTMLDivElement>(null);
   const img = useRef<HTMLImageElement>(null);
   /** Punto que no se mueve al cambiar el zoom: en pantalla y como fracción de la imagen. */

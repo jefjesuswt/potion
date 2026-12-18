@@ -441,6 +441,8 @@ test("chat: el borrador (texto e imagen) sigue al cambiar de chat y recargar; se
   await page.reload();
   await expect(page.getByTestId("composer_text")).toHaveValue("half a thought about the login", { timeout: 15000 });
   await expect(page.getByTestId("composer_attachment_0_thumb")).toHaveAttribute("aria-label", "shot.png");
+  // pie-del-compositor.md 13: tras recargar se ve la imagen, no solo el cuadro.
+  await expect(page.getByTestId("composer_attachment_0_thumb")).toHaveAttribute("data-loaded", "true", { timeout: 15000 });
   await page.screenshot({ path: shot("draft-3-vuelta.png") });
 
   // Al enviar se limpia y no vuelve.
@@ -517,6 +519,63 @@ test("chat: una foto adjunta se ve como miniatura en el compositor y en el mensa
   // La ✕ la quita del borrador.
   await page.getByTestId("composer_attachment_0_remove").click();
   await expect(page.getByTestId("composer_files")).toHaveCount(0);
+});
+
+test("chat: un mensaje con solo una foto no lleva burbuja vacía", async ({ page }) => {
+  await ensureSeed(page);
+  await page.setViewportSize({ width: 412, height: 915 });
+  await page.goto(`${httpUrl}/session/11111111-1111-4111-8111-111111111111?token=${token}`);
+  await expect(page.getByTestId("composer")).toBeVisible({ timeout: 15000 });
+  const photo = readFileSync(join(WEB_DIR, "e2e", "visual", "fixtures", "sunset.jpg"));
+  await page.setInputFiles("input[type=file]", { name: "only.jpg", mimeType: "image/jpeg", buffer: photo });
+  await expect(page.getByTestId("composer_attachment_0_thumb")).toHaveAttribute("data-loaded", "true", { timeout: 15000 });
+  await page.getByTestId("composer_send").click();
+  // chat.md 24: sale la miniatura y ninguna burbuja nueva (el hub guarda « » como texto).
+  const mine = page.locator(".msg-me").last();
+  await expect(mine.getByTestId("message_attachment_0_thumb")).toHaveAttribute("aria-label", "only.jpg", { timeout: 15000 });
+  await expect(mine.getByTestId("user_message")).toHaveCount(0);
+  await page.reload();
+  await expect(mine.getByTestId("message_attachment_0_thumb")).toHaveAttribute("aria-label", "only.jpg", { timeout: 15000 });
+  await expect(mine.getByTestId("user_message")).toHaveCount(0);
+  await page.screenshot({ path: shot("attach-6-solo-foto.png") });
+});
+
+test("chat: tras reiniciar el hub (firma nueva) la miniatura y el visor piden otro enlace", async ({ page }) => {
+  await ensureSeed(page);
+  await page.setViewportSize({ width: 412, height: 915 });
+  // Sin caché HTTP: así el enlace guardado en la web llega de verdad al hub.
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Network.setCacheDisabled", { cacheDisabled: true });
+  await page.goto(`${httpUrl}/session/11111111-1111-4111-8111-111111111111?token=${token}`);
+  await expect(page.getByTestId("composer")).toBeVisible({ timeout: 15000 });
+  const photo = readFileSync(join(WEB_DIR, "e2e", "visual", "fixtures", "sunset.jpg"));
+  await page.setInputFiles("input[type=file]", { name: "restart.jpg", mimeType: "image/jpeg", buffer: photo });
+  await page.getByTestId("composer_text").fill("before the restart");
+  await page.getByTestId("composer_send").click();
+  const thumb = page.getByTestId("message_attachment_0_thumb").last();
+  await expect(thumb).toHaveAttribute("data-loaded", "true", { timeout: 15000 });
+  // Un reinicio cambia el secreto: los enlaces que la web ya tenía dan 403.
+  const issued = new Set<string>();
+  const stale = new Set<string>();
+  await page.route(/\/attachments\?/, async (r) => {
+    const url = r.request().url();
+    if (stale.has(url)) return r.fulfill({ status: 403, body: "Invalid signature." });
+    issued.add(url);
+    return r.continue();
+  });
+  const src = await thumb.locator("img").getAttribute("src");
+  stale.add(new URL(src!, httpUrl).href);
+  // Volver al chat monta otra vez el mensaje con el enlace guardado: debe pedir otro y verse.
+  await goInApp(page, "/session/33333333-3333-4333-8333-333333333333");
+  await expect(page.getByTestId("composer_text")).toHaveValue("", { timeout: 15000 });
+  await goInApp(page, "/session/11111111-1111-4111-8111-111111111111");
+  await expect(thumb).toHaveAttribute("data-loaded", "true", { timeout: 15000 });
+  expect([...issued].some((u) => !stale.has(u))).toBe(true);
+  // El visor abre con el enlace guardado; si ya no vale, pide otro sin enseñar el error.
+  for (const u of issued) stale.add(u);
+  await page.getByTestId("message_attachment_0").last().click();
+  await expect(page.getByTestId("evidence_image")).toBeVisible({ timeout: 15000 });
+  await expect(page.getByTestId("evidence_error")).toHaveCount(0);
 });
 
 /** Navegación dentro de la app (sin recargar): las subidas en vuelo siguen. */

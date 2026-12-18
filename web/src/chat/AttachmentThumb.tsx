@@ -3,7 +3,7 @@
 // completa en el visor de archivos (el de la evidencia, FileViewer). Los demás
 // archivos siguen como chip con icono, nombre y tamaño.
 import { useState, type ReactElement } from "react";
-import { FileViewer } from "../board/EvidenceViewer.tsx";
+import { FileViewer } from "../kit/FileViewer.tsx";
 import { useSignedFile } from "../client/useSignedFile.ts";
 import { Icon } from "../kit/Icon.tsx";
 import { formatAttachmentSize } from "./chatModel.ts";
@@ -22,7 +22,7 @@ export function AttachmentThumb({ sessionId, file, testid }: { sessionId: string
   const [loaded, setLoaded] = useState(false);
   return (
     <span data-testid={testid} className="att-thumb" role="img" aria-label={file.name} data-loaded={loaded ? "true" : undefined}>
-      {f.phase === "ready" && <img src={f.url} alt="" onLoad={() => setLoaded(true)} onError={() => fail("The image couldn't be loaded.", f.url)} />}
+      {f.phase === "ready" && <img src={f.url} alt="" loading="lazy" decoding="async" onLoad={() => setLoaded(true)} onError={() => fail("The image couldn't be loaded.", f.url)} />}
       {!loaded && <Icon name="image" size={22} />}
     </span>
   );

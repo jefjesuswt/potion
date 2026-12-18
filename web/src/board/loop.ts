@@ -2,6 +2,7 @@
 // BoardModel.kt de Compose): pasos Build · Verify · Review · Done del detalle,
 // historial de intentos, línea del loop del tile, quién y hace cuánto, tono
 // del estado y chips de estado con su cuenta. Sin React: lo cubre loop.test.ts.
+import type { FileView } from "../kit/FileViewer.tsx";
 import type { StepState } from "./pipeline.ts";
 import { ALL_STATUSES, STATUS_LABEL, type Actor, type Card, type CardStatus, type Evidence, type PersonaSummary } from "./types.ts";
 
@@ -96,7 +97,7 @@ export function evidenceIcon(path: string): "image" | "video" | "file" {
   return "file";
 }
 
-export type EvidenceView = "image" | "video" | "text" | "other";
+export type EvidenceView = FileView;
 
 const TEXT_EXT = new Set(
   "txt log out md csv tsv json xml yaml yml diff patch ts tsx js jsx css kt rs py sh sql toml".split(" "),
