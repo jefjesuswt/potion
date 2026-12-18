@@ -7,9 +7,10 @@ Ver qué versión del hub corre y, si hay cambios nuevos en `main`, desplegarlos
 
 ## Archivos
 - Hub: `hub/src/protocol/deploy.ts` (`deploy.status`, `deploy.check`, `deploy.start`), `hub/src/deploy/deploy-launcher.ts`.
+- Script: `scripts/deploy.ts` (`--desktop` compila `tauri/` en release con `tauri/custom-protocol` e instala `potion-tauri` en `~/.local/bin` con `.prev`, `.desktop` e icono; aparta el lanzador viejo `potion.desktop` de GPUI y `--rollback` lo repone; GPUI queda fuera del deploy, congelado por 0054).
 - GPUI: fila «Version» en Ajustes → Hub (`gpui/src/ui/settings_update.rs`).
 - Compose: `app/ui/.../settings/UpdateRow.kt`.
-- Tests: `hub/test/deploy-button.test.ts`, `gpui/src/ui/settings_update_test.rs`, `app/.../UpdateRowTest.kt`.
+- Tests: `hub/test/deploy-button.test.ts`, `scripts/deploy.test.ts`, `gpui/src/ui/settings_update_test.rs`, `app/.../UpdateRowTest.kt`.
 
 ## Protocolo
 - `deploy.status` `{}` → `{ commit, version, available, behind, latest, status }`.

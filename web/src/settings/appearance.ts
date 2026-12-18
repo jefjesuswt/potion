@@ -3,6 +3,7 @@
 // la misma clave que lee main.tsx al arrancar) y «Reduce motion» (atributo en
 // <html> que apaga animaciones y transiciones, como prefers-reduced-motion).
 import { applyTheme, resolveTheme } from "../theme/tokens.ts";
+import { bridge } from "../bridge/stub.ts";
 
 export type ThemeMode = "system" | "light" | "dark";
 const THEME_KEY = "potion_theme";
@@ -28,7 +29,9 @@ export function setThemeMode(mode: ThemeMode, root: HTMLElement = document.docum
   const s = store();
   if (mode === "system") s?.removeItem(THEME_KEY);
   else s?.setItem(THEME_KEY, mode);
-  applyTheme(root, resolveTheme(mode, systemDark()).tokens);
+  const { tokens } = resolveTheme(mode, systemDark());
+  applyTheme(root, tokens);
+  void bridge().set_theme?.(tokens.isDark).catch(() => undefined);
 }
 
 export function reduceMotion(): boolean {
