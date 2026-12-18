@@ -236,9 +236,11 @@ miran el chat/galería/visor son los clientes del hub principal:
   habría que duplicar la mini card (el `session.event` del nodo se reenvía por el bus
   del nodo, §2; si el nodo emitiera el evento `artifact` llegaría al principal antes de
   que exista la copia). En su lugar encola un **offer** `artifact.pushed` pequeño
-  (solo metadatos, sin archivos): `{transferId, nodeId, projectDir, sessionId, source,
-  sourceId, title, subtitle?, kind, entry, sourceUrl?, nodeVersion: N, files:
-  [{path, size, sha256}]}`.
+  (solo metadatos, sin archivos): `{transferId, nodeId, nodeEpoch, projectDir,
+  sessionId, source, sourceId, title, subtitle?, kind, entry, sourceUrl?, nodeVersion:
+  N, files: [{path, size, sha256}]}`. `nodeEpoch` es un id persistente del nodo que
+  cambia si se reinstala o borra su estado (así un `nodeVersion` que vuelve a 1 no se
+  confunde con el histórico).
 - **Los archivos no van en un frame de bus.** El WebSocket de Bun corta con 1009 los
   frames de más de 16 MB por defecto (`maxPayloadLength`), y un video de 50 MB en
   base64 son ~67 MB; además un frame gigante bloquearía `session.event`, permisos y
@@ -251,26 +253,42 @@ miran el chat/galería/visor son los clientes del hub principal:
   cola de chunks solo avanza cuando no hay frames interactivos pendientes / el socket
   está ocioso, así que los eventos de sesión y permisos se cuelan entre chunk y chunk.
   No se sube `maxPayloadLength`: el tope de frame no cambia.
-- El principal valida que `sessionId` pertenece a ese nodo y que el total/frames
-  cuadran con `files` (tamaño y sha256; topes 20 MB normal, 50 MB video) mientras
-  escribe en un directorio de staging; si se corta a mitad, descarta el staging y el
-  nodo reanuda/reintenta desde el último chunk ack (o desde 0; los chunks ack son
-  idempotentes). Al completar, ingiere en
-  `~/.potion/node-artifacts/<nodeId>/<hash projectDir>/` **antes** de emitir
-  `artifact.changed` y el `SessionEvent` `artifact`, que persiste en su propio
-  `EventRepository` (el replay y la mini card salen una sola vez y siempre con el
-  artifact ya disponible para el visor). El nodo no persiste ese evento de sesión.
-- **Orden e idempotencia**: la clave de push es `(nodeId, projectDir, name,
+- **El principal decide en la oferta, antes de pedir chunks.** Valida que `sessionId`
+  pertenece a ese nodo y que `files`/topes cuadran (20 MB normal, 50 MB video). Si el
+  `nodeEpoch` es el actual y `nodeVersion ≤ maxNodeVersion` aplicado para `(nodeId,
+  nodeEpoch, projectDir, name)`, contesta `artifact.ack {transferId, already: true}`
+  sin transferir nada y el nodo limpia el pendiente (perdón por el ack perdido: el
+  reintento se resuelve en la oferta y la vN siguiente entra). Si pasa el filtro,
+  responde `artifact.accept {transferId, nextIndex}` y el nodo empieza a mandar chunks
+  desde `nextIndex`.
+- **Transferencia y staging persistente.** El principal escribe los chunks en un
+  staging persistente por `(nodeId, transferId)` guardando el mayor índice recibido;
+  si llega un corte a mitad, el staging y sus acks se conservan. Al reconectar, el
+  nodo re-ofrece la misma versión (`transferId` estable para la versión pendiente) y el
+  principal responde `nextIndex = último chunk ack + 1`; el nodo continúa desde ahí sin
+  reenviar lo ya ack. Si el staging ya no existe (limpieza/TTL) o falla el sha256 del
+  conjunto, el principal responde `nextIndex: 0`, borra el staging y el nodo reinicia
+  desde el chunk 0 (los acks del intento viejo dejan de valer). Al completar y
+  verificar tamaño/sha256, el principal ingiere atómico en
+  `~/.potion/node-artifacts/<nodeId>/<hash projectDir>/`, borra el staging y **recién
+  entonces** emite `artifact.changed` y el `SessionEvent` `artifact`, que persiste en
+  su propio `EventRepository` (el replay y la mini card salen una sola vez y siempre
+  con el artifact ya disponible para el visor). El nodo no persiste ese evento de
+  sesión.
+- **Orden e idempotencia**: la clave de push es `(nodeId, nodeEpoch, projectDir, name,
   nodeVersion)` — el `vN` monótono del nodo (el `name` es estable por `sourceId`, §2).
-  El principal guarda por artifact el mayor `nodeVersion` aplicado; acepta solo
-  `nodeVersion > maxNodeVersion` y asigna su siguiente versión local guardando
-  `nodeVersion` en `ArtifactVersion`. Un reintento de v2 después de aplicar v3 se
-  ignora (no crea v4 ni otra card); A→B→A en el nodo es v3 > v2 y sí entra aunque el
-  hash A se hubiera visto en v1 (no se deduplica por hash histórico). Tras ingerir, el
-  principal manda un ack final (`artifact.ack {transferId}`) y el nodo limpia el
-  pendiente; si el nodo está desconectado cuando captura, guarda el artifact en su
-  store y reenvía los pendientes en orden al reconectar (si no hay ack, reintenta; el
-  orden por `nodeVersion` evita duplicados).
+  El principal guarda por artifact la última clave/`nodeVersion` aplicada para ese
+  `nodeEpoch`; acepta solo `nodeVersion > maxNodeVersion` de la época actual (una
+  época nueva empieza en 0 y no se compara con la anterior) y asigna su siguiente
+  versión local guardando `nodeVersion` (y `nodeEpoch`) en `ArtifactVersion`. Un
+  reintento de v2 después de aplicar v3 se responde con `artifact.ack {already: true}`
+  en la oferta (no crea v4 ni otra card, no sube chunks); A→B→A en el nodo es v3 > v2
+  y sí entra aunque el hash A se hubiera visto en v1 (no se deduplica por hash
+  histórico). Tras ingerir, el principal manda un ack final `artifact.ack {transferId}`
+  y el nodo limpia el pendiente; si el nodo está desconectado cuando captura, guarda
+  el artifact en su store y reenvía los pendientes en orden al reconectar (si no hay
+  ack, reintenta la oferta; el orden por `nodeVersion` y el ack `already` evitan
+  duplicados y bucles).
 - `artifacts.list`, `artifact.link`, `artifact.thumbnail` y `artifact.open`/`view`
   aceptan `nodeId?` además de `projectDir`/`name`; `Artifact` lleva `nodeId?`. La
   identidad es `(nodeId, projectDir, name)`, así el mismo `projectDir` en el principal y
@@ -364,10 +382,10 @@ como mini card en el chat cuando el colector los ingiere al cerrar el turno.
 
 ## Consecuencias
 
-- Protocolo y almacén ganan campos opcionales retrocompatibles (`nodeId`, `source`,
-  `kind`, `subtitle`, `sourceId`, `sourceUrl`, `ArtifactVersion.sourceVersion/
-  contentHash/nodeVersion`) y un `SessionEvent` nuevo `artifact`; `artifacts.list` y
-  `artifact.*` aceptan `nodeId?`; los clientes viejos ignoran el evento nuevo y ven
+- Protocolo y almacén ganan campos opcionales retrocompatibles (`nodeId`, `nodeEpoch`,
+  `source`, `kind`, `subtitle`, `sourceId`, `sourceUrl`,
+  `ArtifactVersion.sourceVersion/contentHash/nodeVersion/nodeEpoch`) y un
+  `SessionEvent` nuevo `artifact`; `artifacts.list` y `artifact.*` aceptan `nodeId?`; los clientes viejos ignoran el evento nuevo y ven
   los artifacts de runtime como artifacts normales en `artifacts.list` (y los de nodo
   solo si lo pasan; un cliente viejo no los pide).
 - Los artifacts de runtime se ven en Potion sin depender del runtime: Claude copia su
