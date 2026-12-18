@@ -4,7 +4,7 @@
 // que pide quien lanzó la tarea a la derecha, lo que responde el agente a la
 // izquierda. Abajo, el compositor con «Annotate» (pendiente de hub) y «Send»
 // (steer: interrumpe).
-import { useEffect, useState, type ReactElement } from "react";
+import { useEffect, useRef, useState, type ReactElement } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "../kit/Button.tsx";
 import { Icon } from "../kit/Icon.tsx";
@@ -22,6 +22,8 @@ import { VerdictCard } from "../chat/SystemMessages.tsx";
 import { parseVerdict } from "../chat/chatModel.ts";
 import { sendErrorCode } from "../chat/send-error.ts";
 import { ScreenHeader } from "../kit/ScreenHeader.tsx";
+import { useSessionRequests } from "../chat/useSessionRequests.ts";
+import { PermissionCards } from "../requests/PermissionCards.tsx";
 
 export interface ThreadMessage {
   seq: number;
@@ -126,6 +128,14 @@ export function ThreadView({
   const card = ownerCard(cards, child.id);
   const deps = card ? pendingDeps(card, byId) : null;
   const cardList = cards.map((c) => ({ id: c.id, title: c.title, status: c.status }));
+  // Lo que el agente espera de ti (tarjeta-de-peticion.md estado 3): al final
+  // del hilo y a la vista, para responder en el mismo toque que abrió el hilo.
+  const requests = useSessionRequests(child.id);
+  const asks = useRef<HTMLDivElement>(null);
+  const pending = requests.permissions.length;
+  useEffect(() => {
+    if (pending > 0) asks.current?.scrollIntoView?.({ block: "end" });
+  }, [pending, messages]);
 
   useEffect(() => {
     const one = (id: string, author: string, asker?: string) =>
@@ -194,6 +204,11 @@ export function ThreadView({
               ...steerEcho.map((t, i) => ({ key: `steer-${i}`, role: "user" as const, author: "You", text: t, testid: "thread_steer_msg" })),
             ]}
           />
+        )}
+        {pending > 0 && (
+          <div ref={asks} className="thread__asks" data-testid="thread_permissions">
+            <PermissionCards permissions={requests.permissions} personas={names} onRespond={requests.respond} />
+          </div>
         )}
         {stopped && (
           <p data-testid="session_stopped_note" className="thread__note">

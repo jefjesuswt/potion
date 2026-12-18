@@ -268,6 +268,8 @@ describe("sessions tags", () => {
 
   test("thread: merges parent+child by date and the notice opens the thread", async () => {
     const { mergeHistories, toThreadMessages, ThreadView } = await import("./ThreadView.tsx");
+    const { HubContext } = await import("../client/context.tsx");
+    const { HubClient } = await import("../client/hub.ts");
     const merged = mergeHistories(
       toThreadMessages("c", "Kai", [{ seq: 2, ts: 20, sessionId: "c", event: { kind: "text", messageId: "m", text: "voy" } }]),
       toThreadMessages("p", "Ada", [{ seq: 1, ts: 10, sessionId: "p", event: { kind: "user_message", text: "mira", mode: "steer" } }]),
@@ -284,7 +286,9 @@ describe("sessions tags", () => {
     };
     const html = renderToStaticMarkup(
       <MemoryRouter>
-        <ThreadView child={child} parent={parent} cards={[]} nodes={null} personas={[{ id: "kai", name: "Kai" }, { id: "ada", name: "Ada" }]} />
+        <HubContext.Provider value={new HubClient({ url: "ws://127.0.0.1:0/ws", token: null })}>
+          <ThreadView child={child} parent={parent} cards={[]} nodes={null} personas={[{ id: "kai", name: "Kai" }, { id: "ada", name: "Ada" }]} />
+        </HubContext.Provider>
       </MemoryRouter>,
     );
     for (const tag of ["thread_view", "thread_send_hint", "thread_send_btn", "thread_note_btn"]) {

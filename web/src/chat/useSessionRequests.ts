@@ -1,6 +1,8 @@
 // Lo que la sesión te pide en el chat (tarjeta-de-peticion.md, clarify.md):
 // sus sets de preguntas y sus permisos pendientes, vivos por WS
 // (`questions.changed`, `permission.requested` / `permission.resolved`).
+// También los permisos de sus hilos (agentes que lanzó): el chat del que los
+// lanzó los enseña para que se respondan sin ir a buscarlos.
 import { useCallback, useEffect, useState } from "react";
 import { useHub } from "../client/context.tsx";
 import { hubRequest } from "../client/hub-request.ts";
@@ -9,11 +11,13 @@ import type { PermissionDecision, PermissionRequest, QuestionAnswer, QuestionSet
 export interface SessionRequests {
   questions: QuestionSet[];
   permissions: PermissionRequest[];
+  /** Permisos que esperan en los hilos de esta sesión (`childIds`). */
+  childPermissions: PermissionRequest[];
   answer: (setId: string, answers: Record<string, QuestionAnswer>) => void;
   respond: (requestId: string, decision: PermissionDecision, remember: boolean) => void;
 }
 
-export function useSessionRequests(sessionId: string): SessionRequests {
+export function useSessionRequests(sessionId: string, childIds: readonly string[] = []): SessionRequests {
   const client = useHub();
   const [questions, setQuestions] = useState<QuestionSet[]>([]);
   const [permissions, setPermissions] = useState<PermissionRequest[]>([]);
@@ -23,7 +27,7 @@ export function useSessionRequests(sessionId: string): SessionRequests {
       .then((qs) => setQuestions(Array.isArray(qs) ? qs : []))
       .catch(() => undefined);
     void hubRequest<PermissionRequest[]>("permissions.list", {})
-      .then((ps) => setPermissions((Array.isArray(ps) ? ps : []).filter((p) => p.sessionId === sessionId)))
+      .then((ps) => setPermissions(Array.isArray(ps) ? ps : []))
       .catch(() => undefined);
   }, [sessionId]);
 
@@ -44,7 +48,7 @@ export function useSessionRequests(sessionId: string): SessionRequests {
         }
         if (msg.type === "permission.requested") {
           const p = msg.payload as PermissionRequest;
-          if (p.sessionId === sessionId) setPermissions((cur) => [...cur.filter((x) => x.requestId !== p.requestId), p]);
+          setPermissions((cur) => [...cur.filter((x) => x.requestId !== p.requestId), p]);
         }
         if (msg.type === "permission.resolved") {
           const id = (msg.payload as { requestId: string }).requestId;
@@ -56,7 +60,8 @@ export function useSessionRequests(sessionId: string): SessionRequests {
 
   return {
     questions,
-    permissions,
+    permissions: permissions.filter((p) => p.sessionId === sessionId),
+    childPermissions: permissions.filter((p) => p.sessionId !== sessionId && childIds.includes(p.sessionId)),
     answer: (setId, answers) => {
       void hubRequest<QuestionSet>("questions.answer", { setId, answers })
         .then((set) => setQuestions((cur) => cur.map((s) => (s.id === set.id ? set : s))))

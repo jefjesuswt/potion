@@ -148,7 +148,8 @@ export function ChatView({
     return () => window.removeEventListener("resize", onResize);
   }, []);
 
-  const requests = useSessionRequests(id);
+  const threadIds = useMemo(() => threads.map((t) => t.id), [threads]);
+  const requests = useSessionRequests(id, threadIds);
   const st = session.state;
   const live = LIVE_STATES.has(st);
   const busy = st === "running" || st === "starting" || st === "waiting_permission";
@@ -209,6 +210,7 @@ export function ChatView({
           sessionId={session.id}
           personaId={session.personaId ?? ""}
           requests={requests}
+          threads={threads}
         />
         <div className="chat-bottom">
           {notes}
