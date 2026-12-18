@@ -54,6 +54,7 @@ async function boot(): Promise<void> {
     window.matchMedia("(prefers-color-scheme: dark)").matches,
   );
   applyTheme(document.documentElement, tokens);
+  void bridge().set_theme?.(tokens.isDark).catch(() => undefined);
   applyReduceMotion(reduceMotion());
 
   const client = new HubClient({
