@@ -28,6 +28,25 @@ Saber siempre dónde trabaja la sesión sin abrir nada: carpeta, rama de git y s
 ## Web (J3)
 Como `ComposerFooter.kt`: iconos de carpeta/rama/worktree a la izquierda (texto solo con ancho), y a la derecha el modelo en negrita con el esfuerzo apagado (`model_menu`, menú propio que abre en el elegido), el modo en color de información (`mode_select` → `mode_label`, menú propio con `mode_option_<modo>`; nada de `<select>` nativo) y el anillo de uso `usage_ring` (SVG; el porcentaje va en la etiqueta accesible).
 
+## Borrador por chat (2026-12-18)
+Lo escrito y no enviado se queda en el compositor de ese chat: texto y adjuntos.
+
+- Clave del chat: el id de la sesión, o `new-<persona>` en un chat nuevo (aún sin sesión; ahí solo hay texto, no se adjunta).
+- Se guarda en el dispositivo (`localStorage`, clave `potion_draft_<chat>`) en cada cambio; sobrevive a cambiar de chat, salir y recargar o reiniciar la app (escritorio y WebView Android). Web: `web/src/chat/composerDraft.ts`.
+- Mientras la app vive, el borrador está en un store por chat (no en el compositor): una subida que acaba con el chat cerrado, o abierto otra vez, entra en el borrador de ese chat, y su error de subida se ve al volver. Recargar la página a mitad de una subida la corta (el navegador cancela la petición).
+- Los adjuntos ya están subidos al hub (`POST /attachments` con `sessionId`), así que se guarda su referencia (id, nombre, tamaño, tipo).
+- Se limpia solo al enviar (borrador vacío = se borra la clave). Los borradores sin tocar en 30 días (p. ej. de sesiones borradas) se olvidan.
+
+| # | Estado | Cómo llegar | Qué debe verse (test tag / texto) |
+|---|---|---|---|
+| 7 | Borrador restaurado | Escribir y adjuntar una imagen, ir a otro chat (vacío) y volver o recargar; también en un chat nuevo | `composer_text` con el texto y `composer_attachment_0` con el adjunto |
+| 7b | Subida lenta | Adjuntar, ir a otro chat y volver antes de que acabe la subida | Al terminar, `composer_attachment_0` aparece y sigue tras escribir y recargar |
+| 8 | Enviado | Enviar y recargar | `composer_text` vacío, sin `composer_files` |
+| 9 | Adjunto no restaurable | El borrador guardado tiene un adjunto ilegible | El texto vuelve y `draft_attachment_lost`: «1 attachment couldn't be restored» |
+| 10 | Sin almacenamiento | El dispositivo no deja guardar (cuota llena, sin storage) | `draft_not_saved`: «Draft couldn't be saved on this device» (no tapa otro aviso y se quita cuando vuelve a guardarse); se puede enviar igual |
+
+Fuera de alcance del borrador: comprobar contra el hub que un adjunto guardado sigue existiendo (si no, el envío falla con su error de siempre).
+
 ## Fuera de alcance
 - Cambiar de carpeta o de rama desde el pie (es solo informativo).
 - El estado de los archivos (+/−), que ya está en el panel del agente.

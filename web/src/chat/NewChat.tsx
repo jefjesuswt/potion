@@ -163,6 +163,7 @@ export function NewChat({
           capabilities={[]}
           disabled={starting}
           nodeSession={false}
+          draft={`new-${persona.id}`}
           onSend={(text) => onStart(env?.folder ?? null, text, settings)}
           onInterrupt={() => {}}
           onUpload={() => Promise.reject(new Error("no session yet"))}

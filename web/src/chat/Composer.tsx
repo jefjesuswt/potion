@@ -5,7 +5,8 @@
 // trabajando y sin texto, detener. Con texto mientras trabaja, «Queue» espera
 // al final del turno. Sesión parada: el mensaje la reanuda. En la WebView
 // Android el micrófono usa `bridge().dictate` (on-device); sin puente avisa
-// `voice_unavailable`. El «+» sube por POST /attachments.
+// `voice_unavailable`. El «+» sube por POST /attachments. El texto y los
+// adjuntos sin enviar se guardan por chat (`draft`, composerDraft.ts).
 import { useRef, useState, type ReactElement } from "react";
 import { bridge } from "../bridge/stub.ts";
 import { UNAVAILABLE } from "../bridge/types.ts";
@@ -13,6 +14,7 @@ import { Chip } from "../kit/Chip.tsx";
 import { Icon } from "../kit/Icon.tsx";
 import { IconButton } from "../kit/IconButton.tsx";
 import { formatAttachmentSize, validateAttachments, type AttachmentKind } from "./chatModel.ts";
+import { readDraft, updateDraft, useDrafts, type DraftNotice } from "./composerDraft.ts";
 
 export interface PendingFile {
   id: string;
@@ -55,8 +57,7 @@ export function voiceErrorNotice(msg: string): { testid: string; text: string; s
 }
 
 /** Texto de ayuda del campo según el estado de la sesión (como Compose). */
-export function composerPlaceholder(agentName: string, live: boolean, busy: boolean): string {
-  if (!live) return "Message to resume the session…";
+export function composerPlaceholder(agentName: string, busy: boolean): string {
   return busy ? `Message ${agentName} to steer…` : `Message ${agentName}…`;
 }
 
@@ -68,6 +69,7 @@ export function Composer({
   disabled = false,
   nodeSession,
   sessionId,
+  draft,
   onSend,
   onInterrupt,
   onUpload,
@@ -80,14 +82,22 @@ export function Composer({
   disabled?: boolean;
   nodeSession: boolean;
   sessionId?: string;
+  /** Clave del borrador: el id de la sesión, o `new-<persona>` en un chat nuevo. */
+  draft: string;
   onSend: (text: string, mode: SendMode, attachments: string[], source: "typed" | "voice") => void;
   onInterrupt: () => void;
   onUpload: (file: File) => Promise<PendingFile>;
 }): ReactElement {
-  const [text, setText] = useState("");
-  const [files, setFiles] = useState<PendingFile[]>([]);
-  const [notice, setNotice] = useState<{ testid: string; text: string } | null>(null);
-  const [uploading, setUploading] = useState(false);
+  // El borrador vive en el store por chat (composerDraft.ts): una subida que
+  // acaba con el compositor desmontado o montado otra vez llega igual.
+  const d = useDrafts((st) => st.by[draft]) ?? readDraft(draft);
+  const { text, files, notice } = d;
+  const uploading = d.uploading > 0;
+  const setText = (t: string | ((cur: string) => string)): void =>
+    updateDraft(draft, (c) => ({ text: typeof t === "function" ? t(c.text) : t }));
+  const setNotice = (n: DraftNotice | null): void => updateDraft(draft, () => ({ notice: n }));
+  const setUploading = (on: boolean): void => updateDraft(draft, (c) => ({ uploading: Math.max(0, c.uploading + (on ? 1 : -1)) }));
+  const addFiles = (more: PendingFile[]): void => updateDraft(draft, (c) => ({ files: [...c.files, ...more] }));
   const [voiceBusy, setVoiceBusy] = useState(false);
   const [usedVoice, setUsedVoice] = useState(false);
   const pick = useRef<HTMLInputElement>(null);
@@ -113,8 +123,7 @@ export function Composer({
       setUploading(true);
       try {
         for (const f of [...list]) {
-          const up = await onUpload(f);
-          setFiles((cur) => [...cur, up]);
+          addFiles([await onUpload(f)]);
         }
       } catch {
         setNotice({ testid: "attach_error_0", text: "Upload failed. Try again." });
@@ -128,9 +137,7 @@ export function Composer({
     if (!ready) return;
     const out = composerSend(text, files, usedVoice);
     onSend(out.text, mode, out.attachments, out.source);
-    setText("");
-    setFiles([]);
-    setNotice(null);
+    updateDraft(draft, () => ({ text: "", files: [], notice: null }));
     setUsedVoice(false);
   };
 
@@ -154,7 +161,7 @@ export function Composer({
         size: f.size,
         kind: f.kind as AttachmentKind,
       }));
-      if (picked.length) setFiles((cur) => [...cur, ...picked]);
+      if (picked.length) addFiles(picked);
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
       const [code, ...rest] = msg.split("|");
@@ -195,7 +202,7 @@ export function Composer({
           {files.map((f, n) => (
             <span key={f.id} data-testid={`composer_attachment_${n}`} className="chat-composer__file">
               <Chip text={`${f.name} · ${formatAttachmentSize(f.size)}`} size="small" testid={`composer_attachment_${n}_chip`} />
-              <button type="button" className="chat-composer__file-remove" data-testid={`composer_attachment_${n}_remove`} aria-label={`Remove ${f.name}`} onClick={() => setFiles(files.filter((x) => x.id !== f.id))}>
+              <button type="button" className="chat-composer__file-remove" data-testid={`composer_attachment_${n}_remove`} aria-label={`Remove ${f.name}`} onClick={() => updateDraft(draft, (c) => ({ files: c.files.filter((x) => x.id !== f.id) }))}>
                 <Icon name="close" size={12} />
               </button>
             </span>
@@ -208,7 +215,7 @@ export function Composer({
         value={text}
         rows={1}
         disabled={disabled}
-        placeholder={composerPlaceholder(agentName, live, busy)}
+        placeholder={composerPlaceholder(agentName, busy)}
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === "Enter" && !e.shiftKey) {

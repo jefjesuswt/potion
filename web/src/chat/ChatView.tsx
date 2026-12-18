@@ -221,12 +221,14 @@ export function ChatView({
             </p>
           ) : (
             <Composer
+              key={session.id}
               agentName={persona.name}
               live={live}
               busy={busy}
               capabilities={caps}
               nodeSession={!!session.nodeId}
               sessionId={session.id}
+              draft={session.id}
               onSend={send}
               onInterrupt={stop}
               onUpload={async (file) => {
