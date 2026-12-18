@@ -157,8 +157,16 @@ versión anterior»:
 - Limitación documentada: la copia local es HTML/Markdown estático; las capacidades
   de runtime de claude.ai (`window.claude.*`, base de datos, conectores) no funcionan en
   Potion; para eso está el enlace si existe.
-- Un publish nuevo a la misma URL crea la versión siguiente (`Updated`); una URL nueva
-  crea otro artifact.
+- Para artifacts **`link`** (sin copia local), un publish nuevo a la misma URL crea la
+  versión siguiente (`Updated`); una URL nueva crea otro artifact. En artifacts con
+  copia local, la versión sigue la regla de §2 (hash contra la última versión): un
+  publish con contenido idéntico no crea versión.
+- Si el artifact es **`link`** y llega una actualización con archivos parciales sin
+  página de entrada copiable (no hay copia anterior que conservar): sigue siendo
+  `link` (se actualiza `sourceUrl`/título si cambian, sin versión de contenido); no es
+  un error de captura mientras haya URL válida. Si no hay URL válida, entonces sí es
+  `artifact_capture_error`. Si trae una entrada legible, el `link` sube a
+  `page`/`markdown` (regla de `kind` de §2).
 
 ### 2.2 Captura opencode (2.x)
 
@@ -212,10 +220,10 @@ versión anterior»:
   `recording.webm` con `ffmpeg` (el binario se inyecta en tests; si no está o falla,
   `artifact_capture_error`), respetando un tope de 50 MB para video; se registra un
   artifact con `name` determinista `browser-recording-<conv8>` (los 8 primeros
-  caracteres del id de conversación, p. ej. `browser-recording-conv-agy`), `kind:
-  "video"`, `entry: "recording.webm"`, título «Browser recording · <conv8>»,
-  `sourceVersion` por hash de frames+metadata. El visor lo reproduce con
-  `<video controls>`.
+  caracteres del id de conversación, p. ej. `browser-recording-conv-agy`), `sourceId`
+  = `<conversation-id>/browser-recordings`, `kind: "video"`, `entry:
+  "recording.webm"`, título «Browser recording · <conv8>», `sourceVersion` por hash de
+  frames+metadata. El visor lo reproduce con `<video controls>`.
 - El colector también funciona cuando agy corre en un nodo (§2.4).
 
 ### 2.4 Nodos: el artifact viaja al principal
@@ -227,24 +235,42 @@ miran el chat/galería/visor son los clientes del hub principal:
   **no** emite el `SessionEvent` `artifact` ni `artifact.changed` para clientes: no
   habría que duplicar la mini card (el `session.event` del nodo se reenvía por el bus
   del nodo, §2; si el nodo emitiera el evento `artifact` llegaría al principal antes de
-  que exista la copia). En su lugar encola un push `artifact.pushed` con `{nodeId,
-  projectDir, sessionId, source, sourceId, title, subtitle?, kind, entry, sourceUrl?,
-  files, nodeVersion: N}` por el canal `/node`.
-- El principal valida que `sessionId` pertenece a ese nodo, ingiere el push en
+  que exista la copia). En su lugar encola un **offer** `artifact.pushed` pequeño
+  (solo metadatos, sin archivos): `{transferId, nodeId, projectDir, sessionId, source,
+  sourceId, title, subtitle?, kind, entry, sourceUrl?, nodeVersion: N, files:
+  [{path, size, sha256}]}`.
+- **Los archivos no van en un frame de bus.** El WebSocket de Bun corta con 1009 los
+  frames de más de 16 MB por defecto (`maxPayloadLength`), y un video de 50 MB en
+  base64 son ~67 MB; además un frame gigante bloquearía `session.event`, permisos y
+  resultados mientras se transmite. El nodo manda los bytes en frames nuevos
+  `artifact.chunk` por el mismo `/node`, cada uno con ≤ 1 MiB de bytes en base64
+  (≈1.34 MiB de frame, muy lejos de 16 MB), con `{transferId, index, data}`. El
+  principal responde `artifact.chunk.ack {transferId, index}` por chunk; el nodo
+  mantiene una ventana pequeña (1–4 chunks) y una **cola de transferencia separada**
+  de los frames interactivos: `node.bus`/`node.result` se envían siempre primero y la
+  cola de chunks solo avanza cuando no hay frames interactivos pendientes / el socket
+  está ocioso, así que los eventos de sesión y permisos se cuelan entre chunk y chunk.
+  No se sube `maxPayloadLength`: el tope de frame no cambia.
+- El principal valida que `sessionId` pertenece a ese nodo y que el total/frames
+  cuadran con `files` (tamaño y sha256; topes 20 MB normal, 50 MB video) mientras
+  escribe en un directorio de staging; si se corta a mitad, descarta el staging y el
+  nodo reanuda/reintenta desde el último chunk ack (o desde 0; los chunks ack son
+  idempotentes). Al completar, ingiere en
   `~/.potion/node-artifacts/<nodeId>/<hash projectDir>/` **antes** de emitir
   `artifact.changed` y el `SessionEvent` `artifact`, que persiste en su propio
   `EventRepository` (el replay y la mini card salen una sola vez y siempre con el
   artifact ya disponible para el visor). El nodo no persiste ese evento de sesión.
 - **Orden e idempotencia**: la clave de push es `(nodeId, projectDir, name,
-  nodeVersion)` — el `vN` monótono del nodo (el `name` es estable por `sourceId`, §2). El principal guarda por artifact el mayor
-  `nodeVersion` aplicado; acepta solo `nodeVersion > maxNodeVersion` y asigna su
-  siguiente versión local guardando `nodeVersion` en `ArtifactVersion`. Un reintento de
-  v2 después de aplicar v3 se ignora (no crea v4 ni otra card); A→B→A en el nodo es v3
-  > v2 y sí entra aunque el hash A se hubiera visto en v1 (no se deduplica por hash
-  histórico). Tras aplicar, el principal manda un ack (`artifact.ack`, frame liviano
-  main→nodo) y el nodo limpia el pendiente; si el nodo está desconectado cuando captura,
-  guarda el artifact en su store y reenvía los pendientes en orden al reconectar (si no
-  hay ack, reintenta; el orden por `nodeVersion` evita duplicados).
+  nodeVersion)` — el `vN` monótono del nodo (el `name` es estable por `sourceId`, §2).
+  El principal guarda por artifact el mayor `nodeVersion` aplicado; acepta solo
+  `nodeVersion > maxNodeVersion` y asigna su siguiente versión local guardando
+  `nodeVersion` en `ArtifactVersion`. Un reintento de v2 después de aplicar v3 se
+  ignora (no crea v4 ni otra card); A→B→A en el nodo es v3 > v2 y sí entra aunque el
+  hash A se hubiera visto en v1 (no se deduplica por hash histórico). Tras ingerir, el
+  principal manda un ack final (`artifact.ack {transferId}`) y el nodo limpia el
+  pendiente; si el nodo está desconectado cuando captura, guarda el artifact en su
+  store y reenvía los pendientes en orden al reconectar (si no hay ack, reintenta; el
+  orden por `nodeVersion` evita duplicados).
 - `artifacts.list`, `artifact.link`, `artifact.thumbnail` y `artifact.open`/`view`
   aceptan `nodeId?` además de `projectDir`/`name`; `Artifact` lleva `nodeId?`. La
   identidad es `(nodeId, projectDir, name)`, así el mismo `projectDir` en el principal y
