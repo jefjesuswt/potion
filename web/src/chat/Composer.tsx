@@ -73,6 +73,7 @@ export function Composer({
   onInterrupt,
   onUpload,
   loadCommands,
+  runtime = "claude",
 }: {
   agentName: string;
   live: boolean;
@@ -87,6 +88,8 @@ export function Composer({
   onUpload: (file: File) => Promise<PendingFile>;
   /** Loads the session's (or runtime's) slash commands each time the menu opens. */
   loadCommands?: () => Promise<SlashCommand[]>;
+  /** Only Claude expands inline commands in the prompt; others only offer them at the start. */
+  runtime?: string;
 }): ReactElement {
   const [text, setText] = useState("");
   const [caret, setCaret] = useState(0);
@@ -106,14 +109,15 @@ export function Composer({
   loadRef.current = loadCommands;
   const bridgeCaps = bridge().caps;
   const trigger = disabled || dismissed ? null : slashTrigger(text, caret);
-  const filtered = trigger && available ? filterSlashCommands(available, trigger) : [];
+  const inlineCommands = runtime === "claude";
+  const filtered = trigger && available ? filterSlashCommands(available, trigger, { inline: inlineCommands }) : [];
   const menuOpen = trigger !== null && filtered.length > 0;
   const canAttach = capabilities.includes("attachments");
   const off = disabled || uploading;
   const ready = (text.trim() !== "" || files.length > 0) && !off;
   const triggerActive = trigger !== null;
   const triggerStart = trigger?.start ?? -1;
-  const triggerAlone = trigger?.alone ?? false;
+  const triggerLeading = trigger?.leading ?? false;
 
   useEffect(() => {
     if (!triggerActive) {
@@ -121,7 +125,7 @@ export function Composer({
       setAvailable(null);
       return;
     }
-    const key = `${triggerStart}:${triggerAlone}`;
+    const key = `${triggerStart}:${triggerLeading}`;
     if (loadedFor.current === key || !loadRef.current) return;
     loadedFor.current = key;
     let alive = true;
@@ -135,11 +139,11 @@ export function Composer({
     return () => {
       alive = false;
     };
-  }, [triggerActive, triggerStart, triggerAlone]);
+  }, [triggerActive, triggerStart, triggerLeading]);
 
   useEffect(() => {
     setActive(0);
-  }, [triggerStart, trigger?.query, triggerAlone]);
+  }, [triggerStart, trigger?.query, triggerLeading]);
 
   useEffect(() => {
     const pos = pendingCaret.current;

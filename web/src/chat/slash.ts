@@ -14,8 +14,8 @@ export interface SlashTrigger {
   end: number;
   /** Text after the slash up to the caret. */
   query: string;
-  /** True when the command would be the entire message. */
-  alone: boolean;
+  /** True when the slash token starts the message (it may carry arguments after). */
+  leading: boolean;
 }
 
 const QUERY = /^[\w:.-]*$/;
@@ -31,14 +31,20 @@ export function slashTrigger(text: string, caret: number): SlashTrigger | null {
   if (!QUERY.test(query)) return null;
   let end = at;
   while (end < text.length && !/\s/.test(text[end]!)) end++;
-  const alone = before.slice(0, start).trim() === "" && text.slice(end).trim() === "";
-  return { start, end, query, alone };
+  const leading = before.slice(0, start).trim() === "";
+  return { start, end, query, leading };
 }
 
-export function filterSlashCommands(commands: readonly SlashCommand[], trigger: SlashTrigger): SlashCommand[] {
+export function filterSlashCommands(
+  commands: readonly SlashCommand[],
+  trigger: SlashTrigger,
+  opts: { inline?: boolean } = {},
+): SlashCommand[] {
+  // Mid-message commands need a runtime that expands them in the prompt (Claude).
+  if (!trigger.leading && opts.inline === false) return [];
   const q = trigger.query.toLowerCase();
   return commands.filter(
-    (c) => (trigger.alone || c.source !== "builtin") && c.name.toLowerCase().includes(q),
+    (c) => (trigger.leading || c.source !== "builtin") && c.name.toLowerCase().includes(q),
   );
 }
 

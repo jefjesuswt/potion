@@ -131,6 +131,23 @@ describe("comandos de barra desde la app", () => {
     expect(users[1]!.command).toBeUndefined();
   });
 
+
+  test("un integrado al inicio con argumentos es comando; el mismo a mitad es prosa", async () => {
+    const { client, runtime, session } = await startAndroid();
+    const leading = "/compact focus on the tests";
+    await client.request("session.send", { sessionId: session.id, text: leading, mode: "steer" });
+    expect(runtime.last.sent.at(-1)!.text).toBe(leading);
+    const mid = "texto /compact focus on the tests";
+    await client.request("session.send", { sessionId: session.id, text: mid, mode: "steer" });
+    expect(runtime.last.sent.at(-1)!.text).toBe(`[desde: Android, en primer plano]\n${mid}`);
+    type Msg = { event: { kind: string; text?: string; command?: string } };
+    const history = (await client.request("session.history", { sessionId: session.id })) as Msg[];
+    const users = history.filter((e) => e.event.kind === "user_message").map((e) => e.event);
+    expect(users[0]).toMatchObject({ text: leading, command: "compact" });
+    expect(users[1]).toMatchObject({ text: mid });
+    expect(users[1]!.command).toBeUndefined();
+  });
+
   test("session.commands devuelve la lista viva de la sesión, no la del disco", async () => {
     const { client, runtime, session } = await startAndroid();
     const live: SlashCommand[] = [{ name: "live-only", description: "solo viva", source: "command" }];

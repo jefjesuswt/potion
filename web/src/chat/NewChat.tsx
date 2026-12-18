@@ -168,6 +168,7 @@ export function NewChat({
           capabilities={[]}
           disabled={starting}
           nodeSession={false}
+          runtime={persona.runtime ?? "claude"}
           onSend={(text) => onStart(env?.folder ?? null, text, settings)}
           loadCommands={loadCommands}
           onInterrupt={() => {}}

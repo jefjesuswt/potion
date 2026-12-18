@@ -1,7 +1,7 @@
 # Feature: Paneles redimensionables, @ y / al escribir
 
 ## Propósito
-En escritorio, cambiar el ancho del sidebar y de los paneles de la derecha arrastrando su borde. Al escribir (chat y comentarios), `@` sugiere archivos y carpetas de la carpeta de la sesión o del proyecto de la tarjeta, y en el chat `/` al principio o tras un espacio sugiere los comandos del harness de la persona (Claude: `.claude/commands` y skills, más /compact y /clear; opencode: `.opencode/command(s)` y skills, enviados con `--command`; agy: `.agent/workflows`). En las tarjetas, las imágenes mencionadas se adjuntan como evidencia.
+En escritorio, cambiar el ancho del sidebar y de los paneles de la derecha arrastrando su borde. Al escribir (chat y comentarios), `@` sugiere archivos y carpetas de la carpeta de la sesión o del proyecto de la tarjeta, y en el chat `/` al principio sugiere los comandos del harness de la persona (Claude: `.claude/commands` y skills, más /compact y /clear; opencode: `.opencode/command(s)` y skills, enviados con `--command`; agy: `.agent/workflows`). En las tarjetas, las imágenes mencionadas se adjuntan como evidencia.
 
 ## Archivos
 - `app/ui/src/commonMain/kotlin/dev/potion/ui/components/ResizablePane.kt`: `ResizablePane`, `rememberPaneWidth` (asa `pane_handle`)
@@ -27,7 +27,7 @@ En escritorio, cambiar el ancho del sidebar y de los paneles de la derecha arras
 | 1 | Asa en reposo | Cualquier pantalla ancha | Línea de 1 dp entre paneles |
 | 2 | Asa activa | Pasar el ratón o arrastrar | Línea gruesa, cursor ↔; el panel cambia de ancho dentro de sus límites |
 | 3 | Mención | Escribir `@log` en el chat o un comentario | `suggestions` con archivos y carpetas; ↑/↓ y Intro o Tab eligen; Esc cierra; una carpeta sigue la búsqueda dentro |
-| 3b | Comando | Escribir `/` al principio de un mensaje o tras un espacio | `suggestions` con los comandos del harness y su descripción |
+| 3b | Comando | Escribir `/` al principio de un mensaje del chat | `suggestions` con los comandos del harness y su descripción |
 | 4 | Enviar | Intro sin sugerencias | El comentario sale en markdown; las imágenes con `@` aparecen en Evidence |
 | 5 | Salto de línea | Mayús+Intro | Nueva línea, no envía |
 

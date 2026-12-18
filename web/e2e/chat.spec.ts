@@ -118,6 +118,8 @@ async function ensureSeed(page: Page): Promise<void> {
   writeFileSync(join(proj, ".claude", "commands", "design.md"), "---\ndescription: Design a screen\n---\n\nDesign the screen.\n");
   mkdirSync(join(proj, ".claude", "skills", "caveman"), { recursive: true });
   writeFileSync(join(proj, ".claude", "skills", "caveman", "SKILL.md"), "---\nname: caveman\ndescription: Talk short\n---\n\nTalk short.\n");
+  mkdirSync(join(proj, ".opencode", "command"), { recursive: true });
+  writeFileSync(join(proj, ".opencode", "command", "deploy.md"), "---\ndescription: Deploy opencode\n---\n\nDeploy.\n");
   const now = Date.now();
   const q = (s: string) => `'${s.replace(/'/g, "''")}'`;
   const ins = (s: string) => {
@@ -130,7 +132,8 @@ async function ensureSeed(page: Page): Promise<void> {
       `('22222222-2222-4222-8222-222222222222','gum','persona','claude',NULL,${q(proj)},${q(proj)},'agent','Gum · encargo','idle',NULL,'11111111-1111-4111-8111-111111111111','haiku',NULL,'default',${now - 8000},${now - 8000},0),` +
       `('33333333-3333-4333-8333-333333333333','gum','persona','claude',NULL,${q(proj)},${q(proj)},'you','Gum · parada','stopped',NULL,NULL,'haiku',NULL,'default',${now - 8000},${now - 8000},0),` +
       `('44444444-4444-4444-8444-444444444444','ada','persona','claude',NULL,'',NULL,'you','Ada sin carpeta','running',NULL,NULL,'opus','medium','auto',${now - 7000},${now - 7000},0),` +
-      `('55555555-5555-4555-8555-555555555555','ada','persona','claude','n-off',${q(proj)},${q(proj)},'you','Ada en nodo caído','running',NULL,NULL,'opus','medium','auto',${now - 6000},${now - 6000},0);`,
+      `('55555555-5555-4555-8555-555555555555','ada','persona','claude','n-off',${q(proj)},${q(proj)},'you','Ada en nodo caído','running',NULL,NULL,'opus','medium','auto',${now - 6000},${now - 6000},0),` +
+      `('66666666-6666-4666-8666-666666666666','ada','persona','opencode',NULL,${q(proj)},${q(proj)},'you','Ada · opencode','running',NULL,NULL,'opus','medium','auto',${now - 5500},${now - 5500},0);`,
   );
   ins(`INSERT INTO nodes (id, name, token_hash, created_at, last_seen_at, version, runtimes_json) VALUES ('n-off','laptop','x',${now - 5000},NULL,NULL,'[]');`);
   const ev = (sid: string, ts: number, e: object) => `('${sid}',${ts},${q(JSON.stringify(e))})`;
@@ -217,6 +220,13 @@ test("chat: command menu opens mid-message, filters and inserts in place", async
   await page.screenshot({ path: join(WEB_DIR, "test-results", "command-menu-mid-message.png") });
   await box.press("Tab");
   await expect(box).toHaveValue("Please /design ");
+  // A builtin at the start with arguments after is offered when the caret stays on the slash token.
+  await box.fill(" focus on tests");
+  await box.press("Home");
+  await box.type("/comp");
+  await expect(page.getByTestId("command_suggestion_compact")).toBeVisible({ timeout: 10000 });
+  await box.press("Tab");
+  await expect(box).toHaveValue("/compact focus on tests");
   // URLs and paths never open the menu.
   await box.fill("http://example.com/a");
   await expect(page.getByTestId("command_suggestions")).toHaveCount(0);
@@ -227,6 +237,17 @@ test("chat: command menu opens mid-message, filters and inserts in place", async
   await expect(page.getByTestId("command_suggestion_caveman")).toBeVisible({ timeout: 10000 });
   await box.press("Escape");
   await expect(page.getByTestId("command_suggestions")).toHaveCount(0);
+});
+
+test("chat: a non-Claude runtime only offers commands at the start", async ({ page }) => {
+  await ensureSeed(page);
+  await page.goto(`${httpUrl}/session/66666666-6666-4666-8666-666666666666?token=${token}`);
+  await expect(page.getByTestId("composer_text")).toBeVisible({ timeout: 15000 });
+  const box = page.getByTestId("composer_text");
+  await box.fill("Please /de");
+  await expect(page.getByTestId("command_suggestions")).toHaveCount(0);
+  await box.fill("/de");
+  await expect(page.getByTestId("command_suggestion_deploy")).toBeVisible({ timeout: 10000 });
 });
 
 test("chat: history command renders as a system command line", async ({ page }) => {

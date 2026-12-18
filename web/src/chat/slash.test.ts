@@ -17,10 +17,10 @@ const COMMANDS: SlashCommand[] = [
 
 describe("slashTrigger", () => {
   test("opens at the start and after whitespace anywhere in the message", () => {
-    expect(slashTrigger("/", 1)).toEqual({ start: 0, end: 1, query: "", alone: true });
-    expect(slashTrigger("please /des", 11)).toEqual({ start: 7, end: 11, query: "des", alone: false });
-    expect(slashTrigger("line one\n/rev", 13)).toEqual({ start: 9, end: 13, query: "rev", alone: false });
-    expect(slashTrigger("a /de b", 5)).toEqual({ start: 2, end: 5, query: "de", alone: false });
+    expect(slashTrigger("/", 1)).toEqual({ start: 0, end: 1, query: "", leading: true });
+    expect(slashTrigger("please /des", 11)).toEqual({ start: 7, end: 11, query: "des", leading: false });
+    expect(slashTrigger("line one\n/rev", 13)).toEqual({ start: 9, end: 13, query: "rev", leading: false });
+    expect(slashTrigger("a /de b", 5)).toEqual({ start: 2, end: 5, query: "de", leading: false });
   });
 
   test("does not open inside URLs or paths", () => {
@@ -37,8 +37,8 @@ describe("slashTrigger", () => {
   });
 
   test("only considers the token under the caret", () => {
-    expect(slashTrigger("one /de two", 7)).toEqual({ start: 4, end: 7, query: "de", alone: false });
-    expect(slashTrigger("/de two", 3)).toEqual({ start: 0, end: 3, query: "de", alone: false });
+    expect(slashTrigger("one /de two", 7)).toEqual({ start: 4, end: 7, query: "de", leading: false });
+    expect(slashTrigger("/de two", 3)).toEqual({ start: 0, end: 3, query: "de", leading: true });
     expect(slashTrigger("/dep", 0)).toBeNull();
   });
 });
@@ -52,7 +52,7 @@ describe("filterSlashCommands", () => {
     expect(filterSlashCommands(COMMANDS, slashTrigger("/RE", 3)!).map((c) => c.name)).toEqual(["ponytail:review"]);
   });
 
-  test("builtins only show when the command is the whole message", () => {
+  test("builtins only show when the slash token starts the message, even with arguments after", () => {
     expect(filterSlashCommands(COMMANDS, slashTrigger("/", 1)!).map((c) => c.name)).toEqual([
       "compact",
       "clear",
@@ -67,7 +67,17 @@ describe("filterSlashCommands", () => {
       "caveman",
       "ponytail:review",
     ]);
-    expect(filterSlashCommands(COMMANDS, slashTrigger("/compact please", 8)!).map((c) => c.name)).not.toContain("compact");
+    expect(filterSlashCommands(COMMANDS, slashTrigger("/comp focus on tests", 5)!).map((c) => c.name)).toContain("compact");
+    expect(filterSlashCommands(COMMANDS, slashTrigger("/compact please", 8)!).map((c) => c.name)).toContain("compact");
+    expect(filterSlashCommands(COMMANDS, slashTrigger("please /compact", 15)!).map((c) => c.name)).not.toContain("compact");
+  });
+
+  test("inline commands are hidden when the runtime does not expand them", () => {
+    const inline = slashTrigger("please /des", 11)!;
+    expect(filterSlashCommands(COMMANDS, inline, { inline: true }).map((c) => c.name)).toEqual(["design"]);
+    expect(filterSlashCommands(COMMANDS, inline, { inline: false })).toEqual([]);
+    const leading = slashTrigger("/des", 4)!;
+    expect(filterSlashCommands(COMMANDS, leading, { inline: false }).map((c) => c.name)).toEqual(["design"]);
   });
 
   test("origin labels are English", () => {

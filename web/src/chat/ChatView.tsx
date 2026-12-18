@@ -229,6 +229,7 @@ export function ChatView({
               capabilities={caps}
               nodeSession={!!session.nodeId}
               sessionId={session.id}
+              runtime={session.runtime ?? "claude"}
               onSend={send}
               loadCommands={loadCommands}
               onInterrupt={stop}
