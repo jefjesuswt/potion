@@ -9,6 +9,7 @@ import { basename, join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const WEB_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const shot = (name: string): string => join(WEB_DIR, "test-results", name);
 const HUB_DIR = resolve(WEB_DIR, "../hub");
 
 let home = "";
@@ -408,6 +409,58 @@ test("chat: adjuntar archivo y aviso de tipo no admitido", async ({ page }) => {
   await expect(page.getByTestId("composer_attachment_0")).toContainText("nota.md");
   await page.setInputFiles("input[type=file]", { name: "p.zip", mimeType: "application/zip", buffer: Buffer.from("PK") });
   await expect(page.getByTestId("attach_unsupported")).toBeVisible();
+});
+
+test("chat: el borrador (texto e imagen) sigue al cambiar de chat y recargar; se limpia al enviar", async ({ page }) => {
+  await ensureSeed(page);
+  const ada = `${httpUrl}/session/11111111-1111-4111-8111-111111111111`;
+  await page.goto(`${ada}?token=${token}`);
+  await expect(page.getByTestId("composer")).toBeVisible({ timeout: 15000 });
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
+  await page.getByTestId("composer_text").fill("half a thought about the login");
+  await page.setInputFiles("input[type=file]", { name: "shot.png", mimeType: "image/png", buffer: png });
+  await expect(page.getByTestId("composer_attachment_0")).toContainText("shot.png");
+  await page.screenshot({ path: shot("draft-1-escrito.png") });
+
+  // Otro chat: su compositor está vacío.
+  await page.goto(`${httpUrl}/session/33333333-3333-4333-8333-333333333333`);
+  await expect(page.getByTestId("composer")).toBeVisible({ timeout: 15000 });
+  await expect(page.getByTestId("composer_text")).toHaveValue("");
+  await expect(page.getByTestId("composer_files")).toHaveCount(0);
+  await page.screenshot({ path: shot("draft-2-otro-chat.png") });
+
+  // Vuelve sin recargar (navegación de la app) y después recargando.
+  await page.goBack();
+  await expect(page.getByTestId("composer_text")).toHaveValue("half a thought about the login", { timeout: 15000 });
+  await expect(page.getByTestId("composer_attachment_0")).toContainText("shot.png");
+  await page.reload();
+  await expect(page.getByTestId("composer_text")).toHaveValue("half a thought about the login", { timeout: 15000 });
+  await expect(page.getByTestId("composer_attachment_0")).toContainText("shot.png");
+  await page.screenshot({ path: shot("draft-3-vuelta.png") });
+
+  // Al enviar se limpia y no vuelve.
+  await page.getByTestId("composer_send").click();
+  await expect(page.getByTestId("composer_text")).toHaveValue("");
+  await page.reload();
+  await expect(page.getByTestId("composer")).toBeVisible({ timeout: 15000 });
+  await expect(page.getByTestId("composer_text")).toHaveValue("");
+  await expect(page.getByTestId("composer_files")).toHaveCount(0);
+  await page.screenshot({ path: shot("draft-4-enviado.png") });
+});
+
+test("chat: un adjunto del borrador que no se puede restaurar se avisa", async ({ page }) => {
+  await ensureSeed(page);
+  await page.goto(`${httpUrl}/?token=${token}`);
+  await page.evaluate(() =>
+    window.localStorage.setItem(
+      "potion_draft_33333333-3333-4333-8333-333333333333",
+      JSON.stringify({ text: "kept", files: [{ id: "x", name: "broken" }] }),
+    ),
+  );
+  await page.goto(`${httpUrl}/session/33333333-3333-4333-8333-333333333333`);
+  await expect(page.getByTestId("composer_text")).toHaveValue("kept", { timeout: 15000 });
+  await expect(page.getByTestId("draft_attachment_lost")).toHaveText("1 attachment couldn't be restored");
+  await page.screenshot({ path: shot("draft-5-adjunto-perdido.png") });
 });
 
 test("chat: sin voz el micro avisa y no captura", async ({ page }) => {

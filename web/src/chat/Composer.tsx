@@ -5,14 +5,16 @@
 // trabajando y sin texto, detener. Con texto mientras trabaja, «Queue» espera
 // al final del turno. Sesión parada: el mensaje la reanuda. En la WebView
 // Android el micrófono usa `bridge().dictate` (on-device); sin puente avisa
-// `voice_unavailable`. El «+» sube por POST /attachments.
-import { useRef, useState, type ReactElement } from "react";
+// `voice_unavailable`. El «+» sube por POST /attachments. Con `sessionId`, el
+// texto y los adjuntos sin enviar se guardan por chat (composerDraft.ts).
+import { useEffect, useRef, useState, type ReactElement } from "react";
 import { bridge } from "../bridge/stub.ts";
 import { UNAVAILABLE } from "../bridge/types.ts";
 import { Chip } from "../kit/Chip.tsx";
 import { Icon } from "../kit/Icon.tsx";
 import { IconButton } from "../kit/IconButton.tsx";
 import { formatAttachmentSize, validateAttachments, type AttachmentKind } from "./chatModel.ts";
+import { DRAFT_NOT_SAVED, loadDraft, lostNotice, saveDraft } from "./composerDraft.ts";
 
 export interface PendingFile {
   id: string;
@@ -84,9 +86,24 @@ export function Composer({
   onInterrupt: () => void;
   onUpload: (file: File) => Promise<PendingFile>;
 }): ReactElement {
-  const [text, setText] = useState("");
-  const [files, setFiles] = useState<PendingFile[]>([]);
-  const [notice, setNotice] = useState<{ testid: string; text: string } | null>(null);
+  // Se lee una vez al montar: ChatView monta un compositor por sesión (key).
+  const [restored] = useState(() => (sessionId ? loadDraft(sessionId) : null));
+  const [text, setText] = useState(restored?.draft.text ?? "");
+  const [files, setFiles] = useState<PendingFile[]>(restored?.draft.files ?? []);
+  const [notice, setNotice] = useState<{ testid: string; text: string } | null>(() =>
+    restored?.lost ? { testid: "draft_attachment_lost", text: lostNotice(restored.lost) } : null,
+  );
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  useEffect(() => {
+    if (!sessionId) return;
+    if (!saveDraft(sessionId, { text, files })) setNotice({ testid: "draft_not_saved", text: DRAFT_NOT_SAVED });
+  }, [sessionId, text, files]);
   const [uploading, setUploading] = useState(false);
   const [voiceBusy, setVoiceBusy] = useState(false);
   const [usedVoice, setUsedVoice] = useState(false);
@@ -98,6 +115,15 @@ export function Composer({
   const appendVoice = (spoken: string): void => {
     setText((cur) => (cur.trim() ? `${cur.trimEnd()} ${spoken}` : spoken));
     setUsedVoice(true);
+  };
+
+  const addFiles = (more: PendingFile[]): void => {
+    if (mounted.current) setFiles((cur) => [...cur, ...more]);
+    else if (sessionId) {
+      // Se salió del chat a mitad de subida: el adjunto va al borrador guardado.
+      const saved = loadDraft(sessionId).draft;
+      saveDraft(sessionId, { ...saved, files: [...saved.files, ...more] });
+    }
   };
 
   const choose = (list: FileList | null) => {
@@ -113,8 +139,7 @@ export function Composer({
       setUploading(true);
       try {
         for (const f of [...list]) {
-          const up = await onUpload(f);
-          setFiles((cur) => [...cur, up]);
+          addFiles([await onUpload(f)]);
         }
       } catch {
         setNotice({ testid: "attach_error_0", text: "Upload failed. Try again." });
@@ -154,7 +179,7 @@ export function Composer({
         size: f.size,
         kind: f.kind as AttachmentKind,
       }));
-      if (picked.length) setFiles((cur) => [...cur, ...picked]);
+      if (picked.length) addFiles(picked);
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
       const [code, ...rest] = msg.split("|");
