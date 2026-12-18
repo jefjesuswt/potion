@@ -1,7 +1,7 @@
 // Borrador por chat: se guarda, vuelve, se borra al quedar vacio y nunca
 // pierde un adjunto en silencio.
-import { describe, expect, test } from "bun:test";
-import { draftKey, loadDraft, lostNotice, saveDraft } from "./composerDraft.ts";
+import { afterEach, describe, expect, test } from "bun:test";
+import { draftKey, loadDraft, lostNotice, pruneDrafts, readDraft, saveDraft, updateDraft, useDrafts } from "./composerDraft.ts";
 
 function memory(): Storage & { data: Map<string, string> } {
   const data = new Map<string, string>();
@@ -58,5 +58,58 @@ describe("composer draft", () => {
     };
     expect(saveDraft("s1", { text: "x", files: [] }, full)).toBe(false);
     expect(saveDraft("s1", { text: "x", files: [] }, null)).toBe(false);
+  });
+});
+
+describe("draft store", () => {
+  const before = (globalThis as { window?: unknown }).window;
+  afterEach(() => {
+    (globalThis as { window?: unknown }).window = before;
+    useDrafts.setState({ by: {} });
+  });
+
+  test("an upload that ends after leaving the chat lands in that chat's draft", () => {
+    const s = memory();
+    (globalThis as { window?: unknown }).window = { localStorage: s };
+    useDrafts.setState({ by: {} });
+    updateDraft("s1", () => ({ text: "look" }));
+    updateDraft("s1", (c) => ({ uploading: c.uploading + 1 }));
+    // El usuario sale y vuelve: un compositor nuevo lee el mismo borrador.
+    expect(readDraft("s1").uploading).toBe(1);
+    updateDraft("s1", (c) => ({ files: [...c.files, file], uploading: c.uploading - 1 }));
+    updateDraft("s1", (c) => ({ text: c.text + "!" }));
+    expect(readDraft("s1")).toMatchObject({ text: "look!", files: [file], uploading: 0 });
+    expect(loadDraft("s1", s).draft.files).toEqual([file]);
+  });
+
+  test("draft_not_saved does not cover another notice and goes away once saving works", () => {
+    const s = memory();
+    const real = s.setItem;
+    let broken = true;
+    s.setItem = (k, v) => {
+      if (broken) throw new Error("QuotaExceededError");
+      real(k, v);
+    };
+    (globalThis as { window?: unknown }).window = { localStorage: s };
+    useDrafts.setState({ by: {} });
+    updateDraft("s1", () => ({ text: "a" }));
+    expect(readDraft("s1").notice?.testid).toBe("draft_not_saved");
+    updateDraft("s1", () => ({ notice: { testid: "attach_unsupported", text: "File type not supported" } }));
+    updateDraft("s1", () => ({ text: "ab" }));
+    expect(readDraft("s1").notice?.testid).toBe("attach_unsupported");
+    updateDraft("s1", () => ({ notice: { testid: "draft_not_saved", text: "" } }));
+    broken = false;
+    updateDraft("s1", () => ({ text: "abc" }));
+    expect(readDraft("s1").notice).toBeNull();
+  });
+
+  test("drafts untouched for 30 days are pruned", () => {
+    const s = memory();
+    const day = 24 * 60 * 60_000;
+    s.setItem(draftKey("old"), JSON.stringify({ text: "x", files: [], savedAt: 0 }));
+    s.setItem(draftKey("fresh"), JSON.stringify({ text: "y", files: [], savedAt: 29 * day }));
+    s.setItem("potion_theme", "dark");
+    pruneDrafts(s, 31 * day);
+    expect([...s.data.keys()].sort()).toEqual([draftKey("fresh"), "potion_theme"].sort());
   });
 });
