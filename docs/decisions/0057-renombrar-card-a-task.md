@@ -1,4 +1,4 @@
-# 0055 · Renombrar «card» a «task» en todo (UI, herramientas, protocolo, base de datos, docs)
+# 0057 · Renombrar «card» a «task» en todo (UI, herramientas, protocolo, base de datos, docs)
 
 **Estado:** aceptada · 2026-12-18 (pedido explícito del usuario)
 
