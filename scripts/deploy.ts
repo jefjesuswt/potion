@@ -20,6 +20,14 @@ export type DeployOptions = {
   rollback: boolean;
 };
 
+export type Runner = (cmd: string[], cwd?: string) => string;
+
+/** Dependencias inyectables para probar deploy() sin git, cargo ni hub reales. */
+export type DeployDeps = {
+  run?: Runner;
+  buildHub?: (repo: string, outfile: string, commit: string) => void;
+};
+
 export type DeployStep = "update" | "deps" | "gates" | "build" | "desktop" | "install" | "restart" | "nodes" | "rollback";
 
 export type DeployStatus = {
@@ -117,18 +125,34 @@ export function installWebDist(repo: string, bin: string): boolean {
 /** Compila la app de escritorio Tauri en release (GPUI está congelado por 0054) y devuelve el binario. */
 export function buildDesktop(
   repo: string,
-  runner: (cmd: string[], cwd?: string) => string = run,
+  runner: Runner = run,
   targetDir = process.env.CARGO_TARGET_DIR,
 ): string {
-  runner(["cargo", "build", "--release"], join(repo, "tauri", "src-tauri"));
+  // `tauri/custom-protocol` es lo que pone `tauri build`: sin él Tauri compila con cfg(dev).
+  runner(["cargo", "build", "--release", "--features", "tauri/custom-protocol"], join(repo, "tauri", "src-tauri"));
   return join(targetDir ?? join(repo, "tauri", "src-tauri", "target"), "release", "potion-tauri");
+}
+
+/** Quita el lanzador del empaquetado viejo de GPUI (`potion.desktop`) si apunta a `potion-gpui`. */
+export function removeLegacyDesktopEntry(
+  dataHome = process.env.XDG_DATA_HOME ?? join(homedir(), ".local", "share"),
+): boolean {
+  const legacy = join(dataHome, "applications", "potion.desktop");
+  try {
+    if (!readFileSync(legacy, "utf8").includes("potion-gpui")) return false;
+    rmSync(legacy, { force: true });
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** Instala `potion-tauri` en `bin` (con `.prev`) y le pide que escriba su `.desktop` e icono. */
 export function installDesktop(
   binary: string,
   bin: string,
-  runner: (cmd: string[], cwd?: string) => string = run,
+  runner: Runner = run,
+  dataHome = process.env.XDG_DATA_HOME ?? join(homedir(), ".local", "share"),
 ): string {
   mkdirSync(bin, { recursive: true });
   const target = join(bin, "potion-tauri");
@@ -136,6 +160,7 @@ export function installDesktop(
   chmodSync(`${target}.new`, 0o755);
   swap(`${target}.new`, target);
   runner([target, "--install-desktop"]);
+  removeLegacyDesktopEntry(dataHome);
   return target;
 }
 
@@ -226,7 +251,13 @@ export function gateCommands(repo: string): { cmd: string[]; cwd: string }[] {
   return out;
 }
 
-export async function deploy(o: DeployOptions, repo = resolve(import.meta.dir, "..")): Promise<DeployStatus> {
+export async function deploy(
+  o: DeployOptions,
+  repo = resolve(import.meta.dir, ".."),
+  deps: DeployDeps = {},
+): Promise<DeployStatus> {
+  const runner = deps.run ?? run;
+  const hubBuilder = deps.buildHub ?? buildHub;
   const status: DeployStatus = { state: "running", startedAt: Date.now(), from: await runningCommit() };
   const step = (s: DeployStep) => {
     status.step = s;
@@ -248,32 +279,32 @@ export async function deploy(o: DeployOptions, repo = resolve(import.meta.dir, "
       }
     } else {
       step("update");
-      if (run(["git", "status", "--porcelain"], repo)) throw new Error(`${repo} has uncommitted changes: deploy from a clean clone.`);
-      run(["git", "checkout", o.ref], repo);
-      run(["git", "fetch", "origin", o.ref], repo);
-      run(["git", "merge", "--ff-only", `origin/${o.ref}`], repo);
-      status.commit = run(["git", "rev-parse", "--short", "HEAD"], repo);
+      if (runner(["git", "status", "--porcelain"], repo)) throw new Error(`${repo} has uncommitted changes: deploy from a clean clone.`);
+      runner(["git", "checkout", o.ref], repo);
+      runner(["git", "fetch", "origin", o.ref], repo);
+      runner(["git", "merge", "--ff-only", `origin/${o.ref}`], repo);
+      status.commit = runner(["git", "rev-parse", "--short", "HEAD"], repo);
       step("deps");
-      run(["bun", "install", "--frozen-lockfile"], join(repo, "hub"));
-      if (hasWeb(repo)) run(["bun", "install", "--frozen-lockfile"], join(repo, "web"));
+      runner(["bun", "install", "--frozen-lockfile"], join(repo, "hub"));
+      if (hasWeb(repo)) runner(["bun", "install", "--frozen-lockfile"], join(repo, "web"));
       if (o.gates) {
         step("gates");
-        for (const g of gateCommands(repo)) run(g.cmd, g.cwd);
+        for (const g of gateCommands(repo)) runner(g.cmd, g.cwd);
       }
       step("build");
       mkdirSync(o.bin, { recursive: true });
-      if (hasWeb(repo)) run(["bun", "run", "build"], join(repo, "web"));
-      buildHub(repo, `${hubBin}.new`, status.commit);
-      if (!run([`${hubBin}.new`, "--version"]).includes(status.commit)) throw new Error("The new hub binary doesn't report the expected commit.");
+      if (hasWeb(repo)) runner(["bun", "run", "build"], join(repo, "web"));
+      hubBuilder(repo, `${hubBin}.new`, status.commit);
+      if (!runner([`${hubBin}.new`, "--version"]).includes(status.commit)) throw new Error("The new hub binary doesn't report the expected commit.");
       let desktopBin: string | undefined;
       if (o.desktop) {
         step("desktop");
-        desktopBin = buildDesktop(repo);
+        desktopBin = buildDesktop(repo, runner);
       }
       step("install");
       swap(`${hubBin}.new`, hubBin);
       if (hasWeb(repo)) installWebDist(repo, o.bin);
-      if (o.desktop && desktopBin) installDesktop(desktopBin, o.bin);
+      if (o.desktop && desktopBin) installDesktop(desktopBin, o.bin, runner);
     }
     if (o.restart) {
       const nodesBefore = o.nodes ? await onlineNodes() : [];
