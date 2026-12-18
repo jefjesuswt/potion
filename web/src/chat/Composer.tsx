@@ -55,8 +55,7 @@ export function voiceErrorNotice(msg: string): { testid: string; text: string; s
 }
 
 /** Texto de ayuda del campo según el estado de la sesión (como Compose). */
-export function composerPlaceholder(agentName: string, live: boolean, busy: boolean): string {
-  if (!live) return "Message to resume the session…";
+export function composerPlaceholder(agentName: string, busy: boolean): string {
   return busy ? `Message ${agentName} to steer…` : `Message ${agentName}…`;
 }
 
@@ -208,7 +207,7 @@ export function Composer({
         value={text}
         rows={1}
         disabled={disabled}
-        placeholder={composerPlaceholder(agentName, live, busy)}
+        placeholder={composerPlaceholder(agentName, busy)}
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === "Enter" && !e.shiftKey) {

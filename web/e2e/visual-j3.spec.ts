@@ -35,7 +35,8 @@ for (const p of PAIRS) {
           await expect(page.getByTestId("tool_call").first()).toContainText("git log --oneline");
           await expect(page.getByTestId("code_block")).toContainText("cd9e21c");
           await expect(page.getByTestId("turn_end").first()).toContainText("Turn finished · $0.01");
-          await expect(page.getByTestId("composer_text")).toHaveAttribute("placeholder", "Message to resume the session…");
+          await expect(page.getByTestId("composer_text")).toHaveAttribute("placeholder", /^Message \w+…$/);
+          await expect(page.getByTestId("chat_state")).toHaveCount(0);
         }
         if (p.screen === "chat-clarify") {
           await expect(page.getByTestId("questions_card_qs-1")).toContainText("Vera has questions for you");

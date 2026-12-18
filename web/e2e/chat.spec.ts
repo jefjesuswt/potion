@@ -221,6 +221,11 @@ test("chat: parada sin stop y móvil 390px", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.getByTestId("composer_footer")).toBeVisible();
   await page.screenshot({ path: join(WEB_DIR, "test-results", "chat-mobile.png"), fullPage: true });
+  // Parada se ve como un chat normal (chat.md estado 21): sin «Stopped» en la
+  // cabecera, sin nota sobre el compositor y con el texto de ayuda normal.
+  await expect(page.getByTestId("chat_state")).toHaveCount(0);
+  await expect(page.getByTestId("session_stopped_note")).toHaveCount(0);
+  await expect(page.getByTestId("composer_text")).toHaveAttribute("placeholder", "Message Gum…");
 });
 
 test("chat: tool calls agrupadas con nombre y resumen", async ({ page }) => {
