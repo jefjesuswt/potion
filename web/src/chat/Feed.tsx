@@ -129,6 +129,12 @@ export function Feed({
     switch (it.kind) {
       case "user":
         return <UserMessage key={it.key} item={it} cards={cards} />;
+      case "command":
+        return (
+          <div key={it.key} data-testid="command_line" className="msg-command">
+            Ran {it.text.trim()}
+          </div>
+        );
       case "tool": {
         const inline = it.toolUseId ? placed.inline.get(it.toolUseId) : undefined;
         return (

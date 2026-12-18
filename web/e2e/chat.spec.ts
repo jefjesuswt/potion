@@ -113,6 +113,11 @@ async function ensureSeed(page: Page): Promise<void> {
   await page.goto(`${httpUrl}/?token=${token}`);
   const card = (await call(page, "card.create", { projectDir: proj, title: "Login validates the email", body: "fase 2" })) as { id: string };
   cardShort = card.id.replace(/-/g, "").slice(0, 8);
+  // Slash commands for the composer menu (project command and skill).
+  mkdirSync(join(proj, ".claude", "commands"), { recursive: true });
+  writeFileSync(join(proj, ".claude", "commands", "design.md"), "---\ndescription: Design a screen\n---\n\nDesign the screen.\n");
+  mkdirSync(join(proj, ".claude", "skills", "caveman"), { recursive: true });
+  writeFileSync(join(proj, ".claude", "skills", "caveman", "SKILL.md"), "---\nname: caveman\ndescription: Talk short\n---\n\nTalk short.\n");
   const now = Date.now();
   const q = (s: string) => `'${s.replace(/'/g, "''")}'`;
   const ins = (s: string) => {
@@ -151,6 +156,7 @@ async function ensureSeed(page: Page): Promise<void> {
         ev("11111111-1111-4111-8111-111111111111", now - 2500, { kind: "tool_result", toolUseId: "tP1", isError: false, summary: "salida", output: "salida P1\n" }),
         ev("22222222-2222-4222-8222-222222222222", now - 7500, { kind: "text", messageId: "m1", text: "Ya miré el plan: faltan los criterios." }),
         ev("44444444-4444-4444-8444-444444444444", now - 6000, { kind: "user_message", text: `Mira card:${card.id} sin proyecto`, mode: "steer" }),
+        ev("44444444-4444-4444-8444-444444444444", now - 5900, { kind: "user_message", text: "/compact", mode: "steer", command: "compact" }),
         ev("11111111-1111-4111-8111-111111111111", now - 7400, { kind: "text", messageId: "m2", text: "El diff vale.\n\n```json\n{\"verdict\":\"FAIL\",\"reason\":\"El botón sigue activo.\"}\n```" }),
         ...Array.from({ length: 30 }, (_, n) =>
           ev("11111111-1111-4111-8111-111111111111", now - 2000 + n, { kind: "text", messageId: `fill${n}`, text: `Relleno ${n}: línea para que el feed desborde y salga jump to latest.` }),
@@ -191,6 +197,44 @@ test("chat: cabecera viva, feed, compositor y pie", async ({ page }) => {
   await expect(page.getByTestId("model_menu")).toBeVisible();
   await expect(page.getByTestId("usage_ring")).toBeVisible();
   await page.screenshot({ path: join(WEB_DIR, "test-results", "chat-desktop.png") });
+});
+
+test("chat: command menu opens mid-message, filters and inserts in place", async ({ page }) => {
+  await ensureSeed(page);
+  await page.goto(`${httpUrl}/session/11111111-1111-4111-8111-111111111111?token=${token}`);
+  await expect(page.getByTestId("composer_text")).toBeVisible({ timeout: 15000 });
+  const box = page.getByTestId("composer_text");
+  // At the start of the message builtins are offered too.
+  await box.fill("/co");
+  await expect(page.getByTestId("command_suggestions")).toBeVisible({ timeout: 10000 });
+  await expect(page.getByTestId("command_suggestion_compact")).toContainText("Integrated");
+  // Mid-message: filtered by the token after the slash, no builtins, keep the sentence.
+  await box.fill("Please /des");
+  await expect(page.getByTestId("command_suggestions")).toBeVisible({ timeout: 10000 });
+  await expect(page.getByTestId("command_suggestion_design")).toContainText("Design a screen");
+  await expect(page.getByTestId("command_suggestion_design")).toContainText("Project");
+  await expect(page.getByTestId("command_suggestion_compact")).toHaveCount(0);
+  await page.screenshot({ path: join(WEB_DIR, "test-results", "command-menu-mid-message.png") });
+  await box.press("Tab");
+  await expect(box).toHaveValue("Please /design ");
+  // URLs and paths never open the menu.
+  await box.fill("http://example.com/a");
+  await expect(page.getByTestId("command_suggestions")).toHaveCount(0);
+  await box.fill("look at a/b");
+  await expect(page.getByTestId("command_suggestions")).toHaveCount(0);
+  // Escape closes it.
+  await box.fill("Please /ca");
+  await expect(page.getByTestId("command_suggestion_caveman")).toBeVisible({ timeout: 10000 });
+  await box.press("Escape");
+  await expect(page.getByTestId("command_suggestions")).toHaveCount(0);
+});
+
+test("chat: history command renders as a system command line", async ({ page }) => {
+  await ensureSeed(page);
+  await page.goto(`${httpUrl}/session/44444444-4444-4444-8444-444444444444?token=${token}`);
+  await expect(page.getByTestId("session_detail")).toBeVisible({ timeout: 15000 });
+  await expect(page.getByTestId("command_line")).toContainText("Ran /compact");
+  await expect(page.getByTestId("user_message").filter({ hasText: "/compact" })).toHaveCount(0);
 });
 
 test("chat: hilo de agente abre el thread y el veredicto sale en el chat propio", async ({ page }) => {

@@ -1,0 +1,73 @@
+// Slash commands inside any message: pure detection, filtering and insertion.
+// A slash triggers only at the start of the text or after whitespace, so URLs
+// (`http://…`) and paths (`a/b`) never open the menu.
+import type { SlashCommand } from "./chatTypes.ts";
+
+export type { SlashCommand };
+
+export type SlashSource = SlashCommand["source"];
+
+export interface SlashTrigger {
+  /** Index of the `/` token. */
+  start: number;
+  /** End of the token under the caret (exclusive). */
+  end: number;
+  /** Text after the slash up to the caret. */
+  query: string;
+  /** True when the command would be the entire message. */
+  alone: boolean;
+}
+
+const QUERY = /^[\w:.-]*$/;
+
+export function slashTrigger(text: string, caret: number): SlashTrigger | null {
+  const at = Math.max(0, Math.min(caret, text.length));
+  const before = text.slice(0, at);
+  let start = before.length;
+  while (start > 0 && !/\s/.test(before[start - 1]!)) start--;
+  const token = before.slice(start);
+  if (!token.startsWith("/")) return null;
+  const query = token.slice(1);
+  if (!QUERY.test(query)) return null;
+  let end = at;
+  while (end < text.length && !/\s/.test(text[end]!)) end++;
+  const alone = before.slice(0, start).trim() === "" && text.slice(end).trim() === "";
+  return { start, end, query, alone };
+}
+
+export function filterSlashCommands(commands: readonly SlashCommand[], trigger: SlashTrigger): SlashCommand[] {
+  const q = trigger.query.toLowerCase();
+  return commands.filter(
+    (c) => (trigger.alone || c.source !== "builtin") && c.name.toLowerCase().includes(q),
+  );
+}
+
+/** Replaces the slash token with `/<name>` and leaves the caret ready for arguments. */
+export function applySlashSelection(
+  text: string,
+  trigger: SlashTrigger,
+  name: string,
+): { text: string; caret: number } {
+  const suffix = text.slice(trigger.end);
+  const suffixHasSpace = suffix.length > 0 && /^\s/.test(suffix);
+  const inserted = `/${name}${suffix.length === 0 || !suffixHasSpace ? " " : ""}`;
+  return {
+    text: `${text.slice(0, trigger.start)}${inserted}${suffix}`,
+    caret: trigger.start + inserted.length + (suffixHasSpace ? 1 : 0),
+  };
+}
+
+export function commandSourceLabel(source: SlashSource): string {
+  switch (source) {
+    case "builtin":
+      return "Integrated";
+    case "skill":
+      return "Skill";
+    case "plugin":
+      return "Plugin";
+    case "project":
+      return "Project";
+    default:
+      return "Command";
+  }
+}
