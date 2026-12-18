@@ -1,7 +1,7 @@
 // Slash commands in any position of the composer: trigger detection, filtering
 // and insertion without touching URLs or paths.
 import { describe, expect, test } from "bun:test";
-import { applySlashSelection, commandSourceLabel, filterSlashCommands, slashTrigger, type SlashCommand } from "./slash.ts";
+import { applySlashSelection, commandSourceLabel, filterSlashCommands, slashPending, slashTrigger, type SlashCommand } from "./slash.ts";
 import { eventsToItems } from "./transcript.ts";
 import { sendErrorCode } from "./send-error.ts";
 import type { SessionEventPayload } from "./chatTypes.ts";
@@ -40,6 +40,11 @@ describe("slashTrigger", () => {
     expect(slashTrigger("one /de two", 7)).toEqual({ start: 4, end: 7, query: "de", leading: false });
     expect(slashTrigger("/de two", 3)).toEqual({ start: 0, end: 3, query: "de", leading: true });
     expect(slashTrigger("/dep", 0)).toBeNull();
+  });
+
+  test("stops at punctuation stuck after the token and ignores comma-suffixed words", () => {
+    expect(slashTrigger("Run /des, then", 8)).toEqual({ start: 4, end: 8, query: "des", leading: false });
+    expect(slashTrigger("claude, /design,", 16)).toBeNull();
   });
 });
 
@@ -103,6 +108,23 @@ describe("applySlashSelection", () => {
       caret: 15,
     });
     expect(applySlashSelection("/co", slashTrigger("/co", 3)!, "compact")).toEqual({ text: "/compact ", caret: 9 });
+  });
+
+  test("keeps punctuation right after the caret", () => {
+    expect(applySlashSelection("Run /des, then", slashTrigger("Run /des, then", 8)!, "design")).toEqual({
+      text: "Run /design, then",
+      caret: 11,
+    });
+  });
+});
+
+describe("slashPending", () => {
+  test("blocks Enter while commands are still loading for a slash token", () => {
+    const trigger = slashTrigger("/co", 3)!;
+    expect(slashPending(trigger, null, true)).toBe(true);
+    expect(slashPending(trigger, null, false)).toBe(false);
+    expect(slashPending(trigger, COMMANDS, true)).toBe(false);
+    expect(slashPending(null, null, true)).toBe(false);
   });
 });
 

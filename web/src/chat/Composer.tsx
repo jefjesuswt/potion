@@ -13,7 +13,7 @@ import { Chip } from "../kit/Chip.tsx";
 import { Icon } from "../kit/Icon.tsx";
 import { IconButton } from "../kit/IconButton.tsx";
 import { formatAttachmentSize, validateAttachments, type AttachmentKind } from "./chatModel.ts";
-import { applySlashSelection, commandSourceLabel, filterSlashCommands, slashTrigger, type SlashCommand } from "./slash.ts";
+import { applySlashSelection, commandSourceLabel, filterSlashCommands, slashPending, slashTrigger, type SlashCommand } from "./slash.ts";
 
 export interface PendingFile {
   id: string;
@@ -88,7 +88,7 @@ export function Composer({
   onUpload: (file: File) => Promise<PendingFile>;
   /** Loads the session's (or runtime's) slash commands each time the menu opens. */
   loadCommands?: () => Promise<SlashCommand[]>;
-  /** Only Claude expands inline commands in the prompt; others only offer them at the start. */
+  /** Only Claude understands an inline /name mid-message (as permission to invoke that skill); others only offer commands at the start. */
   runtime?: string;
 }): ReactElement {
   const [text, setText] = useState("");
@@ -112,6 +112,7 @@ export function Composer({
   const inlineCommands = runtime === "claude";
   const filtered = trigger && available ? filterSlashCommands(available, trigger, { inline: inlineCommands }) : [];
   const menuOpen = trigger !== null && filtered.length > 0;
+  const slashLoading = slashPending(trigger, available, Boolean(loadCommands));
   const canAttach = capabilities.includes("attachments");
   const off = disabled || uploading;
   const ready = (text.trim() !== "" || files.length > 0) && !off;
@@ -342,6 +343,7 @@ export function Composer({
           }
           if (e.key === "Enter" && !e.shiftKey) {
             e.preventDefault();
+            if (slashLoading) return;
             send("steer");
           }
         }}

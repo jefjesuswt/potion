@@ -19,6 +19,7 @@ export interface SlashTrigger {
 }
 
 const QUERY = /^[\w:.-]*$/;
+const TOKEN_CHAR = /[\w:.-]/;
 
 export function slashTrigger(text: string, caret: number): SlashTrigger | null {
   const at = Math.max(0, Math.min(caret, text.length));
@@ -30,7 +31,7 @@ export function slashTrigger(text: string, caret: number): SlashTrigger | null {
   const query = token.slice(1);
   if (!QUERY.test(query)) return null;
   let end = at;
-  while (end < text.length && !/\s/.test(text[end]!)) end++;
+  while (end < text.length && TOKEN_CHAR.test(text[end]!)) end++;
   const leading = before.slice(0, start).trim() === "";
   return { start, end, query, leading };
 }
@@ -56,11 +57,21 @@ export function applySlashSelection(
 ): { text: string; caret: number } {
   const suffix = text.slice(trigger.end);
   const suffixHasSpace = suffix.length > 0 && /^\s/.test(suffix);
-  const inserted = `/${name}${suffix.length === 0 || !suffixHasSpace ? " " : ""}`;
+  // Only add a trailing space at the end; keep glued punctuation after the token.
+  const inserted = `/${name}${suffix.length === 0 ? " " : ""}`;
   return {
     text: `${text.slice(0, trigger.start)}${inserted}${suffix}`,
     caret: trigger.start + inserted.length + (suffixHasSpace ? 1 : 0),
   };
+}
+
+/** True while the slash menu still needs the command list before Enter can decide. */
+export function slashPending(
+  trigger: SlashTrigger | null,
+  available: readonly SlashCommand[] | null,
+  hasLoader: boolean,
+): boolean {
+  return trigger !== null && available === null && hasLoader;
 }
 
 export function commandSourceLabel(source: SlashSource): string {
