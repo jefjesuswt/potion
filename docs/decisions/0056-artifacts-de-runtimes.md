@@ -56,9 +56,9 @@ se depende de que su servidor siga arrancado.
 - Sesiones de un nodo: el nodo captura en su almacén local, pero **también empuja** el
   artifact al hub principal, que lo guarda en `~/.potion/node-artifacts/<nodeId>/<hash
   del projectDir>/<nombre>/v<N>/`. `ArtifactStore` resuelve la raíz física por
-  `projectDir` (local = proyecto; de nodo = caché del principal). Así `artifacts.list`,
-  `artifact.link`, `artifact.thumbnail`, el visor y el panel funcionan en el principal
-  aunque el nodo esté apagado. (Abajo, §2.4.)
+  `(nodeId, projectDir)` (local = proyecto; de nodo = caché del principal), no solo por
+  `projectDir`. Así `artifacts.list`, `artifact.link`, `artifact.thumbnail`, el visor y
+  el panel funcionan en el principal aunque el nodo esté apagado. (Abajo, §2.4.)
 
 Se amplía el contrato `Artifact` (compatible con manifests viejos):
 
@@ -70,8 +70,9 @@ Se amplía el contrato `Artifact` (compatible con manifests viejos):
     imágenes locales por enlace firmado y sin HTML crudo.
   - `image`: captura PNG/WebP/JPEG; el visor la muestra con `<img>` y la task la usa
     como vista previa (enlace firmado).
-  - `video`: grabación WebM/MP4 (grabaciones de navegador de Antigravity o video de
-    opencode); el visor la reproduce con `<video controls>` por enlace firmado.
+  - `video`: grabaciones de navegador de Antigravity codificadas a WebM; el visor las
+    reproduce con `<video controls>` por enlace firmado (opencode no puede producir
+    binarios en su mapa de archivos UTF-8).
   - `link`: artifact alojado fuera de Potion (fallback de Claude o proveedor no local
     de opencode); solo título y `sourceUrl` http(s), sin copia local ni iframe.
 - `subtitle?: string` — línea corta opcional para distinguir cards con el mismo título
@@ -80,8 +81,15 @@ Se amplía el contrato `Artifact` (compatible con manifests viejos):
   opencode, `<conversation-id>/<archivo>` de Antigravity) y `sourceUrl?: string`
   (solo `link`; se valida con `new URL`: `http:` o `https:`, nunca `javascript:`/`file:`/
   `data:`).
-- `ArtifactVersion` gana `sourceVersion?: string` (versión/evento del runtime) y
-  `contentHash?: string` (hash de los archivos de esa versión; ausente en `link`).
+- `nodeId?: string` — nodo dueño de la sesión/artifact; ausente = hub principal. Es
+  parte de la identidad (`(nodeId, projectDir, name)`): el mismo `projectDir` en el
+  principal y en un nodo (o en dos nodos) no colisiona. La raíz física se resuelve por
+  esa terna: proyecto local en `.potion/artifacts`; de nodo en
+  `~/.potion/node-artifacts/<nodeId>/<hash del projectDir>/`.
+- `ArtifactVersion` gana `sourceVersion?: string` (versión/evento del runtime),
+  `contentHash?: string` (hash de los archivos de esa versión; ausente en `link`) y
+  `nodeVersion?: number` (versión local del artifact en el nodo, solo en artifacts de
+  nodo; ver §2.4).
 
 ### 2. Ingesta, nombres y versiones
 
@@ -92,9 +100,7 @@ sourceVersion, title, subtitle?, kind, entry, sourceUrl?, files})`:
 (o del stem del archivo en Antigravity): minúsculas, ASCII, alfanumérico y guiones,
 máx. 63 (`Charts` → `charts`; `Release notes` → `release-notes`; `task.md` → `task`;
 `implementation_plan.md` → `implementation-plan`; `walkthrough.md` → `walkthrough`).
-Antes de crear uno nuevo se busca por `(projectDir, source, sourceId)`; si ya existe,
-se reutiliza su `name` aunque cambie el título. Si el slug choca con otro artifact de
-distinto `sourceId`, se añade `-2`, `-3`… Así los nombres de los seeds/tags (`charts`,
+Antes de crear uno nuevo se busca por `(nodeId, projectDir, source, sourceId)`; si ya existe, se reutiliza su `name` aunque cambie el título. Si el slug choca con otro artifact (mismo `nodeId`+`projectDir`) de distinto `sourceId`, se añade `-2`, `-3`… Así los nombres de los seeds/tags (`charts`,
 `task`, `implementation-plan`, `walkthrough`, `release-notes`) son los reales y no
 dependen de hashes internos.
 
@@ -110,9 +116,16 @@ versión anterior»:
   inestable; cada publicación/actualización exitosa del runtime con un evento nuevo
   crea versión (`sourceVersion` = `toolUseId`/id de evento del runtime; un reintento
   del mismo evento se deduplica). Republicar la misma URL en Claude crea v2 y emite
-  «Updated an artifact».
+  «Updated an artifact». `kind` es propiedad del artifact, no de la versión: un
+  artifact local (`page`/`markdown`) nunca pasa a `link` (ver §2.1); un `link` puede
+  subir a `page`/`markdown` la primera vez que aparecen archivos locales y a partir de
+  ahí se queda local.
 - `artifact.changed` y el evento de sesión `artifact` se emiten solo si hubo versión
-  nueva (o error de captura); si no, silencio.
+  nueva (o error de captura); si no, silencio. En un **nodo**, `ArtifactIngestor`
+  escribe solo el almacén local y encola `artifact.pushed`; **no** emite ni persiste el
+  evento de sesión `artifact` (`session.event` viaja al principal por el bus del nodo,
+  §2.4): el único evento `artifact` y el único `artifact.changed` para clientes los
+  emite el principal después de ingerir el push.
 
 ### 2.1 Captura Claude Code (copia local + fallback a enlace)
 
@@ -127,10 +140,20 @@ versión anterior»:
   anterior copiada: archivos nuevos/reemplazados, `null` elimina, lo omitido se
   conserva; si falta la página pero se actualizan assets, se conserva la entrada
   anterior.
-- Si el tool publica sin archivos locales copiables (p. ej. `type_url` sin
-  `file_path`, o una actualización que solo referencia `{artifact, path}` del servidor)
-  o un archivo no se puede leer, se registra un `link` con la URL de claude.ai (texto
-  genérico de externo). Nunca se descarga de claude.ai.
+- Si el tool publica **por primera vez** sin archivos locales copiables (p. ej.
+  `type_url` sin `file_path`, o solo referencias `{artifact, path}` del servidor) o la
+  página no se puede leer, se registra un `link` con la URL de claude.ai (texto
+  genérico de externo); nunca se descarga de claude.ai.
+- Actualizaciones sobre un artifact local ya copiado (`page`/`markdown`): **nunca se
+  degrada a `link` ni se pierde la copia**. Se copian los archivos locales legibles
+  que traiga la actualización (mezcla local + rutas del servidor: se copian los
+  locales; por cada ruta `{artifact, path}` o ilegible se conserva el archivo de la
+  versión anterior si existía, y si no existía se ignora esa ruta). Si la
+  actualización no trae ningún cambio local aplicable (solo `{artifact, path}` o
+  ilegibles), no se crea versión ni se emite «Updated»: se mantiene la última copia
+  local (se puede actualizar `sourceUrl` si viene). Si un archivo de la página deja de
+  poder leerse y no había copia previa, entonces sí es un error de captura, no un
+  downgrade.
 - Limitación documentada: la copia local es HTML/Markdown estático; las capacidades
   de runtime de claude.ai (`window.claude.*`, base de datos, conectores) no funcionan en
   Potion; para eso está el enlace si existe.
@@ -147,10 +170,10 @@ versión anterior»:
 - `OpencodeEventMapper` conserva el resultado estructurado de
   `artifact_create`/`artifact_update` (id, provider, title, entry, url; hoy se pierde
   al quedarse solo con `state.output`). Con proveedor `local` se copian los archivos
-  de `input.files` al almacén (`kind` según `entry`: `.html`/`.htm` → `page`, `.md` →
-  `markdown`; `.webm`/`.mp4` → `video`); `artifact_update` con el mismo id crea versión
-  nueva si el contenido cambia. Con otro proveedor se registra como `link` genérico si
-  la URL es http(s) válida.
+  de `input.files` (mapa UTF-8) al almacén (`kind` según `entry`: `.html`/`.htm` →
+  `page`, `.md` → `markdown`; opencode no puede publicar binarios como video en ese
+  mapa); `artifact_update` con el mismo id crea versión nueva si el contenido cambia.
+  Con otro proveedor se registra como `link` genérico si la URL es http(s) válida.
 - Los tool calls `artifact_create`/`artifact_update` exitosos se sustituyen en el chat
   por la mini card de artifact (sin fila genérica duplicada, por `toolUseId`); los
   fallos de captura emiten `artifact_capture_error`.
@@ -188,31 +211,49 @@ versión anterior»:
   el spike) hay frames `.jpg` y `metadata.json` con `highlights`. Se codifican a
   `recording.webm` con `ffmpeg` (el binario se inyecta en tests; si no está o falla,
   `artifact_capture_error`), respetando un tope de 50 MB para video; se registra un
-  artifact `kind: "video"`, `entry: "recording.webm"`, título «Browser recording ·
-  <conv8>», `sourceVersion` por hash de frames+metadata. El visor lo reproduce con
+  artifact con `name` determinista `browser-recording-<conv8>` (los 8 primeros
+  caracteres del id de conversación, p. ej. `browser-recording-conv-agy`), `kind:
+  "video"`, `entry: "recording.webm"`, título «Browser recording · <conv8>»,
+  `sourceVersion` por hash de frames+metadata. El visor lo reproduce con
   `<video controls>`.
 - El colector también funciona cuando agy corre en un nodo (§2.4).
 
 ### 2.4 Nodos: el artifact viaja al principal
 
 En sesiones de nodo, el runtime y su brain están en el nodo (laptop), pero quienes
-miran El chat/galería/visor son los clientes del hub principal:
+miran el chat/galería/visor son los clientes del hub principal:
 
-- El nodo captura en su almacén local y emite un evento de bus nuevo
-  `artifact.pushed` por el canal `/node` con el artifact completo (metadatos + archivos
-  codificados; mismo tope por versión; o chunks si hace falta). `NODE_BUS_EVENTS` y
-  `NodeLink` lo reenvían; el principal valida que el `sessionId` pertenece a ese nodo,
-  ingiere en su almacén de node-artifacts y solo entonces emite `artifact.changed` y el
-  evento de sesión `artifact` (la mini card del chat).
-- Idempotente por `(source, sourceId, contentHash/sourceVersion)`: si el nodo reintenta
-  el push tras reconectar, el principal no duplica versión ni card.
-- Si el nodo está desconectado cuando captura, guarda el artifact en su store y lo
-  empuja en la siguiente conexión (cola de pendientes por sesión/artefacto). El
-  principal ya tiene copia, así que el visor y la galería funcionan con el nodo
-  apagado después de sincronizar.
+- El nodo captura en su almacén local (versión `vN` por artifact, con `nodeId`), pero
+  **no** emite el `SessionEvent` `artifact` ni `artifact.changed` para clientes: no
+  habría que duplicar la mini card (el `session.event` del nodo se reenvía por el bus
+  del nodo, §2; si el nodo emitiera el evento `artifact` llegaría al principal antes de
+  que exista la copia). En su lugar encola un push `artifact.pushed` con `{nodeId,
+  projectDir, sessionId, source, sourceId, title, subtitle?, kind, entry, sourceUrl?,
+  files, nodeVersion: N}` por el canal `/node`.
+- El principal valida que `sessionId` pertenece a ese nodo, ingiere el push en
+  `~/.potion/node-artifacts/<nodeId>/<hash projectDir>/` **antes** de emitir
+  `artifact.changed` y el `SessionEvent` `artifact`, que persiste en su propio
+  `EventRepository` (el replay y la mini card salen una sola vez y siempre con el
+  artifact ya disponible para el visor). El nodo no persiste ese evento de sesión.
+- **Orden e idempotencia**: la clave de push es `(nodeId, projectDir, name,
+  nodeVersion)` — el `vN` monótono del nodo (el `name` es estable por `sourceId`, §2). El principal guarda por artifact el mayor
+  `nodeVersion` aplicado; acepta solo `nodeVersion > maxNodeVersion` y asigna su
+  siguiente versión local guardando `nodeVersion` en `ArtifactVersion`. Un reintento de
+  v2 después de aplicar v3 se ignora (no crea v4 ni otra card); A→B→A en el nodo es v3
+  > v2 y sí entra aunque el hash A se hubiera visto en v1 (no se deduplica por hash
+  histórico). Tras aplicar, el principal manda un ack (`artifact.ack`, frame liviano
+  main→nodo) y el nodo limpia el pendiente; si el nodo está desconectado cuando captura,
+  guarda el artifact en su store y reenvía los pendientes en orden al reconectar (si no
+  hay ack, reintenta; el orden por `nodeVersion` evita duplicados).
+- `artifacts.list`, `artifact.link`, `artifact.thumbnail` y `artifact.open`/`view`
+  aceptan `nodeId?` además de `projectDir`/`name`; `Artifact` lleva `nodeId?`. La
+  identidad es `(nodeId, projectDir, name)`, así el mismo `projectDir` en el principal y
+  en un nodo (o en dos nodos) no colisiona; la raíz física y los `key`/tags de cliente
+  incluyen el nodo (`artifact_card:<nodeId>/<carpeta>/<nombre>` cuando hay nodo,
+  `artifact_card:<carpeta>/<nombre>` en local). El `projectDir` del artifact es el del
+  nodo y la task/galería lo muestra con su carpeta y nodo como hoy.
 - Los artifacts `publish` de nodos no existen hoy (el hubTools no está en sesiones de
-  nodo); esta vía cubre los de runtime. El `projectDir` del artifact es el del nodo y
-  la task/galería lo muestra con su carpeta como hoy.
+  nodo); esta vía cubre los de runtime.
 
 ### 3. Chat: evento `artifact` y mini card
 
@@ -220,14 +261,15 @@ miran El chat/galería/visor son los clientes del hub principal:
 
 ```ts
 { kind: "artifact", action: "published" | "updated",
-  artifact: { projectDir, name, title, subtitle?, latest, source, kind },
+  artifact: { nodeId?, projectDir, name, title, subtitle?, latest, source, kind },
   toolUseId?: string }
 // o, si la captura falla tras un tool exitoso:
 { kind: "artifact", error: string, source?: Source, toolUseId?: string }
 ```
 
-Se emite desde `ArtifactIngestor` cuando hay sesión (y se guarda en el log, así que
-el replay del chat enseña lo mismo). La web dibuja:
+Se emite desde `ArtifactIngestor` cuando hay sesión en el hub principal (y se guarda
+en el log del principal, así que el replay del chat enseña lo mismo); en un nodo no se
+emite: lo emite el principal al ingerir `artifact.pushed` (§2.4). La web dibuja:
 
 - éxito: mini card `chat_artifact_card_<nombre>` (estilo `tool_card`, icono de
   documento, clicable → visor del artifact); título «Published an artifact» en la
@@ -244,7 +286,8 @@ como mini card en el chat cuando el colector los ingiere al cerrar el turno.
 
 ### 4. Galería y visor
 
-- La galería sigue en `/gallery` con `artifact_card:<carpeta>/<nombre>`. Las tasks
+- La galería sigue en `/gallery` con `artifact_card:<carpeta>/<nombre>` (en artifacts de
+  nodo, `artifact_card:<nodeId>/<carpeta>/<nombre>` para no chocar). Las tasks
   de runtime llevan además una insignia `artifact_source` con su fuente
   (`opencode`, `Antigravity`, `Claude Code`); las publicadas con `artifact_publish`
   se quedan como están. El subtítulo sigue «vN · <carpeta> · <hace…>» y, si el
@@ -268,8 +311,9 @@ como mini card en el chat cuando el colector los ingiere al cerrar el turno.
 - `artifact.link` sirve `page`/`markdown`/`image`/`video` con la misma firma y CSP (los
   archivos copiados dentro de `v<N>`; `markdown` con `text/markdown; charset=utf-8`,
   imágenes/video con su `Content-Type`). `artifact.open`/`artifact.view` siguen para
-  artifacts locales; `artifact.thumbnail` devuelve `null` para `markdown`/`video`/
-  `link` (y para `image` la web usa el enlace).
+  artifacts locales (incluidos los copiados de un nodo, con `nodeId?`);
+  `artifact.thumbnail` devuelve `null` para `markdown`/`video`/`link` (y para `image`
+  la web usa el enlace).
 - El panel del agente («Outputs») ya filtra por `sessionId` en las versiones; los
   artifacts ingeridos con `sessionId` aparecen solos (`agent_output_<nombre>`), sin
   cambios de contrato.
@@ -294,10 +338,12 @@ como mini card en el chat cuando el colector los ingiere al cerrar el turno.
 
 ## Consecuencias
 
-- Protocolo y almacén ganan campos opcionales retrocompatibles (`source`, `kind`,
-  `subtitle`, `sourceId`, `sourceUrl`, `ArtifactVersion.sourceVersion/contentHash`) y un
-  `SessionEvent` nuevo `artifact`; los clientes viejos ignoran el evento nuevo y ven
-  los artifacts de runtime como artifacts normales en `artifacts.list`.
+- Protocolo y almacén ganan campos opcionales retrocompatibles (`nodeId`, `source`,
+  `kind`, `subtitle`, `sourceId`, `sourceUrl`, `ArtifactVersion.sourceVersion/
+  contentHash/nodeVersion`) y un `SessionEvent` nuevo `artifact`; `artifacts.list` y
+  `artifact.*` aceptan `nodeId?`; los clientes viejos ignoran el evento nuevo y ven
+  los artifacts de runtime como artifacts normales en `artifacts.list` (y los de nodo
+  solo si lo pasan; un cliente viejo no los pide).
 - Los artifacts de runtime se ven en Potion sin depender del runtime: Claude copia su
   HTML/MD local (limitación: sin capacidades de servidor de claude.ai), opencode copia
   `input.files` del proveedor local, Antigravity copia documentos/imágenes y codifica
@@ -312,7 +358,10 @@ como mini card en el chat cuando el colector los ingiere al cerrar el turno.
   (con imágenes enlazadas y grabación), push de nodo y seed web; se actualizan los
   textos de galería vacía/cabecera.
 - En sesiones de nodo el visor funciona con el nodo apagado una vez sincronizado; la
-  sincronización de artifacts existentes anteriores al cambio no se backfillea.
+  sincronización de artifacts existentes anteriores al cambio no se backfillea. Los
+  tags de artifacts de nodo llevan `nodeId` para no chocar con el mismo nombre/ruta
+  local (`artifact_card:<nodeId>/<carpeta>/<nombre>`); los locales conservan
+  `artifact_card:<carpeta>/<nombre>`.
 
 ## Fuera de esta versión
 
