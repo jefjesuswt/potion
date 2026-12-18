@@ -424,7 +424,7 @@ test("chat: el borrador (texto e imagen) sigue al cambiar de chat y recargar; se
   const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
   await page.getByTestId("composer_text").fill("half a thought about the login");
   await page.setInputFiles("input[type=file]", { name: "shot.png", mimeType: "image/png", buffer: png });
-  await expect(page.getByTestId("composer_attachment_0")).toContainText("shot.png");
+  await expect(page.getByTestId("composer_attachment_0_thumb")).toHaveAttribute("aria-label", "shot.png");
   await page.screenshot({ path: shot("draft-1-escrito.png") });
 
   // Otro chat: su compositor está vacío.
@@ -437,10 +437,10 @@ test("chat: el borrador (texto e imagen) sigue al cambiar de chat y recargar; se
   // Vuelve sin recargar (navegación de la app) y después recargando.
   await page.goBack();
   await expect(page.getByTestId("composer_text")).toHaveValue("half a thought about the login", { timeout: 15000 });
-  await expect(page.getByTestId("composer_attachment_0")).toContainText("shot.png");
+  await expect(page.getByTestId("composer_attachment_0_thumb")).toHaveAttribute("aria-label", "shot.png");
   await page.reload();
   await expect(page.getByTestId("composer_text")).toHaveValue("half a thought about the login", { timeout: 15000 });
-  await expect(page.getByTestId("composer_attachment_0")).toContainText("shot.png");
+  await expect(page.getByTestId("composer_attachment_0_thumb")).toHaveAttribute("aria-label", "shot.png");
   await page.screenshot({ path: shot("draft-3-vuelta.png") });
 
   // Al enviar se limpia y no vuelve.
@@ -468,6 +468,57 @@ test("chat: un adjunto del borrador que no se puede restaurar se avisa", async (
   await page.screenshot({ path: shot("draft-5-adjunto-perdido.png") });
 });
 
+test("chat: una foto adjunta se ve como miniatura en el compositor y en el mensaje, y se abre a pantalla completa", async ({ page }) => {
+  await ensureSeed(page);
+  await page.setViewportSize({ width: 412, height: 915 });
+  await page.goto(`${httpUrl}/session/11111111-1111-4111-8111-111111111111?token=${token}`);
+  await expect(page.getByTestId("composer")).toBeVisible({ timeout: 15000 });
+  const photo = readFileSync(join(WEB_DIR, "e2e", "visual", "fixtures", "sunset.jpg"));
+  await page.setInputFiles("input[type=file]", [
+    { name: "sunset.jpg", mimeType: "image/jpeg", buffer: photo },
+    { name: "notes.md", mimeType: "text/markdown", buffer: Buffer.from("# notes\n") },
+  ]);
+  // Compositor: la foto en miniatura (cargada) con su ✕; el texto sigue como chip.
+  const thumb = page.getByTestId("composer_attachment_0_thumb");
+  await expect(thumb).toHaveAttribute("aria-label", "sunset.jpg", { timeout: 15000 });
+  await expect(thumb).toHaveAttribute("data-loaded", "true");
+  await expect(page.getByTestId("composer_attachment_0_remove")).toBeVisible();
+  await expect(page.getByTestId("composer_attachment_1_chip")).toContainText("notes.md");
+  await page.getByTestId("composer_text").fill("look at this sky");
+  await page.screenshot({ path: shot("attach-1-compositor.png") });
+
+  // Enviado: miniatura en tu mensaje, encima de la burbuja.
+  await page.getByTestId("composer_send").click();
+  const sent = page.getByTestId("message_attachment_0_thumb").last();
+  await expect(sent).toHaveAttribute("data-loaded", "true", { timeout: 15000 });
+  await expect(page.getByTestId("message_attachment_1").last()).toContainText("notes.md");
+  await expect(page.getByTestId("user_message").last()).toContainText("look at this sky");
+  await expect(page.getByTestId("runtime_error").last()).toBeVisible();
+  await expect(sent).toHaveAttribute("data-loaded", "true");
+  await page.screenshot({ path: shot("attach-2-enviado.png") });
+
+  // Tocarla la abre en el visor a pantalla completa; ✕ lo cierra.
+  await page.getByTestId("message_attachment_0").last().click();
+  await expect(page.getByTestId("attachment_viewer")).toBeVisible();
+  await expect(page.getByTestId("evidence_image")).toBeVisible({ timeout: 15000 });
+  await page.screenshot({ path: shot("attach-3-visor.png") });
+  await page.getByTestId("attachment_viewer").getByTestId("kit_sheet_close").click();
+  await expect(page.getByTestId("attachment_viewer")).toHaveCount(0);
+
+  // Tras recargar (historial del hub) la miniatura sigue; en oscuro, móvil y tableta.
+  await page.goto(`${httpUrl}/session/11111111-1111-4111-8111-111111111111?theme=dark`);
+  await expect(page.getByTestId("message_attachment_0_thumb").last()).toHaveAttribute("data-loaded", "true", { timeout: 15000 });
+  await page.setInputFiles("input[type=file]", { name: "sunset.jpg", mimeType: "image/jpeg", buffer: photo });
+  await expect(thumb).toHaveAttribute("data-loaded", "true", { timeout: 15000 });
+  await page.screenshot({ path: shot("attach-4-oscuro-movil.png") });
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await expect(thumb).toHaveAttribute("data-loaded", "true");
+  await page.screenshot({ path: shot("attach-5-oscuro-tableta.png") });
+  // La ✕ la quita del borrador.
+  await page.getByTestId("composer_attachment_0_remove").click();
+  await expect(page.getByTestId("composer_files")).toHaveCount(0);
+});
+
 /** Navegación dentro de la app (sin recargar): las subidas en vuelo siguen. */
 async function goInApp(page: Page, path: string): Promise<void> {
   await page.evaluate((p) => {
@@ -493,12 +544,12 @@ test("chat: una subida que acaba tras salir y volver al chat no se pierde", asyn
   await goInApp(page, "/session/11111111-1111-4111-8111-111111111111");
   await expect(page.getByTestId("composer_text")).toHaveValue("slow photo", { timeout: 15000 });
   release();
-  await expect(page.getByTestId("composer_attachment_0")).toContainText("slow.png", { timeout: 15000 });
+  await expect(page.getByTestId("composer_attachment_0_thumb")).toHaveAttribute("aria-label", "slow.png", { timeout: 15000 });
   await page.getByTestId("composer_text").press("End");
   await page.getByTestId("composer_text").pressSequentially("!");
   await page.reload();
   await expect(page.getByTestId("composer_text")).toHaveValue("slow photo!", { timeout: 15000 });
-  await expect(page.getByTestId("composer_attachment_0")).toContainText("slow.png");
+  await expect(page.getByTestId("composer_attachment_0_thumb")).toHaveAttribute("aria-label", "slow.png");
   await page.screenshot({ path: shot("draft-6-subida-lenta.png") });
 });
 

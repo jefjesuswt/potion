@@ -2,7 +2,7 @@
 // mensajes, el texto del agente (en streaming por `text_delta` hasta que llega
 // el `text` final), las herramientas con su resultado plegado, el fin de turno
 // con su coste y los errores. Lógica pura, sin React.
-import type { MessageFrom, SessionEventPayload } from "./chatTypes.ts";
+import type { AttachmentInfo, MessageFrom, SessionEventPayload } from "./chatTypes.ts";
 
 export interface ToolInfo {
   name: string;
@@ -28,6 +28,8 @@ export interface FeedItem {
   messageId?: string;
   outcome?: string;
   costUsd?: number;
+  /** Adjuntos de tu mensaje (metadatos; el archivo se pide con `attachment.link`). */
+  attachments?: AttachmentInfo[];
 }
 
 export function eventsToItems(events: SessionEventPayload[]): FeedItem[] {
@@ -45,7 +47,9 @@ export function eventsToItems(events: SessionEventPayload[]): FeedItem[] {
         items.push(it);
       }
     } else if (ev.kind === "user_message") {
-      items.push({ key: `u${e.seq ?? e.ts}`, kind: "user", text: ev.text ?? "", mode: ev.mode, from: ev.from, ts: e.ts });
+      const it: FeedItem = { key: `u${e.seq ?? e.ts}`, kind: "user", text: ev.text ?? "", mode: ev.mode, from: ev.from, ts: e.ts };
+      if (ev.attachments?.length) it.attachments = ev.attachments;
+      items.push(it);
     } else if (ev.kind === "text") {
       const id = ev.messageId ?? "";
       const cur = id ? byMessage.get(id) : undefined;

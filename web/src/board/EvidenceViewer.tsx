@@ -1,6 +1,7 @@
-// Visor modal de una evidencia (pipeline.md W9-W11; EvidenceContent.kt): la
-// hoja del kit con el nombre y ✕, y dentro la imagen, el texto, el vídeo o la
-// descarga, con sus estados de carga y de error.
+// Visor modal de un archivo del hub (pipeline.md W9-W11; EvidenceContent.kt):
+// la hoja del kit con el nombre y ✕, y dentro la imagen, el texto, el vídeo o
+// la descarga, con sus estados de carga y de error. Lo usan la evidencia de una
+// tarjeta y las imágenes adjuntas del chat (FileViewer).
 import { useState, type ReactElement } from "react";
 import { Button } from "../kit/Button.tsx";
 import { EmptyState } from "../kit/EmptyState.tsx";
@@ -9,20 +10,42 @@ import { Sheet } from "../kit/Sheet.tsx";
 import { Spinner } from "../kit/Spinner.tsx";
 import { fileName } from "./CardSections.tsx";
 import { EvidenceImage } from "./EvidenceImage.tsx";
-import { evidenceIcon, evidenceView } from "./loop.ts";
+import { useSignedFile, type SignedFile } from "../client/useSignedFile.ts";
+import { evidenceIcon, evidenceView, type EvidenceView } from "./loop.ts";
 import type { Evidence } from "./types.ts";
-import { useEvidenceFile } from "./useEvidenceFile.ts";
 import "./evidence.css";
 
 /** Como Compose (MAX_TEXT_CHARS): más texto deja la página sin responder. */
 const MAX_TEXT_CHARS = 200_000;
 
 export function EvidenceViewer({ cardId, evidence, onClose }: { cardId: string; evidence: Evidence; onClose: () => void }): ReactElement {
-  const name = fileName(evidence);
   const view = evidenceView(evidence);
-  const { file, fail, retry } = useEvidenceFile(cardId, evidence.id, view === "text");
+  const loaded = useSignedFile({ type: "evidence.link", payload: { cardId, evidenceId: evidence.id } }, view === "text");
+  return <FileViewer {...loaded} name={fileName(evidence)} view={view} icon={evidenceIcon(evidence.path)} testid="evidence_viewer" onClose={onClose} />;
+}
+
+/** La hoja a pantalla completa con un archivo ya pedido (`useSignedFile`). */
+export function FileViewer({
+  name,
+  view,
+  icon,
+  testid,
+  file,
+  fail,
+  retry,
+  onClose,
+}: {
+  name: string;
+  view: EvidenceView;
+  icon: Parameters<typeof Icon>[0]["name"];
+  testid: string;
+  file: SignedFile;
+  fail: (message: string, url: string) => void;
+  retry: () => void;
+  onClose: () => void;
+}): ReactElement {
   return (
-    <Sheet title={name} onDismiss={onClose} testid="evidence_viewer" className={`evidence-sheet evidence-sheet--${view}`} trapFocus>
+    <Sheet title={name} onDismiss={onClose} testid={testid} className={`evidence-sheet evidence-sheet--${view}`} trapFocus>
       {file.phase === "loading" ? (
         <Spinner testid="evidence_loading" className="evidence-loading" />
       ) : file.phase === "failed" ? (
@@ -47,7 +70,7 @@ export function EvidenceViewer({ cardId, evidence, onClose }: { cardId: string; 
         <EvidenceText text={file.text} name={name} />
       ) : (
         <div className="evidence-message">
-          <Icon name={evidenceIcon(evidence.path)} size={40} />
+          <Icon name={icon} size={40} />
           <Download url={file.url} name={name} variant="primary" />
         </div>
       )}
