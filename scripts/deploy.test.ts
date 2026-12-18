@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { backCheck, gateCommands, hasWeb, hubPort, installWebDist, parseArgs, waitForNodes, webDistTarget } from "./deploy.ts";
+import { backCheck, buildDesktop, gateCommands, hasWeb, hubPort, installDesktop, installWebDist, parseArgs, waitForNodes, webDistTarget } from "./deploy.ts";
 
 describe("deploy", () => {
   test("opciones: por defecto main, gates, reinicio y nodos; los flags apagan o añaden", () => {
@@ -68,6 +68,32 @@ describe("deploy", () => {
       ["bunx", "tsc", "--noEmit", "-p", "."],
       ["bun", "test", "src", "scripts"],
     ]);
+  });
+
+  test("--desktop compila Tauri en release (no GPUI) e instala el binario con --install-desktop", () => {
+    const repo = mkdtempSync(join(tmpdir(), "potion-deploy-desktop-"));
+    const calls: { cmd: string[]; cwd?: string }[] = [];
+    const fakeRun = (cmd: string[], cwd?: string) => {
+      calls.push({ cmd, cwd });
+      if (cmd[0] === "cargo") {
+        const out = join(repo, "tauri", "src-tauri", "target", "release");
+        mkdirSync(out, { recursive: true });
+        writeFileSync(join(out, "potion-tauri"), "tauri binary");
+      }
+      return "";
+    };
+    const binary = buildDesktop(repo, fakeRun, join(repo, "tauri", "src-tauri", "target"));
+    expect(binary).toBe(join(repo, "tauri", "src-tauri", "target", "release", "potion-tauri"));
+    expect(calls).toEqual([{ cmd: ["cargo", "build", "--release"], cwd: join(repo, "tauri", "src-tauri") }]);
+    expect(calls.flatMap((c) => c.cmd).join(" ")).not.toContain("gpui");
+
+    const bin = join(repo, "home", ".local", "bin");
+    mkdirSync(bin, { recursive: true });
+    writeFileSync(join(bin, "potion-tauri"), "old binary");
+    expect(installDesktop(binary, bin, fakeRun)).toBe(join(bin, "potion-tauri"));
+    expect(readFileSync(join(bin, "potion-tauri"), "utf8")).toBe("tauri binary");
+    expect(readFileSync(join(bin, "potion-tauri.prev"), "utf8")).toBe("old binary");
+    expect(calls.at(-1)).toEqual({ cmd: [join(bin, "potion-tauri"), "--install-desktop"], cwd: undefined });
   });
 
   test("contra el harness real: la web no corre `bun test` a secas, invariants trae `bun test scripts` y no hay Gradle", () => {
