@@ -116,6 +116,20 @@ describe("herramienta clarify y questions.*", () => {
     expect(await rejectionOf(h.client.request("questions.answer", { setId: set.id, answers: {} }))).toMatchObject({ code: "not_pending" });
   });
 
+  test("una pregunta saltada en la web (sin entrada en questions.answer) llega sin respuesta: opcion null / opciones [] y nota vacía (tarea a1321e77)", async () => {
+    const h = await start();
+    await h.client.request("session.start", { personaId: "kai", projectDir: h.projectDir, text: "hola" });
+    const result = clarifyOf(h).run(CLARIFY_ARGS, { toolUseId: "toolu_skip" });
+    const set = await h.client.waitFor("questions.changed", (p) => p.status === "pending");
+    const answered = (await h.client.request("questions.answer", { setId: set.id, answers: { Q3: { options: [], note: "En ~/.potion" } } })) as QuestionSet;
+    expect(answered.answers).toEqual({ Q3: { options: [], note: "En ~/.potion" } });
+    expect(JSON.parse((await result).text)).toEqual({
+      Q1: { opcion: null, texto: null, nota: "" },
+      Q2: { opciones: [], textos: [], nota: "" },
+      Q3: { nota: "En ~/.potion" },
+    });
+  });
+
   test("valida las respuestas: opción inexistente, dos en una única y «Otra» sin nota", async () => {
     const h = await start();
     await h.client.request("session.start", { personaId: "kai", projectDir: h.projectDir, text: "hola" });
