@@ -10,10 +10,10 @@
 import { useRef, useState, type ReactElement } from "react";
 import { bridge } from "../bridge/stub.ts";
 import { UNAVAILABLE } from "../bridge/types.ts";
-import { Chip } from "../kit/Chip.tsx";
 import { Icon } from "../kit/Icon.tsx";
 import { IconButton } from "../kit/IconButton.tsx";
-import { formatAttachmentSize, validateAttachments, type AttachmentKind } from "./chatModel.ts";
+import { validateAttachments, type AttachmentKind } from "./chatModel.ts";
+import { AttachmentChip, AttachmentThumb } from "./AttachmentThumb.tsx";
 import { readDraft, updateDraft, useDrafts, type DraftNotice } from "./composerDraft.ts";
 
 export interface PendingFile {
@@ -198,11 +198,15 @@ export function Composer({
   return (
     <div data-testid="composer" className="chat-composer">
       {files.length > 0 && (
-        <div data-testid="composer_files" className="chat-composer__files">
+        <div data-testid="composer_files" className="att-row">
           {files.map((f, n) => (
-            <span key={f.id} data-testid={`composer_attachment_${n}`} className="chat-composer__file">
-              <Chip text={`${f.name} · ${formatAttachmentSize(f.size)}`} size="small" testid={`composer_attachment_${n}_chip`} />
-              <button type="button" className="chat-composer__file-remove" data-testid={`composer_attachment_${n}_remove`} aria-label={`Remove ${f.name}`} onClick={() => updateDraft(draft, (c) => ({ files: c.files.filter((x) => x.id !== f.id) }))}>
+            <span key={f.id} data-testid={`composer_attachment_${n}`} className={f.kind === "image" && sessionId ? "att-tile att-tile--draft" : "att-draft-chip"}>
+              {f.kind === "image" && sessionId ? (
+                <AttachmentThumb sessionId={sessionId} file={f} testid={`composer_attachment_${n}_thumb`} />
+              ) : (
+                <AttachmentChip file={f} testid={`composer_attachment_${n}_chip`} />
+              )}
+              <button type="button" className="att-remove" data-testid={`composer_attachment_${n}_remove`} aria-label={`Remove ${f.name}`} onClick={() => updateDraft(draft, (c) => ({ files: c.files.filter((x) => x.id !== f.id) }))}>
                 <Icon name="close" size={12} />
               </button>
             </span>

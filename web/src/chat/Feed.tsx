@@ -12,6 +12,7 @@ import { Icon } from "../kit/Icon.tsx";
 import { IconButton } from "../kit/IconButton.tsx";
 import { Mascot } from "../kit/mascot/Mascot.tsx";
 import { personaLook } from "../kit/mascot/look.ts";
+import { MessageAttachments } from "./AttachmentThumb.tsx";
 import { RichText } from "./CardChips.tsx";
 import { Markdown } from "./Markdown.tsx";
 import { AgentMessage, AgentNoticeGroup, AgentNoticeRow, PotionNotice, VerdictCard } from "./SystemMessages.tsx";
@@ -31,14 +32,18 @@ function personaOf(personas: PersonaRef[], id: string): PersonaRef {
   return personas.find((p) => p.id === id) ?? { id, name: id };
 }
 
-function UserMessage({ item, cards }: { item: FeedItem; cards: CardRef[] }): ReactElement {
+function UserMessage({ item, cards, sessionId }: { item: FeedItem; cards: CardRef[]; sessionId: string }): ReactElement {
   return (
     <div className="msg-me">
       {item.mode === "queue" && <Chip text="Queued" tone="warn" size="small" testid="user_message_queued" />}
       {item.mode === "interrupt" && <Chip text="Interrupt" tone="neutral" size="small" testid="user_message_interrupt" />}
-      <div data-testid="user_message" className="chat-bubble chat-bubble--me chat-own">
-        <RichText text={item.text} cards={cards} />
-      </div>
+      {item.attachments?.length ? <MessageAttachments sessionId={sessionId} files={item.attachments} /> : null}
+      {/* Solo adjuntos: el hub guarda « » como texto; sin burbuja vacía. */}
+      {(item.text.trim() || !item.attachments?.length) && (
+        <div data-testid="user_message" className="chat-bubble chat-bubble--me chat-own">
+          <RichText text={item.text} cards={cards} />
+        </div>
+      )}
     </div>
   );
 }
@@ -131,7 +136,7 @@ export function Feed({
     if (it.from?.kind === "agent") return <AgentMessage key={it.key} text={it.text} from={it.from} personas={personas} cards={cards} />;
     switch (it.kind) {
       case "user":
-        return <UserMessage key={it.key} item={it} cards={cards} />;
+        return <UserMessage key={it.key} item={it} cards={cards} sessionId={sessionId} />;
       case "tool": {
         const inline = it.toolUseId ? placed.inline.get(it.toolUseId) : undefined;
         return (

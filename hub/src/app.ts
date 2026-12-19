@@ -30,6 +30,7 @@ import { attachPushStack } from "./push/push-stack.ts";
 import type { PushWire } from "./push/websocket-notifier.ts";
 import { AttachmentStore } from "./attachments/attachment-store.ts";
 import { attachmentRoute } from "./attachments/attachment-route.ts";
+import { attachmentLinks } from "./attachments/attachment-links.ts";
 import { createQuestions } from "./questions/create-questions.ts";
 import { QuotaMeter } from "./quota/quota-meter.ts";
 import { BUNDLED_ROLES } from "./roles/bundled-roles.ts";
@@ -182,6 +183,7 @@ function createHubWithLock(o: HubOptions, lock: InstanceLock) {
   const folders = o.folders ?? new FolderBrowser();
   const attachments = new AttachmentStore({ home, sessions: sessionsRepo });
   attachments.pruneDrafts();
+  const attachmentFiles = attachmentLinks(attachments);
   sessions = new SessionService({
     sessions: sessionsRepo,
     personas,
@@ -232,7 +234,7 @@ function createHubWithLock(o: HubOptions, lock: InstanceLock) {
   const baseRouter = createHubRouter({
     chatsDir,
     personas, userProfile, sessions, sessionQueries, loose, models, runtimes, git, permissions, questions,
-    board, evidenceLinks, review, gates, arena, debates, terminals, backgroundTasks, evals, routines, connectors, crew,
+    board, evidenceLinks, attachmentFiles, review, gates, arena, debates, terminals, backgroundTasks, evals, routines, connectors, crew,
     reflector, plans, browser, bus, hubOrigin, searchService: search.service, requestShutdown,
     folders, github: o.github, pairingUrl, pairingPins, nodes: mainNodes?.handlersDeps,
     deploy: { restart, launcher: new DeployLauncher({ home }), nodes: mainNodes?.channel, node: nodeConfig ? { main: nodeConfig.main, token: nodeConfig.token } : undefined },
@@ -240,7 +242,7 @@ function createHubWithLock(o: HubOptions, lock: InstanceLock) {
   });
   router = mainNodes ? mainNodes.wrapRouter(baseRouter) : baseRouter;
 
-  const routes: HttpRoute[] = [evidenceLinks.route(), pairRoute(pairingPins), attachmentRoute({ store: attachments, tokens: o.tokens }), ...browser.routes];
+  const routes: HttpRoute[] = [evidenceLinks.route(), pairRoute(pairingPins), attachmentRoute({ store: attachments, tokens: o.tokens }), attachmentFiles.route(), ...browser.routes];
   if (mainNodes) routes.push(mainNodes.pairRoute, hubBinaryRoute((t) => mainNodes.handlersDeps.repo.authenticate(t)));
   if (pushStack) routes.push(pushStack.route);
 

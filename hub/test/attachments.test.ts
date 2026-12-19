@@ -286,4 +286,23 @@ describe("adjuntos (0051 §4)", () => {
     const both = await upload(hub.url, { sessionId: s.id, draftId: crypto.randomUUID() }, { name: "a.png", mime: "image/png", bytes: pngBytes(10) });
     expect(both.status).toBe(400);
   });
+  test("attachment.link: enlace firmado que sirve el adjunto subido (miniatura del chat)", async () => {
+    const { hub, projectDir } = await start();
+    const c = await helloClient(hub.url, "android");
+    const s = (await c.request("session.start", { personaId: "kai", projectDir })) as { id: string };
+    const up = await upload(hub.url, { sessionId: s.id }, { name: "foto.png", mime: "image/png", bytes: pngBytes(321) });
+    const id = (up.json as { id: string }).id;
+    const { path } = (await c.request("attachment.link", { sessionId: s.id, attachmentId: id })) as { path: string };
+    expect(path.startsWith("/attachments?")).toBe(true);
+    const http = hub.url.replace(/^ws/, "http").replace(/\/ws$/, "");
+    const res = await fetch(http + path);
+    expect(res.status).toBe(200);
+    expect((await res.arrayBuffer()).byteLength).toBe(321);
+    // Cacheable en el navegador mientras vale el enlace (la miniatura no se baja en cada montaje).
+    expect(res.headers.get("cache-control")).toMatch(/^private, max-age=(8\d\d|900)$/);
+    // Firma de otro adjunto o manipulada: no sirve nada.
+    expect((await fetch(http + path.replace(/sig=[0-9a-f]+/, "sig=00"))).status).toBe(403);
+    // Un id que no es de esa sesión no da enlace.
+    expect(await rejectionOf(c.request("attachment.link", { sessionId: s.id, attachmentId: crypto.randomUUID() }))).toBeDefined();
+  });
 });

@@ -1,4 +1,4 @@
-/* Visor de evidencia (pipeline.md W9): a pantalla completa hasta 480 px;
+/* Visor de archivos (pipeline.md W9; evidencia y fotos adjuntas): a pantalla completa hasta 480 px;
  * más ancho, centrado y del alto de su contenido. */
 html:has(.evidence-sheet) {
   overflow: hidden;
