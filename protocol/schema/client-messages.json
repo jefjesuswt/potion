@@ -868,6 +868,22 @@
         "kind"
       ]
     },
+    "attachment.link": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "sessionId": {
+          "type": "string"
+        },
+        "attachmentId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "sessionId",
+        "attachmentId"
+      ]
+    },
     "evidence.link": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",

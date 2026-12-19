@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { claudeCommandList, claudeSources, opencodeSources, parseSlash, pluginRoots, scanCommands } from "../src/runtime/slash-commands.ts";
+import { agySources, claudeCommandList, claudeSources, opencodeSources, parseSlash, pluginRoots, scanCommands } from "../src/runtime/slash-commands.ts";
 
 function temp(): string {
   return mkdtempSync(join(tmpdir(), "potion-slash-"));
@@ -46,6 +46,18 @@ describe("scanCommands", () => {
     expect(by["find-skills"]).toMatchObject({ description: "buscar skills", source: "skill" });
     expect(by.compact).toMatchObject({ source: "builtin" });
     expect(list.map((c) => c.name)).toEqual([...list.map((c) => c.name)].sort());
+  });
+
+
+  test("sin proyecto no escanea comandos del proyecto: solo globales e integrados", () => {
+    const home = temp();
+    file(join(home, ".claude", "commands", "global.md"), md("global"));
+    const list = scanCommands(claudeSources("", home));
+    expect(list.map((c) => c.name)).toContain("global");
+    expect(list.map((c) => c.name)).toContain("compact");
+    expect(list.every((c) => c.source !== "project")).toBe(true);
+    expect(scanCommands(opencodeSources("", home)).every((c) => c.source !== "project")).toBe(true);
+    expect(scanCommands(agySources(""))).toEqual([]);
   });
 
   test("plugins instalados: comandos .md/.toml y skills con prefijo plugin:nombre", () => {

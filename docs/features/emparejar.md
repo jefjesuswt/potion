@@ -6,6 +6,17 @@
 
 Que abrir la web sin token emparejado no sea un callejón («No hub paired»): se pega el token, se valida contra el hub y queda guardado; `?token=` se guarda y se limpia de la URL.
 
+### Primera vez en la app Android (APK)
+
+La app Android todavía empieza en un emparejamiento nativo mínimo (Compose, `app/ui/.../pairing/PairingScreen.kt`) antes de abrir la web en la `WebView`:
+
+| # | Estado | Cómo llegar | Qué debe verse (test tag / texto) |
+|---|---|---|---|
+| A1 | Permiso de red local | Primer arranque en Android 17 | Diálogo del sistema «Allow Potion to find, connect to…» con «Allow»; al tocarlo sale la pantalla de emparejar |
+| A2 | Emparejar nativo | URL del hub (`ws://…`) y PIN de 6 dígitos de `pairing.info` (o token) | `pairing_url`, `pairing_secret`, botón `pairing_connect` (y «Scan QR»); al conectar carga la home web (`Open board`), no la home Compose con «Settings». En el emulador, `adb reverse tcp:<puerto> tcp:<puerto>` y `ws://127.0.0.1:<puerto>/ws` |
+
+Nota: en esta app la home web no muestra el texto «Settings»; el acceso a Ajustes es el icono de cuenta de la cabecera.
+
 ## Archivos
 
 - Web: `web/src/pairing/PairScreen.tsx` (pantalla), `web/src/pairing/PairDevice.tsx` (diálogo «Pair another device» como PairDeviceDialog.kt: URL + PIN con «Copy» + cuenta atrás, sin QR; Escape cierra), `web/src/pairing/pairing.css`, `web/src/pairing/query-token.ts` (extraer/limpiar `?token=`), `web/src/settings/Settings.tsx` (índice + Hub con Unpair y «Pair another device»).

@@ -91,6 +91,17 @@ export class AttachmentStore {
     return out;
   }
 
+  /** Ruta de un adjunto ya subido a una sesión (para verlo en la app: miniatura y visor). */
+  fileForSession(sessionId: string, id: string): string {
+    const record = this.d.sessions.get(sessionId);
+    if (!record || record.nodeId) throw new DomainError("not_found", `Session "${sessionId}" not found.`);
+    try {
+      return this.readStored(this.sessionDir(sessionId, record.projectDir), id).path;
+    } catch {
+      throw new DomainError("not_found", `Unknown attachment "${id}".`);
+    }
+  }
+
   /** Valida un draft sin mover nada (para validar antes de insertar la sesión). */
   peekDraft(draftId: string, ids: string[]): AttachmentMeta[] {
     assertUuid(draftId, "draftId");

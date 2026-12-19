@@ -139,6 +139,8 @@ export const ClientMessages = {
   "card.assign": z.object({ cardId: z.string(), ownerSessionId: z.string().optional(), assignees: z.array(z.string()).optional() }),
   "card.comment": z.object({ cardId: z.string(), text: z.string().min(1) }),
   "evidence.attach": z.object({ cardId: z.string(), path: z.string(), kind: EvidenceKind }),
+  /** Enlace firmado y con caducidad para ver un adjunto ya subido a una sesión (miniatura y visor del chat). */
+  "attachment.link": z.object({ sessionId: z.string(), attachmentId: z.string() }),
   /** Enlace firmado y con caducidad para ver el archivo de una evidencia (GET en el mismo host que el WebSocket). */
   "evidence.link": z.object({ cardId: z.string(), evidenceId: z.string() }),
   /** Pide a una persona que revise una tarjeta en review; el hub registra su veredicto (docs/decisions/0019). */

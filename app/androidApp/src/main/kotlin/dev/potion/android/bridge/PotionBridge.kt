@@ -26,6 +26,9 @@ internal class PotionBridge(
     fun setPresence(foreground: Boolean) = activity.bridgeSetPresence(foreground)
 
     @JavascriptInterface
+    fun setTheme(dark: Boolean) = activity.bridgeSetTheme(dark)
+
+    @JavascriptInterface
     fun openLink(url: String) = activity.bridgeOpenLink(url)
 
     @JavascriptInterface

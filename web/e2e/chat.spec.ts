@@ -9,6 +9,7 @@ import { basename, join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const WEB_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const shot = (name: string): string => join(WEB_DIR, "test-results", name);
 const HUB_DIR = resolve(WEB_DIR, "../hub");
 
 let home = "";
@@ -113,6 +114,13 @@ async function ensureSeed(page: Page): Promise<void> {
   await page.goto(`${httpUrl}/?token=${token}`);
   const card = (await call(page, "card.create", { projectDir: proj, title: "Login validates the email", body: "fase 2" })) as { id: string };
   cardShort = card.id.replace(/-/g, "").slice(0, 8);
+  // Slash commands for the composer menu (project command and skill).
+  mkdirSync(join(proj, ".claude", "commands"), { recursive: true });
+  writeFileSync(join(proj, ".claude", "commands", "design.md"), "---\ndescription: Design a screen\n---\n\nDesign the screen.\n");
+  mkdirSync(join(proj, ".claude", "skills", "caveman"), { recursive: true });
+  writeFileSync(join(proj, ".claude", "skills", "caveman", "SKILL.md"), "---\nname: caveman\ndescription: Talk short\n---\n\nTalk short.\n");
+  mkdirSync(join(proj, ".opencode", "command"), { recursive: true });
+  writeFileSync(join(proj, ".opencode", "command", "deploy.md"), "---\ndescription: Deploy opencode\n---\n\nDeploy.\n");
   const now = Date.now();
   const q = (s: string) => `'${s.replace(/'/g, "''")}'`;
   const ins = (s: string) => {
@@ -125,7 +133,8 @@ async function ensureSeed(page: Page): Promise<void> {
       `('22222222-2222-4222-8222-222222222222','gum','persona','claude',NULL,${q(proj)},${q(proj)},'agent','Gum · encargo','idle',NULL,'11111111-1111-4111-8111-111111111111','haiku',NULL,'default',${now - 8000},${now - 8000},0),` +
       `('33333333-3333-4333-8333-333333333333','gum','persona','claude',NULL,${q(proj)},${q(proj)},'you','Gum · parada','stopped',NULL,NULL,'haiku',NULL,'default',${now - 8000},${now - 8000},0),` +
       `('44444444-4444-4444-8444-444444444444','ada','persona','claude',NULL,'',NULL,'you','Ada sin carpeta','running',NULL,NULL,'opus','medium','auto',${now - 7000},${now - 7000},0),` +
-      `('55555555-5555-4555-8555-555555555555','ada','persona','claude','n-off',${q(proj)},${q(proj)},'you','Ada en nodo caído','running',NULL,NULL,'opus','medium','auto',${now - 6000},${now - 6000},0);`,
+      `('55555555-5555-4555-8555-555555555555','ada','persona','claude','n-off',${q(proj)},${q(proj)},'you','Ada en nodo caído','running',NULL,NULL,'opus','medium','auto',${now - 6000},${now - 6000},0),` +
+      `('66666666-6666-4666-8666-666666666666','ada','persona','opencode',NULL,${q(proj)},${q(proj)},'you','Ada · opencode','running',NULL,NULL,'opus','medium','auto',${now - 5500},${now - 5500},0);`,
   );
   ins(`INSERT INTO nodes (id, name, token_hash, created_at, last_seen_at, version, runtimes_json) VALUES ('n-off','laptop','x',${now - 5000},NULL,NULL,'[]');`);
   const ev = (sid: string, ts: number, e: object) => `('${sid}',${ts},${q(JSON.stringify(e))})`;
@@ -151,6 +160,7 @@ async function ensureSeed(page: Page): Promise<void> {
         ev("11111111-1111-4111-8111-111111111111", now - 2500, { kind: "tool_result", toolUseId: "tP1", isError: false, summary: "salida", output: "salida P1\n" }),
         ev("22222222-2222-4222-8222-222222222222", now - 7500, { kind: "text", messageId: "m1", text: "Ya miré el plan: faltan los criterios." }),
         ev("44444444-4444-4444-8444-444444444444", now - 6000, { kind: "user_message", text: `Mira card:${card.id} sin proyecto`, mode: "steer" }),
+        ev("44444444-4444-4444-8444-444444444444", now - 5900, { kind: "user_message", text: "/compact", mode: "steer", command: "compact" }),
         ev("11111111-1111-4111-8111-111111111111", now - 7400, { kind: "text", messageId: "m2", text: "El diff vale.\n\n```json\n{\"verdict\":\"FAIL\",\"reason\":\"El botón sigue activo.\"}\n```" }),
         ...Array.from({ length: 30 }, (_, n) =>
           ev("11111111-1111-4111-8111-111111111111", now - 2000 + n, { kind: "text", messageId: `fill${n}`, text: `Relleno ${n}: línea para que el feed desborde y salga jump to latest.` }),
@@ -193,6 +203,62 @@ test("chat: cabecera viva, feed, compositor y pie", async ({ page }) => {
   await page.screenshot({ path: join(WEB_DIR, "test-results", "chat-desktop.png") });
 });
 
+test("chat: command menu opens mid-message, filters and inserts in place", async ({ page }) => {
+  await ensureSeed(page);
+  await page.goto(`${httpUrl}/session/11111111-1111-4111-8111-111111111111?token=${token}`);
+  await expect(page.getByTestId("composer_text")).toBeVisible({ timeout: 15000 });
+  const box = page.getByTestId("composer_text");
+  // At the start of the message builtins are offered too.
+  await box.fill("/co");
+  await expect(page.getByTestId("command_suggestions")).toBeVisible({ timeout: 10000 });
+  await expect(page.getByTestId("command_suggestion_compact")).toContainText("Integrated");
+  // Mid-message: filtered by the token after the slash, no builtins, keep the sentence.
+  await box.fill("Please /des");
+  await expect(page.getByTestId("command_suggestions")).toBeVisible({ timeout: 10000 });
+  await expect(page.getByTestId("command_suggestion_design")).toContainText("Design a screen");
+  await expect(page.getByTestId("command_suggestion_design")).toContainText("Project");
+  await expect(page.getByTestId("command_suggestion_compact")).toHaveCount(0);
+  await page.screenshot({ path: join(WEB_DIR, "test-results", "command-menu-mid-message.png") });
+  await box.press("Tab");
+  await expect(box).toHaveValue("Please /design ");
+  // A builtin at the start with arguments after is offered when the caret stays on the slash token.
+  await box.fill(" focus on tests");
+  await box.press("Home");
+  await box.type("/comp");
+  await expect(page.getByTestId("command_suggestion_compact")).toBeVisible({ timeout: 10000 });
+  await box.press("Tab");
+  await expect(box).toHaveValue("/compact focus on tests");
+  // URLs and paths never open the menu.
+  await box.fill("http://example.com/a");
+  await expect(page.getByTestId("command_suggestions")).toHaveCount(0);
+  await box.fill("look at a/b");
+  await expect(page.getByTestId("command_suggestions")).toHaveCount(0);
+  // Escape closes it.
+  await box.fill("Please /ca");
+  await expect(page.getByTestId("command_suggestion_caveman")).toBeVisible({ timeout: 10000 });
+  await box.press("Escape");
+  await expect(page.getByTestId("command_suggestions")).toHaveCount(0);
+});
+
+test("chat: a non-Claude runtime only offers commands at the start", async ({ page }) => {
+  await ensureSeed(page);
+  await page.goto(`${httpUrl}/session/66666666-6666-4666-8666-666666666666?token=${token}`);
+  await expect(page.getByTestId("composer_text")).toBeVisible({ timeout: 15000 });
+  const box = page.getByTestId("composer_text");
+  await box.fill("Please /de");
+  await expect(page.getByTestId("command_suggestions")).toHaveCount(0);
+  await box.fill("/de");
+  await expect(page.getByTestId("command_suggestion_deploy")).toBeVisible({ timeout: 10000 });
+});
+
+test("chat: history command renders as a system command line", async ({ page }) => {
+  await ensureSeed(page);
+  await page.goto(`${httpUrl}/session/44444444-4444-4444-8444-444444444444?token=${token}`);
+  await expect(page.getByTestId("session_detail")).toBeVisible({ timeout: 15000 });
+  await expect(page.getByTestId("command_line")).toContainText("Ran /compact");
+  await expect(page.getByTestId("user_message").filter({ hasText: "/compact" })).toHaveCount(0);
+});
+
 test("chat: hilo de agente abre el thread y el veredicto sale en el chat propio", async ({ page }) => {
   await ensureSeed(page);
   await page.goto(`${httpUrl}/session/11111111-1111-4111-8111-111111111111?token=${token}`);
@@ -221,6 +287,11 @@ test("chat: parada sin stop y móvil 390px", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.getByTestId("composer_footer")).toBeVisible();
   await page.screenshot({ path: join(WEB_DIR, "test-results", "chat-mobile.png"), fullPage: true });
+  // Parada se ve como un chat normal (chat.md estado 21): sin «Stopped» en la
+  // cabecera, sin nota sobre el compositor y con el texto de ayuda normal.
+  await expect(page.getByTestId("chat_state")).toHaveCount(0);
+  await expect(page.getByTestId("session_stopped_note")).toHaveCount(0);
+  await expect(page.getByTestId("composer_text")).toHaveAttribute("placeholder", "Message Gum…");
 });
 
 test("chat: tool calls agrupadas con nombre y resumen", async ({ page }) => {
@@ -408,6 +479,231 @@ test("chat: adjuntar archivo y aviso de tipo no admitido", async ({ page }) => {
   await expect(page.getByTestId("composer_attachment_0")).toContainText("nota.md");
   await page.setInputFiles("input[type=file]", { name: "p.zip", mimeType: "application/zip", buffer: Buffer.from("PK") });
   await expect(page.getByTestId("attach_unsupported")).toBeVisible();
+});
+
+test("chat: el borrador (texto e imagen) sigue al cambiar de chat y recargar; se limpia al enviar", async ({ page }) => {
+  await ensureSeed(page);
+  const ada = `${httpUrl}/session/11111111-1111-4111-8111-111111111111`;
+  await page.goto(`${ada}?token=${token}`);
+  await expect(page.getByTestId("composer")).toBeVisible({ timeout: 15000 });
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
+  await page.getByTestId("composer_text").fill("half a thought about the login");
+  await page.setInputFiles("input[type=file]", { name: "shot.png", mimeType: "image/png", buffer: png });
+  await expect(page.getByTestId("composer_attachment_0_thumb")).toHaveAttribute("aria-label", "shot.png");
+  await page.screenshot({ path: shot("draft-1-escrito.png") });
+
+  // Otro chat: su compositor está vacío.
+  await page.goto(`${httpUrl}/session/33333333-3333-4333-8333-333333333333`);
+  await expect(page.getByTestId("composer")).toBeVisible({ timeout: 15000 });
+  await expect(page.getByTestId("composer_text")).toHaveValue("");
+  await expect(page.getByTestId("composer_files")).toHaveCount(0);
+  await page.screenshot({ path: shot("draft-2-otro-chat.png") });
+
+  // Vuelve sin recargar (navegación de la app) y después recargando.
+  await page.goBack();
+  await expect(page.getByTestId("composer_text")).toHaveValue("half a thought about the login", { timeout: 15000 });
+  await expect(page.getByTestId("composer_attachment_0_thumb")).toHaveAttribute("aria-label", "shot.png");
+  await page.reload();
+  await expect(page.getByTestId("composer_text")).toHaveValue("half a thought about the login", { timeout: 15000 });
+  await expect(page.getByTestId("composer_attachment_0_thumb")).toHaveAttribute("aria-label", "shot.png");
+  // pie-del-compositor.md 13: tras recargar se ve la imagen, no solo el cuadro.
+  await expect(page.getByTestId("composer_attachment_0_thumb")).toHaveAttribute("data-loaded", "true", { timeout: 15000 });
+  await page.screenshot({ path: shot("draft-3-vuelta.png") });
+
+  // Al enviar se limpia y no vuelve.
+  await page.getByTestId("composer_send").click();
+  await expect(page.getByTestId("composer_text")).toHaveValue("");
+  await page.reload();
+  await expect(page.getByTestId("composer")).toBeVisible({ timeout: 15000 });
+  await expect(page.getByTestId("composer_text")).toHaveValue("");
+  await expect(page.getByTestId("composer_files")).toHaveCount(0);
+  await page.screenshot({ path: shot("draft-4-enviado.png") });
+});
+
+test("chat: un adjunto del borrador que no se puede restaurar se avisa", async ({ page }) => {
+  await ensureSeed(page);
+  await page.goto(`${httpUrl}/?token=${token}`);
+  await page.evaluate(() =>
+    window.localStorage.setItem(
+      "potion_draft_33333333-3333-4333-8333-333333333333",
+      JSON.stringify({ text: "kept", files: [{ id: "x", name: "broken" }] }),
+    ),
+  );
+  await page.goto(`${httpUrl}/session/33333333-3333-4333-8333-333333333333`);
+  await expect(page.getByTestId("composer_text")).toHaveValue("kept", { timeout: 15000 });
+  await expect(page.getByTestId("draft_attachment_lost")).toHaveText("1 attachment couldn't be restored");
+  await page.screenshot({ path: shot("draft-5-adjunto-perdido.png") });
+});
+
+test("chat: una foto adjunta se ve como miniatura en el compositor y en el mensaje, y se abre a pantalla completa", async ({ page }) => {
+  await ensureSeed(page);
+  await page.setViewportSize({ width: 412, height: 915 });
+  await page.goto(`${httpUrl}/session/11111111-1111-4111-8111-111111111111?token=${token}`);
+  await expect(page.getByTestId("composer")).toBeVisible({ timeout: 15000 });
+  const photo = readFileSync(join(WEB_DIR, "e2e", "visual", "fixtures", "sunset.jpg"));
+  await page.setInputFiles("input[type=file]", [
+    { name: "sunset.jpg", mimeType: "image/jpeg", buffer: photo },
+    { name: "notes.md", mimeType: "text/markdown", buffer: Buffer.from("# notes\n") },
+  ]);
+  // Compositor: la foto en miniatura (cargada) con su ✕; el texto sigue como chip.
+  const thumb = page.getByTestId("composer_attachment_0_thumb");
+  await expect(thumb).toHaveAttribute("aria-label", "sunset.jpg", { timeout: 15000 });
+  await expect(thumb).toHaveAttribute("data-loaded", "true");
+  await expect(page.getByTestId("composer_attachment_0_remove")).toBeVisible();
+  await expect(page.getByTestId("composer_attachment_1_chip")).toContainText("notes.md");
+  await page.getByTestId("composer_text").fill("look at this sky");
+  await page.screenshot({ path: shot("attach-1-compositor.png") });
+
+  // Enviado: miniatura en tu mensaje, encima de la burbuja.
+  await page.getByTestId("composer_send").click();
+  const sent = page.getByTestId("message_attachment_0_thumb").last();
+  await expect(sent).toHaveAttribute("data-loaded", "true", { timeout: 15000 });
+  await expect(page.getByTestId("message_attachment_1").last()).toContainText("notes.md");
+  await expect(page.getByTestId("user_message").last()).toContainText("look at this sky");
+  await expect(page.getByTestId("runtime_error").last()).toBeVisible();
+  await expect(sent).toHaveAttribute("data-loaded", "true");
+  await page.screenshot({ path: shot("attach-2-enviado.png") });
+
+  // Tocarla la abre en el visor a pantalla completa; ✕ lo cierra.
+  await page.getByTestId("message_attachment_0").last().click();
+  await expect(page.getByTestId("attachment_viewer")).toBeVisible();
+  await expect(page.getByTestId("evidence_image")).toBeVisible({ timeout: 15000 });
+  await page.screenshot({ path: shot("attach-3-visor.png") });
+  await page.getByTestId("attachment_viewer").getByTestId("kit_sheet_close").click();
+  await expect(page.getByTestId("attachment_viewer")).toHaveCount(0);
+
+  // Tras recargar (historial del hub) la miniatura sigue; en oscuro, móvil y tableta.
+  await page.goto(`${httpUrl}/session/11111111-1111-4111-8111-111111111111?theme=dark`);
+  await expect(page.getByTestId("message_attachment_0_thumb").last()).toHaveAttribute("data-loaded", "true", { timeout: 15000 });
+  await page.setInputFiles("input[type=file]", { name: "sunset.jpg", mimeType: "image/jpeg", buffer: photo });
+  await expect(thumb).toHaveAttribute("data-loaded", "true", { timeout: 15000 });
+  await page.screenshot({ path: shot("attach-4-oscuro-movil.png") });
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await expect(thumb).toHaveAttribute("data-loaded", "true");
+  await page.screenshot({ path: shot("attach-5-oscuro-tableta.png") });
+  // La ✕ la quita del borrador.
+  await page.getByTestId("composer_attachment_0_remove").click();
+  await expect(page.getByTestId("composer_files")).toHaveCount(0);
+});
+
+test("chat: un mensaje con solo una foto no lleva burbuja vacía", async ({ page }) => {
+  await ensureSeed(page);
+  await page.setViewportSize({ width: 412, height: 915 });
+  await page.goto(`${httpUrl}/session/11111111-1111-4111-8111-111111111111?token=${token}`);
+  await expect(page.getByTestId("composer")).toBeVisible({ timeout: 15000 });
+  const photo = readFileSync(join(WEB_DIR, "e2e", "visual", "fixtures", "sunset.jpg"));
+  await page.setInputFiles("input[type=file]", { name: "only.jpg", mimeType: "image/jpeg", buffer: photo });
+  await expect(page.getByTestId("composer_attachment_0_thumb")).toHaveAttribute("data-loaded", "true", { timeout: 15000 });
+  await page.getByTestId("composer_send").click();
+  // chat.md 24: sale la miniatura y ninguna burbuja nueva (el hub guarda « » como texto).
+  const mine = page.locator(".msg-me").last();
+  await expect(mine.getByTestId("message_attachment_0_thumb")).toHaveAttribute("aria-label", "only.jpg", { timeout: 15000 });
+  await expect(mine.getByTestId("user_message")).toHaveCount(0);
+  await page.reload();
+  await expect(mine.getByTestId("message_attachment_0_thumb")).toHaveAttribute("aria-label", "only.jpg", { timeout: 15000 });
+  await expect(mine.getByTestId("user_message")).toHaveCount(0);
+  await page.screenshot({ path: shot("attach-6-solo-foto.png") });
+});
+
+test("chat: tras reiniciar el hub (firma nueva) la miniatura y el visor piden otro enlace", async ({ page }) => {
+  await ensureSeed(page);
+  await page.setViewportSize({ width: 412, height: 915 });
+  // Sin caché HTTP: así el enlace guardado en la web llega de verdad al hub.
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Network.setCacheDisabled", { cacheDisabled: true });
+  await page.goto(`${httpUrl}/session/11111111-1111-4111-8111-111111111111?token=${token}`);
+  await expect(page.getByTestId("composer")).toBeVisible({ timeout: 15000 });
+  const photo = readFileSync(join(WEB_DIR, "e2e", "visual", "fixtures", "sunset.jpg"));
+  await page.setInputFiles("input[type=file]", { name: "restart.jpg", mimeType: "image/jpeg", buffer: photo });
+  await page.getByTestId("composer_text").fill("before the restart");
+  await page.getByTestId("composer_send").click();
+  const thumb = page.getByTestId("message_attachment_0_thumb").last();
+  await expect(thumb).toHaveAttribute("data-loaded", "true", { timeout: 15000 });
+  // Un reinicio cambia el secreto: los enlaces que la web ya tenía dan 403.
+  const issued = new Set<string>();
+  const stale = new Set<string>();
+  await page.route(/\/attachments\?/, async (r) => {
+    const url = r.request().url();
+    if (stale.has(url)) return r.fulfill({ status: 403, body: "Invalid signature." });
+    issued.add(url);
+    return r.continue();
+  });
+  const src = await thumb.locator("img").getAttribute("src");
+  stale.add(new URL(src!, httpUrl).href);
+  // Volver al chat monta otra vez el mensaje con el enlace guardado: debe pedir otro y verse.
+  await goInApp(page, "/session/33333333-3333-4333-8333-333333333333");
+  await expect(page.getByTestId("composer_text")).toHaveValue("", { timeout: 15000 });
+  await goInApp(page, "/session/11111111-1111-4111-8111-111111111111");
+  await expect(thumb).toHaveAttribute("data-loaded", "true", { timeout: 15000 });
+  expect([...issued].some((u) => !stale.has(u))).toBe(true);
+  // El visor abre con el enlace guardado; si ya no vale, pide otro sin enseñar el error.
+  for (const u of issued) stale.add(u);
+  await page.getByTestId("message_attachment_0").last().click();
+  await expect(page.getByTestId("evidence_image")).toBeVisible({ timeout: 15000 });
+  await expect(page.getByTestId("evidence_error")).toHaveCount(0);
+});
+
+/** Navegación dentro de la app (sin recargar): las subidas en vuelo siguen. */
+async function goInApp(page: Page, path: string): Promise<void> {
+  await page.evaluate((p) => {
+    window.history.pushState({}, "", p);
+    window.dispatchEvent(new PopStateEvent("popstate"));
+  }, path);
+}
+
+test("chat: una subida que acaba tras salir y volver al chat no se pierde", async ({ page }) => {
+  await ensureSeed(page);
+  await page.goto(`${httpUrl}/session/11111111-1111-4111-8111-111111111111?token=${token}`);
+  await expect(page.getByTestId("composer")).toBeVisible({ timeout: 15000 });
+  let release: () => void = () => {};
+  const held = new Promise<void>((ok) => (release = ok));
+  await page.route("**/attachments", async (r) => {
+    await held;
+    await r.continue();
+  });
+  await page.getByTestId("composer_text").fill("slow photo");
+  await page.setInputFiles("input[type=file]", { name: "slow.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgo=", "base64") });
+  await goInApp(page, "/session/33333333-3333-4333-8333-333333333333");
+  await expect(page.getByTestId("composer_text")).toHaveValue("", { timeout: 15000 });
+  await goInApp(page, "/session/11111111-1111-4111-8111-111111111111");
+  await expect(page.getByTestId("composer_text")).toHaveValue("slow photo", { timeout: 15000 });
+  release();
+  await expect(page.getByTestId("composer_attachment_0_thumb")).toHaveAttribute("aria-label", "slow.png", { timeout: 15000 });
+  await page.getByTestId("composer_text").press("End");
+  await page.getByTestId("composer_text").pressSequentially("!");
+  await page.reload();
+  await expect(page.getByTestId("composer_text")).toHaveValue("slow photo!", { timeout: 15000 });
+  await expect(page.getByTestId("composer_attachment_0_thumb")).toHaveAttribute("aria-label", "slow.png");
+  await page.screenshot({ path: shot("draft-6-subida-lenta.png") });
+});
+
+test("chat: el borrador de un chat nuevo sigue al salir y volver", async ({ page }) => {
+  await ensureSeed(page);
+  await page.goto(`${httpUrl}/session/new?persona=gum&token=${token}`);
+  await expect(page.getByTestId("composer_text")).toBeVisible({ timeout: 15000 });
+  await page.getByTestId("composer_text").fill("idea for a new chat");
+  await page.goto(`${httpUrl}/session/33333333-3333-4333-8333-333333333333`);
+  await expect(page.getByTestId("composer_text")).toHaveValue("", { timeout: 15000 });
+  await page.goto(`${httpUrl}/session/new?persona=gum`);
+  await expect(page.getByTestId("composer_text")).toHaveValue("idea for a new chat", { timeout: 15000 });
+  await page.screenshot({ path: shot("draft-7-chat-nuevo.png") });
+});
+
+test("chat: sin almacenamiento el compositor avisa de que el borrador no se guarda", async ({ page }) => {
+  await ensureSeed(page);
+  await page.addInitScript(() => {
+    const real = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (k: string, v: string) {
+      if (k.startsWith("potion_draft_")) throw new DOMException("full", "QuotaExceededError");
+      return real.call(this, k, v);
+    };
+  });
+  await page.goto(`${httpUrl}/session/33333333-3333-4333-8333-333333333333?token=${token}`);
+  await expect(page.getByTestId("composer_text")).toBeVisible({ timeout: 15000 });
+  await page.getByTestId("composer_text").fill("not kept");
+  await expect(page.getByTestId("draft_not_saved")).toHaveText("Draft couldn't be saved on this device");
+  await expect(page.getByTestId("composer_send")).toBeEnabled();
+  await page.screenshot({ path: shot("draft-8-sin-almacenamiento.png"), animations: "disabled" });
 });
 
 test("chat: sin voz el micro avisa y no captura", async ({ page }) => {

@@ -7831,6 +7831,23 @@
       ],
       "additionalProperties": false
     },
+    "attachment.link": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "expiresAt": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "path",
+        "expiresAt"
+      ],
+      "additionalProperties": false
+    },
     "evidence.link": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",

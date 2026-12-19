@@ -15,6 +15,13 @@ export interface PersonaRef {
   permissionMode?: string;
 }
 
+/** Slash command offered by `session.commands` / `runtime.commands`. */
+export interface SlashCommand {
+  name: string;
+  description: string;
+  source: "builtin" | "command" | "skill" | "plugin" | "project";
+}
+
 export interface AttachmentInfo {
   id: string;
   name: string;

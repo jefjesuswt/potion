@@ -12,6 +12,7 @@ import { Icon } from "../kit/Icon.tsx";
 import { IconButton } from "../kit/IconButton.tsx";
 import { Mascot } from "../kit/mascot/Mascot.tsx";
 import { personaLook } from "../kit/mascot/look.ts";
+import { MessageAttachments } from "./AttachmentThumb.tsx";
 import { RichText } from "./CardChips.tsx";
 import { Markdown } from "./Markdown.tsx";
 import { AgentMessage, AgentNoticeGroup, AgentNoticeRow, PotionNotice, VerdictCard } from "./SystemMessages.tsx";
@@ -20,7 +21,7 @@ import { parseVerdict, type CardRef } from "./chatModel.ts";
 import { groupNotices, turnEndText, type FeedItem } from "./transcript.ts";
 import { groupTools, miniCard } from "./toolView.ts";
 import { QuestionCard } from "../requests/QuestionCard.tsx";
-import { PermissionCard } from "../requests/PermissionCard.tsx";
+import { PermissionCards } from "../requests/PermissionCards.tsx";
 import { interleaveFeed, splitQuestionSets } from "../requests/questionPlacement.ts";
 import type { PersonaRef } from "./chatTypes.ts";
 import type { SessionRequests } from "./useSessionRequests.ts";
@@ -31,14 +32,18 @@ function personaOf(personas: PersonaRef[], id: string): PersonaRef {
   return personas.find((p) => p.id === id) ?? { id, name: id };
 }
 
-function UserMessage({ item, cards }: { item: FeedItem; cards: CardRef[] }): ReactElement {
+function UserMessage({ item, cards, sessionId }: { item: FeedItem; cards: CardRef[]; sessionId: string }): ReactElement {
   return (
     <div className="msg-me">
       {item.mode === "queue" && <Chip text="Queued" tone="warn" size="small" testid="user_message_queued" />}
       {item.mode === "interrupt" && <Chip text="Interrupt" tone="neutral" size="small" testid="user_message_interrupt" />}
-      <div data-testid="user_message" className="chat-bubble chat-bubble--me chat-own">
-        <RichText text={item.text} cards={cards} />
-      </div>
+      {item.attachments?.length ? <MessageAttachments sessionId={sessionId} files={item.attachments} /> : null}
+      {/* Solo adjuntos: el hub guarda « » como texto; sin burbuja vacía. */}
+      {(item.text.trim() || !item.attachments?.length) && (
+        <div data-testid="user_message" className="chat-bubble chat-bubble--me chat-own">
+          <RichText text={item.text} cards={cards} />
+        </div>
+      )}
     </div>
   );
 }
@@ -65,6 +70,7 @@ export function Feed({
   sessionId,
   personaId,
   requests,
+  threads = [],
 }: {
   items: FeedItem[];
   personas: PersonaRef[];
@@ -77,6 +83,8 @@ export function Feed({
   sessionId: string;
   personaId: string;
   requests?: SessionRequests;
+  /** Hilos lanzados desde este chat: sus permisos salen aquí con el título del hilo. */
+  threads?: { id: string; title: string }[];
 }): ReactElement {
   const nav = useNavigate();
   const ref = useRef<HTMLDivElement>(null);
@@ -100,7 +108,7 @@ export function Feed({
 
   useEffect(() => {
     if (stuck) ref.current?.scrollTo({ top: ref.current.scrollHeight });
-  }, [items, stuck, requests?.questions, requests?.permissions]);
+  }, [items, stuck, requests?.questions, requests?.permissions, requests?.childPermissions]);
   useEffect(() => {
     ref.current?.scrollTo({ top: ref.current.scrollHeight });
   }, []);
@@ -128,7 +136,13 @@ export function Feed({
     if (it.from?.kind === "agent") return <AgentMessage key={it.key} text={it.text} from={it.from} personas={personas} cards={cards} />;
     switch (it.kind) {
       case "user":
-        return <UserMessage key={it.key} item={it} cards={cards} />;
+        return <UserMessage key={it.key} item={it} cards={cards} sessionId={sessionId} />;
+      case "command":
+        return (
+          <div key={it.key} data-testid="command_line" className="msg-command">
+            Ran {it.text.trim()}
+          </div>
+        );
       case "tool": {
         const inline = it.toolUseId ? placed.inline.get(it.toolUseId) : undefined;
         return (
@@ -185,16 +199,14 @@ export function Feed({
             </div>
           )}
           {placed.trailing.map(question)}
-          {requests?.permissions.map((p) => (
-            <PermissionCard
-              key={p.requestId}
-              request={p}
-              personaName={persona.name}
-              leading={<Mascot {...look} primary={false} state="waiting_permission" size={40} />}
-              testid={`permission_card_${p.requestId}`}
-              onRespond={(d, remember) => requests.respond(p.requestId, d, remember)}
+          {requests && (
+            <PermissionCards
+              permissions={[...requests.permissions, ...requests.childPermissions]}
+              personas={personas}
+              threadTitle={(id) => (id === sessionId ? undefined : threads.find((t) => t.id === id)?.title)}
+              onRespond={requests.respond}
             />
-          ))}
+          )}
         </div>
       </div>
       {!stuck && (

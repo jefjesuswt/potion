@@ -33,10 +33,8 @@ export function SessionDetail({
   // Tocar una persona en la portada abre aquí su chat nuevo (?persona=id).
   if (!session) return <NewSession sessions={sessions} personas={names} />;
 
-  const name = names.find((p) => p.id === session.personaId)?.name ?? session.personaId;
   const node = nodeOf(nodes, session.nodeId);
   const offline = node && !node.online;
-  const stopped = session.state === "stopped";
   const card = ownerCard(cards, session.id);
   const byId = new Map(cards.map((c) => [c.id, c]));
   const deps = card ? pendingDeps(card, byId) : null;
@@ -47,7 +45,7 @@ export function SessionDetail({
     .filter((s) => s.personaId === session.personaId && !isAgentSession(s))
     .sort((a, b) => b.updatedAt - a.updatedAt)
     .slice(0, 12);
-  const hasNotes = offline || stopped || (deps && (deps.titles.length > 0 || deps.missing.length > 0));
+  const hasNotes = offline || (deps && (deps.titles.length > 0 || deps.missing.length > 0));
 
   return (
     <main data-testid="session_detail" className="chat-screen">
@@ -66,7 +64,6 @@ export function SessionDetail({
           hasNotes ? (
             <div className="chat-notes">
               {offline && <p data-testid="loose_offline_note" className="chat-bottom__note">{node?.name} is offline. The conversation continues when it reconnects.</p>}
-              {stopped && <p data-testid="session_stopped_note" className="chat-bottom__note">{name}&apos;s session stopped · your next message resumes it</p>}
               {deps && (deps.titles.length > 0 || deps.missing.length > 0) && <BlockedBy waitingOn={deps.titles} unresolved={deps.missing} />}
             </div>
           ) : null

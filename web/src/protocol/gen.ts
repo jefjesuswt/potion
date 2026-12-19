@@ -1,7 +1,7 @@
 // GENERADO por web/scripts/gen-protocol.ts — no editar.
-// protocolVersion=0.46.0 schemaHash=80f57f78cb522df1
+// protocolVersion=0.46.0 schemaHash=25219f3c54ac8457
 export const PROTOCOL_VERSION = "0.46.0" as const;
-export const SCHEMA_HASH = "80f57f78cb522df1" as const;
+export const SCHEMA_HASH = "25219f3c54ac8457" as const;
 export const CLIENT_MESSAGE_TYPES = [
   "artifact.link",
   "artifact.open",
@@ -9,6 +9,7 @@ export const CLIENT_MESSAGE_TYPES = [
   "artifact.thumbnail",
   "artifact.view",
   "artifacts.list",
+  "attachment.link",
   "board.archived",
   "board.get",
   "browser.history",
@@ -156,6 +157,7 @@ export const CLIENT_RESPONSE_TYPES = [
   "artifact.thumbnail",
   "artifact.view",
   "artifacts.list",
+  "attachment.link",
   "board.archived",
   "board.get",
   "browser.history",

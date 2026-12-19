@@ -12,6 +12,8 @@ import type { CardReview } from "../board/card-review.ts";
 import type { SessionConnectorRegistry } from "../sessions/session-connectors.ts";
 import type { CrewTracker } from "../crew/crew-tracker.ts";
 import type { EvidenceLinks } from "../board/evidence-links.ts";
+import { attachmentHandlers } from "../attachments/attachment-links.ts";
+import type { SignedFileLinks } from "../shared/signed-file-links.ts";
 import type { createBrowserModule } from "../browser/browser-module.ts";
 import type { DebateService } from "../debates/debate-service.ts";
 import type { EvalRunner } from "../evals/eval-runner.ts";
@@ -53,6 +55,8 @@ export type HubRouterDeps = {
   questions: ReturnType<typeof createQuestions>;
   board: BoardService;
   evidenceLinks: EvidenceLinks;
+  /** Enlaces firmados a los adjuntos (`attachment.link`); sin esto no hay miniaturas. */
+  attachmentFiles?: SignedFileLinks;
   review: CardReview;
   gates: GateService;
   arena: ArenaService;
@@ -109,6 +113,7 @@ export function createHubRouter(d: HubRouterDeps): Router {
     .register(searchHandlers(d.searchService, d.requestShutdown))
     .register(workspaceHandlers(d.folders ?? new FolderBrowser(), d.github ?? new GithubRepos(), new FileSearch()))
     .register({ "pairing.info": () => ({ wsUrl: d.pairingUrl().wsUrl, ...d.pairingPins.create() }) });
+  if (d.attachmentFiles) router.register(attachmentHandlers(d.attachmentFiles));
   if (d.push) router.register(pushHandlers(d.push));
   if (d.nodes) router.register(nodeHandlers(d.nodes));
   return router;
