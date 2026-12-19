@@ -2,7 +2,7 @@
 // cabecera (persona / sesión, estado, detener, opciones), transcripción rica
 // (markdown, herramientas, avisos, preguntas y permisos), compositor y pie con
 // entorno, modelo, modo y uso. Las peticiones salen al llegar el `welcome`.
-import { useCallback, useEffect, useMemo, useState, type ReactElement } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from "react";
 import "./chat.css";
 import { useHub } from "../client/context.tsx";
 import { hubRequest } from "../client/hub-request.ts";
@@ -168,15 +168,39 @@ export function ChatView({
     });
   };
   const stop = () => void hubRequest("session.stop", { sessionId: session.id }).catch(() => undefined);
-  // «Send now»: corta el turno; el SDK ya tiene el mensaje en su cola y lo toma
-  // en el turno siguiente (session.interrupt sin texto: no se duplica).
-  const sendNow = () =>
-    void hubRequest("session.interrupt", { sessionId: session.id }).catch((e: unknown) => {
-      const msg = e instanceof Error ? e.message : String(e);
-      onSendError?.({ code: sendErrorCode(msg), text: msg });
-    });
+  // «Send now»: corta el turno y el agente toma lo que ya tiene en cola (sin
+  // texto: no se duplica). Probado con el SDK real en priority next y later
+  // (.potion/runs/57b0c70b…/sdk-probe-*.txt); los runtimes de un proceso por
+  // turno arrancan el pendiente al matar el proceso. Un solo interrupt a la vez:
+  // un segundo toque cortaría el turno que ya atiende el mensaje. El hub
+  // responde al cerrarse el turno cortado, así que el botón vuelve con la cola.
+  const [interrupting, setInterrupting] = useState(false);
+  const interruptingRef = useRef(false);
+  const sendNow = () => {
+    if (interruptingRef.current) return;
+    interruptingRef.current = true;
+    setInterrupting(true);
+    void hubRequest("session.interrupt", { sessionId: session.id })
+      .catch((e: unknown) => {
+        const msg = e instanceof Error ? e.message : String(e);
+        onSendError?.({ code: sendErrorCode(msg), text: msg });
+      })
+      .finally(() => {
+        interruptingRef.current = false;
+        setInterrupting(false);
+      });
+  };
 
-  const items = useMemo(() => eventsToItems(events), [events]);
+  // Último seq visto en reposo: una parada no deja turn_end y el turno viejo no
+  // debe dejar «Queued» lo que escribas al reanudar.
+  const lastSeq = events[events.length - 1]?.seq ?? undefined;
+  const [restSeq, setRestSeq] = useState<number | undefined>(undefined);
+  useEffect(() => setRestSeq(undefined), [id]);
+  useEffect(() => {
+    if (!busy && lastSeq !== undefined) setRestSeq(lastSeq);
+  }, [busy, lastSeq]);
+  const steerMidTurn = (session.runtime ?? "claude") === "claude";
+  const items = useMemo(() => eventsToItems(events, { steerMidTurn, restSeq }), [events, steerMidTurn, restSeq]);
   const ownChat = (session.startedBy ?? "you") === "you";
   const tokens = useMemo(() => contextTokens(events), [events]);
   // Los archivos cambian a mitad de turno: al abrir el panel se vuelven a pedir.
@@ -222,6 +246,7 @@ export function ChatView({
           personaId={session.personaId ?? ""}
           requests={requests}
           onSendNow={busy ? sendNow : undefined}
+          sendingNow={interrupting}
           threads={threads}
         />
         <div className="chat-bottom">

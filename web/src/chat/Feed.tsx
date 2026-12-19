@@ -34,7 +34,7 @@ function personaOf(personas: PersonaRef[], id: string): PersonaRef {
   return personas.find((p) => p.id === id) ?? { id, name: id };
 }
 
-function UserMessage({ item, cards, sessionId, onSendNow }: { item: FeedItem; cards: CardRef[]; sessionId: string; onSendNow?: () => void }): ReactElement {
+function UserMessage({ item, cards, sessionId, onSendNow, sendingNow }: { item: FeedItem; cards: CardRef[]; sessionId: string; onSendNow?: () => void; sendingNow?: boolean }): ReactElement {
   const waiting = !!item.pending && !!onSendNow;
   return (
     <div className="msg-me" data-pending={waiting ? "true" : undefined}>
@@ -48,8 +48,8 @@ function UserMessage({ item, cards, sessionId, onSendNow }: { item: FeedItem; ca
         </div>
       )}
       {waiting && (
-        <Button variant="secondary" testid="user_message_send_now" className="msg-me__send-now" title="Interrupt the turn and deliver it now" onClick={onSendNow}>
-          Send now
+        <Button variant="secondary" testid="user_message_send_now" className="msg-me__send-now" title="Interrupt the turn and deliver it now" disabled={sendingNow} onClick={onSendNow}>
+          {sendingNow ? "Sending…" : "Send now"}
         </Button>
       )}
     </div>
@@ -80,6 +80,7 @@ export function Feed({
   requests,
   threads = [],
   onSendNow,
+  sendingNow = false,
 }: {
   items: FeedItem[];
   personas: PersonaRef[];
@@ -96,6 +97,8 @@ export function Feed({
   threads?: { id: string; title: string }[];
   /** Con el agente en un turno: entrega ya lo que espera (interrumpe). Sin él no hay «Queued». */
   onSendNow?: () => void;
+  /** Ya hay un «Send now» en marcha: el botón se apaga (un solo interrupt). */
+  sendingNow?: boolean;
 }): ReactElement {
   const nav = useNavigate();
   const ref = useRef<HTMLDivElement>(null);
@@ -147,7 +150,7 @@ export function Feed({
     if (it.from?.kind === "agent") return <AgentMessage key={it.key} text={it.text} from={it.from} personas={personas} cards={cards} />;
     switch (it.kind) {
       case "user":
-        return <UserMessage key={it.key} item={it} cards={cards} sessionId={sessionId} onSendNow={onSendNow} />;
+        return <UserMessage key={it.key} item={it} cards={cards} sessionId={sessionId} onSendNow={onSendNow} sendingNow={sendingNow} />;
       case "command":
         return (
           <div key={it.key} data-testid="command_line" className="msg-command">

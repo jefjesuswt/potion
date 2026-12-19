@@ -113,6 +113,7 @@ function sql(s: string): void {
 }
 
 const QUEUED_SID = "77777777-7777-4777-8777-777777777777";
+const STOPPED_SID = "88888888-8888-4888-8888-888888888888";
 
 /** 4 avisos seguidos del mismo hilo → un grupo (estado 9); un veredicto (estado 5). */
 async function ensureSeed(page: Page): Promise<void> {
@@ -139,7 +140,8 @@ async function ensureSeed(page: Page): Promise<void> {
       `('44444444-4444-4444-8444-444444444444','ada','persona','claude',NULL,'',NULL,'you','Ada sin carpeta','running',NULL,NULL,'opus','medium','auto',${now - 7000},${now - 7000},0),` +
       `('55555555-5555-4555-8555-555555555555','ada','persona','claude','n-off',${q(proj)},${q(proj)},'you','Ada en nodo caído','running',NULL,NULL,'opus','medium','auto',${now - 6000},${now - 6000},0),` +
       `('66666666-6666-4666-8666-666666666666','ada','persona','opencode',NULL,${q(proj)},${q(proj)},'you','Ada · opencode','running',NULL,NULL,'opus','medium','auto',${now - 5500},${now - 5500},0),` +
-      `('${QUEUED_SID}','ada','persona','claude',NULL,${q(proj)},${q(proj)},'you','Ada · queued','running',NULL,NULL,'opus','medium','auto',${now - 5000},${now - 5000},0);`,
+      `('${QUEUED_SID}','ada','persona','claude',NULL,${q(proj)},${q(proj)},'you','Ada · queued','running',NULL,NULL,'opus','medium','auto',${now - 5000},${now - 5000},0),` +
+      `('${STOPPED_SID}','ada','persona','claude',NULL,${q(proj)},${q(proj)},'you','Ada · stopped mid-turn','stopped',NULL,NULL,'opus','medium','auto',${now - 4500},${now - 4500},0);`,
   );
   ins(`INSERT INTO nodes (id, name, token_hash, created_at, last_seen_at, version, runtimes_json) VALUES ('n-off','laptop','x',${now - 5000},NULL,NULL,'[]');`);
   const ev = (sid: string, ts: number, e: object) => `('${sid}',${ts},${q(JSON.stringify(e))})`;
@@ -169,6 +171,9 @@ async function ensureSeed(page: Page): Promise<void> {
         ev(QUEUED_SID, now - 4900, { kind: "text", messageId: "q1", text: "Looking at the current form first." }),
         ev(QUEUED_SID, now - 4800, { kind: "tool_use", toolUseId: "tq", name: "bash", summary: "npm test", input: { cmd: "npm test" } }),
         ev(QUEUED_SID, now - 4700, { kind: "user_message", text: "Also validate the email field", mode: "steer" }),
+        // Parada a mitad de turno: sin turn_end (la cola no debe quedarse abierta al reanudar).
+        ev(STOPPED_SID, now - 4500, { kind: "user_message", text: "Run the full suite", mode: "steer" }),
+        ev(STOPPED_SID, now - 4400, { kind: "tool_use", toolUseId: "ts", name: "bash", summary: "npm test", input: { cmd: "npm test" } }),
         ev("44444444-4444-4444-8444-444444444444", now - 6000, { kind: "user_message", text: `Mira card:${card.id} sin proyecto`, mode: "steer" }),
         ev("44444444-4444-4444-8444-444444444444", now - 5900, { kind: "user_message", text: "/compact", mode: "steer", command: "compact" }),
         ev("11111111-1111-4111-8111-111111111111", now - 7400, { kind: "text", messageId: "m2", text: "El diff vale.\n\n```json\n{\"verdict\":\"FAIL\",\"reason\":\"El botón sigue activo.\"}\n```" }),
@@ -737,11 +742,14 @@ test("chat: queued message shows Send now and clears once delivered", async ({ p
       if (m.type !== "session.interrupt") return void server.send(raw);
       // Lo que haría el hub: corta el turno (turn_end interrupted) y el SDK toma el mensaje.
       sent.push(m.payload);
+      // El hub responde al cerrarse el turno cortado: deja tiempo para un segundo toque.
+      setTimeout(() => {
       const ts = Date.now();
       const event = { kind: "turn_end", outcome: "interrupted", numTurns: 1, costUsd: 0, usage: { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheCreationTokens: 0 } };
       sql(`INSERT INTO events (session_id, ts, event) VALUES ('${QUEUED_SID}',${ts},'${JSON.stringify(event)}');`);
       ws.send(JSON.stringify({ type: "ack", ts, payload: { replyTo: m.id, result: null } }));
       ws.send(JSON.stringify({ type: "session.event", ts, payload: { sessionId: QUEUED_SID, seq: 9999, ts, event } }));
+      }, 600);
     });
   });
   await page.setViewportSize({ width: 412, height: 915 });
@@ -756,7 +764,15 @@ test("chat: queued message shows Send now and clears once delivered", async ({ p
   await expect(page.getByTestId("composer_text")).toHaveAttribute("placeholder", "Message Ada…");
   await expect(page.getByTestId("turn_end")).toHaveCount(0);
   await page.screenshot({ path: join(WEB_DIR, "test-results", "queued-send-now-light-phone.png") });
-  await page.getByTestId("user_message_send_now").click();
+  // Doble toque en el mismo instante: un solo interrupt, y el botón se apaga mientras.
+  await page.evaluate(() => {
+    const b = document.querySelector('[data-testid="user_message_send_now"]') as HTMLButtonElement;
+    b.click();
+    b.click();
+  });
+  await expect(page.getByTestId("user_message_send_now")).toHaveText("Sending…");
+  await expect(page.getByTestId("user_message_send_now")).toBeDisabled();
+  await page.screenshot({ path: join(WEB_DIR, "test-results", "queued-sending-light-phone.png") });
   await expect(page.getByTestId("user_message_send_now")).toHaveCount(0);
   await expect(page.getByTestId("user_message_queued")).toHaveCount(0);
   expect(sent).toEqual([{ sessionId: QUEUED_SID }]);
@@ -766,4 +782,33 @@ test("chat: queued message shows Send now and clears once delivered", async ({ p
   await expect(page.getByTestId("turn_end")).toContainText("Interrupted", { timeout: 15000 });
   await expect(page.getByTestId("user_message_queued")).toHaveCount(0);
   await page.screenshot({ path: join(WEB_DIR, "test-results", "queued-delivered-dark-phone.png") });
+});
+
+test("chat: after a stop mid-turn, the message that resumes the session is not queued", async ({ page }) => {
+  await ensureSeed(page);
+  await page.routeWebSocket(/\/ws/, (ws) => {
+    const server = ws.connectToServer();
+    ws.onMessage((raw) => {
+      const m = JSON.parse(String(raw)) as { type: string; id: string; payload: { text?: string } };
+      if (m.type !== "session.send") return void server.send(raw);
+      // Lo que haría el hub al reanudar: registra tu mensaje y la sesión pasa a running.
+      const ts = Date.now();
+      const event = { kind: "user_message", text: m.payload.text, mode: "steer" };
+      sql(`INSERT INTO events (session_id, ts, event) VALUES ('${STOPPED_SID}',${ts},'${JSON.stringify(event)}'); UPDATE sessions SET state='running' WHERE id='${STOPPED_SID}';`);
+      const seq = Number(spawnSync("sqlite3", [join(home, "hub.sqlite"), `SELECT MAX(seq) FROM events WHERE session_id='${STOPPED_SID}'`], { encoding: "utf8" }).stdout.trim());
+      ws.send(JSON.stringify({ type: "ack", ts, payload: { replyTo: m.id, result: null } }));
+      ws.send(JSON.stringify({ type: "session.event", ts, payload: { sessionId: STOPPED_SID, seq, ts, event } }));
+      ws.send(JSON.stringify({ type: "session.status", ts, payload: { sessionId: STOPPED_SID, state: "running" } }));
+    });
+  });
+  await page.setViewportSize({ width: 412, height: 915 });
+  await page.goto(`${httpUrl}/session/${STOPPED_SID}?token=${token}&theme=light`);
+  await expect(page.getByTestId("user_message").first()).toContainText("Run the full suite", { timeout: 15000 });
+  await page.getByTestId("composer_text").fill("Skip the slow tests");
+  await page.getByTestId("composer_send").click();
+  await expect(page.getByTestId("user_message").last()).toContainText("Skip the slow tests");
+  await expect(page.getByTestId("stop_session")).toBeVisible();
+  await expect(page.getByTestId("user_message_queued")).toHaveCount(0);
+  await expect(page.getByTestId("user_message_send_now")).toHaveCount(0);
+  await page.screenshot({ path: join(WEB_DIR, "test-results", "resumed-not-queued-light-phone.png") });
 });

@@ -36,13 +36,21 @@ export interface FeedItem {
   pending?: boolean;
 }
 
-export function eventsToItems(events: SessionEventPayload[]): FeedItem[] {
+/** Lo que la cola necesita y el historial no dice (ver PendingTracker). */
+export interface QueueHints {
+  /** El runtime mete un steer a mitad de turno (solo claude); si no, todo espera al fin del turno. */
+  steerMidTurn?: boolean;
+  /** Último `seq` visto con la sesión en reposo: ahí no hay turno abierto (parada sin turn_end). */
+  restSeq?: number;
+}
+
+export function eventsToItems(events: SessionEventPayload[], hints: QueueHints = {}): FeedItem[] {
   const items: FeedItem[] = [];
   const byMessage = new Map<string, FeedItem>();
-  const waiting = new PendingTracker();
+  const waiting = new PendingTracker(hints);
   for (const e of events) {
     const ev = e.event;
-    waiting.see(ev.kind);
+    waiting.see(ev.kind, e.seq ?? undefined);
     if (ev.kind === "text_delta") {
       const id = ev.messageId ?? "";
       const cur = byMessage.get(id);
@@ -108,21 +116,31 @@ export function eventsToItems(events: SessionEventPayload[]): FeedItem[] {
 /**
  * Qué mensajes tuyos esperan: los que llegaron con un turno abierto. Como el
  * hub (claude-runtime: priority next/later), un steer entra tras la siguiente
- * herramienta (o al cerrar el turno) y un «queue», al cerrar el turno. Un
- * mensaje con el agente libre abre turno y no espera; «interrupt» tampoco.
+ * herramienta (o al cerrar el turno) y un «queue», al cerrar el turno; en los
+ * runtimes de un proceso por turno (process-turn-session) todo espera al
+ * cierre. Un mensaje con el agente libre abre turno y no espera; «interrupt»
+ * tampoco. El turno también se cierra sin turn_end: si el proceso muere
+ * (runtime_error) o si la sesión estuvo en reposo (parada) en `restSeq`.
  */
 class PendingTracker {
   private open = false;
   private list: FeedItem[] = [];
+  private lastSeq = -Infinity;
 
-  see(kind: string): void {
-    if (kind === "tool_result") this.deliver((it) => it.mode !== "queue");
-    else if (kind === "turn_end") {
-      this.deliver(() => true);
-      this.open = false;
-      return;
-    }
-    if (kind !== "runtime_error" && kind !== "user_message") this.open = true;
+  constructor(private readonly hints: QueueHints) {}
+
+  see(kind: string, seq: number | undefined): void {
+    const rest = this.hints.restSeq;
+    if (rest !== undefined && seq !== undefined && this.lastSeq <= rest && seq > rest) this.close();
+    if (seq !== undefined) this.lastSeq = seq;
+    if (kind === "tool_result" && this.hints.steerMidTurn) this.deliver((it) => it.mode !== "queue");
+    else if (kind === "turn_end" || kind === "runtime_error") return this.close();
+    if (kind !== "user_message") this.open = true;
+  }
+
+  private close(): void {
+    this.deliver(() => true);
+    this.open = false;
   }
 
   /** Un user_message; `it` solo si es tuyo (los avisos de agentes no esperan aquí). */
