@@ -5,6 +5,7 @@ import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import { RequestCard } from "../kit/RequestCard.tsx";
 import { PermissionCard } from "./PermissionCard.tsx";
+import { PermissionCards } from "./PermissionCards.tsx";
 import { QuestionCard } from "./QuestionCard.tsx";
 import { answerOf, canSkip, chosen, emptyForm, formAnswers, isSkipped, needsAnswer, skip, toggleChoice, withNote } from "./questionForm.ts";
 import { PlanCard, planCardTitle, planMeta, planStatusText } from "./PlanCard.tsx";
@@ -51,6 +52,26 @@ describe("RequestCard", () => {
     );
     expect(html).toContain('data-testid="my_card"');
     expect(html).toContain("kit-requestcard--actions");
+  });
+});
+
+describe("PermissionCards", () => {
+  test("a thread's permission says which thread it waits in; the chat's own does not", () => {
+    const child = { ...plainPermission, requestId: "perm-child", sessionId: "s-child", personaId: "jamie" };
+    const html = renderToStaticMarkup(
+      <PermissionCards
+        permissions={[plainPermission, child]}
+        personas={[{ id: "kai", name: "Kai" }, { id: "jamie", name: "Jamie" }]}
+        threadTitle={(id) => (id === "s-child" ? "Fix the login" : undefined)}
+        onRespond={() => {}}
+      />,
+    );
+    expect(html).toContain('data-testid="permission_card_perm-2"');
+    expect(html).toContain('data-testid="permission_card_perm-child"');
+    expect(html).toContain("Kai wants to use Read");
+    expect(html).toContain("Jamie wants to use Read");
+    expect(html).toContain("In Fix the login");
+    expect(html.match(/In Fix the login/g)).toHaveLength(1);
   });
 });
 

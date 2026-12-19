@@ -108,7 +108,14 @@ describe("J4 screens", () => {
       state: "stopped" as const, parentSessionId: "p", startedBy: "agent" as const, createdAt: 1, updatedAt: 3,
     };
     const parent = { id: "p", personaId: "kai", projectDir: "/p", environment: "/p", title: "Contar", state: "idle" as const, parentSessionId: null, createdAt: 1, updatedAt: 2 };
-    const html = wrap(<ThreadView child={child} parent={parent} cards={[]} nodes={null} personas={[{ id: "ada", name: "Ada" }, { id: "kai", name: "Kai" }]} />);
+    const { HubClient } = await import("../client/hub.ts");
+    const { HubContext } = await import("../client/context.tsx");
+    const hub = new HubClient({ url: "ws://127.0.0.1:0/ws", token: null });
+    const html = wrap(
+      <HubContext.Provider value={hub}>
+        <ThreadView child={child} parent={parent} cards={[]} nodes={null} personas={[{ id: "ada", name: "Ada" }, { id: "kai", name: "Kai" }]} />
+      </HubContext.Provider>,
+    );
     expect(html).toContain("Annotate");
     expect(html).toContain("Send");
     expect(html).toContain('placeholder="Write to Ada…"');

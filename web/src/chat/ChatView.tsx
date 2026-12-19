@@ -23,7 +23,7 @@ import { ENV_ALL, ENV_NONE, useEnvironment } from "../sessions/environment.ts";
 import { sendErrorCode } from "./send-error.ts";
 import { showAgentMessages } from "../settings/agentMessages.ts";
 import { loadToken } from "../pairing/token-store.ts";
-import type { ModelOption, PersonaRef, Quota, RuntimeUsage, SessionEventPayload } from "./chatTypes.ts";
+import type { ModelOption, PersonaRef, Quota, RuntimeUsage, SessionEventPayload, SlashCommand } from "./chatTypes.ts";
 import type { CardRef as BoardCard } from "../sessions/types.ts";
 
 export interface ChatViewSession {
@@ -148,12 +148,17 @@ export function ChatView({
     return () => window.removeEventListener("resize", onResize);
   }, []);
 
-  const requests = useSessionRequests(id);
+  const threadIds = useMemo(() => threads.map((t) => t.id), [threads]);
+  const requests = useSessionRequests(id, threadIds);
   const st = session.state;
   const live = LIVE_STATES.has(st);
   const busy = st === "running" || st === "starting" || st === "waiting_permission";
   const persona = personas.find((p) => p.id === session.personaId) ?? { id: session.personaId ?? "", name: session.personaId ?? "Agent" };
 
+  const loadCommands = useCallback(
+    () => hubRequest<SlashCommand[]>("session.commands", { sessionId: id }),
+    [id],
+  );
   const send = (text: string, mode: "steer" | "queue", attachments: string[], source: "typed" | "voice" = "typed") => {
     onSendError?.(null);
     const m = st === "queued" ? "queue" : mode;
@@ -209,6 +214,7 @@ export function ChatView({
           sessionId={session.id}
           personaId={session.personaId ?? ""}
           requests={requests}
+          threads={threads}
         />
         <div className="chat-bottom">
           {notes}
@@ -219,13 +225,17 @@ export function ChatView({
             </p>
           ) : (
             <Composer
+              key={session.id}
               agentName={persona.name}
               live={live}
               busy={busy}
               capabilities={caps}
               nodeSession={!!session.nodeId}
               sessionId={session.id}
+              runtime={session.runtime ?? "claude"}
+              draft={session.id}
               onSend={send}
+              loadCommands={loadCommands}
               onInterrupt={stop}
               onUpload={async (file) => {
                 const fd = new FormData();

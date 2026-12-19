@@ -26,8 +26,10 @@ export function headerStateLabel(state: string): string {
   }
 }
 
+// Dentro del chat una sesión parada se ve como una lista: escribir la reanuda
+// (chat.md estado 21). «Stopped» solo se ve en listas y en el menú de sesiones.
 function mascotState(state: string): MascotState {
-  if (state === "running" || state === "starting" || state === "waiting_permission" || state === "error" || state === "stopped") return state;
+  if (state === "running" || state === "starting" || state === "waiting_permission" || state === "error") return state;
   return "idle";
 }
 
@@ -114,7 +116,7 @@ export function ChatHeader({
       <span className="chat-header__spacer" />
       {state === "queued" ? (
         <Chip text="Queued" tone="warn" size="small" testid="chat_state" />
-      ) : (
+      ) : state === "stopped" ? null : (
         <span className="chat-header__state" data-testid="chat_state" title={headerStateLabel(state)}>
           {headerStateLabel(state)}
         </span>
