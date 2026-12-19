@@ -1,6 +1,6 @@
 // Permisos de una sesión delegada (tarea bb026f61, tarjeta-de-peticion.md
 // estados 3 y 4): Rex, lanzado por Kai, espera un permiso. Desde la fila
-// «Waiting for you» de Agent tasks un toque abre el hilo con Allow / Deny; el
+// «Waiting for you» de Agent sessions un toque abre el hilo con Allow / Deny; el
 // chat de Kai también lo enseña. Los permisos pendientes viven en la memoria
 // del hub (no hay runtime en el hub de prueba): se contestan en el WebSocket.
 import { expect, test, type Page } from "@playwright/test";
@@ -65,11 +65,11 @@ test.describe("phone", () => {
   test("from «Waiting for you» one tap opens the thread with Allow / Deny, and Allow answers it", async ({ page }) => {
     await page.setViewportSize(DEVICES.phone);
     const sent = await pendingPermission(page);
-    await go(page, "/tasks", "light");
-    const row = page.getByTestId(`agent_task_row_${CHILD}`);
+    await go(page, "/agent-sessions", "light");
+    const row = page.getByTestId(`agent_session_row_${CHILD}`);
     await expect(row).toContainText("Waiting for you", { timeout: 15_000 });
     await page.evaluate(() => document.fonts.ready);
-    await page.screenshot({ path: join(RUN, "1-agent-tasks-waiting-light-phone.png") });
+    await page.screenshot({ path: join(RUN, "1-agent-sessions-waiting-light-phone.png") });
 
     await row.click();
     await expect(page.getByTestId("thread_view")).toBeVisible();
