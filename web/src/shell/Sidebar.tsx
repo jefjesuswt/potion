@@ -8,7 +8,7 @@ import { IconButton } from "../kit/IconButton.tsx";
 import { Mascot } from "../kit/mascot/Mascot.tsx";
 import { listMascot, personaLook } from "../kit/mascot/look.ts";
 import { useSessions } from "../sessions/store.ts";
-import { isAgentTask, relativeTime } from "../sessions/types.ts";
+import { isAgentSession, relativeTime } from "../sessions/types.ts";
 import { useLoadSessions } from "./useLoadSessions.ts";
 
 const NAV: Array<{ to: string; label: string; icon: IconName; testid: string; end?: boolean }> = [
@@ -28,7 +28,7 @@ export function Sidebar(): ReactElement {
   const byId = new Map(personas.map((p) => [p.id, p]));
   const now = Date.now();
   const recent = sessions
-    .filter((s) => !isAgentTask(s) && s.state !== "stopped")
+    .filter((s) => !isAgentSession(s) && s.state !== "stopped")
     .sort((a, b) => b.updatedAt - a.updatedAt)
     .slice(0, 30);
   return (

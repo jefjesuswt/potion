@@ -1,7 +1,7 @@
 // Hilo agente↔agente (chats-de-agentes.md 5 y 8): el aviso del chat humano
 // y la lista de tareas abren ESTE hilo, no la sesión del hijo. Historial del
 // padre + historial del hijo fusionados por fecha, con el aire del chat: lo
-// que pide quien lanzó la tarea a la derecha, lo que responde el agente a la
+// que pide quien lanzó la sesión a la derecha, lo que responde el agente a la
 // izquierda. Abajo, el compositor con «Annotate» (pendiente de hub) y «Send»
 // (steer: interrumpe).
 import { useEffect, useState, type ReactElement } from "react";
@@ -11,7 +11,7 @@ import { Icon } from "../kit/Icon.tsx";
 import { EmptyHint } from "../kit/EmptyState.tsx";
 import { Spinner } from "../kit/Spinner.tsx";
 import type { CardRef, NodeInfo, SessionSummary } from "./types.ts";
-import { folderLabel, starterOf, stateTitle, taskOrigin } from "./types.ts";
+import { folderLabel, starterOf, stateTitle, sessionOrigin } from "./types.ts";
 import { Transcript } from "./Transcript.tsx";
 import "./sessions.css";
 import { nodeOf } from "./store.ts";
@@ -118,10 +118,10 @@ export function ThreadView({
   const offline = !!node && !node.online;
   const stopped = child.state === "stopped";
   const starter = starterOf(child);
-  const origin = starter === "agent" && parentName ? `from ${parentName}` : taskOrigin(starter);
+  const origin = starter === "agent" && parentName ? `from ${parentName}` : sessionOrigin(starter);
   // Quién firma el encargo: el agente padre; sin padre, quien la lanzó
   // (Review, Arena, Debate, Routine) o tú.
-  const asker = parentName ?? (starter === "you" ? "You" : starter === "agent" ? "Agent" : taskOrigin(starter));
+  const asker = parentName ?? (starter === "you" ? "You" : starter === "agent" ? "Agent" : sessionOrigin(starter));
   const byId = new Map(cards.map((c) => [c.id, c]));
   const card = ownerCard(cards, child.id);
   const deps = card ? pendingDeps(card, byId) : null;
@@ -158,7 +158,7 @@ export function ThreadView({
     .join(" · ");
   return (
     <main data-testid="thread_view" className="screen thread">
-      <ScreenHeader title={child.title} back="/tasks" backPhoneOnly subtitle={meta} />
+      <ScreenHeader title={child.title} back="/agent-sessions" backPhoneOnly subtitle={meta} />
       {parent && (
         <Link to={`/session/${parent.id}`} className="thread-parent" data-testid="thread_parent">
           <Icon name="chat" size={16} />

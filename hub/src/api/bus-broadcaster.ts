@@ -14,7 +14,7 @@ const FORWARDED: (keyof HubEvents & HubMessageType)[] = [
   "notice",
   "terminal.output",
   "terminal.exit",
-  "task.changed",
+  "command.changed",
   "routine.changed",
   "routine.deleted",
   "memory.proposal.changed",

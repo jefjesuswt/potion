@@ -34,9 +34,9 @@ function render(props: Partial<AgentTabProps> = {}): string {
     models: [],
     changes,
     threads: [],
-    data: { plan: null, tasks: [], outputs: [], connectors: [] },
+    data: { plan: null, commands: [], outputs: [], connectors: [] },
     onChanges: () => {},
-    onTasks: () => {},
+    onCommands: () => {},
     onEnvironment: () => {},
     onNavigate: () => {},
   };
@@ -66,7 +66,7 @@ describe("Agent tab", () => {
     expect(render({ items, session: { ...session, state: "queued" } })).toContain("Starts when a slot frees up");
   });
 
-  test("threads, tasks, plan, outputs, connectors and unmeasured context", () => {
+  test("threads, commands, plan, outputs, connectors and unmeasured context", () => {
     const html = render({
       contextTokens: 0,
       threads: [
@@ -75,7 +75,7 @@ describe("Agent tab", () => {
       ],
       data: {
         plan: pendingPlan,
-        tasks: [{ sessionId: "s-1", taskId: "t", description: "bun dev", status: "running", startedAt: 1, endedAt: null }],
+        commands: [{ sessionId: "s-1", commandId: "t", description: "bun dev", status: "running", startedAt: 1, endedAt: null }],
         outputs: [{ projectDir: "/p", name: "demo", title: "Demo page", entry: "index.html", latest: 2, versions: [] }],
         connectors: [{ name: "plugin:slack:slack", status: "needs-auth" }],
       },

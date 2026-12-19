@@ -25,7 +25,7 @@ describe("protocol/examples", () => {
     ["github-repos.json", ClientResponses["github.repos"]],
     ["session-changes.json", ClientResponses["session.changes"]],
     ["persona-memory.json", ClientResponses["persona.memory"]],
-    ["background-tasks.json", ClientResponses["tasks.list"]],
+    ["background-commands.json", ClientResponses["commands.list"]],
     ["terminal-open.json", ClientResponses["terminal.open"]],
     ["evals.json", ClientResponses["evals.list"]],
     ["routines.json", ClientResponses["routines.list"]],

@@ -79,15 +79,15 @@ test("1.3: sesiones, tareas, environments y archivadas", async ({ page }) => {
   // Tus chats + fila de tareas con 1 trabajando.
   await expect(page.getByTestId("session_row_s-you-1")).toBeVisible();
   await expect(page.getByTestId("session_row_s-you-2")).toBeVisible();
-  await expect(page.getByTestId("agent_tasks")).toContainText("1 running");
+  await expect(page.getByTestId("agent_sessions")).toContainText("1 running");
 
   // Tareas: las de Ada con su origen, filtro por persona.
-  await page.getByTestId("agent_tasks").click();
-  await expect(page.getByTestId("agent_tasks_list")).toBeVisible();
-  await expect(page.getByTestId("agent_task_row_s-agent-1")).toContainText("from Ada", { timeout: 15000 });
-  await page.getByTestId("agent_tasks_persona").filter({ hasText: "Vera" }).click();
-  await expect(page.getByTestId("agent_task_row_s-agent-2")).toBeVisible();
-  await expect(page.getByTestId("agent_task_row_s-agent-1")).toBeHidden();
+  await page.getByTestId("agent_sessions").click();
+  await expect(page.getByTestId("agent_sessions_list")).toBeVisible();
+  await expect(page.getByTestId("agent_session_row_s-agent-1")).toContainText("from Ada", { timeout: 15000 });
+  await page.getByTestId("agent_sessions_persona").filter({ hasText: "Vera" }).click();
+  await expect(page.getByTestId("agent_session_row_s-agent-2")).toBeVisible();
+  await expect(page.getByTestId("agent_session_row_s-agent-1")).toBeHidden();
   await page.goBack();
 
   // Environments: potion esconde la de kitto.
@@ -107,14 +107,14 @@ test("1.3: sesiones, tareas, environments y archivadas", async ({ page }) => {
   await expect(page.getByTestId("session_row_s-agent-3")).toBeVisible();
   await page.getByTestId("session_filter_active").click();
 
-  // Hilos desde el panel (panel-agente.md W5): uno por agente; el resto, en /tasks, abre el hilo (no la sesión).
+  // Hilos desde el panel (panel-agente.md W5): uno por agente; el resto, en /agent-sessions, abre el hilo (no la sesión).
   await page.goto(`${httpUrl}/session/s-you-1?token=${token}`);
   await page.getByTestId("open_agent_btn").click();
   await expect(page.locator('[data-testid^="agent_thread_"]')).toHaveCount(2);
   await expect(page.getByTestId("agent_thread_s-agent-4")).toContainText("Kai · Queued");
   await expect(page.getByTestId("agent_threads_more")).toHaveText("1 more");
   await page.getByTestId("agent_threads_more").click();
-  await page.getByTestId("agent_task_row_s-agent-1").click();
+  await page.getByTestId("agent_session_row_s-agent-1").click();
   await expect(page.getByTestId("thread_view")).toBeVisible();
   await expect(page.getByTestId("thread_view")).toContainText("Kai · pantalla de login");
   await expect(page.getByTestId("thread_view")).toContainText("mira el login, Kai");
@@ -145,4 +145,11 @@ test("1.3: sesiones, tareas, environments y archivadas", async ({ page }) => {
   await page.goto(`${httpUrl}/?token=${token}`);
   await expect(page.getByTestId("session_list")).toBeVisible();
   await shot(page, "sessions-mobile.png");
+});
+
+test("/tasks redirects to /agent-sessions", async ({ page }) => {
+  seed();
+  await page.goto(`${httpUrl}/tasks?token=${token}`);
+  await expect(page).toHaveURL(/\/agent-sessions$/);
+  await expect(page.getByTestId("agent_sessions_list")).toBeVisible();
 });

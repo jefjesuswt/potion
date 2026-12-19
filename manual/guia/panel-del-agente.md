@@ -47,7 +47,7 @@ Una **shell de verdad** del equipo donde corre el hub, con colores y glifos. Sir
 - Si escribes `exit`, verás «Shell exited.» y el botón «New shell».
 - En el móvil hay una barra de teclas extra (Esc, Tab, Ctrl, flechas). Ctrl queda marcado hasta la siguiente tecla.
 
-**Tareas en segundo plano.** Cuando un agente de Claude deja un comando corriendo en segundo plano, aparece en la barra lateral bajo «Background tasks · N running». Toca una tarea para ver su salida en vivo; si sigue en marcha, «Stop» la detiene.
+**Comandos en segundo plano.** Cuando un agente de Claude deja un comando corriendo en segundo plano, aparece en la barra lateral bajo «Background commands · N running». Toca un comando para ver su salida en vivo; si sigue en marcha, «Stop» lo detiene.
 
 **Salida de un gate.** Desde el chat puedes abrir la salida de un [gate](./tablero#gates-deterministas) en la terminal: aparece encima de la shell.
 

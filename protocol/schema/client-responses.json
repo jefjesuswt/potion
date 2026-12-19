@@ -1,5 +1,5 @@
 {
-  "protocolVersion": "0.45.0",
+  "protocolVersion": "0.46.0",
   "responses": {
     "hello": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -14561,7 +14561,7 @@
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "null"
     },
-    "tasks.list": {
+    "commands.list": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "array",
       "items": {
@@ -14570,7 +14570,7 @@
           "sessionId": {
             "type": "string"
           },
-          "taskId": {
+          "commandId": {
             "type": "string"
           },
           "description": {
@@ -14597,7 +14597,7 @@
         },
         "required": [
           "sessionId",
-          "taskId",
+          "commandId",
           "description",
           "status",
           "startedAt",
@@ -14606,7 +14606,7 @@
         "additionalProperties": false
       }
     },
-    "task.output": {
+    "command.output": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "anyOf": [
         {
@@ -14630,14 +14630,14 @@
         }
       ]
     },
-    "task.stop": {
+    "command.stop": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
       "properties": {
         "sessionId": {
           "type": "string"
         },
-        "taskId": {
+        "commandId": {
           "type": "string"
         },
         "description": {
@@ -14664,7 +14664,7 @@
       },
       "required": [
         "sessionId",
-        "taskId",
+        "commandId",
         "description",
         "status",
         "startedAt",

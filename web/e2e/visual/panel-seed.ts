@@ -80,10 +80,10 @@ export function seedPanel(home: string): string {
   return dir;
 }
 
-/** Contesta `tasks.list` y `session.connectors` en el WebSocket; lo demás va al hub de prueba. */
+/** Contesta `commands.list` y `session.connectors` en el WebSocket; lo demás va al hub de prueba. */
 export async function mockLive(page: Page): Promise<void> {
   const answers: Record<string, unknown> = {
-    "tasks.list": [{ sessionId: "s-panel", taskId: "t1", description: "bun dev", status: "running", startedAt: 1, endedAt: null }],
+    "commands.list": [{ sessionId: "s-panel", commandId: "t1", description: "bun dev", status: "running", startedAt: 1, endedAt: null }],
     "session.connectors": [
       { name: "potion", status: "connected" },
       { name: "plugin:slack:slack", status: "needs-auth" },

@@ -7,13 +7,13 @@ Una shell de verdad del equipo del hub dentro de la app (también desde el móvi
 
 ## Archivos
 - `hub/src/terminal/terminal-service.ts`, `hub/src/terminal/pty.ts` — shells (PTY de Bun)
-- `hub/src/tasks/background-tasks.ts`, `hub/src/runtime/claude/task-event-mapper.ts` — tareas
+- `hub/src/commands/background-commands.ts`, `hub/src/runtime/claude/command-event-mapper.ts` — comandos en segundo plano
 - `app/ui/src/commonMain/kotlin/dev/potion/ui/terminal/ShellTerminal.kt` — emulador + barra de teclas
 - `app/ui/src/commonMain/kotlin/dev/potion/ui/terminal/ShellSession.kt` — emulador ↔ hub
-- `app/ui/src/commonMain/kotlin/dev/potion/ui/terminal/BackgroundTasks.kt` — sección del sidebar y visor de salida
+- Clientes congelados (0054): Android y GPUI conservan su sección y visor con los nombres anteriores.
 - `app/ui/src/commonMain/kotlin/dev/potion/ui/panel/TerminalView.kt` — panel "Terminal"
-- `gpui/src/ui/panel/terminal.rs`, `gpui/src/ui/panel/ansi.rs`, `gpui/src/ui/sidebar.rs` — emulador `vt100` en GPUI y sección `background_tasks`
-- web: `web/src/terminal/` (`ShellTerminal.tsx`, `ShellSession.ts`, `keys.ts`, `touchScroll.ts`, `BackgroundTasks.tsx`, `TaskOutput.tsx`; `xterm.ts` se carga aparte) y `web/src/panel/TerminalTab.tsx`; tests `web/src/terminal/terminal.test.tsx`, e2e `web/e2e/terminal.spec.ts` y `web/e2e/visual-terminal.spec.ts`
+- `gpui/src/ui/panel/terminal.rs`, `gpui/src/ui/panel/ansi.rs`, `gpui/src/ui/sidebar.rs` — emulador `vt100` en GPUI (congelado)
+- web: `web/src/terminal/` (`ShellTerminal.tsx`, `ShellSession.ts`, `keys.ts`, `touchScroll.ts`, `commands.ts`, `BackgroundCommands.tsx`, `CommandOutput.tsx`; `xterm.ts` se carga aparte) y `web/src/panel/TerminalTab.tsx`; tests `web/src/terminal/terminal.test.tsx`, e2e `web/e2e/terminal.spec.ts` y `web/e2e/visual-terminal.spec.ts`
 - tests: `hub/test/terminal.test.ts`, `gpui/src/ui/panel/panel_test.rs`, `app/desktopApp/src/test/kotlin/dev/potion/desktop/TerminalViewTest.kt`, `StopActionsTest.kt`, `TerminalLiveTest.kt` (hub y shell reales, con `POTION_TERMINAL_HOME`), `app/ui/src/commonTest/kotlin/dev/potion/ui/TerminalKeysTest.kt`, `app/shared/src/commonTest/kotlin/dev/potion/shared/TerminalTasksRepositoryTest.kt`
 
 ## Datos de prueba
@@ -30,26 +30,26 @@ Una shell de verdad del equipo del hub dentro de la app (también desde el móvi
 | 5 | Shell terminada | Escribir `exit` | Aviso "Shell exited." y botón `terminal_restart` "New shell" |
 | 6 | Sin hub | Hub caído al abrir | Aviso con el error y botón "Retry" |
 | 7 | Gate abierto | Abrir la salida de un gate desde el chat | `gate_log` encima de la shell |
-| 8 | Tareas en el sidebar | Un agente lanza un Bash en segundo plano | `background_tasks`: "Background tasks · N running", una fila `task:<id>` por tarea con su estado |
-| 9 | Salida de una tarea | Tocar una fila | Diálogo `task_output` con la salida en vivo (cada segundo mientras corre) y la píldora de estado |
-| 10 | Sesión muerta | La sesión de la tarea se detuvo | La tarea pasa a "stopped"; el diálogo dice que ya no se puede leer |
-| 11 | Detener tarea | Abrir la salida de una tarea `Running` y pulsar `stop_task_btn` | En `task_output`, botón `stop_task_btn` "Stop" visible solo si está `Running`; al pulsarlo envía `task.stop` y la tarea pasa a "stopped" (el botón desaparece) |
+| 8 | Comandos en el sidebar | Un agente lanza un Bash en segundo plano | `background_commands`: "Background commands · N running", una fila `command:<id>` por comando con su estado |
+| 9 | Salida de un comando | Tocar una fila | Diálogo `command_output` con la salida en vivo (cada segundo mientras corre) y la píldora de estado |
+| 10 | Sesión muerta | La sesión del comando se detuvo | El comando pasa a "stopped"; el diálogo dice que ya no se puede leer |
+| 11 | Detener comando | Abrir la salida de un comando `Running` y pulsar `stop_command_btn` | En `command_output`, botón `stop_command_btn` "Stop" visible solo si está `Running`; al pulsarlo envía `command.stop` y el comando pasa a "stopped" (el botón desaparece) |
 
 ## Estados en la web (tarjeta b01d4c61)
-Los estados 1–6 y 8–11 valen también en la web, con los mismos test tags, salvo lo que dice esta tabla. El 7 (`gate_log`) no está: el chat web no abre la salida de un gate en el panel.
+Los estados 1–6 y 8–11 valen también en la web con los test tags `command_*` de la tabla siguiente (los clientes congelados 0054 conservan los suyos anteriores). El 7 (`gate_log`) no está: el chat web no abre la salida de un gate en el panel.
 
 Datos: `web/e2e/visual/terminal-seed.ts`. La shell es una bash real del hub de prueba; las tareas solo nacen de un Claude vivo, así que se contestan en el WebSocket.
 
 | # | Estado | Cómo llegar | Qué debe verse (test tag / texto) |
 |---|---|---|---|
-| W1 | Pestaña | `panel_tab_terminal` en el panel del agente, o `agent_tasks_row` en la pestaña Agent | Arriba las tareas de **esa sesión** y debajo `shell_terminal`, oscura también con el tema claro. Es una sola shell por navegador, compartida entre sesiones, y empieza en la carpeta personal del equipo del hub |
+| W1 | Pestaña | `panel_tab_terminal` en el panel del agente, o `agent_commands_row` en la pestaña Agent | Arriba los comandos de **esa sesión** y debajo `shell_terminal`, oscura también con el tema claro. Es una sola shell por navegador, compartida entre sesiones, y empieza en la carpeta personal del equipo del hub |
 | W2 | Teclas | Hoja, o columna en una pantalla táctil | `terminal_keys`: `key_Esc`, `key_Tab`, `key_Ctrl`, flechas, `key_Pipe`, `key_Tilde` y `key_Keyboard`, de 44 px de alto. Tocarlas no cierra el teclado del sistema, y la hoja o la columna quedan encima de él. En la columna con ratón no salen y la terminal coge el foco sola |
 | W3 | Escape | Escape con el foco en la shell | Va a la shell (vim, less); la hoja se cierra con ✕ o tocando fuera |
 | W4 | Dedo | Arrastrar sobre la terminal | Mueve el historial línea a línea; en pantalla alternativa, el programa |
 | W5 | Retomar | Cerrar el panel, cambiar de pestaña, recargar la página o perder la conexión | La misma shell con lo último que mostró (su id queda en el navegador). Si el hub se reinició, una nueva |
 | W6 | Shell terminada o sin hub | `exit`; hub caído, también a mitad | `terminal_notice`: «Shell exited.» con `terminal_restart` «New shell», o «Can't reach the hub: …» con «Retry». Sin conexión lo tecleado se descarta; al volver se retoma sola |
-| W7 | Tareas | La sesión dejó comandos en segundo plano | `background_tasks`: «Background tasks», «1 running» y una fila `task:<id>` por tarea, «Failed · 12 min ago»: todas las que corren y las 3 últimas terminadas. Sin tareas, la sección no sale. Al reconectar se vuelve a pedir la lista: lo que acabó mientras tanto deja de salir como «Running» |
-| W8 | Salida | Tocar una fila | `task_output` en la misma pestaña, con `task_back`, `task_status` (Running, Done, Failed, Stopped) y la salida en vivo. «Showing the last 8 KB.» si está recortada; «No output yet.»; «Couldn't load the output.» con `task_retry`; con la sesión terminada, «The session that ran it has ended, so its output can't be read anymore.». Si ya se había leído algo, se queda en pantalla con `task_notice`: «The session that ran it has ended. This is the last output read.» «Couldn't refresh the output.» si falla la lectura, o «Can't reach the hub. The output will update when it's back.» sin conexión, con «Stop» desactivado |
+| W7 | Comandos | La sesión dejó comandos en segundo plano | `background_commands`: «Background commands», «1 running» y una fila `command:<id>` por comando, «Failed · 12 min ago»: todos los que corren y los 3 últimos terminados. Sin comandos, la sección no sale. Al reconectar se vuelve a pedir la lista: lo que acabó mientras tanto deja de salir como «Running» |
+| W8 | Salida | Tocar una fila | `command_output` en la misma pestaña, con `command_back`, `command_status` (Running, Done, Failed, Stopped) y la salida en vivo. «Showing the last 8 KB.» si está recortada; «No output yet.»; «Couldn't load the output.» con `command_retry`; con la sesión terminada, «The session that ran it has ended, so its output can't be read anymore.». Si ya se había leído algo, se queda en pantalla con `command_notice`: «The session that ran it has ended. This is the last output read.» «Couldn't refresh the output.» si falla la lectura, o «Can't reach the hub. The output will update when it's back.» sin conexión, con `stop_command_btn` «Stop» desactivado |
 
 ## Evidencia
 `docs/evidence/terminal/`: `terminal-escritorio-real.png` (pwsh real por ConPTY: 16/256/truecolor y glifos), `terminal-pixel9.png` (la misma shell en el Pixel 9, build release, con la barra de teclas), `terminal-movil.png`, `tareas-sidebar.png`, `tarea-salida.png`.

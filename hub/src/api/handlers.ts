@@ -23,7 +23,7 @@ import type { RuntimeRegistry } from "../runtime/runtime-registry.ts";
 import { parseMemoryIndex } from "../personas/persona-memory.ts";
 import type { GitChanges } from "../workspace/git-changes.ts";
 import type { TerminalService } from "../terminal/terminal-service.ts";
-import type { BackgroundTasks } from "../tasks/background-tasks.ts";
+import type { BackgroundCommands } from "../commands/background-commands.ts";
 import type { EvalRunner } from "../evals/eval-runner.ts";
 import type { RoutineService } from "../routines/routine-service.ts";
 import type { MemoryReflector } from "../personas/memory-reflector.ts";
@@ -174,10 +174,10 @@ export const terminalHandlers = (terminals: TerminalService): HandlerMap => ({
 });
 
 /** Comandos en segundo plano de los agentes. */
-export const taskHandlers = (tasks: BackgroundTasks): HandlerMap => ({
-  "tasks.list": () => tasks.list(),
-  "task.output": ({ sessionId, taskId }) => tasks.output(sessionId, taskId),
-  "task.stop": ({ sessionId, taskId }, ctx) => (humanOnly(ctx), tasks.stop(sessionId, taskId)),
+export const commandHandlers = (commands: BackgroundCommands): HandlerMap => ({
+  "commands.list": () => commands.list(),
+  "command.output": ({ sessionId, commandId }) => commands.output(sessionId, commandId),
+  "command.stop": ({ sessionId, commandId }, ctx) => (humanOnly(ctx), commands.stop(sessionId, commandId)),
 });
 
 /** Evals A/B de `soul.md` guardados en `<home>/evals`. */

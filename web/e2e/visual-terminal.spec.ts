@@ -41,8 +41,8 @@ for (const { theme, device } of COMBOS as Array<{ theme: Theme; device: Device }
       const tag = `${theme}-${device}`;
       await open(page, theme, DEVICES[device]);
       await shot(page, OUT_DIR, `panel-terminal-${tag}`);
-      await page.getByTestId("task:t1").click();
-      await expect(page.getByTestId("task_output").locator(".xterm-rows")).toContainText("listening on");
+      await page.getByTestId("command:t1").click();
+      await expect(page.getByTestId("command_output").locator(".xterm-rows")).toContainText("listening on");
       await shot(page, OUT_DIR, `panel-task-${tag}`);
     });
   });
@@ -51,22 +51,22 @@ for (const { theme, device } of COMBOS as Array<{ theme: Theme; device: Device }
 test.describe("extra states", () => {
   test.use({ deviceScaleFactor: 2, reducedMotion: "reduce" });
   for (const theme of ["light", "dark"] as const) {
-    test(`ended, offline, Ctrl, unreadable task and desktop ${theme}`, async ({ page }) => {
+    test(`ended, offline, Ctrl, unreadable command and desktop ${theme}`, async ({ page }) => {
       const net = await open(page, theme, DEVICES.phone);
       await page.getByTestId("key_Ctrl").click();
       await shot(page, RUN, `terminal-ctrl-${theme}-phone`);
       await page.getByTestId("key_Ctrl").click();
-      await page.getByTestId("task:t3").click();
-      await expect(page.getByTestId("task_output")).toContainText("has ended");
+      await page.getByTestId("command:t3").click();
+      await expect(page.getByTestId("command_output")).toContainText("has ended");
       await shot(page, RUN, `task-gone-${theme}-phone`);
-      await page.getByTestId("task_back").click();
-      await page.getByTestId("task:t1").click();
-      await expect(page.getByTestId("task_output").locator(".xterm-rows")).toContainText("listening on");
+      await page.getByTestId("command_back").click();
+      await page.getByTestId("command:t1").click();
+      await expect(page.getByTestId("command_output").locator(".xterm-rows")).toContainText("listening on");
       net.setOutput(null);
-      net.change({ taskId: "t1", status: "stopped", endedAt: Date.now() });
-      await expect(page.getByTestId("task_notice")).toContainText("has ended");
+      net.change({ commandId: "t1", status: "stopped", endedAt: Date.now() });
+      await expect(page.getByTestId("command_notice")).toContainText("has ended");
       await shot(page, RUN, `task-last-output-${theme}-phone`);
-      await page.getByTestId("task_back").click();
+      await page.getByTestId("command_back").click();
       await expect(page.getByTestId("shell_terminal").locator(".xterm-rows")).toContainText("rust");
       net.down(true);
       await expect(page.getByTestId("terminal_notice")).toContainText("Can't reach");

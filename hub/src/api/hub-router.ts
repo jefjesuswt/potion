@@ -1,5 +1,5 @@
 import { browserHandlers } from "./browser-handlers.ts";
-import { boardHandlers, changesHandlers, connectorHandlers, crewHandlers, debateHandlers, evalHandlers, harnessHandlers, memoryHandlers, modelHandlers, personaHandlers, permissionHandlers, routineHandlers, searchHandlers, sessionHandlers, taskHandlers, terminalHandlers, workspaceHandlers } from "./handlers.ts";
+import { boardHandlers, changesHandlers, connectorHandlers, crewHandlers, debateHandlers, evalHandlers, harnessHandlers, memoryHandlers, modelHandlers, personaHandlers, permissionHandlers, routineHandlers, searchHandlers, sessionHandlers, commandHandlers, terminalHandlers, workspaceHandlers } from "./handlers.ts";
 import { looseHandlers } from "./loose-handlers.ts";
 import { deployHandlers, type DeployHandlersDeps } from "./deploy-handlers.ts";
 import { nodeHandlers, type NodeHandlersDeps } from "../nodes/node-handlers.ts";
@@ -32,7 +32,7 @@ import type { RuntimeRegistry } from "../runtime/runtime-registry.ts";
 import type { SearxngService } from "../search/searxng-autostart.ts";
 import type { SessionQueries } from "../sessions/session-queries.ts";
 import type { SessionService } from "../sessions/session-service.ts";
-import type { BackgroundTasks } from "../tasks/background-tasks.ts";
+import type { BackgroundCommands } from "../commands/background-commands.ts";
 import type { TerminalService } from "../terminal/terminal-service.ts";
 import { FileSearch } from "../workspace/file-search.ts";
 import { pushHandlers, type PushHandlersDeps } from "../push/push-handlers.ts";
@@ -58,7 +58,7 @@ export type HubRouterDeps = {
   arena: ArenaService;
   debates: DebateService;
   terminals: TerminalService;
-  backgroundTasks: BackgroundTasks;
+  backgroundCommands: BackgroundCommands;
   evals: EvalRunner;
   routines: RoutineService;
   reflector: MemoryReflector;
@@ -100,7 +100,7 @@ export function createHubRouter(d: HubRouterDeps): Router {
     .register(harnessHandlers(d.gates, harnessFile))
     .register(debateHandlers(d.debates))
     .register(terminalHandlers(d.terminals))
-    .register(taskHandlers(d.backgroundTasks))
+    .register(commandHandlers(d.backgroundCommands))
     .register(evalHandlers(d.evals))
     .register(routineHandlers(d.routines))
     .register(memoryHandlers(d.reflector))

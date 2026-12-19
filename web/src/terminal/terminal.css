@@ -1,4 +1,4 @@
-/* Terminal (ShellTerminal.kt, BackgroundTasks.kt): oscura en los dos temas. */
+/* Terminal (ShellTerminal.kt, BackgroundCommands.kt): oscura en los dos temas. */
 .shell {
   flex: 1;
   min-height: 0;
@@ -63,47 +63,47 @@
   color: var(--potion-fg);
 }
 
-/* Con muchas tareas se desplazan ellas: la shell conserva su sitio. */
-.tasks {
+/* Con muchos comandos se desplazan ellos: la shell conserva su sitio. */
+.commands {
   flex: 0 1 auto;
   max-height: 35%;
   overflow-y: auto;
 }
-.tasks__dot {
+.commands__dot {
   flex: none;
   width: 8px;
   height: 8px;
   border-radius: 50%;
   background: var(--potion-muted);
 }
-.tasks__dot--info {
+.commands__dot--info {
   background: var(--potion-info);
 }
-.tasks__dot--ok {
+.commands__dot--ok {
   background: var(--potion-ok);
 }
-.tasks__dot--err {
+.commands__dot--err {
   background: var(--potion-err);
 }
-.tasks__command {
+.commands__command {
   font-family: var(--mono);
   font-size: 13px;
 }
 
-.task-output {
+.command-output {
   flex: 1;
   min-height: 0;
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
-.task-output__head {
+.command-output__head {
   display: flex;
   align-items: center;
   gap: 8px;
   min-height: 36px;
 }
-.task-output__title {
+.command-output__title {
   flex: 1;
   min-width: 0;
   overflow: hidden;
@@ -112,14 +112,14 @@
   font-family: var(--mono);
   font-size: 14px;
 }
-.task-output__note,
-.task-output__error {
+.command-output__note,
+.command-output__error {
   margin: 0;
   padding: 0 4px;
   font-size: 12px;
   line-height: 16px;
   color: var(--potion-muted);
 }
-.task-output__error {
+.command-output__error {
   color: var(--potion-err);
 }

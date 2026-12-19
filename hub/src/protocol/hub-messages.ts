@@ -4,7 +4,7 @@ import { Card } from "./board.ts";
 import { Debate } from "./debate.ts";
 import { ErrorCode } from "./error-codes.ts";
 import { EffortLevel, PermissionMode, SessionSettings } from "./session-settings.ts";
-import { BackgroundTask } from "./terminal.ts";
+import { BackgroundCommand } from "./terminal.ts";
 import { BrowserEvents } from "./browser.ts";
 import { ConnectorEvents } from "./connectors.ts";
 import { CrewEvents } from "./crew.ts";
@@ -149,8 +149,8 @@ export const HubMessages = {
   "terminal.output": z.object({ terminalId: z.string(), data: z.string() }),
   /** La shell terminó; el terminalId ya no vale. */
   "terminal.exit": z.object({ terminalId: z.string(), exitCode: z.number().nullable() }),
-  /** Una tarea en segundo plano de un agente empezó o cambió de estado. */
-  "task.changed": BackgroundTask,
+  /** Un comando en segundo plano de un agente empezó o cambió de estado. */
+  "command.changed": BackgroundCommand,
   /** Una rutina se creó, actualizó o cambió su última corrida. */
   "routine.changed": Routine,
   "routine.deleted": z.object({ routineId: z.string() }),

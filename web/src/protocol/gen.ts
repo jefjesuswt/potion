@@ -1,7 +1,7 @@
 // GENERADO por web/scripts/gen-protocol.ts — no editar.
-// protocolVersion=0.45.0 schemaHash=99df61faeba0aa81
-export const PROTOCOL_VERSION = "0.45.0" as const;
-export const SCHEMA_HASH = "99df61faeba0aa81" as const;
+// protocolVersion=0.46.0 schemaHash=80f57f78cb522df1
+export const PROTOCOL_VERSION = "0.46.0" as const;
+export const SCHEMA_HASH = "80f57f78cb522df1" as const;
 export const CLIENT_MESSAGE_TYPES = [
   "artifact.link",
   "artifact.open",
@@ -32,6 +32,9 @@ export const CLIENT_MESSAGE_TYPES = [
   "card.unarchive",
   "card.update",
   "client.presence",
+  "command.output",
+  "command.stop",
+  "commands.list",
   "debate.close",
   "debate.outcome.redraft",
   "debate.outcome.resolve",
@@ -108,9 +111,6 @@ export const CLIENT_MESSAGE_TYPES = [
   "session.start",
   "session.stop",
   "sessions.list",
-  "task.output",
-  "task.stop",
-  "tasks.list",
   "terminal.close",
   "terminal.input",
   "terminal.open",
@@ -125,6 +125,7 @@ export const HUB_MESSAGE_TYPES = [
   "board.changed",
   "browser.changed",
   "browser.frame",
+  "command.changed",
   "debate.changed",
   "error",
   "memory.proposal.changed",
@@ -144,7 +145,6 @@ export const HUB_MESSAGE_TYPES = [
   "session.crew",
   "session.event",
   "session.status",
-  "task.changed",
   "terminal.exit",
   "terminal.output",
   "welcome",
@@ -179,6 +179,9 @@ export const CLIENT_RESPONSE_TYPES = [
   "card.unarchive",
   "card.update",
   "client.presence",
+  "command.output",
+  "command.stop",
+  "commands.list",
   "debate.close",
   "debate.outcome.redraft",
   "debate.outcome.resolve",
@@ -255,9 +258,6 @@ export const CLIENT_RESPONSE_TYPES = [
   "session.start",
   "session.stop",
   "sessions.list",
-  "task.output",
-  "task.stop",
-  "tasks.list",
   "terminal.close",
   "terminal.input",
   "terminal.open",

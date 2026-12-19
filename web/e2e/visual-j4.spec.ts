@@ -60,13 +60,13 @@ for (const { device, theme } of COMBOS) {
       await noNative(page);
     });
     test(`agent-tasks-${theme}-${device}`, async ({ page }) => {
-      await shoot(page, hub, "/tasks", "agent-tasks", theme, device, "agent_task_row_s-task");
-      const row = page.getByTestId("agent_task_row_s-task");
+      await shoot(page, hub, "/agent-sessions", "agent-tasks", theme, device, "agent_session_row_s-task");
+      const row = page.getByTestId("agent_session_row_s-task");
       await expect(row).toContainText("Plan: modo oscuro");
       await expect(row).toContainText("Ada · Stopped · from Kai");
       await expect(row.locator(".kit-mascot")).toBeVisible();
-      await expect(page.getByTestId("agent_tasks_filter_all")).toHaveAttribute("aria-selected", "true");
-      await expect(page.getByTestId("agent_tasks_persona")).toHaveText(["Ada", "Kai"]);
+      await expect(page.getByTestId("agent_sessions_filter_all")).toHaveAttribute("aria-selected", "true");
+      await expect(page.getByTestId("agent_sessions_persona")).toHaveText(["Ada", "Kai"]);
       await noNative(page);
     });
   });

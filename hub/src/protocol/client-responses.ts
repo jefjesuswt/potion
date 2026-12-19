@@ -5,7 +5,7 @@ import { DebateResponses } from "./debate.ts";
 import { ModelOption, RuntimeUsage, SlashCommand } from "./session-settings.ts";
 import type { ClientMessageType } from "./client-messages.ts";
 import { PersonaProfile, UserProfile } from "./persona-config.ts";
-import { BackgroundTask, TaskOutput, TerminalInfo } from "./terminal.ts";
+import { BackgroundCommand, CommandOutput, TerminalInfo } from "./terminal.ts";
 import { BrowserResponses } from "./browser.ts";
 import { SearchResponses } from "./search.ts";
 import { LooseResponses } from "./loose.ts";
@@ -90,10 +90,10 @@ export const ClientResponses = {
   "terminal.input": Empty,
   "terminal.resize": Empty,
   "terminal.close": Empty,
-  "tasks.list": z.array(BackgroundTask),
+  "commands.list": z.array(BackgroundCommand),
   /** null: la sesión ya no está viva y no se puede leer. */
-  "task.output": TaskOutput.nullable(),
-  "task.stop": BackgroundTask,
+  "command.output": CommandOutput.nullable(),
+  "command.stop": BackgroundCommand,
   "evals.run": EvalResult,
   "evals.list": z.array(EvalResult),
   "routines.list": z.array(Routine),

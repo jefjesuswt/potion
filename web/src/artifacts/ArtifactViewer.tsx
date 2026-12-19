@@ -9,7 +9,7 @@ import { Icon } from "../kit/Icon.tsx";
 import { IconButton } from "../kit/IconButton.tsx";
 import { ScreenHeader } from "../kit/ScreenHeader.tsx";
 import { useSessions } from "../sessions/store.ts";
-import { isAgentTask, type SessionSummary } from "../sessions/types.ts";
+import { isAgentSession, type SessionSummary } from "../sessions/types.ts";
 import { keyOf, useArtifacts } from "./store.ts";
 import { useArtifactsLive } from "./useArtifactsLive.ts";
 import "./artifacts.css";
@@ -18,7 +18,7 @@ export const ARTIFACT_SANDBOX = "allow-scripts allow-forms allow-modals allow-po
 
 /** Dónde enseñar el navegador del proyecto: tu sesión más reciente en él (las de agentes no tienen panel). */
 export function browserSession(sessions: SessionSummary[], projectDir: string): SessionSummary | null {
-  const own = sessions.filter((s) => s.projectDir === projectDir && !isAgentTask(s));
+  const own = sessions.filter((s) => s.projectDir === projectDir && !isAgentSession(s));
   return own.reduce<SessionSummary | null>((a, b) => (a && a.updatedAt >= b.updatedAt ? a : b), null);
 }
 

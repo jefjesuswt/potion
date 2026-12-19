@@ -1272,8 +1272,8 @@ code,
     opacity: 0;
   }
 }
-/* Fila «Agent tasks» (AgentTasksRow de Compose): icono de capas, título y cuántas corren. */
-.agent-tasks-row {
+/* Fila «Agent sessions» (AgentTasksRow de Compose): icono de capas, título y cuántas corren. */
+.agent-sessions-row {
   display: flex;
   align-items: center;
   gap: 18px;
@@ -1282,19 +1282,19 @@ code,
   text-decoration: none;
   transition: background var(--potion-dur);
 }
-.agent-tasks-row:hover {
+.agent-sessions-row:hover {
   background: var(--potion-surface2);
 }
-.agent-tasks-row__body {
+.agent-sessions-row__body {
   display: flex;
   flex-direction: column;
 }
-.agent-tasks-row__title {
+.agent-sessions-row__title {
   font-size: 14px;
   line-height: 20px;
   font-weight: 600;
 }
-.agent-tasks-row__sub {
+.agent-sessions-row__sub {
   font-size: 14px;
   line-height: 20px;
   color: var(--potion-muted);

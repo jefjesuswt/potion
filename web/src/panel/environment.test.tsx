@@ -71,11 +71,11 @@ describe("Environment tab", () => {
       />,
     );
 
-  test("facts, context and every task, newest first", () => {
+  test("facts, context and every background session, newest first", () => {
     const out = html("/home/user/potion", true);
     for (const t of ["/home/user/potion", "feat/readme", "Haiku 5.5 · Medium · Manual", "26 %", "Checking…"]) expect(out).toContain(t);
-    expect(out.indexOf("env_task_t2")).toBeLessThan(out.indexOf("env_task_t1"));
-    expect(out).toContain("env_task_t1");
+    expect(out.indexOf("env_session_t2")).toBeLessThan(out.indexOf("env_session_t1"));
+    expect(out).toContain("env_session_t1");
   });
 
   test("no git and no environment", () => {

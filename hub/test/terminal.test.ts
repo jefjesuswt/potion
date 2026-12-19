@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import type { SDKMessage } from "@anthropic-ai/claude-agent-sdk";
 import { terminalHandlers } from "../src/api/handlers.ts";
 import type { CommandContext } from "../src/api/router.ts";
-import { TaskEventMapper } from "../src/runtime/claude/task-event-mapper.ts";
+import { CommandEventMapper } from "../src/runtime/claude/command-event-mapper.ts";
 import type { PtyOptions, PtySpawn } from "../src/terminal/pty.ts";
 import { userShell } from "../src/terminal/pty.ts";
 import type { TerminalService } from "../src/terminal/terminal-service.ts";
@@ -90,63 +90,63 @@ describe("terminal", () => {
   });
 });
 
-describe("tareas en segundo plano", () => {
-  test("el runtime las informa: salen en tasks.list y task.changed, se lee su salida y mueren con la sesión", async () => {
+describe("comandos en segundo plano", () => {
+  test("el runtime los informa: salen en commands.list y command.changed, se lee su salida y mueren con la sesión", async () => {
     const t = await start();
     const s = (await t.client.request("session.start", { personaId: "kai", projectDir: t.projectDir, text: "hola" })) as { id: string };
     const cb = t.runtime.last.cb;
-    cb.onTask!({ taskId: "b1", description: "npm run dev", status: "running" }, async () => ({ output: "ready on :3000", truncated: false }));
-    expect(await t.client.waitFor("task.changed", (p) => p.taskId === "b1")).toMatchObject({ sessionId: s.id, description: "npm run dev", status: "running", endedAt: null });
-    expect(await t.client.request("tasks.list")).toMatchObject([{ taskId: "b1", status: "running" }]);
-    expect(await t.client.request("task.output", { sessionId: s.id, taskId: "b1" })).toEqual({ output: "ready on :3000", truncated: false });
+    cb.onCommand!({ commandId: "b1", description: "npm run dev", status: "running" }, async () => ({ output: "ready on :3000", truncated: false }));
+    expect(await t.client.waitFor("command.changed", (p) => p.commandId === "b1")).toMatchObject({ sessionId: s.id, description: "npm run dev", status: "running", endedAt: null });
+    expect(await t.client.request("commands.list")).toMatchObject([{ commandId: "b1", status: "running" }]);
+    expect(await t.client.request("command.output", { sessionId: s.id, commandId: "b1" })).toEqual({ output: "ready on :3000", truncated: false });
 
     cb.onExit();
-    const ended = await t.client.waitFor("task.changed", (p) => p.taskId === "b1" && p.status === "stopped");
+    const ended = await t.client.waitFor("command.changed", (p) => p.commandId === "b1" && p.status === "stopped");
     expect(ended.endedAt).toBeNumber();
-    expect(await t.client.request("task.output", { sessionId: s.id, taskId: "b1" })).toBeNull();
+    expect(await t.client.request("command.output", { sessionId: s.id, commandId: "b1" })).toBeNull();
   });
 
   test("del SDK solo cuentan los comandos de shell que quedan en segundo plano", () => {
-    const m = new TaskEventMapper();
+    const m = new CommandEventMapper();
     const sys = (x: object) => ({ type: "system", uuid: "u", session_id: "s", ...x }) as unknown as SDKMessage;
     expect(m.map(sys({ subtype: "task_started", task_id: "a", task_type: "local_agent", description: "subagente", is_backgrounded: true }))).toBeNull();
     expect(m.map(sys({ subtype: "task_started", task_id: "f", task_type: "local_bash", description: "bun test", is_backgrounded: false }))).toBeNull();
-    expect(m.map(sys({ subtype: "task_started", task_id: "b", task_type: "local_bash", description: "bun dev", is_backgrounded: true }))).toEqual({ taskId: "b", description: "bun dev", status: "running" });
+    expect(m.map(sys({ subtype: "task_started", task_id: "b", task_type: "local_bash", description: "bun dev", is_backgrounded: true }))).toEqual({ commandId: "b", description: "bun dev", status: "running" });
     // Uno en primer plano que se manda al fondo (Ctrl+B) entra con su descripción.
-    expect(m.map(sys({ subtype: "task_updated", task_id: "f", patch: { is_backgrounded: true } }))).toEqual({ taskId: "f", description: "bun test", status: "running" });
-    expect(m.map(sys({ subtype: "task_updated", task_id: "b", patch: { status: "killed" } }))).toEqual({ taskId: "b", status: "stopped" });
-    expect(m.map(sys({ subtype: "task_notification", task_id: "f", status: "completed", output_file: "", summary: "" }))).toEqual({ taskId: "f", status: "completed" });
+    expect(m.map(sys({ subtype: "task_updated", task_id: "f", patch: { is_backgrounded: true } }))).toEqual({ commandId: "f", description: "bun test", status: "running" });
+    expect(m.map(sys({ subtype: "task_updated", task_id: "b", patch: { status: "killed" } }))).toEqual({ commandId: "b", status: "stopped" });
+    expect(m.map(sys({ subtype: "task_notification", task_id: "f", status: "completed", output_file: "", summary: "" }))).toEqual({ commandId: "f", status: "completed" });
     expect(m.map(sys({ subtype: "task_notification", task_id: "a", status: "completed", output_file: "", summary: "" }))).toBeNull();
   });
 
-  test("task.stop detiene la tarea, emite task.changed, es idempotente y solo lo llama la app", async () => {
+  test("command.stop detiene el comando, emite command.changed, es idempotente y solo lo llama la app", async () => {
     const t = await start();
     const s = (await t.client.request("session.start", { personaId: "kai", projectDir: t.projectDir, text: "hola" })) as { id: string };
     const cb = t.runtime.last.cb;
     let stoppedCalls = 0;
-    cb.onTask!(
-      { taskId: "b2", description: "sleep 60", status: "running" },
+    cb.onCommand!(
+      { commandId: "b2", description: "sleep 60", status: "running" },
       async () => ({ output: "", truncated: false }),
       async () => { stoppedCalls++; },
     );
-    await t.client.waitFor("task.changed", (p) => p.taskId === "b2");
+    await t.client.waitFor("command.changed", (p) => p.commandId === "b2");
 
-    const stopped = (await t.client.request("task.stop", { sessionId: s.id, taskId: "b2" })) as { status: string; endedAt: number | null };
+    const stopped = (await t.client.request("command.stop", { sessionId: s.id, commandId: "b2" })) as { status: string; endedAt: number | null };
     expect(stoppedCalls).toBe(1);
     expect(stopped.status).toBe("stopped");
     expect(stopped.endedAt).toBeNumber();
-    expect(await t.client.waitFor("task.changed", (p) => p.taskId === "b2" && p.status === "stopped")).toMatchObject({ status: "stopped" });
+    expect(await t.client.waitFor("command.changed", (p) => p.commandId === "b2" && p.status === "stopped")).toMatchObject({ status: "stopped" });
 
     // Idempotente si ya está detenida.
-    await t.client.request("task.stop", { sessionId: s.id, taskId: "b2" });
+    await t.client.request("command.stop", { sessionId: s.id, commandId: "b2" });
     expect(stoppedCalls).toBe(1);
 
-    // Tarea inexistente -> not_found.
-    expect(await rejectionOf(t.client.request("task.stop", { sessionId: s.id, taskId: "no" }))).toMatchObject({ code: "not_found" });
+    // Comando inexistente -> not_found.
+    expect(await rejectionOf(t.client.request("command.stop", { sessionId: s.id, commandId: "no" }))).toMatchObject({ code: "not_found" });
 
-    // Un agente no puede llamar a task.stop.
-    const { taskHandlers } = await import("../src/api/handlers.ts");
+    // Un agente no puede llamar a command.stop.
+    const { commandHandlers } = await import("../src/api/handlers.ts");
     const agent: CommandContext = { actor: { kind: "session", sessionId: s.id, personaId: "kai" } };
-    expect(() => taskHandlers({} as never)["task.stop"]!({ sessionId: s.id, taskId: "b2" }, agent)).toThrow(/Only the app/);
+    expect(() => commandHandlers({} as never)["command.stop"]!({ sessionId: s.id, commandId: "b2" }, agent)).toThrow(/Only the app/);
   });
 });

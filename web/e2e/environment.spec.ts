@@ -54,11 +54,11 @@ test("the Agent summary rows open the Environment tab", async ({ page }) => {
     await expect(page.getByTestId("panel_tab_environment")).toHaveAttribute("aria-selected", "true");
   }
   const tab = page.getByTestId("environment_tab");
-  for (const t of [repo, "feat/readme", "Haiku", "Medium", "26 %", "Kai's memory", "2 notes", "Background tasks"]) await expect(tab).toContainText(t);
+  for (const t of [repo, "feat/readme", "Haiku", "Medium", "26 %", "Kai's memory", "2 notes", "Background sessions"]) await expect(tab).toContainText(t);
   await expect(page.getByTestId("memory_note").first()).toContainText("Bun, not npm");
-  const tasks = page.locator('[data-testid^="env_task_"]');
-  await expect(tasks).toHaveCount(6);
-  await tasks.first().click();
+  const sessions = page.locator('[data-testid^="env_session_"]');
+  await expect(sessions).toHaveCount(6);
+  await sessions.first().click();
   await expect(page).toHaveURL(/\/session\/s-p-rex$/);
 });
 

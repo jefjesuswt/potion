@@ -67,7 +67,7 @@ test("desktop: side column next to the chat, closed from the header or its own b
   await expect(page.getByTestId("composer")).toBeVisible();
 });
 
-test("threads: one row per agent, newest first, opens its thread; the rest go to /tasks", async ({ page }) => {
+test("threads: one row per agent, newest first, opens its thread; the rest go to /agent-sessions", async ({ page }) => {
   await openChat(page, PHONE);
   await page.getByTestId("open_agent_btn").click();
   const rows = page.locator('[data-testid^="agent_thread_"]');
@@ -84,7 +84,7 @@ test("threads: one row per agent, newest first, opens its thread; the rest go to
   await page.goBack();
   await page.getByTestId("open_agent_btn").click();
   await page.getByTestId("agent_threads_more").click();
-  await expect(page).toHaveURL(/\/tasks$/);
+  await expect(page).toHaveURL(/\/agent-sessions$/);
 });
 
 test("summary, plan reader and live rows", async ({ page }) => {
@@ -93,7 +93,7 @@ test("summary, plan reader and live rows", async ({ page }) => {
   await page.getByTestId("open_agent_btn").click();
   await expect(page.getByTestId("agent_context")).toContainText("26 %");
   await expect(page.getByTestId("agent_changes_row")).toContainText("3 files");
-  await expect(page.getByTestId("agent_tasks_row")).toHaveText("1 running");
+  await expect(page.getByTestId("agent_commands_row")).toHaveText("1 running");
   await expect(page.getByTestId("agent_connector_plugin:slack:slack")).toHaveText("slackNeeds sign-in");
   await page.getByTestId("agent_plan_row").click();
   await expect(page.getByTestId("plan_reader")).toContainText("Get a newcomer running in five minutes.");

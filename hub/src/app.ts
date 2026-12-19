@@ -52,7 +52,7 @@ import { PermissionRepository } from "./store/permission-repository.ts";
 import { SessionRepository } from "./store/session-repository.ts";
 import { runStartupMaintenance } from "./store/startup-maintenance.ts";
 import { acquireInstanceLock, type InstanceLock } from "./store/instance-lock.ts";
-import { BackgroundTasks } from "./tasks/background-tasks.ts";
+import { BackgroundCommands } from "./commands/background-commands.ts";
 import { SessionConnectorRegistry } from "./sessions/session-connectors.ts";
 import { RestartCoordinator } from "./deploy/restart-coordinator.ts";
 import { blastRadius } from "./permissions/blast-radius.ts";
@@ -171,7 +171,7 @@ function createHubWithLock(o: HubOptions, lock: InstanceLock) {
   loadExtraRuntimeModels(models, o.extraRuntimes);
 
   status = new SessionStatus(sessionsRepo, bus);
-  const backgroundTasks = new BackgroundTasks(bus);
+  const backgroundCommands = new BackgroundCommands(bus);
   const connectors = new SessionConnectorRegistry(bus);
   const terminals = new TerminalService(o.ptySpawn ?? bunPty, bus);
   const plans = startPlanReviews(db, bus, sessionsRepo, status, o.planFiles);
@@ -193,7 +193,7 @@ function createHubWithLock(o: HubOptions, lock: InstanceLock) {
       new CapacityGuard(resolveRuntimeLimits(o.maxConcurrentSessions, o.runtimeLimits), o.minFreeMemoryMb, o.memoryProbe, o.maxConcurrentSessions),
       bus,
     ),
-    bridge: new RuntimeEventBridge({ status, recorder, sessions: sessionsRepo, quota, permissions, questions, bus, models, tasks: backgroundTasks, plans, connectors, crew }),
+    bridge: new RuntimeEventBridge({ status, recorder, sessions: sessionsRepo, quota, permissions, questions, bus, models, commands: backgroundCommands, plans, connectors, crew }),
     specs: new LaunchSpecBuilder(roles, toolset, userProfile, browser.sessionMcp),
     attachments,
     interruptTurnEndTimeoutMs: o.interruptTurnEndTimeoutMs,
@@ -232,7 +232,7 @@ function createHubWithLock(o: HubOptions, lock: InstanceLock) {
   const baseRouter = createHubRouter({
     chatsDir,
     personas, userProfile, sessions, sessionQueries, loose, models, runtimes, git, permissions, questions,
-    board, evidenceLinks, review, gates, arena, debates, terminals, backgroundTasks, evals, routines, connectors, crew,
+    board, evidenceLinks, review, gates, arena, debates, terminals, backgroundCommands, evals, routines, connectors, crew,
     reflector, plans, browser, bus, hubOrigin, searchService: search.service, requestShutdown,
     folders, github: o.github, pairingUrl, pairingPins, nodes: mainNodes?.handlersDeps,
     deploy: { restart, launcher: new DeployLauncher({ home }), nodes: mainNodes?.channel, node: nodeConfig ? { main: nodeConfig.main, token: nodeConfig.token } : undefined },

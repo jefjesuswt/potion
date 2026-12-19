@@ -242,7 +242,7 @@ test("visual: tablero, detalle, sesiones, hilo, chat y kit en claro/oscuro × te
   for (const c of comb) {
     const q = `token=${token}&theme=${c.theme}`;
     await shot(page, `${httpUrl}/?${q}`, `web-sessions-${c.theme}-${c.tag}.png`, c.width, c.height, "session_list");
-    await shot(page, `${httpUrl}/tasks?${q}`, `web-agent-tasks-${c.theme}-${c.tag}.png`, c.width, c.height, "agent_tasks_list");
+    await shot(page, `${httpUrl}/agent-sessions?${q}`, `web-agent-sessions-${c.theme}-${c.tag}.png`, c.width, c.height, "agent_sessions_list");
     await shot(page, `${httpUrl}/session/s-you-1?${q}`, `web-thread-${c.theme}-${c.tag}.png`, c.width, c.height, "session_detail");
     await shot(page, `${httpUrl}/session/s-agent-1?${q}`, `web-threadview-${c.theme}-${c.tag}.png`, c.width, c.height, "thread_view");
   }

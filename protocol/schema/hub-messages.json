@@ -1,5 +1,5 @@
 {
-  "protocolVersion": "0.45.0",
+  "protocolVersion": "0.46.0",
   "messages": {
     "welcome": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -1770,14 +1770,14 @@
         "exitCode"
       ]
     },
-    "task.changed": {
+    "command.changed": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
       "properties": {
         "sessionId": {
           "type": "string"
         },
-        "taskId": {
+        "commandId": {
           "type": "string"
         },
         "description": {
@@ -1804,7 +1804,7 @@
       },
       "required": [
         "sessionId",
-        "taskId",
+        "commandId",
         "description",
         "status",
         "startedAt",

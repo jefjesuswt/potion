@@ -8,7 +8,7 @@ import type { SessionStatus } from "./session-status.ts";
 import type { HubBus } from "../hub-events.ts";
 import type { ModelCatalog } from "../models/model-catalog.ts";
 import { truncate } from "../shared/tool-summary.ts";
-import type { BackgroundTasks } from "../tasks/background-tasks.ts";
+import type { BackgroundCommands } from "../commands/background-commands.ts";
 import type { PlanGate } from "../plans/plan-review-service.ts";
 import type { QuestionBroker } from "../questions/question-broker.ts";
 import type { SessionConnectorRegistry } from "./session-connectors.ts";
@@ -33,7 +33,7 @@ export type RuntimeEventBridgeDeps = {
   questions: Pick<QuestionBroker, "ask" | "hasPendingFor">;
   bus: HubBus;
   models: Pick<ModelCatalog, "update">;
-  tasks: Pick<BackgroundTasks, "report" | "sessionEnded">;
+  commands: Pick<BackgroundCommands, "report" | "sessionEnded">;
   connectors?: Pick<SessionConnectorRegistry, "report">;
   crew?: Pick<CrewTracker, "apply">;
   /** Herramientas que se revisan como plan (ExitPlanMode) en vez de como permiso. */
@@ -69,12 +69,12 @@ export class RuntimeEventBridge {
       onRuntimeSessionId: (id) => this.d.sessions.setRuntimeSessionId(sessionId, id),
       onQuota: (q) => this.d.quota.update(q),
       onModels: (m) => this.d.models.update(m),
-      onTask: (task, read, stop) => this.d.tasks.report(sessionId, task, read, stop),
+      onCommand: (command, read, stop) => this.d.commands.report(sessionId, command, read, stop),
       onConnectors: (list) => this.d.connectors?.report(sessionId, list),
       onCrew: (event) => this.d.crew?.apply(sessionId, event),
       onCommands: (commands) => hooks.onCommands?.(commands),
       onExit: (error) => {
-        this.d.tasks.sessionEnded(sessionId);
+        this.d.commands.sessionEnded(sessionId);
         hooks.onExit(error);
       },
       askPermission: async (ask, signal) => {

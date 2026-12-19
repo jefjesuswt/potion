@@ -41,13 +41,13 @@ export function EnvironmentTab(p: Props): ReactElement {
       {info.path !== null && <RepoHealthSection health={health} />}
       <ContextSection tokens={p.contextTokens} />
       <MemorySection name={p.persona.name} memory={memory} />
-      <PanelSection title="Background tasks" trailing={p.threads.length > 0 ? String(p.threads.length) : undefined}>
+      <PanelSection title="Background sessions" trailing={p.threads.length > 0 ? String(p.threads.length) : undefined}>
         {p.threads.length === 0 ? (
           <EmptyHint text="This session hasn't started any others." />
         ) : (
           <PanelCard>
             {[...p.threads].sort((a, b) => b.updatedAt - a.updatedAt).map((t) => (
-              <ThreadRow key={t.id} thread={t} personas={p.personas} now={now} testid={`env_task_${t.id}`} onOpen={(id) => p.onNavigate(`/session/${id}`)} />
+              <ThreadRow key={t.id} thread={t} personas={p.personas} now={now} testid={`env_session_${t.id}`} onOpen={(id) => p.onNavigate(`/session/${id}`)} />
             ))}
           </PanelCard>
         )}

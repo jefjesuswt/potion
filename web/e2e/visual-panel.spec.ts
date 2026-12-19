@@ -37,7 +37,7 @@ for (const { theme, device } of COMBOS as Array<{ theme: Theme; device: Device }
       await shot(page, OUT_DIR, `chat-no-strip-${tag}`);
       await page.getByTestId("open_agent_btn").click();
       await expect(page.getByTestId("agent_plan_row")).toBeVisible();
-      await expect(page.getByTestId("agent_tasks_row")).toContainText("1 running");
+      await expect(page.getByTestId("agent_commands_row")).toContainText("1 running");
       await shot(page, OUT_DIR, `panel-agent-${tag}`);
       await page.locator(".panel-body").evaluate((e) => e.scrollTo(0, e.scrollHeight));
       await shot(page, RUN, `panel-agent-end-${tag}`);
