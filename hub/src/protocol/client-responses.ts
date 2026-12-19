@@ -74,6 +74,8 @@ export const ClientResponses = {
   "card.assign": Card,
   "card.comment": Card,
   "evidence.attach": Card,
+  /** `path` es relativa al hub (`/attachments?...`); `expiresAt` en ms. */
+  "attachment.link": z.object({ path: z.string(), expiresAt: z.number() }),
   /** `path` es relativa al hub (`/evidence?...`); `expiresAt` en ms. */
   "evidence.link": z.object({ path: z.string(), expiresAt: z.number() }),
   "verdict.submit": Card,

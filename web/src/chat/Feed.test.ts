@@ -84,3 +84,15 @@ describe("back-to-back notices from the same thread", () => {
     expect(rows.every((r) => !("group" in r))).toBe(true);
   });
 });
+
+describe("attachments of your message", () => {
+  test("a user_message keeps its attachments so the feed can show thumbnails", () => {
+    const att = { id: "a1", name: "sunset.jpg", mime: "image/jpeg", size: 11_000, kind: "image" };
+    const [withFiles, plain] = eventsToItems([
+      stored(1, { kind: "user_message", text: " ", mode: "steer", attachments: [att] }),
+      stored(2, { kind: "user_message", text: "hi", mode: "steer" }),
+    ]);
+    expect(withFiles.attachments).toEqual([att]);
+    expect(plain.attachments).toBeUndefined();
+  });
+});

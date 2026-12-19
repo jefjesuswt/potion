@@ -1,5 +1,5 @@
 {
-  "protocolVersion": "0.45.0",
+  "protocolVersion": "0.46.0",
   "messages": {
     "hello": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -866,6 +866,22 @@
         "cardId",
         "path",
         "kind"
+      ]
+    },
+    "attachment.link": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "sessionId": {
+          "type": "string"
+        },
+        "attachmentId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "sessionId",
+        "attachmentId"
       ]
     },
     "evidence.link": {

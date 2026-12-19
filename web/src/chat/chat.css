@@ -708,26 +708,6 @@
   background: var(--potion-surface3);
   color: var(--potion-muted);
 }
-.chat-composer__files {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.chat-composer__file {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-}
-.chat-composer__file-remove {
-  display: inline-flex;
-  border: 0;
-  background: none;
-  color: var(--potion-muted);
-  padding: 4px;
-  border-radius: 50%;
-  cursor: pointer;
-}
-
 /* Pie (ComposerFooter.kt): iconos a la izquierda; modelo, modo y anillo. */
 .chat-footer {
   display: flex;

@@ -111,6 +111,12 @@ case "$cmd" in
     echo "$(cat "$RUN/hub.pid") $(date -Is) $RUN" > "$LOCK"
     "${ADB[@]}" shell pm clear "$PKG" >/dev/null   # fresh app: no previous pairing, no stale data
     "${ADB[@]}" shell am start -n "$ACTIVITY" >/dev/null
+    # Android 17 asks for local-network permission on first start: accept it before pairing.
+    for _ in $(seq 20); do
+      find_xy pairing_url >/dev/null 2>&1 && break
+      if find_xy "=Allow" >/dev/null 2>&1; then tap "=Allow"; fi
+      sleep 0.5
+    done
     wait_for pairing_url 30 || die "the pairing screen did not appear. Run 'potion-android tree' and 'potion-android shot launch'."
     tap pairing_url; clear_field; type_text "ws://127.0.0.1:$PORT/ws"
     # The 6-digit PIN the hub prints at start (valid 5 min). Not the 64-char token: `adb input text` drops
@@ -118,7 +124,8 @@ case "$cmd" in
     pin=$(grep -oE 'PIN: [0-9]{6}' "$RUN/hub.log" | tail -1 | cut -d' ' -f2); [ -n "$pin" ] || die "the hub printed no PIN. Read $RUN/hub.log."
     tap pairing_secret; type_text "$pin"; "${ADB[@]}" shell input keyevent KEYCODE_ESCAPE
     tap pairing_connect
-    wait_for "=Settings" 30 || die "pairing did not finish. Run 'potion-android shot pairing' and read $RUN/hub.log."
+    # La home web (0054) enseña «Open board»; la Compose antigua decía «Settings».
+    wait_for "~Open board" 30 || die "pairing did not finish. Run 'potion-android shot pairing' and read $RUN/hub.log."
     say "ready: app paired with the hub on :$PORT (POTION_HOME=$home). Evidence: $EVIDENCE_DIR" ;;
   doctor) # read-only: is this instance worth driving?
     need_device; ok=1
