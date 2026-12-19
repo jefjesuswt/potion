@@ -1,6 +1,6 @@
 # 0055 · Panel de GitHub, GitHub manager y PRs en las tasks
 
-**Estado:** propuesta · 2026-12-18 · alternativa A (`gh` CLI desde el hub) elegida por el usuario el 2026-12-18 · pendiente de confirmar el punto de conflictos de §5 (por defecto se sigue USER.md: sin task ni revisión, lo lleva el GitHub manager)
+**Estado:** aceptada · 2026-12-18 · alternativa A (`gh` CLI desde el hub)
 
 ## Contexto
 
