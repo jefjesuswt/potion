@@ -1,6 +1,6 @@
 // Portada (MobileHome.kt, estilo Grok Bot, decisión 0020): arriba tú (Settings),
 // la lupa que se alarga y «+»; las personas en grande; lo que te espera en
-// píldoras; el environment; la fila de tareas de agentes y tus chats, los más
+// píldoras; el environment; la fila de sesiones de agentes y tus chats, los más
 // recientes primero. El tablero, en el botón redondo de abajo a la derecha.
 import { useState, type ReactElement } from "react";
 import { useNavigate } from "react-router-dom";
@@ -15,9 +15,9 @@ import { canDirectDone } from "../board/pipeline.ts";
 import { PersonaBubble, SessionRow } from "../home/HomeRows.tsx";
 import { HomeShortcuts } from "../home/HomeShortcuts.tsx";
 import type { PersonaInfo, SessionSummary } from "./types.ts";
-import { displayEnv, envOfSession, isAgentTask, isArchivedSession } from "./types.ts";
+import { displayEnv, envOfSession, isAgentSession, isArchivedSession } from "./types.ts";
 import { ENV_ALL, ENV_NONE, matchesEnv, useEnvironment } from "./environment.ts";
-import { AgentTasksRow } from "./AgentTasks.tsx";
+import { AgentSessionsRow } from "./AgentSessions.tsx";
 import { EnvSelector } from "./EnvSelector.tsx";
 import "../home/home.css";
 
@@ -53,8 +53,8 @@ export function SessionList({
 
   const now = Date.now();
   const inEnv = sessions.filter((s) => matchesEnv(envOfSession(s), choice));
-  const tasks = inEnv.filter(isAgentTask);
-  const mine = inEnv.filter((s) => !isAgentTask(s));
+  const agentSessions = inEnv.filter(isAgentSession);
+  const mine = inEnv.filter((s) => !isAgentSession(s));
   const archived = mine.filter((s) => isArchivedSession(s, now));
   const visible = (filter === "archived" ? archived : mine.filter((s) => !isArchivedSession(s, now)))
     .filter((s) => matches(query, s.title, s.preview, byId.get(s.personaId)?.name))
@@ -152,7 +152,7 @@ export function SessionList({
             )}
           </div>
           <EnvSelector envs={envs} />
-          <AgentTasksRow tasks={tasks} />
+          <AgentSessionsRow sessions={agentSessions} />
           {filter === "archived" && (
             <div className="home-filter" role="tablist">
               <SegmentChip text="Active" role="tab" testid="session_filter_active" onClick={() => setFilter("active")} />

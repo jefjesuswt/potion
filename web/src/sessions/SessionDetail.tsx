@@ -3,7 +3,7 @@
 // notas del ciclo de vida.
 import { useState, type ReactElement } from "react";
 import type { CardRef, NodeInfo, SessionSummary } from "./types.ts";
-import { isAgentTask } from "./types.ts";
+import { isAgentSession } from "./types.ts";
 import { nodeOf } from "./store.ts";
 import { hubRequest } from "../client/hub-request.ts";
 import { BlockedBy, ownerCard, pendingDeps } from "./BlockedBy.tsx";
@@ -40,9 +40,9 @@ export function SessionDetail({
   const deps = card ? pendingDeps(card, byId) : null;
   // Hilos de agentes lanzados desde aquí (chats-de-agentes.md): la fila de
   // aviso del chat humano abre el hilo del agente, no al revés.
-  const threads = sessions.filter((s) => s.parentSessionId === session.id && isAgentTask(s));
+  const threads = sessions.filter((s) => s.parentSessionId === session.id && isAgentSession(s));
   const siblings = sessions
-    .filter((s) => s.personaId === session.personaId && !isAgentTask(s))
+    .filter((s) => s.personaId === session.personaId && !isAgentSession(s))
     .sort((a, b) => b.updatedAt - a.updatedAt)
     .slice(0, 12);
   const hasNotes = offline || (deps && (deps.titles.length > 0 || deps.missing.length > 0));
@@ -59,7 +59,7 @@ export function SessionDetail({
         offline={!!offline}
         offlineName={node?.name ?? ""}
         threads={threads}
-        annotatable={isAgentTask(session)}
+        annotatable={isAgentSession(session)}
         notes={
           hasNotes ? (
             <div className="chat-notes">

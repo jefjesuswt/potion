@@ -14578,7 +14578,7 @@
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "null"
     },
-    "tasks.list": {
+    "commands.list": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "array",
       "items": {
@@ -14587,7 +14587,7 @@
           "sessionId": {
             "type": "string"
           },
-          "taskId": {
+          "commandId": {
             "type": "string"
           },
           "description": {
@@ -14614,7 +14614,7 @@
         },
         "required": [
           "sessionId",
-          "taskId",
+          "commandId",
           "description",
           "status",
           "startedAt",
@@ -14623,7 +14623,7 @@
         "additionalProperties": false
       }
     },
-    "task.output": {
+    "command.output": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "anyOf": [
         {
@@ -14647,14 +14647,14 @@
         }
       ]
     },
-    "task.stop": {
+    "command.stop": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
       "properties": {
         "sessionId": {
           "type": "string"
         },
-        "taskId": {
+        "commandId": {
           "type": "string"
         },
         "description": {
@@ -14681,7 +14681,7 @@
       },
       "required": [
         "sessionId",
-        "taskId",
+        "commandId",
         "description",
         "status",
         "startedAt",

@@ -93,8 +93,8 @@ export function starterOf(s: Pick<SessionSummary, "startedBy" | "parentSessionId
   return s.parentSessionId ? "agent" : "you";
 }
 
-/** Tarea de agente = todo lo que no abriste tú. */
-export function isAgentTask(s: Pick<SessionSummary, "startedBy" | "parentSessionId">): boolean {
+/** Sesión de agente = todo lo que no abriste tú. */
+export function isAgentSession(s: Pick<SessionSummary, "startedBy" | "parentSessionId">): boolean {
   return starterOf(s) !== "you";
 }
 
@@ -120,19 +120,19 @@ export function isArchivedSession(
   return s.state === "stopped" && now - s.updatedAt > days * 86_400_000;
 }
 
-export function isRunningTask(s: Pick<SessionSummary, "state">): boolean {
+export function isRunningSession(s: Pick<SessionSummary, "state">): boolean {
   return s.state === "running" || s.state === "starting" || s.state === "waiting_permission";
 }
 
-/** Tareas ordenadas: primero las que esperan algo, luego trabajando, luego resto por updatedAt. */
-export function sortAgentTasks<T extends Pick<SessionSummary, "state" | "updatedAt">>(list: T[]): T[] {
-  const rank = (s: T): number => (NEEDS_ATTENTION.has(s.state) ? 0 : isRunningTask(s) ? 1 : 2);
+/** Sesiones ordenadas: primero las que esperan algo, luego trabajando, luego resto por updatedAt. */
+export function sortAgentSessions<T extends Pick<SessionSummary, "state" | "updatedAt">>(list: T[]): T[] {
+  const rank = (s: T): number => (NEEDS_ATTENTION.has(s.state) ? 0 : isRunningSession(s) ? 1 : 2);
   return [...list].sort((a, b) => rank(a) - rank(b) || b.updatedAt - a.updatedAt);
 }
 
 /** "2 running" / "1 trabajando": cuenta las ocupadas (chats-de-agentes 1). */
 export function runningCount(list: Pick<SessionSummary, "state">[]): number {
-  return list.filter(isRunningTask).length;
+  return list.filter(isRunningSession).length;
 }
 
 export function relativeTime(ts: number, now: number): string {
@@ -145,8 +145,8 @@ export function relativeTime(ts: number, now: number): string {
   return days === 1 ? "yesterday" : `${days} days ago`;
 }
 
-/** Etiqueta de origen de una tarea (from {name} / Review / Arena / Debate / Routine). */
-export function taskOrigin(starter: Starter, parentPersona?: string): string {
+/** Etiqueta de origen de una sesión (from {name} / Review / Arena / Debate / Routine). */
+export function sessionOrigin(starter: Starter, parentPersona?: string): string {
   switch (starter) {
     case "review":
       return "Review";

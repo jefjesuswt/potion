@@ -1,5 +1,5 @@
 // Hilos de agentes lanzados desde el chat (estado W5): antes iban encima del
-// compositor. Una fila por agente y «N more» hacia la lista de tareas.
+// compositor. Una fila por agente y «N more» hacia la lista de sesiones de agentes.
 import type { ReactElement } from "react";
 import type { PersonaRef } from "../chat/chatTypes.ts";
 import { threadsByAgent, type ThreadRef } from "../chat/threads.ts";

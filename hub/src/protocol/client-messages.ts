@@ -4,7 +4,7 @@ import { Harness } from "./harness.ts";
 import { DebateMessages } from "./debate.ts";
 import { PersonaProfile, UserProfile } from "./persona-config.ts";
 import { SessionSettings } from "./session-settings.ts";
-import { TaskMessages, TerminalMessages } from "./terminal.ts";
+import { CommandMessages, TerminalMessages } from "./terminal.ts";
 import { BrowserMessages } from "./browser.ts";
 import { EvalMessages } from "./eval.ts";
 import { RoutineMessages } from "./routine.ts";
@@ -165,7 +165,7 @@ export const ClientMessages = {
   /** Datos para emparejar otro dispositivo: URL WebSocket alcanzable y PIN temporal de 6 dígitos. */
   "pairing.info": z.object({}),
   ...TerminalMessages,
-  ...TaskMessages,
+  ...CommandMessages,
   ...EvalMessages,
   ...RoutineMessages,
   ...MemoryMessages,

@@ -2,7 +2,7 @@
 // pantalla completa con su cabecera y atrás (PhoneLayout); desde 840 px, barra
 // lateral + área principal (WideLayout). El ancho lo decide el CSS.
 import { useEffect, useState } from "react";
-import { Route, Routes, useLocation, useParams } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation, useParams } from "react-router-dom";
 import { Sidebar } from "./Sidebar.tsx";
 import { useLoadSessions } from "./useLoadSessions.ts";
 import "./shell.css";
@@ -30,10 +30,10 @@ import { useConnection } from "../state/connection.ts";
 import { SessionList } from "../sessions/SessionList.tsx";
 import { SessionDetail } from "../sessions/SessionDetail.tsx";
 import { ThreadView } from "../sessions/ThreadView.tsx";
-import { AgentTasksList } from "../sessions/AgentTasks.tsx";
+import { AgentSessionsList } from "../sessions/AgentSessions.tsx";
 import { LooseDetail, LooseList, LooseNew } from "../sessions/LooseSessions.tsx";
 import { useSessions } from "../sessions/store.ts";
-import { isAgentTask } from "../sessions/types.ts";
+import { isAgentSession } from "../sessions/types.ts";
 import { RoutinesScreen } from "../routines/RoutinesScreen.tsx";
 
 function Placeholder({ title, testid }: { title: string; testid: string }) {
@@ -51,11 +51,11 @@ function SessionsRoute() {
   return <SessionList sessions={sessions} loaded={loaded} error={error} personas={personas} />;
 }
 
-function TasksRoute() {
+function AgentSessionsRoute() {
   useLoadSessions();
   const { sessions, personas } = useSessions();
   const names = (id: string): string => personas.find((p) => p.id === id)?.name ?? id;
-  return <AgentTasksList sessions={sessions} personaName={names} personas={personas} />;
+  return <AgentSessionsList sessions={sessions} personaName={names} personas={personas} />;
 }
 
 function SessionDetailRoute() {
@@ -64,11 +64,11 @@ function SessionDetailRoute() {
   const { panel } = (useLocation().state ?? {}) as { panel?: PanelTab };
   const { sessions, cards, nodes, personas } = useSessions();
   const session = sessions.find((s) => s.id === id) ?? null;
-  // El hilo agente↔agente no es la sesión: las tareas con padre abren el
+  // El hilo agente↔agente no es la sesión: las sesiones de agente con padre abren el
   // ThreadView (historial padre+hijo fusionados); el resto, el detalle.
   const parent =
     session && session.parentSessionId ? sessions.find((s) => s.id === session.parentSessionId) ?? null : null;
-  if (session && session.parentSessionId && isAgentTask(session)) {
+  if (session && session.parentSessionId && isAgentSession(session)) {
     return <ThreadView child={session} parent={parent} cards={cards} nodes={nodes} personas={personas} />;
   }
   return (
@@ -189,7 +189,8 @@ export function App({ onRetry }: { onRetry: () => void }) {
         <Route path="/settings/personas/new" element={<PersonaEditorScreen />} />
         <Route path="/settings/personas/:id" element={<PersonaEditorScreen />} />
         <Route path="/" element={<SessionsRoute />} />
-        <Route path="/tasks" element={<TasksRoute />} />
+        <Route path="/agent-sessions" element={<AgentSessionsRoute />} />
+        <Route path="/tasks" element={<Navigate to="/agent-sessions" replace />} />
         <Route path="/loose" element={<LooseListRoute />} />
         <Route path="/loose/new" element={<LooseNewRoute />} />
         <Route path="/loose/:runtime/:id" element={<LooseDetailRoute />} />

@@ -20,7 +20,7 @@ for (const { device, theme } of COMBOS) {
       await expect(page.getByTestId("persona_row-3")).toContainText("Rex");
       await expect(page.getByTestId("home_permissions")).toContainText("1 waiting");
       await expect(page.getByTestId("session_row_s-verify")).toContainText("Vera · Waiting for permission");
-      await expect(page.getByTestId("agent_tasks")).toContainText("0 running");
+      await expect(page.getByTestId("agent_sessions")).toContainText("0 running");
       await expect(page.getByTestId("board_fab")).toBeVisible();
       await expect(page.locator("select")).toHaveCount(0);
     });

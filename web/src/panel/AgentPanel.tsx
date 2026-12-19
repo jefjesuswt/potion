@@ -41,7 +41,7 @@ export function AgentPanel({
   onTab: (t: PanelTab) => void;
   onClose: () => void;
   changes: ChangesState;
-} & Omit<AgentTabProps, "data" | "changes" | "onChanges" | "onTasks" | "onEnvironment" | "onNavigate">): ReactElement {
+} & Omit<AgentTabProps, "data" | "changes" | "onChanges" | "onCommands" | "onEnvironment" | "onNavigate">): ReactElement {
   const wide = useWide();
   useKeyboardInset();
   const navigate = useNavigate();
@@ -52,7 +52,7 @@ export function AgentPanel({
   const body = (
     <div className={FILL.has(tab) ? "panel-body panel-body--fill" : "panel-body"} role="tabpanel" key={`${session.id}:${tab}`}>
       {tab === "agent" ? (
-        <AgentTab {...subject} data={data} changes={changes.changes} onChanges={() => onTab("changes")} onTasks={() => onTab("terminal")} onEnvironment={() => onTab("environment")} onNavigate={navigate} />
+        <AgentTab {...subject} data={data} changes={changes.changes} onChanges={() => onTab("changes")} onCommands={() => onTab("terminal")} onEnvironment={() => onTab("environment")} onNavigate={navigate} />
       ) : tab === "changes" ? (
         <ChangesTab sessionId={session.id} state={changes} />
       ) : tab === "environment" ? (
@@ -60,7 +60,7 @@ export function AgentPanel({
       ) : tab === "browser" ? (
         <BrowserView projectDir={session.projectDir} />
       ) : (
-        <TerminalTab tasks={data.tasks} wide={wide} />
+        <TerminalTab commands={data.commands} wide={wide} />
       )}
     </div>
   );

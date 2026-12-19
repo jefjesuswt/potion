@@ -1,4 +1,4 @@
-// J4 (tarjeta 4fa2b48c): Sessions, Agent tasks, nueva suelta e hilo como
+// J4 (tarjeta 4fa2b48c): Sessions, Agent sessions, nueva suelta e hilo como
 // Compose — textos, test tags y sin controles nativos (pasan sin hub).
 import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -60,11 +60,11 @@ describe("J4 screens", () => {
     expect(html).toContain("Retry");
   });
 
-  test("Agent tasks: All + personas, mascot and Ada · Stopped · from Kai", async () => {
-    const { AgentTasksList } = await import("./AgentTasks.tsx");
+  test("Agent sessions: All + personas, mascot and Ada · Stopped · from Kai", async () => {
+    const { AgentSessionsList } = await import("./AgentSessions.tsx");
     const names: Record<string, string> = { ada: "Ada", kai: "Kai" };
     const html = wrap(
-      <AgentTasksList
+      <AgentSessionsList
         sessions={[
           { id: "p", personaId: "kai", projectDir: "/p", environment: "/p", title: "Contar", state: "idle", parentSessionId: null, createdAt: 1, updatedAt: 1 },
           { id: "t", personaId: "ada", projectDir: "/p", environment: "/p", title: "Plan: modo oscuro", state: "stopped", parentSessionId: "p", startedBy: "agent", createdAt: 1, updatedAt: Date.now() - 5 * 60_000 },
@@ -73,19 +73,19 @@ describe("J4 screens", () => {
         personas={[{ id: "ada", name: "Ada", role: "coordinador" }, { id: "kai", name: "Kai" }]}
       />,
     );
-    expect(html).toContain('data-testid="agent_tasks_filter_all"');
-    expect(html).toContain('data-testid="agent_task_row_t"');
+    expect(html).toContain('data-testid="agent_sessions_filter_all"');
+    expect(html).toContain('data-testid="agent_session_row_t"');
     expect(html).toContain("Ada · Stopped · from Kai");
     expect(html).toContain("5 min ago");
     expect(html).toContain("kit-mascot");
     expect(html.indexOf(">Ada<")).toBeLessThan(html.indexOf(">Kai<"));
   });
 
-  test("Agent tasks empty: header and empty state", async () => {
-    const { AgentTasksList } = await import("./AgentTasks.tsx");
-    const html = wrap(<AgentTasksList sessions={[]} personaName={(id) => id} />);
+  test("Agent sessions empty: header and empty state", async () => {
+    const { AgentSessionsList } = await import("./AgentSessions.tsx");
+    const html = wrap(<AgentSessionsList sessions={[]} personaName={(id) => id} />);
     expect(html).toContain('data-testid="screen_header"');
-    expect(html).toContain('data-testid="agent_tasks_empty"');
+    expect(html).toContain('data-testid="agent_sessions_empty"');
   });
 
   test("New loose session: no native select", async () => {

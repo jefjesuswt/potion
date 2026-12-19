@@ -16,7 +16,7 @@ export type HubEvents = {
   notice: HubPayload<"notice">;
   "terminal.output": HubPayload<"terminal.output">;
   "terminal.exit": HubPayload<"terminal.exit">;
-  "task.changed": HubPayload<"task.changed">;
+  "command.changed": HubPayload<"command.changed">;
   "routine.changed": HubPayload<"routine.changed">;
   "routine.deleted": HubPayload<"routine.deleted">;
   "memory.proposal.changed": HubPayload<"memory.proposal.changed">;

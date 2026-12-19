@@ -1,11 +1,11 @@
-// Terminal (terminal-y-tareas.md): teclas, unión con la shell del hub y tareas.
+// Terminal (terminal-y-tareas.md): teclas, unión con la shell del hub y comandos.
 import { describe, expect, test } from "bun:test";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { HubEvent } from "../client/hub.ts";
-import { BackgroundTasks } from "./BackgroundTasks.tsx";
+import { BackgroundCommands } from "./BackgroundCommands.tsx";
 import { keySequence, withCtrl } from "./keys.ts";
 import { SHELL_KEY, ShellSession, type ShellState } from "./ShellSession.ts";
-import { liveTask, shownTasks, type BackgroundTask } from "./tasks.ts";
+import { liveCommand, shownCommands, type BackgroundCommand } from "./commands.ts";
 
 describe("keys", () => {
   test("Ctrl turns a character into its control byte and leaves the rest alone", () => {
@@ -116,21 +116,21 @@ describe("shell session", () => {
   });
 });
 
-describe("background tasks", () => {
-  const task = (taskId: string, status: BackgroundTask["status"], startedAt: number): BackgroundTask => ({ sessionId: "s", taskId, description: `cmd ${taskId}`, status, startedAt, endedAt: status === "running" ? null : startedAt });
-  const tasks = [task("a", "completed", 1), task("b", "running", 2), task("c", "failed", 3), task("d", "stopped", 4), task("e", "completed", 5)];
+describe("background commands", () => {
+  const command = (commandId: string, status: BackgroundCommand["status"], startedAt: number): BackgroundCommand => ({ sessionId: "s", commandId, description: `cmd ${commandId}`, status, startedAt, endedAt: status === "running" ? null : startedAt });
+  const commands = [command("a", "completed", 1), command("b", "running", 2), command("c", "failed", 3), command("d", "stopped", 4), command("e", "completed", 5)];
   test("every running one and the last three that ended", () => {
-    expect(shownTasks(tasks).map((t) => t.taskId)).toEqual(["b", "e", "d", "c"]);
+    expect(shownCommands(commands).map((c) => c.commandId)).toEqual(["b", "e", "d", "c"]);
   });
-  test("the open task stays up to date, and dies with a hub that no longer knows it", () => {
-    const [done, running] = tasks as [BackgroundTask, BackgroundTask];
-    expect(liveTask([{ ...running, status: "failed" }], running).status).toBe("failed");
-    expect(liveTask([], running).status).toBe("stopped");
-    expect(liveTask([], done).status).toBe("completed");
+  test("the open command stays up to date, and dies with a hub that no longer knows it", () => {
+    const [done, running] = commands as [BackgroundCommand, BackgroundCommand];
+    expect(liveCommand([{ ...running, status: "failed" }], running).status).toBe("failed");
+    expect(liveCommand([], running).status).toBe("stopped");
+    expect(liveCommand([], done).status).toBe("completed");
   });
-  test("rows say their state in words; no tasks, no section", () => {
-    const html = renderToStaticMarkup(<BackgroundTasks tasks={tasks} now={5} onOpen={() => {}} />);
-    for (const t of ["1 running", "cmd b", "Running · now", "Failed · now", "Stopped · now", "Done · now"]) expect(html).toContain(t);
-    expect(renderToStaticMarkup(<BackgroundTasks tasks={[]} now={5} onOpen={() => {}} />)).toBe("");
+  test("rows say their state in words; no commands, no section", () => {
+    const html = renderToStaticMarkup(<BackgroundCommands commands={commands} now={5} onOpen={() => {}} />);
+    for (const t of ["Background commands", "1 running", "cmd b", "Running · now", "Failed · now", "Stopped · now", "Done · now"]) expect(html).toContain(t);
+    expect(renderToStaticMarkup(<BackgroundCommands commands={[]} now={5} onOpen={() => {}} />)).toBe("");
   });
 });

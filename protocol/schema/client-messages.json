@@ -1625,41 +1625,41 @@
         "terminalId"
       ]
     },
-    "tasks.list": {
+    "commands.list": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
       "properties": {}
     },
-    "task.output": {
+    "command.output": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
       "properties": {
         "sessionId": {
           "type": "string"
         },
-        "taskId": {
+        "commandId": {
           "type": "string"
         }
       },
       "required": [
         "sessionId",
-        "taskId"
+        "commandId"
       ]
     },
-    "task.stop": {
+    "command.stop": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "type": "object",
       "properties": {
         "sessionId": {
           "type": "string"
         },
-        "taskId": {
+        "commandId": {
           "type": "string"
         }
       },
       "required": [
         "sessionId",
-        "taskId"
+        "commandId"
       ]
     },
     "evals.run": {

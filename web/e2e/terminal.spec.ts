@@ -31,7 +31,7 @@ test("shell: runs commands in colour, and the sheet never scrolls sideways", asy
   const blocked: string[] = [];
   page.on("console", (m) => m.text().includes("Content Security Policy") && blocked.push(m.text()));
   await openTerminal(page, PHONE, "s-panel-empty");
-  await expect(page.getByTestId("background_tasks")).toHaveCount(0);
+  await expect(page.getByTestId("background_commands")).toHaveCount(0);
   await typeLine(page, "printf '\\033[38;2;255;0;0mred\\033[0m %s\\n' $((20+22))");
   await expect(rows(page)).toContainText("red 42");
   const color = await rows(page).locator("span", { hasText: /^red$/ }).last().evaluate((e) => getComputedStyle(e).color);
@@ -138,30 +138,30 @@ test("hub down: the error and Retry, typing is dropped, and the same shell comes
   await expect(rows(page)).not.toContainText("ghost");
 });
 
-test("background tasks: live output, stop, and an unreadable one", async ({ page }) => {
+test("background commands: live output, stop, and an unreadable one", async ({ page }) => {
   const net = await routeTerminal(page);
   await page.setViewportSize(PHONE);
   await page.goto(`${hub.httpUrl}/session/s-panel?token=${hub.token}&theme=light`);
   await page.getByTestId("open_agent_btn").click();
-  await page.getByTestId("agent_tasks_row").click();
+  await page.getByTestId("agent_commands_row").click();
   await expect(page.getByTestId("panel_tab_terminal")).toHaveAttribute("aria-selected", "true");
-  const list = page.getByTestId("background_tasks");
-  await expect(list).toContainText("Background tasks1 running");
-  await expect(page.getByTestId("task:t2")).toContainText("Failed · 12 min ago");
-  await page.getByTestId("task:t1").click();
-  const out = page.getByTestId("task_output");
+  const list = page.getByTestId("background_commands");
+  await expect(list).toContainText("Background commands1 running");
+  await expect(page.getByTestId("command:t2")).toContainText("Failed · 12 min ago");
+  await page.getByTestId("command:t1").click();
+  const out = page.getByTestId("command_output");
   await expect(out.locator(".xterm-rows")).toContainText("compiled 312 modules");
   // Cada línea empieza en la primera columna, sin \r en la salida.
   await expect(out.locator(".xterm-rows > div").nth(1)).toHaveText(/^listening on/);
   net.setOutput("\x1b[32m✓\x1b[0m compiled 312 modules\nlistening on http://localhost:3000\nGET / 200\n");
   await expect(out.locator(".xterm-rows")).toContainText("GET / 200");
-  await page.getByTestId("stop_task_btn").click();
-  await expect(page.getByTestId("task_status")).toHaveText("Stopped");
-  await expect(page.getByTestId("stop_task_btn")).toHaveCount(0);
-  expect(net.asked.filter((a) => a.type === "task.stop").map((a) => a.payload)).toEqual([{ sessionId: "s-panel", taskId: "t1" }]);
-  await page.getByTestId("task_back").click();
+  await page.getByTestId("stop_command_btn").click();
+  await expect(page.getByTestId("command_status")).toHaveText("Stopped");
+  await expect(page.getByTestId("stop_command_btn")).toHaveCount(0);
+  expect(net.asked.filter((a) => a.type === "command.stop").map((a) => a.payload)).toEqual([{ sessionId: "s-panel", commandId: "t1" }]);
+  await page.getByTestId("command_back").click();
   await expect(list).toContainText("0 running");
-  await page.getByTestId("task:t3").click();
+  await page.getByTestId("command:t3").click();
   await expect(out).toContainText("The session that ran it has ended");
   // En la salida Escape cierra la hoja: no hay shell que lo necesite.
   await page.keyboard.press("Escape");
@@ -180,65 +180,65 @@ test("hub restarted: the old shell is gone and a new one opens by itself", async
   await expect(rows(page)).toContainText("old=[]");
 });
 
-async function openTasks(page: Page): Promise<void> {
+async function openCommands(page: Page): Promise<void> {
   await page.setViewportSize(PHONE);
   await page.goto(`${hub.httpUrl}/session/s-panel?token=${hub.token}&theme=light`);
   await page.getByTestId("open_agent_btn").click();
   await page.getByTestId("panel_tab_terminal").click();
-  await expect(page.getByTestId("task:t1")).toContainText("Running");
+  await expect(page.getByTestId("command:t1")).toContainText("Running");
 }
 
-test("tasks after a reconnect: what ended meanwhile is no longer running", async ({ page }) => {
+test("commands after a reconnect: what ended meanwhile is no longer running", async ({ page }) => {
   const net = await routeTerminal(page);
-  await openTasks(page);
+  await openCommands(page);
   net.down(true);
   await expect(page.getByTestId("terminal_notice")).toContainText("Can't reach the hub");
-  net.setTasks((all) => all.map((t) => (t.taskId === "t1" ? { ...t, status: "completed", endedAt: Date.now() } : t)));
+  net.setCommands((all) => all.map((t) => (t.commandId === "t1" ? { ...t, status: "completed", endedAt: Date.now() } : t)));
   net.down(false);
   await page.getByTestId("terminal_restart").click();
-  await expect(page.getByTestId("task:t1")).toContainText("Done · now");
-  await expect(page.getByTestId("background_tasks")).toContainText("0 running");
+  await expect(page.getByTestId("command:t1")).toContainText("Done · now");
+  await expect(page.getByTestId("background_commands")).toContainText("0 running");
 });
 
 test("open output when the hub restarts: stopped, with the last output and why", async ({ page }) => {
   const net = await routeTerminal(page);
-  await openTasks(page);
-  await page.getByTestId("task:t1").click();
-  const out = page.getByTestId("task_output");
+  await openCommands(page);
+  await page.getByTestId("command:t1").click();
+  const out = page.getByTestId("command_output");
   await expect(out.locator(".xterm-rows")).toContainText("compiled 312 modules");
   net.down(true);
-  await expect(page.getByTestId("task_notice")).toContainText("Can't reach the hub");
-  await expect(page.getByTestId("stop_task_btn")).toBeDisabled();
-  net.setTasks(() => []);
+  await expect(page.getByTestId("command_notice")).toContainText("Can't reach the hub");
+  await expect(page.getByTestId("stop_command_btn")).toBeDisabled();
+  net.setCommands(() => []);
   net.setOutput(null);
   net.down(false);
-  await expect(page.getByTestId("task_status")).toHaveText("Stopped", { timeout: 15_000 });
-  await expect(page.getByTestId("stop_task_btn")).toHaveCount(0);
-  await expect(page.getByTestId("task_notice")).toHaveText("The session that ran it has ended. This is the last output read.");
+  await expect(page.getByTestId("command_status")).toHaveText("Stopped", { timeout: 15_000 });
+  await expect(page.getByTestId("stop_command_btn")).toHaveCount(0);
+  await expect(page.getByTestId("command_notice")).toHaveText("The session that ran it has ended. This is the last output read.");
   await expect(out.locator(".xterm-rows")).toContainText("compiled 312 modules");
-  await page.getByTestId("task_back").click();
-  await expect(page.getByTestId("background_tasks")).toHaveCount(0);
+  await page.getByTestId("command_back").click();
+  await expect(page.getByTestId("background_commands")).toHaveCount(0);
 });
 
 test("output: cut to 8 KB, still empty, and an error with Retry", async ({ page }) => {
   const net = await routeTerminal(page);
-  await openTasks(page);
-  const out = page.getByTestId("task_output");
-  await page.getByTestId("task:t2").click();
+  await openCommands(page);
+  const out = page.getByTestId("command_output");
+  await page.getByTestId("command:t2").click();
   await expect(out).toContainText("Showing the last 8 KB.");
-  await page.getByTestId("task_back").click();
+  await page.getByTestId("command_back").click();
   net.setOutput("");
-  await page.getByTestId("task:t1").click();
+  await page.getByTestId("command:t1").click();
   await expect(out).toContainText("No output yet.");
   await expect(out).not.toContainText("Showing the last 8 KB.");
-  await page.getByTestId("task_back").click();
+  await page.getByTestId("command_back").click();
   net.setOutput("error");
-  await page.getByTestId("task:t2").click();
+  await page.getByTestId("command:t2").click();
   await expect(out).toContainText("Couldn't load the output.");
   net.setOutput("1 fail\n");
-  await page.getByTestId("task_retry").click();
+  await page.getByTestId("command_retry").click();
   await expect(out.locator(".xterm-rows")).toContainText("1 fail");
-  await expect(page.getByTestId("task_retry")).toHaveCount(0);
+  await expect(page.getByTestId("command_retry")).toHaveCount(0);
 });
 
 test("desktop column: focused on open, no key bar", async ({ page }) => {

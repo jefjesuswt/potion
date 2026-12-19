@@ -5,7 +5,7 @@ import { MemoryRouter } from "react-router-dom";
 import {
   envOfSession,
   isArchivedSession,
-  sortAgentTasks,
+  sortAgentSessions,
   starterOf,
 } from "./types.ts";
 import { matchesEnv as matchesEnvForTest } from "./environment.ts";
@@ -20,8 +20,8 @@ describe("sessions helpers", () => {
     expect(starterOf({ startedBy: "review", parentSessionId: null })).toBe("review");
   });
 
-  test("tasks: sorts waiting > working > rest", () => {
-    const list = sortAgentTasks([
+  test("agent sessions: sorts waiting > working > rest", () => {
+    const list = sortAgentSessions([
       { state: "idle", updatedAt: 3 },
       { state: "running", updatedAt: 1 },
       { state: "waiting_permission", updatedAt: 2 },
@@ -142,7 +142,7 @@ describe("sessions tags", () => {
       </MemoryRouter>,
     );
     // Portada como MobileHome: sin pestañas; las archivadas salen al final solo si hay.
-    for (const tag of ["session_list", "env_selector", "agent_tasks", "session_row_s1", "board_fab", "persona_row-0"]) {
+    for (const tag of ["session_list", "env_selector", "agent_sessions", "session_row_s1", "board_fab", "persona_row-0"]) {
       expect(html).toContain(`data-testid="${tag}"`);
     }
   });
@@ -248,11 +248,11 @@ describe("sessions tags", () => {
     expect(html).not.toContain('data-testid="composer_text"');
   });
 
-  test("tasks: chip shows own and launched ones", async () => {
-    const { AgentTasksList } = await import("./AgentTasks.tsx");
+  test("agent sessions: chip shows own and launched ones", async () => {
+    const { AgentSessionsList } = await import("./AgentSessions.tsx");
     const html = renderToStaticMarkup(
       <MemoryRouter>
-        <AgentTasksList
+        <AgentSessionsList
           sessions={[
             { id: "p", personaId: "ada", projectDir: "/p", environment: "/p", title: "Ada", state: "idle", parentSessionId: null, createdAt: 1, updatedAt: 1 },
             { id: "t1", personaId: "kai", projectDir: "/p", environment: "/p", title: "T1", state: "running", parentSessionId: "p", createdAt: 1, updatedAt: 3 },
@@ -262,7 +262,7 @@ describe("sessions tags", () => {
         />
       </MemoryRouter>,
     );
-    expect(html).toContain('data-testid="agent_tasks_persona"');
+    expect(html).toContain('data-testid="agent_sessions_persona"');
     expect(html).toContain(">Ada<");
     expect(html).toContain(">Kai<");
     expect(html).toContain("from Ada");

@@ -21,25 +21,25 @@ export const TerminalMessages = {
   "terminal.close": z.object({ terminalId: z.string() }),
 } as const;
 
-export const TaskStatus = z.enum(["running", "completed", "failed", "stopped"]);
+export const CommandStatus = z.enum(["running", "completed", "failed", "stopped"]);
 
 /** Un comando que el agente dejó corriendo en segundo plano (Bash con `run_in_background`). */
-export const BackgroundTask = z.object({
+export const BackgroundCommand = z.object({
   sessionId: z.string(),
-  taskId: z.string(),
+  commandId: z.string(),
   description: z.string(),
-  status: TaskStatus,
+  status: CommandStatus,
   startedAt: z.number(),
   endedAt: z.number().nullable(),
 });
-export type BackgroundTask = z.infer<typeof BackgroundTask>;
+export type BackgroundCommand = z.infer<typeof BackgroundCommand>;
 
-/** El final de la salida de una tarea (los últimos ~8 KB), con sus secuencias de escape. */
-export const TaskOutput = z.object({ output: z.string(), truncated: z.boolean() });
-export type TaskOutput = z.infer<typeof TaskOutput>;
+/** El final de la salida de un comando (los últimos ~8 KB), con sus secuencias de escape. */
+export const CommandOutput = z.object({ output: z.string(), truncated: z.boolean() });
+export type CommandOutput = z.infer<typeof CommandOutput>;
 
-export const TaskMessages = {
-  "tasks.list": z.object({}),
-  "task.output": z.object({ sessionId: z.string(), taskId: z.string() }),
-  "task.stop": z.object({ sessionId: z.string(), taskId: z.string() }),
+export const CommandMessages = {
+  "commands.list": z.object({}),
+  "command.output": z.object({ sessionId: z.string(), commandId: z.string() }),
+  "command.stop": z.object({ sessionId: z.string(), commandId: z.string() }),
 } as const;

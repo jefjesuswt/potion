@@ -1,5 +1,5 @@
 // Terminal (terminal-y-tareas.md): una bash real del hub de prueba, sin los
-// ficheros de arranque del usuario, y las tareas en segundo plano. Estas solo
+// ficheros de arranque del usuario, y los comandos en segundo plano. Estos solo
 // nacen de un Claude vivo: se contestan en el WebSocket, como mockLive.
 import type { Page, WebSocketRoute } from "@playwright/test";
 import { chmodSync, mkdtempSync, writeFileSync } from "node:fs";
@@ -17,7 +17,7 @@ export function shellEnv(): Record<string, string> {
   return { SHELL: sh, HOME: dir, NO_COLOR: "" };
 }
 
-type Task = { sessionId: string; taskId: string; description: string; status: string; startedAt: number; endedAt: number | null };
+type Command = { sessionId: string; commandId: string; description: string; status: string; startedAt: number; endedAt: number | null };
 
 export interface TerminalHub {
   /** Corta la conexión y rechaza las nuevas hasta `down(false)`. */
@@ -25,20 +25,20 @@ export interface TerminalHub {
   /** null: la sesión terminó; "error": el hub contesta con error. */
   setOutput(text: string | null | "error"): void;
   /** Cambia la lista sin avisar, como lo que pasa con la app desconectada. */
-  setTasks(update: (tasks: Task[]) => Task[]): void;
-  change(task: Partial<Task> & { taskId: string }): void;
+  setCommands(update: (commands: Command[]) => Command[]): void;
+  change(command: Partial<Command> & { commandId: string }): void;
   /** Tipos de petición que llegaron, en orden, con su payload. */
   asked: Array<{ type: string; payload: Record<string, unknown> }>;
 }
 
-/** El WebSocket pasa al hub real salvo las tareas. `s-panel-empty` no tiene ninguna. */
+/** El WebSocket pasa al hub real salvo los comandos. `s-panel-empty` no tiene ninguno. */
 export async function routeTerminal(page: Page): Promise<TerminalHub> {
   const min = 60_000;
   const now = Date.now();
-  const task = (taskId: string, description: string, status: string, start: number, end: number | null): Task => ({
-    sessionId: "s-panel", taskId, description, status, startedAt: now - start * min, endedAt: end === null ? null : now - end * min,
+  const command = (commandId: string, description: string, status: string, start: number, end: number | null): Command => ({
+    sessionId: "s-panel", commandId, description, status, startedAt: now - start * min, endedAt: end === null ? null : now - end * min,
   });
-  let tasks = [task("t1", "bun run dev", "running", 4, null), task("t2", "bun test --watch=false", "failed", 13, 12), task("t3", "tail -f hub.log", "stopped", 40, 31)];
+  let commands = [command("t1", "bun run dev", "running", 4, null), command("t2", "bun test --watch=false", "failed", 13, 12), command("t3", "tail -f hub.log", "stopped", 40, 31)];
   let output: string | null = "\x1b[32m✓\x1b[0m compiled \x1b[1m312\x1b[0m modules\nlistening on \x1b[4;34mhttp://localhost:3000\x1b[0m\n";
   let isDown = false;
   let live: WebSocketRoute | null = null;
@@ -51,19 +51,19 @@ export async function routeTerminal(page: Page): Promise<TerminalHub> {
       const m = JSON.parse(String(raw)) as { type: string; id: string; payload: Record<string, unknown> };
       asked.push({ type: m.type, payload: m.payload });
       const ack = (result: unknown) => ws.send(JSON.stringify({ type: "ack", payload: { replyTo: m.id, result } }));
-      if (m.type === "tasks.list") return ack(tasks);
-      if (m.type === "task.output" && output === "error") return ws.send(JSON.stringify({ type: "error", payload: { replyTo: m.id, code: "internal", message: "boom" } }));
-      if (m.type === "task.output") return ack(m.payload.taskId === "t3" || output === null ? null : { output, truncated: m.payload.taskId === "t2" });
-      if (m.type === "task.stop") {
-        change({ taskId: String(m.payload.taskId), status: "stopped", endedAt: Date.now() });
-        return ack(tasks.find((t) => t.taskId === m.payload.taskId));
+      if (m.type === "commands.list") return ack(commands);
+      if (m.type === "command.output" && output === "error") return ws.send(JSON.stringify({ type: "error", payload: { replyTo: m.id, code: "internal", message: "boom" } }));
+      if (m.type === "command.output") return ack(m.payload.commandId === "t3" || output === null ? null : { output, truncated: m.payload.commandId === "t2" });
+      if (m.type === "command.stop") {
+        change({ commandId: String(m.payload.commandId), status: "stopped", endedAt: Date.now() });
+        return ack(commands.find((c) => c.commandId === m.payload.commandId));
       }
       hub.send(raw);
     });
   });
   const change: TerminalHub["change"] = (patch) => {
-    tasks = tasks.map((t) => (t.taskId === patch.taskId ? { ...t, ...patch } : t));
-    live?.send(JSON.stringify({ type: "task.changed", payload: tasks.find((t) => t.taskId === patch.taskId) }));
+    commands = commands.map((c) => (c.commandId === patch.commandId ? { ...c, ...patch } : c));
+    live?.send(JSON.stringify({ type: "command.changed", payload: commands.find((c) => c.commandId === patch.commandId) }));
   };
   return {
     down(v) {
@@ -71,7 +71,7 @@ export async function routeTerminal(page: Page): Promise<TerminalHub> {
       if (v) void live?.close({ code: 1001, reason: "hub restarting" });
     },
     setOutput: (t) => void (output = t),
-    setTasks: (update) => void (tasks = update(tasks)),
+    setCommands: (update) => void (commands = update(commands)),
     change,
     asked,
   };

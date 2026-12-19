@@ -20,11 +20,11 @@ import type { AgentRuntime, AgentSession, HubTool, HubToolCall, RuntimeCallbacks
 const HUB_MCP = "potion";
 import { SdkEventMapper } from "./sdk-event-mapper.ts";
 import { ASK_USER_QUESTION, askDraft, askUpdatedInput } from "./ask-user-question.ts";
-import { TaskEventMapper } from "./task-event-mapper.ts";
+import { CommandEventMapper } from "./command-event-mapper.ts";
 import { CrewEventMapper } from "./crew-event-mapper.ts";
 import { destructiveParts } from "../../permissions/blast-radius.ts";
 
-type TaskOutputReader = { getTaskOutput(taskId: string): Promise<{ output: string; truncated: boolean }> };
+type CommandOutputReader = { getTaskOutput(commandId: string): Promise<{ output: string; truncated: boolean }> };
 
 export type ClaudeRuntimeOptions = {
   /** Binario oficial de Claude Code ya instalado y con sesión iniciada. */
@@ -54,7 +54,7 @@ export class ClaudeRuntime implements AgentRuntime {
   start(spec: RuntimeStartSpec, cb: RuntimeCallbacks): AgentSession {
     const input = new InputQueue<SDKUserMessage>();
     const mapper = new SdkEventMapper();
-    const tasks = new TaskEventMapper();
+    const commands = new CommandEventMapper();
     const crew = new CrewEventMapper();
     const q = query({ prompt: input, options: this.buildOptions(spec, this.permissionBridge(cb)) });
     // El catálogo de modelos de la cuenta (con sus niveles de esfuerzo) para el selector de la app.
@@ -81,15 +81,15 @@ export class ClaudeRuntime implements AgentRuntime {
             q.supportedCommands().then(publish, () => {});
           }
           if (message.type === "system" && message.subtype === "commands_changed") publish(message.commands);
-          const task = tasks.map(message);
-          if (task) cb.onTask?.(
-            task,
+          const command = commands.map(message);
+          if (command) cb.onCommand?.(
+            command,
             async () => {
               // ponytail: el SDK 0.3.330 lo implementa (control `get_task_output`) pero no lo declara en Query.
-              const r = await (q as unknown as TaskOutputReader).getTaskOutput(task.taskId);
+              const r = await (q as unknown as CommandOutputReader).getTaskOutput(command.commandId);
               return { output: r.output, truncated: r.truncated };
             },
-            () => q.stopTask(task.taskId),
+            () => q.stopTask(command.commandId),
           );
           for (const event of crew.map(message)) cb.onCrew?.(event);
           for (const item of mapper.map(message)) {

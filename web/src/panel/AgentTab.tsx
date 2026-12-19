@@ -10,7 +10,7 @@ import { Mascot } from "../kit/mascot/Mascot.tsx";
 import { listMascot, personaLook } from "../kit/mascot/look.ts";
 import { PlanSummary } from "../requests/PlanDoc.tsx";
 import { plainPreview, stateTitle, type SessionState } from "../sessions/types.ts";
-import { isRunning } from "../terminal/tasks.ts";
+import { isRunning } from "../terminal/commands.ts";
 import { AgentThreads } from "./AgentThreads.tsx";
 import { filesLabel } from "./ChangesTab.tsx";
 import { ContextSection } from "./ContextSection.tsx";
@@ -30,22 +30,22 @@ export interface AgentTabProps {
   threads: ThreadRef[];
   data: PanelData;
   onChanges: () => void;
-  onTasks: () => void;
+  onCommands: () => void;
   onEnvironment: () => void;
   onNavigate: (path: string) => void;
 }
 
 export function AgentTab(p: AgentTabProps): ReactElement {
   const [planOpen, setPlanOpen] = useState(false);
-  const { plan, tasks, outputs, connectors } = p.data;
-  const runningTasks = tasks.filter(isRunning).length;
+  const { plan, commands, outputs, connectors } = p.data;
+  const runningCommands = commands.filter(isRunning).length;
   if (planOpen && plan) return <PlanReader plan={plan} onBack={() => setPlanOpen(false)} />;
   return (
     <div data-testid="agent_tab">
       <PanelSection title="Now">
         <NowCard session={p.session} persona={p.persona} items={p.items} />
       </PanelSection>
-      <AgentThreads threads={p.threads} personas={p.personas} now={Date.now()} onOpen={(id) => p.onNavigate(`/session/${id}`)} onMore={() => p.onNavigate("/tasks")} />
+      <AgentThreads threads={p.threads} personas={p.personas} now={Date.now()} onOpen={(id) => p.onNavigate(`/session/${id}`)} onMore={() => p.onNavigate("/agent-sessions")} />
       <PanelSection title="Environment">
         <EnvironmentCard session={p.session} models={p.models} changes={p.changes} onOpen={p.onEnvironment} />
       </PanelSection>
@@ -56,8 +56,8 @@ export function AgentTab(p: AgentTabProps): ReactElement {
       <PanelSection title="Changes">
         <PanelCard><ChangesRow changes={p.changes} onClick={p.onChanges} /></PanelCard>
       </PanelSection>
-      <PanelSection title="Tasks">
-        <PanelCard><PanelRow icon="queue" label={runningTasks > 0 ? `${runningTasks} running` : "None running"} muted={runningTasks === 0} testid="agent_tasks_row" onClick={p.onTasks} /></PanelCard>
+      <PanelSection title="Commands">
+        <PanelCard><PanelRow icon="queue" label={runningCommands > 0 ? `${runningCommands} running` : "None running"} muted={runningCommands === 0} testid="agent_commands_row" onClick={p.onCommands} /></PanelCard>
       </PanelSection>
       <PanelSection title="Outputs">
         <PanelCard><Outputs outputs={outputs} onNavigate={p.onNavigate} /></PanelCard>

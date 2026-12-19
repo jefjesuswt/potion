@@ -102,13 +102,13 @@
   padding: 48px 16px;
 }
 
-/* Tareas de agentes: ListRow Media (16×10, hueco 14) rectangular, mascota 44. */
-.agent-task-rows {
+/* Sesiones de agentes: ListRow Media (16×10, hueco 14) rectangular, mascota 44. */
+.agent-session-rows {
   display: flex;
   flex-direction: column;
   padding-bottom: 28px;
 }
-.agent-task-row {
+.agent-session-row {
   display: flex;
   align-items: center;
   gap: 14px;
@@ -116,25 +116,25 @@
   cursor: pointer;
   transition: background var(--potion-dur);
 }
-.agent-task-row:hover {
+.agent-session-row:hover {
   background: var(--potion-surface2);
 }
-.agent-task-row:focus-visible {
+.agent-session-row:focus-visible {
   outline: 2px solid var(--potion-primary);
   outline-offset: -2px;
 }
-.agent-task-row__body {
+.agent-session-row__body {
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
 }
-.agent-task-row__top {
+.agent-session-row__top {
   display: flex;
   align-items: baseline;
   gap: 8px;
 }
-.agent-task-row__title {
+.agent-session-row__title {
   flex: 1;
   min-width: 0;
   overflow: hidden;
@@ -144,13 +144,13 @@
   line-height: 20px;
   font-weight: 600;
 }
-.agent-task-row__time {
+.agent-session-row__time {
   font-size: 12px;
   line-height: 16px;
   color: var(--potion-muted);
   white-space: nowrap;
 }
-.agent-task-row__sub {
+.agent-session-row__sub {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -158,7 +158,7 @@
   line-height: 20px;
   color: var(--potion-muted);
 }
-.agent-task-row__sub--warn {
+.agent-session-row__sub--warn {
   color: var(--potion-warn);
 }
 

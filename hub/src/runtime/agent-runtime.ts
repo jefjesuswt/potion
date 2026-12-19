@@ -1,5 +1,5 @@
 import type { ZodRawShape } from "zod";
-import type { McpConnector, ModelOption, QuestionAnswers, QuestionDraft, Quota, RuntimeUsage, SessionEvent, SessionSettings, SlashCommand, TaskOutput } from "../protocol/index.ts";
+import type { McpConnector, ModelOption, QuestionAnswers, QuestionDraft, Quota, RuntimeUsage, SessionEvent, SessionSettings, SlashCommand, CommandOutput } from "../protocol/index.ts";
 import type { Persona } from "../personas/persona.ts";
 
 /**
@@ -54,7 +54,7 @@ export type PermissionAnswer =
   | { behavior: "deny"; message: string };
 
 /** Un comando en segundo plano que empezó o cambió de estado. Lo que no cambia, se omite. */
-export type TaskReport = { taskId: string; description?: string; status?: "running" | "completed" | "failed" | "stopped" };
+export type CommandReport = { commandId: string; description?: string; status?: "running" | "completed" | "failed" | "stopped" };
 
 /** Lo que el runtime ve de los subagentes y de quién dice cada mensaje (docs/features/plan-y-subagentes.md). */
 export type CrewEvent =
@@ -78,8 +78,8 @@ export interface RuntimeCallbacks {
   askQuestions?(draft: QuestionDraft, signal: AbortSignal): Promise<QuestionAnswers | null>;
   /** Modelos que el runtime sabe usar (opcional: solo si puede consultarlos). */
   onModels?(models: ModelOption[]): void;
-  /** Tareas en segundo plano (opcional), con cómo leer su salida o detenerlas mientras la sesión vive. */
-  onTask?(task: TaskReport, readOutput?: () => Promise<TaskOutput>, stop?: () => Promise<void>): void;
+  /** Comandos en segundo plano (opcional), con cómo leer su salida o detenerlos mientras la sesión vive. */
+  onCommand?(command: CommandReport, readOutput?: () => Promise<CommandOutput>, stop?: () => Promise<void>): void;
   /** Los MCP con los que arrancó la sesión (opcional: solo si el runtime los anuncia). */
   onConnectors?(connectors: McpConnector[]): void;
   /** Subagentes y autor de cada mensaje (opcional: solo si el runtime los conoce). */
