@@ -85,8 +85,8 @@ object PushNotifications {
     private fun contentIntent(ctx: Context, payload: PushPayload? = null): PendingIntent {
         val intent = Intent(ctx, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            // Tocar el aviso abre la sesión o la tarjeta en la web (0052 §6, 1.5).
-            DeepLinks.notificationRoute(payload?.kind, payload?.sessionId, payload?.cardId)?.let {
+            // Tocar el aviso abre la sesión o la task en la web (0052 §6, 1.5, 0057 T2).
+            DeepLinks.notificationRoute(payload?.kind, payload?.sessionId, payload?.taskId, payload?.cardId)?.let {
                 data = Uri.parse("potion://${it.removePrefix("/")}")
             }
         }

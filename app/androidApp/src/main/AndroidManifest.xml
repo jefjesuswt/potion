@@ -35,6 +35,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="potion" android:host="session" />
+                <data android:scheme="potion" android:host="task" />
                 <data android:scheme="potion" android:host="card" />
             </intent-filter>
         </activity>

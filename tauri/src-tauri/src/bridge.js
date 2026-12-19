@@ -37,6 +37,7 @@
       return invoke("set_presence", { foreground: !!foreground });
     },
     open_link: function (url) {
+      // Generic host passthrough (0057 T2): potion://task/<id> -> /task/<id>, legacy card -> /card/<id>.
       var path = String(url).replace(/^potion:\/\//, "");
       if (!path) return Promise.reject(new Error("invalid potion link"));
       window.location.assign("/" + path.replace(/^\/+/, ""));

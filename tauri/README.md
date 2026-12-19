@@ -39,7 +39,7 @@ on page load, because user scripts do not survive every navigation):
 | `get_token` | local hub: origin-checked command returning the **current** `TokenState` (so a reload after pairing gets the new token); remote hub: pure JS with the boot token |
 | `set_token` / `clear_token` | commands; origin-checked, per-hub file `~/.config/potion/web-tokens.json` (`0600`). Remote pairing uses the page's localStorage fallback |
 | `set_presence` | Tauri window focus → DOM focus/blur; the web sends `client.presence` |
-| `open_link` | `potion://session/<id>` → `/session/<id>` in the same window |
+| `open_link` | Generic `potion://<host>/<id>` → `/<host>/<id>` in the same window: `session` → `/session/<id>`, `task` → `/task/<id>`, legacy `card` → `/card/<id>` |
 | `dictate` / `notify` / `pick_files` | reject with the stub's messages (Phase 4.2) |
 
 Token precedence is explicit `--token` → `<POTION_HOME>/token` when the URL is that
