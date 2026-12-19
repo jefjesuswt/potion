@@ -9,8 +9,6 @@ import { AnswerView, GroupedQuestions, QuestionShell } from "./QuestionParts.tsx
 import { QuestionSteps } from "./QuestionSteps.tsx";
 import { openQuestions } from "./questionForm.ts";
 
-
-
 function statusPill(status: QuestionSet["status"]): ReactElement {
   if (status === "pending") return <Chip text="Waiting for your answer" tone="warn" testid="questions_status" />;
   if (status === "answered") return <Chip text="Answered" tone="ok" testid="questions_status" />;

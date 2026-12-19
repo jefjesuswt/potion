@@ -30,7 +30,7 @@ const QUESTIONS = [
     { id: "a", text: "Respect the system's Do Not Disturb", recommended: true },
     { id: "b", text: "Our own schedule" },
   ] },
-  { id: "Q4", group: "B. Details", title: "Anything else we should know?", options: [] },
+  { id: "Q4", group: "B. Details", key: true, title: "Anything else we should know?", options: [] },
   { id: "Q5", group: "B. Details", title: "Group several questions into one notification?", options: [
     { id: "a", text: "Yes", recommended: true },
     { id: "b", text: "No" },
@@ -125,7 +125,14 @@ for (const theme of ["light", "dark"] as const satisfies Theme[]) {
 
       // 16: Back conserva lo elegido (Q2: Android + Web; Q1: Permissions only).
       await expect(step).toHaveText("4 of 5");
+      // Clave (★) abierta sin respuesta: ni Skip ni Next (review gum).
+      await expect(page.getByTestId(id("questions_skip"))).toHaveCount(0);
+      await expect(page.getByTestId(id("questions_next"))).toBeDisabled();
+      await expect(page.getByTestId(id("questions_required"))).toBeVisible();
+      await page.screenshot({ path: join(OUT, `clarify-key-required-${theme}-phone.png`) });
       await page.getByTestId(`q_note_${SET}_Q4`).fill("Mute agents I'm not watching");
+      await expect(page.getByTestId(id("questions_next"))).toBeEnabled();
+      await expect(page.getByTestId(id("questions_required"))).toHaveCount(0);
       await page.getByTestId(id("questions_prev")).click();
       await expect(step).toHaveText("3 of 5");
       await expect(card).toContainText("Skipped");

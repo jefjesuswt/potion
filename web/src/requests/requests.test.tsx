@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { RequestCard } from "../kit/RequestCard.tsx";
 import { PermissionCard } from "./PermissionCard.tsx";
 import { QuestionCard } from "./QuestionCard.tsx";
-import { answerOf, canSkip, chosen, emptyForm, formAnswers, isSkipped, skip, toggleChoice, withNote } from "./questionForm.ts";
+import { answerOf, canSkip, chosen, emptyForm, formAnswers, isSkipped, needsAnswer, skip, toggleChoice, withNote } from "./questionForm.ts";
 import { PlanCard, planCardTitle, planMeta, planStatusText } from "./PlanCard.tsx";
 import { PlanDoc, type PlanActions } from "./PlanDoc.tsx";
 import { lineCount, planDiff, splitPlanBlocks, startsWithHeading } from "./planText.ts";
@@ -113,6 +113,23 @@ describe("QuestionCard", () => {
     expect(isSkipped(back, q2!)).toBe(false);
     expect(formAnswers(clarifySet, back).Q2).toEqual({ options: ["a", "c"], note: "" });
     expect(answerOf(withNote(skipped, q2!, "x"), q2!)).toEqual({ options: ["a"], note: "x" });
+  });
+
+  test("a key (★) question without an answer blocks Next and Send: it can't be skipped with Next either (review gum)", () => {
+    const keyOpen = { ...clarifySet.questions[2]!, key: true };
+    expect(needsAnswer(emptyForm(), keyOpen)).toBe(true);
+    expect(needsAnswer(withNote(emptyForm(), keyOpen, "In ~/.potion"), keyOpen)).toBe(false);
+    // Con recomendada ya marcada no bloquea; sin opción elegida, sí.
+    expect(needsAnswer(emptyForm(), clarifySet.questions[0]!)).toBe(false);
+    const cleared = { ...emptyForm(), choices: { Q1: [] } };
+    expect(needsAnswer(cleared, clarifySet.questions[0]!)).toBe(true);
+    const set = { ...clarifySet, questions: [keyOpen, clarifySet.questions[1]!] };
+    const html = renderToStaticMarkup(<QuestionCard set={set} onSubmit={() => {}} />);
+    expect(html).toMatch(/data-testid="questions_next_qs-clarify-1"[^>]*disabled=""/);
+    expect(html).toContain(`data-testid="questions_required_${set.id}"`);
+    const single = { ...clarifySet, questions: [keyOpen] };
+    expect(renderToStaticMarkup(<QuestionCard set={single} onSubmit={() => {}} />)).toMatch(/data-testid="questions_submit_qs-clarify-1"[^>]*disabled=""/);
+    expect(renderToStaticMarkup(<QuestionCard set={clarifySet} onSubmit={() => {}} />)).not.toContain("questions_required_");
   });
 
   test("question count: singular for one, plural for several (card ac320874)", () => {

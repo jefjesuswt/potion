@@ -809,6 +809,12 @@ code,
   color: var(--potion-muted);
 }
 .kit-requestcard--question .kit-requestcard--skipped { background: var(--potion-surface); color: var(--potion-muted); }
+.kit-requestcard--required {
+  margin: 0;
+  font-size: 12px;
+  color: var(--potion-warn);
+  text-align: right;
+}
 .kit-requestcard--steps .kit-requestcard--back { margin-right: auto; }
 .kit-requestcard--question .kit-requestcard--edit {
   margin-left: auto;

@@ -69,6 +69,11 @@ export function answerOf(form: QuestionForm, q: Question): QuestionAnswer | unde
   return { options, note };
 }
 
+/** Una clave (★) sin respuesta: no deja seguir ni enviar (no se puede saltar, ni con Next). */
+export function needsAnswer(form: QuestionForm, q: Question): boolean {
+  return q.key === true && q.decided == null && answerOf(form, q) == null;
+}
+
 /** Todo para un solo `questions.answer`. */
 export function formAnswers(set: QuestionSet, form: QuestionForm): Record<string, QuestionAnswer> {
   const out: Record<string, QuestionAnswer> = {};

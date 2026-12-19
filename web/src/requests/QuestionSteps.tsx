@@ -14,6 +14,7 @@ import {
   emptyForm,
   formAnswers,
   isSkipped,
+  needsAnswer,
   openQuestions,
   skip,
   toggleChoice,
@@ -128,6 +129,8 @@ export function QuestionSteps({
   const [at, setAt] = useState(0);
   const q = steps[at];
   const send = () => onSubmit(formAnswers(set, form));
+  // Una clave (★) sin respuesta bloquea Next/Review y Send answers.
+  const blocked = q != null ? needsAnswer(form, q) : steps.some((x) => needsAnswer(form, x));
   // Desde el resumen (Edit), Next vuelve al resumen en vez de recorrer el resto.
   const [editing, setEditing] = useState(false);
   const next = () => {
@@ -138,10 +141,14 @@ export function QuestionSteps({
     <>
       {!single && <Progress setId={set.id} steps={steps} at={at} form={form} />}
       {q == null ? (
-        <Summary set={set} form={form} onEdit={(x) => {
+        <Summary
+          set={set}
+          form={form}
+          onEdit={(x) => {
             setEditing(true);
             setAt(steps.indexOf(x));
-          }} />
+          }}
+        />
       ) : (
         <div data-testid={`questions_current_${set.id}_${q.id}`}>
           {q.group != null && (
@@ -151,6 +158,11 @@ export function QuestionSteps({
           )}
           <QuestionStep setId={set.id} q={q} form={form} onForm={setForm} />
         </div>
+      )}
+      {blocked && (
+        <p className="kit-requestcard--required" data-testid={`questions_required_${set.id}`}>
+          ★ questions need an answer before you go on
+        </p>
       )}
       <div className="kit-requestcard--actions kit-requestcard--steps">
         {at > 0 && (
@@ -181,11 +193,11 @@ export function QuestionSteps({
           </Button>
         )}
         {q == null || single ? (
-          <Button variant="primary" testid={`questions_submit_${set.id}`} onClick={send}>
+          <Button variant="primary" testid={`questions_submit_${set.id}`} disabled={blocked} onClick={send}>
             Send answers
           </Button>
         ) : (
-          <Button variant="primary" testid={`questions_next_${set.id}`} onClick={next}>
+          <Button variant="primary" testid={`questions_next_${set.id}`} disabled={blocked} onClick={next}>
             {editing ? "Back to review" : at === steps.length - 1 ? "Review" : "Next"}
           </Button>
         )}
