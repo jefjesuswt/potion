@@ -7,13 +7,14 @@
 // Android el micrófono usa `bridge().dictate` (on-device); sin puente avisa
 // `voice_unavailable`. El «+» sube por POST /attachments. El texto y los
 // adjuntos sin enviar se guardan por chat (`draft`, composerDraft.ts).
-import { useRef, useState, type ReactElement } from "react";
+import { useEffect, useRef, useState, type ReactElement } from "react";
 import { bridge } from "../bridge/stub.ts";
 import { UNAVAILABLE } from "../bridge/types.ts";
 import { Icon } from "../kit/Icon.tsx";
 import { IconButton } from "../kit/IconButton.tsx";
 import { validateAttachments, type AttachmentKind } from "./chatModel.ts";
 import { AttachmentChip, AttachmentThumb } from "./AttachmentThumb.tsx";
+import { applySlashSelection, commandSourceLabel, filterSlashCommands, slashPending, slashTrigger, type SlashCommand } from "./slash.ts";
 import { readDraft, updateDraft, useDrafts, type DraftNotice } from "./composerDraft.ts";
 
 export interface PendingFile {
@@ -73,6 +74,8 @@ export function Composer({
   onSend,
   onInterrupt,
   onUpload,
+  loadCommands,
+  runtime = "claude",
 }: {
   agentName: string;
   live: boolean;
@@ -87,6 +90,10 @@ export function Composer({
   onSend: (text: string, mode: SendMode, attachments: string[], source: "typed" | "voice") => void;
   onInterrupt: () => void;
   onUpload: (file: File) => Promise<PendingFile>;
+  /** Loads the session's (or runtime's) slash commands each time the menu opens. */
+  loadCommands?: () => Promise<SlashCommand[]>;
+  /** Only Claude understands an inline /name mid-message (as permission to invoke that skill); others only offer commands at the start. */
+  runtime?: string;
 }): ReactElement {
   // El borrador vive en el store por chat (composerDraft.ts): una subida que
   // acaba con el compositor desmontado o montado otra vez llega igual.
@@ -98,13 +105,78 @@ export function Composer({
   const setNotice = (n: DraftNotice | null): void => updateDraft(draft, () => ({ notice: n }));
   const setUploading = (on: boolean): void => updateDraft(draft, (c) => ({ uploading: Math.max(0, c.uploading + (on ? 1 : -1)) }));
   const addFiles = (more: PendingFile[]): void => updateDraft(draft, (c) => ({ files: [...c.files, ...more] }));
+  const [caret, setCaret] = useState(0);
+  const [available, setAvailable] = useState<SlashCommand[] | null>(null);
+  const [active, setActive] = useState(0);
+  const [dismissed, setDismissed] = useState(false);
   const [voiceBusy, setVoiceBusy] = useState(false);
   const [usedVoice, setUsedVoice] = useState(false);
   const pick = useRef<HTMLInputElement>(null);
+  const textarea = useRef<HTMLTextAreaElement>(null);
+  const pendingCaret = useRef<number | null>(null);
+  const loadedFor = useRef<string | null>(null);
+  const loadRef = useRef(loadCommands);
+  loadRef.current = loadCommands;
   const bridgeCaps = bridge().caps;
+  const trigger = disabled || dismissed ? null : slashTrigger(text, caret);
+  const inlineCommands = runtime === "claude";
+  const filtered = trigger && available ? filterSlashCommands(available, trigger, { inline: inlineCommands }) : [];
+  const menuOpen = trigger !== null && filtered.length > 0;
+  const slashLoading = slashPending(trigger, available, Boolean(loadCommands));
   const canAttach = capabilities.includes("attachments");
   const off = disabled || uploading;
   const ready = (text.trim() !== "" || files.length > 0) && !off;
+  const triggerActive = trigger !== null;
+  const triggerStart = trigger?.start ?? -1;
+  const triggerLeading = trigger?.leading ?? false;
+
+  useEffect(() => {
+    if (!triggerActive) {
+      loadedFor.current = null;
+      setAvailable(null);
+      return;
+    }
+    const key = `${triggerStart}:${triggerLeading}`;
+    if (loadedFor.current === key || !loadRef.current) return;
+    loadedFor.current = key;
+    let alive = true;
+    loadRef.current()
+      .then((list) => {
+        if (alive) setAvailable(Array.isArray(list) ? list : []);
+      })
+      .catch(() => {
+        if (alive) setAvailable([]);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [triggerActive, triggerStart, triggerLeading]);
+
+  useEffect(() => {
+    setActive(0);
+  }, [triggerStart, trigger?.query, triggerLeading]);
+
+  useEffect(() => {
+    const pos = pendingCaret.current;
+    if (pos === null) return;
+    pendingCaret.current = null;
+    const el = textarea.current;
+    if (!el) return;
+    el.focus();
+    el.setSelectionRange(pos, pos);
+  }, [text]);
+
+  const selectCommand = (cmd: SlashCommand): void => {
+    if (!trigger) return;
+    const next = applySlashSelection(text, trigger, cmd.name);
+    pendingCaret.current = next.caret;
+    loadedFor.current = null;
+    setAvailable(null);
+    setDismissed(false);
+    setText(next.text);
+    setCaret(next.caret);
+  };
+
   const appendVoice = (spoken: string): void => {
     setText((cur) => (cur.trim() ? `${cur.trimEnd()} ${spoken}` : spoken));
     setUsedVoice(true);
@@ -138,6 +210,7 @@ export function Composer({
     const out = composerSend(text, files, usedVoice);
     onSend(out.text, mode, out.attachments, out.source);
     updateDraft(draft, () => ({ text: "", files: [], notice: null }));
+    setCaret(0);
     setUsedVoice(false);
   };
 
@@ -213,21 +286,78 @@ export function Composer({
           ))}
         </div>
       )}
+      {menuOpen && trigger && (
+        <div
+          id="composer_command_suggestions"
+          data-testid="command_suggestions"
+          role="listbox"
+          aria-label="Commands"
+          className="chat-composer__suggestions"
+        >
+          {filtered.map((cmd, n) => (
+            <button
+              key={cmd.name}
+              type="button"
+              role="option"
+              aria-selected={n === active}
+              data-testid={`command_suggestion_${cmd.name}`}
+              className={n === active ? "chat-composer__suggestion chat-composer__suggestion--active" : "chat-composer__suggestion"}
+              onMouseDown={(e) => e.preventDefault()}
+              onMouseEnter={() => setActive(n)}
+              onClick={() => selectCommand(cmd)}
+            >
+              <span className="chat-composer__suggestion-name">/{cmd.name}</span>
+              <span className="chat-composer__suggestion-desc">{cmd.description}</span>
+              <span className="chat-composer__suggestion-source">{commandSourceLabel(cmd.source)}</span>
+            </button>
+          ))}
+        </div>
+      )}
       <textarea
+        ref={textarea}
         data-testid="composer_text"
         className="chat-composer__text"
         value={text}
         rows={1}
         disabled={disabled}
         placeholder={composerPlaceholder(agentName, busy)}
-        onChange={(e) => setText(e.target.value)}
+        aria-label="Message"
+        aria-autocomplete="list"
+        aria-expanded={menuOpen}
+        aria-controls={menuOpen ? "composer_command_suggestions" : undefined}
+        onChange={(e) => {
+          setText(e.target.value);
+          setCaret(e.target.selectionStart ?? e.target.value.length);
+          setDismissed(false);
+        }}
+        onSelect={(e) => setCaret(e.currentTarget.selectionStart ?? text.length)}
         onKeyDown={(e) => {
+          if (menuOpen && trigger) {
+            if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+              e.preventDefault();
+              const delta = e.key === "ArrowDown" ? 1 : -1;
+              setActive((cur) => (cur + delta + filtered.length) % filtered.length);
+              return;
+            }
+            if (e.key === "Enter" || e.key === "Tab") {
+              e.preventDefault();
+              selectCommand(filtered[Math.min(active, filtered.length - 1)] ?? filtered[0]!);
+              return;
+            }
+            if (e.key === "Escape") {
+              e.preventDefault();
+              loadedFor.current = null;
+              setAvailable(null);
+              setDismissed(true);
+              return;
+            }
+          }
           if (e.key === "Enter" && !e.shiftKey) {
             e.preventDefault();
+            if (slashLoading) return;
             send("steer");
           }
         }}
-        aria-label="Message"
       />
       <div data-testid="composer_actions" className="chat-composer__actions">
         <IconButton

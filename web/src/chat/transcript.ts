@@ -16,8 +16,10 @@ export interface ToolInfo {
 
 export interface FeedItem {
   key: string;
-  kind: "user" | "text" | "tool" | "turn_end" | "error";
+  kind: "user" | "command" | "text" | "tool" | "turn_end" | "error";
   text: string;
+  /** Slash command name when the user_message ran as a command. */
+  command?: string;
   mode?: string;
   from?: MessageFrom;
   ts: number;
@@ -47,9 +49,13 @@ export function eventsToItems(events: SessionEventPayload[]): FeedItem[] {
         items.push(it);
       }
     } else if (ev.kind === "user_message") {
-      const it: FeedItem = { key: `u${e.seq ?? e.ts}`, kind: "user", text: ev.text ?? "", mode: ev.mode, from: ev.from, ts: e.ts };
-      if (ev.attachments?.length) it.attachments = ev.attachments;
-      items.push(it);
+      if (ev.command) {
+        items.push({ key: `u${e.seq ?? e.ts}`, kind: "command", command: ev.command, text: ev.text ?? "", mode: ev.mode, from: ev.from, ts: e.ts });
+      } else {
+        const it: FeedItem = { key: `u${e.seq ?? e.ts}`, kind: "user", text: ev.text ?? "", mode: ev.mode, from: ev.from, ts: e.ts };
+        if (ev.attachments?.length) it.attachments = ev.attachments;
+        items.push(it);
+      }
     } else if (ev.kind === "text") {
       const id = ev.messageId ?? "";
       const cur = id ? byMessage.get(id) : undefined;

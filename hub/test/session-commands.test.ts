@@ -114,6 +114,40 @@ describe("comandos de barra desde la app", () => {
     expect(await hub.client.request("sessions.list", {})).toEqual([]);
   });
 
+
+  test("un comando de prompt en medio del texto va como prosa normal, con su línea de origen y sin command", async () => {
+    const { client, runtime, session } = await startAndroid();
+    const text = "Revisa esto /caveman con calma";
+    await client.request("session.send", { sessionId: session.id, text, mode: "steer" });
+    expect(runtime.last.sent.at(-1)!.text).toBe(`[desde: Android, en primer plano]\n${text}`);
+    await client.request("session.send", { sessionId: session.id, text: "usa /nope por favor", mode: "steer" });
+    expect(runtime.last.sent.at(-1)!.text).toBe("[desde: Android, en primer plano]\nusa /nope por favor");
+    type Msg = { event: { kind: string; text?: string; command?: string } };
+    const history = (await client.request("session.history", { sessionId: session.id })) as Msg[];
+    const users = history.filter((e) => e.event.kind === "user_message").map((e) => e.event);
+    expect(users[0]).toMatchObject({ text });
+    expect(users[0]!.command).toBeUndefined();
+    expect(users[1]).toMatchObject({ text: "usa /nope por favor" });
+    expect(users[1]!.command).toBeUndefined();
+  });
+
+
+  test("un integrado al inicio con argumentos es comando; el mismo a mitad es prosa", async () => {
+    const { client, runtime, session } = await startAndroid();
+    const leading = "/compact focus on the tests";
+    await client.request("session.send", { sessionId: session.id, text: leading, mode: "steer" });
+    expect(runtime.last.sent.at(-1)!.text).toBe(leading);
+    const mid = "texto /compact focus on the tests";
+    await client.request("session.send", { sessionId: session.id, text: mid, mode: "steer" });
+    expect(runtime.last.sent.at(-1)!.text).toBe(`[desde: Android, en primer plano]\n${mid}`);
+    type Msg = { event: { kind: string; text?: string; command?: string } };
+    const history = (await client.request("session.history", { sessionId: session.id })) as Msg[];
+    const users = history.filter((e) => e.event.kind === "user_message").map((e) => e.event);
+    expect(users[0]).toMatchObject({ text: leading, command: "compact" });
+    expect(users[1]).toMatchObject({ text: mid });
+    expect(users[1]!.command).toBeUndefined();
+  });
+
   test("session.commands devuelve la lista viva de la sesión, no la del disco", async () => {
     const { client, runtime, session } = await startAndroid();
     const live: SlashCommand[] = [{ name: "live-only", description: "solo viva", source: "command" }];
