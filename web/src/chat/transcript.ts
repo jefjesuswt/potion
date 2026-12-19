@@ -36,12 +36,10 @@ export interface FeedItem {
   pending?: boolean;
 }
 
-/** Lo que la cola necesita y el historial no dice (ver PendingTracker). */
+/** Lo que la cola necesita y el evento no dice (ver PendingTracker). */
 export interface QueueHints {
   /** El runtime mete un steer a mitad de turno (solo claude); si no, todo espera al fin del turno. */
   steerMidTurn?: boolean;
-  /** Último `seq` visto con la sesión en reposo: ahí no hay turno abierto (parada sin turn_end). */
-  restSeq?: number;
 }
 
 export function eventsToItems(events: SessionEventPayload[], hints: QueueHints = {}): FeedItem[] {
@@ -50,7 +48,7 @@ export function eventsToItems(events: SessionEventPayload[], hints: QueueHints =
   const waiting = new PendingTracker(hints);
   for (const e of events) {
     const ev = e.event;
-    waiting.see(ev.kind, e.seq ?? undefined);
+    waiting.see(ev.kind);
     if (ev.kind === "text_delta") {
       const id = ev.messageId ?? "";
       const cur = byMessage.get(id);
@@ -63,12 +61,12 @@ export function eventsToItems(events: SessionEventPayload[], hints: QueueHints =
     } else if (ev.kind === "user_message") {
       if (ev.command) {
         items.push({ key: `u${e.seq ?? e.ts}`, kind: "command", command: ev.command, text: ev.text ?? "", mode: ev.mode, from: ev.from, ts: e.ts });
-        waiting.sent(null);
+        waiting.sent(null, ev.duringTurn);
       } else {
         const it: FeedItem = { key: `u${e.seq ?? e.ts}`, kind: "user", text: ev.text ?? "", mode: ev.mode, from: ev.from, ts: e.ts };
         if (ev.attachments?.length) it.attachments = ev.attachments;
         items.push(it);
-        waiting.sent(ev.from ? null : it);
+        waiting.sent(ev.from ? null : it, ev.duringTurn);
       }
     } else if (ev.kind === "text") {
       const id = ev.messageId ?? "";
@@ -114,42 +112,32 @@ export function eventsToItems(events: SessionEventPayload[], hints: QueueHints =
 }
 
 /**
- * Qué mensajes tuyos esperan: los que llegaron con un turno abierto. Como el
- * hub (claude-runtime: priority next/later), un steer entra tras la siguiente
- * herramienta (o al cerrar el turno) y un «queue», al cerrar el turno; en los
+ * Qué mensajes tuyos esperan: los que el hub registró con `duringTurn` (el
+ * agente estaba en un turno; lo sabe él, no la web, así que vale tras recargar
+ * o en otro dispositivo). Como el hub (claude-runtime: priority next/later), un
+ * steer entra tras la siguiente herramienta y todo al cerrar el turno; en los
  * runtimes de un proceso por turno (process-turn-session) todo espera al
- * cierre. Un mensaje con el agente libre abre turno y no espera; «interrupt»
- * tampoco. El turno también se cierra sin turn_end: si el proceso muere
- * (runtime_error) o si la sesión estuvo en reposo (parada) en `restSeq`.
+ * cierre. El turno también se da por cerrado sin turn_end si el proceso muere
+ * (runtime_error) o si llega un mensaje sin `duringTurn` (el agente estaba
+ * libre: p. ej. el que reanuda una sesión parada).
  */
 class PendingTracker {
-  private open = false;
   private list: FeedItem[] = [];
-  private lastSeq = -Infinity;
 
   constructor(private readonly hints: QueueHints) {}
 
-  see(kind: string, seq: number | undefined): void {
-    const rest = this.hints.restSeq;
-    if (rest !== undefined && seq !== undefined && this.lastSeq <= rest && seq > rest) this.close();
-    if (seq !== undefined) this.lastSeq = seq;
+  see(kind: string): void {
     if (kind === "tool_result" && this.hints.steerMidTurn) this.deliver((it) => it.mode !== "queue");
-    else if (kind === "turn_end" || kind === "runtime_error") return this.close();
-    if (kind !== "user_message") this.open = true;
+    else if (kind === "turn_end" || kind === "runtime_error") this.deliver(() => true);
   }
 
-  private close(): void {
-    this.deliver(() => true);
-    this.open = false;
-  }
-
-  /** Un user_message; `it` solo si es tuyo (los avisos de agentes no esperan aquí). */
-  sent(it: FeedItem | null): void {
-    if (it && this.open && it.mode !== "interrupt") {
+  /** Un user_message; `it` solo si es tuyo (los avisos de agentes no se marcan, pero cuentan). */
+  sent(it: FeedItem | null, duringTurn: boolean | undefined): void {
+    if (!duringTurn) return this.deliver(() => true);
+    if (it && it.mode !== "interrupt") {
       it.pending = true;
       this.list.push(it);
     }
-    this.open = true;
   }
 
   private deliver(which: (it: FeedItem) => boolean): void {

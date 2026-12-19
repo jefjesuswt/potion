@@ -1,6 +1,6 @@
 import { environmentOf } from "../workspace/environment.ts";
 import { basename } from "node:path";
-import type { Actor, MessageFrom, PotionTopic, SessionSettings, SessionStarter, SessionSummary, SlashCommand, TurnOrigin, TurnSource } from "../protocol/index.ts";
+import type { Actor, MessageFrom, PotionTopic, SessionEvent, SessionSettings, SessionStarter, SessionSummary, SlashCommand, TurnOrigin, TurnSource } from "../protocol/index.ts";
 import type { PersonaRepository } from "../personas/persona-repository.ts";
 import type { Persona } from "../personas/persona.ts";
 import type { PermissionBroker } from "../permissions/permission-broker.ts";
@@ -180,12 +180,13 @@ export class SessionService {
     const live = this.live.get(sessionId);
     const out = outboundText(record, this.d.runtimes.get(record.runtime!), text, origin, source, live?.commands ?? [], Boolean(live));
     const session = live ?? this.liveOrResume(sessionId);
-    this.d.recorder.record(sessionId, userMessage(text, mode, origin, source, metas(files), from, out.command));
+    // Con el agente en un turno el mensaje espera (steer: tras la herramienta; queue: al cerrar el turno).
+    // Se anota en el evento para que cualquier cliente lo marque, también tras recargar o al reanudar.
+    const busy = record.state === "running" || record.state === "waiting_permission";
+    const event = userMessage(text, mode, origin, source, metas(files), from, out.command);
+    this.d.recorder.record(sessionId, busy && live ? ({ ...event, duringTurn: true } as SessionEvent) : event);
     session.agent.send(out.text, mode, files);
-    if (trackPending) {
-      const busy = record.state === "running" || record.state === "waiting_permission";
-      this.exit.trackDelivery(sessionId, { text, mode, origin, source, files: files ?? [] }, busy);
-    }
+    if (trackPending) this.exit.trackDelivery(sessionId, { text, mode, origin, source, files: files ?? [] }, busy);
     this.d.status.signal(sessionId, "message_sent");
   }
   async interrupt(sessionId: string, text?: string, actor: Actor = HUMAN, origin?: TurnOrigin, source?: TurnSource): Promise<void> {

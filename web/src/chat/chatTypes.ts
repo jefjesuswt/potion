@@ -58,6 +58,8 @@ export interface SessionEventPayload {
     input?: unknown;
     output?: string;
     isError?: boolean;
+    /** El hub lo registró con el agente en un turno: espera a entrar («Queued»). */
+    duringTurn?: boolean;
     /** Nombre del comando si el `user_message` se ejecutó como comando (sin él, texto normal). */
     command?: string;
     outcome?: string;

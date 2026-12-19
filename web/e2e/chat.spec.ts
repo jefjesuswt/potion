@@ -170,7 +170,7 @@ async function ensureSeed(page: Page): Promise<void> {
         ev(QUEUED_SID, now - 5000, { kind: "user_message", text: "Make the login screen", mode: "steer" }),
         ev(QUEUED_SID, now - 4900, { kind: "text", messageId: "q1", text: "Looking at the current form first." }),
         ev(QUEUED_SID, now - 4800, { kind: "tool_use", toolUseId: "tq", name: "bash", summary: "npm test", input: { cmd: "npm test" } }),
-        ev(QUEUED_SID, now - 4700, { kind: "user_message", text: "Also validate the email field", mode: "steer" }),
+        ev(QUEUED_SID, now - 4700, { kind: "user_message", text: "Also validate the email field", mode: "steer", duringTurn: true }),
         // Parada a mitad de turno: sin turn_end (la cola no debe quedarse abierta al reanudar).
         ev(STOPPED_SID, now - 4500, { kind: "user_message", text: "Run the full suite", mode: "steer" }),
         ev(STOPPED_SID, now - 4400, { kind: "tool_use", toolUseId: "ts", name: "bash", summary: "npm test", input: { cmd: "npm test" } }),
@@ -791,7 +791,8 @@ test("chat: after a stop mid-turn, the message that resumes the session is not q
     ws.onMessage((raw) => {
       const m = JSON.parse(String(raw)) as { type: string; id: string; payload: { text?: string } };
       if (m.type !== "session.send") return void server.send(raw);
-      // Lo que haría el hub al reanudar: registra tu mensaje y la sesión pasa a running.
+      // Lo que haría el hub al reanudar: registra tu mensaje (sin duringTurn: estaba
+      // parada, test user-message-during-turn del hub) y la sesión pasa a running.
       const ts = Date.now();
       const event = { kind: "user_message", text: m.payload.text, mode: "steer" };
       sql(`INSERT INTO events (session_id, ts, event) VALUES ('${STOPPED_SID}',${ts},'${JSON.stringify(event)}'); UPDATE sessions SET state='running' WHERE id='${STOPPED_SID}';`);
@@ -811,4 +812,11 @@ test("chat: after a stop mid-turn, the message that resumes the session is not q
   await expect(page.getByTestId("user_message_queued")).toHaveCount(0);
   await expect(page.getByTestId("user_message_send_now")).toHaveCount(0);
   await page.screenshot({ path: join(WEB_DIR, "test-results", "resumed-not-queued-light-phone.png") });
+  // Otro cliente (o una recarga) que no vio la parada pinta lo mismo: lo dice el evento.
+  await page.reload();
+  await expect(page.getByTestId("user_message").last()).toContainText("Skip the slow tests", { timeout: 15000 });
+  await expect(page.getByTestId("stop_session")).toBeVisible();
+  await expect(page.getByTestId("user_message_queued")).toHaveCount(0);
+  await expect(page.getByTestId("user_message_send_now")).toHaveCount(0);
+  await page.screenshot({ path: join(WEB_DIR, "test-results", "resumed-after-reload-light-phone.png") });
 });

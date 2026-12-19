@@ -191,16 +191,8 @@ export function ChatView({
       });
   };
 
-  // Último seq visto en reposo: una parada no deja turn_end y el turno viejo no
-  // debe dejar «Queued» lo que escribas al reanudar.
-  const lastSeq = events[events.length - 1]?.seq ?? undefined;
-  const [restSeq, setRestSeq] = useState<number | undefined>(undefined);
-  useEffect(() => setRestSeq(undefined), [id]);
-  useEffect(() => {
-    if (!busy && lastSeq !== undefined) setRestSeq(lastSeq);
-  }, [busy, lastSeq]);
   const steerMidTurn = (session.runtime ?? "claude") === "claude";
-  const items = useMemo(() => eventsToItems(events, { steerMidTurn, restSeq }), [events, steerMidTurn, restSeq]);
+  const items = useMemo(() => eventsToItems(events, { steerMidTurn }), [events, steerMidTurn]);
   const ownChat = (session.startedBy ?? "you") === "you";
   const tokens = useMemo(() => contextTokens(events), [events]);
   // Los archivos cambian a mitad de turno: al abrir el panel se vuelven a pedir.
