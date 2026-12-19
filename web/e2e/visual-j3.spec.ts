@@ -14,7 +14,7 @@ test.beforeAll(async () => {
 test.afterAll(() => hub?.stop());
 
 const PAIRS: Array<{ screen: string; session: string; wait: string; combos: Array<[Theme, Device]> }> = [
-  { screen: "chat-tools", session: "s-commits", wait: "turn_end", combos: [["light", "phone"], ["dark", "phone"], ["light", "tablet"], ["dark", "tablet"]] },
+  { screen: "chat-tools", session: "s-commits", wait: "code_block", combos: [["light", "phone"], ["dark", "phone"], ["light", "tablet"], ["dark", "tablet"]] },
   { screen: "chat-streaming", session: "s-commits-live", wait: "thinking_row", combos: [["light", "phone"], ["dark", "tablet"]] },
   { screen: "chat-clarify", session: "s-verify", wait: "questions_card_qs-1", combos: [["light", "phone"], ["dark", "phone"], ["light", "tablet"], ["dark", "tablet"]] },
   { screen: "chat-agent-notice", session: "s-demo", wait: "agent_notice_row", combos: [["light", "phone"], ["dark", "phone"], ["light", "tablet"]] },
@@ -34,7 +34,8 @@ for (const p of PAIRS) {
         if (p.screen === "chat-tools") {
           await expect(page.getByTestId("tool_call").first()).toContainText("git log --oneline");
           await expect(page.getByTestId("code_block")).toContainText("cd9e21c");
-          await expect(page.getByTestId("turn_end").first()).toContainText("Turn finished · $0.01");
+          // El fin de turno normal no sale (task 57b0c70b): sin «Turn finished · $x».
+          await expect(page.getByTestId("turn_end")).toHaveCount(0);
           await expect(page.getByTestId("composer_text")).toHaveAttribute("placeholder", /^Message \w+…$/);
           await expect(page.getByTestId("chat_state")).toHaveCount(0);
         }

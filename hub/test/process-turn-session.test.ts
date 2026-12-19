@@ -98,6 +98,32 @@ describe("createTurnSession", () => {
     expect(texts).toEqual(["uno", "dos"]);
   });
 
+  test("interrumpir con un mensaje en espera lo entrega en el turno siguiente («Send now» de la web)", async () => {
+    const { cb, events } = callbacks();
+    const texts: string[] = [];
+    let release!: (code: number) => void;
+    const s = createTurnSession<Line>(
+      {
+        label: "cli",
+        startTurn: (text) => {
+          texts.push(text);
+          const exited = texts.length === 1 ? new Promise<number>((r) => (release = r)) : Promise.resolve(0);
+          return { proc: { ...proc([], 0), exited, kill: () => release(137) }, mapper: new FakeMapper() };
+        },
+        onRuntimeSessionId: () => {},
+        configure: () => {},
+      },
+      cb,
+    );
+    s.send("uno", "steer");
+    s.send("dos", "steer");
+    await tick();
+    await s.interrupt();
+    await tick();
+    expect(texts).toEqual(["uno", "dos"]);
+    expect(events).toEqual(["end:interrupted", "end:success"]);
+  });
+
   test("exitMessage sin stderr no añade dos puntos", () => {
     expect(exitMessage("opencode", 1, "  ")).toBe("opencode exited with code 1");
   });

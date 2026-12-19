@@ -32,13 +32,23 @@ export interface FeedItem {
   costUsd?: number;
   /** Adjuntos de tu mensaje (metadatos; el archivo se pide con `attachment.link`). */
   attachments?: AttachmentInfo[];
+  /** Tu mensaje llegó con un turno en curso y el agente aún no lo recibió. */
+  pending?: boolean;
 }
 
-export function eventsToItems(events: SessionEventPayload[]): FeedItem[] {
+/** Lo que la cola necesita y el evento no dice (ver PendingTracker). */
+export interface QueueHints {
+  /** El runtime mete un steer a mitad de turno (solo claude); si no, todo espera al fin del turno. */
+  steerMidTurn?: boolean;
+}
+
+export function eventsToItems(events: SessionEventPayload[], hints: QueueHints = {}): FeedItem[] {
   const items: FeedItem[] = [];
   const byMessage = new Map<string, FeedItem>();
+  const waiting = new PendingTracker(hints);
   for (const e of events) {
     const ev = e.event;
+    waiting.see(ev.kind);
     if (ev.kind === "text_delta") {
       const id = ev.messageId ?? "";
       const cur = byMessage.get(id);
@@ -51,10 +61,12 @@ export function eventsToItems(events: SessionEventPayload[]): FeedItem[] {
     } else if (ev.kind === "user_message") {
       if (ev.command) {
         items.push({ key: `u${e.seq ?? e.ts}`, kind: "command", command: ev.command, text: ev.text ?? "", mode: ev.mode, from: ev.from, ts: e.ts });
+        waiting.sent(null, ev.duringTurn);
       } else {
         const it: FeedItem = { key: `u${e.seq ?? e.ts}`, kind: "user", text: ev.text ?? "", mode: ev.mode, from: ev.from, ts: e.ts };
         if (ev.attachments?.length) it.attachments = ev.attachments;
         items.push(it);
+        waiting.sent(ev.from ? null : it, ev.duringTurn);
       }
     } else if (ev.kind === "text") {
       const id = ev.messageId ?? "";
@@ -99,6 +111,44 @@ export function eventsToItems(events: SessionEventPayload[]): FeedItem[] {
   return items;
 }
 
+/**
+ * Qué mensajes tuyos esperan: los que el hub registró con `duringTurn` (el
+ * agente estaba en un turno; lo sabe él, no la web, así que vale tras recargar
+ * o en otro dispositivo). Como el hub (claude-runtime: priority next/later), un
+ * steer entra tras la siguiente herramienta y todo al cerrar el turno; en los
+ * runtimes de un proceso por turno (process-turn-session) todo espera al
+ * cierre. El turno también se da por cerrado sin turn_end si el proceso muere
+ * (runtime_error) o si llega un mensaje sin `duringTurn` (el agente estaba
+ * libre: p. ej. el que reanuda una sesión parada).
+ */
+class PendingTracker {
+  private list: FeedItem[] = [];
+
+  constructor(private readonly hints: QueueHints) {}
+
+  see(kind: string): void {
+    if (kind === "tool_result" && this.hints.steerMidTurn) this.deliver((it) => it.mode !== "queue");
+    else if (kind === "turn_end" || kind === "runtime_error") this.deliver(() => true);
+  }
+
+  /** Un user_message; `it` solo si es tuyo (los avisos de agentes no se marcan, pero cuentan). */
+  sent(it: FeedItem | null, duringTurn: boolean | undefined): void {
+    if (!duringTurn) return this.deliver(() => true);
+    if (it && it.mode !== "interrupt") {
+      it.pending = true;
+      this.list.push(it);
+    }
+  }
+
+  private deliver(which: (it: FeedItem) => boolean): void {
+    this.list = this.list.filter((it) => {
+      if (!which(it)) return true;
+      it.pending = false;
+      return false;
+    });
+  }
+}
+
 /** Contexto que ocupa la conversación: lo leído por petición en el último turno medido (transcript.rs). */
 export function contextTokens(events: SessionEventPayload[]): number {
   for (let i = events.length - 1; i >= 0; i--) {
@@ -117,7 +167,7 @@ export function toolSummary(t: { name: string; summary: string }): string {
   return s.startsWith(`${t.name} · `) || s === t.name ? s : `${t.name} · ${s}`;
 }
 
-/** «Turn finished · $0.01» (TurnEndRow de Compose). */
+/** «Interrupted · $0.01» (TurnEndRow de Compose). El fin normal no se pinta en el chat (Feed): solo cortes y errores. */
 export function turnEndText(outcome: string | undefined, costUsd: number | undefined): string {
   const head = outcome === "interrupted" ? "Interrupted" : outcome === "error" ? "Turn ended with an error" : "Turn finished";
   return costUsd && costUsd > 0 ? `${head} · ${formatUsd(costUsd)}` : head;

@@ -2,7 +2,7 @@
 // cabecera (persona / sesión, estado, detener, opciones), transcripción rica
 // (markdown, herramientas, avisos, preguntas y permisos), compositor y pie con
 // entorno, modelo, modo y uso. Las peticiones salen al llegar el `welcome`.
-import { useCallback, useEffect, useMemo, useState, type ReactElement } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from "react";
 import "./chat.css";
 import { useHub } from "../client/context.tsx";
 import { hubRequest } from "../client/hub-request.ts";
@@ -168,8 +168,31 @@ export function ChatView({
     });
   };
   const stop = () => void hubRequest("session.stop", { sessionId: session.id }).catch(() => undefined);
+  // «Send now»: corta el turno y el agente toma lo que ya tiene en cola (sin
+  // texto: no se duplica). Probado con el SDK real en priority next y later
+  // (.potion/runs/57b0c70b…/sdk-probe-*.txt); los runtimes de un proceso por
+  // turno arrancan el pendiente al matar el proceso. Un solo interrupt a la vez:
+  // un segundo toque cortaría el turno que ya atiende el mensaje. El hub
+  // responde al cerrarse el turno cortado, así que el botón vuelve con la cola.
+  const [interrupting, setInterrupting] = useState(false);
+  const interruptingRef = useRef(false);
+  const sendNow = () => {
+    if (interruptingRef.current) return;
+    interruptingRef.current = true;
+    setInterrupting(true);
+    void hubRequest("session.interrupt", { sessionId: session.id })
+      .catch((e: unknown) => {
+        const msg = e instanceof Error ? e.message : String(e);
+        onSendError?.({ code: sendErrorCode(msg), text: msg });
+      })
+      .finally(() => {
+        interruptingRef.current = false;
+        setInterrupting(false);
+      });
+  };
 
-  const items = useMemo(() => eventsToItems(events), [events]);
+  const steerMidTurn = (session.runtime ?? "claude") === "claude";
+  const items = useMemo(() => eventsToItems(events, { steerMidTurn }), [events, steerMidTurn]);
   const ownChat = (session.startedBy ?? "you") === "you";
   const tokens = useMemo(() => contextTokens(events), [events]);
   // Los archivos cambian a mitad de turno: al abrir el panel se vuelven a pedir.
@@ -214,6 +237,8 @@ export function ChatView({
           sessionId={session.id}
           personaId={session.personaId ?? ""}
           requests={requests}
+          onSendNow={busy ? sendNow : undefined}
+          sendingNow={interrupting}
           threads={threads}
         />
         <div className="chat-bottom">

@@ -1,7 +1,6 @@
 // Compositor como el de Compose (Composer.kt, contexto-del-agente.md 10–29):
 // caja redondeada con el texto arriba y, debajo, «+» (y micrófono) a la
-// izquierda, la pista «Kai is working · your message joins the current turn»
-// y el botón redondo a la derecha: enviar (flecha) o, con el agente
+// izquierda y el botón redondo a la derecha: enviar (flecha) o, con el agente
 // trabajando y sin texto, detener. Con texto mientras trabaja, «Queue» espera
 // al final del turno. Sesión parada: el mensaje la reanuda. En la WebView
 // Android el micrófono usa `bridge().dictate` (on-device); sin puente avisa
@@ -57,9 +56,9 @@ export function voiceErrorNotice(msg: string): { testid: string; text: string; s
   };
 }
 
-/** Texto de ayuda del campo según el estado de la sesión (como Compose). */
-export function composerPlaceholder(agentName: string, busy: boolean): string {
-  return busy ? `Message ${agentName} to steer…` : `Message ${agentName}…`;
+/** Texto de ayuda del campo: el mismo trabajando o no (sin pista de steer). */
+export function composerPlaceholder(agentName: string): string {
+  return `Message ${agentName}…`;
 }
 
 export function Composer({
@@ -320,7 +319,7 @@ export function Composer({
         value={text}
         rows={1}
         disabled={disabled}
-        placeholder={composerPlaceholder(agentName, busy)}
+        placeholder={composerPlaceholder(agentName)}
         aria-label="Message"
         aria-autocomplete="list"
         aria-expanded={menuOpen}
@@ -388,10 +387,6 @@ export function Composer({
             </span>
           ) : nodeSession ? (
             <span data-testid="attach_node_unsupported">Attachments aren't available on remote nodes</span>
-          ) : busy && live ? (
-            <>
-              {agentName} is working · your message <strong>joins the current turn</strong>
-            </>
           ) : null}
         </span>
         {busy && ready && (
@@ -405,7 +400,7 @@ export function Composer({
           </IconButton>
         ) : (
           <IconButton
-            label={busy ? "Send now (steer)" : "Send"}
+            label="Send"
             testid="composer_send"
             size={38}
             fill={ready ? "primary" : "surface"}

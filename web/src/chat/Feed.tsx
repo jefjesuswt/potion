@@ -1,12 +1,14 @@
 // Transcripción del chat como Compose (TranscriptItems.kt): tu burbuja a la
-// derecha (con «Queued» si espera), el texto del agente en markdown sin
-// burbuja, herramientas plegables (agrupadas desde 3), mini cards de Potion,
-// «Turn finished · $x», «X is thinking…» y lo que el agente te pide (preguntas
+// derecha (con «Queued» y «Send now» mientras el agente no la recibe), el
+// texto del agente en markdown sin burbuja, herramientas plegables (agrupadas
+// desde 3), mini cards de Potion, «Interrupted» o error al cortar el turno
+// (el fin normal no sale: ruido), «X is thinking…» y lo que el agente te pide (preguntas
 // en el sitio de su tool_use; pendientes y permisos al final). En tu chat los
 // mensajes con `from` salen como filas «Ada replied →» (mensajes-del-sistema.md).
 // Auto-scroll con `jump_to_latest` (chat.md estado 3).
 import { useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
+import { Button } from "../kit/Button.tsx";
 import { Chip } from "../kit/Chip.tsx";
 import { Icon } from "../kit/Icon.tsx";
 import { IconButton } from "../kit/IconButton.tsx";
@@ -32,10 +34,11 @@ function personaOf(personas: PersonaRef[], id: string): PersonaRef {
   return personas.find((p) => p.id === id) ?? { id, name: id };
 }
 
-function UserMessage({ item, cards, sessionId }: { item: FeedItem; cards: CardRef[]; sessionId: string }): ReactElement {
+function UserMessage({ item, cards, sessionId, onSendNow, sendingNow }: { item: FeedItem; cards: CardRef[]; sessionId: string; onSendNow?: () => void; sendingNow?: boolean }): ReactElement {
+  const waiting = !!item.pending && !!onSendNow;
   return (
-    <div className="msg-me">
-      {item.mode === "queue" && <Chip text="Queued" tone="warn" size="small" testid="user_message_queued" />}
+    <div className="msg-me" data-pending={waiting ? "true" : undefined}>
+      {waiting && <Chip text="Queued" tone="warn" size="small" testid="user_message_queued" />}
       {item.mode === "interrupt" && <Chip text="Interrupt" tone="neutral" size="small" testid="user_message_interrupt" />}
       {item.attachments?.length ? <MessageAttachments sessionId={sessionId} files={item.attachments} /> : null}
       {/* Solo adjuntos: el hub guarda « » como texto; sin burbuja vacía. */}
@@ -43,6 +46,11 @@ function UserMessage({ item, cards, sessionId }: { item: FeedItem; cards: CardRe
         <div data-testid="user_message" className="chat-bubble chat-bubble--me chat-own">
           <RichText text={item.text} cards={cards} />
         </div>
+      )}
+      {waiting && (
+        <Button variant="secondary" testid="user_message_send_now" className="msg-me__send-now" title="Interrupt the turn and deliver it now" disabled={sendingNow} onClick={onSendNow}>
+          {sendingNow ? "Sending…" : "Send now"}
+        </Button>
       )}
     </div>
   );
@@ -71,6 +79,8 @@ export function Feed({
   personaId,
   requests,
   threads = [],
+  onSendNow,
+  sendingNow = false,
 }: {
   items: FeedItem[];
   personas: PersonaRef[];
@@ -85,6 +95,10 @@ export function Feed({
   requests?: SessionRequests;
   /** Hilos lanzados desde este chat: sus permisos salen aquí con el título del hilo. */
   threads?: { id: string; title: string }[];
+  /** Con el agente en un turno: entrega ya lo que espera (interrumpe). Sin él no hay «Queued». */
+  onSendNow?: () => void;
+  /** Ya hay un «Send now» en marcha: el botón se apaga (un solo interrupt). */
+  sendingNow?: boolean;
 }): ReactElement {
   const nav = useNavigate();
   const ref = useRef<HTMLDivElement>(null);
@@ -136,7 +150,7 @@ export function Feed({
     if (it.from?.kind === "agent") return <AgentMessage key={it.key} text={it.text} from={it.from} personas={personas} cards={cards} />;
     switch (it.kind) {
       case "user":
-        return <UserMessage key={it.key} item={it} cards={cards} sessionId={sessionId} />;
+        return <UserMessage key={it.key} item={it} cards={cards} sessionId={sessionId} onSendNow={onSendNow} sendingNow={sendingNow} />;
       case "command":
         return (
           <div key={it.key} data-testid="command_line" className="msg-command">
@@ -153,6 +167,7 @@ export function Feed({
         );
       }
       case "turn_end":
+        if (it.outcome !== "interrupted" && it.outcome !== "error") return null;
         return (
           <div key={it.key} className="msg-turn-end" data-testid="turn_end">
             {turnEndText(it.outcome, it.costUsd)}
