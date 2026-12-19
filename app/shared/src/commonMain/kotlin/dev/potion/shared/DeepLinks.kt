@@ -1,11 +1,14 @@
 package dev.potion.shared
 
 /**
- * Rutas web de los enlaces `potion://` (0052 §6, docs/web-migration.md 1.5).
+ * Rutas web de los enlaces `potion://` (0052 §6, docs/web-migration.md 1.5, 0057 T2).
  * Android las carga en la WebView; el escritorio puede reutilizar la misma tabla.
  */
 object DeepLinks {
-    /** `potion://session/<id>` → `/session/<id>`; `potion://card/<id>` → `/card/<id>`. */
+    /**
+     * `potion://session/<id>` → `/session/<id>`; `potion://task/<id>` → `/task/<id>`;
+     * `potion://card/<id>` → `/card/<id>` (enlace viejo, la web lo redirige a `/task/<id>`).
+     */
     fun route(uri: String?): String? {
         val raw = uri?.trim().orEmpty()
         if (!raw.startsWith("potion://")) return null
@@ -15,19 +18,20 @@ object DeepLinks {
         if (path.isEmpty()) return null
         return when (host) {
             "session" -> "/session/$path"
+            "task" -> "/task/$path"
             "card" -> "/card/$path"
             else -> null
         }
     }
 
     /**
-     * A dónde lleva tocar una notificación: veredicto → tarjeta; permiso, plan, pregunta,
+     * A dónde lleva tocar una notificación: veredicto → task; permiso, plan, pregunta,
      * error o turno → sesión. Sin ids, la portada.
      */
-    fun notificationRoute(kind: String?, sessionId: String?, cardId: String?): String? = when {
-        kind == "verdict" && !cardId.isNullOrBlank() -> "/card/$cardId"
+    fun notificationRoute(kind: String?, sessionId: String?, taskId: String?): String? = when {
+        kind == "verdict" && !taskId.isNullOrBlank() -> "/task/$taskId"
         !sessionId.isNullOrBlank() -> "/session/$sessionId"
-        !cardId.isNullOrBlank() -> "/card/$cardId"
+        !taskId.isNullOrBlank() -> "/task/$taskId"
         else -> null
     }
 }

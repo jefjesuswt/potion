@@ -12,6 +12,8 @@ data class PushPayload(
     /** Id estable para retirar el aviso (`push.cancel`): permiso, plan, pregunta o `turn:<sessionId>`. */
     val tag: String,
     val sessionId: String? = null,
+    val taskId: String? = null,
+    /** Alias temporal del hub anterior; la app usa `taskId ?? cardId` (0057 T2). */
     val cardId: String? = null,
     val priority: Int = 3,
 )

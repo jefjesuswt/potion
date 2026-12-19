@@ -6,6 +6,7 @@ import dev.potion.shared.protocol.pushChannelId
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 /** Contrato del sobre push (decisión 0052 §2): la app lo interpreta y pinta la notificación local. */
 class PushPayloadTest {
@@ -28,6 +29,22 @@ class PushPayloadTest {
         assertEquals("potion_errors", pushChannelId("notice"))
         assertEquals("potion_verdicts", pushChannelId("verdict"))
         assertEquals("potion_agent", pushChannelId("turn"))
+    }
+
+    @Test fun aceptaTaskIdNuevoYCardIdLegacy() {
+        val nuevo = json.decodeFromString(
+            PushPayload.serializer(),
+            """{"v":1,"kind":"verdict","title":"PASS · X","tag":"verdict-t-1","taskId":"t-1","cardId":"c-1","priority":3}""",
+        )
+        assertEquals("t-1", nuevo.taskId)
+        assertEquals("c-1", nuevo.cardId)
+
+        val viejo = json.decodeFromString(
+            PushPayload.serializer(),
+            """{"v":1,"kind":"verdict","title":"PASS · X","tag":"verdict-c-1","cardId":"c-1","priority":3}""",
+        )
+        assertNull(viejo.taskId)
+        assertEquals("c-1", viejo.cardId)
     }
 
     @Test fun elFinDeTurnoLlevaTagPorSesion() {
