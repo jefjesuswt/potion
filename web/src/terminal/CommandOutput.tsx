@@ -1,4 +1,4 @@
-// Salida de un comando (CommandOutputDialog de Compose), refrescada cada segundo
+// Salida de un comando (TaskOutputDialog de Compose congelado), refrescada cada segundo
 // mientras corre. Se lee en la misma pestaña, como el plan, con botón atrás.
 import { useEffect, useState, type ReactElement } from "react";
 import "./terminal.css";

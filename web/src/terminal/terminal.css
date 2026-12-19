@@ -1,4 +1,4 @@
-/* Terminal (ShellTerminal.kt, BackgroundCommands.kt): oscura en los dos temas. */
+/* Terminal (ShellTerminal.kt de Compose congelado): oscura en los dos temas. */
 .shell {
   flex: 1;
   min-height: 0;

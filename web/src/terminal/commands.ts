@@ -1,4 +1,4 @@
-// Comandos que los agentes dejaron corriendo en segundo plano (BackgroundCommands.kt).
+// Comandos que los agentes dejaron corriendo en segundo plano.
 import type { Tone } from "../kit/Chip.tsx";
 
 export interface BackgroundCommand {

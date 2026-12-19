@@ -1,7 +1,6 @@
-// Sesiones de agentes (chats-de-agentes.md), como AgentTasksScreen.kt (cliente congelado): la fila
-// fija sobre tus chats y la lista aparte (primero las que esperan algo), con
-// píldoras «All» + persona y filas con mascota, título, hora y
-// «Persona · Estado · from X».
+// Sesiones de agentes (chats-de-agentes.md): la fila fija sobre tus chats y la
+// lista aparte (primero las que esperan algo), con píldoras «All» + persona y
+// filas con mascota, título, hora y «Persona · Estado · from X».
 import { useState, type ReactElement } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ChipStrip } from "../kit/ChipStrip.tsx";
@@ -19,7 +18,7 @@ import "./sessions.css";
 export function AgentSessionsRow({ sessions }: { sessions: SessionSummary[]; personaName?: (id: string) => string }): ReactElement | null {
   if (sessions.length === 0) return null;
   const running = runningCount(sessions);
-  // Fila fija como AgentSessionsRow de Compose: icono de capas, título y cuántas corren.
+  // Fila fija como la de Compose (congelado): icono de capas, título y cuántas corren.
   return (
     <Link data-testid="agent_sessions" to="/agent-sessions" aria-label={`Agent sessions, ${running} running`} className="agent-sessions-row">
       <Icon name="layers" size={24} />
@@ -56,7 +55,7 @@ export function AgentSessionsList({
   const people = personas ?? [];
   const launcherOf = (t: SessionSummary): string | undefined =>
     t.parentSessionId ? byId.get(t.parentSessionId)?.personaId : undefined;
-  // El chip de una persona enseña sus tareas Y las que lanzó (chats-de-agentes 3).
+  // El chip de una persona enseña sus sesiones Y las que lanzó (chats-de-agentes 3).
   const ids = new Set(agentSessions.flatMap((t) => [t.personaId, launcherOf(t)].filter((p): p is string => !!p)));
   const rank = (id: string): number => {
     const i = people.findIndex((p) => p.id === id);
@@ -87,9 +86,9 @@ export function AgentSessionsList({
           </ChipStrip>
           <div className="agent-session-rows">
             {visible.map((t) => (
-              <TaskRow
+              <SessionRow
                 key={t.id}
-                task={t}
+                session={t}
                 persona={people.find((p) => p.id === t.personaId)}
                 name={personaName(t.personaId)}
                 origin={originOf(t, byId, personaName)}
@@ -104,37 +103,37 @@ export function AgentSessionsList({
   );
 }
 
-function TaskRow({
-  task,
+function SessionRow({
+  session,
   persona,
   name,
   origin,
   time,
   onClick,
 }: {
-  task: SessionSummary;
+  session: SessionSummary;
   persona: PersonaInfo | undefined;
   name: string;
   origin: string;
   time: string;
   onClick: () => void;
 }): ReactElement {
-  const waiting = task.state === "waiting_permission";
-  const sub = [name, waiting ? "Waiting for you" : stateTitle(task.state), origin].join(" · ");
+  const waiting = session.state === "waiting_permission";
+  const sub = [name, waiting ? "Waiting for you" : stateTitle(session.state), origin].join(" · ");
   return (
     <div
       role="button"
       tabIndex={0}
       className="agent-session-row"
-      data-testid={`agent_session_row_${task.id}`}
-      data-state={task.state}
+      data-testid={`agent_session_row_${session.id}`}
+      data-state={session.state}
       onClick={onClick}
       onKeyDown={(e) => clickOnKey(e, onClick)}
     >
-      <Mascot {...personaLook(persona ?? { id: task.personaId })} primary={false} state={listMascot(task.state)} size={44} label={name} />
+      <Mascot {...personaLook(persona ?? { id: session.personaId })} primary={false} state={listMascot(session.state)} size={44} label={name} />
       <span className="agent-session-row__body">
         <span className="agent-session-row__top">
-          <span className="agent-session-row__title">{task.title}</span>
+          <span className="agent-session-row__title">{session.title}</span>
           <span className="agent-session-row__time">{time}</span>
         </span>
         <span className={waiting ? "agent-session-row__sub agent-session-row__sub--warn" : "agent-session-row__sub"}>{sub}</span>

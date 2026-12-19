@@ -1,4 +1,4 @@
-// Lista de comandos en segundo plano de la sesión (BackgroundCommandsSection de Compose).
+// Lista de comandos en segundo plano de la sesión (BackgroundTasksSection de Compose congelado).
 import type { ReactElement } from "react";
 import "./terminal.css";
 import { Icon } from "../kit/Icon.tsx";
