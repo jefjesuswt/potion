@@ -107,6 +107,13 @@ async function call(page: Page, type: string, payload: Record<string, unknown>):
   );
 }
 
+function sql(s: string): void {
+  const r = spawnSync("sqlite3", [join(home, "hub.sqlite"), s], { encoding: "utf8" });
+  if (r.status !== 0) throw new Error(`sqlite: ${r.stderr}`);
+}
+
+const QUEUED_SID = "77777777-7777-4777-8777-777777777777";
+
 /** 4 avisos seguidos del mismo hilo → un grupo (estado 9); un veredicto (estado 5). */
 async function ensureSeed(page: Page): Promise<void> {
   if (seeded) return;
@@ -123,10 +130,7 @@ async function ensureSeed(page: Page): Promise<void> {
   writeFileSync(join(proj, ".opencode", "command", "deploy.md"), "---\ndescription: Deploy opencode\n---\n\nDeploy.\n");
   const now = Date.now();
   const q = (s: string) => `'${s.replace(/'/g, "''")}'`;
-  const ins = (s: string) => {
-    const r = spawnSync("sqlite3", [join(home, "hub.sqlite"), s], { encoding: "utf8" });
-    if (r.status !== 0) throw new Error(`sqlite: ${r.stderr}`);
-  };
+  const ins = sql;
   ins(
     `INSERT INTO sessions (id, persona_id, kind, runtime, node_id, project_dir, environment, started_by, title, state, runtime_session_id, parent_session_id, model, effort, permission_mode, created_at, updated_at, title_auto) VALUES ` +
       `('11111111-1111-4111-8111-111111111111','ada','persona','claude',NULL,${q(proj)},${q(proj)},'you','Ada · coordinar','running',NULL,NULL,'opus','medium','auto',${now - 9000},${now},0),` +
@@ -134,7 +138,8 @@ async function ensureSeed(page: Page): Promise<void> {
       `('33333333-3333-4333-8333-333333333333','gum','persona','claude',NULL,${q(proj)},${q(proj)},'you','Gum · parada','stopped',NULL,NULL,'haiku',NULL,'default',${now - 8000},${now - 8000},0),` +
       `('44444444-4444-4444-8444-444444444444','ada','persona','claude',NULL,'',NULL,'you','Ada sin carpeta','running',NULL,NULL,'opus','medium','auto',${now - 7000},${now - 7000},0),` +
       `('55555555-5555-4555-8555-555555555555','ada','persona','claude','n-off',${q(proj)},${q(proj)},'you','Ada en nodo caído','running',NULL,NULL,'opus','medium','auto',${now - 6000},${now - 6000},0),` +
-      `('66666666-6666-4666-8666-666666666666','ada','persona','opencode',NULL,${q(proj)},${q(proj)},'you','Ada · opencode','running',NULL,NULL,'opus','medium','auto',${now - 5500},${now - 5500},0);`,
+      `('66666666-6666-4666-8666-666666666666','ada','persona','opencode',NULL,${q(proj)},${q(proj)},'you','Ada · opencode','running',NULL,NULL,'opus','medium','auto',${now - 5500},${now - 5500},0),` +
+      `('${QUEUED_SID}','ada','persona','claude',NULL,${q(proj)},${q(proj)},'you','Ada · queued','running',NULL,NULL,'opus','medium','auto',${now - 5000},${now - 5000},0);`,
   );
   ins(`INSERT INTO nodes (id, name, token_hash, created_at, last_seen_at, version, runtimes_json) VALUES ('n-off','laptop','x',${now - 5000},NULL,NULL,'[]');`);
   const ev = (sid: string, ts: number, e: object) => `('${sid}',${ts},${q(JSON.stringify(e))})`;
@@ -159,6 +164,11 @@ async function ensureSeed(page: Page): Promise<void> {
         ev("11111111-1111-4111-8111-111111111111", now - 2600, { kind: "tool_use", toolUseId: "tP2", name: "read", summary: "segunda", input: { path: "b" } }),
         ev("11111111-1111-4111-8111-111111111111", now - 2500, { kind: "tool_result", toolUseId: "tP1", isError: false, summary: "salida", output: "salida P1\n" }),
         ev("22222222-2222-4222-8222-222222222222", now - 7500, { kind: "text", messageId: "m1", text: "Ya miré el plan: faltan los criterios." }),
+        // Mensaje en cola: llega con una herramienta en curso (task 57b0c70b).
+        ev(QUEUED_SID, now - 5000, { kind: "user_message", text: "Make the login screen", mode: "steer" }),
+        ev(QUEUED_SID, now - 4900, { kind: "text", messageId: "q1", text: "Looking at the current form first." }),
+        ev(QUEUED_SID, now - 4800, { kind: "tool_use", toolUseId: "tq", name: "bash", summary: "npm test", input: { cmd: "npm test" } }),
+        ev(QUEUED_SID, now - 4700, { kind: "user_message", text: "Also validate the email field", mode: "steer" }),
         ev("44444444-4444-4444-8444-444444444444", now - 6000, { kind: "user_message", text: `Mira card:${card.id} sin proyecto`, mode: "steer" }),
         ev("44444444-4444-4444-8444-444444444444", now - 5900, { kind: "user_message", text: "/compact", mode: "steer", command: "compact" }),
         ev("11111111-1111-4111-8111-111111111111", now - 7400, { kind: "text", messageId: "m2", text: "El diff vale.\n\n```json\n{\"verdict\":\"FAIL\",\"reason\":\"El botón sigue activo.\"}\n```" }),
@@ -715,4 +725,45 @@ test("chat: sin voz el micro avisa y no captura", async ({ page }) => {
   await expect(page.getByTestId("voice_unavailable")).toHaveCount(0);
   await page.getByTestId("composer_mic").click();
   await expect(page.getByTestId("voice_unavailable")).toContainText("isn't available");
+});
+
+test("chat: queued message shows Send now and clears once delivered", async ({ page }) => {
+  await ensureSeed(page);
+  const sent: unknown[] = [];
+  await page.routeWebSocket(/\/ws/, (ws) => {
+    const server = ws.connectToServer();
+    ws.onMessage((raw) => {
+      const m = JSON.parse(String(raw)) as { type: string; id: string; payload: unknown };
+      if (m.type !== "session.interrupt") return void server.send(raw);
+      // Lo que haría el hub: corta el turno (turn_end interrupted) y el SDK toma el mensaje.
+      sent.push(m.payload);
+      const ts = Date.now();
+      const event = { kind: "turn_end", outcome: "interrupted", numTurns: 1, costUsd: 0, usage: { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheCreationTokens: 0 } };
+      sql(`INSERT INTO events (session_id, ts, event) VALUES ('${QUEUED_SID}',${ts},'${JSON.stringify(event)}');`);
+      ws.send(JSON.stringify({ type: "ack", ts, payload: { replyTo: m.id, result: null } }));
+      ws.send(JSON.stringify({ type: "session.event", ts, payload: { sessionId: QUEUED_SID, seq: 9999, ts, event } }));
+    });
+  });
+  await page.setViewportSize({ width: 412, height: 915 });
+  await page.goto(`${httpUrl}/session/${QUEUED_SID}?token=${token}&theme=light`);
+  const queued = page.locator(".msg-me[data-pending]");
+  await expect(queued).toHaveCount(1, { timeout: 15000 });
+  await expect(queued.getByTestId("user_message")).toContainText("Also validate the email field");
+  await expect(queued.getByTestId("user_message_queued")).toHaveText("Queued");
+  // El primer mensaje abrió el turno: no espera. Sin pista de steer en el compositor.
+  await expect(page.getByTestId("user_message_send_now")).toHaveCount(1);
+  await expect(page.getByTestId("composer")).not.toContainText("joins the current turn");
+  await expect(page.getByTestId("composer_text")).toHaveAttribute("placeholder", "Message Ada…");
+  await expect(page.getByTestId("turn_end")).toHaveCount(0);
+  await page.screenshot({ path: join(WEB_DIR, "test-results", "queued-send-now-light-phone.png") });
+  await page.getByTestId("user_message_send_now").click();
+  await expect(page.getByTestId("user_message_send_now")).toHaveCount(0);
+  await expect(page.getByTestId("user_message_queued")).toHaveCount(0);
+  expect(sent).toEqual([{ sessionId: QUEUED_SID }]);
+  await expect(page.getByTestId("user_message").last()).toContainText("Also validate the email field");
+  await page.screenshot({ path: join(WEB_DIR, "test-results", "queued-delivered-light-phone.png") });
+  await page.goto(`${httpUrl}/session/${QUEUED_SID}?theme=dark`);
+  await expect(page.getByTestId("turn_end")).toContainText("Interrupted", { timeout: 15000 });
+  await expect(page.getByTestId("user_message_queued")).toHaveCount(0);
+  await page.screenshot({ path: join(WEB_DIR, "test-results", "queued-delivered-dark-phone.png") });
 });

@@ -32,13 +32,17 @@ export interface FeedItem {
   costUsd?: number;
   /** Adjuntos de tu mensaje (metadatos; el archivo se pide con `attachment.link`). */
   attachments?: AttachmentInfo[];
+  /** Tu mensaje llegó con un turno en curso y el agente aún no lo recibió. */
+  pending?: boolean;
 }
 
 export function eventsToItems(events: SessionEventPayload[]): FeedItem[] {
   const items: FeedItem[] = [];
   const byMessage = new Map<string, FeedItem>();
+  const waiting = new PendingTracker();
   for (const e of events) {
     const ev = e.event;
+    waiting.see(ev.kind);
     if (ev.kind === "text_delta") {
       const id = ev.messageId ?? "";
       const cur = byMessage.get(id);
@@ -51,10 +55,12 @@ export function eventsToItems(events: SessionEventPayload[]): FeedItem[] {
     } else if (ev.kind === "user_message") {
       if (ev.command) {
         items.push({ key: `u${e.seq ?? e.ts}`, kind: "command", command: ev.command, text: ev.text ?? "", mode: ev.mode, from: ev.from, ts: e.ts });
+        waiting.sent(null);
       } else {
         const it: FeedItem = { key: `u${e.seq ?? e.ts}`, kind: "user", text: ev.text ?? "", mode: ev.mode, from: ev.from, ts: e.ts };
         if (ev.attachments?.length) it.attachments = ev.attachments;
         items.push(it);
+        waiting.sent(ev.from ? null : it);
       }
     } else if (ev.kind === "text") {
       const id = ev.messageId ?? "";
@@ -99,6 +105,44 @@ export function eventsToItems(events: SessionEventPayload[]): FeedItem[] {
   return items;
 }
 
+/**
+ * Qué mensajes tuyos esperan: los que llegaron con un turno abierto. Como el
+ * hub (claude-runtime: priority next/later), un steer entra tras la siguiente
+ * herramienta (o al cerrar el turno) y un «queue», al cerrar el turno. Un
+ * mensaje con el agente libre abre turno y no espera; «interrupt» tampoco.
+ */
+class PendingTracker {
+  private open = false;
+  private list: FeedItem[] = [];
+
+  see(kind: string): void {
+    if (kind === "tool_result") this.deliver((it) => it.mode !== "queue");
+    else if (kind === "turn_end") {
+      this.deliver(() => true);
+      this.open = false;
+      return;
+    }
+    if (kind !== "runtime_error" && kind !== "user_message") this.open = true;
+  }
+
+  /** Un user_message; `it` solo si es tuyo (los avisos de agentes no esperan aquí). */
+  sent(it: FeedItem | null): void {
+    if (it && this.open && it.mode !== "interrupt") {
+      it.pending = true;
+      this.list.push(it);
+    }
+    this.open = true;
+  }
+
+  private deliver(which: (it: FeedItem) => boolean): void {
+    this.list = this.list.filter((it) => {
+      if (!which(it)) return true;
+      it.pending = false;
+      return false;
+    });
+  }
+}
+
 /** Contexto que ocupa la conversación: lo leído por petición en el último turno medido (transcript.rs). */
 export function contextTokens(events: SessionEventPayload[]): number {
   for (let i = events.length - 1; i >= 0; i--) {
@@ -117,7 +161,7 @@ export function toolSummary(t: { name: string; summary: string }): string {
   return s.startsWith(`${t.name} · `) || s === t.name ? s : `${t.name} · ${s}`;
 }
 
-/** «Turn finished · $0.01» (TurnEndRow de Compose). */
+/** «Interrupted · $0.01» (TurnEndRow de Compose). El fin normal no se pinta en el chat (Feed): solo cortes y errores. */
 export function turnEndText(outcome: string | undefined, costUsd: number | undefined): string {
   const head = outcome === "interrupted" ? "Interrupted" : outcome === "error" ? "Turn ended with an error" : "Turn finished";
   return costUsd && costUsd > 0 ? `${head} · ${formatUsd(costUsd)}` : head;

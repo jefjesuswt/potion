@@ -61,6 +61,13 @@ Una imagen adjunta se ve como imagen, no como nombre de archivo. Web: `web/src/c
 | 13 | Foto en el borrador restaurado | Estado 7 con una imagen | Al volver o recargar, `composer_attachment_0_thumb` con la imagen cargada (`data-loaded="true"`), no el nombre |
 | 14 | Hub reiniciado sin recargar la web | Volver a un chat ya visto (o abrir su foto) cuando el enlace guardado da 403 | La miniatura y el visor se ven: piden otro enlace sin enseñar «Couldn't open this file» |
 
+## Sin pista de steer (2026-12-19)
+Con el agente trabajando, la fila del «+» y el micrófono no lleva ningún aviso («Kai is working · your message joins the current turn» y similares) y el texto del campo sigue siendo «Message Kai…». El hueco de la pista solo enseña avisos de adjuntos, voz o borrador. Lo que escribes mientras trabaja sale en el chat como mensaje en cola con «Send now» (`chat.md` estado 12b).
+
+| # | Estado | Cómo llegar | Qué debe verse (test tag / texto) |
+|---|---|---|---|
+| 15 | Trabajando, sin pista | Abrir un chat con el agente en un turno | `composer` sin «joins the current turn» ni «to steer»; `composer_text` con «Message Kai…»; sin texto, `composer_stop`; con texto, `composer_queue` «Queue» y `composer_send` |
+
 ## Fuera de alcance
 - Cambiar de carpeta o de rama desde el pie (es solo informativo).
 - El estado de los archivos (+/−), que ya está en el panel del agente.

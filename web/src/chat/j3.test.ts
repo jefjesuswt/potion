@@ -122,8 +122,7 @@ describe("header and composer texts", () => {
     expect(headerStateLabel("idle")).toBe("Ready");
     expect(headerStateLabel("running")).toBe("Working");
     expect(sessionLabel("Ada · plan fase 2")).toBe("plan fase 2");
-    expect(composerPlaceholder("Kai", true)).toBe("Message Kai to steer…");
-    expect(composerPlaceholder("Kai", false)).toBe("Message Kai…");
+    expect(composerPlaceholder("Kai")).toBe("Message Kai…");
   });
 });
 

@@ -168,6 +168,13 @@ export function ChatView({
     });
   };
   const stop = () => void hubRequest("session.stop", { sessionId: session.id }).catch(() => undefined);
+  // «Send now»: corta el turno; el SDK ya tiene el mensaje en su cola y lo toma
+  // en el turno siguiente (session.interrupt sin texto: no se duplica).
+  const sendNow = () =>
+    void hubRequest("session.interrupt", { sessionId: session.id }).catch((e: unknown) => {
+      const msg = e instanceof Error ? e.message : String(e);
+      onSendError?.({ code: sendErrorCode(msg), text: msg });
+    });
 
   const items = useMemo(() => eventsToItems(events), [events]);
   const ownChat = (session.startedBy ?? "you") === "you";
@@ -214,6 +221,7 @@ export function ChatView({
           sessionId={session.id}
           personaId={session.personaId ?? ""}
           requests={requests}
+          onSendNow={busy ? sendNow : undefined}
           threads={threads}
         />
         <div className="chat-bottom">

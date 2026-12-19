@@ -150,6 +150,14 @@
 .msg-me .kit-chip {
   margin-right: 4px;
 }
+/* «Send now» bajo tu mensaje en cola: píldora pequeña (style.css va después: más especificidad). */
+.msg-me .kit-button.msg-me__send-now {
+  min-height: 28px;
+  padding: 4px 12px;
+  font-size: 12px;
+  line-height: 16px;
+  margin-right: 4px;
+}
 .chat-bubble--me {
   max-width: min(86%, 560px);
   background: var(--potion-bubble-me);
