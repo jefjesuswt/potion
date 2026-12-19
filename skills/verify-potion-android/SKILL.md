@@ -59,6 +59,7 @@ $A hub card.create '{"projectDir":"/tmp/p","title":"X"}'
 ```
 
 - **Test tags** (`Modifier.testTag`) reach uiautomator as `resource-id`, because `MainActivity` turns on `testTagsAsResourceId`. Prefer them over text: the feature maps give them.
+- **WebView UI (0054):** the pairing screen is still Compose (`pairing_url`, `pairing_secret`), but after pairing the home is the web inside the WebView: its CSS test ids do **not** reach uiautomator as `resource-id`. Drive it by visible text/description (e.g. `=Open board`) and screenshots. The first start may show Android's local-network «Allow» dialog.
 - **Don't tap by coordinates.** If a tag is missing, it's missing from the code: add it and mention it in the PR.
 - **Don't type long strings** with `type`: `adb input text` drops characters (that's why pairing uses the PIN). For long data use `hub`.
 - If a system **«isn't responding»** dialog shows up (systemui under host load), the helper taps «Wait» on its own.

@@ -30,6 +30,8 @@ export interface PotionBridge {
   set_token(token: string): Promise<void>;
   /** Opcional: los puentes viejos no lo tienen (el stub sí). Con fallback a localStorage. */
   clear_token?(): Promise<void>;
+  /** Tema resuelto para las barras del sistema (Android edge-to-edge); ausente en navegador/Tauri. */
+  set_theme?(dark: boolean): Promise<void>;
   /** Ajustes de notificaciones del contenedor (0052 A1–A7); ausente en navegador/Tauri. */
   notifications_status?(): Promise<NotificationStatus>;
   notifications_enable?(): Promise<void>;

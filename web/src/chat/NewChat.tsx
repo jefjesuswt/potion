@@ -17,7 +17,8 @@ import { displayEnv } from "../sessions/types.ts";
 import { Composer } from "./Composer.tsx";
 import { ComposerFooter } from "./ChatFooter.tsx";
 import { FolderBrowser, type FolderListing } from "./FolderBrowser.tsx";
-import type { ModelOption, PersonaRef, Quota, RuntimeUsage } from "./chatTypes.ts";
+import { hubRequest } from "../client/hub-request.ts";
+import type { ModelOption, PersonaRef, Quota, RuntimeUsage, SlashCommand } from "./chatTypes.ts";
 import "./new-chat.css";
 
 /** Lo elegido: una carpeta o ninguna («No environment»). */
@@ -89,6 +90,10 @@ export function NewChat({
   const [browsed, setBrowsed] = useState<string[]>(() => (initial && !recents.includes(initial.folder) ? [initial.folder] : []));
   const folders = pickerFolders(browsed, recents);
   const closeBrowser = useCallback(() => setBrowsing(false), []);
+  const loadCommands = useCallback(
+    () => hubRequest<SlashCommand[]>("runtime.commands", { runtime: persona.runtime ?? "claude", projectDir: env?.folder ?? "" }),
+    [persona.runtime, env?.folder],
+  );
 
   return (
     <main data-testid="new_chat" className="new-chat" data-starting={starting}>
@@ -163,7 +168,10 @@ export function NewChat({
           capabilities={[]}
           disabled={starting}
           nodeSession={false}
+          runtime={persona.runtime ?? "claude"}
+          draft={`new-${persona.id}`}
           onSend={(text) => onStart(env?.folder ?? null, text, settings)}
+          loadCommands={loadCommands}
           onInterrupt={() => {}}
           onUpload={() => Promise.reject(new Error("no session yet"))}
         />

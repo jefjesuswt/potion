@@ -452,6 +452,11 @@
   flex-direction: column;
   gap: 10px;
 }
+.thread__asks {
+  display: flex;
+  flex-direction: column;
+  scroll-margin-bottom: 16px;
+}
 .thread__note {
   margin: 0;
   align-self: center;

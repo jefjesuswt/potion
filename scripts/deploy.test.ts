@@ -1,8 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { backCheck, gateCommands, hasWeb, hubPort, installWebDist, parseArgs, waitForNodes, webDistTarget } from "./deploy.ts";
+import { backCheck, buildDesktop, deploy, gateCommands, hasWeb, hubPort, installDesktop, installWebDist, parseArgs, waitForNodes, webDistTarget } from "./deploy.ts";
 
 describe("deploy", () => {
   test("opciones: por defecto main, gates, reinicio y nodos; los flags apagan o añaden", () => {
@@ -68,6 +68,185 @@ describe("deploy", () => {
       ["bunx", "tsc", "--noEmit", "-p", "."],
       ["bun", "test", "src", "scripts"],
     ]);
+  });
+
+  test("buildDesktop por defecto: release de Tauri con custom-protocol, sin CARGO_TARGET_DIR y con .prev", () => {
+    const savedTarget = process.env.CARGO_TARGET_DIR;
+    const savedData = process.env.XDG_DATA_HOME;
+    delete process.env.CARGO_TARGET_DIR;
+    const repo = mkdtempSync(join(tmpdir(), "potion-deploy-desktop-"));
+    const dataHome = join(repo, "share");
+    process.env.XDG_DATA_HOME = dataHome;
+    try {
+      const calls: { cmd: string[]; cwd?: string }[] = [];
+      const fakeRun = (cmd: string[], cwd?: string) => {
+        calls.push({ cmd, cwd });
+        if (cmd[0] === "cargo") {
+          const out = join(repo, "tauri", "src-tauri", "target", "release");
+          mkdirSync(out, { recursive: true });
+          writeFileSync(join(out, "potion-tauri"), "tauri binary");
+        }
+        return "";
+      };
+      const binary = buildDesktop(repo, fakeRun);
+      expect(binary).toBe(join(repo, "tauri", "src-tauri", "target", "release", "potion-tauri"));
+      expect(calls).toEqual([
+        {
+          cmd: ["cargo", "build", "--release", "--features", "tauri/custom-protocol"],
+          cwd: join(repo, "tauri", "src-tauri"),
+        },
+      ]);
+
+      const bin = join(repo, "home", ".local", "bin");
+      mkdirSync(bin, { recursive: true });
+      writeFileSync(join(bin, "potion-tauri"), "old binary");
+      const apps = join(dataHome, "applications");
+      mkdirSync(apps, { recursive: true });
+      writeFileSync(join(apps, "potion.desktop"), "[Desktop Entry]\nExec=/old/potion-gpui\n");
+      expect(installDesktop(binary, bin, fakeRun, dataHome)).toBe(join(bin, "potion-tauri"));
+      expect(readFileSync(join(bin, "potion-tauri"), "utf8")).toBe("tauri binary");
+      expect(readFileSync(join(bin, "potion-tauri.prev"), "utf8")).toBe("old binary");
+      expect(existsSync(join(apps, "potion.desktop"))).toBe(false);
+      expect(calls.at(-1)).toEqual({ cmd: [join(bin, "potion-tauri"), "--install-desktop"], cwd: undefined });
+    } finally {
+      if (savedTarget === undefined) delete process.env.CARGO_TARGET_DIR;
+      else process.env.CARGO_TARGET_DIR = savedTarget;
+      if (savedData === undefined) delete process.env.XDG_DATA_HOME;
+      else process.env.XDG_DATA_HOME = savedData;
+    }
+  });
+
+  test("deploy({desktop:true}) compila e instala Tauri, no GPUI (cableado completo)", async () => {
+    const savedHome = process.env.POTION_HOME;
+    const savedTarget = process.env.CARGO_TARGET_DIR;
+    const savedData = process.env.XDG_DATA_HOME;
+    const home = mkdtempSync(join(tmpdir(), "potion-deploy-e2e-"));
+    const repo = mkdtempSync(join(tmpdir(), "potion-deploy-repo-"));
+    const dataHome = join(home, "share");
+    process.env.POTION_HOME = join(home, "potion");
+    process.env.XDG_DATA_HOME = dataHome;
+    delete process.env.CARGO_TARGET_DIR;
+    try {
+      const calls: { cmd: string[]; cwd?: string }[] = [];
+      const bin = join(home, ".local", "bin");
+      mkdirSync(bin, { recursive: true });
+      writeFileSync(join(bin, "potion-tauri"), "old tauri");
+      const apps = join(dataHome, "applications");
+      mkdirSync(apps, { recursive: true });
+      writeFileSync(join(apps, "potion.desktop"), "[Desktop Entry]\nExec=/usr/bin/potion-gpui\n");
+      const fakeRun = (cmd: string[], cwd?: string) => {
+        calls.push({ cmd, cwd });
+        if (cmd[0] === "git" && cmd[1] === "rev-parse") return "abc123";
+        if (cmd[0] === "cargo") {
+          const out = join(repo, "tauri", "src-tauri", "target", "release");
+          mkdirSync(out, { recursive: true });
+          writeFileSync(join(out, "potion-tauri"), "new tauri");
+        }
+        if (cmd[0] === join(bin, "potion-hub.new") && cmd[1] === "--version") return "abc123";
+        return "";
+      };
+      const fakeBuildHub = (_repo: string, outfile: string, _commit: string) => writeFileSync(outfile, "new hub");
+      const opts = parseArgs(["--desktop", "--skip-gates", "--no-restart", "--no-nodes"], home);
+      const status = await deploy(opts, repo, { run: fakeRun, buildHub: fakeBuildHub });
+      expect(status.state).toBe("done");
+      const cargo = calls.filter((c) => c.cmd[0] === "cargo");
+      expect(cargo).toEqual([
+        {
+          cmd: ["cargo", "build", "--release", "--features", "tauri/custom-protocol"],
+          cwd: join(repo, "tauri", "src-tauri"),
+        },
+      ]);
+      expect(calls.some((c) => `${c.cmd.join(" ")} ${c.cwd ?? ""}`.includes("gpui"))).toBe(false);
+      expect(readFileSync(join(bin, "potion-tauri"), "utf8")).toBe("new tauri");
+      expect(readFileSync(join(bin, "potion-tauri.prev"), "utf8")).toBe("old tauri");
+      expect(calls.some((c) => c.cmd.join(" ") === `${join(bin, "potion-tauri")} --install-desktop`)).toBe(true);
+      expect(existsSync(join(apps, "potion.desktop"))).toBe(false);
+    } finally {
+      if (savedHome === undefined) delete process.env.POTION_HOME;
+      else process.env.POTION_HOME = savedHome;
+      if (savedTarget === undefined) delete process.env.CARGO_TARGET_DIR;
+      else process.env.CARGO_TARGET_DIR = savedTarget;
+      if (savedData === undefined) delete process.env.XDG_DATA_HOME;
+      else process.env.XDG_DATA_HOME = savedData;
+    }
+  });
+
+  test("si falla --install-desktop el hub en disco queda como estaba", async () => {
+    const savedHome = process.env.POTION_HOME;
+    const savedTarget = process.env.CARGO_TARGET_DIR;
+    const savedData = process.env.XDG_DATA_HOME;
+    const home = mkdtempSync(join(tmpdir(), "potion-deploy-fail-"));
+    const repo = mkdtempSync(join(tmpdir(), "potion-deploy-fail-repo-"));
+    const dataHome = join(home, "share");
+    process.env.POTION_HOME = join(home, "potion");
+    process.env.XDG_DATA_HOME = dataHome;
+    delete process.env.CARGO_TARGET_DIR;
+    try {
+      const bin = join(home, ".local", "bin");
+      mkdirSync(bin, { recursive: true });
+      writeFileSync(join(bin, "potion-hub"), "old hub");
+      writeFileSync(join(bin, "potion-hub.prev"), "older hub");
+      const fakeRun = (cmd: string[]) => {
+        if (cmd[0] === "git" && cmd[1] === "rev-parse") return "abc123";
+        if (cmd[0] === "cargo") {
+          const out = join(repo, "tauri", "src-tauri", "target", "release");
+          mkdirSync(out, { recursive: true });
+          writeFileSync(join(out, "potion-tauri"), "new tauri");
+        }
+        if (cmd[0] === join(bin, "potion-hub.new") && cmd[1] === "--version") return "abc123";
+        if (cmd[0] === join(bin, "potion-tauri") && cmd[1] === "--install-desktop") throw new Error("no DISPLAY");
+        return "";
+      };
+      const fakeBuildHub = (_repo: string, outfile: string) => writeFileSync(outfile, "new hub");
+      const opts = parseArgs(["--desktop", "--skip-gates", "--no-restart", "--no-nodes"], home);
+      const status = await deploy(opts, repo, { run: fakeRun, buildHub: fakeBuildHub });
+      expect(status).toMatchObject({ state: "failed", step: "install" });
+      expect(readFileSync(join(bin, "potion-hub"), "utf8")).toBe("old hub");
+      expect(readFileSync(join(bin, "potion-hub.prev"), "utf8")).toBe("older hub");
+      expect(existsSync(join(bin, "potion-hub.new"))).toBe(true);
+    } finally {
+      if (savedHome === undefined) delete process.env.POTION_HOME;
+      else process.env.POTION_HOME = savedHome;
+      if (savedTarget === undefined) delete process.env.CARGO_TARGET_DIR;
+      else process.env.CARGO_TARGET_DIR = savedTarget;
+      if (savedData === undefined) delete process.env.XDG_DATA_HOME;
+      else process.env.XDG_DATA_HOME = savedData;
+    }
+  });
+
+  test("rollback restaura los .prev y devuelve el potion.desktop de GPUI apartado", async () => {
+    const savedHome = process.env.POTION_HOME;
+    const savedData = process.env.XDG_DATA_HOME;
+    const home = mkdtempSync(join(tmpdir(), "potion-deploy-rollback-"));
+    const repo = mkdtempSync(join(tmpdir(), "potion-deploy-rollback-repo-"));
+    const dataHome = join(home, "share");
+    process.env.POTION_HOME = join(home, "potion");
+    process.env.XDG_DATA_HOME = dataHome;
+    try {
+      const bin = join(home, ".local", "bin");
+      mkdirSync(bin, { recursive: true });
+      writeFileSync(join(bin, "potion-hub"), "new hub");
+      writeFileSync(join(bin, "potion-hub.prev"), "old hub");
+      writeFileSync(join(bin, "potion-tauri"), "new tauri");
+      writeFileSync(join(bin, "potion-tauri.prev"), "old tauri");
+      const apps = join(dataHome, "applications");
+      mkdirSync(apps, { recursive: true });
+      writeFileSync(join(apps, "potion.desktop.prev"), "[Desktop Entry]\nExec=/old/potion-gpui\n");
+      const status = await deploy(
+        { ref: "main", bin, gates: false, desktop: false, restart: false, nodes: false, rollback: true },
+        repo,
+        { run: () => "", buildHub: () => {} },
+      );
+      expect(status.state).toBe("done");
+      expect(readFileSync(join(bin, "potion-hub"), "utf8")).toBe("old hub");
+      expect(readFileSync(join(bin, "potion-tauri"), "utf8")).toBe("old tauri");
+      expect(readFileSync(join(apps, "potion.desktop"), "utf8")).toContain("potion-gpui");
+    } finally {
+      if (savedHome === undefined) delete process.env.POTION_HOME;
+      else process.env.POTION_HOME = savedHome;
+      if (savedData === undefined) delete process.env.XDG_DATA_HOME;
+      else process.env.XDG_DATA_HOME = savedData;
+    }
   });
 
   test("contra el harness real: la web no corre `bun test` a secas, invariants trae `bun test scripts` y no hay Gradle", () => {

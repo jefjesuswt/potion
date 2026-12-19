@@ -19,6 +19,9 @@ export const webStub: PotionBridge = {
   async set_presence(): Promise<void> {
     /* sin foco que reportar en dev */
   },
+  async set_theme(): Promise<void> {
+    /* las barras del sistema no son cosa del navegador */
+  },
   async open_link(url: string): Promise<void> {
     window.location.hash = `#${url.replace(/^potion:\/\//, "")}`;
   },

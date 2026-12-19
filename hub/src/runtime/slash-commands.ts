@@ -40,10 +40,11 @@ export function scanCommands(src: CommandSources): SlashCommand[] {
 
 /** Claude Code: .claude/commands y .claude/skills (proyecto y ~/.claude), más los comandos de los plugins instalados. */
 export function claudeSources(projectDir: string, home = homedir()): CommandSources {
+  const project = projectDir ? [projectDir] : [];
   return {
-    projectCommands: [join(projectDir, ".claude", "commands")],
+    projectCommands: project.map((dir) => join(dir, ".claude", "commands")),
     commands: [join(home, ".claude", "commands")],
-    projectSkills: [join(projectDir, ".claude", "skills")],
+    projectSkills: project.map((dir) => join(dir, ".claude", "skills")),
     skills: [join(home, ".claude", "skills")],
     plugins: enabledPluginRoots(join(home, ".claude")),
     builtins: CLAUDE_BUILTINS,
@@ -54,9 +55,9 @@ export function claudeSources(projectDir: string, home = homedir()): CommandSour
 export function opencodeSources(projectDir: string, home = homedir()): CommandSources {
   const commands = (root: string) => [join(root, "command"), join(root, "commands")];
   return {
-    projectCommands: commands(join(projectDir, ".opencode")),
+    projectCommands: projectDir ? commands(join(projectDir, ".opencode")) : [],
     commands: commands(join(home, ".config", "opencode")),
-    projectSkills: [join(projectDir, ".opencode", "skills")],
+    projectSkills: projectDir ? [join(projectDir, ".opencode", "skills")] : [],
     skills: [join(home, ".config", "opencode", "skills")],
     builtins: OPENCODE_BUILTINS,
   };
@@ -64,7 +65,7 @@ export function opencodeSources(projectDir: string, home = homedir()): CommandSo
 
 /** Antigravity (agy): workflows en .agent/workflows del proyecto. ponytail: sin agy instalado aquí, sin probar contra el CLI real. */
 export function agySources(projectDir: string): CommandSources {
-  return { commands: [join(projectDir, ".agent", "workflows")] };
+  return { commands: projectDir ? [join(projectDir, ".agent", "workflows")] : [] };
 }
 
 /**
