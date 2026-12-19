@@ -25,13 +25,20 @@ object DeepLinks {
     }
 
     /**
-     * A dónde lleva tocar una notificación: veredicto → task; permiso, plan, pregunta,
-     * error o turno → sesión. Sin ids, la portada.
+     * A dónde lleva tocar una notificación: veredicto → task (o card si solo trae el id legacy);
+     * permiso, plan, pregunta, error o turno → sesión. Sin ids, la portada.
      */
-    fun notificationRoute(kind: String?, sessionId: String?, taskId: String?): String? = when {
-        kind == "verdict" && !taskId.isNullOrBlank() -> "/task/$taskId"
-        !sessionId.isNullOrBlank() -> "/session/$sessionId"
-        !taskId.isNullOrBlank() -> "/task/$taskId"
-        else -> null
+    fun notificationRoute(kind: String?, sessionId: String?, taskId: String?, cardId: String?): String? {
+        val target = when {
+            !taskId.isNullOrBlank() -> "/task/$taskId"
+            !cardId.isNullOrBlank() -> "/card/$cardId"
+            else -> null
+        }
+        return when {
+            kind == "verdict" && target != null -> target
+            !sessionId.isNullOrBlank() -> "/session/$sessionId"
+            target != null -> target
+            else -> null
+        }
     }
 }

@@ -24,10 +24,16 @@ class DeepLinksTest {
 
     @Test
     fun notificationRoutePrefersTaskForVerdicts() {
-        assertEquals("/task/t-1", DeepLinks.notificationRoute("verdict", "s-1", "t-1"))
-        assertEquals("/session/s-1", DeepLinks.notificationRoute("permission", "s-1", null))
-        assertEquals("/session/s-1", DeepLinks.notificationRoute("turn", "s-1", "t-1"))
-        assertEquals("/task/t-1", DeepLinks.notificationRoute("verdict", null, "t-1"))
-        assertNull(DeepLinks.notificationRoute("notice", null, null))
+        assertEquals("/task/t-1", DeepLinks.notificationRoute("verdict", "s-1", "t-1", "c-1"))
+        assertEquals("/task/t-1", DeepLinks.notificationRoute("verdict", null, "t-1", null))
+        assertEquals("/session/s-1", DeepLinks.notificationRoute("permission", "s-1", null, null))
+        assertEquals("/session/s-1", DeepLinks.notificationRoute("turn", "s-1", "t-1", "c-1"))
+        assertNull(DeepLinks.notificationRoute("notice", null, null, null))
+    }
+
+    @Test
+    fun legacyCardOnlyVerdictStaysOnCardRoute() {
+        assertEquals("/card/c-1", DeepLinks.notificationRoute("verdict", "s-1", null, "c-1"))
+        assertEquals("/card/c-1", DeepLinks.notificationRoute("verdict", null, null, "c-1"))
     }
 }
